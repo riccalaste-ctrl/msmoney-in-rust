@@ -1,0 +1,509 @@
+//! shell.rs — finestra principale nativa, disegnata come l'originale.
+//!
+//! Didascalia e barra dei menu le disegna Windows: usando una finestra vera con
+//! un menu vero, quei pixel coincidono con l'originale per costruzione. Il resto
+//! lo dipingeva Money, quindi lo dipingiamo noi.
+//!
+//! Le misure non sono stime: vengono dalle catture dell'originale in
+//! `screenshots/orig/`, lette con `tools/text_rows.py` e `tools/measure_page.py`.
+//! Righe del registro 14 px, intestazione 86..102, testo 11 px Tahoma, titolo
+//! 20 px Tahoma grassetto a x=158, fascetta del titolo a x>=440 presa dal pixel.
+//!
+//! Le due illustrazioni (collage della barra laterale e filamenti della fascia)
+//! sono pittura, non layout: vengono dai pixel dell'originale. Tutto il testo
+//! invece è disegnato da codice, sui dati dell'archivio.
+//!
+//! La radice tiene lo stato del guscio e la navigazione; il resto è diviso per
+//! concern: `win32` (API di Windows), `gdi` (superfici, font, primitive),
+//! `paint` (i verbi con cui disegnano le pagine), `style` (colori e disegni),
+//! `format` (importi e date),
+//! `chrome` (cornice), `pages` (pagine e vocabolario Page/Area), `commands`
+//! (da `Act` all'effetto), `window` (finestra e ciclo di messaggi), `close` e
+//! `save_prompt` (protezione dell'archivio), `quotes_ui` e le aree grandi.
+
+#![cfg(windows)]
+use std::path::PathBuf;
+
+use chrono::{Datelike, NaiveDate};
+
+use crate::engine::loans::{self, AmortRow, LoanParams};
+use crate::engine::quotes;
+use crate::money::{format_money, Money};
+use crate::model::{
+    Account, AccountKind, Category, CategoryTotal, HoldingView, Invoice, LoanTerms,
+    Party, Scheduled, Security, TransactionView, TxFilter,
+};
+use crate::ui::app::MoneyApp;
+
+mod attivita;
+mod chrome;
+mod close;
+mod commands;
+mod format;
+mod forms;
+mod gdi;
+mod help_pane;
+mod investimenti;
+mod pagamenti;
+mod pages;
+mod paint;
+mod quotes_ui;
+mod rendiconti;
+mod save_prompt;
+mod style;
+mod win32;
+mod window;
+
+pub use window::run;
+use commands::Act;
+use forms::{Form, FormKind};
+use pages::{Area, Page};
+use investimenti::Tab as InvestTab;
+use paint::Hits;
+// I moduli figli prendono questi tipi con `use super::*`: l'import vive qui
+// perché è la radice a esporli, anche se la radice non li nomina.
+#[allow(unused_imports)]
+use paint::{Canvas, Head, Sidebar, Table};
+use format::*;
+use gdi::*;
+use style::*;
+use win32::*;
+use paint::{CONTENT_TOP, HEADER_BAND_BOTTOM, SIDEBAR_WIDTH, TOOLBAR_HEIGHT};
+
+/// Altezza di una riga del registro (misurata: separatori ogni 14 px).
+const ROW_HEIGHT: i32 = 14;
+const REGISTER_TOP: i32 = 103;
+
+/// Il messaggio classico dell'originale quando una voce in linea non esiste
+/// più: è la stringa della build del CD, con il nome del servizio al posto
+/// di «%s».
+const ONLINE_MISSING: &str = "Impossibile trovare i Servizi in linea relativi a %s.";
+/// Nome del servizio di quotazioni nella build del CD: è quello che compare
+/// nel messaggio classico quando il servizio non risponde.
+const QUOTES_SERVICE: &str = "Quotazioni in linea";
+/// Impostazione con l'ultimo aggiornamento riuscito (`gg/mm/aaaa hh:mm`).
+const QUOTES_UPDATED_KEY: &str = "quotes_updated_at";
+/// Messaggio con cui il thread del download restituisce il lotto alla finestra.
+const WM_QUOTES: u32 = 0x8000 + 1;
+
+// ------------------------------------------------------------------ stato
+
+#[derive(Clone)]
+struct CatRow {
+    id: i64,
+    label: String,
+    group: Option<u32>,
+    depth: usize,
+    parent: String,
+    /// Totale delle operazioni dell'anno per la categoria (vuoto sui rami).
+    amount: String,
+    /// Vero quando la riga ha sottocategorie: mostra il segno + / −.
+    expandable: bool,
+    expanded: bool,
+}
+
+#[derive(Clone)]
+struct InvLine {
+    id: i64,
+    number: String,
+    kind: String,
+    date: String,
+    party: String,
+    taxable: String,
+    vat: String,
+    total: String,
+    state: &'static str,
+}
+
+pub struct Shell {
+    app: MoneyApp,
+    page: Page,
+    account: Option<i64>,
+    register: Vec<TransactionView>,
+    transactions: Vec<TransactionView>,
+    categories: Vec<Category>,
+    scheduled: Vec<Scheduled>,
+    invoices: Vec<Invoice>,
+    parties: Vec<Party>,
+    holdings: Vec<HoldingView>,
+    securities: Vec<Security>,
+    cat_totals: Vec<CategoryTotal>,
+    /// Anno su cui la pagina Categorie calcola i totali.
+    report_year: i32,
+    /// Selettore e rendiconto aperto dell'area Rendiconti.
+    reports: rendiconti::State,
+    loan_account: Option<i64>,
+    loan_terms: Option<LoanTerms>,
+    loan_plan: Vec<AmortRow>,
+    budget_month: String,
+    /// Mese su cui si apre la pagina Budget (quello con i dati).
+    budget_home_month: String,
+    invoice_tab: usize,
+    /// Pannello Guida in linea aperto, figlio della finestra principale.
+    help: Option<help_pane::Pane>,
+    search_focus: bool,
+    tx_filter: String,
+    tx_account: Option<i64>,
+    cat_selected: i64,
+    scroll: i32,
+    client: Rect,
+    hits: Hits,
+    fonts: Fonts,
+    hover: Option<Act>,
+    history: Vec<Page>,
+    history_pos: usize,
+    status: String,
+    /// Modulo aperto sopra la pagina (nil quando si lavora sulla pagina).
+    form: Option<Form>,
+    /// Righe del foglio da mostrare nel prossimo modulo (anteprima o rapportino).
+    sheet: Vec<String>,
+    /// Archivio `.mny` protetto in attesa della password d'apertura.
+    pending_mny: Option<PathBuf>,
+    schedule_filter: usize,
+    schedule_selected: usize,
+    tx_selected: usize,
+    tx_sort: (usize, bool),
+    invoice_selected: i64,
+    /// Pagina dell'area Investimenti a video.
+    invest_tab: InvestTab,
+    /// Conti del portafoglio chiusi dall'utente (la casella ⊟ / ⊞).
+    invest_collapsed: Vec<i64>,
+    /// Conto evidenziato nel portafoglio.
+    invest_selected: Option<i64>,
+    /// Categorie chiuse dall'utente: le altre mostrano i figli.
+    collapsed: Vec<i64>,
+    /// Operazione copiata con Modifica > Copia, pronta per Incolla.
+    clip: Option<crate::model::Transaction>,
+    /// Ultima operazione eliminata: Modifica > Annulla la rimette nell'archivio.
+    last_deleted: Option<crate::model::Transaction>,
+    /// Tela su cui si disegna la colonna laterale prima di copiarla alla
+    /// finestra.
+    sidebar_back: Option<Back>,
+    /// Tela su cui si disegnano le pagine che l'originale disegnava fuori
+    /// schermo (portafoglio e rendiconti aperti), prima di copiarle alla
+    /// finestra. Si tiene da un disegno all'altro: rifarla a ogni `WM_PAINT`
+    /// vorrebbe dire allocare quattro megabyte per un clic.
+    body_back: Option<Back>,
+    /// Menu a discesa «Altro» aperto.
+    altro_menu: bool,
+    /// Ragione sociale dell'archivio (titolo della pagina Fatturazione).
+    company: String,
+    /// Finestra, per far tornare il download dal thread con `PostMessageW`.
+    hwnd: isize,
+    /// Un aggiornamento quotazioni è in volo: non se ne avvia un secondo.
+    quotes_pending: bool,
+    /// Aggiornamento avviato dal timer: niente messaggi se la rete è assente.
+    quiet_quotes: bool,
+    /// Archivio com'era all'apertura (`*.prima.db`): «Annulla modifiche»
+    /// alla chiusura lo rimette al posto di quello vivo.
+    session_snapshot: Option<PathBuf>,
+}
+
+impl Shell {
+    fn new(app: MoneyApp) -> Self {
+        let account = app.accounts.first().map(|a| a.id);
+        // Il guscio si apre sul periodo in cui l'archivio ha davvero numeri:
+        // un archivio che finisce nel 2000 mostrerebbe solo zeri nel mese e
+        // nell'anno correnti.
+        let data_month = app
+            .db
+            .latest_categorized_month()
+            .or_else(|| app.db.latest_transaction_month())
+            .unwrap_or_else(|| app.month.clone());
+        let budget_home_month = data_month.clone();
+        let budget_month = data_month;
+        let report_year = app
+            .db
+            .latest_categorized_year()
+            .or_else(|| app.db.latest_transaction_year())
+            .unwrap_or_else(|| chrono::Datelike::year(&chrono::Local::now()));
+        let cat_selected = app
+            .categories
+            .iter()
+            .find(|c| c.parent_id.is_some())
+            .map(|c| c.id)
+            .unwrap_or(0);
+        // Il portafoglio evidenzia il primo conto investimenti finché non se
+        // ne sceglie un altro, come fa l'originale all'apertura.
+        let invest_selected = app
+            .accounts
+            .iter()
+            .find(|a| a.kind == AccountKind::Investment)
+            .map(|a| a.id);
+        let mut shell = Shell {
+            app,
+            page: Page::Home,
+            account,
+            register: Vec::new(),
+            transactions: Vec::new(),
+            categories: Vec::new(),
+            scheduled: Vec::new(),
+            invoices: Vec::new(),
+            parties: Vec::new(),
+            holdings: Vec::new(),
+            securities: Vec::new(),
+            cat_totals: Vec::new(),
+            report_year,
+            reports: rendiconti::State::new(),
+            loan_account: None,
+            loan_terms: None,
+            loan_plan: Vec::new(),
+            budget_month,
+            budget_home_month,
+            invoice_tab: 0,
+            help: None,
+            search_focus: false,
+            tx_filter: String::new(),
+            tx_account: None,
+            cat_selected,
+            scroll: 0,
+            client: Rect { left: 0, top: 0, right: 1360, bottom: 725 },
+            hits: Hits::default(),
+            fonts: Fonts::new(),
+            hover: None,
+            history: vec![Page::Home],
+            history_pos: 0,
+            status: String::new(),
+            form: None,
+            sheet: Vec::new(),
+            pending_mny: None,
+            schedule_filter: 0,
+            schedule_selected: 0,
+            tx_selected: 0,
+            tx_sort: (0, true),
+            invoice_selected: 0,
+            invest_tab: InvestTab::Area,
+            invest_collapsed: Vec::new(),
+            invest_selected,
+            collapsed: Vec::new(),
+            clip: None,
+            last_deleted: None,
+            sidebar_back: None,
+            body_back: None,
+            altro_menu: false,
+            company: String::new(),
+            hwnd: 0,
+            quotes_pending: false,
+            quiet_quotes: false,
+            session_snapshot: None,
+        };
+        shell.reload();
+        // Archivio protetto: prima di mostrare i dati si chiede la password,
+        // come la finestra d'apertura dell'originale.
+        if shell.app.locked {
+            shell.open_form(FormKind::Unlock, 0);
+        }
+        shell
+    }
+
+    /// Ricarica i dati che le pagine mostrano. Una sola lettura per pagina,
+    /// così il disegno non interroga il database per ogni riga.
+    fn reload(&mut self) {
+        self.company = self.app.db.setting("societa").unwrap_or_default();
+        self.categories = self.app.categories.clone();
+        self.holdings = self.app.holdings.clone();
+        self.securities = self.app.securities.clone();
+        self.invoices = self.app.invoices.clone();
+        self.parties = self.app.parties.clone();
+        self.scheduled = self.app.db.scheduled().unwrap_or_default();
+        let filter = TxFilter { text: self.tx_filter.clone(), account_id: self.tx_account, ..Default::default() };
+        self.transactions = self.app.db.transactions(&filter).unwrap_or_default();
+        // L'anno dei totali della pagina Categorie: quello degli ultimi dati,
+        // non necessariamente l'anno di calendario.
+        let from = NaiveDate::from_ymd_opt(self.report_year, 1, 1)
+            .unwrap_or_else(|| chrono::Local::now().date_naive());
+        let to = NaiveDate::from_ymd_opt(self.report_year, 12, 31)
+            .unwrap_or_else(|| chrono::Local::now().date_naive());
+        self.cat_totals = self.app.db.category_totals(from, to).unwrap_or_default();
+        self.load_loan();
+    }
+
+    fn load_loan(&mut self) {
+        self.loan_account = self
+            .app
+            .accounts
+            .iter()
+            .find(|a| a.kind == AccountKind::Loan)
+            .map(|a| a.id);
+        self.loan_terms = self
+            .loan_account
+            .and_then(|id| self.app.db.loan_terms(id).ok().flatten());
+        self.loan_plan = self
+            .loan_account
+            .and_then(|id| self.app.db.loan_plan(id).ok())
+            .unwrap_or_default();
+        // Senza un prestito registrato si mostra un piano di esempio, così la
+        // pagina resta leggibile e i calcoli sono verificabili.
+        if self.loan_plan.is_empty() {
+            let params = LoanParams::new(Money::from_units(12_000_000), 6.5, 120);
+            self.loan_plan = loans::schedule(&params);
+            self.loan_terms = None;
+        }
+    }
+
+    fn load_register(&mut self) {
+        let Some(id) = self.account else {
+            self.register.clear();
+            return;
+        };
+        let filter = TxFilter { account_id: Some(id), ..Default::default() };
+        // L'archivio restituisce le operazioni dalla più recente: il registro
+        // le mostra in ordine di data crescente, con l'ultima in fondo.
+        self.register = self.app.db.transactions(&filter).unwrap_or_default();
+        self.register.reverse();
+        // Money apre il registro sull'ultima pagina, con le operazioni più
+        // recenti in basso: stessa posizione, non l'inizio del 1999.
+        self.scroll = self.max_scroll();
+    }
+
+    fn navigate(&mut self, page: Page) {
+        if self.page == page {
+            return;
+        }
+        self.history.truncate(self.history_pos + 1);
+        self.history.push(page);
+        self.history_pos = self.history.len() - 1;
+        self.switch_to(page);
+    }
+
+    fn switch_to(&mut self, page: Page) {
+        self.page = page;
+        self.scroll = 0;
+        self.hits.clear();
+        // Entrare nell'area Investimenti riapre la pagina d'ingresso; il
+        // portafoglio ha la sua sotto-linguetta già scelta.
+        match page {
+            Page::Investments => self.invest_tab = InvestTab::Area,
+            Page::Portfolio => self.invest_tab = InvestTab::Portfolio,
+            _ => {}
+        }
+        if page == Page::Register {
+            self.load_register();
+        }
+        if page == Page::Accounts || page == Page::Home {
+            self.app.reload();
+            self.categories = self.app.categories.clone();
+            self.holdings = self.app.holdings.clone();
+        }
+        if page == Page::Categories {
+            self.categories = self.app.categories.clone();
+        }
+        if page == Page::Budget {
+            self.budget_month = self.budget_home_month.clone();
+        }
+        if page == Page::Scheduled {
+            self.scheduled = self.app.db.scheduled().unwrap_or_default();
+        }
+        if page == Page::Transactions {
+            self.reload_transactions();
+        }
+        if page == Page::Invoices {
+            self.invoices = self.app.db.invoices().unwrap_or_default();
+            self.parties = self.app.db.parties().unwrap_or_default();
+        }
+        if page == Page::Reports {
+            self.reports.open = None;
+        }
+        if page == Page::Loans {
+            self.load_loan();
+        }
+        self.follow_help();
+    }
+
+    fn reload_transactions(&mut self) {
+        let filter = TxFilter {
+            text: self.tx_filter.clone(),
+            account_id: self.tx_account,
+            ..Default::default()
+        };
+        self.transactions = self.app.db.transactions(&filter).unwrap_or_default();
+        self.sort_transactions();
+    }
+
+    /// Ordina l'elenco per la colonna scelta, come le intestazioni cliccabili
+    /// dell'originale. Il registro resta invece in ordine di data crescente.
+    fn sort_transactions(&mut self) {
+        let (column, ascending) = self.tx_sort;
+        self.transactions.sort_by(|a, b| {
+            let order = match column {
+                1 => a.account_name.cmp(&b.account_name),
+                2 => a.tx.payee.cmp(&b.tx.payee),
+                3 => a.category_name.cmp(&b.category_name),
+                4 => a.tx.amount.0.cmp(&b.tx.amount.0),
+                _ => a.tx.date.cmp(&b.tx.date).then(a.tx.id.cmp(&b.tx.id)),
+            };
+            if ascending {
+                order
+            } else {
+                order.reverse()
+            }
+        });
+        if self.tx_selected >= self.transactions.len() {
+            self.tx_selected = 0;
+        }
+    }
+
+    /// Scadenze in ordine di data: indice delle righe e delle azioni.
+    fn schedule_list(&self) -> Vec<Scheduled> {
+        let mut items = self.scheduled.clone();
+        items.sort_by(|a, b| a.due_date.cmp(&b.due_date).then(a.id.cmp(&b.id)));
+        items
+    }
+
+    fn back(&mut self) {
+        if self.history_pos > 0 {
+            self.history_pos -= 1;
+            let page = self.history[self.history_pos];
+            self.switch_to(page);
+        }
+    }
+
+    fn forward(&mut self) {
+        if self.history_pos + 1 < self.history.len() {
+            self.history_pos += 1;
+            let page = self.history[self.history_pos];
+            self.switch_to(page);
+        }
+    }
+
+    fn open_account(&mut self, id: i64) {
+        self.account = Some(id);
+        self.navigate(Page::Register);
+    }
+
+    fn max_scroll(&self) -> i32 {
+        let visible = (self.client.bottom - CONTENT_TOP - 30).max(0);
+        let total = match self.page {
+            Page::Register => ((self.register.len() as i32) * ROW_HEIGHT - (476 - REGISTER_TOP)).max(0),
+            Page::Transactions => self.transactions.len() as i32 * 16 - visible,
+            Page::Categories => self.category_rows().len() as i32 * 16 - visible,
+            Page::Portfolio => {
+                self.holdings.len() as i32 * 18 + self.securities.len() as i32 * 16 + 110 - visible
+            }
+            Page::Investments => {
+                self.holdings.len() as i32 * 18
+                    + self.app.invest_book.gains.len() as i32 * 18
+                    + self.app.db.investment_transactions(None).map(|v| v.len()).unwrap_or(0) as i32 * 18
+                    + 260
+                    - visible
+            }
+            Page::Loans => self.loan_plan.len() as i32 * 16 + 300 - visible,
+            Page::Reports => rendiconti::max_scroll(self),
+            Page::Scheduled => pagamenti::max_scroll(self),
+            Page::Invoices => {
+                let rows = match self.invoice_tab {
+                    0 => self.invoices.len(),
+                    1 => self.parties.len(),
+                    _ => 12,
+                };
+                rows as i32 * 18 + 160 - visible
+            }
+            _ => 0,
+        };
+        total.max(0)
+    }
+
+    fn hit(&self, x: i32, y: i32) -> Option<Act> {
+        self.hits.at(x, y)
+    }
+}

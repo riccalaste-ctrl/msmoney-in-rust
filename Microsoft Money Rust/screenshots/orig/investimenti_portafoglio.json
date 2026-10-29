@@ -1,0 +1,94 @@
+{
+  "tool": "golden.py v2",
+  "archive": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
+    "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
+  },
+  "binaries": {
+    "msmoney.exe": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99.dll": "9ba4efe93dfc182afff3dff68115e243b1b2c9d081491799bae27870775275b8"
+  },
+  "features": [
+    400,
+    405,
+    800,
+    845,
+    850,
+    900,
+    920,
+    1000,
+    1720
+  ],
+  "money_system": "C:\\Money2000\\System",
+  "dpi": 96,
+  "screen": [
+    1360,
+    768
+  ],
+  "tabs": {
+    "Conti": [
+      158,
+      0,
+      184,
+      20
+    ],
+    "Pagamenti": [
+      194,
+      0,
+      245,
+      20
+    ],
+    "Fatturazione": [
+      255,
+      0,
+      317,
+      20
+    ],
+    "Investimenti": [
+      327,
+      0,
+      387,
+      20
+    ],
+    "Pianificazione": [
+      397,
+      0,
+      462,
+      20
+    ],
+    "Rendiconti": [
+      472,
+      0,
+      523,
+      20
+    ],
+    "Altro": [
+      533,
+      0,
+      572,
+      20
+    ]
+  },
+  "tabs_order": [
+    "Conti",
+    "Pagamenti",
+    "Fatturazione",
+    "Investimenti",
+    "Pianificazione",
+    "Rendiconti",
+    "Altro"
+  ],
+  "page": "investimenti_portafoglio",
+  "method": "WM_COMMAND 157 + clic sulla linguetta «Portafoglio» (184,80)",
+  "expected_title": "Portafoglio",
+  "title_seal": "e5fb7881097a7d9e67a0ad6b96f74e754873be7809fa66d7c609afc7c043fc19",
+  "tab_strip_seal": "64867005ba46da5cab6eb543377d1fe387748d37cc575826eba8912690036022",
+  "subtabs_seal": "645199787d790096df6a23e912daa62432ffa313cdd903ea0196ff9cb075c1f7",
+  "subtabs": "Portafoglio",
+  "client": [
+    1360,
+    725
+  ],
+  "sha256": "15d33fbb1d127c9da92f31646ad9acde364f768180c3cf3e4c428ee1999d1dab",
+  "captured_at": "2026-10-29T16:55:05+00:00"
+}

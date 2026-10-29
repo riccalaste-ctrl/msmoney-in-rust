@@ -1,0 +1,94 @@
+{
+  "tool": "golden.py v2",
+  "archive": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
+    "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
+  },
+  "binaries": {
+    "msmoney.exe": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99.dll": "9ba4efe93dfc182afff3dff68115e243b1b2c9d081491799bae27870775275b8"
+  },
+  "features": [
+    400,
+    405,
+    800,
+    845,
+    850,
+    900,
+    920,
+    1000,
+    1720
+  ],
+  "money_system": "C:\\Money2000\\System",
+  "dpi": 96,
+  "screen": [
+    1360,
+    768
+  ],
+  "tabs": {
+    "Conti": [
+      158,
+      0,
+      184,
+      20
+    ],
+    "Pagamenti": [
+      194,
+      0,
+      245,
+      20
+    ],
+    "Fatturazione": [
+      255,
+      0,
+      317,
+      20
+    ],
+    "Investimenti": [
+      327,
+      0,
+      387,
+      20
+    ],
+    "Pianificazione": [
+      397,
+      0,
+      462,
+      20
+    ],
+    "Rendiconti": [
+      472,
+      0,
+      523,
+      20
+    ],
+    "Altro": [
+      533,
+      0,
+      572,
+      20
+    ]
+  },
+  "tabs_order": [
+    "Conti",
+    "Pagamenti",
+    "Fatturazione",
+    "Investimenti",
+    "Pianificazione",
+    "Rendiconti",
+    "Altro"
+  ],
+  "page": "investimenti_ricerca",
+  "method": "WM_COMMAND 157 + clic sulla linguetta «Ricerca» (295,80)",
+  "expected_title": "Gestione degli investimenti e dei risparmi",
+  "title_seal": "94139545354aaf4cd37107c92df1e86706b12ed1518f5225ee5023eacd442a80",
+  "tab_strip_seal": "64867005ba46da5cab6eb543377d1fe387748d37cc575826eba8912690036022",
+  "subtabs_seal": "a5fd465364db8adcebec29cfd64ac2ebc7095458c8c11e67479fc0eb9249c235",
+  "subtabs": "Ricerca",
+  "client": [
+    1360,
+    725
+  ],
+  "sha256": "3c4e689a157ca31ab2b24486a5154d5d3bbb398ba441fbd3bef4faaef66c9e7d",
+  "captured_at": "2026-10-29T16:55:39+00:00"
+}

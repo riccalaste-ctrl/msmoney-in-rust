@@ -1,0 +1,87 @@
+&File
+  &Nuovo
+    &Nuovo conto...
+    Nuovo &file...	Ctrl+N
+  &Apri...	Ctrl+F12
+  ---
+  Pass&word...
+  ---
+  &Backup...
+  Ripristina bac&kup...
+  Arc&hivia...
+  ---
+  &Importa...
+  Esporta nel &Rendiconto fiscale...
+  ---
+  I&mposta stampante
+    &Imposta grafici e rendiconti...
+  &Stampa...	Ctrl+Maiusc+F12
+  ---
+  Es&ci	Alt+F4
+&Modifica
+  Ann&ulla	Ctrl+Z
+  ---
+  &Taglia	Ctrl+X
+  &Copia	Ctrl+C
+  &Incolla	Ctrl+V
+&Vai a
+  In&dietro	Alt+freccia Sinistra
+  A&vanti	Alt+freccia Destra
+  ---
+  Sc&hermata principale	Alt+Home
+  C&onti	Ctrl+Maiusc+O
+  P&agamenti e depositi	Ctrl+Maiusc+A
+  &Fatturazione
+  &Investimenti	Ctrl+Maiusc+I
+  &Pianificazione	Ctrl+Maiusc+P
+  &Categorie e beneficiari	Ctrl+Maiusc+C
+  &Rendiconti	Ctrl+Maiusc+R
+&Preferiti
+  &Aggiungi a preferiti
+  Scegli conti preferiti
+&Strumenti
+  &Trova e sostituisci...	Ctrl+Maiusc+T
+  ---
+  &Calcolatrice...	Ctrl+K
+  C&reazione fatture...
+  Gestione co&ntatti di Money
+    &Apri contatti...
+    &Sincronizza tutti i dati...
+    Opzioni di s&incronizzazione...
+  ---
+  Connetti ai &Servizi in linea...
+  &Disconnetti
+  &Aggiorna informazioni via Internet...
+  ---
+  Accedi ai dati sul &Web
+  Ca&mbia le opzioni di accesso a Internet
+  Persona&lizza i Consigli di Money...
+  Imposta&zioni di connessione...
+  &Opzioni...
+&?
+  &Guida in linea di Microsoft Money
+  ---
+  &Informazioni per l'acquisto
+  ---
+  Microsoft sul &Web
+    Home Page Microsoft &Money
+    &Domande frequenti
+    &Supporto in linea
+    ---
+    &Commenti e suggerimenti
+    Il meglio del &Web
+    &Ricerca sul Web
+    &Esercitazione sul Web
+    ---
+    &Home Page Microsoft
+  ---
+  &Video introduttivi
+    Presentazione di Money 2000
+    Le novità di Money 2000
+    Filosofia del budget
+    Introduzione agli strumenti di pianificazione di Money
+    Introduzione alla Pianificazione
+    Gestione delle imposte con Money
+    Gestione degli investimenti con Money
+  ---
+  I&nformazioni su Microsoft Money

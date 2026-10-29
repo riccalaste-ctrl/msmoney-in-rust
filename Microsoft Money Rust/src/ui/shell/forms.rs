@@ -1,0 +1,2483 @@
+//! shell/forms.rs — i moduli del guscio nativo.
+//!
+//! I dialoghi dell'originale sono finestre `#32770` con campi, caselle
+//! combinate e due pulsanti. Qui sono un livello disegnato nella stessa
+//! finestra: il testo lo scrive l'utente da tastiera, le scelte si cambiano
+//! cliccando (o con le frecce), e alla conferma il modulo scrive davvero
+//! nell'archivio SQLite. Nessuna finestra figlia da gestire: una sola
+//! procedura di finestra, un solo ridisegno.
+
+use chrono::Datelike;
+
+use super::*;
+use crate::engine::auto_budget::{Rounding, Scope};
+use crate::money::{parse_amount, parse_decimal};
+use crate::model::{
+    today, CategoryKind, Holding, InvestKind, InvestmentTx, Invoice, InvoiceKind, InvoiceLine,
+    Party, Scheduled, Security, SplitLine, Transaction,
+};
+use crate::ui::session::{AdviceSettings, InvoiceSettings, PrinterSettings, PrintStyle};
+use crate::schedule::Unit;
+use crate::storage::TextTarget;
+
+/// Tipo di campo: testo libero, importo, data, numero o scelta fra opzioni.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum FieldKind {
+    Text,
+    Money,
+    Date,
+    Number,
+    Choice,
+}
+
+#[derive(Clone)]
+pub(super) struct Field {
+    pub label: &'static str,
+    pub kind: FieldKind,
+    pub value: String,
+    pub options: Vec<String>,
+    pub index: usize,
+}
+
+impl Field {
+    fn text(label: &'static str, value: impl Into<String>) -> Field {
+        Field {
+            label,
+            kind: FieldKind::Text,
+            value: value.into(),
+            options: Vec::new(),
+            index: 0,
+        }
+    }
+
+    fn money(label: &'static str, value: Money) -> Field {
+        Field {
+            label,
+            kind: FieldKind::Money,
+            value: format!("{:.2}", value.units()).replace('.', ","),
+            options: Vec::new(),
+            index: 0,
+        }
+    }
+
+    fn number(label: &'static str, value: impl Into<String>) -> Field {
+        Field {
+            label,
+            kind: FieldKind::Number,
+            value: value.into(),
+            options: Vec::new(),
+            index: 0,
+        }
+    }
+
+    fn date(label: &'static str, value: NaiveDate) -> Field {
+        Field {
+            label,
+            kind: FieldKind::Date,
+            value: date_it(value),
+            options: Vec::new(),
+            index: 0,
+        }
+    }
+
+    fn choice(label: &'static str, options: Vec<String>, index: usize) -> Field {
+        Field {
+            label,
+            kind: FieldKind::Choice,
+            value: String::new(),
+            options,
+            index,
+        }
+    }
+
+    /// Testo mostrato nella casella del campo.
+    fn shown(&self) -> String {
+        match self.kind {
+            FieldKind::Choice => self.options.get(self.index).cloned().unwrap_or_default(),
+            _ => self.value.clone(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum FormKind {
+    AccountNew,
+    ScheduledNew,
+    ScheduledPay,
+    TxNew,
+    /// Stessa maschera di `TxNew`, ma riscrive l'operazione già scelta.
+    TxEdit,
+    CategoryNew,
+    CategoryEdit,
+    BudgetEdit,
+    PriceEdit,
+    SecurityNew,
+    TradeNew,
+    /// Posizione titolo (`holdings`): conto, titolo, quote, prezzo e data.
+    HoldingEdit,
+    LoanTerms,
+    /// Rettifica di una riga del piano rate; `target` è il tipo (0/1/2).
+    LoanAdjust,
+    /// Imposta il rendiconto e ne salva il nome come preset.
+    ReportSetup,
+    /// Colonne e raggruppamento della pagina Portafoglio.
+    PortfolioView,
+    /// Rapportino dell'importazione: dice cosa è entrato nell'archivio.
+    ImportReport,
+    /// Anteprima di stampa: il foglio a video prima del PDF.
+    PrintPreview,
+    InvoiceNew,
+    PartyNew,
+    Options,
+    Find,
+    Reconcile,
+    AutoBudget,
+    Calculator,
+    Split,
+    ChequeSetup,
+    PrintCheques,
+    Printer,
+    InvoiceSetup,
+    Advice,
+    NewFile,
+    Password,
+    /// Archivio protetto: la finestra d'apertura chiede la password.
+    Unlock,
+    /// Archivio `.mny` protetto: la password serve all'importazione.
+    MnyPassword,
+}
+
+#[derive(Clone)]
+pub(super) struct Form {
+    pub kind: FormKind,
+    pub title: String,
+    pub fields: Vec<Field>,
+    pub focus: usize,
+    pub error: String,
+    pub notice: String,
+    /// Righe del foglio nell'anteprima di stampa; vuoto negli altri moduli.
+    pub preview: Vec<String>,
+    pub target: i64,
+    /// Al primo carattere il campo si svuota: cliccando un importo si scrive
+    /// il valore nuovo, senza cancellare a mano quello precedente.
+    pub replace: bool,
+}
+
+/// Data italiana `gg/mm/aaaa` come la scrive l'utente.
+fn parse_date_it(text: &str) -> Option<NaiveDate> {
+    let mut parts = text.split(['/', '.', '-']);
+    let d = parts.next()?.trim().parse::<u32>().ok()?;
+    let m = parts.next()?.trim().parse::<u32>().ok()?;
+    let y = parts.next()?.trim().parse::<i32>().ok()?;
+    let y = if y < 100 { 2000 + y } else { y };
+    NaiveDate::from_ymd_opt(y, m, d)
+}
+
+/// Primo e ultimo giorno del mese `YYYY-MM`; se il testo non è un mese,
+/// ripiega su oggi senza far fallire il modulo.
+fn month_bounds(month: &str) -> (NaiveDate, NaiveDate) {
+    let parts: Vec<i32> = month.split('-').filter_map(|v| v.parse().ok()).collect();
+    let Some(first) = parts
+        .get(0)
+        .zip(parts.get(1))
+        .and_then(|(y, m)| NaiveDate::from_ymd_opt(*y, *m as u32, 1))
+    else {
+        let today = today();
+        return (today, today);
+    };
+    let next = if first.month() == 12 {
+        NaiveDate::from_ymd_opt(first.year() + 1, 1, 1)
+    } else {
+        NaiveDate::from_ymd_opt(first.year(), first.month() + 1, 1)
+    };
+    let last = next
+        .and_then(|date| date.pred_opt())
+        .unwrap_or(first);
+    (first, last)
+}
+
+fn money_field(field: &Field) -> Result<Money, String> {
+    let text = field.value.trim();
+    if text.is_empty() {
+        return Ok(Money::ZERO);
+    }
+    parse_amount(text).ok_or_else(|| format!("Valore non valido in «{}».", field.label))
+}
+
+fn number_field(field: &Field) -> Result<f64, String> {
+    let text = field.value.trim();
+    if text.is_empty() {
+        return Ok(0.0);
+    }
+    parse_decimal(text).ok_or_else(|| format!("Numero non valido in «{}».", field.label))
+}
+
+fn date_field(field: &Field) -> Result<NaiveDate, String> {
+    parse_date_it(&field.value).ok_or_else(|| format!("Data non valida in «{}».", field.label))
+}
+
+impl Form {
+    fn value(&self, index: usize) -> String {
+        self.fields
+            .get(index)
+            .map(|f| f.shown())
+            .unwrap_or_default()
+    }
+}
+
+impl Shell {
+    /// Apre un modulo nuovo. `target` è l'identificativo del record su cui
+    /// lavora (conto, titolo, fattura…); zero quando non serve.
+    pub(super) fn open_form(&mut self, kind: FormKind, target: i64) {
+        let today = chrono::Local::now().date_naive();
+        let accounts = &self.app.accounts;            // Il conto predefinito è quello aperto, se è un conto corrente;
+            // altrimenti il primo conto corrente dell'archivio.
+            let current_account = self
+                .account
+                .filter(|id| {
+                    accounts
+                        .iter()
+                        .any(|a| a.id == *id && a.kind == AccountKind::Bank)
+                })
+                .or_else(|| {
+                    accounts
+                        .iter()
+                        .find(|a| a.kind == AccountKind::Bank)
+                        .or_else(|| accounts.first())
+                        .map(|a| a.id)
+                })
+                .unwrap_or(0);
+        let account_names: Vec<String> = accounts.iter().map(|a| a.name.clone()).collect();
+        let account_index = accounts
+            .iter()
+            .position(|a| a.id == current_account)
+            .unwrap_or(0);
+        let invest_accounts: Vec<&Account> = accounts
+            .iter()
+            .filter(|a| a.kind == AccountKind::Investment)
+            .collect();
+        let invest_names: Vec<String> = invest_accounts.iter().map(|a| a.name.clone()).collect();
+        let invest_index = invest_accounts
+            .iter()
+            .position(|a| Some(a.id) == self.account)
+            .unwrap_or(0);
+        let category_names: Vec<String> = std::iter::once("(nessuna)".to_string())
+            .chain(self.categories.iter().map(|c| c.name.clone()))
+            .collect();
+        let security_names: Vec<String> = self
+            .securities
+            .iter()
+            .map(|s| format!("{} — {}", s.symbol, s.name))
+            .collect();
+        let party_names: Vec<String> = std::iter::once("(nessuno)".to_string())
+            .chain(self.parties.iter().map(|p| p.name.clone()))
+            .collect();
+        let currency = self.app.settings_currency.clone();
+
+        let (title, fields, target_used) = match kind {
+            FormKind::AccountNew => (
+                "Nuovo conto".to_string(),
+                vec![
+                    Field::text("Nome del conto:", ""),
+                    Field::choice(
+                        "Tipo:",
+                        vec![
+                            "Conto corrente".into(),
+                            "Contanti".into(),
+                            "Carta di credito".into(),
+                            "Investimenti".into(),
+                            "Prestito".into(),
+                            "Bene immobile".into(),
+                            "Registro fatture".into(),
+                        ],
+                        0,
+                    ),
+                    Field::money("Saldo iniziale:", Money::ZERO),
+                    Field::text("Numero conto:", ""),
+                    Field::text("Istituto:", ""),
+                ],
+                target,
+            ),
+            FormKind::ScheduledNew => {
+                // Con un `target` il modulo modifica una scadenza esistente:
+                // i campi arrivano dalla serie, non dai valori predefiniti.
+                let series = self.scheduled.iter().find(|s| s.id == target);
+                let account_at = series
+                    .and_then(|s| accounts.iter().position(|a| a.id == s.account_id))
+                    .unwrap_or(account_index);
+                let category_at = series
+                    .and_then(|s| {
+                        self.categories
+                            .iter()
+                            .position(|c| Some(c.id) == s.category_id)
+                    })
+                    .map(|index| index + 1)
+                    .unwrap_or(0);
+                let recurrence_at = series
+                    .map(|s| Unit::from_key(&s.recurrence).index())
+                    .unwrap_or(Unit::Monthly.index());
+                (
+                    if series.is_some() {
+                        "Modifica scadenza".to_string()
+                    } else {
+                        "Nuova scadenza".to_string()
+                    },
+                    vec![
+                        Field::date("Data:", series.map(|s| s.due_date).unwrap_or(today)),
+                        Field::text(
+                            "Beneficiario:",
+                            series.map(|s| s.payee.clone()).unwrap_or_default(),
+                        ),
+                        Field::money(
+                            "Importo:",
+                            series.map(|s| s.amount.abs()).unwrap_or(Money::ZERO),
+                        ),
+                        Field::choice("Conto:", account_names.clone(), account_at),
+                        Field::choice("Categoria:", category_names.clone(), category_at),
+                        Field::choice(
+                            "Ripetizione:",
+                            vec![
+                                "Una sola volta".into(),
+                                "Ogni settimana".into(),
+                                "Ogni mese".into(),
+                                "Ogni trimestre".into(),
+                                "Ogni anno".into(),
+                            ],
+                            recurrence_at,
+                        ),
+                        // L'intervallo è parte della serie: mostrarlo evita di
+                        // far credere mensile una scadenza che non lo è.
+                        Field::number(
+                            "Intervallo:",
+                            series.map(|s| s.every).unwrap_or(1).to_string(),
+                        ),
+                        Field::text(
+                            "Note:",
+                            series.map(|s| s.memo.clone()).unwrap_or_default(),
+                        ),
+                    ],
+                    target,
+                )
+            }
+            FormKind::ScheduledPay => {
+                let item = self.scheduled.iter().find(|s| s.id == target).cloned();
+                let (payee, amount, due, account, category) = match &item {
+                    Some(s) => (
+                        s.payee.clone(),
+                        s.amount.abs(),
+                        s.due_date,
+                        accounts.iter().position(|a| a.id == s.account_id).unwrap_or(0),
+                        self.categories
+                            .iter()
+                            .position(|c| Some(c.id) == s.category_id)
+                            .map(|p| p + 1)
+                            .unwrap_or(0),
+                    ),
+                    None => ("".into(), Money::ZERO, today, account_index, 0),
+                };
+                (
+                    "Registra pagamento".to_string(),
+                    vec![
+                        Field::date("Data pagamento:", due.max(today)),
+                        Field::text("Beneficiario:", payee),
+                        Field::money("Importo:", amount),
+                        Field::choice("Conto:", account_names.clone(), account),
+                        Field::choice("Categoria:", category_names.clone(), category),
+                        Field::text("Note:", ""),
+                    ],
+                    target,
+                )
+            }
+            FormKind::TxNew => (
+                "Nuova operazione".to_string(),
+                vec![
+                    Field::choice(
+                        "Tipo:",
+                        vec!["Uscita".into(), "Entrata".into()],
+                        0,
+                    ),
+                    Field::date("Data:", today),
+                    Field::money("Importo:", Money::ZERO),
+                    Field::text("Numero documento:", ""),
+                    Field::text("Beneficiario:", ""),
+                    Field::choice("Conto:", account_names.clone(), account_index),
+                    Field::choice("Categoria:", category_names.clone(), 0),
+                    Field::text("Note:", ""),
+                ],
+                target,
+            ),
+            FormKind::TxEdit => {
+                let tx = self.app.db.transaction(target).ok().flatten();
+                let income = tx.as_ref().map(|t| t.amount.0 > 0).unwrap_or(false);
+                let amount = tx.as_ref().map(|t| t.amount.abs()).unwrap_or(Money::ZERO);
+                let date = tx.as_ref().map(|t| t.date).unwrap_or(today);
+                let account = tx
+                    .as_ref()
+                    .and_then(|t| accounts.iter().position(|a| a.id == t.account_id))
+                    .unwrap_or(account_index);
+                let category = tx
+                    .as_ref()
+                    .and_then(|t| {
+                        self.categories
+                            .iter()
+                            .position(|c| Some(c.id) == t.category_id)
+                    })
+                    .map(|index| index + 1)
+                    .unwrap_or(0);
+                (
+                    "Modifica operazione".to_string(),
+                    vec![
+                        Field::choice(
+                            "Tipo:",
+                            vec!["Uscita".into(), "Entrata".into()],
+                            if income { 1 } else { 0 },
+                        ),
+                        Field::date("Data:", date),
+                        Field::money("Importo:", amount),
+                        Field::text(
+                            "Numero documento:",
+                            tx.as_ref().map(|t| t.number.clone()).unwrap_or_default(),
+                        ),
+                        Field::text(
+                            "Beneficiario:",
+                            tx.as_ref().map(|t| t.payee.clone()).unwrap_or_default(),
+                        ),
+                        Field::choice("Conto:", account_names.clone(), account),
+                        Field::choice("Categoria:", category_names.clone(), category),
+                        Field::text(
+                            "Note:",
+                            tx.as_ref().map(|t| t.memo.clone()).unwrap_or_default(),
+                        ),
+                    ],
+                    target,
+                )
+            }
+            FormKind::CategoryNew | FormKind::CategoryEdit => {
+                let existing = self.categories.iter().find(|c| c.id == target).cloned();
+                let (name, kind_index, parent_index) = match &existing {
+                    Some(c) => (
+                        c.name.clone(),
+                        match c.kind {
+                            CategoryKind::Expense => 0,
+                            CategoryKind::Income => 1,
+                            CategoryKind::Transfer => 2,
+                        },
+                        c.parent_id
+                            .and_then(|id| self.categories.iter().position(|x| x.id == id))
+                            .map(|p| p + 1)
+                            .unwrap_or(0),
+                    ),
+                    None => (String::new(), 0, 0),
+                };
+                (
+                    if kind == FormKind::CategoryNew {
+                        "Nuova categoria".to_string()
+                    } else {
+                        "Modifica categoria".to_string()
+                    },
+                    vec![
+                        Field::text("Nome:", name),
+                        Field::choice(
+                            "Tipo:",
+                            vec!["Spesa".into(), "Reddito".into(), "Trasferimento".into()],
+                            kind_index,
+                        ),
+                        Field::choice("Genitore:", category_names.clone(), parent_index),
+                    ],
+                    target,
+                )
+            }
+            FormKind::BudgetEdit => {
+                // Senza una riga scelta si parte dalla prima categoria di
+                // spesa: il budget riguarda le uscite, non le entrate.
+                let index = self
+                    .categories
+                    .iter()
+                    .position(|c| c.id == target)
+                    .or_else(|| {
+                        self.categories
+                            .iter()
+                            .position(|c| c.kind == CategoryKind::Expense)
+                    })
+                    .unwrap_or(0);
+                let current = self
+                    .categories
+                    .get(index)
+                    .and_then(|c| self.app.db.budget_amount(c.id, &self.budget_month).ok())
+                    .unwrap_or(Money::ZERO);
+                let month = self.budget_month.clone();
+                (
+                    format!("Budget di {}", month_label(&month)),
+                    vec![
+                        Field::choice(
+                            "Categoria:",
+                            self.categories.iter().map(|c| c.name.clone()).collect(),
+                            index,
+                        ),
+                        Field::money("Importo pianificato:", current),
+                    ],
+                    target,
+                )
+            }
+            FormKind::PriceEdit => {
+                // Il pulsante dell'intestazione non ha una riga: si parte dal
+                // primo titolo del portafoglio.
+                let security = self
+                    .securities
+                    .iter()
+                    .find(|s| s.id == target)
+                    .or_else(|| self.securities.first())
+                    .cloned();
+                let target = security.as_ref().map(|s| s.id).unwrap_or(0);
+                let (name, price) = match &security {
+                    Some(s) => (format!("{} — {}", s.symbol, s.name), s.price),
+                    None => ("Titolo".into(), Money::ZERO),
+                };
+                (
+                    format!("Prezzo manuale — {name}"),
+                    vec![
+                        Field::money("Nuovo prezzo:", price),
+                        Field::date("Data quotazione:", today),
+                    ],
+                    target,
+                )
+            }
+            FormKind::SecurityNew => (
+                "Nuovo titolo".to_string(),
+                vec![
+                    Field::text("Simbolo:", ""),
+                    Field::text("Nome:", ""),
+                    Field::choice(
+                        "Tipo:",
+                        vec![
+                            "Azione".into(),
+                            "Obbligazione".into(),
+                            "Fondo comune".into(),
+                            "Altro".into(),
+                        ],
+                        0,
+                    ),
+                    Field::money("Prezzo:", Money::ZERO),
+                ],
+                target,
+            ),
+            FormKind::TradeNew => {
+                // Senza conti titoli il primo acquisto ne crea uno: è il
+                // procedimento guidato dell'originale, non un vicolo cieco.
+                let mut trade_accounts = invest_names.clone();
+                trade_accounts.push("Nuovo conto investimenti".to_string());
+                let trade_index = if invest_names.is_empty() {
+                    0
+                } else {
+                    invest_index
+                };
+                (
+                    "Acquisto o vendita di titoli".to_string(),
+                    vec![
+                        Field::choice("Operazione:", vec!["Acquisto".into(), "Vendita".into()], 0),
+                        Field::choice("Conto titoli:", trade_accounts, trade_index),
+                        Field::choice("Titolo:", security_names.clone(), 0),
+                        Field::date("Data:", today),
+                        Field::number("Quote:", "1,0000"),
+                        Field::money("Prezzo unitario:", Money::ZERO),
+                        Field::money("Commissioni:", Money::ZERO),
+                        Field::text("Note:", ""),
+                        Field::text("Nome nuovo conto:", "Investimenti"),
+                    ],
+                    target,
+                )
+            }
+            FormKind::HoldingEdit => {
+                let record = self
+                    .app
+                    .db
+                    .holdings()
+                    .unwrap_or_default()
+                    .into_iter()
+                    .find(|h| h.id == target);
+                let account_index = record
+                    .as_ref()
+                    .and_then(|h| invest_accounts.iter().position(|a| a.id == h.account_id))
+                    .unwrap_or(invest_index);
+                // Una posizione nuova parte da «Nuovo titolo»: il primo titolo
+                // dell'elenco sarebbe un indice di borsa e il simbolo digitato
+                // finirebbe su quello.
+                let mut titles = security_names.clone();
+                titles.push("Nuovo titolo".to_string());
+                let security_index = record
+                    .as_ref()
+                    .and_then(|h| self.securities.iter().position(|s| s.id == h.security_id))
+                    .unwrap_or(titles.len() - 1);
+                let shares = record.as_ref().map(|h| h.shares).unwrap_or(1.0);
+                let price = record
+                    .as_ref()
+                    .map(|h| {
+                        if h.shares.abs() > 1e-9 {
+                            Money((h.cost_basis.cents() as f64 / h.shares).round() as i64)
+                        } else {
+                            Money::ZERO
+                        }
+                    })
+                    .unwrap_or(Money::ZERO);
+                let date = record.as_ref().map(|h| h.date).unwrap_or(today);
+                let (symbol, name) = record
+                    .as_ref()
+                    .and_then(|h| self.securities.iter().find(|s| s.id == h.security_id))
+                    .map(|s| (s.symbol.clone(), s.name.clone()))
+                    .unwrap_or_default();
+                (
+                    if record.is_some() {
+                        "Modifica posizione".to_string()
+                    } else {
+                        "Nuova posizione".to_string()
+                    },
+                    vec![
+                        Field::choice("Conto investimenti:", invest_names.clone(), account_index),
+                        Field::choice("Titolo:", titles, security_index),
+                        Field::text("Simbolo (solo nuovo titolo):", symbol),
+                        Field::text("Nome (solo nuovo titolo):", name),
+                        Field::number("Quote:", format!("{shares:.4}").replace('.', ",")),
+                        Field::money("Prezzo unitario:", price),
+                        Field::date("Data di acquisto:", date),
+                    ],
+                    target,
+                )
+            }
+            FormKind::LoanAdjust => {
+                let kind = target.clamp(0, 2) as usize;
+                let labels = [
+                    "Nuova rata:",
+                    "Nuovi interessi:",
+                    "Nuovo saldo residuo:",
+                ];
+                (
+                    format!("Rettifica del piano — {}", Self::loan_adjust_label(kind)),
+                    vec![
+                        Field::number("Numero rata:", "1"),
+                        Field::money(labels[kind], Money::ZERO),
+                    ],
+                    target.clamp(0, 2),
+                )
+            }
+            FormKind::LoanTerms => {
+                let terms = self.loan_terms.clone();
+                let principal = terms
+                    .as_ref()
+                    .map(|t| t.principal)
+                    .unwrap_or(Money::from_units(12_000_000));
+                let rate = terms.as_ref().map(|t| t.annual_rate).unwrap_or(6.5);
+                let months = terms
+                    .as_ref()
+                    .map(|t| t.months)
+                    .unwrap_or_else(|| self.loan_plan.len().max(1) as u32);
+                let method = terms
+                    .as_ref()
+                    .map(|t| t.method.clone())
+                    .unwrap_or_else(|| "francese".into());
+                let start = terms
+                    .as_ref()
+                    .map(|t| t.start)
+                    .unwrap_or(today);
+                let extra = terms
+                    .as_ref()
+                    .map(|t| t.extra_payment)
+                    .unwrap_or(Money::ZERO);
+                // Un prestito è un conto: la maschera sceglie quello esistente
+                // o ne crea uno nuovo con il nome scritto qui.
+                let loan_accounts: Vec<&Account> = accounts
+                    .iter()
+                    .filter(|a| a.kind == AccountKind::Loan)
+                    .collect();
+                let mut loan_names: Vec<String> =
+                    loan_accounts.iter().map(|a| a.name.clone()).collect();
+                let new_loan = target < 0
+                    || self
+                        .loan_account
+                        .map(|id| !loan_accounts.iter().any(|a| a.id == id))
+                        .unwrap_or(true);
+                let loan_index = if new_loan {
+                    loan_names.len()
+                } else {
+                    loan_accounts
+                        .iter()
+                        .position(|a| Some(a.id) == self.loan_account)
+                        .unwrap_or(0)
+                };
+                loan_names.push("Nuovo prestito".to_string());
+                let method_index = loans::LoanMethod::ALL
+                    .iter()
+                    .position(|m| *m == loans::LoanMethod::parse(&method))
+                    .unwrap_or(0);
+                (
+                    "Termini del prestito".to_string(),
+                    vec![
+                        Field::money("Capitale:", principal),
+                        Field::number("Tasso annuo %:", format!("{rate:.2}").replace('.', ",")),
+                        Field::number("Rate (mesi):", months.to_string()),
+                        Field::choice(
+                            "Metodo:",
+                            loans::LoanMethod::ALL
+                                .iter()
+                                .map(|m| m.label().to_string())
+                                .collect(),
+                            method_index,
+                        ),
+                        Field::date("Data inizio:", start),
+                        Field::money("Rata extra:", extra),
+                        Field::choice(
+                            "Conto del prestito:",
+                            loan_names.clone(),
+                            loan_index,
+                        ),
+                        Field::text(
+                            "Nome nuovo conto:",
+                            if new_loan { "Prestito".to_string() } else { String::new() },
+                        ),
+                    ],
+                    target,
+                )
+            }
+            FormKind::InvoiceNew => (
+                "Nuova fattura".to_string(),
+                vec![
+                    Field::text("Numero:", format!("{:04}", self.invoices.len() + 1)),
+                    Field::choice(
+                        "Tipo:",
+                        vec![
+                            "Emessa".into(),
+                            "Ricevuta".into(),
+                            "Nota di credito emessa".into(),
+                            "Nota di credito ricevuta".into(),
+                        ],
+                        0,
+                    ),
+                    Field::date("Data:", today),
+                    Field::choice("Soggetto:", party_names.clone(), 0),
+                    Field::text("Descrizione:", ""),
+                    Field::money("Imponibile:", Money::ZERO),
+                    Field::number("IVA %:", "20"),
+                ],
+                target,
+            ),
+            FormKind::PartyNew => (
+                "Nuovo soggetto".to_string(),
+                vec![
+                    Field::text("Nome:", ""),
+                    Field::choice("Tipo:", vec!["Cliente".into(), "Fornitore".into()], 0),
+                    Field::text("Partita IVA:", ""),
+                    Field::text("Indirizzo:", ""),
+                ],
+                target,
+            ),
+            FormKind::Options => (
+                "Opzioni".to_string(),
+                vec![
+                    Field::choice(
+                        "Valuta di visualizzazione:",
+                        vec!["Lira italiana (ITL)".into(), "Euro (EUR)".into()],
+                        if currency == "EUR" { 1 } else { 0 },
+                    ),
+                    Field::text("Archivio:", self.app.db_path.display().to_string()),
+                ],
+                target,
+            ),
+            FormKind::Find => (
+                "Trova e sostituisci".to_string(),
+                vec![
+                    Field::text("Trova:", ""),
+                    Field::text("Sostituisci con:", ""),
+                    Field::choice(
+                        "Campo:",
+                        vec![
+                            "Beneficiario".into(),
+                            "Note".into(),
+                            "Categoria".into(),
+                        ],
+                        2,
+                    ),
+                    Field::choice("Distingui maiuscole:", vec!["No".into(), "Sì".into()], 0),
+                    Field::choice("Parola intera:", vec!["No".into(), "Sì".into()], 0),
+                ],
+                target,
+            ),
+            FormKind::Reconcile => {
+                let account = if target != 0 {
+                    target
+                } else {
+                    self.account.unwrap_or(0)
+                };
+                let balance = self.app.db.balance(account).unwrap_or(Money::ZERO);
+                (
+                    "Riconcilia conto".to_string(),
+                    vec![
+                        Field::date("Data estratto conto:", today),
+                        Field::money("Saldo estratto conto:", balance),
+                    ],
+                    account,
+                )
+            }
+            FormKind::AutoBudget => {
+                let (from, to) = month_bounds(&self.budget_month);
+                (
+                    "Budget automatico".to_string(),
+                    vec![
+                        Field::date("Dal:", from),
+                        Field::date("Al:", to),
+                        Field::choice(
+                            "Arrotondamento:",
+                            Rounding::ALL.iter().map(|(label, _)| label.to_string()).collect(),
+                            0,
+                        ),
+                        Field::choice(
+                            "Categorie:",
+                            vec![
+                                "Solo categorie senza budget".into(),
+                                "Tutte le categorie".into(),
+                            ],
+                            0,
+                        ),
+                    ],
+                    target,
+                )
+            }
+            FormKind::Split => {
+                let view = self.transactions.iter().find(|v| v.tx.id == target);
+                let total = view.map(|v| v.tx.amount).unwrap_or(Money::ZERO);
+                let existing = view.map(|v| v.splits.clone()).unwrap_or_default();
+                let cat_at = |id: Option<i64>| {
+                    self.categories
+                        .iter()
+                        .position(|c| Some(c.id) == id)
+                        .map(|index| index + 1)
+                        .unwrap_or(0)
+                };
+                let mut fields = Vec::new();
+                for line in 0..4 {
+                    let split = existing.get(line);
+                    let amount = split
+                        .map(|s| s.amount)
+                        .unwrap_or(if line == 0 { total } else { Money::ZERO });
+                    let index = split
+                        .map(|s| cat_at(s.category_id))
+                        .unwrap_or_else(|| if line == 0 { cat_at(view.and_then(|v| v.tx.category_id)) } else { 0 });
+                    fields.push(Field::choice(
+                        match line {
+                            0 => "Categoria 1:",
+                            1 => "Categoria 2:",
+                            2 => "Categoria 3:",
+                            _ => "Categoria 4:",
+                        },
+                        category_names.clone(),
+                        index,
+                    ));
+                    fields.push(Field::money(
+                        match line {
+                            0 => "Importo 1:",
+                            1 => "Importo 2:",
+                            2 => "Importo 3:",
+                            _ => "Importo 4:",
+                        },
+                        amount,
+                    ));
+                }
+                (
+                    "Fraziona operazione".to_string(),
+                    fields,
+                    target,
+                )
+            }
+            FormKind::ChequeSetup => {
+                let c = &self.app.cheques;
+                (
+                    "Imposta assegni".to_string(),
+                    vec![
+                        Field::text("Banca:", c.bank.clone()),
+                        Field::text("Intestatario:", c.holder.clone()),
+                        Field::text("Coordinate:", c.account.clone()),
+                        Field::number("Primo numero:", c.start_number.to_string()),
+                        Field::text("Memo:", c.memo.clone()),
+                    ],
+                    0,
+                )
+            }
+            FormKind::PrintCheques => (
+                "Stampa assegni".to_string(),
+                vec![
+                    Field::number("Primo numero:", self.app.cheques.start_number.to_string()),
+                    Field::number("Quanti assegni:", "1"),
+                ],
+                0,
+            ),
+            FormKind::ReportSetup => (
+                "Imposta rendiconto".to_string(),
+                vec![
+                    Field::text("Titolo del rendiconto:", self.app.report_title.clone()),
+                    Field::choice(
+                        "Dettaglio per categoria:",
+                        vec!["Sì".into(), "No".into()],
+                        if self.app.report_detail { 0 } else { 1 },
+                    ),
+                    Field::choice(
+                        "Percentuali nei grafici:",
+                        vec!["Sì".into(), "No".into()],
+                        if self.app.report_show_percent { 0 } else { 1 },
+                    ),
+                    Field::choice(
+                        "Confronto con l'anno prima:",
+                        vec!["Sì".into(), "No".into()],
+                        if self.app.report_compare { 0 } else { 1 },
+                    ),
+                    Field::text(
+                        "Nome per salvare il rendiconto:",
+                        self.app.report_preset.clone().unwrap_or_default(),
+                    ),
+                ],
+                0,
+            ),
+            FormKind::PortfolioView => (
+                "Visualizza portafoglio".to_string(),
+                vec![
+                    Field::choice(
+                        "Ordina per:",
+                        vec!["Nome".into(), "Valore".into(), "Guadagno".into()],
+                        self.app
+                            .db
+                            .setting("portfolio_sort")
+                            .and_then(|v| v.parse::<usize>().ok())
+                            .unwrap_or(0)
+                            .min(2),
+                    ),
+                    Field::choice(
+                        "Raggruppa per conto:",
+                        vec!["Sì".into(), "No".into()],
+                        if self
+                            .app
+                            .db
+                            .setting("portfolio_group")
+                            .map(|v| v == "0")
+                            .unwrap_or(false)
+                        {
+                            1
+                        } else {
+                            0
+                        },
+                    ),
+                    Field::choice(
+                        "Colonne:",
+                        vec![
+                            "Tutte".into(),
+                            "Sintesi (nome, valuta, valore)".into(),
+                        ],
+                        self.app
+                            .db
+                            .setting("portfolio_columns")
+                            .map(|v| if v == "1" { 1 } else { 0 })
+                            .unwrap_or(0),
+                    ),
+                ],
+                0,
+            ),
+            FormKind::Printer => {
+                let p = &self.app.printer;
+                (
+                    "Imposta grafici e rendiconti".to_string(),
+                    vec![
+                        Field::choice(
+                            "Formato:",
+                            PrinterSettings::PAPERS.iter().map(|(n, _, _)| (*n).to_string()).collect(),
+                            p.paper.min(PrinterSettings::PAPERS.len() - 1),
+                        ),
+                        Field::choice(
+                            "Orientamento:",
+                            vec!["Verticale".into(), "Orizzontale".into()],
+                            if p.landscape { 1 } else { 0 },
+                        ),
+                        Field::number("Margine (pt):", format!("{:.0}", p.margin)),
+                        Field::choice(
+                            "Invia alla stampante:",
+                            vec!["Sì".into(), "No".into()],
+                            if p.print_after_save { 0 } else { 1 },
+                        ),
+                        Field::choice(
+                            "Modello:",
+                            PrintStyle::ALL.iter().map(|s| s.label().to_string()).collect(),
+                            PrintStyle::ALL
+                                .iter()
+                                .position(|s| *s == p.style)
+                                .unwrap_or(0),
+                        ),
+                    ],
+                    0,
+                )
+            }
+            FormKind::InvoiceSetup => {
+                let s = &self.app.invoice_settings;
+                let company = if self.company.is_empty() {
+                    s.company.clone()
+                } else {
+                    self.company.clone()
+                };
+                (
+                    "Imposta fattura".to_string(),
+                    vec![
+                        Field::text("Ragione sociale:", company),
+                        Field::text("Indirizzo:", s.address.clone()),
+                        Field::text("Partita IVA:", s.vat.clone()),
+                        Field::text("Codice fiscale:", s.tax_code.clone()),
+                        Field::text("IBAN:", s.iban.clone()),
+                        Field::text("Piè di pagina:", s.footer.clone()),
+                        Field::number("Giorni di pagamento:", s.terms.to_string()),
+                    ],
+                    0,
+                )
+            }
+            FormKind::Advice => {
+                let a = &self.app.advice;
+                let yes_no = vec!["Sì".to_string(), "No".to_string()];
+                (
+                    "Consigli di Money".to_string(),
+                    vec![
+                        Field::choice(
+                            "Portafoglio:",
+                            yes_no.clone(),
+                            if a.portfolio { 0 } else { 1 },
+                        ),
+                        Field::choice(
+                            "Schermata principale:",
+                            yes_no.clone(),
+                            if a.home { 0 } else { 1 },
+                        ),
+                        Field::choice("Budget:", yes_no, if a.budget { 0 } else { 1 }),
+                    ],
+                    0,
+                )
+            }
+            FormKind::NewFile => (
+                "Nuovo file".to_string(),
+                vec![Field::text("Nome del file:", "")],
+                0,
+            ),
+            FormKind::Unlock => (
+                "Microsoft Money".to_string(),
+                vec![Field::text("Password:", "")],
+                0,
+            ),
+            FormKind::MnyPassword => (
+                "Archivio protetto".to_string(),
+                vec![Field::text("Password dell'archivio:", "")],
+                0,
+            ),
+            FormKind::Password => {
+                let mut fields = Vec::new();
+                if self.app.has_password() {
+                    fields.push(Field::text("Password attuale:", ""));
+                }
+                fields.push(Field::text("Nuova password:", ""));
+                fields.push(Field::text("Conferma password:", ""));
+                ("Password".to_string(), fields, 0)
+            }
+            FormKind::Calculator => (
+                "Calcolatrice".to_string(),
+                vec![
+                    Field::money("Primo valore:", Money::ZERO),
+                    Field::choice("Operazione:", vec!["+".into(), "−".into(), "×".into(), "÷".into()], 0),
+                    Field::money("Secondo valore:", Money::ZERO),
+                ],
+                target,
+            ),
+            FormKind::ImportReport => (
+                "Rapportino di importazione".to_string(),
+                Vec::new(),
+                target,
+            ),
+            FormKind::PrintPreview => (
+                if self.page == Page::Register {
+                    "Anteprima di stampa — registro".to_string()
+                } else {
+                    "Anteprima di stampa — rendiconto".to_string()
+                },
+                Vec::new(),
+                target,
+            ),
+        };
+
+        // L'anteprima e il rapportino sono fogli, non maschere: le righe
+        // arrivano dallo stesso testo che finisce nel PDF o nel resoconto.
+        if kind == FormKind::PrintPreview {
+            self.sheet = self.preview_sheet();
+        }
+        let preview = if matches!(kind, FormKind::PrintPreview | FormKind::ImportReport) {
+            std::mem::take(&mut self.sheet)
+        } else {
+            Vec::new()
+        };
+
+        self.form = Some(Form {
+            kind,
+            title,
+            fields,
+            focus: 0,
+            error: String::new(),
+            notice: String::new(),
+            preview,
+            target: target_used,
+            replace: true,
+        });
+    }
+
+    pub(super) fn form_active(&self) -> bool {
+        self.form.is_some()
+    }
+
+    fn loan_adjust_label(kind: usize) -> &'static str {
+        ["Rettifica rata", "Rettifica interessi", "Rettifica saldo"][kind.min(2)]
+    }
+
+    /// Testo dell'anteprima: lo stesso rendiconto che finisce nel PDF, riga per
+    /// riga. `shortcut: una schermata sola, si pagina quando la stampa avrà
+    /// un selettore di foglio.`
+    fn preview_sheet(&self) -> Vec<String> {
+        let page = if self.page == Page::Register {
+            self.app.register_page()
+        } else {
+            self.app.report_page()
+        };
+        let mut lines = vec![page.title.clone()];
+        if !page.subtitle.is_empty() {
+            lines.push(page.subtitle.clone());
+        }
+        lines.push(String::new());
+        for section in &page.sections {
+            if !section.heading.is_empty() {
+                lines.push(section.heading.clone());
+            }
+            for row in &section.rows {
+                lines.push(row.cells.join("    "));
+            }
+            if !section.note.is_empty() {
+                lines.push(section.note.clone());
+            }
+            lines.push(String::new());
+        }
+        if lines.len() > 34 {
+            lines.truncate(34);
+            lines.push("… il resto è nel documento stampato".to_string());
+        }
+        lines
+    }
+
+
+    fn close_form(&mut self) {
+        self.form = None;
+        self.hits.clear();
+    }
+
+    /// Tasto premuto mentre un modulo è aperto.
+    pub(super) fn form_key(&mut self, code: usize) -> bool {
+        let Some(form) = self.form.as_mut() else {
+            return false;
+        };
+        match code {
+            0x1B if form.kind != FormKind::Unlock => {
+                self.close_form();
+                true
+            }
+            0x1B => true, // l'archivio protetto non si chiude con Esc
+            0x0D => {
+                self.form_submit();
+                true
+            }
+            0x09 => {
+                form.focus = (form.focus + 1) % form.fields.len().max(1);
+                form.replace = true;
+                true
+            }
+            0x08 => {
+                let focus = form.focus;
+                if let Some(field) = form.fields.get_mut(focus) {
+                    if field.kind != FieldKind::Choice {
+                        field.value.pop();
+                    }
+                }
+                true
+            }
+            0x26 | 0x28 => {
+                let focus = form.focus;
+                let delta = if code == 0x26 { -1 } else { 1 };
+                if let Some(field) = form.fields.get_mut(focus) {
+                    if field.kind == FieldKind::Choice && !field.options.is_empty() {
+                        let len = field.options.len() as i32;
+                        field.index = ((field.index as i32 + delta).rem_euclid(len)) as usize;
+                    }
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Carattere digitato nel campo in primo piano.
+    pub(super) fn form_char(&mut self, ch: char) -> bool {
+        let Some(form) = self.form.as_mut() else {
+            return false;
+        };
+        if ch.is_control() {
+            return false;
+        }
+        let focus = form.focus;
+        let replace = std::mem::take(&mut form.replace);
+        if let Some(field) = form.fields.get_mut(focus) {
+            if replace && field.kind != FieldKind::Choice {
+                field.value.clear();
+            }
+            match field.kind {
+                FieldKind::Choice => {
+                    if ch == ' ' && !field.options.is_empty() {
+                        field.index = (field.index + 1) % field.options.len();
+                    }
+                }
+                FieldKind::Money | FieldKind::Number => {
+                    // Solo cifre, separatore decimale e segno meno.
+                    if ch.is_ascii_digit() || ch == ',' || ch == '.' || ch == '-' {
+                        if field.value.len() < 18 {
+                            field.value.push(ch);
+                        }
+                    }
+                }
+                FieldKind::Date => {
+                    if ch.is_ascii_digit() || ch == '/' {
+                        if field.value.len() < 10 {
+                            field.value.push(ch);
+                        }
+                    }
+                }
+                FieldKind::Text => {
+                    if field.value.len() < 70 {
+                        field.value.push(ch);
+                    }
+                }
+            }
+        }
+        form.error.clear();
+        true
+    }
+
+    /// Esegue l'operazione del modulo. Restituisce `true` se il modulo si
+    /// chiude, così la finestra ridisegna la pagina aggiornata.
+    pub(super) fn form_submit(&mut self) -> bool {
+        // Copia di lavoro: mentre il modulo salva, `self` serve mutabile.
+        let Some(form) = self.form.clone() else {
+            return false;
+        };
+        let kind = form.kind;
+        let target = form.target;
+
+        // La calcolatrice non chiude il modulo: mostra il risultato.
+        if kind == FormKind::Calculator {
+            let a = money_field(&form.fields[0]);
+            let b = money_field(&form.fields[2]);
+            let op = form.fields[1].index;
+            let outcome = match (a, b) {
+                (Ok(a), Ok(b)) => match op {
+                    0 => Ok(a + b),
+                    1 => Ok(a - b),
+                    2 => Ok(a.mul_f64(b.units())),
+                    _ => {
+                        if b.is_zero() {
+                            Err("Divisione per zero.".to_string())
+                        } else {
+                            Ok(Money((a.cents() as f64 / b.units() * 100.0).round() as i64))
+                        }
+                    }
+                },
+                (Err(e), _) | (_, Err(e)) => Err(e),
+            };
+            if let Some(form) = self.form.as_mut() {
+                match outcome {
+                    Ok(value) => {
+                        form.notice = format!("Risultato: {}", money(&self.app, value));
+                        form.error.clear();
+                    }
+                    Err(err) => {
+                        form.error = err;
+                        form.notice.clear();
+                    }
+                }
+            }
+            return false;
+        }
+
+        let result: Result<String, String> = match kind {
+            FormKind::AccountNew => (|| {
+                let name = form.value(0).trim().to_string();
+                if name.is_empty() {
+                    return Err("Il nome del conto è obbligatorio.".into());
+                }
+                let kind = match form.fields[1].index {
+                    1 => AccountKind::Cash,
+                    2 => AccountKind::CreditCard,
+                    3 => AccountKind::Investment,
+                    4 => AccountKind::Loan,
+                    5 => AccountKind::Asset,
+                    6 => AccountKind::Invoice,
+                    _ => AccountKind::Bank,
+                };
+                let opening = money_field(&form.fields[2])?;
+                let mut account = Account::new(name.clone(), kind);
+                account.opening_balance = opening;
+                account.number = form.value(3).trim().to_string();
+                account.institution = form.value(4).trim().to_string();
+                self.app
+                    .db
+                    .save_account(&mut account)
+                    .map_err(|e| format!("Conto non salvato: {e}"))?;
+                self.app.reload();
+                self.account = Some(account.id);
+                Ok(format!("Conto «{name}» creato"))
+            })(),
+            FormKind::ScheduledNew => (|| {
+                let date = date_field(&form.fields[0])?;
+                let payee = form.value(1).trim().to_string();
+                let amount = money_field(&form.fields[2])?;
+                if payee.is_empty() {
+                    return Err("Indicare il beneficiario della scadenza.".into());
+                }
+                if amount.is_zero() {
+                    return Err("L'importo della scadenza non può essere zero.".into());
+                }
+                let account = self
+                    .app
+                    .accounts
+                    .get(form.fields[3].index)
+                    .map(|a| a.id)
+                    .ok_or_else(|| "Scegliere un conto.".to_string())?;
+                let category = category_at(&self.categories, form.fields[4].index);
+                let unit = Unit::ALL[form.fields[5].index.min(Unit::ALL.len() - 1)];
+                let every = if unit == Unit::Once {
+                    1
+                } else {
+                    let text = form.value(6);
+                    let text = text.trim();
+                    let every: u32 = if text.is_empty() {
+                        1
+                    } else {
+                        text.parse()
+                            .map_err(|_| "L'intervallo deve essere un numero di unità.".to_string())?
+                    };
+                    if !(1..=99).contains(&every) {
+                        return Err("L'intervallo va da 1 a 99 unità.".into());
+                    }
+                    every
+                };
+
+                // Una modifica conserva le proprietà che il modulo non
+                // mostra (rata residua, promemoria, frazionamenti); il giorno
+                // d'ancoraggio cambia solo se cambia davvero la data.
+                let existing = self.scheduled.iter().find(|s| s.id == form.target).cloned();
+                let sign = existing
+                    .as_ref()
+                    .map(|s| if s.amount.0 < 0 { -1 } else { 1 })
+                    .unwrap_or(-1);
+                let mut item = Scheduled {
+                    id: form.target,
+                    account_id: account,
+                    due_date: date,
+                    amount: Money(sign * amount.abs().0),
+                    payee,
+                    category_id: category,
+                    recurrence: unit.key().to_string(),
+                    every,
+                    anchor_day: existing
+                        .as_ref()
+                        .filter(|s| s.due_date == date)
+                        .map(|s| s.anchor_day)
+                        .unwrap_or_else(|| date.day()),
+                    remaining: existing.as_ref().and_then(|s| s.remaining),
+                    auto: existing.as_ref().map(|s| s.auto).unwrap_or(false),
+                    notice: existing.as_ref().map(|s| s.notice).unwrap_or(7),
+                    memo: form.value(7).trim().to_string(),
+                    splits: existing.map(|s| s.splits).unwrap_or_default(),
+                };
+                self.app
+                    .db
+                    .save_scheduled(&mut item)
+                    .map_err(|e| format!("Scadenza non salvata: {e}"))?;
+                self.scheduled = self.app.db.scheduled().unwrap_or_default();
+                if item.id != 0 && form.target != 0 {
+                    return Ok(format!("Scadenza aggiornata: {}", date_it(date)));
+                }
+                Ok(format!("Scadenza salvata: {}", date_it(date)))
+            })(),
+            FormKind::ScheduledPay => (|| {
+                let date = date_field(&form.fields[0])?;
+                let payee = form.value(1).trim().to_string();
+                let amount = money_field(&form.fields[2])?;
+                if amount.is_zero() {
+                    return Err("L'importo del pagamento non può essere zero.".into());
+                }
+                let account = self
+                    .app
+                    .accounts
+                    .get(form.fields[3].index)
+                    .map(|a| a.id)
+                    .ok_or_else(|| "Scegliere un conto.".to_string())?;
+                let category = category_at(&self.categories, form.fields[4].index);
+                let memo = form.value(5).trim().to_string();
+                let mut tx = Transaction::new(account, date, -amount.abs());
+                tx.payee = payee.clone();
+                tx.category_id = category;
+                tx.memo = memo;
+                tx.cleared = false;
+                self.app
+                    .db
+                    .save_transaction(&mut tx)
+                    .map_err(|e| format!("Pagamento non registrato: {e}"))?;
+                // La scadenza avanza alla rata successiva; se la serie è
+                // esaurita viene eliminata, come fa Money dopo l'ultima rata.
+                if let Some(item) = self.scheduled.iter().find(|s| s.id == target).cloned() {
+                    let mut item = item;
+                    if item.advance() {
+                        let _ = self.app.db.save_scheduled(&mut item);
+                    } else {
+                        let _ = self.app.db.delete_scheduled(item.id);
+                    }
+                }
+                self.scheduled = self.app.db.scheduled().unwrap_or_default();
+                self.reload();
+                Ok(format!(
+                    "Pagamento di {} registrato su {}",
+                    money(&self.app, amount.abs()),
+                    self.app.account_name(account)
+                ))
+            })(),
+            FormKind::TxNew => (|| {
+                let income = form.fields[0].index == 1;
+                let date = date_field(&form.fields[1])?;
+                let amount = money_field(&form.fields[2])?;
+                if amount.is_zero() {
+                    return Err("L'importo dell'operazione non può essere zero.".into());
+                }
+                let account = self
+                    .app
+                    .accounts
+                    .get(form.fields[5].index)
+                    .map(|a| a.id)
+                    .ok_or_else(|| "Scegliere un conto.".to_string())?;
+                let mut tx = Transaction::new(account, date, if income { amount.abs() } else { -amount.abs() });
+                tx.number = form.value(3).trim().to_string();
+                tx.payee = form.value(4).trim().to_string();
+                tx.category_id = category_at(&self.categories, form.fields[6].index);
+                tx.memo = form.value(7).trim().to_string();
+                self.app
+                    .db
+                    .save_transaction(&mut tx)
+                    .map_err(|e| format!("Operazione non salvata: {e}"))?;
+                if self.page == Page::Register {
+                    self.load_register();
+                }
+                self.reload_transactions();
+                // L'elenco è in ordine di data: la nuova riga è in fondo.
+                self.scroll = (self.max_scroll() / 16) * 16;
+                Ok(format!("Operazione salvata: {}", date_it(date)))
+            })(),
+            FormKind::TxEdit => (|| {
+                let income = form.fields[0].index == 1;
+                let date = date_field(&form.fields[1])?;
+                let amount = money_field(&form.fields[2])?;
+                if amount.is_zero() {
+                    return Err("L'importo dell'operazione non può essere zero.".into());
+                }
+                let account = self
+                    .app
+                    .accounts
+                    .get(form.fields[5].index)
+                    .map(|a| a.id)
+                    .ok_or_else(|| "Scegliere un conto.".to_string())?;
+                let mut tx = self
+                    .app
+                    .db
+                    .transaction(form.target)
+                    .map_err(|e| format!("Operazione non letta: {e}"))?
+                    .ok_or_else(|| "L'operazione non esiste più: riaprire l'elenco.".to_string())?;
+                tx.account_id = account;
+                tx.date = date;
+                tx.amount = if income { amount.abs() } else { -amount.abs() };
+                tx.number = form.value(3).trim().to_string();
+                tx.payee = form.value(4).trim().to_string();
+                tx.category_id = category_at(&self.categories, form.fields[6].index);
+                tx.memo = form.value(7).trim().to_string();
+                self.app
+                    .db
+                    .save_transaction(&mut tx)
+                    .map_err(|e| format!("Operazione non salvata: {e}"))?;
+                self.app.reload();
+                self.reload();
+                Ok(format!("Operazione modificata: {}", date_it(date)))
+            })(),
+            FormKind::CategoryNew | FormKind::CategoryEdit => (|| {
+                let name = form.value(0).trim().to_string();
+                if name.is_empty() {
+                    return Err("Il nome della categoria è obbligatorio.".into());
+                }
+                let kind = match form.fields[1].index {
+                    1 => CategoryKind::Income,
+                    2 => CategoryKind::Transfer,
+                    _ => CategoryKind::Expense,
+                };
+                let parent = category_at(&self.categories, form.fields[2].index);
+                let existing = self.categories.iter().find(|c| c.id == target).cloned();
+                let mut category = match existing {
+                    Some(mut c) => {
+                        c.name = name;
+                        c.kind = kind;
+                        c.parent_id = parent;
+                        c
+                    }
+                    None => Category {
+                        id: 0,
+                        name,
+                        kind,
+                        parent_id: parent,
+                    },
+                };
+                self.app
+                    .db
+                    .save_category(&mut category)
+                    .map_err(|e| format!("Categoria non salvata: {e}"))?;
+                self.cat_selected = category.id;
+                self.categories = self.app.db.categories().unwrap_or_default();
+                self.app.categories = self.categories.clone();
+                Ok(format!("Categoria «{}» salvata", category.name))
+            })(),
+            FormKind::BudgetEdit => (|| {
+                let category = self
+                    .categories
+                    .get(form.fields[0].index)
+                    .map(|c| (c.id, c.name.clone()))
+                    .ok_or_else(|| "Scegliere una categoria.".to_string())?;
+                let amount = money_field(&form.fields[1])?;
+                self.app
+                    .db
+                    .set_budget(category.0, &self.budget_month, amount.abs())
+                    .map_err(|e| format!("Budget non salvato: {e}"))?;
+                Ok(format!(
+                    "Budget di «{}» per {}: {}",
+                    category.1,
+                    month_label(&self.budget_month),
+                    money(&self.app, amount.abs())
+                ))
+            })(),
+            FormKind::PriceEdit => (|| {
+                let price = money_field(&form.fields[0])?;
+                if price.cents() <= 0 {
+                    return Err("Il prezzo deve essere maggiore di zero.".into());
+                }
+                self.app
+                    .db
+                    .set_security_price(target, price)
+                    .map_err(|e| format!("Prezzo non salvato: {e}"))?;
+                self.app.reload();
+                self.securities = self.app.securities.clone();
+                self.holdings = self.app.holdings.clone();
+                Ok(format!(
+                    "Prezzo aggiornato: {}",
+                    price_text(price, &self.app.settings_currency)
+                ))
+            })(),
+            FormKind::SecurityNew => (|| {
+                let symbol = form.value(0).trim().to_uppercase();
+                let name = form.value(1).trim().to_string();
+                if symbol.is_empty() || name.is_empty() {
+                    return Err("Simbolo e nome del titolo sono obbligatori.".into());
+                }
+                let kind = match form.fields[2].index {
+                    1 => "Obbligazione",
+                    2 => "Fondo comune",
+                    3 => "Altro",
+                    _ => "Azione",
+                };
+                let price = money_field(&form.fields[3])?;
+                let mut security = Security {
+                    id: 0,
+                    symbol: symbol.clone(),
+                    name,
+                    kind: kind.to_string(),
+                    price,
+                    prev_close: price,
+                };
+                self.app
+                    .db
+                    .save_security(&mut security)
+                    .map_err(|e| format!("Titolo non salvato: {e}"))?;
+                self.app.reload();
+                self.securities = self.app.securities.clone();
+                Ok(format!("Titolo {symbol} aggiunto"))
+            })(),
+            FormKind::TradeNew => (|| {
+                let kind = if form.fields[0].index == 1 {
+                    InvestKind::Sell
+                } else {
+                    InvestKind::Buy
+                };
+                let invest_ids: Vec<i64> = self
+                    .app
+                    .accounts
+                    .iter()
+                    .filter(|a| a.kind == AccountKind::Investment)
+                    .map(|a| a.id)
+                    .collect();
+                let account = match invest_ids.get(form.fields[1].index) {
+                    Some(id) => *id,
+                    None => {
+                        let name = form.value(8).trim().to_string();
+                        if name.is_empty() {
+                            return Err("Il nome del conto titoli è obbligatorio.".into());
+                        }
+                        let mut account = Account::new(name, AccountKind::Investment);
+                        self.app
+                            .db
+                            .save_account(&mut account)
+                            .map_err(|e| format!("Conto titoli non salvato: {e}"))?;
+                        account.id
+                    }
+                };
+                let security = self
+                    .securities
+                    .get(form.fields[2].index)
+                    .map(|s| s.id)
+                    .ok_or_else(|| "Scegliere un titolo.".to_string())?;
+                let date = date_field(&form.fields[3])?;
+                let shares = number_field(&form.fields[4])?;
+                if shares <= 0.0 {
+                    return Err("Le quote devono essere maggiori di zero.".into());
+                }
+                let price = money_field(&form.fields[5])?;
+                let fee = money_field(&form.fields[6])?;
+                let mut tx = InvestmentTx::new(account, security, date, kind);
+                tx.shares = shares;
+                tx.price = price;
+                tx.fee = fee;
+                tx.amount = Money::ZERO;
+                tx.memo = form.value(7).trim().to_string();
+                self.app
+                    .save_investment(tx)
+                    .map_err(|e| format!("Movimento non salvato: {e}"))?;
+                self.securities = self.app.securities.clone();
+                self.holdings = self.app.holdings.clone();
+                Ok(format!(
+                    "{} registrato: {:.4} quote",
+                    kind.label(),
+                    shares
+                ))
+            })(),
+            FormKind::HoldingEdit => (|| {
+                let invest_ids: Vec<i64> = self
+                    .app
+                    .accounts
+                    .iter()
+                    .filter(|a| a.kind == AccountKind::Investment)
+                    .map(|a| a.id)
+                    .collect();
+                let account_id = *invest_ids
+                    .get(form.fields[0].index)
+                    .ok_or_else(|| "Scegliere un conto investimenti.".to_string())?;
+                let shares = number_field(&form.fields[4])?;
+                if !shares.is_finite() || shares <= 0.0 {
+                    return Err("Le quote devono essere maggiori di zero.".into());
+                }
+                let price = money_field(&form.fields[5])?;
+                if price.cents() < 0 {
+                    return Err("Il prezzo non può essere negativo.".into());
+                }
+                let date = date_field(&form.fields[6])?;
+                let security_id = if form.fields[1].index >= self.securities.len() {
+                    let symbol = form.value(2).trim().to_uppercase();
+                    if symbol.is_empty() {
+                        return Err("Scrivere il simbolo del nuovo titolo.".into());
+                    }
+                    match self
+                        .securities
+                        .iter()
+                        .find(|s| s.symbol.eq_ignore_ascii_case(&symbol))
+                    {
+                        Some(security) => security.id,
+                        None => {
+                            let name = form.value(3).trim().to_string();
+                            let mut security = Security {
+                                id: 0,
+                                symbol: symbol.clone(),
+                                name: if name.is_empty() { symbol } else { name },
+                                kind: "Azione".into(),
+                                price,
+                                prev_close: price,
+                            };
+                            self.app
+                                .db
+                                .save_security(&mut security)
+                                .map_err(|e| format!("Titolo non salvato: {e}"))?;
+                            security.id
+                        }
+                    }
+                } else {
+                    self.securities
+                        .get(form.fields[1].index)
+                        .map(|s| s.id)
+                        .ok_or_else(|| "Scegliere un titolo.".to_string())?
+                };
+                let mut holding = match target {
+                    0 => Holding {
+                        id: 0,
+                        account_id,
+                        security_id,
+                        shares: 0.0,
+                        cost_basis: Money::ZERO,
+                        date,
+                    },
+                    id => self
+                        .app
+                        .db
+                        .holdings()
+                        .map_err(|e| format!("Posizioni non lette: {e}"))?
+                        .into_iter()
+                        .find(|h| h.id == id)
+                        .ok_or_else(|| "Posizione non trovata.".to_string())?,
+                };
+                if self
+                    .app
+                    .db
+                    .holdings()
+                    .map_err(|e| format!("Posizioni non lette: {e}"))?
+                    .into_iter()
+                    .any(|h| h.id != holding.id && h.account_id == account_id && h.security_id == security_id)
+                {
+                    // Non fondere le quote: una nuova posizione sullo stesso
+                    // titolo sovrascriverebbe quelle esistenti.
+                    return Err(
+                        "Esiste già una posizione per questo titolo in questo conto: aprirla dall'elenco."
+                            .into(),
+                    );
+                }
+                let pair_changed = target != 0
+                    && (holding.account_id != account_id || holding.security_id != security_id);
+                let has_movements = self
+                    .app
+                    .db
+                    .investment_transactions(Some(account_id))
+                    .unwrap_or_default()
+                    .iter()
+                    .any(|t| t.security_id == security_id);
+                if (holding.id == 0 || pair_changed) && has_movements {
+                    return Err(
+                        "Questa posizione nasce da operazioni di investimento: si modifica dal registro."
+                            .into(),
+                    );
+                }
+                holding.account_id = account_id;
+                holding.security_id = security_id;
+                holding.shares = shares;
+                holding.cost_basis = price.mul_f64(shares);
+                holding.date = date;
+                self.app
+                    .db
+                    .save_holding(&mut holding)
+                    .map_err(|e| format!("Posizione non salvata: {e}"))?;
+                self.app.reload();
+                self.reload();
+                let symbol = self
+                    .securities
+                    .iter()
+                    .find(|s| s.id == security_id)
+                    .map(|s| s.symbol.clone())
+                    .unwrap_or_default();
+                Ok(format!("Posizione {symbol}: {shares:.4} quote"))
+            })(),
+            FormKind::LoanTerms => (|| {
+                let principal = money_field(&form.fields[0])?;
+                if principal.cents() <= 0 {
+                    return Err("Il capitale deve essere maggiore di zero.".into());
+                }
+                let rate = number_field(&form.fields[1])?;
+                if !(0.0..=100.0).contains(&rate) {
+                    return Err("Tasso non valido: usare un valore tra 0 e 100.".into());
+                }
+                let months = number_field(&form.fields[2])?;
+                if months < 1.0 {
+                    return Err("Il numero di rate deve essere almeno 1.".into());
+                }
+                let method = loans::LoanMethod::ALL
+                    .get(form.fields[3].index)
+                    .copied()
+                    .unwrap_or(loans::LoanMethod::French);
+                let start = date_field(&form.fields[4])?;
+                let extra = money_field(&form.fields[5])?;
+                let loans_existing: Vec<i64> = self
+                    .app
+                    .accounts
+                    .iter()
+                    .filter(|a| a.kind == AccountKind::Loan)
+                    .map(|a| a.id)
+                    .collect();
+                let selected = form.fields[6].index;
+                let account_id = match loans_existing.get(selected) {
+                    Some(id) => *id,
+                    None => {
+                        let name = form.value(7).trim().to_string();
+                        if name.is_empty() {
+                            return Err("Il nome del nuovo conto prestito è obbligatorio.".into());
+                        }
+                        let mut account = Account::new(name.clone(), AccountKind::Loan);
+                        self.app
+                            .db
+                            .save_account(&mut account)
+                            .map_err(|e| format!("Conto prestito non salvato: {e}"))?;
+                        account.id
+                    }
+                };
+                // Stessa strada dell'app: il motore crea conto, condizioni e piano.
+                self.app
+                    .setup_loan(account_id, principal, rate, months as u32, method, start, extra)
+                    .map_err(|e| format!("Piano del prestito non salvato: {e}"))?;
+                self.loan_account = Some(account_id);
+                self.loan_terms = self.app.db.loan_terms(account_id).ok().flatten();
+                self.loan_plan = self.app.db.loan_plan(account_id).unwrap_or_default();
+                self.reload();
+                Ok(format!(
+                    "Piano salvato: {} rate, prima rata {}",
+                    self.loan_plan.len(),
+                    self.loan_plan
+                        .first()
+                        .map(|r| money(&self.app, r.payment))
+                        .unwrap_or_default()
+                ))
+            })(),
+            FormKind::LoanAdjust => (|| {
+                let Some(account_id) = self.loan_account else {
+                    return Err("Nessun prestito scelto.".into());
+                };
+                let number = number_field(&form.fields[0])?;
+                if number < 1.0 {
+                    return Err("Il numero della rata deve essere almeno 1.".into());
+                }
+                let Some(index) = (number as usize).checked_sub(1) else {
+                    return Err("Numero rata non valido.".into());
+                };
+                if index >= self.loan_plan.len() {
+                    return Err(format!(
+                        "La rata {} non esiste: il piano ha {} rate.",
+                        number, self.loan_plan.len()
+                    ));
+                }
+                let value = money_field(&form.fields[1])?;
+                let rate = self
+                    .loan_terms
+                    .as_ref()
+                    .map(|t| t.annual_rate)
+                    .unwrap_or(0.0);
+                let kind = form.target.clamp(0, 2) as usize;
+                match kind {
+                    0 => loans::adjust_payment_reflow(&mut self.loan_plan, index, value, rate),
+                    1 => loans::adjust_interest(&mut self.loan_plan, index, value),
+                    _ => loans::adjust_balance(&mut self.loan_plan, index, value, rate),
+                }
+                self.app
+                    .db
+                    .save_loan_plan(account_id, &self.loan_plan)
+                    .map_err(|e| format!("Piano non salvato: {e}"))?;
+                Ok(format!(
+                    "{} applicata alla rata {}.",
+                    Self::loan_adjust_label(kind),
+                    number
+                ))
+            })(),
+            FormKind::ReportSetup => (|| {
+                let title = form.value(0).trim().to_string();
+                if !title.is_empty() {
+                    self.app.report_title = title;
+                }
+                self.app.report_detail = form.fields[1].index == 0;
+                self.app.report_show_percent = form.fields[2].index == 0;
+                self.app.report_compare = form.fields[3].index == 0;
+                self.app.save_report_settings();
+                let name = form.value(4).trim().to_string();
+                if !name.is_empty() {
+                    self.app
+                        .save_report_preset(&name)
+                        .map_err(|e| format!("Rendiconto non salvato: {e}"))?;
+                    Ok(format!("Rendiconto «{name}» salvato"))
+                } else {
+                    Ok("Impostazioni del rendiconto salvate".to_string())
+                }
+            })(),
+            FormKind::PortfolioView => (|| {
+                let sort = form.fields[0].index.min(2);
+                let group = form.fields[1].index == 0;
+                self.app
+                    .db
+                    .set_setting("portfolio_sort", &sort.to_string())
+                    .map_err(|e| format!("Scelta non salvata: {e}"))?;
+                self.app
+                    .db
+                    .set_setting("portfolio_group", if group { "1" } else { "0" })
+                    .map_err(|e| format!("Scelta non salvata: {e}"))?;
+                self.app
+                    .db
+                    .set_setting(
+                        "portfolio_columns",
+                        if form.fields[2].index == 1 { "1" } else { "0" },
+                    )
+                    .map_err(|e| format!("Scelta non salvata: {e}"))?;
+                Ok("Visualizzazione del portafoglio aggiornata".to_string())
+            })(),
+            FormKind::ImportReport => Ok(String::new()),
+            FormKind::PrintPreview => (|| {
+                let outcome = if self.page == Page::Register {
+                    self.app.print_register()
+                } else {
+                    self.app.print_report()
+                };
+                let printed = outcome.map_err(|e| format!("Stampa non riuscita: {e}"))?;
+                Ok(match printed {
+                    Some(true) => "Documento inviato alla stampante.".to_string(),
+                    Some(false) => "Documento salvato; stampa non disponibile: nessun programma associato ai PDF.".to_string(),
+                    None => "Salvataggio annullato.".to_string(),
+                })
+            })(),
+            FormKind::InvoiceNew => (|| {
+                let number = form.value(0).trim().to_string();
+                if number.is_empty() {
+                    return Err("Il numero della fattura è obbligatorio.".into());
+                }
+                let kind = *InvoiceKind::ALL
+                    .get(form.fields[1].index)
+                    .unwrap_or(&InvoiceKind::Sale);
+                let date = date_field(&form.fields[2])?;
+                let party = self
+                    .parties
+                    .get(form.fields[3].index.wrapping_sub(1))
+                    .map(|p| p.id)
+                    .filter(|_| form.fields[3].index > 0);
+                let description = form.value(4).trim().to_string();
+                let taxable = money_field(&form.fields[5])?;
+                if taxable.cents() <= 0 {
+                    return Err("L'imponibile deve essere maggiore di zero.".into());
+                }
+                let vat = number_field(&form.fields[6])?;
+                let mut invoice = Invoice::new(kind, party, date);
+                invoice.number = number;
+                invoice.lines.push(InvoiceLine::new(
+                    if description.is_empty() { "Prestazione".to_string() } else { description },
+                    1.0,
+                    taxable,
+                    vat,
+                ));
+                self.app
+                    .save_invoice(invoice)
+                    .map_err(|e| format!("Fattura non salvata: {e}"))?;
+                self.invoices = self.app.db.invoices().unwrap_or_default();
+                self.parties = self.app.db.parties().unwrap_or_default();
+                // Creata dalla pagina d'ingresso di Fatturazione, la fattura
+                // nuova si vede nell'elenco: si apre la pagina delle fatture.
+                if self.page == Page::Billing {
+                    self.navigate(Page::Invoices);
+                }
+                Ok(format!("Fattura {} salvata", form.value(0)))
+            })(),
+            FormKind::PartyNew => (|| {
+                let name = form.value(0).trim().to_string();
+                if name.is_empty() {
+                    return Err("Il nome del soggetto è obbligatorio.".into());
+                }
+                let mut party = Party::new(name.clone());
+                party.supplier = form.fields[1].index == 1;
+                party.vat_number = form.value(2).trim().to_string();
+                party.address = form.value(3).trim().to_string();
+                self.app
+                    .db
+                    .save_party(&mut party)
+                    .map_err(|e| format!("Soggetto non salvato: {e}"))?;
+                self.parties = self.app.db.parties().unwrap_or_default();
+                Ok(format!("Soggetto «{name}» salvato"))
+            })(),
+            FormKind::Options => (|| {
+                let currency = if form.fields[0].index == 1 { "EUR" } else { "ITL" };
+                self.app.settings_currency = currency.to_string();
+                let _ = self.app.db.set_setting("currency", currency);
+                Ok(format!("Valuta di visualizzazione: {currency}"))
+            })(),
+            FormKind::Find => (|| {
+                let find = form.value(0).trim().to_string();
+                let replace = form.value(1).trim().to_string();
+                if find.is_empty() {
+                    return Err("Scrivere il testo da cercare.".into());
+                }
+                let target = match form.fields[2].index {
+                    0 => TextTarget::Payee,
+                    1 => TextTarget::Memo,
+                    _ => TextTarget::Category,
+                };
+                let case_sensitive = form.fields[3].index == 1;
+                let whole_word = form.fields[4].index == 1;
+                let count = self
+                    .app
+                    .db
+                    .replace_text(
+                        target,
+                        &find,
+                        &replace,
+                        case_sensitive,
+                        whole_word,
+                    )
+                    .map_err(|e| format!("Sostituzione non riuscita: {e}"))?;
+                self.app.reload();
+                self.reload();
+                Ok(format!("{count} sostituzioni eseguite"))
+            })(),
+            FormKind::Reconcile => (|| {
+                let account = target;
+                if account == 0 {
+                    return Err("Aprire un conto prima di riconciliarlo.".into());
+                }
+                let date = date_field(&form.fields[0])?;
+                let balance = money_field(&form.fields[1])?;
+                let ids = crate::engine::reconcile::propose(&self.app.db, account, balance, date);
+                let difference = self
+                    .app
+                    .reconcile(account, date, balance, &ids)
+                    .map_err(|e| format!("Riconciliazione non riuscita: {e}"))?;
+                self.reload();
+                if difference.is_zero() {
+                    Ok(format!("{} operazioni riconciliate; differenza zero.", ids.len()))
+                } else {
+                    Ok(format!(
+                        "{} operazioni riconciliate; differenza residua: {}.",
+                        ids.len(),
+                        money(&self.app, difference)
+                    ))
+                }
+            })(),
+            FormKind::AutoBudget => (|| {
+                let from = date_field(&form.fields[0])?;
+                let to = date_field(&form.fields[1])?;
+                if to < from {
+                    return Err("L'intervallo di date è invertito.".into());
+                }
+                let rounding = Rounding::ALL
+                    .get(form.fields[2].index)
+                    .map(|(_, rounding)| *rounding)
+                    .unwrap_or(Rounding::None);
+                let scope = if form.fields[3].index == 0 {
+                    Scope::OnlyWithoutBudget
+                } else {
+                    Scope::All
+                };
+                let (count, total) = self
+                    .app
+                    .apply_auto_budget(from, to, rounding, scope, &self.budget_month)
+                    .map_err(|e| format!("Budget automatico non riuscito: {e}"))?;
+                self.reload();
+                Ok(format!(
+                    "{count} categorie pianificate per {}: {} al mese.",
+                    month_label(&self.budget_month),
+                    money(&self.app, total)
+                ))
+            })(),
+            FormKind::Split => (|| {
+                let tx = self
+                    .app
+                    .db
+                    .transaction(target)
+                    .map_err(|e| format!("Operazione non letta: {e}"))?
+                    .ok_or_else(|| "Operazione non trovata.".to_string())?;
+                let mut lines = Vec::new();
+                let mut sum = Money::ZERO;
+                for line in 0..4 {
+                    let amount = money_field(&form.fields[line * 2 + 1])?;
+                    if amount.is_zero() {
+                        continue;
+                    }
+                    sum += amount;
+                    lines.push(SplitLine::new(
+                        category_at(&self.categories, form.fields[line * 2].index),
+                        amount,
+                    ));
+                }
+                if lines.is_empty() {
+                    return Err("Indicare almeno una quota.".into());
+                }
+                if sum != tx.amount {
+                    return Err(format!(
+                        "Le quote sommano {}, ma l'operazione vale {}.",
+                        money(&self.app, sum),
+                        money(&self.app, tx.amount)
+                    ));
+                }
+                self.app
+                    .db
+                    .set_splits(tx.id, &lines)
+                    .map_err(|e| format!("Frazionamento non salvato: {e}"))?;
+                self.app.reload();
+                self.reload();
+                Ok(format!("{} quote salvate per «{}»", lines.len(), tx.payee))
+            })(),
+            FormKind::ChequeSetup => (|| {
+                let start = form.value(3).trim().parse::<u32>().unwrap_or(0);
+                if start == 0 {
+                    return Err("Il primo numero dell'assegno deve essere maggiore di zero.".into());
+                }
+                let settings = crate::engine::cheques::ChequeSettings {
+                    bank: form.value(0).trim().to_string(),
+                    holder: form.value(1).trim().to_string(),
+                    account: form.value(2).trim().to_string(),
+                    start_number: start,
+                    memo: form.value(4).trim().to_string(),
+                };
+                for (key, value) in settings.to_pairs() {
+                    self.app
+                        .db
+                        .set_setting(&key, &value)
+                        .map_err(|e| format!("Impostazioni non salvate: {e}"))?;
+                }
+                self.app.cheques = settings;
+                Ok(format!("Libretto impostato: si parte dall'assegno {start}"))
+            })(),
+            FormKind::PrintCheques => (|| {
+                let first = form.value(0).trim().parse::<u32>().unwrap_or(0);
+                let count = form.value(1).trim().parse::<usize>().unwrap_or(0);
+                if count == 0 {
+                    return Err("Indicare quanti assegni stampare.".into());
+                }
+                let account = self
+                    .account
+                    .ok_or_else(|| "Aprire il conto su cui sono registrati gli assegni.".to_string())?;
+                let rows = self
+                    .app
+                    .db
+                    .transactions(&TxFilter {
+                        account_id: Some(account),
+                        ..Default::default()
+                    })
+                    .map_err(|e| format!("Operazioni non lette: {e}"))?;
+                let mut cheques: Vec<(u32, i64)> = rows
+                    .iter()
+                    .filter_map(|v| {
+                        if v.tx.amount.cents() >= 0 {
+                            return None;
+                        }
+                        let number: u32 = v.tx.number.trim().parse().ok()?;
+                        (number >= first).then_some((number, v.tx.id))
+                    })
+                    .collect();
+                cheques.sort_by_key(|(number, _)| *number);
+                cheques.truncate(count);
+                if cheques.is_empty() {
+                    return Err(
+                        "Nessun assegno da stampare: registrare il numero dell'assegno nell'operazione."
+                            .into(),
+                    );
+                }
+                let ids: Vec<i64> = cheques.iter().map(|(_, id)| *id).collect();
+                let (bytes, printed) = self
+                    .app
+                    .cheques_document(&ids, first)
+                    .map_err(|e| format!("Assegni non preparati: {e}"))?;
+                let path = crate::storage::data_dir().join("assegni.pdf");
+                std::fs::write(&path, &bytes)
+                    .map_err(|e| format!("Assegni non salvati: {e}"))?;
+                let sent = self.app.printer.send_to_printer(&path);
+                Ok(format!(
+                    "{printed} assegni salvati in {}{}",
+                    path.display(),
+                    if sent {
+                        ""
+                    } else {
+                        ". Stampa non disponibile: nessun programma associato ai PDF."
+                    }
+                ))
+            })(),
+            FormKind::Printer => (|| {
+                let margin = number_field(&form.fields[2])?;
+                if margin < 0.0 {
+                    return Err("Il margine non può essere negativo.".into());
+                }
+                let settings = PrinterSettings {
+                    paper: form.fields[0]
+                        .index
+                        .min(PrinterSettings::PAPERS.len() - 1),
+                    landscape: form.fields[1].index == 1,
+                    margin: margin as f32,
+                    print_after_save: form.fields[3].index == 0,
+                    style: PrintStyle::ALL
+                        .get(form.fields[4].index)
+                        .copied()
+                        .unwrap_or(PrintStyle::Standard),
+                };
+                settings.save(&self.app.db);
+                let summary = settings.summary();
+                self.app.printer = settings;
+                Ok(format!("Stampa: {summary}"))
+            })(),
+            FormKind::InvoiceSetup => (|| {
+                let terms = form.value(6).trim().parse::<u32>().unwrap_or(30);
+                let settings = InvoiceSettings {
+                    company: form.value(0).trim().to_string(),
+                    address: form.value(1).trim().to_string(),
+                    vat: form.value(2).trim().to_string(),
+                    tax_code: form.value(3).trim().to_string(),
+                    iban: form.value(4).trim().to_string(),
+                    footer: form.value(5).trim().to_string(),
+                    terms,
+                };
+                settings.save(&self.app.db);
+                let _ = self.app.db.set_setting("societa", &settings.company);
+                self.company = settings.company.clone();
+                self.app.invoice_settings = settings;
+                Ok("Dati del cedente salvati".into())
+            })(),
+            FormKind::Advice => (|| {
+                let settings = AdviceSettings {
+                    portfolio: form.fields[0].index == 0,
+                    home: form.fields[1].index == 0,
+                    budget: form.fields[2].index == 0,
+                };
+                settings.save(&self.app.db);
+                self.app.advice = settings;
+                Ok("Consigli di Money aggiornati".into())
+            })(),
+            FormKind::NewFile => (|| {
+                let name = form.value(0).trim().to_string();
+                self.app
+                    .new_file(&name)
+                    .map_err(|e| format!("Nuovo file non creato: {e}"))?;
+                // Le istantanee e lo stato del guscio appartenevano all'archivio
+                // precedente: il nuovo file parte dalla schermata principale.
+                self.session_snapshot = None;
+                self.account = self.app.accounts.first().map(|a| a.id);
+                self.page = Page::Home;
+                self.reports = rendiconti::State::new();
+                self.scroll = 0;
+                self.reload();
+                Ok(format!("Nuovo file creato: {name}.db"))
+            })(),
+            FormKind::Unlock => (|| {
+                if self.app.unlock(form.value(0).trim()) {
+                    Ok("Archivio sbloccato".into())
+                } else {
+                    Err("Password errata. Riprovare.".into())
+                }
+            })(),
+            FormKind::MnyPassword => (|| {
+                let password = form.value(0);
+                let Some(path) = self.pending_mny.clone() else {
+                    return Err("Nessun archivio in attesa della password.".into());
+                };
+                let message = self.import_mny_archive(&path, Some(&password))?;
+                self.pending_mny = None;
+                Ok(message)
+            })(),
+            FormKind::Password => (|| {
+                let protected = self.app.has_password();
+                let at = if protected { 1 } else { 0 };
+                if protected && !self.app.unlock(form.value(0).trim()) {
+                    return Err("Password attuale errata.".into());
+                }
+                let new = form.value(at).trim().to_string();
+                let confirm = form.value(at + 1).trim().to_string();
+                if new != confirm {
+                    return Err("Le due password non coincidono.".into());
+                }
+                self.app
+                    .set_password(if new.is_empty() { None } else { Some(&new) });
+                Ok(if new.is_empty() {
+                    "Password rimossa".to_string()
+                } else {
+                    "Password impostata: verrà richiesta al prossimo avvio".to_string()
+                })
+            })(),
+            FormKind::Calculator => Ok(String::new()),
+        };
+
+        match result {
+            Ok(message) => {
+                self.status = message;
+                self.close_form();
+                true
+            }
+            Err(error) => {
+                if let Some(form) = self.form.as_mut() {
+                    form.error = error;
+                    // Dopo una password sbagliata il campo si svuota: i punti
+                    // nascondono il testo e i caratteri nuovi si accoderebbero
+                    // a quello vecchio, rifiutando anche la password giusta.
+                    if matches!(
+                        form.kind,
+                        FormKind::Unlock | FormKind::Password | FormKind::MnyPassword
+                    ) {
+                        for field in &mut form.fields {
+                            if field.kind != FieldKind::Choice {
+                                field.value.clear();
+                            }
+                        }
+                        form.focus = 0;
+                        form.replace = true;
+                    }
+                }
+                true
+            }
+        }
+    }
+
+    // ------------------------------------------------------------- disegno
+
+    pub(super) fn paint_form(&mut self, hdc: Hdc, client: Rect) {
+        // Il modulo si estrae dallo stato per disegnarlo senza conflitti di
+        // prestito con il registro dei clic; viene rimesso a posto alla fine.
+        let Some(form) = self.form.take() else {
+            return;
+        };
+        let f = self.fonts;
+        // Le password non si leggono a video, come nelle caselle d'epoca.
+        let masked = matches!(
+            form.kind,
+            FormKind::Unlock | FormKind::Password | FormKind::MnyPassword
+        );
+        let width = 620;
+        let row = 28;
+        let sheet = !form.preview.is_empty();
+        let height = if sheet {
+            52 + 16 * form.preview.len() as i32 + 62
+        } else {
+            52 + row * form.fields.len() as i32 + 62
+        };
+        let left = ((client.right - width) / 2).max(8);
+        let top = ((client.bottom - height) / 2).max(8);
+        let right = left + width;
+        let bottom = top + height;
+
+        // ombra e cornice
+        fill(hdc, Rect { left: left + 5, top: top + 5, right: right + 5, bottom: bottom + 5 }, 0x00D6_CFBF);
+        fill(hdc, Rect { left, top, right, bottom }, CREAM);
+        for (y, x0, x1) in [(top, left, right), (bottom - 1, left, right)] {
+            hline(hdc, x0, x1, y, 0x0070_6050);
+            hline(hdc, x0, x1, y + 1, 0x0070_6050);
+        }
+        vline(hdc, left, top, bottom, 0x0070_6050);
+        vline(hdc, left + 1, top, bottom, 0x0070_6050);
+        vline(hdc, right - 1, top, bottom, 0x0070_6050);
+        vline(hdc, right - 2, top, bottom, 0x0070_6050);
+
+        // barra del titolo: sfumatura blu come le finestre dell'originale
+        for i in 0..26 {
+            let tone = blend(HEAD_BLUE, WHITE, i as f32 / 40.0);
+            fill(hdc, Rect { left: left + 2, top: top + 2 + i, right: right - 2, bottom: top + 3 + i }, tone);
+        }
+        text(hdc, f, left + 12, top + 7, &form.title, Style::Bold, WHITE);
+
+        // anteprima: un foglio bianco con le righe del documento
+        if sheet {
+            let mut y = top + 38;
+            for (index, line) in form.preview.iter().enumerate() {
+                let style = if index == 0 { Style::Bold } else { Style::Body };
+                let clipped = ellipsis(line, hdc, f, style, width - 44);
+                text(hdc, f, left + 18, y, &clipped, style, INK);
+                y += 16;
+            }
+            if !form.error.is_empty() {
+                text(hdc, f, left + 18, bottom - 58, &form.error, Style::Body, RED);
+            }
+            let button_y = bottom - 36;
+            let ok_left = right - 236;
+            self.action_button(hdc, ok_left, button_y, 106, "Stampa", Act::FormOk);
+            self.action_button(hdc, ok_left + 116, button_y, 106, "Annulla", Act::FormCancel);
+            self.hits.retain(|act| matches!(act, Act::FormOk | Act::FormCancel));
+            self.form = Some(form);
+            return;
+        }
+
+        // campi
+        let mut y = top + 38;
+        for (index, field) in form.fields.iter().enumerate() {
+            let focus = index == form.focus;
+            text(hdc, f, left + 18, y + 4, field.label, Style::Body, INK);
+            let box_left = left + 210;
+            let box_right = right - 24;
+            let shown = field.shown();
+            let shown = if masked {
+                "•".repeat(shown.chars().count())
+            } else {
+                shown
+            };
+            let read_only = (form.kind == FormKind::Options && index == 1)
+                || form.kind == FormKind::ImportReport;
+            fill(
+                hdc,
+                Rect { left: box_left, top: y, right: box_right, bottom: y + 20 },
+                if read_only { 0x00F2_EEE4 } else { WHITE },
+            );
+            let edge = if focus { HEAD_BLUE } else { HDR_EDGE };
+            hline(hdc, box_left, box_right, y, edge);
+            hline(hdc, box_left, box_right, y + 19, edge);
+            vline(hdc, box_left, y, y + 20, edge);
+            vline(hdc, box_right - 1, y, y + 20, edge);
+            let text_color = if read_only { MUTED } else { INK };
+            let clipped = ellipsis(&shown, hdc, f, Style::Body, box_right - box_left - 30);
+            text(hdc, f, box_left + 6, y + 4, &clipped, Style::Body, text_color);
+            if focus && field.kind != FieldKind::Choice {
+                let caret = box_left + 8 + measure(hdc, f, Style::Body, &shown).min(box_right - box_left - 26);
+                fill(hdc, Rect { left: caret, top: y + 4, right: caret + 1, bottom: y + 17 }, INK);
+            }
+
+            // Il campo si prende tutta la riga (compreso il margine fra una
+            // casella e l'altra): un clic di poco fuori deve funzionare.
+            self.hits.add(left + 12, y - 4, box_right, y + row - 8, Act::FormFocus(index));
+            if field.kind == FieldKind::Choice {
+                text_right(hdc, f, box_right - 6, y + 4, "▾", Style::Small, GRAY);
+                // freccia sinistra per tornare indietro nella scelta
+                text(hdc, f, box_left + 4, y + 4, "◀", Style::Small, GRAY);
+                // I due comandi della scelta stanno sopra al campo: l'ordine
+                // dei riscontri è invertito nella ricerca, quindi il ciclo
+                // della casella vince sul semplice spostamento del cursore.
+                self.hits.add(box_left, y, box_left + 18, y + 20, Act::FormCycle(index, -1));
+                self.hits.add(box_left + 18, y, box_right, y + 20, Act::FormCycle(index, 1));
+            }
+            y += row;
+        }
+
+        // messaggi: errore in rosso, esito in verde
+        if !form.error.is_empty() {
+            text(hdc, f, left + 18, y + 2, &ellipsis(&form.error, hdc, f, Style::Body, width - 40), Style::Body, RED);
+        } else if !form.notice.is_empty() {
+            text(hdc, f, left + 18, y + 2, &form.notice, Style::Bold, GREEN);
+        } else {
+            text(
+                hdc,
+                f,
+                left + 18,
+                y + 2,
+                "Tab cambia campo · Invio conferma · Esc annulla",
+                Style::Small,
+                MUTED,
+            );
+        }
+
+        // pulsanti
+        let button_y = bottom - 36;
+        let ok_left = right - 236;
+        self.action_button(hdc, ok_left, button_y, 106, "OK", Act::FormOk);
+        self.action_button(hdc, ok_left + 116, button_y, 106, "Annulla", Act::FormCancel);
+
+        // Il modulo copre la pagina: da qui in poi valgono solo i suoi comandi.
+        self.hits.retain(|act| {
+            matches!(act, Act::FormOk | Act::FormCancel | Act::FormFocus(_) | Act::FormCycle(_, _))
+        });
+        self.form = Some(form);
+    }
+}
+
+/// Categoria scelta in un elenco che comincia con «(nessuna)».
+fn category_at(categories: &[crate::model::Category], index: usize) -> Option<i64> {
+    if index == 0 {
+        None
+    } else {
+        categories.get(index - 1).map(|c| c.id)
+    }
+}

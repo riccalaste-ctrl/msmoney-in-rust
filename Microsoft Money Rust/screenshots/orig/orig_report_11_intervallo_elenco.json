@@ -1,0 +1,42 @@
+{
+  "tool": "orig_reports.py",
+  "shot": "orig_report_11_intervallo_elenco",
+  "kind": "screen",
+  "note": "elenco degli intervalli aperto",
+  "archive": {
+    "path": "C:\\Users\\Utente1\\AppData\\Local\\Temp\\money_orig_live\\rendiconti_live.mny",
+    "sha256": "1a821a5b7ca8c8e5127214f1961fb9c633148ef5f0bd1faaa47f2e26289973fa"
+  },
+  "source": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
+    "sha256": "2923558af847b05e4e2c5c4ec143274f653e31836a41e519b0d89509aca1a591"
+  },
+  "binaries": {
+    "msmoney.exe": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99.dll": "9ba4efe93dfc182afff3dff68115e243b1b2c9d081491799bae27870775275b8"
+  },
+  "screen": [
+    1360,
+    768
+  ],
+  "steps": [
+    {
+      "action": "open",
+      "archive": "C:\\Users\\Utente1\\AppData\\Local\\Temp\\money_orig_live\\rendiconti_live.mny",
+      "client": [
+        1360,
+        725
+      ]
+    },
+    {
+      "action": "command",
+      "id": 159
+    },
+    {
+      "action": "click",
+      "x": 450,
+      "y": 674
+    }
+  ],
+  "captured_at": "2026-10-29T01:07:14+00:00"
+}

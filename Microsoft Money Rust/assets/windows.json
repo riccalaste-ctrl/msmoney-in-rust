@@ -1,0 +1,7363 @@
+{
+ "source": "RT_DIALOG dei binari originali (lang 1040)",
+ "window_count": 238,
+ "title_count": 237,
+ "summary": {
+  "dialog": 218,
+  "custom": 92,
+  "wizard": 20,
+  "standard": 146
+ },
+ "windows": [
+  {
+   "title": "Acquisto investimento",
+   "key": "mnyob99:12183",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12183,
+     "controls": 16,
+     "w": 242,
+     "h": 127
+    }
+   ],
+   "controls": 16,
+   "wired": false
+  },
+  {
+   "title": "Acquisto investimento/certificato di deposito",
+   "key": "mnyob99:12154",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12154,
+     "controls": 29,
+     "w": 260,
+     "h": 204
+    }
+   ],
+   "controls": 29,
+   "wired": false
+  },
+  {
+   "title": "Aggiorna conto pensionistico: %1",
+   "key": "mnyob99:12357",
+   "role": "wizard",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12357,
+     "controls": 28,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12358,
+     "controls": 8,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12360,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12361,
+     "controls": 12,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12362,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12363,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12364,
+     "controls": 26,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12365,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 115,
+   "wired": false
+  },
+  {
+   "title": "Aggiungi investimento al conto pensionistico",
+   "key": "mnyob99:12359",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12359,
+     "controls": 6,
+     "w": 224,
+     "h": 93
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Archivia",
+   "key": "mnyob99:12039",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12039,
+     "controls": 6,
+     "w": 279,
+     "h": 85
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Assegna conto destinazione",
+   "key": "mnyob99:12075",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12075,
+     "controls": 7,
+     "w": 239,
+     "h": 213
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Avviso di scadenza",
+   "key": "mnyob99:12127",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12127,
+     "controls": 5,
+     "w": 212,
+     "h": 118
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Backup",
+   "key": "mnyob99:12371",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12371,
+     "controls": 15,
+     "w": 320,
+     "h": 207
+    }
+   ],
+   "controls": 15,
+   "wired": false
+  },
+  {
+   "title": "Breve rendiconto",
+   "key": "mnyob99:12315",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12315,
+     "controls": 6,
+     "w": 214,
+     "h": 73
+    },
+    {
+     "module": "mnyob99",
+     "id": 12316,
+     "controls": 6,
+     "w": 214,
+     "h": 73
+    },
+    {
+     "module": "mnyob99",
+     "id": 29406,
+     "controls": 6,
+     "w": 214,
+     "h": 74
+    }
+   ],
+   "controls": 18,
+   "wired": false
+  },
+  {
+   "title": "Budget",
+   "key": "mnyob99:29712",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 29712,
+     "controls": 5,
+     "w": 315,
+     "h": 117
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Budget automatico",
+   "key": "mnyob99:12115",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12115,
+     "controls": 20,
+     "w": 231,
+     "h": 151
+    }
+   ],
+   "controls": 20,
+   "wired": false
+  },
+  {
+   "title": "Categoria",
+   "key": "mnyob99:12307",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12307,
+     "controls": 10,
+     "w": 350,
+     "h": 120
+    },
+    {
+     "module": "mnyob99",
+     "id": 12478,
+     "controls": 12,
+     "w": 350,
+     "h": 120
+    }
+   ],
+   "controls": 22,
+   "wired": false
+  },
+  {
+   "title": "Categorie di investimento",
+   "key": "mnyob99:12169",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12169,
+     "controls": 21,
+     "w": 305,
+     "h": 210
+    }
+   ],
+   "controls": 21,
+   "wired": false
+  },
+  {
+   "title": "Configurazione di Money Express - Password",
+   "key": "mnyagent:162",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyagent",
+     "id": 162,
+     "controls": 7,
+     "w": 245,
+     "h": 95
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Conto",
+   "key": "mnyob99:12313",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12313,
+     "controls": 2,
+     "w": 350,
+     "h": 79
+    },
+    {
+     "module": "mnyob99",
+     "id": 12319,
+     "controls": 7,
+     "w": 350,
+     "h": 92
+    },
+    {
+     "module": "mnyob99",
+     "id": 12479,
+     "controls": 9,
+     "w": 350,
+     "h": 120
+    }
+   ],
+   "controls": 18,
+   "wired": false
+  },
+  {
+   "title": "Converti conto",
+   "key": "mnyob99:12507",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12507,
+     "controls": 5,
+     "w": 255,
+     "h": 130
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Dettagli fattura",
+   "key": "mnyob99:28021",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 28021,
+     "controls": 25,
+     "w": 403,
+     "h": 173
+    }
+   ],
+   "controls": 25,
+   "wired": false
+  },
+  {
+   "title": "Disattiva conto cassa",
+   "key": "mnyob99:12152",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12152,
+     "controls": 4,
+     "w": 255,
+     "h": 153
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Elimina categoria",
+   "key": "mnyob99:12020",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12020,
+     "controls": 7,
+     "w": 295,
+     "h": 96
+    },
+    {
+     "module": "mnyob99",
+     "id": 12184,
+     "controls": 8,
+     "w": 289,
+     "h": 86
+    }
+   ],
+   "controls": 15,
+   "wired": false
+  },
+  {
+   "title": "Elimina investimento",
+   "key": "mpport:25608",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mpport",
+     "id": 25608,
+     "controls": 5,
+     "w": 205,
+     "h": 222
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Esegui backup",
+   "key": "mnyob99:12088",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12088,
+     "controls": 9,
+     "w": 288,
+     "h": 100
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Esegui backup su floppy",
+   "key": "mnyob99:6003",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 6003,
+     "controls": 6,
+     "w": 273,
+     "h": 90
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Esporta",
+   "key": "mnyob99:12076",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12076,
+     "controls": 18,
+     "w": 264,
+     "h": 176
+    },
+    {
+     "module": "mnyob99",
+     "id": 12163,
+     "controls": 7,
+     "w": 192,
+     "h": 154
+    },
+    {
+     "module": "mnyob99",
+     "id": 12176,
+     "controls": 7,
+     "w": 188,
+     "h": 95
+    },
+    {
+     "module": "mnyob99",
+     "id": 12498,
+     "controls": 18,
+     "w": 258,
+     "h": 177
+    }
+   ],
+   "controls": 50,
+   "wired": false
+  },
+  {
+   "title": "Esporta rendiconto fiscale",
+   "key": "mnyob99:12121",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12121,
+     "controls": 17,
+     "w": 264,
+     "h": 182
+    }
+   ],
+   "controls": 17,
+   "wired": false
+  },
+  {
+   "title": "Estratto conto bancario",
+   "key": "mnyob99:32668",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 32668,
+     "controls": 6,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Estratto conto bancario:",
+   "key": "mnyob99:32667",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 32667,
+     "controls": 6,
+     "w": 379,
+     "h": 175
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Estratto conto:",
+   "key": "mnyob99:32672",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 32672,
+     "controls": 9,
+     "w": 379,
+     "h": 239
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "File di backup disponibili",
+   "key": "mnyob99:6005",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 6005,
+     "controls": 7,
+     "w": 273,
+     "h": 122
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Importa",
+   "key": "mnyob99:12072",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12072,
+     "controls": 16,
+     "w": 268,
+     "h": 162
+    }
+   ],
+   "controls": 16,
+   "wired": false
+  },
+  {
+   "title": "Imposta stampa portafoglio",
+   "key": "mnyob99:12506",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12506,
+     "controls": 17,
+     "w": 333,
+     "h": 117
+    }
+   ],
+   "controls": 17,
+   "wired": false
+  },
+  {
+   "title": "Impostazione assegni",
+   "key": "mnyob99:12050",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12050,
+     "controls": 16,
+     "w": 331,
+     "h": 138
+    }
+   ],
+   "controls": 16,
+   "wired": false
+  },
+  {
+   "title": "Impostazione fattura",
+   "key": "mnyob99:12048",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12048,
+     "controls": 12,
+     "w": 331,
+     "h": 223
+    }
+   ],
+   "controls": 12,
+   "wired": false
+  },
+  {
+   "title": "Inizio backup",
+   "key": "mnyob99:6001",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 6001,
+     "controls": 6,
+     "w": 288,
+     "h": 86
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Investimenti",
+   "key": "mnyob99:12377",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12377,
+     "controls": 17,
+     "w": 324,
+     "h": 204
+    },
+    {
+     "module": "mnyob99",
+     "id": 32691,
+     "controls": 18,
+     "w": 261,
+     "h": 170
+    }
+   ],
+   "controls": 35,
+   "wired": false
+  },
+  {
+   "title": "Investimento",
+   "key": "mnyob99:29408",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 29408,
+     "controls": 4,
+     "w": 350,
+     "h": 89
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Metodo di importazione file QIF",
+   "key": "mnyob99:9001",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 9001,
+     "controls": 7,
+     "w": 213,
+     "h": 169
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Modifica categoria",
+   "key": "mnyob99:2423",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 2423,
+     "controls": 11,
+     "w": 213,
+     "h": 107
+    },
+    {
+     "module": "mnyob99",
+     "id": 12001,
+     "controls": 9,
+     "w": 227,
+     "h": 85
+    },
+    {
+     "module": "mnyob99",
+     "id": 12226,
+     "controls": 6,
+     "w": 228,
+     "h": 186
+    }
+   ],
+   "controls": 26,
+   "wired": false
+  },
+  {
+   "title": "Modifica conto",
+   "key": "mnyob99:12002",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12002,
+     "controls": 13,
+     "w": 218,
+     "h": 151
+    },
+    {
+     "module": "mnyob99",
+     "id": 12256,
+     "controls": 15,
+     "w": 208,
+     "h": 178
+    }
+   ],
+   "controls": 28,
+   "wired": false
+  },
+  {
+   "title": "Modifica conto prestito rateale",
+   "key": "mnyob99:12345",
+   "role": "wizard",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12345,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12346,
+     "controls": 22,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12347,
+     "controls": 12,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12348,
+     "controls": 7,
+     "w": 274,
+     "h": 170
+    }
+   ],
+   "controls": 46,
+   "wired": false
+  },
+  {
+   "title": "Modifica guidata prestito rateale",
+   "key": "mnyob99:12344",
+   "role": "wizard",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12344,
+     "controls": 3,
+     "w": 274,
+     "h": 170
+    }
+   ],
+   "controls": 3,
+   "wired": false
+  },
+  {
+   "title": "Modifica operazione",
+   "key": "mnyob99:28005",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 28005,
+     "controls": 4,
+     "w": 403,
+     "h": 87
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Modifica prestito rateale",
+   "key": "mnyob99:16168",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 16168,
+     "controls": 6,
+     "w": 219,
+     "h": 45
+    },
+    {
+     "module": "mnyob99",
+     "id": 16169,
+     "controls": 8,
+     "w": 224,
+     "h": 61
+    }
+   ],
+   "controls": 14,
+   "wired": false
+  },
+  {
+   "title": "Modifica sottocategoria",
+   "key": "mnyob99:2426",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 2426,
+     "controls": 8,
+     "w": 206,
+     "h": 61
+    },
+    {
+     "module": "mnyob99",
+     "id": 12090,
+     "controls": 6,
+     "w": 224,
+     "h": 44
+    }
+   ],
+   "controls": 14,
+   "wired": false
+  },
+  {
+   "title": "Nuova categoria",
+   "key": "mnyob99:12252",
+   "role": "wizard",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12252,
+     "controls": 13,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12253,
+     "controls": 12,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12254,
+     "controls": 12,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12255,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12447,
+     "controls": 15,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12448,
+     "controls": 14,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 25520,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 87,
+   "wired": false
+  },
+  {
+   "title": "Nuova password",
+   "key": "mnyob99:12042",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12042,
+     "controls": 5,
+     "w": 159,
+     "h": 79
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Nuovo conto",
+   "key": "mnyob99:130",
+   "role": "wizard",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 130,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 131,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 132,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 133,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 134,
+     "controls": 18,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 135,
+     "controls": 8,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 136,
+     "controls": 14,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 137,
+     "controls": 14,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 139,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 141,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 142,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 143,
+     "controls": 12,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 145,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 146,
+     "controls": 15,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 147,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 148,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 149,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 150,
+     "controls": 12,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 156,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 159,
+     "controls": 13,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 160,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 162,
+     "controls": 7,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 242,
+   "wired": false
+  },
+  {
+   "title": "Nuovo conto o investimento",
+   "key": "mpport:25600",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mpport",
+     "id": 25600,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Nuovo conto prestito rateale",
+   "key": "mnyob99:12323",
+   "role": "wizard",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12323,
+     "controls": 2,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12324,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12325,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12326,
+     "controls": 12,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12327,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12328,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12329,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12330,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12331,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12332,
+     "controls": 5,
+     "w": 315,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12333,
+     "controls": 33,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12334,
+     "controls": 30,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12335,
+     "controls": 33,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12336,
+     "controls": 38,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12337,
+     "controls": 40,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12338,
+     "controls": 33,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12339,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12340,
+     "controls": 7,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12341,
+     "controls": 11,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12342,
+     "controls": 9,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12343,
+     "controls": 40,
+     "w": 300,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12349,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12350,
+     "controls": 7,
+     "w": 299,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12352,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12354,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12355,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12356,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12367,
+     "controls": 10,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12368,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 16170,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 16171,
+     "controls": 3,
+     "w": 274,
+     "h": 170
+    }
+   ],
+   "controls": 387,
+   "wired": false
+  },
+  {
+   "title": "Nuovo fondo di investimento monetario",
+   "key": "mnyob99:12132",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12132,
+     "controls": 18,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12495,
+     "controls": 20,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 38,
+   "wired": false
+  },
+  {
+   "title": "Nuovo investimento",
+   "key": "mnyob99:12130",
+   "role": "wizard",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12130,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12450,
+     "controls": 13,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12501,
+     "controls": 19,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12502,
+     "controls": 8,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12503,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12504,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 70,
+   "wired": false
+  },
+  {
+   "title": "Nuovo titolo azionario",
+   "key": "mnyob99:12134",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12134,
+     "controls": 18,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12138,
+     "controls": 12,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12497,
+     "controls": 20,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 50,
+   "wired": false
+  },
+  {
+   "title": "Nuovo titolo obbligazionario",
+   "key": "mnyob99:12135",
+   "role": "wizard",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12135,
+     "controls": 15,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12136,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12137,
+     "controls": 20,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 44,
+   "wired": false
+  },
+  {
+   "title": "Operazione in corso",
+   "key": "mnyui:100",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyui",
+     "id": 100,
+     "controls": 3,
+     "w": 260,
+     "h": 70
+    },
+    {
+     "module": "mnyui",
+     "id": 101,
+     "controls": 2,
+     "w": 260,
+     "h": 47
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Operazione ricorrente rilevata",
+   "key": "mnyob99:21106",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 21106,
+     "controls": 6,
+     "w": 255,
+     "h": 110
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Opzioni di programmazione",
+   "key": "mnyob99:28017",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 28017,
+     "controls": 15,
+     "w": 259,
+     "h": 199
+    }
+   ],
+   "controls": 15,
+   "wired": false
+  },
+  {
+   "title": "Pagamento unico prestito rateale",
+   "key": "planui:28006",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 28006,
+     "controls": 9,
+     "w": 258,
+     "h": 113
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Password",
+   "key": "mnyagent:136",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyagent",
+     "id": 136,
+     "controls": 5,
+     "w": 193,
+     "h": 71
+    },
+    {
+     "module": "mnyob99",
+     "id": 12041,
+     "controls": 5,
+     "w": 183,
+     "h": 62
+    }
+   ],
+   "controls": 10,
+   "wired": false
+  },
+  {
+   "title": "Personalizza rendiconto",
+   "key": "mnyob99:12419",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12419,
+     "controls": 7,
+     "w": 334,
+     "h": 197
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Prestito relativo a un'attività",
+   "key": "planui:27016",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 27016,
+     "controls": 7,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Prezzi degli investimenti",
+   "key": "mnyob99:12458",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12458,
+     "controls": 11,
+     "w": 321,
+     "h": 141
+    }
+   ],
+   "controls": 11,
+   "wired": false
+  },
+  {
+   "title": "Rendiconto fiscale",
+   "key": "mnyob99:8010",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 8010,
+     "controls": 5,
+     "w": 186,
+     "h": 46
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Rettifica interessi prestito rateale",
+   "key": "mnyob99:12095",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12095,
+     "controls": 9,
+     "w": 237,
+     "h": 127
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Rettifica saldi prestito",
+   "key": "mnyob99:12289",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12289,
+     "controls": 11,
+     "w": 262,
+     "h": 122
+    }
+   ],
+   "controls": 11,
+   "wired": false
+  },
+  {
+   "title": "Richiedi una categoria",
+   "key": "mnyob99:21502",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 21502,
+     "controls": 5,
+     "w": 240,
+     "h": 84
+    },
+    {
+     "module": "mnyob99",
+     "id": 21503,
+     "controls": 6,
+     "w": 240,
+     "h": 86
+    }
+   ],
+   "controls": 11,
+   "wired": false
+  },
+  {
+   "title": "Riconcilia %1",
+   "key": "mnyob99:12033",
+   "role": "wizard",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12033,
+     "controls": 15,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12034,
+     "controls": 24,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12035,
+     "controls": 15,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12073,
+     "controls": 12,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12218,
+     "controls": 6,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12219,
+     "controls": 7,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 79,
+   "wired": false
+  },
+  {
+   "title": "Riconcilia %s",
+   "key": "mnyob99:12093",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12093,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12094,
+     "controls": 13,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 24,
+   "wired": false
+  },
+  {
+   "title": "Riconcilia saldo conto",
+   "key": "mnyob99:12032",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12032,
+     "controls": 13,
+     "w": 272,
+     "h": 148
+    }
+   ],
+   "controls": 13,
+   "wired": false
+  },
+  {
+   "title": "Rinomina conto investimenti",
+   "key": "mnyob99:12140",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12140,
+     "controls": 7,
+     "w": 218,
+     "h": 63
+    },
+    {
+     "module": "mnyob99",
+     "id": 12141,
+     "controls": 9,
+     "w": 227,
+     "h": 77
+    }
+   ],
+   "controls": 16,
+   "wired": false
+  },
+  {
+   "title": "Rinomina investimento",
+   "key": "mnyob99:2425",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 2425,
+     "controls": 8,
+     "w": 214,
+     "h": 62
+    },
+    {
+     "module": "mnyob99",
+     "id": 12142,
+     "controls": 6,
+     "w": 223,
+     "h": 50
+    }
+   ],
+   "controls": 14,
+   "wired": false
+  },
+  {
+   "title": "Rinomina rendiconto",
+   "key": "mnyob99:12087",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12087,
+     "controls": 6,
+     "w": 228,
+     "h": 44
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Ripristina backup",
+   "key": "mnyob99:12040",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12040,
+     "controls": 9,
+     "w": 273,
+     "h": 103
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Saldo iniziale conto cassa",
+   "key": "mnyob99:12147",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12147,
+     "controls": 6,
+     "w": 234,
+     "h": 95
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Scegli file di backup",
+   "key": "mnyob99:6002",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 6002,
+     "controls": 8,
+     "w": 273,
+     "h": 90
+    },
+    {
+     "module": "mnyob99",
+     "id": 12054,
+     "controls": 17,
+     "w": 264,
+     "h": 168
+    }
+   ],
+   "controls": 25,
+   "wired": false
+  },
+  {
+   "title": "Seleziona assegni",
+   "key": "mnyob99:12051",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12051,
+     "controls": 18,
+     "w": 309,
+     "h": 169
+    }
+   ],
+   "controls": 18,
+   "wired": false
+  },
+  {
+   "title": "Seleziona attività investimento",
+   "key": "mnyob99:12146",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12146,
+     "controls": 7,
+     "w": 204,
+     "h": 159
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Seleziona conto",
+   "key": "mnyob99:28006",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 28006,
+     "controls": 4,
+     "w": 183,
+     "h": 148
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Seleziona conto da esportare",
+   "key": "mnyob99:12080",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12080,
+     "controls": 5,
+     "w": 205,
+     "h": 162
+    },
+    {
+     "module": "mnyob99",
+     "id": 12175,
+     "controls": 5,
+     "w": 205,
+     "h": 162
+    }
+   ],
+   "controls": 10,
+   "wired": false
+  },
+  {
+   "title": "Seleziona conto destinazione",
+   "key": "mnyob99:12074",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12074,
+     "controls": 8,
+     "w": 253,
+     "h": 162
+    }
+   ],
+   "controls": 8,
+   "wired": false
+  },
+  {
+   "title": "Seleziona conto di destinazione investimenti",
+   "key": "mnyob99:12173",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12173,
+     "controls": 7,
+     "w": 249,
+     "h": 179
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Seleziona conto trasferimento",
+   "key": "mnyob99:12505",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12505,
+     "controls": 5,
+     "w": 266,
+     "h": 166
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Seleziona investimento",
+   "key": "mnyob99:12145",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12145,
+     "controls": 5,
+     "w": 203,
+     "h": 121
+    },
+    {
+     "module": "mpport",
+     "id": 18437,
+     "controls": 4,
+     "w": 199,
+     "h": 158
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Seleziona investimento destinazione",
+   "key": "mnyob99:12174",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12174,
+     "controls": 7,
+     "w": 239,
+     "h": 213
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Seleziona quotazioni da scaricare",
+   "key": "mnyob99:12194",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12194,
+     "controls": 5,
+     "w": 211,
+     "h": 199
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Sposta operazione",
+   "key": "mnyob99:12208",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12208,
+     "controls": 4,
+     "w": 204,
+     "h": 143
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Stampa",
+   "key": "planui:1027",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 1027,
+     "controls": 9,
+     "w": 359,
+     "h": 116
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Stampa assegni",
+   "key": "mnyob99:12049",
+   "role": "wizard",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12049,
+     "controls": 35,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12056,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12057,
+     "controls": 6,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12058,
+     "controls": 5,
+     "w": 290,
+     "h": 182
+    },
+    {
+     "module": "mnyob99",
+     "id": 12082,
+     "controls": 45,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12114,
+     "controls": 6,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12376,
+     "controls": 16,
+     "w": 305,
+     "h": 198
+    }
+   ],
+   "controls": 122,
+   "wired": false
+  },
+  {
+   "title": "Stampa estratto conto",
+   "key": "mnyob99:12111",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12111,
+     "controls": 11,
+     "w": 241,
+     "h": 78
+    }
+   ],
+   "controls": 11,
+   "wired": false
+  },
+  {
+   "title": "Stampa fattura",
+   "key": "mnyob99:12112",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12112,
+     "controls": 13,
+     "w": 241,
+     "h": 106
+    }
+   ],
+   "controls": 13,
+   "wired": false
+  },
+  {
+   "title": "Stampa grafico",
+   "key": "mnyob99:12110",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12110,
+     "controls": 19,
+     "w": 210,
+     "h": 96
+    }
+   ],
+   "controls": 19,
+   "wired": false
+  },
+  {
+   "title": "Stampa Pianificazione",
+   "key": "planui:27028",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 27028,
+     "controls": 2,
+     "w": 186,
+     "h": 57
+    }
+   ],
+   "controls": 2,
+   "wired": false
+  },
+  {
+   "title": "Stampa rendiconto",
+   "key": "mnyob99:12047",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12047,
+     "controls": 19,
+     "w": 220,
+     "h": 151
+    }
+   ],
+   "controls": 19,
+   "wired": false
+  },
+  {
+   "title": "Trasferisci conto investimenti",
+   "key": "mnyob99:12488",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12488,
+     "controls": 8,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12489,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 17,
+   "wired": false
+  },
+  {
+   "title": "Trova e sostituisci",
+   "key": "mnyob99:29400",
+   "role": "wizard",
+   "priority": 1,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 29400,
+     "controls": 16,
+     "w": 310,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 29401,
+     "controls": 9,
+     "w": 310,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 29402,
+     "controls": 8,
+     "w": 310,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 29403,
+     "controls": 15,
+     "w": 310,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 29404,
+     "controls": 8,
+     "w": 310,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 29407,
+     "controls": 12,
+     "w": 310,
+     "h": 214
+    }
+   ],
+   "controls": 68,
+   "wired": false
+  },
+  {
+   "title": "Trova operazioni",
+   "key": "mnyob99:12317",
+   "role": "dialog",
+   "priority": 1,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12317,
+     "controls": 9,
+     "w": 370,
+     "h": 278
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "%s",
+   "key": "mnyob99:12126",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12126,
+     "controls": 7,
+     "w": 288,
+     "h": 199
+    },
+    {
+     "module": "mnyob99",
+     "id": 12459,
+     "controls": 6,
+     "w": 277,
+     "h": 53
+    }
+   ],
+   "controls": 13,
+   "wired": false
+  },
+  {
+   "title": "Acquisto con carta di addebito",
+   "key": "mnyob99:27000",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 27000,
+     "controls": 14,
+     "w": 260,
+     "h": 150
+    }
+   ],
+   "controls": 14,
+   "wired": false
+  },
+  {
+   "title": "Add/Remove Categories",
+   "key": "mnyob99:24560",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 24560,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24565,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 19,
+   "wired": false
+  },
+  {
+   "title": "Adeguamento costo della vita",
+   "key": "planui:1019",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 1019,
+     "controls": 27,
+     "w": 310,
+     "h": 182
+    }
+   ],
+   "controls": 27,
+   "wired": false
+  },
+  {
+   "title": "Afflussi",
+   "key": "mnyob99:29707",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 29707,
+     "controls": 3,
+     "w": 316,
+     "h": 117
+    }
+   ],
+   "controls": 3,
+   "wired": false
+  },
+  {
+   "title": "Aggiorna prezzo",
+   "key": "mnyob99:12153",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12153,
+     "controls": 14,
+     "w": 194,
+     "h": 209
+    }
+   ],
+   "controls": 14,
+   "wired": false
+  },
+  {
+   "title": "Aggiornamento Pianificazione Money 2000",
+   "key": "planui:31000",
+   "role": "wizard",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 31000,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31001,
+     "controls": 3,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31002,
+     "controls": 3,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31003,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31004,
+     "controls": 11,
+     "w": 274,
+     "h": 170
+    }
+   ],
+   "controls": 27,
+   "wired": false
+  },
+  {
+   "title": "Aggiungi nuovo indice",
+   "key": "mnyob99:12500",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12500,
+     "controls": 7,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Anni",
+   "key": "planui:30014",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 30014,
+     "controls": 4,
+     "w": 316,
+     "h": 117
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Apri",
+   "key": "mnyob99:12043",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12043,
+     "controls": 16,
+     "w": 253,
+     "h": 156
+    }
+   ],
+   "controls": 16,
+   "wired": false
+  },
+  {
+   "title": "Apri file",
+   "key": "mnyob99:12383",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12383,
+     "controls": 6,
+     "w": 300,
+     "h": 92
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Apri file di lavoro",
+   "key": "mnyob99:23064",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 23064,
+     "controls": 3,
+     "w": 321,
+     "h": 81
+    }
+   ],
+   "controls": 3,
+   "wired": false
+  },
+  {
+   "title": "Associa prestiti",
+   "key": "mnyob99:12290",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12290,
+     "controls": 6,
+     "w": 232,
+     "h": 95
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Attività",
+   "key": "mnyob99:12312",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12312,
+     "controls": 3,
+     "w": 350,
+     "h": 89
+    }
+   ],
+   "controls": 3,
+   "wired": false
+  },
+  {
+   "title": "Barra di stato",
+   "key": "mnyob99:12493",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12493,
+     "controls": 9,
+     "w": 321,
+     "h": 166
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Beneficiario",
+   "key": "mnyob99:12306",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12306,
+     "controls": 4,
+     "w": 350,
+     "h": 95
+    },
+    {
+     "module": "mnyob99",
+     "id": 12480,
+     "controls": 6,
+     "w": 350,
+     "h": 89
+    }
+   ],
+   "controls": 10,
+   "wired": false
+  },
+  {
+   "title": "Cambia quote",
+   "key": "mpport:25615",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mpport",
+     "id": 25615,
+     "controls": 13,
+     "w": 273,
+     "h": 237
+    }
+   ],
+   "controls": 13,
+   "wired": false
+  },
+  {
+   "title": "Caratteri",
+   "key": "mnyob99:12420",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12420,
+     "controls": 8,
+     "w": 315,
+     "h": 117
+    }
+   ],
+   "controls": 8,
+   "wired": false
+  },
+  {
+   "title": "Categorie",
+   "key": "mnyob99:12373",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12373,
+     "controls": 11,
+     "w": 321,
+     "h": 204
+    },
+    {
+     "module": "mnyob99",
+     "id": 12385,
+     "controls": 11,
+     "w": 321,
+     "h": 191
+    }
+   ],
+   "controls": 22,
+   "wired": false
+  },
+  {
+   "title": "Change Category Usage",
+   "key": "mnyob99:24570",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 24570,
+     "controls": 8,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 8,
+   "wired": false
+  },
+  {
+   "title": "Classificazioni",
+   "key": "mnyob99:12310",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12310,
+     "controls": 4,
+     "w": 350,
+     "h": 95
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Colonne portafoglio",
+   "key": "mpport:25503",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mpport",
+     "id": 25503,
+     "controls": 18,
+     "w": 338,
+     "h": 214
+    }
+   ],
+   "controls": 18,
+   "wired": false
+  },
+  {
+   "title": "Conferma reimpostazione",
+   "key": "mnyob99:22531",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 22531,
+     "controls": 5,
+     "w": 210,
+     "h": 90
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Conferma ripristino",
+   "key": "mnyob99:6004",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 6004,
+     "controls": 6,
+     "w": 273,
+     "h": 122
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Configurazione di Money Express",
+   "key": "mnyagent:161",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyagent",
+     "id": 161,
+     "controls": 11,
+     "w": 229,
+     "h": 199
+    }
+   ],
+   "controls": 11,
+   "wired": false
+  },
+  {
+   "title": "Configurazione di Money Express - Avanzata",
+   "key": "mnyagent:163",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyagent",
+     "id": 163,
+     "controls": 11,
+     "w": 212,
+     "h": 122
+    }
+   ],
+   "controls": 11,
+   "wired": false
+  },
+  {
+   "title": "Connessione",
+   "key": "mnyob99:12379",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12379,
+     "controls": 13,
+     "w": 349,
+     "h": 205
+    }
+   ],
+   "controls": 13,
+   "wired": false
+  },
+  {
+   "title": "Conti",
+   "key": "mnyob99:29710",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 29710,
+     "controls": 7,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mpport",
+     "id": 25604,
+     "controls": 7,
+     "w": 326,
+     "h": 189
+    }
+   ],
+   "controls": 14,
+   "wired": false
+  },
+  {
+   "title": "Contratto Microsoft con l'utente finale",
+   "key": "mnyob99:6008",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 6008,
+     "controls": 5,
+     "w": 337,
+     "h": 222
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Conversione file",
+   "key": "mnyob99:12302",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12302,
+     "controls": 2,
+     "w": 276,
+     "h": 47
+    }
+   ],
+   "controls": 2,
+   "wired": false
+  },
+  {
+   "title": "Conversione valuta nei trasferimenti",
+   "key": "mnyob99:12251",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12251,
+     "controls": 21,
+     "w": 328,
+     "h": 140
+    }
+   ],
+   "controls": 21,
+   "wired": false
+  },
+  {
+   "title": "Converti valuta",
+   "key": "mnyob99:12109",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12109,
+     "controls": 15,
+     "w": 225,
+     "h": 198
+    }
+   ],
+   "controls": 15,
+   "wired": false
+  },
+  {
+   "title": "Crea nuovo beneficiario",
+   "key": "mnyob99:28004",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 28004,
+     "controls": 6,
+     "w": 206,
+     "h": 44
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Crea un nuovo pagamento ricorrente",
+   "key": "mnyob99:24013",
+   "role": "wizard",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 24013,
+     "controls": 13,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24014,
+     "controls": 16,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24015,
+     "controls": 13,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 42,
+   "wired": false
+  },
+  {
+   "title": "Create Quarterly Tax Payments",
+   "key": "mnyob99:12269",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12269,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12270,
+     "controls": 7,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12271,
+     "controls": 7,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12272,
+     "controls": 20,
+     "w": 274,
+     "h": 170
+    }
+   ],
+   "controls": 38,
+   "wired": false
+  },
+  {
+   "title": "Creazione guidata fusione/scissione",
+   "key": "mnyob99:12481",
+   "role": "wizard",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12481,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12482,
+     "controls": 17,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12483,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12484,
+     "controls": 15,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12485,
+     "controls": 8,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12486,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 68,
+   "wired": false
+  },
+  {
+   "title": "d",
+   "key": "mnyob99:12322",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12322,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Data",
+   "key": "mnyob99:12305",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12305,
+     "controls": 6,
+     "w": 350,
+     "h": 79
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Date pagamenti elettronici",
+   "key": "mnyob99:21501",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 21501,
+     "controls": 10,
+     "w": 258,
+     "h": 109
+    }
+   ],
+   "controls": 10,
+   "wired": false
+  },
+  {
+   "title": "Date principali",
+   "key": "mnyob99:12457",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12457,
+     "controls": 9,
+     "w": 331,
+     "h": 141
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Date trasferimenti elettronici",
+   "key": "mnyob99:21108",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 21108,
+     "controls": 10,
+     "w": 267,
+     "h": 109
+    }
+   ],
+   "controls": 10,
+   "wired": false
+  },
+  {
+   "title": "Decrease Inventory",
+   "key": "mnyob99:12259",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12259,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Deflussi",
+   "key": "mnyob99:29711",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 29711,
+     "controls": 3,
+     "w": 316,
+     "h": 117
+    }
+   ],
+   "controls": 3,
+   "wired": false
+  },
+  {
+   "title": "Deposito con resto in contanti",
+   "key": "mnyob99:27001",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 27001,
+     "controls": 14,
+     "w": 260,
+     "h": 150
+    }
+   ],
+   "controls": 14,
+   "wired": false
+  },
+  {
+   "title": "Dettagli",
+   "key": "mnyob99:8007",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 8007,
+     "controls": 12,
+     "w": 343,
+     "h": 231
+    },
+    {
+     "module": "mnyob99",
+     "id": 12308,
+     "controls": 11,
+     "w": 350,
+     "h": 93
+    },
+    {
+     "module": "mnyob99",
+     "id": 12309,
+     "controls": 2,
+     "w": 350,
+     "h": 79
+    }
+   ],
+   "controls": 25,
+   "wired": false
+  },
+  {
+   "title": "Dettagli previsione",
+   "key": "mnyob99:12395",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12395,
+     "controls": 5,
+     "w": 411,
+     "h": 225
+    },
+    {
+     "module": "mnyob99",
+     "id": 12417,
+     "controls": 4,
+     "w": 350,
+     "h": 167
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Dialog",
+   "key": "mnyob99:24002",
+   "role": "wizard",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 24002,
+     "controls": 14,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24004,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24006,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24007,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24008,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24009,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24010,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24011,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24016,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24017,
+     "controls": 8,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24018,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24020,
+     "controls": 8,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24023,
+     "controls": 8,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24024,
+     "controls": 8,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24025,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 28013,
+     "controls": 6,
+     "w": 349,
+     "h": 132
+    },
+    {
+     "module": "mnyob99",
+     "id": 28014,
+     "controls": 7,
+     "w": 403,
+     "h": 133
+    },
+    {
+     "module": "mnyob99",
+     "id": 28015,
+     "controls": 7,
+     "w": 349,
+     "h": 125
+    },
+    {
+     "module": "mnyob99",
+     "id": 28016,
+     "controls": 7,
+     "w": 349,
+     "h": 125
+    },
+    {
+     "module": "mnyob99",
+     "id": 28018,
+     "controls": 7,
+     "w": 349,
+     "h": 122
+    }
+   ],
+   "controls": 183,
+   "wired": false
+  },
+  {
+   "title": "Elenco operazioni",
+   "key": "mnyob99:12311",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12311,
+     "controls": 4,
+     "w": 389,
+     "h": 151
+    },
+    {
+     "module": "mnyob99",
+     "id": 12474,
+     "controls": 2,
+     "w": 329,
+     "h": 154
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Elimina operazioni di cassa",
+   "key": "mnyob99:12235",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12235,
+     "controls": 4,
+     "w": 255,
+     "h": 153
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Elimina pagamento ricorrente",
+   "key": "mnyob99:24003",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 24003,
+     "controls": 4,
+     "w": 259,
+     "h": 58
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "File di Money",
+   "key": "mnyob99:12416",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12416,
+     "controls": 4,
+     "w": 186,
+     "h": 85
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Finto",
+   "key": "mnyob99:12321",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12321,
+     "controls": 0,
+     "w": 9,
+     "h": 9
+    }
+   ],
+   "controls": 0,
+   "wired": false
+  },
+  {
+   "title": "Fraziona quote",
+   "key": "mnyob99:12164",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12164,
+     "controls": 13,
+     "w": 258,
+     "h": 113
+    }
+   ],
+   "controls": 13,
+   "wired": false
+  },
+  {
+   "title": "Generale",
+   "key": "mnyob99:12370",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12370,
+     "controls": 16,
+     "w": 321,
+     "h": 204
+    }
+   ],
+   "controls": 16,
+   "wired": false
+  },
+  {
+   "title": "Grafico",
+   "key": "mnyob99:12421",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12421,
+     "controls": 18,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 29706,
+     "controls": 15,
+     "w": 316,
+     "h": 117
+    }
+   ],
+   "controls": 33,
+   "wired": false
+  },
+  {
+   "title": "Guadagni da capitale",
+   "key": "mnyob99:12468",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12468,
+     "controls": 5,
+     "w": 184,
+     "h": 124
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Immetti il prezzo di %1",
+   "key": "mnyob99:12236",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12236,
+     "controls": 8,
+     "w": 219,
+     "h": 126
+    }
+   ],
+   "controls": 8,
+   "wired": false
+  },
+  {
+   "title": "Importo",
+   "key": "mnyob99:29405",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 29405,
+     "controls": 7,
+     "w": 350,
+     "h": 89
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Imposta condizione relativa all'evento",
+   "key": "planui:30022",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 30022,
+     "controls": 9,
+     "w": 189,
+     "h": 133
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Imposta grafici e rendiconti",
+   "key": "mnyob99:12233",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12233,
+     "controls": 17,
+     "w": 322,
+     "h": 117
+    }
+   ],
+   "controls": 17,
+   "wired": false
+  },
+  {
+   "title": "Imposta pagamenti automatici",
+   "key": "mnyob99:12148",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12148,
+     "controls": 17,
+     "w": 324,
+     "h": 162
+    }
+   ],
+   "controls": 17,
+   "wired": false
+  },
+  {
+   "title": "Imposta pagamenti elettronici",
+   "key": "mnyob99:24250",
+   "role": "wizard",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 24250,
+     "controls": 6,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24251,
+     "controls": 17,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24252,
+     "controls": 16,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24253,
+     "controls": 17,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24254,
+     "controls": 15,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24255,
+     "controls": 5,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 76,
+   "wired": false
+  },
+  {
+   "title": "Impostazione automatica conti",
+   "key": "mnyob99:158",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 158,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 161,
+     "controls": 8,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 19,
+   "wired": false
+  },
+  {
+   "title": "Incremento inventario",
+   "key": "mnyob99:23070",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 23070,
+     "controls": 22,
+     "w": 215,
+     "h": 218
+    }
+   ],
+   "controls": 22,
+   "wired": false
+  },
+  {
+   "title": "Informazioni per l'acquisto",
+   "key": "mnyob99:12125",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12125,
+     "controls": 4,
+     "w": 233,
+     "h": 133
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Informazioni su Microsoft Money",
+   "key": "mnyob99:12000",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12000,
+     "controls": 21,
+     "w": 375,
+     "h": 253
+    }
+   ],
+   "controls": 21,
+   "wired": false
+  },
+  {
+   "title": "Informazioni su prodotto o servizio non di inventario",
+   "key": "mnyob99:23057",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 23057,
+     "controls": 22,
+     "w": 242,
+     "h": 223
+    }
+   ],
+   "controls": 22,
+   "wired": false
+  },
+  {
+   "title": "Informazioni sulla versione di Microsoft Money 2000",
+   "key": "mnyob99:12128",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12128,
+     "controls": 5,
+     "w": 205,
+     "h": 61
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Lavoro",
+   "key": "mnyob99:29713",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 29713,
+     "controls": 5,
+     "w": 315,
+     "h": 117
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Limiti combinati complessivi",
+   "key": "planui:30009",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 30009,
+     "controls": 7,
+     "w": 350,
+     "h": 111
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Limiti di contribuzione",
+   "key": "planui:30007",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 30007,
+     "controls": 4,
+     "w": 366,
+     "h": 181
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Limiti individuali",
+   "key": "planui:30008",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 30008,
+     "controls": 7,
+     "w": 350,
+     "h": 111
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Microsoft Money",
+   "key": "mnyob99:6006",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 6006,
+     "controls": 5,
+     "w": 329,
+     "h": 78
+    },
+    {
+     "module": "mnyob99",
+     "id": 12234,
+     "controls": 6,
+     "w": 184,
+     "h": 95
+    },
+    {
+     "module": "mnyob99",
+     "id": 12469,
+     "controls": 13,
+     "w": 390,
+     "h": 265
+    },
+    {
+     "module": "mnyob99",
+     "id": 16172,
+     "controls": 8,
+     "w": 288,
+     "h": 164
+    },
+    {
+     "module": "mnyob99",
+     "id": 21110,
+     "controls": 9,
+     "w": 260,
+     "h": 145
+    },
+    {
+     "module": "mnyob99",
+     "id": 21111,
+     "controls": 6,
+     "w": 266,
+     "h": 98
+    },
+    {
+     "module": "mnyob99",
+     "id": 21112,
+     "controls": 4,
+     "w": 266,
+     "h": 79
+    },
+    {
+     "module": "mnyob99",
+     "id": 21504,
+     "controls": 24,
+     "w": 291,
+     "h": 191
+    },
+    {
+     "module": "mnyob99",
+     "id": 21505,
+     "controls": 8,
+     "w": 267,
+     "h": 173
+    },
+    {
+     "module": "mnyob99",
+     "id": 21506,
+     "controls": 4,
+     "w": 291,
+     "h": 78
+    },
+    {
+     "module": "mnyob99",
+     "id": 24019,
+     "controls": 6,
+     "w": 259,
+     "h": 92
+    },
+    {
+     "module": "mnyob99",
+     "id": 28003,
+     "controls": 7,
+     "w": 186,
+     "h": 113
+    }
+   ],
+   "controls": 100,
+   "wired": false
+  },
+  {
+   "title": "Modifica",
+   "key": "mnyob99:12372",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12372,
+     "controls": 14,
+     "w": 321,
+     "h": 204
+    }
+   ],
+   "controls": 14,
+   "wired": false
+  },
+  {
+   "title": "Modifica indirizzo",
+   "key": "mnyob99:24577",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 24577,
+     "controls": 20,
+     "w": 252,
+     "h": 172
+    }
+   ],
+   "controls": 20,
+   "wired": false
+  },
+  {
+   "title": "Modifica pagamenti rate predefiniti",
+   "key": "mnyob99:12100",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12100,
+     "controls": 9,
+     "w": 298,
+     "h": 141
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "New Category",
+   "key": "mnyob99:24500",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 24500,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24510,
+     "controls": 12,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24530,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24540,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24550,
+     "controls": 7,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 49,
+   "wired": false
+  },
+  {
+   "title": "Novità e aggiornamenti",
+   "key": "mnyob99:12491",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12491,
+     "controls": 9,
+     "w": 321,
+     "h": 166
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Nuova valuta",
+   "key": "mnyob99:12103",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12103,
+     "controls": 6,
+     "w": 224,
+     "h": 45
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Nuovi diritti d'opzione dei dipendenti",
+   "key": "mnyob99:12460",
+   "role": "wizard",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12460,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12462,
+     "controls": 17,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12463,
+     "controls": 14,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12464,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12465,
+     "controls": 22,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12466,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12472,
+     "controls": 7,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12475,
+     "controls": 8,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 96,
+   "wired": false
+  },
+  {
+   "title": "Nuovo certificato di deposito",
+   "key": "mnyob99:12133",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12133,
+     "controls": 22,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12496,
+     "controls": 24,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 46,
+   "wired": false
+  },
+  {
+   "title": "Nuovo evento attività lavorativa",
+   "key": "planui:26021",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 26021,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26022,
+     "controls": 8,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26023,
+     "controls": 8,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26024,
+     "controls": 12,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26025,
+     "controls": 16,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26026,
+     "controls": 14,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26027,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26028,
+     "controls": 12,
+     "w": 274,
+     "h": 170
+    }
+   ],
+   "controls": 80,
+   "wired": false
+  },
+  {
+   "title": "Nuovo fondo comune",
+   "key": "mnyob99:12131",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12131,
+     "controls": 18,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12139,
+     "controls": 28,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12494,
+     "controls": 22,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 68,
+   "wired": false
+  },
+  {
+   "title": "Nuovo prodotto o servizio",
+   "key": "mnyob99:12262",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12262,
+     "controls": 8,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 13009,
+     "controls": 18,
+     "w": 297,
+     "h": 199
+    }
+   ],
+   "controls": 26,
+   "wired": false
+  },
+  {
+   "title": "Nuovo progetto",
+   "key": "mnyob99:32695",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 32695,
+     "controls": 10,
+     "w": 203,
+     "h": 129
+    }
+   ],
+   "controls": 10,
+   "wired": false
+  },
+  {
+   "title": "Nuovo reddito",
+   "key": "planui:25096",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 25096,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25097,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25101,
+     "controls": 3,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25102,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25103,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25104,
+     "controls": 7,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25105,
+     "controls": 8,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25106,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26029,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26030,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26031,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26032,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26033,
+     "controls": 7,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26034,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26035,
+     "controls": 9,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26036,
+     "controls": 3,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26037,
+     "controls": 6,
+     "w": 274,
+     "h": 178
+    },
+    {
+     "module": "planui",
+     "id": 26038,
+     "controls": 11,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26039,
+     "controls": 6,
+     "w": 288,
+     "h": 170
+    }
+   ],
+   "controls": 111,
+   "wired": false
+  },
+  {
+   "title": "Nuovo reddito o spesa",
+   "key": "planui:27015",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 27015,
+     "controls": 8,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 8,
+   "wired": false
+  },
+  {
+   "title": "Ordinamento",
+   "key": "mpport:25605",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mpport",
+     "id": 25605,
+     "controls": 8,
+     "w": 282,
+     "h": 209
+    }
+   ],
+   "controls": 8,
+   "wired": false
+  },
+  {
+   "title": "Pagamenti e depositi",
+   "key": "mnyob99:12374",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12374,
+     "controls": 11,
+     "w": 321,
+     "h": 204
+    }
+   ],
+   "controls": 11,
+   "wired": false
+  },
+  {
+   "title": "Pagamento ricevuto",
+   "key": "mnyob99:12392",
+   "role": "wizard",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12392,
+     "controls": 22,
+     "w": 298,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12393,
+     "controls": 12,
+     "w": 298,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12394,
+     "controls": 11,
+     "w": 298,
+     "h": 214
+    }
+   ],
+   "controls": 45,
+   "wired": false
+  },
+  {
+   "title": "Personalizza grafico",
+   "key": "mnyob99:12107",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12107,
+     "controls": 28,
+     "w": 260,
+     "h": 202
+    }
+   ],
+   "controls": 28,
+   "wired": false
+  },
+  {
+   "title": "Personalizza visualizzazione portafoglio",
+   "key": "mpport:25607",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mpport",
+     "id": 25607,
+     "controls": 9,
+     "w": 259,
+     "h": 250
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Pianificazione",
+   "key": "mnyob99:12381",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12381,
+     "controls": 17,
+     "w": 324,
+     "h": 204
+    }
+   ],
+   "controls": 17,
+   "wired": false
+  },
+  {
+   "title": "Possibile errore",
+   "key": "mnyob99:12077",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12077,
+     "controls": 16,
+     "w": 201,
+     "h": 148
+    },
+    {
+     "module": "mnyob99",
+     "id": 12083,
+     "controls": 6,
+     "w": 208,
+     "h": 90
+    }
+   ],
+   "controls": 22,
+   "wired": false
+  },
+  {
+   "title": "Presentazione",
+   "key": "mnyob99:12415",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12415,
+     "controls": 1,
+     "w": 419,
+     "h": 277
+    }
+   ],
+   "controls": 1,
+   "wired": false
+  },
+  {
+   "title": "Presentazione di Money 2000",
+   "key": "mnyob99:32640",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 32640,
+     "controls": 1,
+     "w": 300,
+     "h": 180
+    }
+   ],
+   "controls": 1,
+   "wired": false
+  },
+  {
+   "title": "Previsione minima",
+   "key": "mnyob99:12413",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12413,
+     "controls": 2,
+     "w": 214,
+     "h": 67
+    },
+    {
+     "module": "mnyob99",
+     "id": 12414,
+     "controls": 2,
+     "w": 214,
+     "h": 67
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Prezzo dopo il frazionamento",
+   "key": "mnyob99:12166",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12166,
+     "controls": 7,
+     "w": 232,
+     "h": 98
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Quote da utilizzare",
+   "key": "mnyob99:12396",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12396,
+     "controls": 9,
+     "w": 298,
+     "h": 214
+    }
+   ],
+   "controls": 9,
+   "wired": false
+  },
+  {
+   "title": "Raggruppamento",
+   "key": "mpport:25606",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mpport",
+     "id": 25606,
+     "controls": 15,
+     "w": 332,
+     "h": 204
+    }
+   ],
+   "controls": 15,
+   "wired": false
+  },
+  {
+   "title": "Rapporto tra due eventi",
+   "key": "planui:30023",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 30023,
+     "controls": 11,
+     "w": 192,
+     "h": 133
+    }
+   ],
+   "controls": 11,
+   "wired": false
+  },
+  {
+   "title": "Redditi stanziabili",
+   "key": "planui:30010",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 30010,
+     "controls": 4,
+     "w": 350,
+     "h": 111
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Registra trasferimento",
+   "key": "mnyob99:12487",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12487,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12499,
+     "controls": 9,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 20,
+   "wired": false
+  },
+  {
+   "title": "Rettifica importi parziali",
+   "key": "mnyob99:12081",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12081,
+     "controls": 7,
+     "w": 280,
+     "h": 126
+    }
+   ],
+   "controls": 7,
+   "wired": false
+  },
+  {
+   "title": "Rettifica importo rata",
+   "key": "mnyob99:12092",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12092,
+     "controls": 10,
+     "w": 307,
+     "h": 146
+    }
+   ],
+   "controls": 10,
+   "wired": false
+  },
+  {
+   "title": "Riepilogo Aggiornamento Pianificazione Money 2000",
+   "key": "planui:27026",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "planui",
+     "id": 27026,
+     "controls": 4,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Righe e colonne",
+   "key": "mnyob99:12422",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12422,
+     "controls": 0,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12423,
+     "controls": 5,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12424,
+     "controls": 9,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12425,
+     "controls": 10,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12426,
+     "controls": 2,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12427,
+     "controls": 3,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12428,
+     "controls": 1,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12429,
+     "controls": 2,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12430,
+     "controls": 10,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12431,
+     "controls": 12,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12432,
+     "controls": 8,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12433,
+     "controls": 9,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12434,
+     "controls": 18,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12435,
+     "controls": 8,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12436,
+     "controls": 10,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12437,
+     "controls": 8,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12438,
+     "controls": 5,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12439,
+     "controls": 6,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12440,
+     "controls": 2,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12441,
+     "controls": 9,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12442,
+     "controls": 9,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12443,
+     "controls": 6,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12444,
+     "controls": 13,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12445,
+     "controls": 4,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12446,
+     "controls": 0,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 12476,
+     "controls": 10,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 29714,
+     "controls": 7,
+     "w": 316,
+     "h": 117
+    },
+    {
+     "module": "mnyob99",
+     "id": 29715,
+     "controls": 9,
+     "w": 316,
+     "h": 117
+    }
+   ],
+   "controls": 195,
+   "wired": false
+  },
+  {
+   "title": "Rinnova certificato di deposito",
+   "key": "mnyob99:12117",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12117,
+     "controls": 17,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 17,
+   "wired": false
+  },
+  {
+   "title": "Rinomina beneficiario",
+   "key": "mnyob99:2422",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 2422,
+     "controls": 8,
+     "w": 206,
+     "h": 61
+    },
+    {
+     "module": "mnyob99",
+     "id": 12003,
+     "controls": 6,
+     "w": 225,
+     "h": 45
+    }
+   ],
+   "controls": 14,
+   "wired": false
+  },
+  {
+   "title": "Rinomina prodotto o servizio",
+   "key": "mnyob99:23056",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 23056,
+     "controls": 6,
+     "w": 224,
+     "h": 45
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Rinomina progetto",
+   "key": "mnyob99:32696",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 32696,
+     "controls": 6,
+     "w": 224,
+     "h": 45
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Rinomina valuta",
+   "key": "mnyob99:12104",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12104,
+     "controls": 10,
+     "w": 249,
+     "h": 83
+    }
+   ],
+   "controls": 10,
+   "wired": false
+  },
+  {
+   "title": "Ripartisci lotti",
+   "key": "mnyob99:12397",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12397,
+     "controls": 33,
+     "w": 298,
+     "h": 214
+    }
+   ],
+   "controls": 33,
+   "wired": false
+  },
+  {
+   "title": "Ripristina destinazione",
+   "key": "mnyob99:12382",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12382,
+     "controls": 6,
+     "w": 273,
+     "h": 90
+    }
+   ],
+   "controls": 6,
+   "wired": false
+  },
+  {
+   "title": "Ripristino in corso",
+   "key": "mnyob99:6007",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 6007,
+     "controls": 1,
+     "w": 186,
+     "h": 95
+    }
+   ],
+   "controls": 1,
+   "wired": false
+  },
+  {
+   "title": "Riscatta/rinnova certificato di deposito",
+   "key": "mnyob99:12157",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12157,
+     "controls": 24,
+     "w": 260,
+     "h": 204
+    }
+   ],
+   "controls": 24,
+   "wired": false
+  },
+  {
+   "title": "Roaming Portfolio Setup Summary",
+   "key": "mpport:25619",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mpport",
+     "id": 25619,
+     "controls": 2,
+     "w": 232,
+     "h": 132
+    }
+   ],
+   "controls": 2,
+   "wired": false
+  },
+  {
+   "title": "Saldo automatico %1",
+   "key": "mnyob99:12288",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12288,
+     "controls": 26,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 26,
+   "wired": false
+  },
+  {
+   "title": "Saldo conti",
+   "key": "mnyob99:12455",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12455,
+     "controls": 16,
+     "w": 321,
+     "h": 141
+    }
+   ],
+   "controls": 16,
+   "wired": false
+  },
+  {
+   "title": "Salva con nome",
+   "key": "mnyob99:12182",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12182,
+     "controls": 17,
+     "w": 255,
+     "h": 159
+    },
+    {
+     "module": "mnyob99",
+     "id": 12249,
+     "controls": 18,
+     "w": 258,
+     "h": 175
+    }
+   ],
+   "controls": 35,
+   "wired": false
+  },
+  {
+   "title": "Scegli Consigli di Money",
+   "key": "mnyob99:12454",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12454,
+     "controls": 5,
+     "w": 321,
+     "h": 141
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Schermata principale",
+   "key": "mnyob99:12369",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12369,
+     "controls": 10,
+     "w": 321,
+     "h": 204
+    }
+   ],
+   "controls": 10,
+   "wired": false
+  },
+  {
+   "title": "Seleziona beneficiario",
+   "key": "mnyob99:12022",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12022,
+     "controls": 17,
+     "w": 293,
+     "h": 190
+    }
+   ],
+   "controls": 17,
+   "wired": false
+  },
+  {
+   "title": "Seleziona editori",
+   "key": "mnyob99:12467",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12467,
+     "controls": 4,
+     "w": 218,
+     "h": 133
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Seleziona istituto finanziario",
+   "key": "mnyob99:157",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 157,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 24576,
+     "controls": 7,
+     "w": 227,
+     "h": 158
+    }
+   ],
+   "controls": 17,
+   "wired": false
+  },
+  {
+   "title": "Seleziona operazioni",
+   "key": "mnyob99:12143",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12143,
+     "controls": 20,
+     "w": 249,
+     "h": 188
+    }
+   ],
+   "controls": 20,
+   "wired": false
+  },
+  {
+   "title": "Seleziona Situazione finanziaria corrente",
+   "key": "mnyob99:12471",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12471,
+     "controls": 5,
+     "w": 218,
+     "h": 138
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Seleziona tipo di carattere",
+   "key": "mnyob99:12078",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12078,
+     "controls": 19,
+     "w": 198,
+     "h": 133
+    }
+   ],
+   "controls": 19,
+   "wired": false
+  },
+  {
+   "title": "Servizi in linea",
+   "key": "mnyob99:12195",
+   "role": "wizard",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12195,
+     "controls": 6,
+     "w": 263,
+     "h": 144
+    },
+    {
+     "module": "mnyob99",
+     "id": 12375,
+     "controls": 8,
+     "w": 321,
+     "h": 204
+    },
+    {
+     "module": "mnyob99",
+     "id": 32664,
+     "controls": 6,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 32665,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 30,
+   "wired": false
+  },
+  {
+   "title": "Situazione pagamento",
+   "key": "mnyob99:28001",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 28001,
+     "controls": 22,
+     "w": 295,
+     "h": 211
+    },
+    {
+     "module": "mnyob99",
+     "id": 28002,
+     "controls": 23,
+     "w": 295,
+     "h": 225
+    }
+   ],
+   "controls": 45,
+   "wired": false
+  },
+  {
+   "title": "Spese mensili",
+   "key": "mnyob99:12456",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12456,
+     "controls": 11,
+     "w": 321,
+     "h": 141
+    }
+   ],
+   "controls": 11,
+   "wired": false
+  },
+  {
+   "title": "Synchronize Online Data?",
+   "key": "mnyob99:6014",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 6014,
+     "controls": 4,
+     "w": 244,
+     "h": 102
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Testo",
+   "key": "mnyob99:12318",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12318,
+     "controls": 2,
+     "w": 350,
+     "h": 79
+    }
+   ],
+   "controls": 2,
+   "wired": false
+  },
+  {
+   "title": "Trasferimento proprio",
+   "key": "mnyob99:12293",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12293,
+     "controls": 15,
+     "w": 193,
+     "h": 194
+    }
+   ],
+   "controls": 15,
+   "wired": false
+  },
+  {
+   "title": "Unassigned Credits",
+   "key": "mnyob99:12257",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12257,
+     "controls": 4,
+     "w": 272,
+     "h": 143
+    }
+   ],
+   "controls": 4,
+   "wired": false
+  },
+  {
+   "title": "Uscite o entrate",
+   "key": "mnyob99:12037",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12037,
+     "controls": 5,
+     "w": 203,
+     "h": 55
+    }
+   ],
+   "controls": 5,
+   "wired": false
+  },
+  {
+   "title": "Valute",
+   "key": "mnyob99:12378",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12378,
+     "controls": 20,
+     "w": 321,
+     "h": 204
+    }
+   ],
+   "controls": 20,
+   "wired": false
+  },
+  {
+   "title": "Verifica portafoglio",
+   "key": "mpport:25612",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mpport",
+     "id": 25612,
+     "controls": 3,
+     "w": 290,
+     "h": 214
+    }
+   ],
+   "controls": 3,
+   "wired": false
+  },
+  {
+   "title": "Visualizzazione",
+   "key": "mnyob99:12492",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 12492,
+     "controls": 8,
+     "w": 321,
+     "h": 166
+    }
+   ],
+   "controls": 8,
+   "wired": false
+  },
+  {
+   "title": "X",
+   "key": "mnyob99:24021",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyob99",
+     "id": 24021,
+     "controls": 13,
+     "w": 265,
+     "h": 177
+    }
+   ],
+   "controls": 13,
+   "wired": false
+  },
+  {
+   "title": "{{clrs=43}}",
+   "key": "mpport:18436",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mpport",
+     "id": 18436,
+     "controls": 4,
+     "w": 421,
+     "h": 218
+    },
+    {
+     "module": "mpport",
+     "id": 18440,
+     "controls": 11,
+     "w": 421,
+     "h": 218
+    },
+    {
+     "module": "mpport",
+     "id": 18441,
+     "controls": 13,
+     "w": 421,
+     "h": 218
+    }
+   ],
+   "controls": 28,
+   "wired": false
+  },
+  {
+   "title": "{{clrs=56}}",
+   "key": "mpport:24500",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mpport",
+     "id": 24500,
+     "controls": 16,
+     "w": 421,
+     "h": 218
+    },
+    {
+     "module": "mpport",
+     "id": 25613,
+     "controls": 15,
+     "w": 421,
+     "h": 218
+    },
+    {
+     "module": "mpport",
+     "id": 25614,
+     "controls": 11,
+     "w": 421,
+     "h": 218
+    }
+   ],
+   "controls": 42,
+   "wired": false
+  },
+  {
+   "title": "{{clrs=64}}",
+   "key": "mnyagent:130",
+   "role": "dialog",
+   "priority": 2,
+   "standard_controls": true,
+   "variants": [
+    {
+     "module": "mnyagent",
+     "id": 130,
+     "controls": 10,
+     "w": 341,
+     "h": 192
+    }
+   ],
+   "controls": 10,
+   "wired": false
+  },
+  {
+   "title": "(senza titolo)",
+   "key": "mnyagent:160",
+   "role": "wizard",
+   "priority": 3,
+   "standard_controls": false,
+   "variants": [
+    {
+     "module": "mnyagent",
+     "id": 160,
+     "controls": 2,
+     "w": 248,
+     "h": 94
+    },
+    {
+     "module": "mnyagent",
+     "id": 164,
+     "controls": 2,
+     "w": 146,
+     "h": 54
+    },
+    {
+     "module": "mnyagent",
+     "id": 165,
+     "controls": 4,
+     "w": 211,
+     "h": 186
+    },
+    {
+     "module": "mnyob99",
+     "id": 3500,
+     "controls": 4,
+     "w": 280,
+     "h": 224
+    },
+    {
+     "module": "mnyob99",
+     "id": 3501,
+     "controls": 1,
+     "w": 280,
+     "h": 21
+    },
+    {
+     "module": "mnyob99",
+     "id": 3502,
+     "controls": 9,
+     "w": 294,
+     "h": 237
+    },
+    {
+     "module": "mnyob99",
+     "id": 3503,
+     "controls": 3,
+     "w": 288,
+     "h": 75
+    },
+    {
+     "module": "mnyob99",
+     "id": 3504,
+     "controls": 3,
+     "w": 277,
+     "h": 83
+    },
+    {
+     "module": "mnyob99",
+     "id": 3505,
+     "controls": 3,
+     "w": 277,
+     "h": 81
+    },
+    {
+     "module": "mnyob99",
+     "id": 3506,
+     "controls": 3,
+     "w": 277,
+     "h": 83
+    },
+    {
+     "module": "mnyob99",
+     "id": 3507,
+     "controls": 3,
+     "w": 268,
+     "h": 70
+    },
+    {
+     "module": "mnyob99",
+     "id": 3508,
+     "controls": 4,
+     "w": 280,
+     "h": 198
+    },
+    {
+     "module": "mnyob99",
+     "id": 3509,
+     "controls": 3,
+     "w": 277,
+     "h": 83
+    },
+    {
+     "module": "mnyob99",
+     "id": 3511,
+     "controls": 0,
+     "w": 280,
+     "h": 0
+    },
+    {
+     "module": "mnyob99",
+     "id": 6009,
+     "controls": 3,
+     "w": 186,
+     "h": 213
+    },
+    {
+     "module": "mnyob99",
+     "id": 6010,
+     "controls": 2,
+     "w": 186,
+     "h": 95
+    },
+    {
+     "module": "mnyob99",
+     "id": 6011,
+     "controls": 3,
+     "w": 186,
+     "h": 95
+    },
+    {
+     "module": "mnyob99",
+     "id": 6012,
+     "controls": 2,
+     "w": 186,
+     "h": 95
+    },
+    {
+     "module": "mnyob99",
+     "id": 6013,
+     "controls": 13,
+     "w": 186,
+     "h": 265
+    },
+    {
+     "module": "mnyob99",
+     "id": 7938,
+     "controls": 14,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 12009,
+     "controls": 4,
+     "w": 206,
+     "h": 44
+    },
+    {
+     "module": "mnyob99",
+     "id": 12010,
+     "controls": 7,
+     "w": 206,
+     "h": 71
+    },
+    {
+     "module": "mnyob99",
+     "id": 12011,
+     "controls": 9,
+     "w": 206,
+     "h": 87
+    },
+    {
+     "module": "mnyob99",
+     "id": 12017,
+     "controls": 8,
+     "w": 182,
+     "h": 90
+    },
+    {
+     "module": "mnyob99",
+     "id": 12036,
+     "controls": 17,
+     "w": 254,
+     "h": 146
+    },
+    {
+     "module": "mnyob99",
+     "id": 12038,
+     "controls": 17,
+     "w": 256,
+     "h": 154
+    },
+    {
+     "module": "mnyob99",
+     "id": 12044,
+     "controls": 19,
+     "w": 260,
+     "h": 202
+    },
+    {
+     "module": "mnyob99",
+     "id": 12052,
+     "controls": 1,
+     "w": 168,
+     "h": 44
+    },
+    {
+     "module": "mnyob99",
+     "id": 12055,
+     "controls": 1,
+     "w": 168,
+     "h": 44
+    },
+    {
+     "module": "mnyob99",
+     "id": 12059,
+     "controls": 3,
+     "w": 280,
+     "h": 197
+    },
+    {
+     "module": "mnyob99",
+     "id": 12079,
+     "controls": 17,
+     "w": 255,
+     "h": 154
+    },
+    {
+     "module": "mnyob99",
+     "id": 12085,
+     "controls": 5,
+     "w": 224,
+     "h": 63
+    },
+    {
+     "module": "mnyob99",
+     "id": 12097,
+     "controls": 9,
+     "w": 242,
+     "h": 119
+    },
+    {
+     "module": "mnyob99",
+     "id": 12098,
+     "controls": 7,
+     "w": 242,
+     "h": 130
+    },
+    {
+     "module": "mnyob99",
+     "id": 12165,
+     "controls": 9,
+     "w": 292,
+     "h": 162
+    },
+    {
+     "module": "mnyob99",
+     "id": 12177,
+     "controls": 10,
+     "w": 242,
+     "h": 134
+    },
+    {
+     "module": "mnyob99",
+     "id": 12180,
+     "controls": 50,
+     "w": 364,
+     "h": 169
+    },
+    {
+     "module": "mnyob99",
+     "id": 12250,
+     "controls": 3,
+     "w": 283,
+     "h": 202
+    },
+    {
+     "module": "mnyob99",
+     "id": 12258,
+     "controls": 16,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12260,
+     "controls": 14,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12261,
+     "controls": 28,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12263,
+     "controls": 24,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12264,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12265,
+     "controls": 3,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12266,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12267,
+     "controls": 3,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12268,
+     "controls": 10,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 12278,
+     "controls": 33,
+     "w": 340,
+     "h": 188
+    },
+    {
+     "module": "mnyob99",
+     "id": 12279,
+     "controls": 30,
+     "w": 340,
+     "h": 188
+    },
+    {
+     "module": "mnyob99",
+     "id": 12280,
+     "controls": 33,
+     "w": 340,
+     "h": 188
+    },
+    {
+     "module": "mnyob99",
+     "id": 12281,
+     "controls": 24,
+     "w": 340,
+     "h": 188
+    },
+    {
+     "module": "mnyob99",
+     "id": 12282,
+     "controls": 1,
+     "w": 145,
+     "h": 120
+    },
+    {
+     "module": "mnyob99",
+     "id": 12283,
+     "controls": 7,
+     "w": 145,
+     "h": 120
+    },
+    {
+     "module": "mnyob99",
+     "id": 12284,
+     "controls": 6,
+     "w": 145,
+     "h": 120
+    },
+    {
+     "module": "mnyob99",
+     "id": 12285,
+     "controls": 6,
+     "w": 155,
+     "h": 120
+    },
+    {
+     "module": "mnyob99",
+     "id": 12292,
+     "controls": 4,
+     "w": 260,
+     "h": 186
+    },
+    {
+     "module": "mnyob99",
+     "id": 12320,
+     "controls": 1,
+     "w": 163,
+     "h": 12
+    },
+    {
+     "module": "mnyob99",
+     "id": 12366,
+     "controls": 24,
+     "w": 421,
+     "h": 34
+    },
+    {
+     "module": "mnyob99",
+     "id": 12399,
+     "controls": 2,
+     "w": 96,
+     "h": 12
+    },
+    {
+     "module": "mnyob99",
+     "id": 12400,
+     "controls": 10,
+     "w": 325,
+     "h": 22
+    },
+    {
+     "module": "mnyob99",
+     "id": 12418,
+     "controls": 4,
+     "w": 233,
+     "h": 61
+    },
+    {
+     "module": "mnyob99",
+     "id": 12449,
+     "controls": 6,
+     "w": 206,
+     "h": 44
+    },
+    {
+     "module": "mnyob99",
+     "id": 12451,
+     "controls": 25,
+     "w": 101,
+     "h": 330
+    },
+    {
+     "module": "mnyob99",
+     "id": 12452,
+     "controls": 0,
+     "w": 110,
+     "h": 129
+    },
+    {
+     "module": "mnyob99",
+     "id": 12470,
+     "controls": 106,
+     "w": 300,
+     "h": 1074
+    },
+    {
+     "module": "mnyob99",
+     "id": 12477,
+     "controls": 139,
+     "w": 300,
+     "h": 1416
+    },
+    {
+     "module": "mnyob99",
+     "id": 12490,
+     "controls": 3,
+     "w": 421,
+     "h": 12
+    },
+    {
+     "module": "mnyob99",
+     "id": 23071,
+     "controls": 10,
+     "w": 174,
+     "h": 68
+    },
+    {
+     "module": "mnyob99",
+     "id": 23072,
+     "controls": 4,
+     "w": 57,
+     "h": 68
+    },
+    {
+     "module": "mnyob99",
+     "id": 28019,
+     "controls": 6,
+     "w": 349,
+     "h": 178
+    },
+    {
+     "module": "mnyob99",
+     "id": 29409,
+     "controls": 17,
+     "w": 310,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 32000,
+     "controls": 5,
+     "w": 390,
+     "h": 148
+    },
+    {
+     "module": "mnyob99",
+     "id": 32001,
+     "controls": 5,
+     "w": 390,
+     "h": 136
+    },
+    {
+     "module": "mnyob99",
+     "id": 32002,
+     "controls": 5,
+     "w": 322,
+     "h": 233
+    },
+    {
+     "module": "mnyob99",
+     "id": 32669,
+     "controls": 12,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 32670,
+     "controls": 10,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 32671,
+     "controls": 7,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 32680,
+     "controls": 11,
+     "w": 290,
+     "h": 214
+    },
+    {
+     "module": "mnyob99",
+     "id": 32681,
+     "controls": 52,
+     "w": 403,
+     "h": 170
+    },
+    {
+     "module": "mnyob99",
+     "id": 32682,
+     "controls": 23,
+     "w": 353,
+     "h": 157
+    },
+    {
+     "module": "mnyob99",
+     "id": 32683,
+     "controls": 3,
+     "w": 262,
+     "h": 92
+    },
+    {
+     "module": "mnyob99",
+     "id": 32684,
+     "controls": 10,
+     "w": 379,
+     "h": 242
+    },
+    {
+     "module": "mnyob99",
+     "id": 32685,
+     "controls": 3,
+     "w": 262,
+     "h": 92
+    },
+    {
+     "module": "mnyob99",
+     "id": 32686,
+     "controls": 6,
+     "w": 379,
+     "h": 175
+    },
+    {
+     "module": "mnyui",
+     "id": 102,
+     "controls": 2,
+     "w": 325,
+     "h": 197
+    },
+    {
+     "module": "mpport",
+     "id": 12506,
+     "controls": 1,
+     "w": 40,
+     "h": 11
+    },
+    {
+     "module": "mpport",
+     "id": 18430,
+     "controls": 5,
+     "w": 421,
+     "h": 218
+    },
+    {
+     "module": "mpport",
+     "id": 18431,
+     "controls": 1,
+     "w": 186,
+     "h": 95
+    },
+    {
+     "module": "mpport",
+     "id": 18432,
+     "controls": 5,
+     "w": 421,
+     "h": 218
+    },
+    {
+     "module": "mpport",
+     "id": 18433,
+     "controls": 2,
+     "w": 325,
+     "h": 261
+    },
+    {
+     "module": "mpport",
+     "id": 25611,
+     "controls": 4,
+     "w": 421,
+     "h": 218
+    },
+    {
+     "module": "mpport",
+     "id": 25616,
+     "controls": 3,
+     "w": 186,
+     "h": 95
+    },
+    {
+     "module": "mpport",
+     "id": 25617,
+     "controls": 2,
+     "w": 330,
+     "h": 271
+    },
+    {
+     "module": "mpport",
+     "id": 25618,
+     "controls": 6,
+     "w": 186,
+     "h": 95
+    },
+    {
+     "module": "mpport",
+     "id": 25620,
+     "controls": 3,
+     "w": 186,
+     "h": 95
+    },
+    {
+     "module": "planui",
+     "id": 25107,
+     "controls": 4,
+     "w": 325,
+     "h": 89
+    },
+    {
+     "module": "planui",
+     "id": 25108,
+     "controls": 4,
+     "w": 175,
+     "h": 15
+    },
+    {
+     "module": "planui",
+     "id": 25109,
+     "controls": 8,
+     "w": 153,
+     "h": 12
+    },
+    {
+     "module": "planui",
+     "id": 25110,
+     "controls": 4,
+     "w": 175,
+     "h": 12
+    },
+    {
+     "module": "planui",
+     "id": 25111,
+     "controls": 1,
+     "w": 96,
+     "h": 230
+    },
+    {
+     "module": "planui",
+     "id": 25112,
+     "controls": 5,
+     "w": 153,
+     "h": 27
+    },
+    {
+     "module": "planui",
+     "id": 25113,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25114,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25115,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25116,
+     "controls": 8,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25118,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25119,
+     "controls": 2,
+     "w": 49,
+     "h": 14
+    },
+    {
+     "module": "planui",
+     "id": 25120,
+     "controls": 10,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25121,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 25122,
+     "controls": 17,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26000,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26001,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26002,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26003,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26004,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26005,
+     "controls": 8,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26020,
+     "controls": 6,
+     "w": 191,
+     "h": 47
+    },
+    {
+     "module": "planui",
+     "id": 26040,
+     "controls": 6,
+     "w": 199,
+     "h": 33
+    },
+    {
+     "module": "planui",
+     "id": 26041,
+     "controls": 12,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26042,
+     "controls": 9,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26043,
+     "controls": 17,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 26044,
+     "controls": 8,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27000,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27001,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27002,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27003,
+     "controls": 3,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27004,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27005,
+     "controls": 8,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27006,
+     "controls": 9,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27008,
+     "controls": 8,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27009,
+     "controls": 10,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27010,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27011,
+     "controls": 10,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27012,
+     "controls": 10,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27013,
+     "controls": 13,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27014,
+     "controls": 32,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 27029,
+     "controls": 0,
+     "w": 1,
+     "h": 1
+    },
+    {
+     "module": "planui",
+     "id": 28000,
+     "controls": 8,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 28001,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 28002,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 28003,
+     "controls": 26,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 28004,
+     "controls": 20,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 28005,
+     "controls": 11,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 29000,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 29001,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 29002,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 29003,
+     "controls": 28,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 29004,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 29005,
+     "controls": 27,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30000,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30001,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30002,
+     "controls": 3,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30003,
+     "controls": 3,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30004,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30005,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30006,
+     "controls": 10,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30011,
+     "controls": 13,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30012,
+     "controls": 11,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30013,
+     "controls": 9,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30015,
+     "controls": 7,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30016,
+     "controls": 8,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30017,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30018,
+     "controls": 1,
+     "w": 133,
+     "h": 101
+    },
+    {
+     "module": "planui",
+     "id": 30019,
+     "controls": 7,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30020,
+     "controls": 14,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30021,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 30024,
+     "controls": 6,
+     "w": 139,
+     "h": 16
+    },
+    {
+     "module": "planui",
+     "id": 31005,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31006,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31008,
+     "controls": 4,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31009,
+     "controls": 8,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31010,
+     "controls": 6,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31012,
+     "controls": 7,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31013,
+     "controls": 8,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31014,
+     "controls": 5,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31015,
+     "controls": 27,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31016,
+     "controls": 13,
+     "w": 274,
+     "h": 170
+    },
+    {
+     "module": "planui",
+     "id": 31017,
+     "controls": 11,
+     "w": 274,
+     "h": 170
+    }
+   ],
+   "controls": 1743,
+   "wired": false
+  }
+ ]
+}

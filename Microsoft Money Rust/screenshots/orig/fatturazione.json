@@ -1,0 +1,92 @@
+{
+  "tool": "golden.py v2",
+  "archive": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
+    "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
+  },
+  "binaries": {
+    "msmoney.exe": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99.dll": "9ba4efe93dfc182afff3dff68115e243b1b2c9d081491799bae27870775275b8"
+  },
+  "features": [
+    400,
+    405,
+    800,
+    845,
+    850,
+    900,
+    920,
+    1000,
+    1720
+  ],
+  "money_system": "C:\\Money2000\\System",
+  "dpi": 96,
+  "screen": [
+    1360,
+    768
+  ],
+  "tabs": {
+    "Conti": [
+      158,
+      0,
+      184,
+      20
+    ],
+    "Pagamenti": [
+      194,
+      0,
+      245,
+      20
+    ],
+    "Fatturazione": [
+      255,
+      0,
+      317,
+      20
+    ],
+    "Investimenti": [
+      327,
+      0,
+      387,
+      20
+    ],
+    "Pianificazione": [
+      397,
+      0,
+      462,
+      20
+    ],
+    "Rendiconti": [
+      472,
+      0,
+      523,
+      20
+    ],
+    "Altro": [
+      533,
+      0,
+      572,
+      20
+    ]
+  },
+  "tabs_order": [
+    "Conti",
+    "Pagamenti",
+    "Fatturazione",
+    "Investimenti",
+    "Pianificazione",
+    "Rendiconti",
+    "Altro"
+  ],
+  "page": "fatturazione",
+  "method": "linguetta «fatturazione» (286,10)",
+  "expected_title": "",
+  "title_seal": "5bb3b4828ac6645755a70d1999a1aa00856cddf26ef7370cf0b4bf344581712d",
+  "tab_strip_seal": "e00927a4b64a1a2a2e43049edd45ea85cd247a2df0a5154fd9142916dd73c5e5",
+  "client": [
+    1360,
+    725
+  ],
+  "sha256": "e126ea6fd5ade8bd76d94182b6836007c10f5ecbfc84f5ab9dde42b81f46eba4",
+  "captured_at": "2026-10-29T11:43:22+00:00"
+}

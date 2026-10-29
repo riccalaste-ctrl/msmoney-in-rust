@@ -1,0 +1,1151 @@
+//! commands — cosa fanno i comandi del guscio.
+//!
+//! `Shell::activate` è l'unico punto in cui un `Act` diventa un effetto: le
+//! pagine e la finestra dichiarano solo l'intenzione. La tabella degli id di
+//! menu vive qui accanto, così un comando nuovo ha un posto ovvio.
+
+use super::*;
+
+// ------------------------------------------------------------------ atti
+// Ogni intenzione di pagina è un `Act`; `activate` qui sotto è
+// l'unico punto che la trasforma in un effetto.
+
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Act {
+    Go(Page),
+    /// Panoramica: 0 Base, 1 Completa, 2 Personalizzata.
+    ViewMode(usize),
+    Back,
+    Forward,
+    Account(i64),
+    OpenAccount(i64),
+    Scroll(isize),
+    Category(i64),
+    BudgetMonth(i32),
+    /// Gruppo scelto nella barra laterale dei rendiconti.
+    ReportGroup(usize),
+    /// Voce scelta nell'elenco del gruppo a video.
+    ReportSelect(usize),
+    /// Casella dei conti del gruppo «Investimenti».
+    ReportAccount,
+    /// Il terzo pulsante dei preferiti.
+    ReportDelete,
+    /// Apre il rendiconto scelto; `ReportBack` torna al selettore.
+    ReportOpen,
+    ReportBack,
+    /// Passa all'intervallo successivo del rendiconto scelto.
+    ReportRange,
+    ReportReset,
+    InvoiceTab(usize),
+    /// Apre la Guida in linea sull'argomento della pagina a video.
+    Help,
+    /// Chiude il pannello della Guida in linea.
+    HelpClose,
+    FocusSearch,
+    AccountFilter,
+    ClearFilters,
+    Currency,
+    ExportCsv,
+    Backup,
+    About,
+    Info(&'static str),
+    // Azioni delle pagine: ogni voce apre un modulo o scrive nell'archivio.
+    AccountNew,
+    ScheduleNew,
+    SchedulePay(usize),
+    ScheduleEdit(usize),
+    ScheduleSkip(usize),
+    ScheduleOk,
+    ScheduleSelect(usize),
+    ScheduleFilter(i32),
+    TxNew,
+    /// Modifica l'operazione scelta nell'elenco.
+    TxEdit(usize),
+    TxSelect(usize),
+    TxDelete(usize),
+    TxCopy,
+    TxCut,
+    TxPaste,
+    Undo,
+    TxSort(usize),
+    CategoryNew,
+    CategoryEdit,
+    CategoryDelete,
+    CategoryGo,
+    CategoryToggle(i64),
+    BudgetEdit(i64),
+    PriceEdit(i64),
+    SecurityNew,
+    TradeNew,
+    /// Apre la posizione titolo scelta (`holdings`); zero per una nuova.
+    HoldingEdit(i64),
+    /// Imposta termini sul prestito già scelto.
+    LoanEdit,
+    /// Crea un conto prestito nuovo con il suo piano rate.
+    LoanNew,
+    /// Rettifica rata (0), interessi (1) o saldo (2) del piano.
+    LoanAdjust(usize),
+    /// Imposta titolo, righe e percentuali del rendiconto; salva il preset.
+    ReportSetup,
+    /// Colonne e raggruppamento della pagina Portafoglio.
+    PortfolioView,
+    InvoiceNew,
+    PartyNew,
+    /// Frazionamento dell'operazione scelta nell'elenco.
+    Split,
+    /// Imposta assegni / Stampa assegni.
+    ChequeSetup,
+    PrintCheques,
+    /// Imposta grafici e rendiconti, e imposta stampante: un solo modulo,
+    /// perché le impostazioni sono le stesse (formato, margine, modello).
+    PrinterSetup,
+    /// Personalizza i Consigli di Money.
+    Advice,
+    /// File > Nuovo file: archivio vuoto.
+    NewFile,
+    /// File > Password: imposta, cambia o toglie la protezione dell'archivio.
+    Password,
+    InvoiceSelect(i64),
+    InvoicePay(i64),
+    InvoiceDelete(i64),
+    /// Apre o chiude il menu a discesa della linguetta «Altro».
+    AltroMenu,
+    /// Voce in linea che il servizio non offre più: messaggio classico.
+    OnlineMissing(&'static str),
+    /// Chiede al servizio di quotazioni i prezzi dei titoli in portafoglio.
+    UpdateQuotes,
+    /// Funzione che questa replica non ha ancora: lo dice, invece di tacere.
+    Unavailable(&'static str),
+    /// Apre il modulo di riconciliazione del conto aperto.
+    Reconcile,
+    /// Apre il modulo del budget automatico sulla pagina Budget.
+    AutoBudget,
+    /// Dettagli della società (ragione sociale della pagina Fatturazione).
+    CompanyDetails,
+    /// Sotto-linguetta dell'area Investimenti (0 Portafoglio, 1 Conti, 2 Ricerca).
+    InvestTab(usize),
+    /// Apre o chiude un conto nel portafoglio.
+    InvestGroup(i64),
+    PrintPage,
+    ResetSeed,
+    OpenArchive,
+    ImportQif,
+    ExportQif,
+    Options,
+    Calculator,
+    Find,
+    Favorites,
+    FormFocus(usize),
+    FormCycle(usize, i32),
+    FormOk,
+    FormCancel,
+}
+
+impl Shell {
+    pub(super) fn activate(&mut self, act: Act) -> bool {
+        // Qualsiasi comando diverso dalla linguetta chiude il menu a discesa.
+        if self.altro_menu && !matches!(act, Act::AltroMenu) {
+            self.altro_menu = false;
+        }
+        match act {
+            Act::AltroMenu => {
+                self.altro_menu = !self.altro_menu;
+                true
+            }
+            Act::Unavailable(feature) => {
+                let body = wide(&format!(
+                    "La funzione «{feature}» non è ancora disponibile in questa replica."
+                ));
+                let caption = wide("Microsoft Money");
+                unsafe {
+                    MessageBoxW(0, body.as_ptr(), caption.as_ptr(), 0x0000_0030);
+                }
+                true
+            }
+            Act::OnlineMissing(service) => {
+                // Il testo è quello della build del CD («Impossibile trovare i
+                // Servizi in linea relativi a %s»), con il nome del servizio.
+                let body = wide(&ONLINE_MISSING.replace("%s", service));
+                let caption = wide("Microsoft Money");
+                unsafe {
+                    MessageBoxW(0, body.as_ptr(), caption.as_ptr(), 0x0000_0030);
+                }
+                true
+            }
+            Act::UpdateQuotes => {
+                self.start_quote_update();
+                true
+            }
+            Act::Reconcile => {
+                if let Some(account) = self.account {
+                    self.open_form(FormKind::Reconcile, account);
+                    true
+                } else {
+                    self.status = "Aprire un conto prima di riconciliarlo.".into();
+                    true
+                }
+            }
+            Act::AutoBudget => {
+                self.open_form(FormKind::AutoBudget, 0);
+                true
+            }
+            Act::CompanyDetails => {
+                self.open_form(FormKind::InvoiceSetup, 0);
+                true
+            }
+            Act::Go(page) => {
+                // Il comando di area riporta all'ingresso dell'area: su
+                // Rendiconti, con un rendiconto aperto, riapre il selettore
+                // invece di lasciare la pagina dov'era (clic senza effetto).
+                if page == Page::Reports && self.page == Page::Reports {
+                    self.reports.open = None;
+                    self.scroll = 0;
+                } else {
+                    self.navigate(page);
+                }
+                true
+            }
+            Act::ViewMode(mode) => {
+                let mode = mode.min(2);
+                if mode != self.app.view_mode {
+                    self.app.view_mode = mode;
+                    let _ = self
+                        .app
+                        .db
+                        .set_setting("view_mode", &mode.to_string());
+                    self.scroll = 0;
+                }
+                true
+            }
+            Act::Back => {
+                self.back();
+                true
+            }
+            Act::Forward => {
+                self.forward();
+                true
+            }
+            Act::Account(id) => {
+                self.account = Some(id);
+                true
+            }
+            Act::OpenAccount(id) => {
+                self.open_account(id);
+                true
+            }
+            Act::Scroll(delta) => {
+                let max = self.max_scroll();
+                let next = (self.scroll + delta as i32).clamp(0, max);
+                if next != self.scroll {
+                    self.scroll = next;
+                    true
+                } else {
+                    false
+                }
+            }
+            Act::Category(id) => {
+                self.cat_selected = id;
+                true
+            }
+            Act::BudgetMonth(delta) => {
+                self.budget_month = if delta == 0 {
+                    self.app.month.clone()
+                } else {
+                    shift_month(&self.budget_month, delta)
+                };
+                true
+            }
+            Act::ReportGroup(index) => {
+                // Un gruppo apre il proprio elenco; il rendiconto aperto si
+                // chiude, come quando si sceglie un'altra categoria.
+                self.reports.gruppo = index;
+                self.reports.open = None;
+                self.scroll = 0;
+                true
+            }
+            Act::ReportSelect(index) => {
+                if index < rendiconti::quante(self.reports.gruppo) {
+                    self.reports.scelte[self.reports.gruppo] = index;
+                    self.scroll = 0;
+                }
+                true
+            }
+            Act::ReportOpen => {
+                if rendiconti::quante(self.reports.gruppo) == 0 {
+                    self.status = "Questo gruppo non ha rendiconti da aprire.".into();
+                } else {
+                    self.reports.open = Some((self.reports.gruppo, self.reports.scelta()));
+                }
+                self.scroll = 0;
+                true
+            }
+            Act::ReportBack => {
+                self.reports.open = None;
+                self.scroll = 0;
+                true
+            }
+            Act::ReportAccount => {
+                let conti = self
+                    .app
+                    .accounts
+                    .iter()
+                    .filter(|a| a.kind == crate::model::AccountKind::Investment)
+                    .count();
+                self.reports.next_conto(conti);
+                true
+            }
+            Act::ReportDelete => {
+                // I preferiti sono vuoti su questo archivio: il pulsante lo
+                // dice invece di restare inerte.
+                self.status = "Nessun rendiconto preferito da eliminare.".into();
+                true
+            }
+            Act::ReportRange => {
+                let (gruppo, voce) = self
+                    .reports
+                    .open
+                    .unwrap_or((self.reports.gruppo, self.reports.scelta()));
+                let next = rendiconti::next_range(self, gruppo, voce);
+                rendiconti::store_range(self, gruppo, voce, next);
+                self.scroll = 0;
+                true
+            }
+            Act::ReportReset => {
+                // Il comando toglie le personalizzazioni del rendiconto, non
+                // azzera il selettore: il nome è quello del pulsante, il
+                // comportamento è quello che la guida dell'originale descrive.
+                if self.app.report_customized() {
+                    self.app.reset_report_settings();
+                    self.status =
+                        "Rendiconto reimpostato: impostazioni riportate ai valori di partenza."
+                            .into();
+                }
+                true
+            }
+            Act::InvoiceTab(index) => {
+                // Le voci della barra laterale di Fatturazione aprono la pagina
+                // delle fatture sulla scheda scelta; dentro la pagina cambiano
+                // soltanto scheda.
+                self.invoice_tab = index.min(2);
+                if self.page != Page::Invoices {
+                    self.navigate(Page::Invoices);
+                }
+                true
+            }
+            Act::Help => {
+                self.open_help();
+                true
+            }
+            Act::HelpClose => {
+                self.close_help();
+                true
+            }
+            Act::AccountNew => {
+                self.open_form(FormKind::AccountNew, 0);
+                true
+            }
+            Act::ScheduleNew => {
+                self.open_form(FormKind::ScheduledNew, 0);
+                true
+            }
+            Act::SchedulePay(index) => {
+                match pagamenti::rows(self).get(index) {
+                    Some(row) => self.open_form(FormKind::ScheduledPay, row.series),
+                    None => self.status = "Nessuna scadenza da registrare.".into(),
+                }
+                true
+            }
+            Act::ScheduleEdit(index) => {
+                match pagamenti::rows(self).get(index) {
+                    Some(row) => self.open_form(FormKind::ScheduledNew, row.series),
+                    None => self.status = "Scegliere una scadenza da modificare.".into(),
+                }
+                true
+            }
+            Act::ScheduleSkip(index) => {
+                // Ignorare un'operazione vuol dire passare alla rata dopo:
+                // la serie avanza, o sparisce quando era l'ultima.
+                let row = pagamenti::rows(self).get(index).cloned();
+                match row {
+                    Some(row) => {
+                        let item = self.scheduled.iter().find(|s| s.id == row.series).cloned();
+                        if let Some(mut item) = item {
+                            let skipped = format!("{} del {}", item.payee, date_it(item.due_date));
+                            if item.advance() {
+                                let _ = self.app.db.save_scheduled(&mut item);
+                            } else {
+                                let _ = self.app.db.delete_scheduled(item.id);
+                            }
+                            self.scheduled = self.app.db.scheduled().unwrap_or_default();
+                            self.status = format!("Operazione ignorata: {skipped}");
+                        }
+                    }
+                    None => self.status = "Scegliere un'operazione da ignorare.".into(),
+                }
+                true
+            }
+            Act::ScheduleOk => {
+                self.navigate(Page::Home);
+                true
+            }
+            Act::ScheduleSelect(index) => {
+                self.schedule_selected = index;
+                true
+            }
+            Act::TxSelect(index) => {
+                self.tx_selected = index;
+                true
+            }
+            Act::InvoiceSelect(id) => {
+                self.invoice_selected = id;
+                true
+            }
+            Act::ScheduleFilter(delta) => {
+                self.schedule_filter = ((self.schedule_filter as i32 + delta).rem_euclid(3)) as usize;
+                self.scroll = 0;
+                true
+            }
+            Act::TxNew => {
+                self.open_form(FormKind::TxNew, 0);
+                true
+            }
+            Act::TxEdit(index) => {
+                let rows = if self.page == Page::Register {
+                    &self.register
+                } else {
+                    &self.transactions
+                };
+                match rows.get(index) {
+                    Some(view) => {
+                        let id = view.tx.id;
+                        self.open_form(FormKind::TxEdit, id);
+                    }
+                    None => self.status = "Scegliere un'operazione da modificare.".into(),
+                }
+                true
+            }
+            Act::TxCopy => {
+                match self.transactions.get(self.tx_selected) {
+                    Some(view) => {
+                        self.clip = Some(view.tx.clone());
+                        self.status = format!("Operazione copiata: {}", view.tx.payee);
+                    }
+                    None => self.status = "Nessuna operazione da copiare.".into(),
+                }
+                true
+            }
+            Act::TxCut => {
+                if let Some(view) = self.transactions.get(self.tx_selected).cloned() {
+                    self.clip = Some(view.tx.clone());
+                    let _ = self.app.db.delete_transaction(view.tx.id);
+                    self.app.reload();
+                    self.reload();
+                    self.status = "Operazione tagliata: Modifica > Incolla la rimette.".into();
+                }
+                true
+            }
+            Act::TxPaste => {
+                match self.clip.clone() {
+                    Some(mut tx) => {
+                        tx.id = 0;
+                        tx.date = chrono::Local::now().date_naive();
+                        match self.app.db.save_transaction(&mut tx) {
+                            Ok(_) => {
+                                self.status = format!("Operazione incollata: {}", tx.payee);
+                                self.app.reload();
+                                self.reload();
+                                // Allineato alla riga: un resto di 16 px farebbe
+                                // scorrere mezza riga sotto l'intestazione.
+                                self.scroll = (self.max_scroll() / 16) * 16;
+                            }
+                            Err(err) => self.status = format!("Incolla non riuscito: {err}"),
+                        }
+                    }
+                    None => self.status = "Nessuna operazione copiata.".into(),
+                }
+                true
+            }
+            Act::Undo => {
+                match self.last_deleted.clone() {
+                    Some(mut tx) => {
+                        tx.id = 0;
+                        match self.app.db.save_transaction(&mut tx) {
+                            Ok(_) => {
+                                self.status = format!("Annullata l'eliminazione di «{}».", tx.payee);
+                                self.last_deleted = None;
+                                self.app.reload();
+                                self.reload();
+                            }
+                            Err(err) => self.status = format!("Annulla non riuscito: {err}"),
+                        }
+                    }
+                    None => self.status = "Niente da annullare.".into(),
+                }
+                true
+            }
+            Act::TxDelete(index) => {
+                if let Some(view) = self.transactions.get(index).cloned() {
+                    self.last_deleted = Some(view.tx.clone());
+                    // Un acquisto o una vendita è anche un movimento di
+                    // portafoglio: eliminare l'uno senza l'altro lascerebbe le
+                    // posizioni contate due volte.
+                    let movement = self
+                        .app
+                        .db
+                        .investment_transactions(None)
+                        .unwrap_or_default()
+                        .into_iter()
+                        .find(|m| m.tx_id == Some(view.tx.id));
+                    let outcome = match movement {
+                        Some(movement) => self.app.delete_investment(movement.id).map(|_| ()),
+                        None => self.app.db.delete_transaction(view.tx.id),
+                    };
+                    match outcome {
+                        Ok(()) => self.status = format!("Operazione del {} eliminata", date_it(view.tx.date)),
+                        Err(err) => self.status = format!("Operazione non eliminata: {err}"),
+                    }
+                    self.app.reload();
+                    self.reload();
+                }
+                true
+            }
+            Act::TxSort(column) => {
+                self.tx_sort = if self.tx_sort.0 == column {
+                    (column, !self.tx_sort.1)
+                } else {
+                    (column, true)
+                };
+                self.sort_transactions();
+                true
+            }
+            Act::CategoryNew => {
+                self.open_form(FormKind::CategoryNew, 0);
+                true
+            }
+            Act::CategoryEdit => {
+                self.open_form(FormKind::CategoryEdit, self.cat_selected);
+                true
+            }
+            Act::CategoryDelete => {
+                let selected = self
+                    .categories
+                    .iter()
+                    .find(|c| c.id == self.cat_selected)
+                    .map(|c| c.name.clone());
+                match selected {
+                    Some(name) => {
+                        let all = self.app.db.transactions(&TxFilter::default()).unwrap_or_default();
+                        let in_use = all.iter().any(|v| v.tx.category_id == Some(self.cat_selected))
+                            || self.scheduled.iter().any(|s| s.category_id == Some(self.cat_selected));
+                        if in_use {
+                            self.status = format!(
+                                "«{name}» è usata da operazioni o scadenze: non può essere eliminata."
+                            );
+                        } else {
+                            match self.app.db.delete_category(self.cat_selected) {
+                                Ok(()) => {
+                                    self.status = format!("Categoria «{name}» eliminata");
+                                    self.cat_selected = 0;
+                                }
+                                Err(err) => self.status = format!("Categoria non eliminata: {err}"),
+                            }
+                        }
+                    }
+                    None => self.status = "Selezionare una categoria.".into(),
+                }
+                self.categories = self.app.db.categories().unwrap_or_default();
+                self.app.categories = self.categories.clone();
+                true
+            }
+            Act::CategoryGo => {
+                let name = self
+                    .categories
+                    .iter()
+                    .find(|c| c.id == self.cat_selected)
+                    .map(|c| c.name.clone());
+                if let Some(name) = name {
+                    self.tx_filter = name.clone();
+                    self.tx_account = None;
+                    self.reload_transactions();
+                    self.status = format!("Operazioni della categoria «{name}»");
+                    self.navigate(Page::Transactions);
+                }
+                true
+            }
+            Act::CategoryToggle(id) => {
+                if let Some(pos) = self.collapsed.iter().position(|c| *c == id) {
+                    self.collapsed.remove(pos);
+                } else {
+                    self.collapsed.push(id);
+                }
+                true
+            }
+            Act::BudgetEdit(category) => {
+                self.open_form(FormKind::BudgetEdit, category);
+                true
+            }
+            Act::PriceEdit(id) => {
+                self.open_form(FormKind::PriceEdit, id);
+                true
+            }
+            Act::SecurityNew => {
+                self.open_form(FormKind::SecurityNew, 0);
+                true
+            }
+            Act::TradeNew => {
+                self.open_form(FormKind::TradeNew, 0);
+                true
+            }
+            Act::HoldingEdit(id) => {
+                if id != 0 && !self.holdings.iter().any(|h| h.holding.id == id) {
+                    self.status = "Posizione non trovata nell'archivio.".into();
+                    return true;
+                }
+                if !self
+                    .app
+                    .accounts
+                    .iter()
+                    .any(|a| a.kind == AccountKind::Investment)
+                {
+                    self.status = "Creare un conto investimenti prima di registrare una posizione.".into();
+                    return true;
+                }
+                self.open_form(FormKind::HoldingEdit, id);
+                true
+            }
+            Act::LoanEdit => {
+                self.open_form(FormKind::LoanTerms, 0);
+                true
+            }
+            Act::LoanNew => {
+                self.open_form(FormKind::LoanTerms, -1);
+                true
+            }
+            Act::LoanAdjust(kind) => {
+                if self.loan_account.is_none() {
+                    self.status = "Scegliere o creare un prestito prima di rettificarlo.".into();
+                    return true;
+                }
+                self.open_form(FormKind::LoanAdjust, kind as i64);
+                true
+            }
+            Act::ReportSetup => {
+                if self.page != Page::Reports {
+                    self.navigate(Page::Reports);
+                }
+                self.open_form(FormKind::ReportSetup, 0);
+                true
+            }
+            Act::PortfolioView => {
+                self.open_form(FormKind::PortfolioView, 0);
+                true
+            }
+            Act::InvoiceNew => {
+                self.open_form(FormKind::InvoiceNew, 0);
+                true
+            }
+            Act::PartyNew => {
+                self.open_form(FormKind::PartyNew, 0);
+                true
+            }
+            Act::Split => {
+                match self.transactions.get(self.tx_selected) {
+                    Some(view) => {
+                        let tx = view.tx.id;
+                        self.open_form(FormKind::Split, tx);
+                    }
+                    None => self.status = "Scegliere un'operazione da frazionare.".into(),
+                }
+                true
+            }
+            Act::ChequeSetup => {
+                self.open_form(FormKind::ChequeSetup, 0);
+                true
+            }
+            Act::PrintCheques => {
+                self.open_form(FormKind::PrintCheques, 0);
+                true
+            }
+            Act::PrinterSetup => {
+                self.open_form(FormKind::Printer, 0);
+                true
+            }
+            Act::Advice => {
+                self.open_form(FormKind::Advice, 0);
+                true
+            }
+            Act::NewFile => {
+                self.open_form(FormKind::NewFile, 0);
+                true
+            }
+            Act::Password => {
+                self.open_form(FormKind::Password, 0);
+                true
+            }
+            Act::InvoicePay(id) => {
+                if let Some(invoice) = self.invoices.iter().find(|i| i.id == id).cloned() {
+                    let paid = !invoice.paid;
+                    match self.app.db.set_invoice_paid(invoice.id, paid) {
+                        Ok(()) => {
+                            self.status = format!(
+                                "Fattura {} {}",
+                                invoice.number,
+                                if paid { "segnata come incassata" } else { "riaperta" }
+                            )
+                        }
+                        Err(err) => self.status = format!("Fattura non aggiornata: {err}"),
+                    }
+                    self.invoices = self.app.db.invoices().unwrap_or_default();
+                }
+                true
+            }
+            Act::InvoiceDelete(id) => {
+                if let Some(invoice) = self.invoices.iter().find(|i| i.id == id).cloned() {
+                    match self.app.db.delete_invoice(invoice.id) {
+                        Ok(()) => self.status = format!("Fattura {} eliminata", invoice.number),
+                        Err(err) => self.status = format!("Fattura non eliminata: {err}"),
+                    }
+                    self.invoices = self.app.db.invoices().unwrap_or_default();
+                }
+                true
+            }
+            Act::InvestTab(slot) => {
+                let tab = InvestTab::from_slot(slot);
+                if slot <= 2 {
+                    self.page = if tab == InvestTab::Portfolio {
+                        Page::Portfolio
+                    } else {
+                        Page::Investments
+                    };
+                    self.invest_tab = tab;
+                    self.scroll = 0;
+                }
+                true
+            }
+            Act::InvestGroup(id) => {
+                // La casella ⊟ chiude le posizioni del conto; ⊞ le riapre.
+                if let Some(index) = self.invest_collapsed.iter().position(|v| *v == id) {
+                    self.invest_collapsed.remove(index);
+                } else {
+                    self.invest_collapsed.push(id);
+                }
+                self.invest_selected = Some(id);
+                true
+            }
+            Act::PrintPage => {
+                match self.page {
+                    Page::Register | Page::Reports | Page::Budget => {
+                        self.open_form(FormKind::PrintPreview, 0)
+                    }
+                    _ => {
+                        self.status = "La stampa è disponibile per registro, rendiconti e fatture.".into();
+                    }
+                }
+                true
+            }
+
+            Act::ResetSeed => {
+                match self.app.db.reset_to_seed() {
+                    Ok(()) => {
+                        self.app.reload();
+                        self.reload();
+                        self.status = "Dati di esempio ripristinati.".into();
+                    }
+                    Err(err) => self.status = format!("Ripristino non riuscito: {err}"),
+                }
+                true
+            }
+            Act::OpenArchive => {
+                if let Some(path) = rfd::FileDialog::new()
+                    .set_title("Apri archivio Microsoft Money")
+                    .add_filter("File di Microsoft Money", &["mny", "mbf"])
+                    .add_filter("Archivio della replica", &["db"])
+                    .pick_file()
+                {
+                    let ext = path
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .unwrap_or_default()
+                        .to_ascii_lowercase();
+                    // Un .mny si legge, non si modifica: l'importazione crea un
+                    // archivio della replica accanto ai dati, lasciando intatto
+                    // il file originale.
+                    if ext == "mny" || ext == "mbf" {
+                        // Protetto: la password si chiede nel modulo, come la
+                        // finestra d'apertura dell'originale.
+                        if crate::mny::requires_password(&path) {
+                            self.pending_mny = Some(path);
+                            self.open_form(FormKind::MnyPassword, 0);
+                            return true;
+                        }
+                        match self.import_mny_archive(&path, None) {
+                            Ok(message) => self.status = message,
+                            Err(err) => self.status = format!("Importazione non riuscita: {err}"),
+                        }
+                        return true;
+                    }
+                    match crate::storage::Db::open(&path) {
+                        Ok(db) => {
+                            // L'archivio che si lascia è stato scritto: la sua
+                            // istantanea diventa la copia di sicurezza, come se
+                            // si fosse scelto «Salva». Il nuovo archivio riceve
+                            // la propria istantanea di apertura.
+                            if let Some(old) = self.session_snapshot.take() {
+                                let _ = self.keep_safety_copy(&old);
+                            }
+                            self.app.db = db;
+                            self.app.db_path = path.clone();
+                            crate::storage::set_current_db(&path);
+                            self.app.reload();
+                            self.reload();
+                            self.session_snapshot = close::prepare_session_snapshot(&self.app);
+                            self.status = format!("Archivio aperto: {}", path.display());
+                        }
+                        Err(err) => self.status = format!("Archivio non aperto: {err}"),
+                    }
+                }
+                true
+            }
+            Act::ImportQif => {
+                let account = self.app.accounts.first().map(|a| a.id).unwrap_or(0);
+                if let Some(path) = rfd::FileDialog::new()
+                    .set_title("Importa operazioni QIF")
+                    .add_filter("QIF", &["qif"])
+                    .pick_file()
+                {
+                    match crate::qif::import(&mut self.app.db, &path, account) {
+                        Ok(report) => {
+                            self.status = format!(
+                                "Importate {} operazioni da {}",
+                                report.inserted,
+                                path.file_name().unwrap_or_default().to_string_lossy()
+                            );
+                            self.app.reload();
+                            self.reload();
+                            self.sheet = vec![
+                                format!(
+                                    "File: {}",
+                                    path.file_name().unwrap_or_default().to_string_lossy()
+                                ),
+                                format!("Conto: {}", report.account),
+                                format!("Operazioni importate: {}", report.inserted),
+                                format!("Operazioni saltate: {}", report.skipped),
+                                format!("Categorie sconosciute: {}", report.unknown_categories),
+                                format!("Giroconti accoppiati: {}", report.transfers),
+                            ];
+                            self.open_form(FormKind::ImportReport, 0);
+                        }
+                        Err(err) => self.status = format!("Importazione non riuscita: {err}"),
+                    }
+                }
+                true
+            }
+            Act::ExportQif => {
+                let path = crate::storage::data_dir().join("operazioni.qif");
+                match crate::qif::export(&self.app.db, &path, None) {
+                    Ok(count) => self.status = format!("Esportate {count} operazioni in {}", path.display()),
+                    Err(err) => self.status = format!("Esportazione non riuscita: {err}"),
+                }
+                true
+            }
+            Act::Options => {
+                self.open_form(FormKind::Options, 0);
+                true
+            }
+            Act::Calculator => {
+                self.open_form(FormKind::Calculator, 0);
+                true
+            }
+            Act::Find => {
+                self.open_form(FormKind::Find, 0);
+                true
+            }
+            Act::Favorites => {
+                let key = self.page.title();
+                let raw = self.app.db.setting("favorites").unwrap_or_default();
+                let mut keys: Vec<String> = raw
+                    .split(',')
+                    .filter(|s| !s.trim().is_empty())
+                    .map(|s| s.trim().to_string())
+                    .collect();
+                let key_name = format!("{:?}", self.page);
+                if let Some(pos) = keys.iter().position(|k| k == &key_name) {
+                    keys.remove(pos);
+                    self.status = format!("{key} rimossa dai Preferiti.");
+                } else {
+                    keys.push(key_name);
+                    self.status = format!("{key} aggiunta ai Preferiti.");
+                }
+                let _ = self.app.db.set_setting("favorites", &keys.join(","));
+                true
+            }
+            Act::FormFocus(index) => {
+                if let Some(form) = self.form.as_mut() {
+                    form.focus = index;
+                    form.replace = true;
+                }
+                true
+            }
+            Act::FormCycle(index, delta) => {
+                if let Some(form) = self.form.as_mut() {
+                    form.focus = index;
+                    if let Some(field) = form.fields.get_mut(index) {
+                        if !field.options.is_empty() {
+                            let len = field.options.len() as i32;
+                            field.index = ((field.index as i32 + delta).rem_euclid(len)) as usize;
+                        }
+                    }
+                }
+                true
+            }
+            Act::FormOk => self.form_submit(),
+            Act::FormCancel => {
+                self.form = None;
+                true
+            }
+            Act::FocusSearch => {
+                self.search_focus = true;
+                true
+            }
+            Act::AccountFilter => {
+                let mut options: Vec<Option<i64>> =
+                    std::iter::once(None).chain(self.app.accounts.iter().map(|a| Some(a.id))).collect();
+                let at = options.iter().position(|v| *v == self.tx_account).unwrap_or(0);
+                self.tx_account = options[(at + 1) % options.len()];
+                options.clear();
+                self.scroll = 0;
+                self.reload_transactions();
+                true
+            }
+            Act::ClearFilters => {
+                self.tx_filter.clear();
+                self.tx_account = None;
+                self.search_focus = false;
+                self.scroll = 0;
+                self.reload_transactions();
+                true
+            }
+            Act::Currency => {
+                let next = if self.app.settings_currency == "EUR" { "ITL" } else { "EUR" };
+                self.app.settings_currency = next.to_string();
+                let _ = self.app.db.set_setting("currency", next);
+                self.status = format!("Valuta di visualizzazione: {}", next);
+                true
+            }
+            Act::ExportCsv => {
+                let path = crate::storage::data_dir().join("operazioni.csv");
+                match self.app.db.export_csv(&path) {
+                    Ok(count) => self.status = format!("Esportate {count} operazioni in {}", path.display()),
+                    Err(err) => self.status = format!("Esportazione non riuscita: {err}"),
+                }
+                true
+            }
+            Act::Backup => {
+                let name = format!(
+                    "backup-{}.db",
+                    chrono::Local::now().format("%Y-%m-%d-%H%M%S")
+                );
+                let path = crate::storage::data_dir().join(name);
+                match self.app.db.backup_to(&path) {
+                    Ok(()) => self.status = format!("Backup creato: {}", path.display()),
+                    Err(err) => self.status = format!("Backup non riuscito: {err}"),
+                }
+                true
+            }
+            Act::About => {
+                let text = format!(
+                    "Microsoft Money 2000 — Edizione Italiana (Rust)\nVersione {}\n\nArchivio: {}",
+                    crate::VERSION,
+                    self.app.db_path.display()
+                );
+                unsafe {
+                    MessageBoxW(
+                        0,
+                        wide(&text).as_ptr(),
+                        wide("Informazioni su Microsoft Money").as_ptr(),
+                        0x0000_0040,
+                    );
+                }
+                true
+            }
+            Act::Info(message) => {
+                self.status = message.to_string();
+                true
+            }
+        }
+    }
+}
+
+/// Traduce un id di menu nell'`Act` corrispondente. È l'unico punto in cui
+/// gli id di Windows diventano comandi del guscio.
+impl Shell {
+    /// Importa un `.mny`/`.mbf` in un archivio nuovo della replica. Il file
+    /// d'origine non viene mai riscritto.
+    pub(super) fn import_mny_archive(
+        &mut self,
+        path: &std::path::Path,
+        password: Option<&str>,
+    ) -> Result<String, String> {
+        if password.is_none() && crate::mny::requires_password(path) {
+            return Err("l'archivio è protetto da password: serve la password d'apertura".into());
+        }
+        let stem: String = path
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .chars()
+            .filter(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | ' '))
+            .collect();
+        let stem = stem.trim();
+        if stem.is_empty() {
+            return Err("il nome del file non può essere usato come archivio".into());
+        }
+        let target = crate::storage::data_dir().join(format!("{stem}.db"));
+        if target.exists() {
+            return Err(format!(
+                "esiste già l'archivio {}: rinominarlo o rimuoverlo prima di importare",
+                target.display()
+            ));
+        }
+        let mut db = crate::storage::Db::open_blank(&target)
+            .map_err(|e| format!("archivio di destinazione non creato: {e}"))?;
+        let report = match crate::mny::import_mny_with_password(&mut db, path, password) {
+            Ok(report) => report,
+            Err(err) => {
+                drop(db);
+                let _ = std::fs::remove_file(&target);
+                return Err(err.to_string());
+            }
+        };
+        if let Some(old) = self.session_snapshot.take() {
+            let _ = self.keep_safety_copy(&old);
+        }
+        self.app.db = db;
+        self.app.db_path = target.clone();
+        crate::storage::set_current_db(&target);
+        self.app.reload();
+        self.reload();
+        self.account = self.app.accounts.first().map(|a| a.id);
+        self.session_snapshot = close::prepare_session_snapshot(&self.app);
+        self.sheet = vec![
+            format!(
+                "File: {}",
+                path.file_name().unwrap_or_default().to_string_lossy()
+            ),
+            format!("Archivio: {}", target.display()),
+            format!("Conti: {}", report.accounts),
+            format!("Categorie: {}", report.categories),
+            format!("Operazioni: {}", report.transactions),
+            format!("Scadenze: {}", report.scheduled),
+            format!("Titoli: {}", report.securities),
+            format!("Posizioni: {}", report.holdings),
+            format!("Movimenti titoli: {}", report.investments),
+            format!("Budget: {}", report.budgets),
+        ];
+        self.open_form(FormKind::ImportReport, 0);
+        Ok(format!(
+            "Importate {} operazioni, {} conti, {} titoli da {} in {}",
+            report.transactions,
+            report.accounts,
+            report.securities,
+            path.file_name().unwrap_or_default().to_string_lossy(),
+            target.display()
+        ))
+    }
+}
+
+pub(super) fn handle_menu(hwnd: Hwnd, shell: &mut Shell, command: usize) {
+    // Finché l'archivio è bloccato nessun comando dei menu può leggere o
+    // scrivere i dati: l'unica via è la password nella finestra d'apertura.
+    if shell.app.locked && command != CMD_BASE + 100 {
+        return;
+    }
+    if command == CMD_BASE + 100 {
+        // «Esci» passa dalla stessa domanda della X.
+        unsafe { PostMessageW(hwnd, WM_CLOSE, 0, 0) };
+    } else if command == CMD_BASE + 3001 {
+        shell.activate(Act::Find);
+    } else if command == CMD_BASE + 3002 {
+        let index = shell.tx_selected;
+        shell.activate(Act::TxDelete(index));
+    } else if command == CMD_BASE + 3003 {
+        shell.activate(Act::TxNew);
+    } else if command == CMD_BASE + 3004 {
+        shell.activate(Act::Favorites);
+    } else if command == CMD_BASE + 3005 {
+        shell.activate(Act::Go(Page::Tools));
+    } else if command == CMD_BASE + 3006 {
+        shell.activate(Act::Calculator);
+    } else if command == CMD_BASE + 3007 {
+        shell.activate(Act::Options);
+    } else if command == CMD_BASE + 3008 {
+        shell.activate(Act::Go(Page::Invoices));
+    } else if command == CMD_BASE + 3009 {
+        shell.activate(Act::OpenArchive);
+    } else if command == CMD_BASE + 3010 {
+        shell.activate(Act::ImportQif);
+    } else if command == CMD_BASE + 3011 {
+        shell.activate(Act::ExportQif);
+    } else if command == CMD_BASE + 3012 {
+        shell.activate(Act::ResetSeed);
+    } else if command == CMD_BASE + 3019 {
+        shell.activate(Act::NewFile);
+    } else if command == CMD_BASE + 3020 {
+        shell.activate(Act::Password);
+    } else if command == CMD_BASE + 3024 {
+        shell.activate(Act::PrinterSetup);
+    } else if command == CMD_BASE + 3025 {
+        shell.activate(Act::Advice);
+    } else if command == CMD_BASE + 3014 {
+        shell.activate(Act::Undo);
+    } else if command == CMD_BASE + 3015 {
+        shell.activate(Act::TxCut);
+    } else if command == CMD_BASE + 3016 {
+        shell.activate(Act::TxCopy);
+    } else if command == CMD_BASE + 3017 {
+        shell.activate(Act::TxPaste);
+    } else if command == CMD_BASE + 214 {
+        shell.activate(Act::AccountNew);
+    } else if command == CMD_BASE + 80 {
+        shell.activate(Act::UpdateQuotes);
+    } else if command == CMD_BASE + 3018 {
+        shell.activate(Act::PrintPage);
+    } else if command == CMD_BASE + 101 {
+        shell.activate(Act::Back);
+    } else if command == CMD_BASE + 102 {
+        shell.activate(Act::Forward);
+    } else if command == CMD_BASE + 103 {
+        shell.activate(Act::ExportCsv);
+    } else if command == CMD_BASE + 104 {
+        shell.activate(Act::Backup);
+    } else if command == CMD_BASE + 105 {
+        shell.activate(Act::About);
+    } else if command == CMD_BASE + 106 {
+        shell.activate(Act::Currency);
+    } else if command == CMD_BASE + 213 {
+        // «? > Guida in linea di Microsoft Money»: apre il CHM, non la
+        // pagina interna della guida.
+        shell.activate(Act::Help);
+    } else if command >= CMD_BASE + 200 && command < CMD_BASE + 214 {
+        let pages = [
+            Page::Home,
+            Page::Accounts,
+            Page::Register,
+            Page::Scheduled,
+            Page::Transactions,
+            Page::Categories,
+            Page::Planning,
+            Page::Portfolio,
+            Page::Investments,
+            Page::Loans,
+            Page::Billing,
+            Page::Reports,
+            Page::Tools,
+        ];
+        let index = command - (CMD_BASE + 200);
+        if let Some(page) = pages.get(index) {
+            shell.activate(Act::Go(*page));
+        }
+    }
+    unsafe { InvalidateRect(hwnd, std::ptr::null(), 0) };
+}

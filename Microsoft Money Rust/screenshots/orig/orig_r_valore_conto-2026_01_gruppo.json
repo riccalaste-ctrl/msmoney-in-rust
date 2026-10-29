@@ -1,0 +1,63 @@
+{
+  "tool": "orig_reports.py",
+  "shot": "orig_r_valore_conto-2026_01_gruppo",
+  "note": "gruppo «Investimenti»",
+  "archive": {
+    "path": "C:\\Users\\Utente1\\AppData\\Local\\Temp\\money_orig_live\\rendiconti_live.mny",
+    "sha256": "0b38175e94e3b7c95bd8db4a008c5bccc4b02e8b2f368c5f0e263b09cec2ce32"
+  },
+  "source": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
+    "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
+  },
+  "binaries": {
+    "msmoney.exe": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99.dll": "9ba4efe93dfc182afff3dff68115e243b1b2c9d081491799bae27870775275b8"
+  },
+  "money_system": "C:\\Money2000\\System",
+  "features": [
+    400,
+    405,
+    800,
+    845,
+    850,
+    900,
+    920,
+    1000,
+    1720
+  ],
+  "dpi": 96,
+  "screen": [
+    1360,
+    768
+  ],
+  "window": "rendiconti_live - Microsoft Money",
+  "client": [
+    1360,
+    725
+  ],
+  "steps": [
+    {
+      "action": "open",
+      "archive": "C:\\Users\\Utente1\\AppData\\Local\\Temp\\money_orig_live\\rendiconti_live.mny",
+      "client": [
+        1360,
+        725
+      ]
+    },
+    {
+      "action": "command",
+      "id": 159
+    },
+    {
+      "action": "shot",
+      "name": "orig_r_valore_conto-2026_00_selettore"
+    },
+    {
+      "action": "click_html",
+      "x": 70,
+      "y": 141
+    }
+  ],
+  "captured_at": "2026-10-29T13:14:05+00:00"
+}

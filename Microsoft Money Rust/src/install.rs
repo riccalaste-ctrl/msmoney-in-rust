@@ -1,0 +1,437 @@
+//! install.rs — il pacchetto: cosa si copia, dove, e cosa si toglie.
+//!
+//! Il riferimento si installa in `C:\Money2000`, con il programma in `System\`
+//! e `Disinstalla.exe` nella radice. La replica fa lo stesso, ma per utente e
+//! senza amministratore: `%LOCALAPPDATA%\Programs\Money2000`, programma in
+//! `System\`, disinstallatore nella radice.
+//!
+//! Qui c'è solo il file system: si può provare su una cartella temporanea
+//! senza toccare registro e menu Start, che stanno in `bin/setup.rs`.
+//!
+//! ```
+//! # use std::path::Path;
+//! # use microsoft_money_rust::install;
+//! assert_eq!(install::installed_exe(Path::new(r"C:\Money2000")),
+//!            Path::new(r"C:\Money2000\System\MSMONEY.EXE"));
+//! ```
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use anyhow::{bail, Context, Result};
+
+/// Nome del programma installato, come nell'originale.
+pub const APP_EXE: &str = "MSMONEY.EXE";
+/// Nome del disinstallatore nella radice, come nell'originale.
+pub const UNINSTALL_EXE: &str = "Disinstalla.exe";
+/// Archivio di esempio copiato accanto al programma.
+pub const SAMPLE: &str = "esempio.mny";
+/// La guida in linea dell'originale (`Moneyfs.chm`), in `System\`.
+pub const HELP: &str = "Moneyfs.chm";
+/// Istruzioni scritte dall'installazione.
+pub const README: &str = "leggimi.txt";
+/// Prima riga di `leggimi.txt`: è il segno che una cartella è nostra. Il solo
+/// nome `Disinstalla.exe` non basta (è un nome comune) e cancellare la cartella
+/// sbagliata sarebbe irreparabile.
+const README_MARKER: &str = "Microsoft Money 2000 — Edizione Rust";
+
+/// Nomi con cui il pacchetto può contenere il programma: quello ufficiale
+/// (`dist\MSMONEY.EXE`) e quello prodotto da Cargo.
+const APP_CANDIDATES: &[&str] = &["MSMONEY.EXE", "Money2000Rust.exe", "microsoft-money-rust.exe"];
+/// Archivio di esempio dentro il pacchetto: in `dist\` o nella radice del
+/// progetto (`assets\sample.mny`), così anche un'installazione da `target\`
+/// porta con sé l'archivio.
+const SAMPLE_CANDIDATES: &[&str] = &["esempio.mny", "assets/sample.mny"];
+/// La guida dentro il pacchetto: in `dist\` o nella radice del progetto
+/// (`assets\Moneyfs.chm`), come l'archivio di esempio.
+const HELP_CANDIDATES: &[&str] = &["Moneyfs.chm", "assets/Moneyfs.chm"];
+
+/// Cartella di installazione predefinita, per utente.
+pub fn default_install_dir() -> PathBuf {
+    let base = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("AppData/Local")))
+        .unwrap_or_else(std::env::temp_dir);
+    base.join("Programs").join("Money2000")
+}
+
+/// `<installazione>\System`, come nell'originale.
+pub fn system_dir(dir: &Path) -> PathBuf {
+    dir.join("System")
+}
+
+/// Il programma installato.
+pub fn installed_exe(dir: &Path) -> PathBuf {
+    system_dir(dir).join(APP_EXE)
+}
+
+/// Il disinstallatore installato.
+pub fn installed_uninstaller(dir: &Path) -> PathBuf {
+    dir.join(UNINSTALL_EXE)
+}
+
+/// Il programma dentro il pacchetto, se c'è.
+pub fn find_package_app(package: &Path) -> Option<PathBuf> {
+    APP_CANDIDATES
+        .iter()
+        .map(|name| package.join(name))
+        .find(|path| path.is_file())
+}
+
+/// L'archivio di esempio dentro il pacchetto, se c'è.
+pub fn find_package_sample(package: &Path) -> Option<PathBuf> {
+    SAMPLE_CANDIDATES
+        .iter()
+        .map(|name| package.join(name))
+        .find(|path| path.is_file())
+}
+
+/// La guida in linea dentro il pacchetto, se c'è.
+pub fn find_package_help(package: &Path) -> Option<PathBuf> {
+    HELP_CANDIDATES
+        .iter()
+        .map(|name| package.join(name))
+        .find(|path| path.is_file())
+}
+
+/// Il testo di `leggimi.txt`: percorso reale dell'installazione e dell'archivio.
+pub fn readme_text(dir: &Path) -> String {
+    format!(
+        "{README_MARKER}\n\
+         \n\
+         Installazione: {dir}\n\
+         Programma:     {exe}\n\
+         Archivio di esempio: {sample}\n\
+         Archivio personale:  {db} (creato al primo avvio)\n\
+         Guida in linea:      {help}\n\
+         \n\
+         Avvio: collegamento «Microsoft Money 2000» nel menu Start, oppure\n\
+         il programma qui sopra. L'archivio personale si apre all'avvio.\n\
+         \n\
+         Disinstallazione: Impostazioni > App > Microsoft Money 2000, oppure\n\
+         {uninst}\n\
+         L'archivio personale non viene cancellato dalla disinstallazione.\n",
+        dir = dir.display(),
+        exe = installed_exe(dir).display(),
+        sample = dir.join(SAMPLE).display(),
+        help = system_dir(dir).join(HELP).display(),
+        db = crate::storage::default_db_path().display(),
+        uninst = installed_uninstaller(dir).display(),
+    )
+}
+
+/// Un'installazione riuscita: cosa è stato scritto e quanto occupa.
+pub struct Installed {
+    pub files: Vec<PathBuf>,
+    pub bytes: u64,
+}
+
+/// Copia il pacchetto nell'installazione. `setup_exe` è il programma in
+/// esecuzione, che diventa `Disinstalla.exe` (come nell'originale).
+///
+/// Se la cartella esiste già i file vengono sostituiti: è la reinstallazione.
+/// Un pacchetto incompleto viene rifiutato **prima** di scrivere qualsiasi cosa.
+pub fn install_into(package: &Path, setup_exe: &Path, target: &Path) -> Result<Installed> {
+    let app = find_package_app(package).ok_or_else(|| {
+        anyhow::anyhow!(
+            "pacchetto incompleto: manca {} accanto a Setup.exe (cartella {})",
+            APP_EXE,
+            package.display()
+        )
+    })?;
+    let help = find_package_help(package).ok_or_else(|| {
+        anyhow::anyhow!(
+            "pacchetto incompleto: manca {} accanto a Setup.exe (cartella {})",
+            HELP,
+            package.display()
+        )
+    })?;
+    let sys = system_dir(target);
+    fs::create_dir_all(&sys)
+        .with_context(|| format!("creo la cartella {}", sys.display()))?;
+
+    let mut files = Vec::new();
+
+    let dest_app = sys.join(APP_EXE);
+    fs::copy(&app, &dest_app)
+        .with_context(|| format!("copio {} in {}", app.display(), dest_app.display()))?;
+    files.push(dest_app);
+
+    let dest_help = sys.join(HELP);
+    fs::copy(&help, &dest_help)
+        .with_context(|| format!("copio {} in {}", help.display(), dest_help.display()))?;
+    files.push(dest_help);
+
+    if let Some(sample) = find_package_sample(package) {
+        let dest = target.join(SAMPLE);
+        fs::copy(&sample, &dest)
+            .with_context(|| format!("copio {} in {}", sample.display(), dest.display()))?;
+        files.push(dest);
+    }
+
+    let readme = target.join(README);
+    fs::write(&readme, readme_text(target))
+        .with_context(|| format!("scrivo {}", readme.display()))?;
+    files.push(readme);
+
+    let uninstaller = installed_uninstaller(target);
+    let same_file = setup_exe
+        .file_name()
+        .zip(uninstaller.file_name())
+        .map(|(a, b)| a.eq_ignore_ascii_case(b))
+        .unwrap_or(false)
+        && setup_exe
+            .parent()
+            .and_then(|p| fs::canonicalize(p).ok())
+            .zip(fs::canonicalize(target).ok())
+            .map(|(a, b)| a == b)
+            .unwrap_or(false);
+    if !same_file {
+        fs::copy(setup_exe, &uninstaller).with_context(|| {
+            format!(
+                "copio {} in {}",
+                setup_exe.display(),
+                uninstaller.display()
+            )
+        })?;
+        files.push(uninstaller);
+    }
+
+    let bytes = size_of(target);
+    Ok(Installed { files, bytes })
+}
+
+/// La cartella contiene un'installazione della replica? Serve a non cancellare
+/// per sbaglio una cartella qualunque quando si disinstalla: vale il programma
+/// in `System\` oppure il nostro `leggimi.txt`, non il nome del disinstallatore.
+pub fn is_install_dir(dir: &Path) -> bool {
+    if installed_exe(dir).is_file() {
+        return true;
+    }
+    fs::read_to_string(dir.join(README))
+        .map(|text| text.starts_with(README_MARKER))
+        .unwrap_or(false)
+}
+
+/// Toglie tutto il contenuto dell'installazione e, se `keep` è `None`, anche la
+/// cartella. `keep` è il programma in esecuzione quando a disinstallare è il
+/// `Disinstalla.exe` installato: quel file resta finché il processo è vivo.
+///
+/// Restituisce i percorsi rimossi, nell'ordine in cui sono stati tolti.
+pub fn remove_from(target: &Path, keep: Option<&Path>) -> Result<Vec<PathBuf>> {
+    if !is_install_dir(target) {
+        bail!(
+            "{} non è un'installazione di Microsoft Money 2000",
+            target.display()
+        );
+    }
+    let keep = keep.and_then(|path| fs::canonicalize(path).ok());
+    let entries = fs::read_dir(target)
+        .with_context(|| format!("leggo la cartella {}", target.display()))?;
+    let mut paths = Vec::new();
+    for entry in entries {
+        paths.push(entry?.path());
+    }
+    paths.sort();
+
+    let mut removed = Vec::new();
+    for path in paths {
+        if let Some(keep) = &keep {
+            if fs::canonicalize(&path).map(|p| p == *keep).unwrap_or(false) {
+                continue;
+            }
+        }
+        if path.is_dir() {
+            fs::remove_dir_all(&path)
+                .with_context(|| format!("rimuovo la cartella {}", path.display()))?;
+        } else {
+            fs::remove_file(&path).with_context(|| format!("rimuovo {}", path.display()))?;
+        }
+        removed.push(path);
+    }
+    if keep.is_none() {
+        fs::remove_dir(target)
+            .with_context(|| format!("rimuovo la cartella {}", target.display()))?;
+    }
+    Ok(removed)
+}
+
+/// Dimensione in byte di un albero di file (per `EstimatedSize`).
+pub fn size_of(dir: &Path) -> u64 {
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(_) => return 0,
+    };
+    let mut total = 0;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        total += match entry.metadata() {
+            Ok(meta) if meta.is_dir() => size_of(&path),
+            Ok(meta) => meta.len(),
+            Err(_) => 0,
+        };
+    }
+    total
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!(
+                "money_install_{}_{}",
+                name,
+                std::process::id()
+            ));
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).expect("creo la cartella di prova");
+            Self(dir)
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn package(root: &Path, with_app: bool) -> PathBuf {
+        let package = root.join("pacchetto");
+        fs::create_dir_all(&package).expect("pacchetto");
+        if with_app {
+            fs::write(package.join(APP_EXE), b"programma finto").expect("programma");
+        }
+        fs::write(package.join(SAMPLE), b"archivio finto").expect("archivio");
+        fs::write(package.join(HELP), b"guida finta").expect("guida");
+        fs::write(package.join("Setup.exe"), b"installer finto").expect("setup");
+        package
+    }
+
+    #[test]
+    fn percorso_predefinito_sotto_localappdata() {
+        let dir = default_install_dir();
+        assert!(dir.ends_with(Path::new("Programs").join("Money2000")));
+    }
+
+    #[test]
+    fn nomi_come_nell_originale() {
+        let dir = Path::new(r"C:\Money2000");
+        assert_eq!(installed_exe(dir), dir.join("System").join("MSMONEY.EXE"));
+        assert_eq!(installed_uninstaller(dir), dir.join("Disinstalla.exe"));
+    }
+
+    #[test]
+    fn installa_programma_archivio_legimi_e_disinstallatore() {
+        let root = TempDir::new("completa");
+        let package = package(root.path(), true);
+        let target = root.path().join("installato");
+
+        let installed = install_into(&package, &package.join("Setup.exe"), &target).expect("installo");
+
+        assert_eq!(installed.files.len(), 5);
+        assert!(installed.bytes > 0);
+        assert_eq!(
+            fs::read(installed_exe(&target)).expect("programma"),
+            b"programma finto"
+        );
+        assert_eq!(
+            fs::read(target.join(SAMPLE)).expect("archivio"),
+            b"archivio finto"
+        );
+        assert_eq!(
+            fs::read(system_dir(&target).join(HELP)).expect("guida"),
+            b"guida finta"
+        );
+        assert_eq!(
+            fs::read(installed_uninstaller(&target)).expect("disinstallatore"),
+            b"installer finto"
+        );
+        let readme = fs::read_to_string(target.join(README)).expect("leggimi");
+        assert!(readme.contains(&target.display().to_string()));
+        assert!(readme.contains("non viene cancellato"));
+        assert!(is_install_dir(&target));
+    }
+
+    #[test]
+    fn pacchetto_senza_programma_non_scrive_niente() {
+        let root = TempDir::new("incompleto");
+        let package = package(root.path(), false);
+        let target = root.path().join("installato");
+
+        let err = install_into(&package, &package.join("Setup.exe"), &target)
+            .err()
+            .expect("deve fallire");
+        assert!(err.to_string().contains("MSMONEY.EXE"), "errore: {err}");
+        assert!(!target.exists(), "non deve restare una cartella a metà");
+    }
+
+    #[test]
+    fn reinstallazione_sostituisce_i_file() {
+        let root = TempDir::new("reinstalla");
+        let package = package(root.path(), true);
+        let target = root.path().join("installato");
+        install_into(&package, &package.join("Setup.exe"), &target).expect("prima");
+        fs::write(package.join(APP_EXE), b"programma nuovo").expect("nuovo programma");
+
+        install_into(&package, &package.join("Setup.exe"), &target).expect("seconda");
+        assert_eq!(
+            fs::read(installed_exe(&target)).expect("programma"),
+            b"programma nuovo"
+        );
+    }
+
+    #[test]
+    fn disinstalla_toglie_tutto_e_la_cartella() {
+        let root = TempDir::new("rimozione");
+        let package = package(root.path(), true);
+        let target = root.path().join("installato");
+        install_into(&package, &package.join("Setup.exe"), &target).expect("installo");
+
+        let removed = remove_from(&target, None).expect("disinstallo");
+        // Le voci sono quelle della radice: `System` è una sola, anche se
+        // dentro ha programma e guida.
+        assert_eq!(removed.len(), 4, "voci rimosse: {removed:?}");
+        assert!(!target.exists());
+    }
+
+    #[test]
+    fn disinstalla_conserva_il_programma_in_esecuzione() {
+        let root = TempDir::new("conserva");
+        let package = package(root.path(), true);
+        let target = root.path().join("installato");
+        install_into(&package, &package.join("Setup.exe"), &target).expect("installo");
+        let running = installed_uninstaller(&target);
+
+        let removed = remove_from(&target, Some(&running)).expect("disinstallo");
+        assert!(target.is_dir());
+        assert!(running.is_file());
+        assert!(!target.join("System").exists());
+        assert!(!target.join(SAMPLE).exists());
+        assert!(removed.iter().any(|p| p.ends_with("System")));
+    }
+
+    #[test]
+    fn rifiuta_una_cartella_che_non_e_un_installazione() {
+        let root = TempDir::new("estranea");
+        let target = root.path().join("documenti");
+        fs::create_dir_all(&target).expect("cartella");
+        fs::write(target.join("importante.txt"), b"non toccare").expect("file");
+        // `Disinstalla.exe` è un nome comune: da solo non fa di una cartella
+        // un'installazione della replica.
+        fs::write(target.join(UNINSTALL_EXE), b"altro programma").expect("disinstallatore altrui");
+
+        assert!(!is_install_dir(&target));
+        let err = remove_from(&target, None).err().expect("deve rifiutare");
+        assert!(err.to_string().contains("non è un'installazione"));
+        assert!(target.join("importante.txt").is_file());
+        assert!(target.join(UNINSTALL_EXE).is_file());
+    }
+}

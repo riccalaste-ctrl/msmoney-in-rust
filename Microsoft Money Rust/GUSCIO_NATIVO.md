@@ -1,0 +1,500 @@
+# Guscio nativo — stato al 25 ottobre 2026
+
+> **Il riferimento è cambiato il 25/10/2026.** Le misure non si fanno più sulla
+> vecchia installazione patchata ma sull'albero installato della cartella
+> `C:\Users\Utente1\Desktop\money aggiornato` (copia congelata in
+> `..\Money2000_Aggiornato\`, manifest in `RIFERIMENTI_RIFERIMENTO.json`).
+> Cambia il metro: build del CD (`mnyob99.dll` `9ba4efe9…`, **87 voci di menu**,
+> «Altro» con «MoneyZone» + «Categorie e beneficiari»), **sette linguette**
+> (Conti, Pagamenti, Fatturazione, Investimenti, Pianificazione, Rendiconti,
+> Altro), archivio in **euro** con il conto «Registro fatture», area
+> Fatturazione che si apre (modulo fatture al posto di `tmplbldr.exe`). I numeri
+> del 23/10 qui sotto non misurano più niente: sono sostituiti da quelli
+> rigenerati il 25/10.
+
+La finestra disegnata in GDI ([shell.rs](src/ui/shell.rs)) non è più un
+fotogramma: ha **tutte e sedici le pagine**, i dati dell'archivio, i moduli
+per inserire e modificare i record, i menu completi e le icone di sezione.
+
+## Il livello di disegno
+
+Le pagine non parlano direttamente con GDI: [shell/paint.rs](src/ui/shell/paint.rs)
+è il livello comune. Una pagina riceve una `Canvas` (HDC e font) con i verbi
+che le servono — testo, cella d'importo, pulsante, casella di espansione,
+`flat_button` (faccia, bordo singolo o doppio del pulsante predefinito, lettera
+di scelta rapida sottolineata, variante disattivata) e `combo` (campo bianco,
+bordo nero, pulsante col triangolo di 7x4) — un
+`Table` per gli elenchi (fascia, separatori, passo delle righe, corpo
+scorrevole), una `Sidebar` per la striscia laterale e il solo registro `Hits`
+dei rettangoli cliccabili. Le misure comuni (striscia degli strumenti, barra
+laterale, fascia del titolo, inizio pagina) stanno lì una volta sola; le
+colonne di un elenco restano accanto ai suoi dati, perché sono la sua
+impaginazione. La fascia del titolo ha un pittore solo, `paint::header`, e
+Pagamenti, Investimenti e Rendiconti sono già scritti su questo livello: la
+pagina dei Rendiconti tiene dati, misure e i suoi tre pittori (selettore,
+rendiconto, piè di pagina), non copie private dei widget.
+
+## Struttura del guscio (26/10/2026)
+
+`shell.rs` è la radice del modulo: tiene lo stato (`Shell`), la navigazione, lo
+scorrimento e le poche misure che servono allo stato. Non dichiara API di
+Windows, non disegna e non formatta importi: ognuno di quei vocabolari ha il suo
+file. Il guscio è a strati — `win32` (firme) ← `gdi` (superfici e font) ←
+`paint` (verbi di pagina) ← `chrome`/`pages` — e i comandi traducono `Act` in
+effetti senza sapere come si disegna.
+
+| File | Possiede | Non fa |
+|---|---|---|
+| `shell.rs` | stato, cronologia, scorrimento, misure condivise, messaggi d'epoca | non dichiara FFI, non disegna, non formatta |
+| `shell/win32.rs` | firme user32/gdi32/kernel32, tipi `Rect`/`Point`/`Msg`, codici `WM`/`WS`/`DS` | nessuna politica |
+| `shell/gdi.rs` | `Fonts`, testo, superfici `Back`, blit, primitive `fill`/`hline`/`icon` | nessuna impaginazione |
+| `shell/style.rs` | colori, disegni `.bgra` e le loro misure | nessuna pagina |
+| `shell/paint.rs` | verbi `Canvas`/`Table`/`Sidebar`/`Hits` e `header` | nessuna politica |
+| `shell/format.rs` | importi, prezzi, date, mesi | non disegna |
+| `shell/pages.rs` + `pages/*` | `Page`/`Area`, smistamento pagina → pittore, una pagina per file | non conosce i messaggi di Windows |
+| `shell/pages/widgets.rs` | widget comuni delle pagine (sezione, scheda, tabella, link, pulsante) | nessuno stato proprio |
+| `shell/commands.rs` | `Act` e `Shell::activate`, tabella id di menu → atto | non disegna |
+| `shell/chrome.rs` | cornice: barra laterale, barra comandi, titolo, linguette (`NAV`), menu «Altro» | non disegna il corpo della pagina |
+| `shell/window.rs` | classe e menu, `wnd_proc`, ciclo di messaggi, `run` | non conosce le pagine |
+| `shell/quotes_ui.rs` | quotazioni lato finestra: thread, `WM_QUOTES`, scrittura, messaggio d'epoca | il download è in `engine/quotes.rs` |
+| `shell/close.rs` | istantanea di apertura, domanda di chiusura, copia di sicurezza | il dialogo è in `save_prompt.rs` |
+| `shell/help_pane.rs` | pagina → argomento del `Moneyfs.chm`, pannello figlio del guscio, fascia e chiusura, messaggi d'epoca | un solo pannello, nessuna finestra esterna |
+| `shell/forms.rs` | moduli di inserimento e modifica | nessun comando di menu |
+| `shell/investimenti.rs`, `pagamenti.rs`, `rendiconti.rs`, `attivita.rs` | le quattro aree grandi, misura e pittura insieme | |
+| `shell/save_prompt.rs` | il dialogo `#32770` d'epoca | nessuna gestione dell'archivio |
+
+Regola: una pagina dichiara solo `Act` e rettangoli di clic; un comando dichiara
+solo l'effetto; chi disegna non chiama `DestroyWindow`; l'unico file che
+dichiara `extern` è `win32.rs`; l'unico che conosce i colori e i disegni è
+`style.rs`.
+
+## Come si apre
+
+```
+MSMONEY.EXE                       # il prodotto installato
+cargo run --bin shell_native      # dalla cartella di compilazione, per il confronto
+```
+
+## Le quindici pagine
+
+| Pagina | Contenuto | Come si arriva |
+|---|---|---|
+| Panoramica | cinque colonne, conti con saldo, posizioni con ultimo prezzo, pagamenti scaduti | avvio o pulsante «Principale» |
+| Elenco dei conti | gruppi per natura, subtotali, saldo totale, istituti | linguetta «Conti» |
+| Registro dei conti | griglia a 14 px, saldo progressivo, piè di pagina con controvalore in euro, pannello di inserimento | clic su un conto |
+| Effettuare pagamenti | la pagina dell'originale: riga «Visualizza», elenco Data/Beneficiario/Conto/Importo/Situazione con le occorrenze delle scadenze, banda dei saldi Oggi/Succ., barra Reg. pagamento / Modifica dettagli / Ignora operazione / Nuovo… e OK. Vive in `src/ui/shell/pagamenti.rs` | linguetta «Pagamenti» |
+| Tutte le operazioni | filtro per conto, ricerca libera, intestazioni cliccabili che ordinano, totali di entrate e uscite, copia/taglia/incolla | barra laterale «Tutte le operazioni» |
+| Categorie | albero a più livelli con + / −, totale dell'anno per categoria, raggruppamento, nuova/modifica/sposta/elimina | barra laterale «Categorie» |
+| Budget | mese precedente/successivo, tre riquadri, tabella per categoria con barra di avanzamento, importi modificabili, riepilogo annuale | «Rendiconti» > «Budget» |
+| Portafoglio titoli | tre riquadri, ordinamento per colonna, prezzo modificabile a mano, torta di allocazione con legenda, elenco quotazioni | «Investimenti» > «Portafoglio titoli» |
+| Investimenti | tre riquadri, posizioni, plusvalenze FIFO, registro movimenti (più recenti in cima), acquisto/vendita, nuovo titolo, eliminazione | «Investimenti» > «Investimenti» |
+| Prestiti e mutui | modulo dei termini, quattro riquadri, grafico del capitale residuo, piano di ammortamento | «Altro» > «Prestiti e mutui» |
+| Fatturazione (pagina d'area) | la pagina dell'originale: titolo con la ragione sociale, «Operazioni frequenti», «Rendiconti correlati», i siti delle associazioni (servizio chiuso: messaggio classico) e la barra laterale con «Fatture e moduli», Moduli, Clienti, Prodotti e servizi, Aliquote IVA e Dettagli società | linguetta «Fatturazione» |
+| Fatture e IVA | tre schede, tre riquadri, elenco documenti, rubrica, registro IVA con l'IVA reale dei documenti, nuova fattura, nuovo soggetto, incasso | barra laterale «Fatture e moduli» |
+| Pianificazione | la pagina dell'originale: «Operazioni frequenti» (piano finanziario, budget, risorse per le scadenze, piano di riduzione del debito), «Altre aree correlate», «Consigli e suggerimenti»; l'orologio nella barra laterale | linguetta «Pianificazione» |
+| Rendiconti | la pagina dell'originale: nove rendiconti in elenco con la loro descrizione, riga scelta in evidenza, intervallo per rendiconto, pulsanti Vai a rendic./grafico, Reimposta e Personalizza; ogni rendiconto si apre a tutta larghezza con torta, barre, registro per categoria/beneficiario/conto, flusso mensile o budget e scostamenti | linguetta «Rendiconti» |
+| Strumenti | apri archivio, importa/esporta QIF, esporta CSV, backup, ripristino dati, convertitore valute, opzioni, calcolatrice | «Altro» > «Strumenti» |
+
+La Guida non è una pagina: è il pannello a destra, aperto da F1, dal «?» della
+barra comandi, da «?» > «Guida in linea di Microsoft Money» e da «Guida in
+linea» nella barra laterale di «Altro». Mostra il `Moneyfs.chm` del riferimento
+sull'argomento della pagina (Home, Conti, Registro, Pagamenti, Categorie,
+Budget, Portafoglio, Investimenti, Prestiti, Fatturazione, Pianificazione,
+Rendiconti); Strumenti dice «Argomento non disponibile.», senza CHM vale il
+messaggio d'epoca. Vive in `shell/help_pane.rs`.
+
+## I moduli (dialoghi)
+
+I dialoghi dell'originale sono finestre `#32770`. Qui sono un livello disegnato
+nella stessa finestra ([shell/forms.rs](src/ui/shell/forms.rs)): campi di testo,
+importi, date, numeri e caselle di scelta; Tab cambia campo, Invio conferma,
+Esc annulla, le frecce cambiano le scelte. Il clic su un campo seleziona il
+contenuto, quindi si scrive sopra senza cancellare a mano.
+
+| Modulo | Campi | Cosa scrive nell'archivio |
+|---|---|---|
+| Nuovo conto | nome, tipo (7), saldo iniziale, numero, istituto | `accounts` |
+| Nuova scadenza | data, beneficiario, importo, conto, categoria, ripetizione, note | `scheduled` |
+| Registra pagamento | data, beneficiario, importo, conto, categoria, note | `transactions` + avanza o chiude la serie |
+| Nuova operazione | tipo, data, importo, beneficiario, conto, categoria, note | `transactions` |
+| Nuova categoria / Modifica | nome, tipo, genitore | `categories` |
+| Imposta budget | categoria, importo | `budgets` |
+| Prezzo manuale | nuovo prezzo, data | `securities.price` |
+| Nuovo titolo | simbolo, nome, tipo, prezzo | `securities` |
+| Acquisto / vendita | operazione, conto titoli, titolo, data, quote, prezzo, commissioni, note | `investment_tx` + `transactions` + `holdings` |
+| Termini del prestito | capitale, tasso, rate, metodo, data, rata extra | piano ricalcolato, salvato se esiste un conto prestito |
+| Nuova fattura | numero, tipo, data, soggetto, descrizione, imponibile, IVA % | `invoices` + `invoice_lines` |
+| Nuovo soggetto | nome, tipo, partita IVA, indirizzo | `parties` |
+| Opzioni | valuta di visualizzazione, percorso archivio | `settings` |
+| Trova e sostituisci | testo, sostituzione, campo | `transactions` |
+| Calcolatrice | due valori e l'operazione | niente: mostra il risultato |
+
+## Menu
+
+| Menu | Voci |
+|---|---|
+| File | Nuovo conto, Apri, Backup, Ripristina backup, Ripristina dati originali, Importa QIF, Esporta CSV, Esporta QIF, Esci |
+| Modifica | Annulla (rimette l'ultima eliminata), Taglia, Copia, Incolla, Trova e sostituisci, Nuova operazione, Elimina operazione |
+| Vai a | le quindici pagine, con separatori come l'originale |
+| Preferiti | Aggiungi o rimuovi dai preferiti, Scegli conti preferiti, Elenco dei preferiti |
+| Strumenti | Trova e sostituisci, Calcolatrice, Creazione fatture, Convertitore valute, Opzioni |
+| ? | Guida in linea, Informazioni su Microsoft Money |
+
+Le stesse voci si possono raggiungere dai pulsanti in alto a destra di ogni
+pagina e dalla barra laterale; il menu resta la via più breve.
+
+## Icone di sezione
+
+Le intestazioni dei gruppi della barra laterale hanno il rombo chiaro
+dell'originale; le sezioni delle pagine hanno l'icona a 12 px disegnata con le
+primitive GDI (grafico, libro, avviso, suggerimento, globo). Nessuna immagine
+esterna oltre alle tre illustrazioni prese dai pixel dell'originale.
+
+## Misure prese dall'originale, non stimate
+
+| Elemento | Valore misurato |
+|---|---|
+| Altezza riga registro | 14 px, separatore (207,207,207) |
+| Fascia intestazione griglia | y 86..102, fondo (233,229,217), bordo (195,191,179) |
+| Fondo righe | (247,247,239) |
+| Testo | Tahoma 11 px (grassetto per le intestazioni) |
+| Titolo di pagina | Tahoma 24 px regolare, inchiostro a y=34, x=159 |
+| Descrizione di pagina | Tahoma 11 px a y=79 sotto la fascia (misurata su Pagamenti) |
+| Fascia dell'area (barra laterale) | y 47..65, testo bianco a x=10; le intestazioni di gruppo sono grigie (177,177,177) con la lettera di scelta rapida sottolineata |
+| Barra laterale | 144 px |
+| Fascia del titolo | disegno da x=440, altezza 54 px sotto la striscia strumenti |
+| Data | allineata a destra a x=337; beneficiario da x=439 |
+
+## Archivi
+
+Il guscio legge `%LOCALAPPDATA%\Money2000Rust\money.db`. L'archivio contiene il
+file dell'utente importato il 21/10/2026:
+
+```
+conti=11 categorie=106 operazioni=1343 titoli=62 posizioni=5 scadenze=18
+```
+
+Le copie di sicurezza sono `money.db.prima-import` (dati di esempio) e
+`money.db.prima-scadenze`. La Panoramica mostra i saldi veri (Corrente Valeria
+1.188.100.000,00 Lit) e i prezzi veri (BISSO 12.000,000; Fondo comune
+60.000.000,000).
+
+> Il 21/10/2026 l'archivio sul Desktop è stato sostituito: `File personale.mny`
+> non c'è più, al suo posto «Gestione denaro 2024-2026.mny» (2.398 righe `htrn`
+> invece di 1.344). `money.db` contiene ancora l'importazione del vecchio file;
+> per riallinearlo: `Money2000Rust.exe --import-mny "...\Gestione denaro 2024-2026.mny"`.
+
+## Menu identici all'originale
+
+Il menu non si copia a occhio: [tools/orig_menus.py](tools/orig_menus.py) lo
+legge da Windows con `GetMenuStringW` sull'originale aperto e scrive
+`tools/orig_menus.txt`; [tools/menu_diff.py](tools/menu_diff.py) fa lo stesso dump
+sul nostro guscio (`tools/our_menus.txt`) e confronta i due elenchi riga per
+riga, uscendo con errore se differiscono. Il risultato oggi è **87 voci contro
+87, zero differenze** per testi, acceleratori, separatori e sottomenu («Nuovo»,
+«Imposta stampante», «Gestione contatti», «Microsoft sul Web», «Video
+introduttivi»). Il confronto ha anche corretto una voce: nell'originale
+«Stampa...» segue «Imposta stampante» allo stesso livello del menu File, non
+sta dentro il sottomenu, e il guscio ora fa lo stesso.
+
+«MoneyZone» **non è una voce della barra dei menu**: è la prima delle due voci
+del menu a discesa «Altro» (id 40005, con «Categorie e beneficiari» 40001),
+registrate in `screenshots/orig/_menu_altro.json`. Il guscio disegna quel menu
+come nella cattura, non come HMENU, quindi le due voci si provano cliccandole:
+«MoneyZone» dà il messaggio classico «Impossibile trovare i Servizi in linea
+relativi a MoneyZone.», «Categorie e beneficiari» apre la pagina. Le altre voci
+che il guscio non esegue sono presenti ma disattivate, non inventate.
+
+## Pagine dell'originale
+
+[tools/golden.py](tools/golden.py) apre Money su una copia dell'archivio, va alla
+pagina dal menu (non cliccando le linguette a coordinate fisse), verifica il
+sigillo della fascia del titolo e salva `screenshots/orig/<pagina>.png` a
+1360x725 con `PrintWindow`, accanto a un manifest con archivio, SHA-256 dei
+binari, DPI e comando usato. Una cattura identica a un'altra viene rifiutata:
+sono i due difetti che avevano prodotto le catture sbagliate.
+[tools/orig_pages.py](tools/orig_pages.py) resta come prova storica del metodo
+vecchio e non va usato.
+
+> Attenzione: la Panoramica dell'originale **cambia con «Visualizza: Base /
+> Completa / Personalizzata»** nella barra laterale. Le catture `o1_*`, `o2_*`,
+> `o4_*` sono la vista Completa; `screenshots/orig/home.png` è la Base, che ha
+altre sezioni (undici collegamenti in «Operazioni frequenti», nessun riquadro
+«Situazione finanziaria corrente»).
+
+## Come si verifica
+
+```
+cargo test                                     # 233 test, 1 di rete ignorato
+cargo build --bin shell_native
+python tools/shell_pages.py tab:pagamenti cap:s1 click:1260,36 char:Prova_bolletta ...
+```
+
+`tools/shell_pages.py` accetta `cap:nome`, `click:x,y`, `tab:area`, `char:testo`
+(con `_` al posto dello spazio), `key:0xNN`, `cmd:id` (un comando di menu),
+`msg:nome` (cattura il testo della finestra di messaggio aperta dal comando
+precedente, ne salva l'immagine e la chiude) e `wait:secondi`: serve sia alle
+catture sia alle prove di flusso (creare una scadenza, registrarla, incassare
+una fattura, leggere il messaggio di «MoneyZone») senza toccare il mouse.
+
+## Periodo di apertura
+
+Rendiconti e Budget si aprono sul periodo in cui l'archivio ha davvero numeri,
+non su oggi: con un archivio che finisce nel 2000, il 2026 mostrava solo zeri.
+La scelta è `latest_categorized_month()` — l'ultima operazione **con categoria**,
+perché i trasferimenti fra conti non hanno categoria e non entrano in entrate e
+uscite. Se l'archivio non ha operazioni categorizzate si ripiega sull'ultima
+operazione e poi sul mese corrente. I pulsanti «Mese corrente» e le frecce
+restano quelli dell'utente.
+
+| Pagina | Si apre su |
+|---|---|
+| Rendiconti | 2000 — Entrate 36.000.000,00, Spese 36.300.000,00, risultato −300.000,00 |
+| Budget | Agosto 2000 — speso 10.000.000,00 su «Viaggi» |
+
+## Allineamento al pixel
+
+Otto misure hanno spostato il confronto da «simile» a «sovrapponibile»:
+
+1. **Area cliente 1360x725.** `run()` riceve la misura dell'area cliente (non
+   della finestra) e la imposta con `AdjustWindowRectEx` più la riga del menu.
+   Le catture hanno le stesse dimensioni dell'originale, quindi il confronto è
+   1:1 e non più su un ritaglio. Restano 4 righe in più in fondo (Windows non
+   accetta l'ultimo passo): il confronto usa l'area comune.
+2. **Inchiostro 2 px più in basso.** `TextOutW` mette la cella 4 px sopra
+   l'inchiostro, ma per Tahoma 11 sono 2 e per Tahoma 20 grassetto 3. Con un
+   solo valore il testo cadeva 2 px in alto su ogni riga: la Panoramica è
+   passata dall'8,79% al 6,81% solo con questa correzione.
+3. **Fascia del titolo.** Il disegno si estrae da x=700 (dove nessun titolo
+   arriva). Il raccordo fra crema e disegno (x 355..700) non si calcola: è una
+   striscia alta una riga copiata dalla cattura, perché è la stessa su tutte e
+   46 le righe e la sua tavolozza non è una rampa lineare. Calcolandola con
+   `blend` in virgola mobile il 47% dei pixel usciva di una unità per canale
+   troppo chiaro in blu e verde — 7.900 pixel su ogni pagina, il 42% del
+   divario dei Pagamenti — e con una rampa lineare in interi (arrotondamento
+   al pari, x=355..691) si fermava al 92%. La striscia è diversa per area,
+   perché arriva alla tinta del disegno: `header_fade_*.bgra`, 345 colonne.
+4. **Striscia di scorrimento.** Sedici colonne di (240,240,240) dal fondo della
+   fascia, filo bianco a sinistra, frecce (164,164,164) in alto e in basso:
+   erano 10.500 pixel di differenza su ogni pagina.
+5. **Barra laterale.** Sotto il disegno la Panoramica è (25,25,25), le altre
+   aree (55,55,55): prima erano uguali.
+6. **Tipografia del titolo e della barra laterale.** Il titolo di pagina è
+   Tahoma 24 regolare, non 20 grassetto; la fascia dell'area comincia a y=47
+   (19 px) e le intestazioni di gruppo sono grigie in grassetto (Tahoma 11:
+   «Operazioni» è largo 60 px, non 51), con la lettera di scelta rapida
+   sottolineata a y+10 solo dove la cattura la mostra e il filetto di gruppo a
+   y+14. Le frecce dei sottomenu e il triangolo delle viste non sono più
+   tracciati con `Polygon`: sono ritagli da 4x7 e 8x4 presi dalla cattura
+   (`tools/extract_shell_art.py`) e dipinti con `blit`/`blit_keyed`. Solo
+   queste correzioni hanno portato i Conti dal 7,72% al 6,42%.
+7. **Pagamenti come unità sua.** La pagina «Effettuare pagamenti» sta in
+   `src/ui/shell/pagamenti.rs`: descrizione, riga «Visualizza», tabella a righe
+   da 16 px con intestazione 145..164, banda dei saldi 607..626 e barra dei
+   comandi a 640. Le occorrenze delle scadenze si generano da
+   `recurrence`/`every` (dodici rate per serie), i trasferimenti si riconoscono
+   dalla gamba opposta e il conto della banda è quello aperto, o quello della
+   prima scadenza. Il 55% è sceso all'8,86%.
+8. **Superficie del disegno.** GDI applica la correzione di gamma del ClearType
+   solo quando scrive su una superficie dello schermo: lo stesso testo, con lo
+   stesso font e colore, esce di una unità per canale diverso su una tela in
+   memoria. Quale delle due abbia usato l'originale non è uguale per tutte le
+   parti, e lo dice la cattura: la colonna laterale delle aree diverse dai
+   Rendiconti vuole la tela (sul DC della finestra sono 9.463 pixel diversi sui
+   soli Pagamenti), la colonna dei Rendiconti — un elenco vero, con il
+   rettangolo di fuoco — vuole il DC (4.142 pixel con la tela, compresa la
+   cella di fondo a 55 invece di 54), e il corpo del portafoglio e dei
+   rendiconti aperti vuole la tela (portafoglio 33.018 → 29.226, rendiconto per
+   categoria 32.491 → 26.298). Sulle altre pagine la tela peggiora — Pagamenti
+   da 14.631 a 40.932 — quindi il corpo resta sul DC della finestra. La fascia
+   del titolo si ridipinge sullo schermo dopo la copia: sulla tela il suo
+   inchiostro perde una unità (541 pixel sui Rendiconti).
+
+## Divario misurato (pagine)
+
+Ora i numeri si rigenerano, non si ricordano: [PARITA_MISURATA.md](PARITA_MISURATA.md)
+è scritto da [tools/parity.py](tools/parity.py) confrontando le catture
+certificate dell'originale ([tools/golden.py](tools/golden.py)) con le nostre.
+Il 26/10/2026 le catture dell'originale sono state **rifatte** con
+`tools/golden.py` e il guscio ricatturato lo stesso giorno: i numeri non
+confrontano più date diverse. Stesso archivio importato nei due programmi
+(5 conti in euro, 1.063 operazioni):
+
+| Pagina | Baseline 25/10 | 26/10, stesso giorno |
+|---|---:|---:|
+| Panoramica | 4,91% | 4,69% |
+| Elenco dei conti | 3,41% | 3,19% |
+| Pagamenti | 10,47% | 10,25% |
+| Investimenti (ingresso) | 4,42% | 4,24% |
+| Investimenti: Portafoglio | 1,98% | non misurata (sotto-linguetta non riapribile) |
+| Investimenti: Conti | 1,81% | non misurata (sotto-linguetta non riapribile) |
+| Rendiconti (selettore) | 0,45% | 0,24% |
+| Rendiconto: Destinazioni di spesa | 21,21% | 0,57% |
+| Rendiconto: Spese suddivise per categoria | 25,82% | 0,76% |
+| Fatturazione | 2,98% | 2,98% |
+| Pianificazione | 0,60% | 0,60% |
+
+Il giorno pesava **612 px (0,06 punti) su Destinazioni di spesa** e **28 px su
+Spese suddivise per categoria**: rifacendo le catture, la fascia del periodo
+scende a zero e il taglio degli spicchi si allinea. Il resto è nostro, e quasi
+tutto contorno e antialiasing: righe, totali e voci coincidono.
+
+I due rendiconti aperti sono stati ricostruiti dall'aggregazione dell'archivio;
+il residuo e la sua riconciliazione riga per riga stanno in
+[RICONCILIAZIONE_RENDICONTI.md](RICONCILIAZIONE_RENDICONTI.md).
+
+Portafoglio e Conti non hanno un comando di menu: si aprono dal collegamento
+dentro il riquadro HTML della striscia. Il 26/10 quel collegamento sembrava non
+caricare la pagina; il 29/10 si è visto che naviga con un clic vero del mouse,
+mentre i messaggi `WM_LBUTTONDOWN/UP` al riquadro accendono solo la linguetta.
+Le catture sono state rifatte e le due righe misurano 1,68% e 0,44% (sezione
+seguente). L'ultimo valore del 25/10 (1,75% e 1,59%) era su una cattura
+sbagliata. Sul resto del divario Pagamenti resta la pagina più distante (10,25%)
+e non è ancora quella dell'originale su questo archivio.
+
+La valuta è stata corretta in questo giro: `base_currency` si scrive
+dall'archivio durante l'import (prima il guscio ripiegava su «Lit» e su ogni
+pagina gli importi di un file in euro erano sbagliati).
+
+## Il riferimento cambiato (25/10/2026)
+
+Il pacchetto installato non è solo `MSMONEY.EXE`: contiene quattro pezzi che la
+replica deve riprodurre — `MoneyFatture` al posto di `tmplbldr.exe` (area
+Fatturazione), `MoneyYahooTray` + bridge e scrittore dei prezzi, `MoneyLaunch`
+con la copia di sicurezza, `Moneyfs.chm` con gli argomenti nuovi — più
+l'installer autoestraente e il disinstallatore. Le catture certificate coprono
+le pagine di Money (13, Fatturazione compresa) e il menu «Altro»; Pianificazione
+è catturata e confrontata (0,60%), e dalla sua barra laterale si apre la pagina
+Budget, che non ha una cattura propria.
+
+Le pagine si catturano **una sessione per pagina**: l'originale ricorda l'ultima
+pagina e aggiorna «Operazioni frequenti» e «Conti preferiti» mentre lo si usa,
+quindi due catture della stessa pagina nella stessa sessione non coincidono.
+
+Le catture si fanno su una **copia** dell'archivio: la sorgente è
+`.parity/reference_aggiornato.mny` (copia di `Riccardo Lastella.mny`), il
+lavoro avviene su `.parity/reference.mny` e `golden.py` la rimette byte per byte
+a ogni chiusura. `golden.py --align` importa la stessa copia in `money.db` e
+registra archivio e conteggi in `import.json`.
+
+## Cosa resta
+
+> La lista qui sotto è il punto di partenza della Fase 0; lo stato aggiornato,
+> finestra per finestra, è in [PIANO_1_1.md](PIANO_1_1.md).
+
+1. Le altre 513 finestre del catalogo (527 firme) non hanno ancora un modulo
+   nativo: le quindici pagine e i quindici moduli qui sopra sono quelli
+   cablati.
+2. I DPI diversi dal 100%: l'originale viene stirato da DWM, noi no.
+3. La riconciliazione si apre dal registro ma non ha ancora la finestra con
+   l'estratto conto: il pulsante spiega dove si trova.
+4. Su Pagamenti le icone di riga sono ritagliate dalla cattura certificata
+   (`row_payment`, `row_deposit`, `row_transfer`, 11x9 a x 165, riga+4) e
+   dipinte con il fondo sentinella, così la riga scelta resta gialla; il
+   secondo glifo della cella (stato della rata) non è ancora riprodotto. Le
+   etichette dei pulsanti usano Tahoma 11 e non MS Sans Serif 8pt, quindi sono
+   un po' più larghe dell'originale.
+5. Su Rendiconti il pulsante «Rinomina...» e «Personalizza...» sono disegnati
+   ma non attivi: mancano il modulo dei nomi e quello di personalizzazione del
+   rendiconto. Il resto dell'area (scelta, intervallo, nove rendiconti,
+   indietro) funziona.
+6. La procedura guidata del piano finanziario non c'è: il collegamento in
+   Pianificazione lo dice con il messaggio della replica, invece di aprire una
+   pagina che non è quella richiesta.
+
+## Misura del 29/10/2026
+
+Le pagine sono state ricatturate lo stesso giorno con il binario corrente
+(home isolata `target-gnu/parity_run`, archivio `370e2284…`) e
+`python tools/parity.py` ha rigenerato la tabella completa. `--pages` ora
+filtra solo la stampa: non riscrive più il documento con le sole pagine
+misurate. Il cancello è `python tools/parity.py --max 0`, che esce 0 solo se
+tutte le pagine misurano zero pixel (oggi esce 1).
+
+`tools/pixel_diff.py` contava i pixel diversi sulla **luminanza**: due colori
+con la stessa luminanza (per esempio la frangia ClearType (52,52,138) contro
+(57,56,139)) sparivano dal conto. Ora il confronto è sul massimo dei tre
+canali RGB, quindi i numeri pubblicati sono più alti di quelli del 26/10
+(Fatturazione 2,98% → 3,45%): non è peggiorato il disegno, è più severo lo
+strumento. Le due pagine lavorate in questo passaggio, misurate prima e dopo
+con lo stesso strumento nuovo:
+
+| Pagina | Prima | Dopo |
+|---|---:|---:|
+| Elenco dei conti | 31.273 px (3,17%) | **5.897 px (0,60%)** |
+| Investimenti (ingresso) | 21.517 px (2,18%) | **9.459 px (0,96%)** |
+
+La tabella completa è in [PARITA_MISURATA.md](PARITA_MISURATA.md) (allora nove
+righe, oggi ventuno). Il residuo è descritto lì: la frangia ClearType della
+sola Fatturazione, la riga con la data di oggi su Investimenti, la lunghezza
+del pollice e gli scarti di un pixel nelle liste. Le sotto-linguette
+Portafoglio e Conti allora non avevano riferimento; la sezione seguente dice
+come sono state chiuse.
+
+### Cromatura comune e seconda misura (29/10, sera)
+
+I difetti di cromatura che pesavano su tutte le righe sono chiusi: la freccia
+bassa della striscia cade a 714..719 (28 px di residuo invece di 66 su ogni
+pagina), la fascia delle linguette sbaglia 2 px, la striscia delle
+sotto-linguette di Investimenti 0, il raccordo fascia/barra laterale 2.
+
+Con le catture rifatte lo stesso giorno dallo stesso archivio (`370e2284…`)
+la tabella ha ora **ventuno righe**, comprese le due sotto-linguette che
+prima non erano misurabili:
+
+| Pagina | Prima | Dopo | Causa del residuo |
+|---|---:|---:|---|
+| Pianificazione | 5.310 px (0,54%) | **373 px (0,04%)** | blu delle intestazioni, bordo puntinato, sottolineature che l'originale non ha |
+| Fatturazione | 33.513 px (3,40%) | **28.377 px (2,88%)** | `LINK_RULE` in ordine BGR sbagliato (5.136 px); il resto è frangia ClearType su riquadri d'inchiostro identici |
+| Conti | 5.205 px (0,53%) | **4.909 px (0,50%)** | mancava la voce «Crea fattura» nella barra laterale |
+| Investimenti · Portafoglio | 217.788 px (22,09%) *stato diverso* | **16.541 px (1,68%)** | dato: prezzi 13 878/744 870 contro 13 900/745 990, guadagni 61,71/4.460,02 contro 1,44/24,64, resa +24% contro 0% |
+| Investimenti · Conti | 118.435 px (12,01%) *stato diverso* | **4.341 px (0,44%)** | barra laterale dell'area Conti nell'originale, frangia del grassetto |
+
+Le sotto-linguette «Portafoglio» e «Conti» erano misurate su un **clic
+fallito**: `golden.py` mandava il clic come messaggio al riquadro HTML, la
+linguetta si accendeva e il corpo restava la pagina dei collegamenti. Le due
+catture differivano per 155 px, tutti nella striscia, e il 22,09% e il 12,01%
+confrontavano il guscio con una pagina che l'originale non mostrava. Ora il
+clic è vero e la cattura si rifiuta se il corpo non cambia: le tre
+sotto-linguette hanno tre pagine distinte (Portafoglio, Conti, Ricerca) e le
+righe misurano 1,68% e 0,44%. La linguetta «Ricerca» apre una pagina web di
+Yahoo Finance dentro il controllo HTML: non è una pagina dell'archivio e resta
+senza confronto, dichiarata nella tabella.
+
+Il pavimento misurato è **326 px (0,03%)** sulla Panoramica: `--max 0` esce 1
+e nessuna pagina è a zero.
+
+### Un solo proprietario del saldo (29/10, chiusura)
+
+Lo stesso archivio dava tre totali: la linguetta «Conti» dell'area
+Investimenti mostrava **−12.864,63 €** (somma della liquidità delle vendite sul
+conto titoli), l'elenco dei conti **1.001,30 €** e il rendiconto Patrimonio
+1.001,30 / 0,00. La regola ora sta in un posto solo, `Db::listed_accounts` /
+`Db::listed_balance` / `Db::listed_total` in `src/storage.rs`: righe
+dell'elenco (i conti di cassa collegati non sono righe proprie), saldo
+mostrato (conto più gamba di cassa) e `None` per i tipi che non entrano nel
+patrimonio, come dice `AccountKind::enters_net_worth`. Le due pagine non
+sommano più per conto proprio: l'elenco dei conti e la linguetta «Conti»
+leggono quei tre metodi.
+
+Rimisurate sullo stesso import: elenco dei conti **1.001,30 €** (4.909 px,
+invariato), linguetta Conti dell'area Investimenti **0,00 €** di subtotale e di
+totale (4.341 px sulla cattura rifatta con un clic vero), Patrimonio 1.001,30 /
+0,00. La prova
+`le_tre_superfici_leggono_lo_stesso_totale_sull_archivio_certificato` importa
+`.parity/reference.mny`, confronta le tre superfici e fissa 1.001,30: con la
+vecchia regola fallisce con left −11.863,33.
+
+`tools/golden.py` ora riporta `.parity/reference.mny` ai byte congelati di
+`.parity/reference_aggiornato.mny` sia all'inizio sia alla fine di ogni
+sessione: il 29/10 una chiusura ritardata dell'originale aveva lasciato nello
+specchio i byte riscritti e una cattura li aveva presi per riferimento.
+
+## Collegamenti frequenti
+
+La frase «Si è scelto di non visualizzare alcun collegamento su questa pagina»
+non era un difetto del guscio: è il testo che Money scrive quando l'archivio non
+ha collegamenti configurati, e compariva anche nella cattura dell'originale
+(`o1_home.png`, riga 112). Su richiesta è stato sostituito dall'elenco vero:
+Registrare un'operazione, Aggiungere un'operazione all'elenco, Trova un'operazione
+— tutti cliccabili.

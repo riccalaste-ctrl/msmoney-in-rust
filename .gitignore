@@ -1,0 +1,29 @@
+# ---------------------------------------------------------------- build Rust
+Microsoft Money Rust/target/
+Microsoft Money Rust/target-gnu/
+**/target/
+Microsoft Money Rust/dist/
+
+# Eseguibili, librerie e pacchetti generati: mai nel repository.
+*.exe
+*.msi
+*.dll
+*.pdb
+*.rlib
+*.rmeta
+*.obj
+*.lib
+*.zip
+
+# ------------------------------------------------- binari Microsoft originali
+# Copie dell'applicazione del 1999 usate solo come riferimento in locale.
+Money2000_Aggiornato/
+Money2000_Portable/
+
+# ------------------------------------------------------- artefatti e cache
+*.log
+*.tmp
+*.mbf
+__pycache__/
+.pytest_cache/
+.tmp*/

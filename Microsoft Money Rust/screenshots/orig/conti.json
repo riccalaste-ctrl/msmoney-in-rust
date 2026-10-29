@@ -1,0 +1,92 @@
+{
+  "tool": "golden.py v2",
+  "archive": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
+    "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
+  },
+  "binaries": {
+    "msmoney.exe": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99.dll": "9ba4efe93dfc182afff3dff68115e243b1b2c9d081491799bae27870775275b8"
+  },
+  "features": [
+    400,
+    405,
+    800,
+    845,
+    850,
+    900,
+    920,
+    1000,
+    1720
+  ],
+  "money_system": "C:\\Money2000\\System",
+  "dpi": 96,
+  "screen": [
+    1360,
+    768
+  ],
+  "tabs": {
+    "Conti": [
+      158,
+      0,
+      184,
+      20
+    ],
+    "Pagamenti": [
+      194,
+      0,
+      245,
+      20
+    ],
+    "Fatturazione": [
+      255,
+      0,
+      317,
+      20
+    ],
+    "Investimenti": [
+      327,
+      0,
+      387,
+      20
+    ],
+    "Pianificazione": [
+      397,
+      0,
+      462,
+      20
+    ],
+    "Rendiconti": [
+      472,
+      0,
+      523,
+      20
+    ],
+    "Altro": [
+      533,
+      0,
+      572,
+      20
+    ]
+  },
+  "tabs_order": [
+    "Conti",
+    "Pagamenti",
+    "Fatturazione",
+    "Investimenti",
+    "Pianificazione",
+    "Rendiconti",
+    "Altro"
+  ],
+  "page": "conti",
+  "method": "WM_COMMAND 153",
+  "expected_title": "Selezionare un conto da utilizzare",
+  "title_seal": "393abcf89a4e36fa47687bf410db4d7d93406ff7e75fc4d980258ae806e83f6f",
+  "tab_strip_seal": "b21aac3dafbf1e5f03435bfd40ff0edd7a64ad6b3da256fb84e00452b4b26025",
+  "client": [
+    1360,
+    725
+  ],
+  "sha256": "b4e43cfc83a29c725f1eb7a02f87d601da8a704210a3b1c7f46417b904cc871c",
+  "captured_at": "2026-10-29T11:41:41+00:00"
+}

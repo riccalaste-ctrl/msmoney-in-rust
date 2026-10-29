@@ -1,0 +1,90 @@
+{
+  "tool": "orig_reports.py",
+  "shot": "orig_r_patrimonio-20261231-conti_04_dialogo",
+  "note": "dialogo del rendiconto",
+  "archive": {
+    "path": "C:\\Users\\Utente1\\AppData\\Local\\Temp\\money_orig_live\\rendiconti_live.mny",
+    "sha256": "a01d0638d0f72b87aa56bd5ad8cdeb1a5bfca7ad7eda51e1773cbb86ef4ba199"
+  },
+  "source": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
+    "sha256": "2923558af847b05e4e2c5c4ec143274f653e31836a41e519b0d89509aca1a591"
+  },
+  "binaries": {
+    "msmoney.exe": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99.dll": "9ba4efe93dfc182afff3dff68115e243b1b2c9d081491799bae27870775275b8"
+  },
+  "money_system": "C:\\Money2000\\System",
+  "features": [
+    400,
+    405,
+    800,
+    845,
+    850,
+    900,
+    920,
+    1000,
+    1720
+  ],
+  "dpi": 96,
+  "screen": [
+    1360,
+    768
+  ],
+  "window": "Personalizza rendiconto",
+  "client": [
+    501,
+    320
+  ],
+  "steps": [
+    {
+      "action": "open",
+      "archive": "C:\\Users\\Utente1\\AppData\\Local\\Temp\\money_orig_live\\rendiconti_live.mny",
+      "client": [
+        1360,
+        725
+      ]
+    },
+    {
+      "action": "command",
+      "id": 159
+    },
+    {
+      "action": "shot",
+      "name": "orig_r_patrimonio-20261231-conti_00_selettore"
+    },
+    {
+      "action": "click_html",
+      "x": 70,
+      "y": 103
+    },
+    {
+      "action": "shot",
+      "name": "orig_r_patrimonio-20261231-conti_01_gruppo"
+    },
+    {
+      "action": "click",
+      "x": 300,
+      "y": 106
+    },
+    {
+      "action": "shot",
+      "name": "orig_r_patrimonio-20261231-conti_02_riga"
+    },
+    {
+      "action": "click",
+      "x": 208,
+      "y": 708
+    },
+    {
+      "action": "shot",
+      "name": "orig_r_patrimonio-20261231-conti_03_predefinito"
+    },
+    {
+      "action": "click",
+      "x": 184,
+      "y": 708
+    }
+  ],
+  "captured_at": "2026-10-29T00:58:50+00:00"
+}

@@ -1,0 +1,23 @@
+//! Microsoft Money 2000 — reimplementazione Rust.
+//!
+//! Libreria indipendente dalla GUI: modello, persistenza SQLite, lettore `.mny`,
+//! motori di calcolo e interfaccia desktop. Nessuna dipendenza da Jet, MDAC,
+//! MFC, Internet Explorer o altre librerie Microsoft del 1999.
+
+pub mod csv;
+pub mod engine;
+pub mod help;
+pub mod install;
+pub mod mny;
+pub mod mny_crypt;
+pub mod model;
+pub mod money;
+pub mod ofx;
+pub mod pdf;
+pub mod qif;
+pub mod schedule;
+pub mod storage;
+pub mod ui;
+
+/// Versione mostrata nella finestra Informazioni.
+pub const VERSION: &str = "8.0.0 (Rust Edition)";

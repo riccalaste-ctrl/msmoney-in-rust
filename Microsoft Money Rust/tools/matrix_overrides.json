@@ -1,0 +1,110 @@
+{
+  "mnyob99:12032": {
+    "stato": "cablate",
+    "comando": "Registro > Riconcilia (modulo nativo)",
+    "test": "shell_pages: Riconcilia",
+    "cattura": "screenshots/shell/fase1_riconcilia.png"
+  },
+  "mnyob99:12050": {
+    "stato": "verificato",
+    "comando": "Registro > Assegni (modulo nativo)",
+    "test": "binario installato 27/10: libretto salvato in settings (banca, intestatario, coordinate, primo numero, memo)",
+    "cattura": "screenshots/shell/fase1_assegni.png"
+  },
+  "mnyob99:12058": {
+    "stato": "verificato",
+    "comando": "Registro > Stampa assegni (PDF)",
+    "test": "binario installato 27/10: assegni.pdf con banca, intestatario, numero 2001, beneficiario e importo",
+    "cattura": "screenshots/shell/fase1_stampa_assegni.png"
+  },
+  "mnyob99:12115": {
+    "stato": "cablate",
+    "comando": "Budget > Budget automatico (modulo nativo)",
+    "test": "shell_pages: Budget automatico",
+    "cattura": "screenshots/shell/fase1_budget_auto.png"
+  },
+  "mnyob99:12233": {
+    "stato": "verificato",
+    "comando": "File > Imposta grafici e rendiconti (modulo nativo)",
+    "test": "binario installato 27/10: formato, orientamento, margine, invio e modello letti da settings dopo il salvataggio",
+    "cattura": "screenshots/shell/fase1_stampa.png"
+  },
+  "mnyob99:12048": {
+    "stato": "cablate",
+    "comando": "Fatturazione > Dettagli societa (modulo nativo)",
+    "test": "shell_pages: ragione sociale e P.IVA in settings",
+    "cattura": "screenshots/shell/fase1_fattura.png"
+  },
+  "mnyob99:12041": {
+    "stato": "verificato",
+    "comando": "File > Password (modulo nativo)",
+    "test": "binario installato 27/10: riavvio sull'archivio nuovo bloccato, campo svuotato dopo l'errore, sblocco con la password giusta",
+    "cattura": "screenshots/shell/fase1_blocco.png"
+  },
+  "mnyob99:12042": {
+    "stato": "verificato",
+    "comando": "File > Password (nuova password)",
+    "test": "binario installato 27/10: password impostata sul nuovo archivio (settings.file_password) e richiesta all'avvio",
+    "cattura": "screenshots/shell/fase1_blocco.png"
+  },
+  "mnyob99:12454": {
+    "stato": "cablate",
+    "comando": "Strumenti > Personalizza i Consigli di Money",
+    "test": "shell_pages: consigli salvati in settings",
+    "cattura": "screenshots/shell/fase1_consigli.png"
+  },
+  "mnyob99:130": {
+    "stato": "cablate",
+    "comando": "File > Nuovo > Nuovo conto",
+    "test": "shell_pages: Nuovo conto",
+    "cattura": "screenshots/shell/fase1_conto.png"
+  },
+  "mnyob99:12092": {
+    "stato": "cablate",
+    "comando": "Prestiti > Rettifica rata (modulo nativo)",
+    "test": "shell_pages: flows_loan_adjust_done2; loan_plan position 0 payment 502083333",
+    "cattura": "screenshots/shell/flows_loan_adjust_done2.png"
+  },
+  "mnyob99:12095": {
+    "stato": "cablate",
+    "comando": "Prestiti > Rettifica interessi (modulo nativo)",
+    "test": "stesso modulo, ramo adjust_interest",
+    "cattura": "screenshots/shell/flows_loan_adjust.png"
+  },
+  "mnyob99:12289": {
+    "stato": "cablate",
+    "comando": "Prestiti > Rettifica saldo (modulo nativo)",
+    "test": "stesso modulo, ramo adjust_balance",
+    "cattura": "screenshots/shell/flows_loan_adjust.png"
+  },
+  "mnyob99:12324": {
+    "stato": "cablate",
+    "comando": "Prestiti > Nuovo prestito (conto, condizioni, piano)",
+    "test": "shell_pages: flows_loan_done; loan_terms account 12, loan_plan 120 righe",
+    "cattura": "screenshots/shell/flows_loan_done.png"
+  },
+  "mnyob99:12183": {
+    "stato": "cablate",
+    "comando": "Investimenti > Aggiungi investimento",
+    "test": "shell_pages: flows_trade_done; investment_tx id 1, 10 quote",
+    "cattura": "screenshots/shell/flows_trade_done.png"
+  },
+  "mnyob99:12419": {
+    "stato": "cablate",
+    "comando": "Rendiconti > Personalizza / Salva rendiconto",
+    "test": "shell_pages: flows_report_setup_done2; settings report_percent=1 e report_presets",
+    "cattura": "screenshots/shell/flows_report_setup_done2.png"
+  },
+  "mnyob99:12047": {
+    "stato": "verificato",
+    "comando": "File > Stampa (anteprima di stampa)",
+    "test": "binario installato 27/10: PDF 3494 byte con RENDICONTO nell'intestazione; Esc non lascia file",
+    "cattura": "screenshots/shell/flows_print_preview.png"
+  },
+  "mnyob99:12072": {
+    "stato": "cablate",
+    "comando": "File > Importa (rapportino di importazione)",
+    "test": "rapportino dai conteggi di qif::import / mny::import_mny",
+    "cattura": ""
+  }
+}

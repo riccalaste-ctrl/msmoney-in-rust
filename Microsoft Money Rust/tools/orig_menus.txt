@@ -1,0 +1,87 @@
+-1	&File
+  -1	&Nuovo
+    30	&Nuovo conto...
+    31	Nuovo &file...	Ctrl+N
+  32	&Apri...	Ctrl+F12
+  0	
+  36	Pass&word...
+  0	
+  37	&Backup...
+  38	Ripristina bac&kup...
+  39	Arc&hivia...
+  0	
+  33	&Importa...
+  35	Esporta nel &Rendiconto fiscale...
+  0	
+  -1	I&mposta stampante
+    40074	&Imposta grafici e rendiconti...
+  40	&Stampa...	Ctrl+Maiusc+F12
+  0	
+  47	Es&ci	Alt+F4
+-1	&Modifica
+  60	Ann&ulla	Ctrl+Z
+  0	
+  61	&Taglia	Ctrl+X
+  62	&Copia	Ctrl+C
+  63	&Incolla	Ctrl+V
+-1	&Vai a
+  150	In&dietro	Alt+freccia Sinistra
+  151	A&vanti	Alt+freccia Destra
+  0	
+  152	Sc&hermata principale	Alt+Home
+  153	C&onti	Ctrl+Maiusc+O
+  154	P&agamenti e depositi	Ctrl+Maiusc+A
+  155	&Fatturazione
+  157	&Investimenti	Ctrl+Maiusc+I
+  158	&Pianificazione	Ctrl+Maiusc+P
+  161	&Categorie e beneficiari	Ctrl+Maiusc+C
+  159	&Rendiconti	Ctrl+Maiusc+R
+-1	&Preferiti
+  250	&Aggiungi a preferiti
+  251	Scegli conti preferiti
+-1	&Strumenti
+  40064	&Trova e sostituisci...	Ctrl+Maiusc+T
+  0	
+  85	&Calcolatrice...	Ctrl+K
+  106	C&reazione fatture...
+  -1	Gestione co&ntatti di Money
+    100	&Apri contatti...
+    101	&Sincronizza tutti i dati...
+    102	Opzioni di s&incronizzazione...
+  0	
+  97	Connetti ai &Servizi in linea...
+  96	&Disconnetti
+  80	&Aggiorna informazioni via Internet...
+  0	
+  98	Accedi ai dati sul &Web
+  99	Ca&mbia le opzioni di accesso a Internet
+  89	Persona&lizza i Consigli di Money...
+  95	Imposta&zioni di connessione...
+  90	&Opzioni...
+-1	&?
+  122	&Guida in linea di Microsoft Money
+  0	
+  121	&Informazioni per l'acquisto
+  0	
+  -1	Microsoft sul &Web
+    400	Home Page Microsoft &Money
+    401	&Domande frequenti
+    402	&Supporto in linea
+    0	
+    403	&Commenti e suggerimenti
+    404	Il meglio del &Web
+    405	&Ricerca sul Web
+    406	&Esercitazione sul Web
+    0	
+    407	&Home Page Microsoft
+  0	
+  -1	&Video introduttivi
+    550	Presentazione di Money 2000
+    551	Le novità di Money 2000
+    552	Filosofia del budget
+    553	Introduzione agli strumenti di pianificazione di Money
+    554	Introduzione alla Pianificazione
+    555	Gestione delle imposte con Money
+    556	Gestione degli investimenti con Money
+  0	
+  127	I&nformazioni su Microsoft Money

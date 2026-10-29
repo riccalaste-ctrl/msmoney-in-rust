@@ -1,0 +1,159 @@
+//! engine/currency.rs — valute, tassi di conversione fissi dell'euro e cambio.
+
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+
+use crate::money::Money;
+
+/// Valuta supportata con cambio fisso verso l'euro (valute dell'eurozona) o
+/// tasso indicativo modificabile per le altre.
+#[derive(Clone, Debug)]
+pub struct CurrencyInfo {
+    pub code: &'static str,
+    pub name: &'static str,
+    pub symbol: &'static str,
+    /// Unità di valuta per 1 EUR (0 = non eurozona, tasso manuale).
+    pub per_eur: f64,
+}
+
+pub const CURRENCIES: &[CurrencyInfo] = &[
+    CurrencyInfo { code: "EUR", name: "Euro", symbol: "€", per_eur: 1.0 },
+    CurrencyInfo { code: "ITL", name: "Lira italiana", symbol: "L.", per_eur: 1936.27 },
+    CurrencyInfo { code: "DEM", name: "Marco tedesco", symbol: "DM", per_eur: 1.95583 },
+    CurrencyInfo { code: "FRF", name: "Franco francese", symbol: "FF", per_eur: 6.55957 },
+    CurrencyInfo { code: "ESP", name: "Peseta spagnola", symbol: "Pta", per_eur: 166.386 },
+    CurrencyInfo { code: "NLG", name: "Fiorino olandese", symbol: "ƒ", per_eur: 2.20371 },
+    CurrencyInfo { code: "BEF", name: "Franco belga", symbol: "BF", per_eur: 40.3399 },
+    CurrencyInfo { code: "ATS", name: "Scellino austriaco", symbol: "S", per_eur: 13.7603 },
+    CurrencyInfo { code: "IEP", name: "Sterlina irlandese", symbol: "IR£", per_eur: 0.787564 },
+    CurrencyInfo { code: "PTE", name: "Escudo portoghese", symbol: "Esc", per_eur: 200.482 },
+    CurrencyInfo { code: "FIM", name: "Marco finlandese", symbol: "mk", per_eur: 5.94573 },
+    CurrencyInfo { code: "LUF", name: "Franco lussemburghese", symbol: "LFr", per_eur: 40.3399 },
+    CurrencyInfo { code: "GRD", name: "Dracma greca", symbol: "Δρ", per_eur: 340.750 },
+    CurrencyInfo { code: "USD", name: "Dollaro statunitense", symbol: "$", per_eur: 0.0 },
+    CurrencyInfo { code: "GBP", name: "Sterlina britannica", symbol: "£", per_eur: 0.0 },
+    CurrencyInfo { code: "CHF", name: "Franco svizzero", symbol: "CHF", per_eur: 0.0 },
+    CurrencyInfo { code: "JPY", name: "Yen giapponese", symbol: "¥", per_eur: 0.0 },
+];
+
+pub fn info(code: &str) -> Option<&'static CurrencyInfo> {
+    CURRENCIES.iter().find(|c| c.code == code)
+}
+
+pub fn code_at(index: usize) -> &'static str {
+    CURRENCIES.get(index).map(|c| c.code).unwrap_or("EUR")
+}
+
+/// Converte un importo tra due valute. `manual_per_eur` è il tasso fornito
+/// dall'utente per le valute non euro (unità per 1 EUR).
+pub fn convert(amount: Money, from: &str, to: &str, manual_per_eur: f64) -> Money {
+    if from == to {
+        return amount;
+    }
+    let from_rate = rate_per_eur(from, manual_per_eur);
+    let to_rate = rate_per_eur(to, manual_per_eur);
+    if from_rate <= 0.0 || to_rate <= 0.0 {
+        return amount;
+    }
+    let eur = amount.units() / from_rate;
+    Money::from_float(eur * to_rate)
+}
+
+/// Ultimi cambi correnti (unità di valuta per 1 EUR) scaricati da Yahoo.
+///
+/// Restano in memoria per la sessione e vengono salvati nell'archivio: così
+/// rendiconti e convertitore usano lo stesso cambio anche senza rete, invece
+/// di ricadere su un valore manuale o su 1:1.
+static LIVE_RATES: OnceLock<Mutex<HashMap<String, f64>>> = OnceLock::new();
+
+fn live() -> &'static Mutex<HashMap<String, f64>> {
+    LIVE_RATES.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+pub fn set_live_rate(code: &str, per_eur: f64) {
+    let code = code.trim().to_ascii_uppercase();
+    if code.is_empty() || !per_eur.is_finite() || per_eur <= 0.0 {
+        return;
+    }
+    if let Ok(mut map) = live().lock() {
+        map.insert(code, per_eur);
+    }
+}
+
+pub fn live_rate(code: &str) -> Option<f64> {
+    let code = code.trim().to_ascii_uppercase();
+    live().lock().ok().and_then(|map| map.get(&code).copied())
+}
+
+pub fn live_rates() -> Vec<(String, f64)> {
+    live()
+        .lock()
+        .map(|map| map.iter().map(|(k, v)| (k.clone(), *v)).collect())
+        .unwrap_or_default()
+}
+
+pub fn clear_live_rates() {
+    if let Ok(mut map) = live().lock() {
+        map.clear();
+    }
+}
+
+fn rate_per_eur(code: &str, manual: f64) -> f64 {
+    if let Some(c) = info(code) {
+        if c.per_eur > 0.0 {
+            return c.per_eur;
+        }
+    }
+    if let Some(rate) = live_rate(code) {
+        return rate;
+    }
+    manual.max(0.0001)
+}
+
+/// Tassi storici di fissazione irrevocabile (1 gennaio 1999 / 2001 per la Grecia).
+pub fn fixed_rate(code: &str) -> Option<f64> {
+    info(code).and_then(|c| (c.per_eur > 0.0).then_some(c.per_eur))
+}
+
+/// Formattazione con simbolo della valuta.
+pub fn format(amount: Money, code: &str) -> String {
+    crate::money::format_money(amount, code)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn conversione_lira_euro() {
+        let eur = convert(Money::from_units(1_936_270), "ITL", "EUR", 1.0);
+        assert_eq!(eur, Money::from_units(1000));
+        let back = convert(eur, "EUR", "ITL", 1.0);
+        assert!((back.units() - 1_936_270.0).abs() < 2.0);
+    }
+
+    #[test]
+    fn tassi_fissi_presenti() {
+        assert_eq!(fixed_rate("ITL"), Some(1936.27));
+        assert_eq!(fixed_rate("USD"), None);
+        assert_eq!(CURRENCIES.len(), 17);
+    }
+
+    #[test]
+    fn il_cambio_corrente_vince_sul_tasso_manuale() {
+        clear_live_rates();
+        // 1 EUR = 11 corone svedesi: 110 SEK = 10 EUR.
+        set_live_rate("SEK", 11.0);
+        let eur = convert(Money::from_units(1100), "SEK", "EUR", 2.0);
+        assert_eq!(eur, Money::from_units(100));
+        clear_live_rates();
+    }
+
+    #[test]
+    fn senza_cambio_corrente_resta_il_tasso_manuale() {
+        // Valuta diversa da quella usata nell'altro test: i test girano in
+        // parallelo e il registro dei cambi è condiviso.
+        let eur = convert(Money::from_units(1000), "NZD", "EUR", 10.0);
+        assert_eq!(eur, Money::from_units(100));
+    }
+}

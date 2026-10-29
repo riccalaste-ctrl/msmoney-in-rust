@@ -1,0 +1,85 @@
+﻿WINDOW: Microsoft Money 2000 - Edizione Italiana (Rust)
+   0 Button                 x=  83 y=  63 w=  34 h= 22  File
+   1 Button                 x= 118 y=  63 w=  58 h= 22  Modifica
+   2 Button                 x= 177 y=  63 w=  42 h= 22  Vai a
+   3 Button                 x= 220 y=  63 w=  55 h= 22  Preferiti
+   4 Button                 x= 276 y=  63 w=  64 h= 22  Strumenti
+   5 Button                 x= 342 y=  63 w=  21 h= 22  ?
+  12 Text                   x=  89 y= 600 w=  31 h= 13  Pronto
+  13 Text                   x= 739 y= 600 w= 367 h= 13  Conti 11  ·  Operazioni 701  ·  Categorie 106  ·  Titoli 62  ·  L. 565.600.000 ITL
+  14 Text                   x= 128 y= 145 w=  93 h= 16  Microsoft Money
+  15 Text                   x= 128 y= 165 w= 106 h= 12  2000  ·  Edizione Italiana
+  16 Text                   x=  90 y= 185 w= 126 h= 13  Patrimonio  L. 565.600.000
+  18 Text                   x=  78 y= 250 w=  44 h= 13  ATTIVITÀ
+  30 Text                   x=  78 y= 587 w=  31 h= 13  CONTI
+  44 Text                   x= 300 y= 149 w= 104 h= 25  Panoramica
+  45 Text                   x= 300 y= 178 w= 351 h= 14  Situazione al 17/10/2026  ·  dati locali, nessuna connessione richiesta
+  48 Text                   x= 313 y= 224 w=  78 h= 13  Patrimonio netto
+  49 Text                   x= 313 y= 243 w= 123 h= 23  L. 565.600.000
+  50 Text                   x= 313 y= 270 w= 230 h= 13  Attività L. 579.800.000  ·  Passività L. 14.200.000
+  51 Text                   x= 579 y= 228 w=  80 h= 13  Entrate del mese
+  52 Text                   x= 579 y= 247 w=  31 h= 23  L. 0
+  53 Text                   x= 579 y= 274 w=  59 h= 13  Agosto 2000
+  54 Text                   x= 845 y= 230 w=  74 h= 13  Spese del mese
+  55 Text                   x= 845 y= 249 w= 113 h= 23  L. 10.000.000
+  56 Text                   x= 845 y= 276 w= 118 h= 13  Risparmio -L. 10.000.000
+  57 Text                   x= 313 y= 328 w=  29 h= 16  Conti
+  58 Text                   x= 660 y= 330 w=  25 h= 13  Saldo
+  60 Button                 x= 313 y= 355 w= 165 h= 22    Monitoraggio investimenti
+  61 Text                   x= 522 y= 360 w=  59 h= 13  Investimenti
+  62 Text                   x= 615 y= 359 w=  70 h= 14  L. 41.500.000
+  63 Button                 x= 313 y= 380 w= 118 h= 22  ?  Corrente Davide
+  64 Text                   x= 522 y= 385 w=  71 h= 13  Conto corrente
+  65 Text                   x= 621 y= 384 w=  64 h= 14  L. 1.500.000
+  66 Button                 x= 313 y= 405 w= 118 h= 22  ?  Corrente Valeria
+  67 Text                   x= 522 y= 410 w=  71 h= 13  Conto corrente
+  68 Text                   x= 615 y= 409 w=  70 h= 14  L. 32.500.000
+  69 Button                 x= 313 y= 430 w= 139 h= 22  ?  Pensionistico Davide
+  70 Text                   x= 522 y= 435 w=  71 h= 13  Conto corrente
+  71 Text                   x= 622 y= 434 w=  63 h= 14  L. 7.000.000
+  72 Button                 x= 313 y= 455 w= 192 h= 22  ?  Pensionistico David (contributi)
+  73 Text                   x= 522 y= 460 w=  71 h= 13  Conto corrente
+  74 Text                   x= 621 y= 459 w=  64 h= 14  L. 3.000.000
+  75 Button                 x= 313 y= 480 w= 139 h= 22  ?  Pensionistico Valeria
+  76 Text                   x= 522 y= 485 w=  71 h= 13  Conto corrente
+  77 Text                   x= 622 y= 484 w=  63 h= 14  L. 7.000.000
+  78 Button                 x= 313 y= 505 w= 189 h= 22  ?  Pensionistico Valer (contributi)
+  79 Text                   x= 522 y= 510 w=  71 h= 13  Conto corrente
+  80 Text                   x= 621 y= 509 w=  64 h= 14  L. 3.000.000
+  81 Button                 x= 313 y= 530 w= 173 h= 22  ?  Banca Nazionale Risparmio
+  82 Text                   x= 522 y= 535 w=  71 h= 13  Conto corrente
+  83 Text                   x= 612 y= 534 w=  73 h= 14  -L. 14.200.000
+  84 Button                 x= 313 y= 555 w= 199 h= 22    Società Finanziaria Investimento
+  85 Text                   x= 522 y= 560 w=  59 h= 13  Investimenti
+  86 Text                   x= 609 y= 559 w=  76 h= 14  L. 103.000.000
+  87 Button                 x= 313 y= 580 w= 194 h= 22    Società Finanziaria Inve (cassa)
+  88 Text                   x= 522 y= 585 w=  59 h= 13  Investimenti
+  89 Text                   x= 609 y= 584 w=  76 h= 14  L. 208.000.000
+  90 Button                 x= 313 y= 605 w= 115 h= 22  ?  Registro fatture
+  91 Text                   x= 522 y= 610 w=  34 h= 13  Fatture
+  92 Text                   x= 615 y= 609 w=  70 h= 14  L. 28.800.000
+  94 Text                   x= 718 y= 328 w= 169 h= 16  Spese del mese per categoria
+  95 Text                   x=1051 y= 330 w=  39 h= 13  2000-08
+  96 Text                   x= 718 y= 357 w= 190 h= 18  Viaggi
+  97 Text                   x=1020 y= 359 w=  70 h= 14  L. 10.000.000
+  98 Text                   x= 718 y= 387 w= 373 h= 13  Andamento patrimonio (12 mesi)
+  99 Text                   x= 313 y= 594 w= 104 h= 16  Operazioni recenti
+ 100 Hyperlink              x=1037 y= 594 w=  53 h= 16  Vedi tutte
+ 101 Text                   x= 313 y= 624 w=  22 h= 13  Data
+ 102 Text                   x= 380 y= 624 w=  53 h= 13  Descrizione
+ 103 Text                   x= 517 y= 624 w=  45 h= 13  Categoria
+ 104 Text                   x= 600 y= 624 w=  27 h= 13  Conto
+ 106 Text                   x= 313 y= 649 w=  55 h= 13  01/08/2000
+ 107 Text                   x= 380 y= 649 w=  78 h= 13  Agenzia di viaggi
+ 108 Text                   x= 517 y= 649 w=  28 h= 13  Viaggi
+ 109 Text                   x= 600 y= 649 w= 127 h= 13  Banca Nazionale Risparmio
+ 110 Text                   x=1022 y= 648 w=  68 h= 14  -L. 5.000.000
+ 111 Text                   x= 313 y= 674 w=  55 h= 13  01/08/2000
+ 112 Text                   x= 380 y= 674 w=  78 h= 13  Agenzia di viaggi
+ 113 Text                   x= 517 y= 674 w=  28 h= 13  Viaggi
+ 114 Text                   x= 600 y= 674 w= 127 h= 13  Banca Nazionale Risparmio
+ 115 Text                   x=1022 y= 673 w=  68 h= 14  -L. 5.000.000
+ 116 Text                   x= 313 y= 699 w=  55 h= 13  15/06/2000
+ 117 Text                   x= 380 y= 699 w=   9 h= 13  -
+ 118 Text                   x= 517 y= 699 w=  62 h= 13  Altre imposte
+ 119 Text                   x= 600 y= 699 w=  75 h= 13  Corrente Valeria
