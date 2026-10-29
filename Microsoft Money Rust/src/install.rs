@@ -11,8 +11,10 @@
 //! ```
 //! # use std::path::Path;
 //! # use microsoft_money_rust::install;
-//! assert_eq!(install::installed_exe(Path::new(r"C:\Money2000")),
-//!            Path::new(r"C:\Money2000\System\MSMONEY.EXE"));
+//! // Il separatore lo mette `join`: il test vale anche su Linux.
+//! let root = Path::new("Money2000");
+//! assert_eq!(install::installed_exe(root),
+//!            root.join("System").join("MSMONEY.EXE"));
 //! ```
 
 use std::fs;
