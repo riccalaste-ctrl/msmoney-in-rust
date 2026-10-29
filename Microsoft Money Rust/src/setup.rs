@@ -562,7 +562,10 @@ mod tests {
         assert_eq!(get(UNINSTALL_KEY, "NoModify"), ("REG_DWORD", "1"));
         // Il percorso del programma è in System, il disinstallatore nella radice.
         assert!(get(UNINSTALL_KEY, "InstallLocation").1.ends_with("Money2000"));
-        assert!(get(APP_KEY, "ExePath").1.ends_with(r"System\MSMONEY.EXE"));
+        assert_eq!(
+            get(APP_KEY, "ExePath").1,
+            install::installed_exe(target).display().to_string()
+        );
         assert_eq!(get(APP_KEY, "Version"), ("REG_SZ", "8.0"));
     }
 
