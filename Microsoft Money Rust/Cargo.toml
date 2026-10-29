@@ -21,6 +21,8 @@ ureq = "3.4.2"
 # esiste e resta la configurazione di sopra.
 [target.'cfg(target_os = "linux")'.dependencies]
 eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts", "accesskit", "x11"] }
+# rfd senza backend non compila: il portale XDG evita di tirare dentro GTK.
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
 
 [profile.release]
 opt-level = 2
