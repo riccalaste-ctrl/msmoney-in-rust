@@ -6,6 +6,7 @@ pub mod dialogs_catalog;
 pub mod icons;
 #[cfg(windows)]
 pub mod native_dlg;
+#[cfg(windows)]
 pub mod native;
 pub mod session;
 #[cfg(windows)]

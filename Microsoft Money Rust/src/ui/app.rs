@@ -4466,6 +4466,8 @@ impl MoneyApp {
     fn title_bar(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         // Dopo il primo fotogramma la finestra esiste: da lì Windows gestisce
         // trascinamento, Aero Snap e doppio clic sulla barra disegnata qui.
+        // Su Linux la barra la gestisce il window manager egui.
+        #[cfg(windows)]
         crate::ui::native::install();
         let rect = ui.max_rect();
         let steps = ((rect.width() / 3.0).ceil() as usize).max(2);
