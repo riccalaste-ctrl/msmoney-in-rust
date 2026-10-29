@@ -29,4 +29,17 @@ jobs:
         # La stessa suite su entrambi i sistemi: il codice Windows-only è
         # dietro cfg(windows), quindi su Linux restano i test della libreria,
         # dei percorsi simulati e dell'archivio certificato.
-        run: cargo test
+        shell: bash
+        run: |
+          set +e
+          cargo test 2>&1 | tee test-output.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            # Un fallimento senza il nome del test è inutile dall'API: le
+            # righe che contano diventano annotazioni sulla pagina del run.
+            grep -E "^(error(\[|:)|test .* FAILED|thread '.*' panicked|---- .* stdout ----)" test-output.log \
+              | head -40 \
+              | while IFS= read -r line; do echo "::error title=test::$line"; done
+          fi
+          exit "$status"
