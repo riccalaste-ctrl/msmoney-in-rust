@@ -5,8 +5,8 @@
 Usa il codice con cautela.
 ## 1. Project Context & Target Architecture
 - **Target OS:** Windows Local PC (Natively produces a `.exe` or installation files).
-- **Current Remote Environment:** Cloud Sandbox (Linux-based).
-- **Execution Strategy:** When working via mobile/cloud, all core logic, business rules, and backend functions must be completely decoupled from the Windows GUI to allow headless testing in the Linux cloud environment.
+- **Current Remote Environment:** the working copy runs on Windows; Linux validation runs in GitHub Actions (`ubuntu-latest`). The pixel parity and the `.exe` build need Windows.
+- **Execution Strategy:** When working via mobile/cloud, all core logic, business rules, and backend functions must be completely decoupled from the Windows GUI to allow headless testing in the Linux cloud environment. The practical guide is [CLOUD.md](CLOUD.md).
 
 ## 2. File & Storage Constraints (Large Files > 100MB)
 - **Git Limitations:** GitHub restricts files larger than 100MB.
@@ -27,6 +27,7 @@ Usa il codice con cautela.
 - **Bug Replication:** Design the test suite so that logical bugs that would typically trigger runtime crashes in the compiled Windows `.exe` can be reliably intercepted and replicated inside the headless Linux environment.
 
 ## 5. Synchronization Workflow
-- **Git Lifecycle:** Automatically perform status checks, commits, and pushes to GitHub once a task or a suite of tests passes successfully. 
+- **Git Lifecycle:** Automatically perform status checks, commits, and pushes to GitHub once a task or a suite of tests passes successfully. The remote is `riccalaste-ctrl/msmoney-in-rust`, branch `main`.
+- **CI is the Linux gate:** `.github/workflows/ci.yml` runs `cargo test` on Ubuntu and Windows. A push is not "verified" until that run is green.
 - **Mobile Continuity:** Keep code updates lightweight, atomic, and thoroughly commented so the project remains perfectly synchronized for seamless cross-device development via smartphone.
 -
