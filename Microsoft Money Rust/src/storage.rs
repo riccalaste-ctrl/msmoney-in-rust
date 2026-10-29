@@ -16,17 +16,9 @@ use crate::engine::loans::AmortRow;
 use crate::model::*;
 use crate::money::Money;
 
-/// Percorso della cartella dati dell'utente.
+/// Percorso della cartella dati dell'utente: la regola vive in `paths`.
 pub fn data_dir() -> PathBuf {
-    if let Ok(home) = std::env::var("MONEY2000RUST_HOME") {
-        if !home.trim().is_empty() {
-            return PathBuf::from(home);
-        }
-    }
-    let base = std::env::var("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| std::env::temp_dir());
-    base.join("Money2000Rust")
+    crate::paths::data_dir()
 }
 
 /// Archivio aperto l'ultima volta. Il file vive accanto ai dati e non nel

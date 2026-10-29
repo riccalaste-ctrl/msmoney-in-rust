@@ -46,13 +46,10 @@ const SAMPLE_CANDIDATES: &[&str] = &["esempio.mny", "assets/sample.mny"];
 /// (`assets\Moneyfs.chm`), come l'archivio di esempio.
 const HELP_CANDIDATES: &[&str] = &["Moneyfs.chm", "assets/Moneyfs.chm"];
 
-/// Cartella di installazione predefinita, per utente.
+/// Cartella di installazione predefinita, per utente: la regola vive in
+/// `paths`, così anche la cartella dati e la suite headless usano la stessa.
 pub fn default_install_dir() -> PathBuf {
-    let base = std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("AppData/Local")))
-        .unwrap_or_else(std::env::temp_dir);
-    base.join("Programs").join("Money2000")
+    crate::paths::install_dir()
 }
 
 /// `<installazione>\System`, come nell'originale.
@@ -313,12 +310,6 @@ mod tests {
         fs::write(package.join(HELP), b"guida finta").expect("guida");
         fs::write(package.join("Setup.exe"), b"installer finto").expect("setup");
         package
-    }
-
-    #[test]
-    fn percorso_predefinito_sotto_localappdata() {
-        let dir = default_install_dir();
-        assert!(dir.ends_with(Path::new("Programs").join("Money2000")));
     }
 
     #[test]

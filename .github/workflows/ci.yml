@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: cargo test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        # Il crate vive in una sottocartella del repository.
+        working-directory: Microsoft Money Rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Suite completa
+        # La stessa suite su entrambi i sistemi: il codice Windows-only è
+        # dietro cfg(windows), quindi su Linux restano i test della libreria,
+        # dei percorsi simulati e dell'archivio certificato.
+        run: cargo test

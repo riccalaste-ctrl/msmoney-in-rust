@@ -13,9 +13,11 @@ pub mod mny_crypt;
 pub mod model;
 pub mod money;
 pub mod ofx;
+pub mod paths;
 pub mod pdf;
 pub mod qif;
 pub mod schedule;
+pub mod setup;
 pub mod storage;
 pub mod ui;
 
