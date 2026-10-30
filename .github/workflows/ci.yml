@@ -32,14 +32,19 @@ jobs:
         shell: bash
         env:
           CARGO_TERM_COLOR: never
+        # L'output va su file e in console resta solo il riassunto dei
+        # fallimenti: così il log del job è breve e la causa si legge dalle
+        # API anche quando il run è lungo.
         run: |
           set +e
-          cargo test 2>&1 | tee test-output.log
-          status=${PIPESTATUS[0]}
+          cargo test > "$RUNNER_TEMP/test.log" 2>&1
+          status=$?
           if [ "$status" -ne 0 ]; then
-            # Un fallimento senza il nome del test è inutile dall'API: le
-            # righe che contano diventano annotazioni sulla pagina del run.
-            grep -aE "error(\[|:)|FAILED|panicked|assertion" test-output.log \
+            echo "=== test falliti ==="
+            sed -n '/^failures:$/,/^test result/p' "$RUNNER_TEMP/test.log" | head -120
+            echo "=== ultime righe ==="
+            tail -40 "$RUNNER_TEMP/test.log"
+            grep -aE "error(\[|:)|FAILED|panicked|assertion" "$RUNNER_TEMP/test.log" \
               | head -40 \
               | while IFS= read -r line; do echo "::error title=test::$line"; done || true
           fi
