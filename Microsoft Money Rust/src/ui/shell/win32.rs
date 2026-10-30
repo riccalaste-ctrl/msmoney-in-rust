@@ -165,7 +165,6 @@ extern "system" {
     pub(super) fn InvalidateRect(hwnd: Hwnd, rect: *const Rect, erase: i32) -> i32;
     pub(super) fn MessageBoxW(hwnd: Hwnd, text: *const u16, caption: *const u16, flags: u32) -> i32;
     pub(super) fn PostMessageW(hwnd: Hwnd, msg: u32, wparam: usize, lparam: isize) -> i32;
-    pub(super) fn SetTimer(hwnd: Hwnd, id: usize, elapse: u32, func: usize) -> usize;
     pub(super) fn AdjustWindowRectEx(rect: *mut Rect, style: u32, menu: i32, ex_style: u32) -> i32;
     pub(super) fn SetWindowPos(
         hwnd: Hwnd,
@@ -244,7 +243,6 @@ extern "system" {
 
 pub(super) const GWLP_USERDATA: i32 = -21;
 pub(super) const WM_DESTROY: u32 = 0x0002;
-pub(super) const WM_TIMER: u32 = 0x0113;
 pub(super) const WM_CLOSE: u32 = 0x0010;
 pub(super) const WM_PAINT: u32 = 0x000F;
 pub(super) const WM_ERASEBKGND: u32 = 0x0014;

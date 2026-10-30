@@ -14,8 +14,8 @@ use std::collections::HashMap;
 
 use chrono::NaiveDate;
 
-use crate::model::{Holding, InvestKind, InvestmentTx};
-use crate::money::Money;
+use crate::model::{Holding, InvestKind, InvestmentTx, Security};
+use crate::money::{Money, Price};
 
 /// Lotto di acquisto di una posizione.
 #[derive(Clone, Debug, PartialEq)]
@@ -51,6 +51,32 @@ impl Position {
     pub fn recompute(&mut self) {
         self.shares = self.lots.iter().map(|l| l.shares).sum();
         self.cost_basis = self.lots.iter().map(|l| l.cost).sum();
+    }
+
+    /// Valore di mercato e guadagno (valore meno costo di carico) al prezzo
+    /// dato: è la coppia che il portafoglio e la Home mostrano.
+    pub fn market(&self, price: Price) -> (Money, Money) {
+        let value = price.value(self.shares);
+        (value, value - self.cost_basis)
+    }
+
+    /// Valore della posizione al 1° gennaio dell'anno indicato: le quote
+    /// possedute allora al prezzo di allora, quelle comprate nell'anno al
+    /// loro costo di carico (una posizione nuova non ha un prezzo di ieri).
+    pub fn year_base(&self, price: Price, year: i32) -> Money {
+        let Some(first) = NaiveDate::from_ymd_opt(year, 1, 1) else {
+            return Money::ZERO;
+        };
+        self.lots
+            .iter()
+            .map(|lot| {
+                if lot.date < first {
+                    price.value(lot.shares)
+                } else {
+                    lot.cost
+                }
+            })
+            .sum()
     }
 }
 
@@ -90,7 +116,7 @@ impl InvestBook {
     }
 
     /// Valore di mercato dato il prezzo per titolo.
-    pub fn market_value(&self, prices: &HashMap<i64, Money>) -> Money {
+    pub fn market_value(&self, prices: &HashMap<i64, Price>) -> Money {
         self.positions
             .iter()
             .map(|p| {
@@ -98,9 +124,32 @@ impl InvestBook {
                     .get(&p.security_id)
                     .copied()
                     .unwrap_or_default()
-                    .mul_f64(p.shares)
+                    .value(p.shares)
             })
             .sum()
+    }
+
+    /// Rendita dall'inizio dell'anno: variazione percentuale del valore del
+    /// portafoglio dal 1° gennaio a oggi, base `year_base` per posizione.
+    /// `None` quando non c'è una base su cui misurare.
+    pub fn year_to_date(&self, securities: &[Security], year: i32) -> Option<f64> {
+        let mut base = Money::ZERO;
+        let mut now = Money::ZERO;
+        for p in &self.positions {
+            if p.shares.abs() < 1e-9 {
+                continue;
+            }
+            let Some(sec) = securities.iter().find(|s| s.id == p.security_id) else {
+                continue;
+            };
+            now += sec.price.value(p.shares);
+            base += p.year_base(sec.prev_year_close, year);
+        }
+        if base.is_zero() {
+            None
+        } else {
+            Some((now - base).units() / base.units() * 100.0)
+        }
     }
 }
 
@@ -430,8 +479,8 @@ mod tests {
         assert_eq!(second.cost_basis, Money::from_units(300));
 
         let mut prices = HashMap::new();
-        prices.insert(10, Money::from_units(150));
-        prices.insert(11, Money::from_units(200));
+        prices.insert(10, Price::from_float(150.0));
+        prices.insert(11, Price::from_float(200.0));
         assert_eq!(book.market_value(&prices), Money::from_units(2_100));
     }
 

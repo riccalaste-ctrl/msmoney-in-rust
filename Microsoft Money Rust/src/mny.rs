@@ -18,7 +18,7 @@ use crate::model::{
     Account, AccountKind, Category, CategoryKind, Holding, InvestKind, InvestmentTx, Scheduled,
     Security, Transaction,
 };
-use crate::money::Money;
+use crate::money::{Money, Price};
 use crate::storage::Db;
 
 const PAGE_SIZE: usize = 4096;
@@ -574,12 +574,12 @@ fn invest_kind(row: &Row, amount: f64) -> InvestKind {
         Some(3) => InvestKind::Split,
         Some(4) => InvestKind::AddShares,
         Some(5) => InvestKind::RemoveShares,
-        // `act`=0 è l'acquisto, ma il segno dell'importo ha l'ultima parola:
-        // alcune versioni salvano 0 anche per le vendite.
-        Some(0) if amount < 0.0 => InvestKind::Sell,
+        // `act`=0 è l'acquisto: Money registra il denaro che esce (importo
+        // negativo), quindi il segno conferma, non contraddice. Leggerlo al
+        // contrario trasformava ogni acquisto in una vendita.
         Some(0) => InvestKind::Buy,
-        _ if amount < 0.0 => InvestKind::Sell,
-        _ if amount > 0.0 => InvestKind::Buy,
+        _ if amount < 0.0 => InvestKind::Buy,
+        _ if amount > 0.0 => InvestKind::Sell,
         _ => InvestKind::AddShares,
     }
 }
@@ -770,18 +770,34 @@ pub fn import_mny_with_password(
     }
 
     let mut securities = Vec::new();
-    let mut latest_price: HashMap<i64, Money> = HashMap::new();
-    let mut prices_by_date: Vec<(i64, NaiveDate, Money)> = Vec::new();
+    let mut latest_price: HashMap<i64, Price> = HashMap::new();
+    let mut prices_by_date: Vec<(i64, NaiveDate, Price)> = Vec::new();
     for r in &price_rows {
         if let (Some(id), Some(price)) = (i(r, "hsec"), f(r, "dPrice")) {
             if let Some(date) = d(r, "dt") {
-                prices_by_date.push((id, date, Money::from_cents((price * 100.0).round() as i64)));
+                prices_by_date.push((id, date, Price::from_float(price)));
             }
         }
     }
     prices_by_date.sort_by_key(|(_, date, _)| *date);
     for (id, _, price) in &prices_by_date {
         latest_price.insert(*id, *price);
+    }
+    // «Data odierna» per l'archivio è il giorno della sua ultima quotazione:
+    // la rendita dall'inizio dell'anno si misura dall'ultimo prezzo di prima,
+    // non da un orologio che l'archivio non conosce.
+    let year_start = prices_by_date
+        .iter()
+        .map(|(_, date, _)| date.year())
+        .max()
+        .and_then(|year| NaiveDate::from_ymd_opt(year, 1, 1));
+    let mut prev_year_price: HashMap<i64, Price> = HashMap::new();
+    if let Some(first) = year_start {
+        for (id, date, price) in &prices_by_date {
+            if *date < first {
+                prev_year_price.insert(*id, *price);
+            }
+        }
     }
     // Il simbolo è UNIQUE nello schema: i titoli senza simbolo ricevono
     // `SEC<id>` e gli eventuali duplicati un suffisso, così nessun titolo va perso.
@@ -801,8 +817,9 @@ pub fn import_mny_with_password(
             symbol,
             name: s(r, "szFull"),
             kind: security_kind(r).into(),
-            price: latest_price.get(&id).copied().unwrap_or(Money::ZERO),
-            prev_close: Money::ZERO,
+            price: latest_price.get(&id).copied().unwrap_or(Price::ZERO),
+            prev_close: Price::ZERO,
+            prev_year_close: prev_year_price.get(&id).copied().unwrap_or(Price::ZERO),
         });
     }
     let symbols: HashMap<i64, String> =
@@ -878,7 +895,10 @@ pub fn import_mny_with_password(
         } else if shares.abs() > 1e-9 && amount.abs() > 1e-9 {
             Money::from_cents((amount.abs() / shares * 100.0).round() as i64)
         } else {
-            latest_price.get(&security_id).copied().unwrap_or(Money::ZERO)
+            latest_price
+                .get(&security_id)
+                .map(|p| p.money())
+                .unwrap_or(Money::ZERO)
         };
         shares_by_htrn.insert(id, shares);
         invest_txs.push(InvestmentTx {
@@ -990,7 +1010,7 @@ pub fn import_mny_with_password(
         if residual.abs() <= 1e-9 {
             continue;
         }
-        let price = latest_price.get(security_id).copied().unwrap_or(Money::ZERO);
+        let price = latest_price.get(security_id).copied().unwrap_or(Price::ZERO);
         let date = invest_txs
             .iter()
             .filter(|t| t.account_id == *account_id && t.security_id == *security_id)
@@ -999,7 +1019,7 @@ pub fn import_mny_with_password(
             .unwrap_or(default_date);
         opening_by_pair.insert(
             (*account_id, *security_id),
-            (residual, price.mul_f64(residual), date),
+            (residual, price.value(residual), date),
         );
     }
     // Lotti non collegati a un'operazione importata (acquisti precedenti al
@@ -1019,11 +1039,11 @@ pub fn import_mny_with_password(
         {
             continue;
         }
-        let price = latest_price.get(&security_id).copied().unwrap_or(Money::ZERO);
+        let price = latest_price.get(&security_id).copied().unwrap_or(Price::ZERO);
         let cost = linked
             .and_then(|id| htrn_amounts.get(&id).copied())
             .map(|v| Money::from_cents((v.abs() * 100.0).round() as i64))
-            .unwrap_or_else(|| price.mul_f64(qty));
+            .unwrap_or_else(|| price.value(qty));
         let date = d(r, "dtBuy").unwrap_or(default_date);
         let entry = opening_by_pair
             .entry((account_id, security_id))
@@ -1100,8 +1120,17 @@ pub fn import_mny_with_password(
     }
     for sec in &securities {
         tx.execute(
-            "INSERT INTO securities(id,symbol,name,kind,price,prev_close) VALUES(?1,?2,?3,?4,?5,0)",
-            rusqlite::params![sec.id, sec.symbol, sec.name, sec.kind, sec.price.cents()],
+            "INSERT INTO securities(id,symbol,name,kind,price,prev_close,prev_year_close)
+             VALUES(?1,?2,?3,?4,?5,?6,?7)",
+            rusqlite::params![
+                sec.id,
+                sec.symbol,
+                sec.name,
+                sec.kind,
+                sec.price.milli(),
+                sec.prev_close.milli(),
+                sec.prev_year_close.milli()
+            ],
         )?;
     }
     for t in &transactions {
@@ -1380,6 +1409,72 @@ mod tests {
         assert!(accounts.iter().any(|a| a.name == "Registro fatture"));
         assert!(accounts.iter().all(|a| a.currency == "EUR"));
         assert_eq!(app.base_currency(), "EUR");
+    }
+
+    /// `act`=0 è l'acquisto. Money registra il denaro che esce (importo
+    /// negativo): leggerlo come vendita trasformava ogni acquisto del
+    /// portafoglio in una vendita e azzerava il guadagno.
+    #[test]
+    fn act_zero_e_un_acquisto_anche_con_importo_negativo() {
+        let mut row = Row::new();
+        row.insert("act".into(), Value::Int(0));
+        assert_eq!(invest_kind(&row, -2076.47), InvestKind::Buy);
+        assert_eq!(invest_kind(&row, 2076.47), InvestKind::Buy);
+        row.insert("act".into(), Value::Int(1));
+        assert_eq!(invest_kind(&row, 2076.47), InvestKind::Sell);
+        // Senza `act` il verso lo dice il segno del denaro.
+        let empty = Row::new();
+        assert_eq!(invest_kind(&empty, -2076.47), InvestKind::Buy);
+        assert_eq!(invest_kind(&empty, 2076.47), InvestKind::Sell);
+    }
+
+    /// Il portafoglio dell'archivio di riferimento, fino ai numeri che
+    /// l'originale mostra: cinque acquisti (quattro sul fondo CSSPX, uno su
+    /// SPXS), il costo di carico che ne segue e il guadagno al prezzo
+    /// dell'archivio. La rendita dall'inizio dell'anno confronta il valore di
+    /// oggi con il prezzo di fine anno scorso (594,7) più il costo degli
+    /// acquisti fatti nell'anno.
+    #[test]
+    fn il_portafoglio_del_riferimento_ha_i_numeri_dell_originale() {
+        use crate::engine::investments;
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".parity/reference.mny");
+        if !path.exists() {
+            return;
+        }
+        let mut app = Db::memory(false).unwrap();
+        import_mny(&mut app, &path).unwrap();
+
+        let txs = app.investment_transactions(None).unwrap();
+        assert_eq!(txs.len(), 5);
+        assert!(
+            txs.iter().all(|t| t.kind == InvestKind::Buy),
+            "acquisti letti come vendite: {:?}",
+            txs.iter().map(|t| t.kind).collect::<Vec<_>>()
+        );
+
+        let securities = app.securities().unwrap();
+        let cspx = securities.iter().find(|s| s.id == 58).expect("CSSPX.MI");
+        let spxs = securities.iter().find(|s| s.id == 59).expect("SPXS.MI");
+        assert_eq!(cspx.price, Price::from_float(744.870), "ultimo prezzo CSSPX");
+        assert_eq!(spxs.price, Price::from_float(13.878), "ultimo prezzo SPXS");
+        assert_eq!(cspx.prev_year_close, Price::from_float(594.7));
+        assert_eq!(spxs.prev_year_close, Price::ZERO, "SPXS non quotato a gennaio");
+
+        let book = investments::book(&app.holdings().unwrap(), &txs);
+        let p58 = book.position(1, 58).expect("posizione CSSPX");
+        let p59 = book.position(1, 59).expect("posizione SPXS");
+        assert_eq!(p58.shares, 22.0);
+        assert_eq!(p58.cost_basis, Money::from_cents(1_192_712), "costo di carico CSSPX");
+        assert_eq!(p59.cost_basis, Money::from_cents(93_751), "costo di carico SPXS");
+        assert_eq!(p58.market(cspx.price), (Money::from_cents(1_638_714), Money::from_cents(446_002)));
+        assert_eq!(p59.market(spxs.price), (Money::from_cents(99_922), Money::from_cents(6_171)));
+
+        let rendita = book.year_to_date(&securities, 2026).expect("base dell'anno");
+        assert!(
+            (rendita - 24.0037).abs() < 0.001,
+            "rendita {rendita:.4}% invece di +24%"
+        );
+        assert_eq!(rendita.round() as i64, 24);
     }
 
     #[test]

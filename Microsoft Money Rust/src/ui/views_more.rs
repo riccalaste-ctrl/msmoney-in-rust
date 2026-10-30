@@ -10,7 +10,7 @@ use crate::engine::loans::{self, LoanMethod};
 use crate::engine::portfolio_view::{self, Alignment, Cell};
 
 use crate::model::*;
-use crate::money::{parse_amount, parse_decimal, Money};
+use crate::money::{parse_amount, parse_decimal, Money, Price};
 
 use super::app::{Action, MoneyApp, ReportTab};
 use super::dialogs::Dialog;
@@ -497,9 +497,9 @@ pub fn portfolio(app: &mut MoneyApp, ui: &mut Ui) -> Option<Action> {
                                 &if s.prev_close.is_zero() {
                                     "—".into()
                                 } else {
-                                    format!("{}", app.fmt(delta))
+                                    format!("{}", app.fmt(delta.money()))
                                 },
-                                if delta.cents() >= 0 { GREEN } else { RED },
+                                if delta.milli() >= 0 { GREEN } else { RED },
                                 false,
                             );
                             ui.end_row();
@@ -510,7 +510,7 @@ pub fn portfolio(app: &mut MoneyApp, ui: &mut Ui) -> Option<Action> {
     app.price_edits = prices;
     for (id, value) in commits {
         if let Some(price) = parse_amount(&value) {
-            let _ = app.db.set_security_price(id, price);
+            let _ = app.db.set_security_price(id, Price::from_money(price));
             app.reload();
         }
     }

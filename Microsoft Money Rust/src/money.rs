@@ -100,6 +100,71 @@ impl fmt::Debug for Money {
     }
 }
 
+/// Prezzo unitario di un titolo in millesimi (1/1000 di unità).
+///
+/// Le quotazioni hanno tre decimali (13,878) e il centesimo le arrotonderebbe:
+/// 72 quote varrebbero 999,36 invece di 999,22. Il tipo tiene il millesimo e
+/// `value` è l'unico punto in cui un prezzo diventa denaro, perché è lì che la
+/// precisione deve fermarsi ai centesimi.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct Price(pub i64);
+
+impl Price {
+    pub const ZERO: Price = Price(0);
+
+    /// Da millesimi: è la forma che il database conserva.
+    pub const fn from_milli(milli: i64) -> Self {
+        Price(milli)
+    }
+
+    /// Da unità con tre decimali (13,878).
+    pub fn from_float(units: f64) -> Self {
+        Price((units * 1000.0).round() as i64)
+    }
+
+    /// Da un importo in centesimi: un prezzo scritto come denaro resta fedele.
+    pub const fn from_money(value: Money) -> Self {
+        Price(value.0 * 10)
+    }
+
+    pub const fn milli(self) -> i64 {
+        self.0
+    }
+
+    pub fn units(self) -> f64 {
+        self.0 as f64 / 1000.0
+    }
+
+    pub fn is_zero(self) -> bool {
+        self.0 == 0
+    }
+
+    /// Valore in denaro di `shares` quote a questo prezzo. È l'unica
+    /// moltiplicazione prezzo × quote dell'applicazione.
+    pub fn value(self, shares: f64) -> Money {
+        Money((self.0 as f64 * shares / 10.0).round() as i64)
+    }
+
+    /// Lo stesso prezzo come importo, per i punti che parlano solo di soldi.
+    pub fn money(self) -> Money {
+        Money((self.0 as f64 / 10.0).round() as i64)
+    }
+}
+
+impl Sub for Price {
+    type Output = Price;
+    fn sub(self, rhs: Price) -> Price {
+        Price(self.0 - rhs.0)
+    }
+}
+
+impl Neg for Price {
+    type Output = Price;
+    fn neg(self) -> Price {
+        Price(-self.0)
+    }
+}
+
 /// Formatta un importo secondo la valuta, con separatori italiani.
 ///
 /// - `ITL`/`LIT`: `4.500.000,00 Lit` (come Microsoft Money 2000 italiano)
@@ -232,6 +297,18 @@ mod tests {
         assert_eq!(parse_amount("1234.56"), Some(Money::from_cents(123456)));
         assert_eq!(parse_amount("1.234"), Some(Money::from_units(1234)));
         assert_eq!(parse_decimal("6,5"), Some(6.5));
+    }
+
+    /// Un prezzo tiene il millesimo: 72 quote a 13,878 valgono 999,22 e non
+    /// 999,36, che è quello che darebbe l'arrotondamento al centesimo.
+    #[test]
+    fn il_prezzo_conserva_il_millesimo_fino_al_centesimo_del_valore() {
+        let price = Price::from_float(13.878);
+        assert_eq!(price.milli(), 13_878);
+        assert_eq!(price.value(72.0), Money::from_cents(99_922));
+        assert_eq!(Price::from_float(744.870).value(22.0), Money::from_cents(1_638_714));
+        assert_eq!(Price::from_float(13.878).money(), Money::from_cents(1_388));
+        assert_eq!(Price::from_money(Money::from_cents(1_388)), Price::from_float(13.88));
     }
 
     #[test]

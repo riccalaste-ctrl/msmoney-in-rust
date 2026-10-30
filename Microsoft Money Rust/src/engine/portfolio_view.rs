@@ -275,7 +275,7 @@ pub fn cell(h: &HoldingView, key: &str, market_total: Money) -> Cell {
         "name" => Cell::Text(h.name.clone()),
         "kind" => Cell::Text(h.kind.clone()),
         "shares" => Cell::Number(h.holding.shares),
-        "price" => Cell::Amount(h.price),
+        "price" => Cell::Amount(h.price.money()),
         "value" => Cell::Amount(h.market_value),
         "cost" => Cell::Amount(h.holding.cost_basis),
         "gain" => Cell::Amount(h.gain),
@@ -365,10 +365,11 @@ pub fn groups(holdings: &[HoldingView], grouping: Grouping) -> Vec<Group> {
 mod tests {
     use super::*;
     use crate::model::{Holding, Security};
+    use crate::money::Price;
     use chrono::NaiveDate;
 
     fn holding(account: &str, currency: &str, kind: &str, symbol: &str, value: i64) -> HoldingView {
-        let price = Money::from_cents(1_000);
+        let price = Price::from_float(100.0);
         let shares = value as f64 / 10.0;
         HoldingView {
             holding: Holding {
@@ -516,8 +517,9 @@ mod tests {
             symbol: "AAA".into(),
             name: "AAA spa".into(),
             kind: "Azione".into(),
-            price: Money::from_cents(1_000),
-            prev_close: Money::from_cents(1_000),
+            price: Price::from_float(10.0),
+            prev_close: Price::from_float(10.0),
+            prev_year_close: Price::ZERO,
         };
         assert_eq!(sec.kind, "Azione");
     }

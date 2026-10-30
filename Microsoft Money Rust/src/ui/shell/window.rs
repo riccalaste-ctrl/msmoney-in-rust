@@ -5,7 +5,6 @@
 
 use super::*;
 use super::chrome::ALTRO_MENU;
-use super::quotes_ui::{QUOTES_INTERVAL_MS, QUOTES_TIMER_ID};
 
 unsafe fn item(menu: Hmenu, id: usize, label: &str) {
     AppendMenuW(menu, MF_STRING, CMD_BASE + id, wide(label).as_ptr());
@@ -137,16 +136,6 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                     (*ptr).finish_quote_update(*batch);
                     InvalidateRect(hwnd, std::ptr::null(), 0);
                 }
-            }
-            0
-        }
-        WM_TIMER => {
-            // Sincronizzazione prezzi in background: non apre finestre se
-            // non c'è rete, il messaggio d'epoca resta solo per il comando
-            // manuale.
-            let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Shell;
-            if !ptr.is_null() {
-                (*ptr).sync_quotes_in_background();
             }
             0
         }
@@ -415,9 +404,9 @@ pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) 
         (*shell).hwnd = hwnd;
         (*shell).session_snapshot = snapshot;
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, shell as isize);
-        // Sincronizzazione prezzi: alla prima apertura e poi ogni 6 ore.
-        SetTimer(hwnd, QUOTES_TIMER_ID, QUOTES_INTERVAL_MS, 0);
-        (*shell).sync_quotes_in_background();
+        // I prezzi non si scaricano da soli: aprire un archivio non deve
+        // cambiarne i valori. L'aggiornamento parte dal comando dell'utente,
+        // come nell'originale.
         ShowWindow(hwnd, SW_SHOW);
         if maximize {
             ShowWindow(hwnd, SW_MAXIMIZE);

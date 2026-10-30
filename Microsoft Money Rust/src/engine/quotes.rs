@@ -15,7 +15,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use serde_json::Value;
 
 use crate::engine::currency;
-use crate::money::Money;
+use crate::money::Price;
 
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Money2000Rust/8.0";
 
@@ -324,11 +324,11 @@ impl Fx {
     }
 
     /// Prezzo unitario convertito nella valuta base dell'archivio.
-    pub fn to_base(&mut self, price: f64, from: &str, base: &str) -> Result<Money> {
+    pub fn to_base(&mut self, price: f64, from: &str, base: &str) -> Result<Price> {
         let from_rate = self.per_eur(from)?;
         let base_rate = self.per_eur(base)?;
         let in_euro = price / from_rate;
-        Ok(Money::from_float(in_euro * base_rate))
+        Ok(Price::from_float(in_euro * base_rate))
     }
 }
 
@@ -376,7 +376,7 @@ fn fetch_per_eur(code: &str) -> Result<f64> {
 
 /// Esito di un lotto di richieste: identificativo del titolo e prezzo già
 /// convertito nella valuta base, oppure il messaggio d'errore da mostrare.
-pub type QuoteBatch = Vec<(i64, std::result::Result<Money, String>)>;
+pub type QuoteBatch = Vec<(i64, std::result::Result<Price, String>)>;
 
 /// Scarica un lotto di titoli e converte ogni prezzo nella valuta base.
 ///
@@ -519,8 +519,8 @@ mod tests {
     fn euro_in_lire_al_tasso_irrevocabile() {
         let mut fx = Fx::new();
         let price = fx.to_base(25.955, "EUR", "ITL").unwrap();
-        // 25,955 EUR × 1936,27 = 50.255,89 lire
-        assert_eq!(price.cents(), 5_025_589);
+        // 25,955 EUR × 1936,27 = 50.255,888 lire
+        assert_eq!(price.milli(), 50_255_888);
     }
 
     #[test]
@@ -528,7 +528,7 @@ mod tests {
         let mut fx = Fx::new();
         assert_eq!(
             fx.to_base(1200.0, "ITL", "ITL").unwrap(),
-            Money::from_float(1200.0)
+            Price::from_float(1200.0)
         );
     }
 
@@ -562,6 +562,7 @@ mod tests {
     #[test]
     fn la_risposta_registrata_si_interpreta_converte_e_si_salva_senza_rete() {
         use crate::model::{Account, AccountKind, Holding, Security};
+        use crate::money::Money;
         use crate::storage::Db;
 
         let quote = parse_chart(CSSPX_RECORDED).expect("risposta registrata interpretabile");
@@ -577,7 +578,7 @@ mod tests {
             "ITL",
             move |_agent, _symbol| Ok(recorded.clone()),
         );
-        assert_eq!(in_lire[0].1.as_ref().unwrap().cents(), 145_133_118);
+        assert_eq!(in_lire[0].1.as_ref().unwrap().milli(), 1_451_331_179);
 
         let mut db = Db::memory(false).unwrap();
         let mut account = Account::new("Fineco Investimenti", AccountKind::Investment);
@@ -588,8 +589,9 @@ mod tests {
             symbol: "CSSPX.MI".into(),
             name: quote.name.clone(),
             kind: "fondo".into(),
-            price: Money::ZERO,
-            prev_close: Money::ZERO,
+            price: Price::ZERO,
+            prev_close: Price::ZERO,
+            prev_year_close: Price::ZERO,
         };
         let security_id = db.save_security(&mut security).unwrap();
         let mut holding = Holding {
@@ -611,9 +613,9 @@ mod tests {
             "EUR",
             move |_agent, _symbol| Ok(recorded.clone()),
         );
-        assert_eq!(in_euro[0].1.as_ref().unwrap().cents(), 74_955);
+        assert_eq!(in_euro[0].1.as_ref().unwrap().milli(), 749_550);
 
-        let prices: Vec<(i64, Money)> = in_euro
+        let prices: Vec<(i64, Price)> = in_euro
             .into_iter()
             .map(|(id, result)| (id, result.expect("prezzo convertito")))
             .collect();
@@ -625,13 +627,13 @@ mod tests {
             .into_iter()
             .find(|s| s.id == security_id)
             .expect("titolo salvato");
-        assert_eq!(stored.price.cents(), 74_955, "prezzo persistito");
-        assert_eq!(stored.prev_close.cents(), 0, "prima quotazione: nessun precedente");
+        assert_eq!(stored.price.milli(), 749_550, "prezzo persistito");
+        assert_eq!(stored.prev_close.milli(), 0, "prima quotazione: nessun precedente");
         let saved = db.holdings().unwrap();
         assert_eq!(saved.len(), 1);
         assert_eq!(saved[0].shares, 22.0);
         // Lo stesso prodotto che calcola `book_holding_views`: 22 × 749,55.
-        assert_eq!(stored.price.mul_f64(saved[0].shares).cents(), 1_649_010);
+        assert_eq!(stored.price.value(saved[0].shares).cents(), 1_649_010);
     }
 
     /// Test di rete, fuori dalla suite normale: `cargo test -- --ignored`.
@@ -644,7 +646,7 @@ mod tests {
         let batch = download_batch(&jobs, "ITL");
         assert_eq!(batch.len(), 2);
         match &batch[0].1 {
-            Ok(price) => assert!(price.cents() > 0, "prezzo non positivo: {price:?}"),
+            Ok(price) => assert!(price.milli() > 0, "prezzo non positivo: {price:?}"),
             Err(err) => panic!("ENI.MI non scaricato: {err}"),
         }
         assert!(batch[1].1.is_err(), "un simbolo inventato deve fallire");
@@ -694,6 +696,6 @@ mod tests {
         assert_eq!(batch[0].0, 58);
         assert!(batch[0].1.is_err(), "CSSPX.MI deve fallire");
         assert_eq!(batch[1].0, 59);
-        assert_eq!(batch[1].1.as_ref().unwrap().cents(), 1388);
+        assert_eq!(batch[1].1.as_ref().unwrap().milli(), 13_880);
     }
 }

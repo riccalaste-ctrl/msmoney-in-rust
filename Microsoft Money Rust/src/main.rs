@@ -58,13 +58,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let mut fx = microsoft_money_rust::engine::quotes::Fx::new();
                 match fx.to_base(quote.price, &from, &base) {
                     Ok(price) => println!(
-                        "{{\"ok\":true,\"symbol\":\"{}\",\"name\":\"{}\",\"currency\":\"{}\",\"quote\":{},\"base\":\"{}\",\"price_cents\":{}}}",
+                        "{{\"ok\":true,\"symbol\":\"{}\",\"name\":\"{}\",\"currency\":\"{}\",\"quote\":{},\"base\":\"{}\",\"price_milli\":{}}}",
                         quote.symbol,
                         quote.name.replace('"', "'"),
                         from,
                         quote.price,
                         base,
-                        price.cents()
+                        price.milli()
                     ),
                     Err(err) => {
                         eprintln!("{{\"ok\":false,\"error\":\"{}\"}}", err);

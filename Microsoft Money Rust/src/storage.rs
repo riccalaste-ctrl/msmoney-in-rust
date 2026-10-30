@@ -14,7 +14,11 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::engine::loans::AmortRow;
 use crate::model::*;
-use crate::money::Money;
+use crate::money::{Money, Price};
+
+/// Impostazione che segna avvenuta la conversione dei prezzi da centesimi a
+/// millesimi (vedi `init_schema`).
+const PRICES_MILLI_KEY: &str = "prices_milli";
 
 /// Percorso della cartella dati dell'utente: la regola vive in `paths`.
 pub fn data_dir() -> PathBuf {
@@ -306,7 +310,8 @@ impl Db {
                 name TEXT NOT NULL DEFAULT '',
                 kind TEXT NOT NULL DEFAULT 'titolo',
                 price INTEGER NOT NULL DEFAULT 0,
-                prev_close INTEGER NOT NULL DEFAULT 0
+                prev_close INTEGER NOT NULL DEFAULT 0,
+                prev_year_close INTEGER NOT NULL DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS holdings(
                 id INTEGER PRIMARY KEY,
@@ -439,6 +444,25 @@ impl Db {
         self.ensure_column("accounts", "purchased_on", "TEXT")?;
         self.ensure_column("accounts", "linked_account_id", "INTEGER")?;
         self.ensure_column("accounts", "retirement", "INTEGER NOT NULL DEFAULT 0")?;
+        // I prezzi passano dai centesimi ai millesimi (tre decimali): la
+        // conversione si fa una volta sola, altrimenti 744,87 diventerebbe
+        // 74,487 a ogni apertura.
+        self.ensure_column(
+            "securities",
+            "prev_year_close",
+            "INTEGER NOT NULL DEFAULT 0",
+        )?;
+        if self.setting(PRICES_MILLI_KEY).is_none() {
+            self.conn.execute(
+                "UPDATE securities SET price=price*10, prev_close=prev_close*10,
+                 prev_year_close=prev_year_close*10",
+                [],
+            )?;
+            self.conn.execute(
+                "INSERT OR REPLACE INTO settings(key,value) VALUES(?1,'1')",
+                params![PRICES_MILLI_KEY],
+            )?;
+        }
         Ok(())
     }
 
@@ -506,9 +530,10 @@ impl Db {
                     (h.price_cents as f64 * h.shares).round() as i64, h.date
                 ],
             )?;
+            // Il seed parla in centesimi, la colonna in millesimi.
             tx.execute(
                 "UPDATE securities SET price=?1 WHERE id=?2",
-                params![h.price_cents, h.security_id],
+                params![h.price_cents * 10, h.security_id],
             )?;
         }
         for b in &seed.budgets {
@@ -999,7 +1024,8 @@ impl Db {
 
     pub fn securities(&self) -> Result<Vec<Security>> {
         let mut st = self.conn.prepare(
-            "SELECT id,symbol,name,kind,price,prev_close FROM securities ORDER BY symbol COLLATE NOCASE",
+            "SELECT id,symbol,name,kind,price,prev_close,prev_year_close FROM securities
+             ORDER BY symbol COLLATE NOCASE",
         )?;
         let rows = st.query_map([], |r| {
             Ok(Security {
@@ -1007,8 +1033,9 @@ impl Db {
                 symbol: r.get(1)?,
                 name: r.get(2)?,
                 kind: r.get(3)?,
-                price: Money::from_cents(r.get(4)?),
-                prev_close: Money::from_cents(r.get(5)?),
+                price: Price::from_milli(r.get(4)?),
+                prev_close: Price::from_milli(r.get(5)?),
+                prev_year_close: Price::from_milli(r.get(6)?),
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
@@ -1017,23 +1044,40 @@ impl Db {
     pub fn save_security(&self, s: &mut Security) -> Result<i64> {
         if s.id == 0 {
             self.conn.execute(
-                "INSERT INTO securities(symbol,name,kind,price,prev_close) VALUES(?1,?2,?3,?4,?5)",
-                params![s.symbol, s.name, s.kind, s.price.cents(), s.prev_close.cents()],
+                "INSERT INTO securities(symbol,name,kind,price,prev_close,prev_year_close)
+                 VALUES(?1,?2,?3,?4,?5,?6)",
+                params![
+                    s.symbol,
+                    s.name,
+                    s.kind,
+                    s.price.milli(),
+                    s.prev_close.milli(),
+                    s.prev_year_close.milli()
+                ],
             )?;
             s.id = self.conn.last_insert_rowid();
         } else {
             self.conn.execute(
-                "UPDATE securities SET symbol=?1,name=?2,kind=?3,price=?4,prev_close=?5 WHERE id=?6",
-                params![s.symbol, s.name, s.kind, s.price.cents(), s.prev_close.cents(), s.id],
+                "UPDATE securities SET symbol=?1,name=?2,kind=?3,price=?4,prev_close=?5,prev_year_close=?6
+                 WHERE id=?7",
+                params![
+                    s.symbol,
+                    s.name,
+                    s.kind,
+                    s.price.milli(),
+                    s.prev_close.milli(),
+                    s.prev_year_close.milli(),
+                    s.id
+                ],
             )?;
         }
         Ok(s.id)
     }
 
-    pub fn set_security_price(&self, id: i64, price: Money) -> Result<()> {
+    pub fn set_security_price(&self, id: i64, price: Price) -> Result<()> {
         self.conn.execute(
             "UPDATE securities SET prev_close=price, price=?1 WHERE id=?2",
-            params![price.cents(), id],
+            params![price.milli(), id],
         )?;
         Ok(())
     }
@@ -1041,13 +1085,13 @@ impl Db {
     /// Scrive un lotto di prezzi in una sola transazione: `prev_close` prende
     /// il prezzo vecchio e `price` quello nuovo, così la variazione giornaliera
     /// si ricalcola da sola. O entrano tutti o nessuno.
-    pub fn set_security_prices(&mut self, prices: &[(i64, Money)]) -> Result<usize> {
+    pub fn set_security_prices(&mut self, prices: &[(i64, Price)]) -> Result<usize> {
         let tx = self.conn.transaction()?;
         let mut updated = 0usize;
         for (id, price) in prices {
             updated += tx.execute(
                 "UPDATE securities SET prev_close=price, price=?1 WHERE id=?2",
-                params![price.cents(), id],
+                params![price.milli(), id],
             )?;
         }
         tx.commit()?;
@@ -1102,7 +1146,7 @@ impl Db {
                 Some(s) => s,
                 None => continue,
             };
-            let market_value = sec.price.mul_f64(h.shares);
+            let market_value = sec.price.value(h.shares);
             let gain = market_value - h.cost_basis;
             let gain_pct = if h.cost_basis.is_zero() {
                 0.0
@@ -2418,8 +2462,9 @@ mod tests {
             symbol: "SPXS.MI".into(),
             name: "Invesco S&P 500 UCITS ETF Acc".into(),
             kind: "fondo".into(),
-            price: Money::from_units(100),
-            prev_close: Money::ZERO,
+            price: Price::from_float(100.0),
+            prev_close: Price::ZERO,
+            prev_year_close: Price::ZERO,
         };
         let security_id = db.save_security(&mut sec).unwrap();
         let mut holding = Holding {
@@ -2437,11 +2482,11 @@ mod tests {
         assert_eq!(before[0].gain, Money::from_units(100));
 
         let updated = db
-            .set_security_prices(&[(security_id, Money::from_units(120))])
+            .set_security_prices(&[(security_id, Price::from_float(120.0))])
             .unwrap();
         assert_eq!(updated, 1);
         let after = db.holding_views().unwrap();
-        assert_eq!(after[0].price, Money::from_units(120));
+        assert_eq!(after[0].price, Price::from_float(120.0));
         assert_eq!(after[0].market_value, Money::from_units(1200));
         assert_eq!(after[0].gain, Money::from_units(300));
         let stored = db
@@ -2450,13 +2495,56 @@ mod tests {
             .into_iter()
             .find(|s| s.id == security_id)
             .expect("titolo riletto");
-        assert_eq!(stored.prev_close, Money::from_units(100));
+        assert_eq!(stored.prev_close, Price::from_float(100.0));
 
         assert_eq!(
-            db.set_security_prices(&[(9999, Money::from_units(1))])
+            db.set_security_prices(&[(9999, Price::from_float(1.0))])
                 .unwrap(),
             0
         );
+    }
+
+    /// I database scritti prima dei millesimi hanno i prezzi in centesimi: la
+    /// prima apertura li porta a mille, una volta sola.
+    #[test]
+    fn i_prezzi_vecchi_passano_ai_millesimi_una_volta_sola() {
+        let path = std::env::temp_dir().join(format!(
+            "money2000-prezzi-{}.db",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&path);
+        {
+            let db = Db::open_blank(&path).unwrap();
+            let mut sec = Security {
+                id: 0,
+                symbol: "CSSPX.MI".into(),
+                name: "iShares Core S&P 500 UCITS ETF".into(),
+                kind: "fondo".into(),
+                price: Price::from_float(744.87),
+                prev_close: Price::ZERO,
+                prev_year_close: Price::ZERO,
+            };
+            db.save_security(&mut sec).unwrap();
+            // Come un archivio vecchio: prezzo in centesimi e nessun segno
+            // che la conversione sia già avvenuta.
+            db.conn
+                .execute("UPDATE securities SET price=74487 WHERE id=?1", params![sec.id])
+                .unwrap();
+            db.conn
+                .execute("DELETE FROM settings WHERE key=?1", params![PRICES_MILLI_KEY])
+                .unwrap();
+        }
+        for _ in 0..2 {
+            let db = Db::open(&path).unwrap();
+            let stored = db.securities().unwrap();
+            assert_eq!(stored.len(), 1, "l'archivio non deve essere ripopolato");
+            assert_eq!(
+                stored[0].price.milli(),
+                744_870,
+                "la conversione deve avvenire una volta sola"
+            );
+        }
+        let _ = std::fs::remove_file(&path);
     }
 
     /// La copia presa all'apertura è l'archivio intero e torna al suo posto

@@ -13,11 +13,6 @@ pub(super) fn quotes_offline_message() -> String {
     ONLINE_MISSING.replace("%s", QUOTES_SERVICE)
 }
 
-/// Intervallo della sincronizzazione prezzi in background: 6 ore.
-pub(super) const QUOTES_INTERVAL_MS: u32 = 6 * 60 * 60 * 1000;
-/// Identificativo del timer di sincronizzazione.
-pub(super) const QUOTES_TIMER_ID: usize = 1;
-
 /// Titoli da chiedere al servizio: quelli con una posizione o già quotati.
 /// Un titolo senza simbolo non si chiede a nessuno.
 pub(super) fn quote_jobs(securities: &[Security], held: &[i64]) -> Vec<(i64, String)> {
@@ -30,27 +25,12 @@ pub(super) fn quote_jobs(securities: &[Security], held: &[i64]) -> Vec<(i64, Str
 }
 
 impl Shell {
-    /// Sincronizzazione in background (timer e avvio): come il comando manuale
-    /// ma senza messaggi se la rete non risponde; i prezzi vecchi restano.
-    pub(super) fn sync_quotes_in_background(&mut self) {
-        // Se c'è già una richiesta in volo non la si marca «quieta»: quella
-        // richiesta può essere partita da un comando dell'utente e il suo esito
-        // va mostrato.
-        if self.quotes_pending {
-            return;
-        }
-        self.quiet_quotes = true;
-        self.start_quote_update();
-    }
-
     /// Chiede i prezzi in un thread: la finestra resta viva e il lotto torna
     /// con `WM_QUOTES`. Una richiesta alla volta: due clic non raddoppiano il
-    /// download.
+    /// download. Parte solo da un comando: aprire l'archivio non cambia i
+    /// prezzi che l'archivio contiene.
     pub(super) fn start_quote_update(&mut self) {
         if self.quotes_pending {
-            // Un comando manuale durante un aggiornamento automatico: l'esito
-            // della richiesta in volo torna a essere quello che l'utente aspetta.
-            self.quiet_quotes = false;
             self.status = "Aggiornamento quotazioni già in corso…".into();
             return;
         }
@@ -62,17 +42,11 @@ impl Shell {
             .collect();
         let jobs = quote_jobs(&self.securities, &held);
         if jobs.is_empty() {
-            if !self.quiet_quotes {
-                self.status = "Nessun titolo da quotare.".into();
-            }
+            self.status = "Nessun titolo da quotare.".into();
             return;
         }
         self.quotes_pending = true;
-        // La sincronizzazione automatica resta muta: il suo esito vive nella
-        // pagina Investimenti e non deve coprire i comandi del rendiconto.
-        if !self.quiet_quotes {
-            self.status = "Aggiornamento quotazioni in corso…".into();
-        }
+        self.status = "Aggiornamento quotazioni in corso…".into();
         let base = self.app.db.base_currency();
         let hwnd = self.hwnd;
         std::thread::spawn(move || {
@@ -91,7 +65,7 @@ impl Shell {
     /// impedisce di salvare gli altri.
     pub(super) fn finish_quote_update(&mut self, batch: quotes::QuoteBatch) {
         self.quotes_pending = false;
-        let mut prices: Vec<(i64, Money)> = Vec::new();
+        let mut prices: Vec<(i64, Price)> = Vec::new();
         let mut failed = 0usize;
         for (id, result) in batch {
             match result {
@@ -99,12 +73,7 @@ impl Shell {
                 Err(_) => failed += 1,
             }
         }
-        let quiet = self.quiet_quotes;
         if prices.is_empty() {
-            if quiet {
-                self.quiet_quotes = false;
-                return;
-            }
             self.status = "Quotazioni non aggiornate.".into();
             let body = wide(&quotes_offline_message());
             let caption = wide("Microsoft Money");
@@ -113,7 +82,6 @@ impl Shell {
             }
             return;
         }
-        self.quiet_quotes = false;
         match self.app.db.set_security_prices(&prices) {
             Ok(count) => {
                 // I cambi usati per convertire i prezzi restano nell'archivio,
@@ -126,13 +94,11 @@ impl Shell {
                 let _ = self.app.db.set_setting(QUOTES_UPDATED_KEY, &stamp);
                 self.app.reload();
                 self.reload();
-                if !quiet {
-                    self.status = if failed == 0 {
-                        format!("{count} quotazioni aggiornate ({stamp}).")
-                    } else {
-                        format!("{count} quotazioni aggiornate, {failed} non disponibili.")
-                    };
-                }
+                self.status = if failed == 0 {
+                    format!("{count} quotazioni aggiornate ({stamp}).")
+                } else {
+                    format!("{count} quotazioni aggiornate, {failed} non disponibili.")
+                };
             }
             Err(err) => {
                 self.status = format!("Prezzi non salvati: {err}");
@@ -152,14 +118,15 @@ impl Shell {
 mod tests {
     use super::*;
 
-    fn titolo(id: i64, symbol: &str, price: Money) -> Security {
+    fn titolo(id: i64, symbol: &str, price: Price) -> Security {
         Security {
             id,
             symbol: symbol.to_string(),
             name: symbol.to_string(),
             kind: "fondo".to_string(),
             price,
-            prev_close: Money::ZERO,
+            prev_close: Price::ZERO,
+            prev_year_close: Price::ZERO,
         }
     }
 
@@ -169,10 +136,10 @@ mod tests {
     #[test]
     fn da_quotare_sono_i_titoli_detenuti_o_con_prezzo() {
         let securities = [
-            titolo(58, "CSSPX.MI", Money::ZERO),
-            titolo(59, "SPXS.MI", Money::from_units(13)),
-            titolo(60, "", Money::from_units(5)),
-            titolo(61, "ENI.MI", Money::ZERO),
+            titolo(58, "CSSPX.MI", Price::ZERO),
+            titolo(59, "SPXS.MI", Price::from_float(13.0)),
+            titolo(60, "", Price::from_float(5.0)),
+            titolo(61, "ENI.MI", Price::ZERO),
         ];
         let jobs = quote_jobs(&securities, &[58]);
         assert_eq!(jobs.len(), 2);

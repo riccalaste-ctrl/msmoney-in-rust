@@ -28,7 +28,7 @@ use chrono::{Datelike, NaiveDate};
 
 use crate::engine::loans::{self, AmortRow, LoanParams};
 use crate::engine::quotes;
-use crate::money::{format_money, Money};
+use crate::money::{format_money, Money, Price};
 use crate::model::{
     Account, AccountKind, Category, CategoryTotal, HoldingView, Invoice, LoanTerms,
     Party, Scheduled, Security, TransactionView, TxFilter,
@@ -193,7 +193,6 @@ pub struct Shell {
     /// Un aggiornamento quotazioni è in volo: non se ne avvia un secondo.
     quotes_pending: bool,
     /// Aggiornamento avviato dal timer: niente messaggi se la rete è assente.
-    quiet_quotes: bool,
     /// Archivio com'era all'apertura (`*.prima.db`): «Annulla modifiche»
     /// alla chiusura lo rimette al posto di quello vivo.
     session_snapshot: Option<PathBuf>,
@@ -284,7 +283,6 @@ impl Shell {
             company: String::new(),
             hwnd: 0,
             quotes_pending: false,
-            quiet_quotes: false,
             session_snapshot: None,
         };
         shell.reload();

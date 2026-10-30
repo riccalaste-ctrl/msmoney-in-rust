@@ -531,12 +531,12 @@ impl Shell {
                 let target = security.as_ref().map(|s| s.id).unwrap_or(0);
                 let (name, price) = match &security {
                     Some(s) => (format!("{} — {}", s.symbol, s.name), s.price),
-                    None => ("Titolo".into(), Money::ZERO),
+                    None => ("Titolo".into(), Price::ZERO),
                 };
                 (
                     format!("Prezzo manuale — {name}"),
                     vec![
-                        Field::money("Nuovo prezzo:", price),
+                        Field::money("Nuovo prezzo:", price.money()),
                         Field::date("Data quotazione:", today),
                     ],
                     target,
@@ -1568,8 +1568,8 @@ impl Shell {
                 ))
             })(),
             FormKind::PriceEdit => (|| {
-                let price = money_field(&form.fields[0])?;
-                if price.cents() <= 0 {
+                let price = Price::from_money(money_field(&form.fields[0])?);
+                if price.milli() <= 0 {
                     return Err("Il prezzo deve essere maggiore di zero.".into());
                 }
                 self.app
@@ -1596,7 +1596,7 @@ impl Shell {
                     3 => "Altro",
                     _ => "Azione",
                 };
-                let price = money_field(&form.fields[3])?;
+                let price = Price::from_money(money_field(&form.fields[3])?);
                 let mut security = Security {
                     id: 0,
                     symbol: symbol.clone(),
@@ -1604,6 +1604,7 @@ impl Shell {
                     kind: kind.to_string(),
                     price,
                     prev_close: price,
+                    prev_year_close: Price::ZERO,
                 };
                 self.app
                     .db
@@ -1708,8 +1709,9 @@ impl Shell {
                                 symbol: symbol.clone(),
                                 name: if name.is_empty() { symbol } else { name },
                                 kind: "Azione".into(),
-                                price,
-                                prev_close: price,
+                                price: Price::from_money(price),
+                                prev_close: Price::from_money(price),
+                                prev_year_close: Price::ZERO,
                             };
                             self.app
                                 .db

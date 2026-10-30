@@ -11,7 +11,7 @@ use crate::engine::portfolio_view::{self, Alignment, Grouping, PortfolioView};
 use crate::engine::quotes;
 use crate::mny::ImportReport;
 use crate::model::*;
-use crate::money::{parse_amount, parse_decimal, Money};
+use crate::money::{parse_amount, parse_decimal, Money, Price};
 use crate::schedule::{Schedule, Unit};
 
 use super::app::{MoneyApp, Page, ReportTab};
@@ -442,7 +442,7 @@ pub struct QuoteRow {
     pub symbol: String,
     pub name: String,
     /// Prezzo attualmente memorizzato.
-    pub current: Money,
+    pub current: Price,
     /// Prezzo digitato a mano o arrivato da Yahoo Finance.
     pub input: String,
     /// Esito dell'ultima richiesta per questa riga.
@@ -2090,8 +2090,9 @@ fn show_holding(ctx: &egui::Context, app: &mut MoneyApp, form: &mut HoldingForm)
                             form.name.trim().to_string()
                         },
                         kind: "titolo".into(),
-                        price,
-                        prev_close: Money::ZERO,
+                        price: Price::from_money(price),
+                        prev_close: Price::ZERO,
+                        prev_year_close: Price::ZERO,
                     };
                     app.db.save_security(&mut s).unwrap_or(0)
                 }
@@ -3580,8 +3581,9 @@ fn show_security(ctx: &egui::Context, app: &mut MoneyApp, form: &mut SecurityFor
             symbol: form.symbol.trim().to_uppercase(),
             name: form.name.trim().to_string(),
             kind: if form.kind.trim().is_empty() { "titolo".into() } else { form.kind.clone() },
-            price: parse_amount(&form.price).unwrap_or(Money::ZERO),
-            prev_close: Money::ZERO,
+            price: Price::from_money(parse_amount(&form.price).unwrap_or(Money::ZERO)),
+            prev_close: Price::ZERO,
+            prev_year_close: Price::ZERO,
         };
         match app.db.save_security(&mut sec) {
             Ok(_) => {
@@ -3612,14 +3614,14 @@ fn grouped_int(n: i64) -> String {
     }
 }
 
-/// Testo di un prezzo unitario nella valuta base: la lira non ha decimali.
-fn price_text(value: Money, base: &str) -> String {
-    let cents = value.cents();
-    let units = cents / 100;
+/// Testo di un prezzo unitario nella valuta base, con i tre decimali della
+/// quotazione: la lira non ne ha.
+fn price_text(value: Price, base: &str) -> String {
     if base == "ITL" || base == "LIT" {
-        grouped_int(units)
+        grouped_int(value.milli() / 1000)
     } else {
-        format!("{},{:02}", grouped_int(units), (cents % 100).abs())
+        let milli = value.milli().abs();
+        format!("{},{:03}", grouped_int(milli / 1000), milli % 1000)
     }
 }
 
@@ -3868,7 +3870,7 @@ fn show_quotes(ctx: &egui::Context, app: &mut MoneyApp, form: &mut QuotesForm) -
     }
 
     if apply {
-        let mut prices: Vec<(i64, Money)> = Vec::new();
+        let mut prices: Vec<(i64, Price)> = Vec::new();
         let mut symbols: Vec<(i64, String)> = Vec::new();
         for row in &form.rows {
             let typed = row.symbol.trim().to_uppercase();
@@ -3878,7 +3880,9 @@ fn show_quotes(ctx: &egui::Context, app: &mut MoneyApp, form: &mut QuotesForm) -
             if row.input.trim().is_empty() {
                 continue;
             }
-            let Some(price) = parse_amount(&row.input) else {
+            // Un prezzo si scrive con tre decimali (13,878), quindi si legge
+            // come numero decimale e non come importo.
+            let Some(price) = parse_decimal(&row.input).map(Price::from_float) else {
                 form.message = format!("Prezzo non valido per {}.", row.symbol);
                 return true;
             };

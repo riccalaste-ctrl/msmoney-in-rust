@@ -266,7 +266,7 @@ impl Shell {
         text(hdc, f, 396, 263, &head, Style::Bold, INK);
         text_right(hdc, f, 543, 263, "Ultimo", Style::Bold, INK);
         text_right(hdc, f, 613, 263, "Variazione", Style::Bold, INK);
-        let mut positions: Vec<(String, Money, Money)> = self
+        let mut positions: Vec<(String, Price, Money)> = self
             .app
             .holdings
             .iter()

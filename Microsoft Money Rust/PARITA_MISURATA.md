@@ -14,7 +14,7 @@ Ogni numero vale solo se il riferimento è stato catturato dagli **stessi byte**
 | conti | Selezionare un conto da utilizzare | 370e22840704 | 4909 su 986000 | 0.50% | sotto 1% |
 | pagamenti | Effettuare pagamenti | 370e22840704 | 344 su 986000 | 0.03% | sotto 1% |
 | investimenti | Gestione degli investimenti e dei risparmi | 370e22840704 | 8515 su 986000 | 0.86% | sotto 1% |
-| investimenti_portafoglio | Portafoglio | 370e22840704 | 16823 su 986000 | 1.71% | da rifare |
+| investimenti_portafoglio | Portafoglio | 370e22840704 | 9165 su 986000 | 0.93% | sotto 1% |
 | investimenti_conti | Conti | 370e22840704 | 4341 su 986000 | 0.44% | sotto 1% |
 | rendiconti | Selezionare un rendiconto o un grafico | 370e22840704 | 1565 su 986000 | 0.16% | sotto 1% |
 | rendiconti_disponibilita |  | 370e22840704 | 640 su 986000 | 0.06% | sotto 1% |
@@ -23,8 +23,8 @@ Ogni numero vale solo se il riferimento è stato catturato dagli **stessi byte**
 | rendiconti_imposte |  | 370e22840704 | 1050 su 986000 | 0.11% | sotto 1% |
 | rendiconti_mensili |  | 370e22840704 | 1082 su 986000 | 0.11% | sotto 1% |
 | rendiconti_preferiti |  | 370e22840704 | 1334 su 986000 | 0.14% | sotto 1% |
-| rendiconto_destinazioni | Destinazioni di spesa | 370e22840704 | 2377 su 986000 | 0.24% | sotto 1% |
-| rendiconto_categorie | Spese suddivise per categoria | 370e22840704 | 5055 su 986000 | 0.51% | sotto 1% |
+| rendiconto_destinazioni | Destinazioni di spesa | 370e22840704 | 2113 su 986000 | 0.21% | sotto 1% |
+| rendiconto_categorie | Spese suddivise per categoria | 370e22840704 | 5115 su 986000 | 0.52% | sotto 1% |
 | rendiconto_patrimonio | Patrimonio netto | 370e22840704 | 794 su 986000 | 0.08% | sotto 1% |
 | rendiconto_saldo | Saldo conti | 370e22840704 | 794 su 986000 | 0.08% | sotto 1% |
 | rendiconto_scadenzario | Scadenzario | 370e22840704 | 1155 su 986000 | 0.12% | sotto 1% |

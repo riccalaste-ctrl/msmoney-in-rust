@@ -238,11 +238,11 @@ const COLS_COMPACT: [i32; 6] = [180, 222, 294, 476, 542, 700];
 const VALUE_RIGHT_COMPACT: i32 = 696;
 const ROW_H: i32 = 17;
 /// Dove si appoggiano a destra i numeri delle colonne.
-const PRICE_RIGHT: i32 = 584;
-const CHANGE_RIGHT: i32 = 678;
-const SHARES_RIGHT: i32 = 763;
-const VALUE_RIGHT: i32 = 839;
-const GAIN_RIGHT: i32 = 913;
+const PRICE_RIGHT: i32 = 583;
+const CHANGE_RIGHT: i32 = 648;
+const SHARES_RIGHT: i32 = 733;
+const VALUE_RIGHT: i32 = 808;
+const GAIN_RIGHT: i32 = 883;
 const FOOTER_TOP: i32 = 706;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -261,6 +261,8 @@ struct Line {
     /// le posizioni che nascono solo da movimenti.
     holding_id: Option<i64>,
     name: String,
+    /// Simbolo del titolo, nella colonna «Abbreviazione».
+    symbol: String,
     /// Valuta della posizione («Lira italiana»), vuota sulle righe di totale.
     currency: String,
     price: String,
@@ -274,7 +276,7 @@ struct Line {
 /// sbordare nella colonna accanto quando il carattere è un pixel più largo
 /// dell'originale).
 const HEADS_COMPACT: [Head; 6] = [
-    Head { label: "Novità", x: 150, edge: 180, align: Align::Left },
+    Head { label: "Novità", x: 146, edge: 180, align: Align::Left },
     Head { label: "CdM", x: 192, edge: 222, align: Align::Left },
     Head { label: "Abbreviazione", x: 226, edge: 294, align: Align::Left },
     Head { label: "Nome", x: 298, edge: 476, align: Align::Left },
@@ -283,16 +285,16 @@ const HEADS_COMPACT: [Head; 6] = [
 ];
 
 const HEADS: [Head; 10] = [
-    Head { label: "Novità", x: 150, edge: 180, align: Align::Left },
+    Head { label: "Novità", x: 146, edge: 180, align: Align::Left },
     Head { label: "CdM", x: 192, edge: 222, align: Align::Left },
     Head { label: "Abbreviazione", x: 226, edge: 294, align: Align::Left },
     Head { label: "Nome", x: 298, edge: 476, align: Align::Left },
     Head { label: "Valuta", x: 480, edge: 542, align: Align::Left },
-    Head { label: "Ultimo prezzo", x: 612, edge: 543, align: Align::Right },
-    Head { label: "Variazione", x: 687, edge: 618, align: Align::Right },
-    Head { label: "Quantità totale", x: 766, edge: 693, align: Align::Right },
-    Head { label: "Val. merc.", x: 836, edge: 768, align: Align::Right },
-    Head { label: "Guadagno", x: 912, edge: 843, align: Align::Right },
+    Head { label: "Ultimo prezzo", x: 582, edge: 513, align: Align::Right },
+    Head { label: "Variazione", x: 657, edge: 588, align: Align::Right },
+    Head { label: "Quantità totale", x: 736, edge: 663, align: Align::Right },
+    Head { label: "Val. merc.", x: 806, edge: 738, align: Align::Right },
+    Head { label: "Guadagno", x: 882, edge: 813, align: Align::Right },
 ];
 
 fn portfolio(shell: &mut Shell, c: &Canvas, client: Rect) {
@@ -360,10 +362,24 @@ fn portfolio(shell: &mut Shell, c: &Canvas, client: Rect) {
         plain(&shell.app, market),
         symbol
     );
+    // Il centro del testo nella cattura è 624, non il centro dell'area.
     let width = c.measure(Style::Body, &centre);
-    c.text(640 - width / 2, 708, &centre, Style::Body, INK);
-    // L'ultimo dato non è incollato al bordo: comincia a 955.
-    c.text(955, 708, "Rendita anno data odierna: 0%", Style::Body, INK);
+    c.text(624 - width / 2, 708, &centre, Style::Body, INK);
+    // L'ultimo dato non è incollato al bordo: comincia a 955. La rendita è la
+    // variazione del portafoglio dal 1° gennaio, calcolata dal libro dei lotti.
+    let rendita = shell
+        .app
+        .invest_book
+        .year_to_date(&shell.securities, chrono::Local::now().year())
+        .map(|percent| format!("{:+}%", percent.round() as i64))
+        .unwrap_or_else(|| "0%".into());
+    c.text(
+        955,
+        708,
+        &format!("Rendita anno data odierna: {rendita}"),
+        Style::Body,
+        INK,
+    );
 }
 
 /// Fascia del portafoglio: arriva al bordo destro della pagina, non alla fine
@@ -380,7 +396,7 @@ fn table_header(c: &Canvas, right: i32, compact: bool) {
         head: Rect { left: SIDEBAR_WIDTH, top: HEAD_TOP, right, bottom: HEAD_TOP + 15 },
         rule_end: HEAD_TOP + 16,
         rules,
-        label_y: HEAD_TOP + 3,
+        label_y: HEAD_TOP + 4,
         top_rule: false,
         face: HDR_BAND,
         edge: 0x00A0_A0A0,
@@ -405,11 +421,6 @@ fn draw_line(shell: &mut Shell, c: &Canvas, line: &Line, top: i32, right: i32, c
         // Casella di espansione e nome del conto, in grassetto.
         c.expand_box(149, top + 5, shell.invest_collapsed.contains(&line.account_id));
         c.text(164, top + 4, &line.name, Style::Bold, INK);
-        if selected {
-            // Icona di conto investimenti dietro il nome, come nella cattura.
-            c.fill(Rect { left: 315, top: top + 4, right: 317, bottom: top + 12 }, INK);
-            c.fill(Rect { left: 319, top: top + 4, right: 321, bottom: top + 12 }, INK);
-        }
         shell.hits.add(
             LEFT,
             top,
@@ -435,6 +446,10 @@ fn draw_line(shell: &mut Shell, c: &Canvas, line: &Line, top: i32, right: i32, c
     let ink = top + 3;
     match line.kind {
         Kind::Holding | Kind::Cash => {
+            if !line.symbol.is_empty() {
+                let symbol = c.shorten(&line.symbol, Style::Body, 294 - 226, "...");
+                c.text(226, ink, &symbol, Style::Body, INK);
+            }
             c.text(298, ink, &line.name, Style::Body, INK);
             c.text(480, ink, &line.currency, Style::Body, INK);
             if compact {
@@ -459,12 +474,16 @@ fn draw_line(shell: &mut Shell, c: &Canvas, line: &Line, top: i32, right: i32, c
         }
         Kind::Subtotal | Kind::Total => {
             c.text(298, ink, &line.name, Style::Bold, if line.kind == Kind::Total { INK } else { 0x0040_4040 });
-            // I totali portano la valuta e vengono troncati dal bordo della
-            // colonna «Val. merc.», come nella cattura.
+            // Il totale è allineato al bordo della colonna «Val. merc.» e
+            // scavalca il filetto, come nella cattura: non si tronca.
             let right_edge = if compact { VALUE_RIGHT_COMPACT } else { VALUE_RIGHT };
-            let room = if compact { right_edge - 620 } else { right_edge - 768 };
-            let value = c.shorten(&line.value, Style::Bold, room, "...");
-            c.text_right(right_edge + 2, ink, &value, Style::Bold, INK);
+            c.text_right(right_edge, ink, &line.value, Style::Bold, INK);
+            // Il totale parziale porta anche il guadagno complessivo del conto
+            // (4.521,73 sull'archivio di riferimento), in grassetto come il
+            // valore accanto.
+            if !line.gain.is_empty() {
+                c.amount(GAIN_RIGHT, ink, &line.gain, false, Style::Bold);
+            }
         }
         Kind::Account => {}
     }
@@ -547,6 +566,7 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
                 account_id: account.id,
                 holding_id: None,
                 name: account.name.clone(),
+                symbol: String::new(),
                 price: String::new(),
                 change: String::new(),
                 shares: String::new(),
@@ -559,7 +579,7 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
             // Nome, ultimo prezzo, prezzo precedente, quote, valore e
             // guadagno di ogni riga. Il prezzo precedente serve alla colonna
             // «Variazione»: senza quotazione resta una variazione nulla.
-            let mut rows: Vec<(String, Money, Money, f64, Money, Money, Option<i64>)> = holdings
+            let mut rows: Vec<(String, Price, Price, f64, Money, Money, Option<i64>, String)> = holdings
                 .iter()
                 .map(|h| {
                     let prev = shell
@@ -567,7 +587,7 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
                         .iter()
                         .find(|s| s.id == h.holding.security_id)
                         .map(|s| s.prev_close)
-                        .unwrap_or(Money::ZERO);
+                        .unwrap_or(Price::ZERO);
                     (
                         h.name.clone(),
                         h.price,
@@ -576,6 +596,7 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
                         h.market_value,
                         h.gain,
                         (h.holding.id != 0).then_some(h.holding.id),
+                        h.symbol.clone(),
                     )
                 })
                 .collect();
@@ -604,6 +625,7 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
                     Money::ZERO,
                     Money::ZERO,
                     None,
+                    security.symbol.clone(),
                 ));
             }
             match sort {
@@ -611,13 +633,14 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
                 2 => rows.sort_by(|a, b| b.5.cmp(&a.5)),
                 _ => rows.sort_by(|a, b| a.0.cmp(&b.0)),
             }
-            for (name, price, prev, shares, value, gain, holding_id) in &rows {
+            for (name, price, prev, shares, value, gain, holding_id, symbol) in &rows {
                 let priced = !price.is_zero();
                 out.push(Line {
                     kind: Kind::Holding,
                     account_id: account.id,
                     holding_id: *holding_id,
                     name: name.clone(),
+                    symbol: symbol.clone(),
                     price: if priced { super::price_number(*price) } else { String::new() },
                     // La variazione è quella del titolo, a tre decimali: è la
                     // colonna che l'originale mostra accanto al prezzo.
@@ -634,6 +657,7 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
                     account_id: account.id,
                     holding_id: None,
                     name: format!("{} --- {currency}", account.cash_row_label()),
+                    symbol: String::new(),
                     price: String::new(),
                     change: String::new(),
                     shares: String::new(),
@@ -648,13 +672,21 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
                     account_id: account.id,
                     holding_id: None,
                     name: "Valore complessivo del conto".into(),
+                    symbol: String::new(),
                     price: String::new(),
                     change: String::new(),
                     shares: String::new(),
                     // I totali dell'originale sono cifre senza valuta, come le
                     // celle sopra.
                     value: plain(&shell.app, total),
-                    gain: String::new(),
+                    gain: {
+                        let sum = holdings.iter().map(|h| h.gain).fold(Money::ZERO, |a, b| a + b);
+                        if sum.is_zero() {
+                            String::new()
+                        } else {
+                            plain(&shell.app, sum)
+                        }
+                    },
                     currency: String::new(),
                 });
             }
@@ -665,6 +697,7 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
         account_id: 0,
         holding_id: None,
         name: "Totale generale".into(),
+        symbol: String::new(),
         price: String::new(),
         change: String::new(),
         shares: String::new(),
@@ -699,7 +732,7 @@ fn shares_text(shares: f64) -> String {
 
 /// Variazione fra prezzo e prezzo precedente, a tre decimali come il prezzo
 /// (colonna «Variazione»). Senza un prezzo precedente non c'è variazione.
-fn change_text(price: Money, prev: Money) -> String {
+fn change_text(price: Price, prev: Price) -> String {
     if prev.is_zero() {
         "0,000".into()
     } else {
@@ -738,8 +771,8 @@ fn portfolio_variation(shell: &Shell) -> (Money, Money) {
         if sec.prev_close.is_zero() {
             continue;
         }
-        change += (sec.price - sec.prev_close).mul_f64(h.holding.shares);
-        previous += sec.prev_close.mul_f64(h.holding.shares);
+        change += (sec.price - sec.prev_close).value(h.holding.shares);
+        previous += sec.prev_close.value(h.holding.shares);
     }
     (change, previous)
 }
@@ -930,14 +963,29 @@ mod tests {
 
     #[test]
     fn prezzo_e_variazione_hanno_tre_decimali_come_l_originale() {
-        assert_eq!(super::super::price_number(Money::from_cents(74487)), "744,870");
-        assert_eq!(super::super::price_number(Money::from_cents(1388)), "13,880");
+        assert_eq!(super::super::price_number(Price::from_float(744.87)), "744,870");
+        assert_eq!(super::super::price_number(Price::from_float(13.878)), "13,878");
         assert_eq!(
-            change_text(Money::from_cents(1375), Money::from_cents(1388)),
-            "-0,130"
+            change_text(Price::from_float(13.75), Price::from_float(13.878)),
+            "-0,128"
         );
         // Senza un prezzo precedente la variazione è zero, non il prezzo.
-        assert_eq!(change_text(Money::from_cents(1375), Money::ZERO), "0,000");
+        assert_eq!(change_text(Price::from_float(13.75), Price::ZERO), "0,000");
+    }
+
+    /// Le colonne numeriche e le intestazioni stanno dove le misura la
+    /// cattura `screenshots/orig/investimenti_portafoglio.png`: il bordo
+    /// destro di ogni cella e la fine di ogni etichetta. Spostare una
+    /// costante senza rimisurare la pagina rompe qui.
+    #[test]
+    fn le_colonne_del_portafoglio_stanno_dove_le_misura_la_cattura() {
+        assert_eq!(COLS, [180, 222, 294, 476, 542, 617, 692, 767, 842, 917]);
+        assert_eq!(
+            [PRICE_RIGHT, CHANGE_RIGHT, SHARES_RIGHT, VALUE_RIGHT, GAIN_RIGHT],
+            [583, 648, 733, 808, 883]
+        );
+        let intestazioni: Vec<i32> = HEADS.iter().skip(5).map(|h| h.x).collect();
+        assert_eq!(intestazioni, vec![582, 657, 736, 806, 882]);
     }
 
     #[test]

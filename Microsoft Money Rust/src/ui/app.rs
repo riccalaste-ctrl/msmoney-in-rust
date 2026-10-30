@@ -21,7 +21,7 @@ use crate::engine::reports::{self, CashFlowMonth, IncomeStatement, NetWorth, Net
 use crate::pdf::{truncate_to_width, wrap as wrap_text, PdfDoc};
 use crate::mny::{self, ImportReport};
 use crate::model::*;
-use crate::money::{format_money, Money};
+use crate::money::{format_money, Money, Price};
 use crate::storage::{self, Db};
 
 use super::dialogs::{ConfirmAction, Dialog, LoanFormState, PreviewKind};
@@ -385,8 +385,7 @@ fn book_holding_views(
         let Some(sec) = securities.iter().find(|s| s.id == p.security_id) else {
             continue;
         };
-        let market_value = sec.price.mul_f64(p.shares);
-        let gain = market_value - p.cost_basis;
+        let (market_value, gain) = p.market(sec.price);
         let gain_pct = if p.cost_basis.is_zero() {
             0.0
         } else {
@@ -2618,7 +2617,7 @@ impl MoneyApp {
     /// `prev_close`, così la variazione giornaliera si ricalcola da sola.
     pub fn apply_quotes(
         &mut self,
-        prices: &[(i64, Money)],
+        prices: &[(i64, Price)],
         symbols: &[(i64, String)],
     ) -> anyhow::Result<usize> {
         let mut updated = 0usize;
@@ -5572,11 +5571,11 @@ mod tests {
         let before = app.securities[0].price;
         // Prezzo digitato a mano: niente file, niente CSV.
         let n = app
-            .apply_quotes(&[(id, Money::from_units(123_450))], &[(id, "ENI.MI".into())])
+            .apply_quotes(&[(id, Price::from_float(1234.5))], &[(id, "ENI.MI".into())])
             .unwrap();
         assert_eq!(n, 1);
         let updated = app.securities.iter().find(|s| s.id == id).unwrap();
-        assert_eq!(updated.price, Money::from_units(123_450));
+        assert_eq!(updated.price, Price::from_float(1234.5));
         assert_eq!(updated.prev_close, before);
         assert_eq!(updated.symbol, "ENI.MI");
     }

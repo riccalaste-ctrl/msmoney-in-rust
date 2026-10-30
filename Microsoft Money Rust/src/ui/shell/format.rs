@@ -36,12 +36,11 @@ pub(super) fn split_amount(shown: &str, currency: &str) -> (String, String) {
 
 /// Prezzo di un titolo come lo mostrava Money: tre decimali, punto per le
 /// migliaia, virgola per i decimali ("12.000,000").
-pub(super) fn price_number(value: Money) -> String {
-    let units = value.units();
-    let negative = units < 0.0;
-    let cents = (units.abs() * 1000.0).round() as i64;
-    let whole = cents / 1000;
-    let frac = cents % 1000;
+pub(super) fn price_number(value: Price) -> String {
+    let milli = value.milli();
+    let negative = milli < 0;
+    let whole = milli.abs() / 1000;
+    let frac = milli.abs() % 1000;
     let mut digits = whole.to_string();
     let mut grouped = String::new();
     while digits.len() > 3 {
@@ -55,7 +54,7 @@ pub(super) fn price_number(value: Money) -> String {
 
 /// Prezzo con la valuta dell'archivio: «Lit12.000,000» in lire, «€ 12.000,000»
 /// in euro. La «Lit» fissa mentiva sugli archivi in euro.
-pub(super) fn price_text(value: Money, currency: &str) -> String {
+pub(super) fn price_text(value: Price, currency: &str) -> String {
     let number = price_number(value);
     match currency {
         "ITL" | "LIT" => format!("Lit{number}"),
@@ -114,8 +113,8 @@ mod tests {
     /// euro. Prima la «Lit» era fissa e su un archivio in euro mentiva.
     #[test]
     fn il_prezzo_mostra_la_valuta_dell_archivio() {
-        assert_eq!(price_text(Money::from_cents(74487), "EUR"), "€ 744,870");
-        assert_eq!(price_text(Money::from_cents(1_200_000), "ITL"), "Lit12.000,000");
+        assert_eq!(price_text(Price::from_float(744.87), "EUR"), "€ 744,870");
+        assert_eq!(price_text(Price::from_float(12_000.0), "ITL"), "Lit12.000,000");
     }
 
     /// L'elenco conti scrive la valuta dopo il numero («649,28 €»); la

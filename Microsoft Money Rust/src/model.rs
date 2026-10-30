@@ -4,7 +4,7 @@
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
-use crate::money::Money;
+use crate::money::{Money, Price};
 use crate::schedule::{Schedule, Unit};
 
 /// Tipo di conto. Le etichette sono quelle italiane di Money 2000.
@@ -278,9 +278,12 @@ pub struct Security {
     pub name: String,
     pub kind: String,
     /// Ultimo prezzo unitario.
-    pub price: Money,
+    pub price: Price,
     /// Prezzo precedente per la variazione giornaliera.
-    pub prev_close: Money,
+    pub prev_close: Price,
+    /// Ultimo prezzo dell'anno prima: è la base della rendita dall'inizio
+    /// dell'anno. Zero quando il titolo non aveva ancora una quotazione.
+    pub prev_year_close: Price,
 }
 
 /// Posizione in portafoglio.
@@ -307,7 +310,7 @@ pub struct HoldingView {
     pub kind: String,
     /// Valuta del conto che detiene la posizione.
     pub currency: String,
-    pub price: Money,
+    pub price: Price,
     pub market_value: Money,
     pub gain: Money,
     pub gain_pct: f64,

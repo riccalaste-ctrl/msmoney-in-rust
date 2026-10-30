@@ -80,7 +80,7 @@ fn investment_allocation(
             .find(|s| s.id == p.security_id)
             .map(|s| s.price)
             .unwrap_or_default();
-        add_allocation(&mut groups, label, price.mul_f64(p.shares));
+        add_allocation(&mut groups, label, price.value(p.shares));
     }
     let cash: Money = app
         .accounts
@@ -183,7 +183,7 @@ fn investment_tips(
         app.securities
             .iter()
             .find(|s| s.id == p.security_id)
-            .map(|s| s.price.mul_f64(p.shares).cents())
+            .map(|s| s.price.value(p.shares).cents())
             .unwrap_or(0)
             .abs()
     }) {
@@ -191,7 +191,7 @@ fn investment_tips(
             .securities
             .iter()
             .find(|s| s.id == worst.security_id)
-            .map(|s| s.price.mul_f64(worst.shares))
+            .map(|s| s.price.value(worst.shares))
             .unwrap_or_default();
         if total.cents() > 0 && value.units() / total.units() > 0.4 {
             tips.push((
@@ -263,7 +263,7 @@ pub fn investments(app: &mut MoneyApp, ui: &mut egui::Ui) -> Option<Action> {
                 .find(|s| s.id == p.security_id)
                 .map(|s| s.price)
                 .unwrap_or_default()
-                .mul_f64(p.shares)
+                .value(p.shares)
         })
         .sum();
     let cost: Money = positions.iter().map(|p| p.cost_basis).sum();
@@ -453,7 +453,7 @@ pub fn investments(app: &mut MoneyApp, ui: &mut egui::Ui) -> Option<Action> {
                             .find(|s| s.id == p.security_id)
                             .map(|s| s.price)
                             .unwrap_or_default();
-                        let value = price.mul_f64(p.shares);
+                        let value = price.value(p.shares);
                         let gain = value - p.cost_basis;
                         body.row(21.0, |mut row| {
                             row.col(|ui| {
@@ -466,7 +466,7 @@ pub fn investments(app: &mut MoneyApp, ui: &mut egui::Ui) -> Option<Action> {
                                 ui.add(egui::Label::new(RichText::new(security_name(app, p.security_id)).size(11.0).color(MUTED)).truncate());
                             });
                             row.col(|ui| right_label(ui, &format!("{:.4}", p.shares), TEXT, false));
-                            row.col(|ui| right_label(ui, &app.fmt(price), TEXT, false));
+                            row.col(|ui| right_label(ui, &app.fmt(price.money()), TEXT, false));
                             row.col(|ui| right_label(ui, &app.fmt(value), TEXT, false));
                             row.col(|ui| right_label(ui, &app.fmt(p.cost_basis), MUTED, false));
                             row.col(|ui| right_label(ui, &app.fmt(gain), if gain.cents() >= 0 { GREEN } else { RED }, true));
