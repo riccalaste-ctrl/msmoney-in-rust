@@ -29,7 +29,7 @@ Ogni numero vale solo se il riferimento è stato catturato dagli **stessi byte**
 | rendiconto_saldo | Saldo conti | 370e22840704 | 794 su 986000 | 0.08% | sotto 1% |
 | rendiconto_scadenzario | Scadenzario | 370e22840704 | 1155 su 986000 | 0.12% | sotto 1% |
 | rendiconto_investimenti | Valore portaf. per conto investimenti | 370e22840704 | 1446 su 986000 | 0.15% | sotto 1% |
-| fatturazione |  | 370e22840704 | 28377 su 986000 | 2.88% | da rifare |
+| fatturazione |  | 370e22840704 | 22272 su 986000 | 2.26% | da rifare |
 | pianificazione | Pianificazione budget | 370e22840704 | 373 su 986000 | 0.04% | sotto 1% |
 
 ## Come si leggono questi numeri

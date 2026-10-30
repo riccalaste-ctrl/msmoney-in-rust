@@ -37,7 +37,7 @@ python tools/parity.py --max 0 --no-report   →  exit 1
 ```
 
 Il cancello resta **rosso**: 21 pagine misurate, 20 sotto l'1% (la peggiore
-delle 20 è ora `investimenti` a 0,86%), una sopra — `fatturazione` a 2,88% —
+delle 20 è ora `investimenti` a 0,86%), una sopra — `fatturazione` a 2,26% —
 e **nessuna a zero**. Finché resta rosso la replica non è al 100% e
 non va dichiarata tale.
 
@@ -106,26 +106,36 @@ pixel di un glifo o bordo di un controllo; il solo gruppo che non è né
 geometria corretta né frangia è la scritta «Avanti» della striscia dei comandi,
 che appartiene alla cromatura condivisa e va corretta lì, non in questa pagina.
 
-## Fatturazione — 28.377 px (2,88%): è testo, non disegno
+## Fatturazione — 22.272 px (2,26%): il disegno è chiuso, resta il raster del testo
 
-La mappa del diff colora di rosso ogni riga di testo e i filetti, ma il
-confronto dei colori dice altro: i pixel **pieni** dei glifi hanno lo stesso
-identico valore nelle due catture — (75,90,138) per le intestazioni, (0,0,0)
-per i collegamenti, con lo stesso numero di pixel — e cambiano solo le
-**sfumature** dei bordi, di 1–5 unità per canale. Righe, colonne, filetti,
-icone e barre laterali cadono nello stesso punto: non c'è una parte di pagina
-mancante né un dato sbagliato.
+Questa passata ha trovato un difetto di disegno vero dove il documento
+precedente diceva che non ce n'erano: l'originale lascia **bianca**
+(255,255,255) la riga sopra ogni filetto — 14 righe, 6.086 px — e comprende
+l'ultimo pixel della colonna sia nel fondo sia nel filetto (19 px). Il guscio
+dipingeva il crema e chiudeva il filetto un pixel prima. Chiusi entrambi in
+`attivita.rs`, la pagina scende **da 28.377 px (2,88%) a 22.272 px (2,26%)**
+su un'importazione fresca dell'archivio congelato; Pianificazione, che non ha
+quel tratto, resta identica alla cattura registrata (0 px).
 
-La causa è il raster del testo: la pagina dell'originale è un documento HTML
-dentro Money, disegnato dal motore HTML con una correzione di gamma del
-ClearType diversa da quella che GDI applica a `TextOut`. Lo stesso Tahoma,
-alla stessa posizione, esce con le frange leggermente diverse. Sulla Panoramica
-e su Conti, che l'originale disegna in modo nativo, lo stesso testo combacia
-invece al pixel: la prova che il font e le coordinate sono giusti è lì.
+Quello che resta è solo il raster del testo: la mappa del diff non contiene
+più una riga né un filetto, solo glifi. I pixel pieni hanno lo stesso valore
+— (75,90,138) per le intestazioni, (0,0,0) per i collegamenti — e le
+posizioni d'inchiostro coincidono; cambiano le sfumature. Il 90,5% del
+residuo differisce di ≤5 unità per canale, il 48% di una sola. Non è una
+coordinata da spostare: è il filtro subpixel con cui il motore HTML di Money
+disegna il testo. Le prove raccolte oggi:
 
-Per portare la pagina a zero bisogna riprodurre la sfumatura del motore HTML,
-non spostare niente. Dipingere la pagina su una tela fuori schermo non cambia
-il risultato (misurato: 28.384 px, cioè nulla).
+- GDI+ `ClearTypeGridFit` sullo stesso Tahoma e alla stessa quota combacia
+  per il 74,8% sull'intestazione, contro il 71,5% di GDI: nessuno dei due è
+  il rasterizzatore dell'originale;
+- una correzione di gamma sul coverage del guscio (γ = 0,95, il migliore
+  trovato) porta la coincidenza dal 90,2% al 91,9%, non a zero;
+- gli offset frazionari di `SetWorldTransform` non cambiano nulla: GDI
+  quantizza l'origine del testo all'intero.
+
+Portare la pagina a zero richiede di reimplementare il filtro del motore
+HTML (o di disegnare il testo con lo stesso rasterizzatore), non di
+correggere una misura. Il blocco è questo, ed è documentato qui.
 
 ## Quotazioni: il comando manuale funziona, l'avvio non tocca più i prezzi
 
@@ -167,7 +177,7 @@ Funzioni:
 - il prezzo manuale («Aggiorna prezzi» nella barra laterale) si inserisce
   ancora in centesimi, mentre importazione e quotazioni usano i millesimi.
 
-Disegno: `fatturazione` (2,88%) e `investimenti` (0,86%) restano i due
+Disegno: `fatturazione` (2,26%) e `investimenti` (0,86%) restano i due
 maggiori; `investimenti_portafoglio` è scesa a 0,23% e le altre 18 pagine
 misurate sono sotto lo 0,6%, ma nessuna è a zero. Sulla striscia dei comandi
 resta la scritta «Avanti» retinata nera invece che grigia (133 px su ogni

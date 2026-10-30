@@ -43,7 +43,13 @@ const SIDEBAR_PLAN_SIZE: (i32, i32) = (144, 434);
 /// Intestazione di sezione: testo in grassetto blu e filetto pieno. Il testo
 /// può cadere due pixel a destra del filetto, come nella pagina Fatturazione.
 fn heading(c: &Canvas, text_x: i32, from: i32, to: i32, y: i32, label: &str, rule: u32) {
-    heading_colored(c, text_x, from, to, y, label, rule, HEAD);
+    // L'originale lascia bianca la riga sopra il filetto: è il fondo della
+    // cella HTML che traspare, e sulla pagina sono 6.086 px. Pianificazione
+    // non ce l'ha, quindi il tratto sta qui e non in `heading_colored`.
+    // `hline` dipinge `from..to`: l'originale include anche l'ultimo pixel
+    // della colonna, quindi il fondo si passa con `to + 1`.
+    c.hline(from, to + 1, y + 13, WHITE);
+    heading_colored(c, text_x, from, to + 1, y, label, rule, HEAD);
 }
 
 fn heading_colored(
@@ -126,8 +132,9 @@ fn link(
     label: &str,
     act: Act,
 ) {
+    c.hline(from, to + 1, y + 13, WHITE);
     c.text(text_x, y, label, Style::Body, INK);
-    c.hline(from, to, y + 14, LINK_RULE);
+    c.hline(from, to + 1, y + 14, LINK_RULE);
     hits.add(from - 3, y - 3, to, y + 14, act);
 }
 
@@ -214,8 +221,9 @@ pub(super) fn paint_billing(shell: &mut Shell, c: &Canvas) {
         ("Camere di Commercio", 229),
     ];
     for (label, y) in siti {
+        c.hline(756, 1110, y + 13, WHITE);
         c.text(758, y, label, Style::Body, INK);
-        c.hline(756, 1109, y + 14, LINK_RULE);
+        c.hline(756, 1110, y + 14, LINK_RULE);
         shell
             .hits
             .add(753, y - 3, 1109, y + 14, Act::OnlineMissing(label));
