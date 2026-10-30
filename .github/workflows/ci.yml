@@ -40,12 +40,10 @@ jobs:
           cargo test > "$RUNNER_TEMP/test.log" 2>&1
           status=$?
           if [ "$status" -ne 0 ]; then
+            # Solo i nomi: il log del job deve restare corto per essere letto
+            # dall'API, che tronca l'inizio.
             echo "=== test falliti ==="
-            sed -n '/^failures:$/,/^test result/p' "$RUNNER_TEMP/test.log" | head -120
-            echo "=== ultime righe ==="
-            tail -40 "$RUNNER_TEMP/test.log"
-            grep -aE "error(\[|:)|FAILED|panicked|assertion" "$RUNNER_TEMP/test.log" \
-              | head -40 \
-              | while IFS= read -r line; do echo "::error title=test::$line"; done || true
+            sed -n '/^failures:$/,/^$/p' "$RUNNER_TEMP/test.log" | head -10
+            grep -aE "^error(\[|:)" "$RUNNER_TEMP/test.log" | head -6
           fi
           exit "$status"
