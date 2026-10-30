@@ -41,14 +41,14 @@ delle 20 è ora `investimenti` a 0,86%), una sopra — `fatturazione` a 2,88% �
 e **nessuna a zero**. Finché resta rosso la replica non è al 100% e
 non va dichiarata tale.
 
-## Portafoglio: i sei difetti di disegno sono chiusi — 0,23% (2.288 px)
+## Portafoglio: i sei difetti di disegno sono chiusi — 0,19% (1.835 px)
 
 Questa passata ha preso i sei gruppi che la misura precedente aveva nominato
 e li ha portati a zero, misurando ogni volta sulla stessa cattura certificata
 (`screenshots/orig/investimenti_portafoglio.png`, 1360x725) e su
 un'importazione fresca di `.parity/reference.mny` (`target-gnu/rc4_home`),
 entrambe fatte con il binario finale. Il confronto è sceso **da 9.165 px
-(0,930%) a 2.288 px (0,232%)**.
+(0,930%) a 1.835 px (0,186%)**.
 
 | Gruppo | Prima | Dopo | Che cosa era |
 |---|---:|---:|---|
@@ -64,8 +64,10 @@ cattura: la **casella di espansione** del gruppo (44 px: era due righe più in
 basso e lasciava vedere il crema invece del bianco) e l'**etichetta della
 fascia dorata** «Investimenti» (227 px: bianco caldo 247,247,239 invece del
 bianco pieno 255,255,255). Anche l'intestazione «Novità» era un pixel a
-sinistra (x 146 → 147): l'intestazione è scesa da 674 a 453 px, che è il
-residuo descritto sotto.
+sinistra (x 146 → 147). L'intestazione delle colonne è scesa da 674 a 0 px:
+«Quantità totale» va a x 737, non 736 — a 736 restavano 453 px tutti sul
+testo, a 737 la banda combacia. Rifatta su un'importazione nuova, la cattura
+con questa correzione è identica byte per byte a quella registrata.
 
 I dati non sono stati toccati e sono quelli della tabella qui sotto: le cifre
 restano identiche all'originale, riga per riga.
@@ -83,7 +85,7 @@ restano identiche all'originale, riga per riga.
 
 Il residuo che resta non sposta un importo: i riquadri d'inchiostro delle
 etichette e dei numeri cadono nello stesso punto. La tabella ripartisce i
-2.288 px in bande che non si sovrappongono (la somma è esatta) e dice quanti
+1.835 px in bande che non si sovrappongono (la somma è esatta) e dice quanti
 di quei pixel differiscono di **una sola unità su un canale**, cioè sono
 frangia ClearType e non geometria.
 
@@ -92,13 +94,13 @@ frangia ClearType e non geometria.
 | striscia dei comandi (y 0–34) | 185 | 0 | 133 px di «Avanti»: il guscio la disegna come una retinatura nera a puntini, l'originale è grigio continuo (`DrawState` con la tavolozza sbagliata). È cromatura comune a tutte le pagine, non disegno di questa pagina; gli altri 52 sono frangia del marchio e dei bordi dei controlli |
 | fascia del titolo (y 34–62) | 3 | 0 | frangia |
 | sotto-linguette (y 62–88) | 389 | 385 | 385 px di frangia ±1 sulle tre etichette; 4 px sul bordo della linguetta «Conti» a x 213 |
-| intestazione delle colonne (y 88–104) | 453 | 0 | tutti su «Quantità totale»: il testo del guscio è un pixel più largo (l'ultima «e» occupa 733–734 invece di 734) e quindi comincia a 662 invece di 663. Spostarlo di un pixel a destra allinea la sinistra ma porta la destra a 735 (provato), quindi resta ed è l'unico scarto di testo di questa pagina |
+| intestazione delle colonne (y 88–104) | 0 | 0 | «Quantità totale» è passata da x 736 a 737: a 736 restavano 453 px sul testo, a 737 la banda combacia. La vecchia nota diceva che a 737 la destra sarebbe finita a 735: la misura dice il contrario |
 | tabella e corpo (y 104–612) | 26 | 0 | un pixel per riga di testo della barra laterale a x 9: è la frangia ClearType del primo pixel della prima lettera |
 | «In linea» (y 612–640) | 62 | 60 | 60 px di frangia ±1 sul testo; 2 px di frangia blu a x 7 |
 | piè di pagina (y 700–725) | 1.170 | 1.158 | 1.158 px di frangia ±1 sulla scritta e sulle cifre (le posizioni d'inchiostro sono identiche); 12 px sono il primo pixel d'ogni run di testo (x 145, 549, 954) |
 
 Nessuna delle sei voci nominate dalla passata precedente resta aperta: sono
-tutte a zero tranne «In linea», ridotta a frangia. I 2.288 px sono per il 70%
+tutte a zero tranne «In linea», ridotta a frangia. I 1.835 px sono per l'87%
 differenze di una unità su un canale (1.603 px contati) e per il resto primo
 pixel di un glifo o bordo di un controllo; il solo gruppo che non è né
 geometria corretta né frangia è la scritta «Avanti» della striscia dei comandi,

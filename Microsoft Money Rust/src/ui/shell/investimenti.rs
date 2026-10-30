@@ -304,7 +304,7 @@ const HEADS: [Head; 10] = [
     Head { label: "Valuta", x: 480, edge: 542, align: Align::Left },
     Head { label: "Ultimo prezzo", x: 582, edge: 513, align: Align::Right },
     Head { label: "Variazione", x: 657, edge: 588, align: Align::Right },
-    Head { label: "Quantità totale", x: 736, edge: 663, align: Align::Right },
+    Head { label: "Quantità totale", x: 737, edge: 663, align: Align::Right },
     Head { label: "Val. merc.", x: 807, edge: 738, align: Align::Right },
     Head { label: "Guadagno", x: 882, edge: 813, align: Align::Right },
 ];
@@ -1056,7 +1056,7 @@ mod tests {
         // dove la cattura ha ancora il crema della fascia.
         assert_eq!(HEADS[0].x, 147);
         let intestazioni: Vec<i32> = HEADS.iter().skip(5).map(|h| h.x).collect();
-        assert_eq!(intestazioni, vec![582, 657, 736, 807, 882]);
+        assert_eq!(intestazioni, vec![582, 657, 737, 807, 882]);
     }
 
     /// La fascia del gruppo finisce a 886 e le etichette delle sotto-linguette

@@ -14,7 +14,7 @@ Ogni numero vale solo se il riferimento è stato catturato dagli **stessi byte**
 | conti | Selezionare un conto da utilizzare | 370e22840704 | 4909 su 986000 | 0.50% | sotto 1% |
 | pagamenti | Effettuare pagamenti | 370e22840704 | 344 su 986000 | 0.03% | sotto 1% |
 | investimenti | Gestione degli investimenti e dei risparmi | 370e22840704 | 8515 su 986000 | 0.86% | sotto 1% |
-| investimenti_portafoglio | Portafoglio | 370e22840704 | 2288 su 986000 | 0.23% | sotto 1% |
+| investimenti_portafoglio | Portafoglio | 370e22840704 | 1835 su 986000 | 0.19% | sotto 1% |
 | investimenti_conti | Conti | 370e22840704 | 4341 su 986000 | 0.44% | sotto 1% |
 | rendiconti | Selezionare un rendiconto o un grafico | 370e22840704 | 1565 su 986000 | 0.16% | sotto 1% |
 | rendiconti_disponibilita |  | 370e22840704 | 640 su 986000 | 0.06% | sotto 1% |
