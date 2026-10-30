@@ -1,6 +1,6 @@
 # Parità misurata
 
-> Generato da `tools/parity.py` il 29/10/2026. Non si modifica a mano: i numeri vengono dal confronto fra le catture
+> Generato da `tools/parity.py` il 30/10/2026. Non si modifica a mano: i numeri vengono dal confronto fra le catture
 > certificate dell'originale (`tools/golden.py`) e le nostre
 > (`tools/shell_pages.py`).
 
@@ -13,8 +13,8 @@ Ogni numero vale solo se il riferimento è stato catturato dagli **stessi byte**
 | home | Selezionare un'attività | 370e22840704 | 326 su 986000 | 0.03% | sotto 1% |
 | conti | Selezionare un conto da utilizzare | 370e22840704 | 4909 su 986000 | 0.50% | sotto 1% |
 | pagamenti | Effettuare pagamenti | 370e22840704 | 344 su 986000 | 0.03% | sotto 1% |
-| investimenti | Gestione degli investimenti e dei risparmi | 370e22840704 | 8459 su 986000 | 0.86% | sotto 1% |
-| investimenti_portafoglio | Portafoglio | 370e22840704 | 16541 su 986000 | 1.68% | da rifare |
+| investimenti | Gestione degli investimenti e dei risparmi | 370e22840704 | 8515 su 986000 | 0.86% | sotto 1% |
+| investimenti_portafoglio | Portafoglio | 370e22840704 | 16823 su 986000 | 1.71% | da rifare |
 | investimenti_conti | Conti | 370e22840704 | 4341 su 986000 | 0.44% | sotto 1% |
 | rendiconti | Selezionare un rendiconto o un grafico | 370e22840704 | 1565 su 986000 | 0.16% | sotto 1% |
 | rendiconti_disponibilita |  | 370e22840704 | 640 su 986000 | 0.06% | sotto 1% |
