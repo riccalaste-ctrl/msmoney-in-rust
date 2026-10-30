@@ -12,10 +12,12 @@ la suite headless gira su Linux, la pittura 1:1 e le catture richiedono Windows.
 | Catture e misura di parità | Windows | `python tools/parity.py` |
 | CI | GitHub Actions | `.github/workflows/ci.yml` (ubuntu + windows) |
 
-Su Linux compilano la libreria, il binario principale e i test; i binari
-`setup`, `shell_native`, `dlg_native` e `text_metrics` e i moduli `ui::shell`,
-`ui::native`, `ui::native_dlg` sono dietro `#![cfg(windows)]` e non esistono lì.
-È voluto: sono chiamate Win32, non dominio.
+Su Linux compilano la libreria, il binario principale, i test e anche i
+quattro binari Win32 (`setup`, `shell_native`, `dlg_native`, `text_metrics`):
+la loro implementazione sta in un modulo `windows.rs` dietro `cfg(windows)` e
+fuori da Windows resta un `main` che spiega perché non parte. I moduli
+`ui::shell`, `ui::native` e `ui::native_dlg` non esistono lì: sono chiamate
+Win32, non dominio.
 
 ## Comandi utili
 
