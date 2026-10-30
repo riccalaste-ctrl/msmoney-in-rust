@@ -29,9 +29,9 @@ const TAB_TEXT: u32 = 0x00FF_FFFF;
 /// tutti letti sulla cattura. Le tre etichette non sono centrate negli slot
 /// (in Tahoma 11 grassetto cadono a 153, 229 e 277), quindi la x è esplicita.
 const TABS: [(&str, i32, i32, i32); 3] = [
-    ("Portafoglio", 144, 69, 153),
-    ("Conti", 213, 54, 229),
-    ("Ricerca", 267, 72, 277),
+    ("Portafoglio", 144, 69, 152),
+    ("Conti", 213, 54, 228),
+    ("Ricerca", 267, 72, 276),
 ];
 
 /// Quale delle tre pagine dell'area è a video.
@@ -136,7 +136,7 @@ fn area(shell: &mut Shell, c: &Canvas, client: Rect) {
     shell.section_colored(c.hdc(), COL_CONTO, 102, "Attività conto", RULE_CONTO, OCRA);
     shell.link(c.hdc(), COL_CONTO, 126, "Nuovo conto investimenti", Act::AccountNew);
     shell.link(c.hdc(), COL_CONTO, 148, "Visualizza i conti investimenti", Act::InvestTab(1));
-    shell.link(c.hdc(), COL_CONTO, 170, "Immeti operazioni", Act::Go(Page::Transactions));
+    shell.link(c.hdc(), COL_CONTO, 170, "Immetti operazioni", Act::Go(Page::Transactions));
     // La freccia del sottomenu, un triangolo nero 4x7 a (376,171): i pixel
     // sono quelli della cattura. L'asset della barra laterale è chiaro e qui
     // non si vedrebbe.
@@ -228,10 +228,22 @@ fn advice(c: &Canvas) {
 
 const LEFT: i32 = 150;
 const RIGHT: i32 = 918;
+/// Dove finisce la tabella: la colonna «Guadagno» chiude a 886, dove la
+/// cattura finisce la fascia del gruppo e i filetti scuri. Le righe chiare
+/// continuano invece fino al bordo della pagina.
+const BAND_RIGHT: i32 = 886;
+/// Testo dei due totali («Valore complessivo del conto», «Totale generale»):
+/// l'originale li scrive in grigio (80,80,80), non in nero.
+const TOTAL_INK: u32 = 0x0050_5050;
+/// «In linea» in fondo alla barra: più smorto delle altre voci (243,239,227),
+/// perché i Servizi in linea sono spenti.
+const ONLINE_DIM: u32 = 0x00E3_EFF3;
 const HEAD_TOP: i32 = 86;
 const GRID_TOP: i32 = 105;
-/// Separatori delle colonne, misurati sulla fascia d'intestazione.
-const COLS: [i32; 10] = [180, 222, 294, 476, 542, 617, 692, 767, 842, 917];
+/// Separatori delle colonne, misurati sulla fascia d'intestazione: le sei
+/// colonne numeriche sono larghe 75 px e finiscono a 885, l'ultima riga della
+/// fascia. Ogni separatore porta un pixel bianco alla sua destra.
+const COLS: [i32; 10] = [180, 222, 294, 476, 510, 585, 660, 735, 810, 885];
 /// Vista «Sintesi»: nome, valuta e valore di mercato, senza le colonne di
 /// prezzo. Le posizioni restano le stesse, cambia solo la larghezza del foglio.
 const COLS_COMPACT: [i32; 6] = [180, 222, 294, 476, 542, 700];
@@ -276,7 +288,7 @@ struct Line {
 /// sbordare nella colonna accanto quando il carattere è un pixel più largo
 /// dell'originale).
 const HEADS_COMPACT: [Head; 6] = [
-    Head { label: "Novità", x: 146, edge: 180, align: Align::Left },
+    Head { label: "Novità", x: 147, edge: 180, align: Align::Left },
     Head { label: "CdM", x: 192, edge: 222, align: Align::Left },
     Head { label: "Abbreviazione", x: 226, edge: 294, align: Align::Left },
     Head { label: "Nome", x: 298, edge: 476, align: Align::Left },
@@ -285,7 +297,7 @@ const HEADS_COMPACT: [Head; 6] = [
 ];
 
 const HEADS: [Head; 10] = [
-    Head { label: "Novità", x: 146, edge: 180, align: Align::Left },
+    Head { label: "Novità", x: 147, edge: 180, align: Align::Left },
     Head { label: "CdM", x: 192, edge: 222, align: Align::Left },
     Head { label: "Abbreviazione", x: 226, edge: 294, align: Align::Left },
     Head { label: "Nome", x: 298, edge: 476, align: Align::Left },
@@ -293,7 +305,7 @@ const HEADS: [Head; 10] = [
     Head { label: "Ultimo prezzo", x: 582, edge: 513, align: Align::Right },
     Head { label: "Variazione", x: 657, edge: 588, align: Align::Right },
     Head { label: "Quantità totale", x: 736, edge: 663, align: Align::Right },
-    Head { label: "Val. merc.", x: 806, edge: 738, align: Align::Right },
+    Head { label: "Val. merc.", x: 807, edge: 738, align: Align::Right },
     Head { label: "Guadagno", x: 882, edge: 813, align: Align::Right },
 ];
 
@@ -334,7 +346,9 @@ fn portfolio(shell: &mut Shell, c: &Canvas, client: Rect) {
     // l'originale, e sono le righe che restano quando l'archivio è corto.
     let mut empty = y + ROW_H;
     while empty < FOOTER_TOP {
-        c.hline(SIDEBAR_WIDTH + 2, client.right, empty, 0x00EC_EEF0);
+        // Le righe vuote della griglia arrivano alla colonna 144, come nella
+        // cattura: non si fermano al bordo del foglio.
+        c.hline(SIDEBAR_WIDTH, client.right, empty, 0x00EC_EEF0);
         empty += ROW_H + 1;
     }
 
@@ -404,23 +418,53 @@ fn table_header(c: &Canvas, right: i32, compact: bool) {
         row_h: 0,
     };
     table.header(c, heads);
+    // Nella cattura ogni separatore è seguito da una colonna bianca alta quanto
+    // la fascia più il filetto: è il rilievo del controllo, non una riga di
+    // griglia.
+    for x in rules {
+        c.vline(x + 1, HEAD_TOP, HEAD_TOP + 17, WHITE);
+    }
     c.fill(Rect { left: SIDEBAR_WIDTH, top: HEAD_TOP + 16, right, bottom: HEAD_TOP + 17 }, WHITE);
     c.fill(Rect { left: SIDEBAR_WIDTH, top: HEAD_TOP + 17, right, bottom: GRID_TOP }, CREAM);
-    c.hline(SIDEBAR_WIDTH, RIGHT, GRID_TOP, 0x0091_9191);
+    c.hline(SIDEBAR_WIDTH, BAND_RIGHT + 1, GRID_TOP, 0x0091_9191);
 }
 
 fn draw_line(shell: &mut Shell, c: &Canvas, line: &Line, top: i32, right: i32, compact: bool) {
     let selected = matches!(line.kind, Kind::Account) && shell.invest_selected == Some(line.account_id);
     if line.kind == Kind::Account {
-        // Riga del conto: banda dorata da 145 a 917 alta 15 px, filetto scuro
-        // sotto e il chiaro della griglia un pixel più giù.
+        // Riga del conto: la cattura la disegna come un riquadro grigio
+        // (145,145,145) da 144 a 886 con dentro la fascia dorata 145..885,
+        // alta 15 px; sotto il filetto scuro e il chiaro della griglia un
+        // pixel più giù.
         if selected {
-            c.fill(Rect { left: SIDEBAR_WIDTH + 2, top, right: RIGHT - 1, bottom: top + 15 }, SELECTED_ROW);
+            c.fill(
+                Rect { left: SIDEBAR_WIDTH, top, right: BAND_RIGHT + 1, bottom: top + 16 },
+                0x0091_9191,
+            );
+            c.fill(
+                Rect { left: SIDEBAR_WIDTH + 1, top, right: BAND_RIGHT, bottom: top + 15 },
+                SELECTED_ROW,
+            );
         }
 
-        // Casella di espansione e nome del conto, in grassetto.
-        c.expand_box(149, top + 5, shell.invest_collapsed.contains(&line.account_id));
-        c.text(164, top + 4, &line.name, Style::Bold, INK);
+        // Casella di espansione e nome del conto, in grassetto; il nome cade
+        // due pixel più in alto e uno più a sinistra di prima, come la
+        // cattura, e subito dopo porta il segno del gruppo.
+        // La casella del gruppo sta a 148,109 nella cattura: un pixel a
+        // sinistra e due più in alto di prima, alla stessa quota dell'inchiostro
+        // del nome.
+        c.expand_box(148, top + 3, shell.invest_collapsed.contains(&line.account_id));
+        c.text(163, top + 2, &line.name, Style::Bold, INK);
+        // Il segno comincia un pixel dopo l'inchiostro del nome: in Tahoma 11
+        // grassetto l'ultima lettera lascia cinque pixel d'avanzata vuota
+        // (misurato sulla cattura: inchiostro fino a 269, avanzata 112 px).
+        blit_masked(
+            c.hdc(),
+            163 + c.measure(Style::Bold, &line.name) - 5,
+            top + 3,
+            GROUP_MARK_SIZE,
+            GROUP_MARK,
+        );
         shell.hits.add(
             LEFT,
             top,
@@ -429,10 +473,12 @@ fn draw_line(shell: &mut Shell, c: &Canvas, line: &Line, top: i32, right: i32, c
             Act::InvestGroup(line.account_id),
         );
         if selected {
-            c.hline(SIDEBAR_WIDTH + 1, RIGHT - 1, top + 15, 0x0091_9191);
-            c.hline(SIDEBAR_WIDTH + 3, right, top + 16, 0x00EC_EEF0);
+            c.hline(SIDEBAR_WIDTH, BAND_RIGHT + 1, top + 15, 0x0091_9191);
+            // La fascia lascia due pixel di coda a sinistra sotto il filetto.
+            c.hline(SIDEBAR_WIDTH, SIDEBAR_WIDTH + 2, top + 16, SELECTED_ROW);
+            c.hline(SIDEBAR_WIDTH + 2, right, top + 16, 0x00EC_EEF0);
         } else {
-            c.hline(SIDEBAR_WIDTH + 3, right, top + ROW_H, 0x00EC_EEF0);
+            c.hline(SIDEBAR_WIDTH + 2, right, top + ROW_H, 0x00EC_EEF0);
         }
         return;
     }
@@ -454,7 +500,7 @@ fn draw_line(shell: &mut Shell, c: &Canvas, line: &Line, top: i32, right: i32, c
             c.text(480, ink, &line.currency, Style::Body, INK);
             if compact {
                 c.amount(VALUE_RIGHT_COMPACT, ink, &line.value, false, Style::Body);
-                c.hline(SIDEBAR_WIDTH + 3, right, top + ROW_H, 0x00EC_EEF0);
+                c.hline(SIDEBAR_WIDTH + 2, right, top + ROW_H, 0x00EC_EEF0);
                 return;
             }
             if !line.price.is_empty() {
@@ -473,26 +519,27 @@ fn draw_line(shell: &mut Shell, c: &Canvas, line: &Line, top: i32, right: i32, c
             }
         }
         Kind::Subtotal | Kind::Total => {
-            c.text(298, ink, &line.name, Style::Bold, if line.kind == Kind::Total { INK } else { 0x0040_4040 });
+            c.text(298, ink, &line.name, Style::Bold, TOTAL_INK);
             // Il totale è allineato al bordo della colonna «Val. merc.» e
             // scavalca il filetto, come nella cattura: non si tronca.
             let right_edge = if compact { VALUE_RIGHT_COMPACT } else { VALUE_RIGHT };
-            c.text_right(right_edge, ink, &line.value, Style::Bold, INK);
+            c.text_right(right_edge, ink, &line.value, Style::Bold, TOTAL_INK);
             // Il totale parziale porta anche il guadagno complessivo del conto
             // (4.521,73 sull'archivio di riferimento), in grassetto come il
             // valore accanto.
             if !line.gain.is_empty() {
-                c.amount(GAIN_RIGHT, ink, &line.gain, false, Style::Bold);
+                c.text_right(GAIN_RIGHT, ink, &line.gain, Style::Bold, TOTAL_INK);
             }
         }
         Kind::Account => {}
     }
     if line.kind == Kind::Subtotal {
-        // Il conto si chiude con il filetto scuro del totale parziale.
-        c.hline(SIDEBAR_WIDTH + 3, RIGHT - 1, top + ROW_H, 0x00B1_B1B1);
-        c.hline(RIGHT, right, top + ROW_H, 0x00EC_EEF0);
+        // Il conto si chiude con il filetto scuro del totale parziale, che
+        // finisce a 886 come la fascia; oltre riprende il chiaro della griglia.
+        c.hline(SIDEBAR_WIDTH + 2, BAND_RIGHT + 1, top + ROW_H, 0x00B1_B1B1);
+        c.hline(BAND_RIGHT + 1, right, top + ROW_H, 0x00EC_EEF0);
     } else {
-        c.hline(SIDEBAR_WIDTH + 3, right, top + ROW_H, 0x00EC_EEF0);
+        c.hline(SIDEBAR_WIDTH + 2, right, top + ROW_H, 0x00EC_EEF0);
     }
 }
 
@@ -541,6 +588,7 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
         .map(|v| v != "0")
         .unwrap_or(true);
     let mut grand = Money::ZERO;
+    let mut grand_gain = Money::ZERO;
     for account in shell.app.accounts.iter().filter(|a| a.kind == AccountKind::Investment) {
         let mut holdings: Vec<&HoldingView> = shell
             .holdings
@@ -681,6 +729,7 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
                     value: plain(&shell.app, total),
                     gain: {
                         let sum = holdings.iter().map(|h| h.gain).fold(Money::ZERO, |a, b| a + b);
+                        grand_gain += sum;
                         if sum.is_zero() {
                             String::new()
                         } else {
@@ -702,7 +751,13 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
         change: String::new(),
         shares: String::new(),
         value: plain(&shell.app, grand),
-        gain: String::new(),
+        // La riga «Totale generale» porta il guadagno complessivo nella colonna
+        // «Guadagno»: la cattura ci scrive 4.521,73 sopra i 17.386,36.
+        gain: if grand_gain.is_zero() {
+            String::new()
+        } else {
+            plain(&shell.app, grand_gain)
+        },
         currency: String::new(),
     });
     out
@@ -878,16 +933,15 @@ const BAND_EDGE: u32 = 0x0047_99C3; // (195,153,71)
 pub(super) fn paint_sidebar(shell: &mut Shell, hdc: Hdc, client: Rect) {
     let c = Canvas::new(hdc, shell.fonts);
     Sidebar::strip(&c, TOOLBAR_HEIGHT, TAB_TOP, TOOLBAR_BG);
-    // La fascia è un rettangolo pieno (195,153,71) con l'etichetta bianca che
-    // comincia a 10: nessun filetto, nessuna sfumatura.
-    Sidebar::band(
-        &c,
+    // La fascia è un rettangolo pieno (195,153,71) con l'etichetta che comincia
+    // a 10: nessun filetto, nessuna sfumatura. Qui l'etichetta è bianca piena
+    // (255,255,255), come sulla cattura; la costante condivisa della barra è un
+    // bianco caldo (247,247,239) che su questa fascia si vedeva.
+    c.fill(
         Rect { left: 0, top: TAB_TOP, right: SIDEBAR_WIDTH, bottom: TAB_TOP + TAB_H },
         BAND_EDGE,
-        "Investimenti",
-        TAB_TOP + 5,
-        false,
     );
+    c.text(10, TAB_TOP + 5, "Investimenti", Style::Bold, WHITE);
     Sidebar::strip(&c, TAB_TOP + TAB_H, client.bottom, SIDEBAR_BG);
     match shell.invest_tab {
         Tab::Area | Tab::Search => {
@@ -932,9 +986,23 @@ fn portfolio_commands(shell: &mut Shell, c: &Canvas) {
     Sidebar::link(c, hits, 8, 196, "Visualizza", Act::PortfolioView, true);
     Sidebar::section(c, 227, "Altre operazioni", false);
     Sidebar::rule(c, 241);
-    Sidebar::link(c, hits, 8, 249, "Immeti operazioni", Act::Go(Page::Transactions), true);
+    Sidebar::link(c, hits, 8, 249, "Immetti operazioni", Act::Go(Page::Transactions), true);
     Sidebar::link(c, hits, 8, 268, "Analizza portafoglio", Act::InvestTab(0), true);
-    Sidebar::link(c, hits, 8, 287, "Nuova posizione", Act::HoldingEdit(0), true);
+    // In fondo l'originale scrive «In linea», più smorto delle altre voci:
+    // i Servizi in linea sono chiusi e il clic lo dice.
+    // La scritta sta dentro un rettangolo di fondo più scuro (54,54,54):
+    // l'originale la disegna con il fondo opaco, non trasparente.
+    c.fill(Rect { left: 8, top: 618, right: 44, bottom: 631 }, 0x0036_3636);
+    c.text(8, 620, "In linea", Style::Body, ONLINE_DIM);
+    hits.add(
+        4,
+        616,
+        132,
+        632,
+        Act::Info("I Servizi in linea non sono disponibili: l'archivio è locale."),
+    );
+    // La cattura non ha «Nuova posizione» in questa barra: la voce non si
+    // disegna (aggiungere una posizione resta su «Aggiungi investimento»).
 }
 
 fn account_commands(shell: &mut Shell, c: &Canvas) {
@@ -979,13 +1047,26 @@ mod tests {
     /// costante senza rimisurare la pagina rompe qui.
     #[test]
     fn le_colonne_del_portafoglio_stanno_dove_le_misura_la_cattura() {
-        assert_eq!(COLS, [180, 222, 294, 476, 542, 617, 692, 767, 842, 917]);
+        assert_eq!(COLS, [180, 222, 294, 476, 510, 585, 660, 735, 810, 885]);
         assert_eq!(
             [PRICE_RIGHT, CHANGE_RIGHT, SHARES_RIGHT, VALUE_RIGHT, GAIN_RIGHT],
             [583, 648, 733, 808, 883]
         );
+        // «Novità» comincia a 147: a 146 un pixel d'inchiostro cadeva a 145,
+        // dove la cattura ha ancora il crema della fascia.
+        assert_eq!(HEADS[0].x, 147);
         let intestazioni: Vec<i32> = HEADS.iter().skip(5).map(|h| h.x).collect();
-        assert_eq!(intestazioni, vec![582, 657, 736, 806, 882]);
+        assert_eq!(intestazioni, vec![582, 657, 736, 807, 882]);
+    }
+
+    /// La fascia del gruppo finisce a 886 e le etichette delle sotto-linguette
+    /// partono un pixel prima: sono le due misure che questa passata ha
+    /// corretto, e tornare indietro si vede subito sulla cattura.
+    #[test]
+    fn la_fascia_del_gruppo_e_le_sotto_linguette_hanno_la_quota_della_cattura() {
+        assert_eq!(BAND_RIGHT, 886);
+        let avvii: Vec<i32> = TABS.iter().map(|t| t.3).collect();
+        assert_eq!(avvii, vec![152, 228, 276]);
     }
 
     #[test]

@@ -77,10 +77,15 @@ pub(super) fn blit_masked(hdc: Hdc, x: i32, y: i32, size: (i32, i32), pixels: &[
         for col in 0..w {
             let i = ((row * w + col) * 4) as usize;
             if buf[i] == 0xFF && buf[i + 1] == 0x00 && buf[i + 2] == 0xFF {
+                // `GetPixel` restituisce un COLORREF in ordine 0x00BBGGRR, mentre
+                // i byte dell'asset sono B, G, R, A: il blu sta alto nel
+                // COLORREF e basso nel buffer. Scambiarli dipinge il fondo
+                // sentinella con rosso e blu invertiti (si vedeva sulla fascia
+                // dorata della riga del conto, dove il fondo non è grigio).
                 let under = unsafe { GetPixel(hdc, x + col, y + row) };
-                buf[i] = (under & 0xFF) as u8;
+                buf[i] = ((under >> 16) & 0xFF) as u8;
                 buf[i + 1] = ((under >> 8) & 0xFF) as u8;
-                buf[i + 2] = ((under >> 16) & 0xFF) as u8;
+                buf[i + 2] = (under & 0xFF) as u8;
             }
         }
     }

@@ -37,14 +37,38 @@ python tools/parity.py --max 0 --no-report   →  exit 1
 ```
 
 Il cancello resta **rosso**: 21 pagine misurate, 20 sotto l'1% (la peggiore
-delle 20 è `investimenti_portafoglio` a 0,93%), una sopra — `fatturazione` a
-2,88% — e **nessuna a zero**. Finché resta rosso la replica non è al 100% e
+delle 20 è ora `investimenti` a 0,86%), una sopra — `fatturazione` a 2,88% —
+e **nessuna a zero**. Finché resta rosso la replica non è al 100% e
 non va dichiarata tale.
 
-## Portafoglio: i dati coincidono, il residuo è disegno — 0,93% (9.165 px)
+## Portafoglio: i sei difetti di disegno sono chiusi — 0,23% (2.288 px)
 
-Con un'importazione fresca il guscio e l'originale dicono le stesse cifre,
-riga per riga:
+Questa passata ha preso i sei gruppi che la misura precedente aveva nominato
+e li ha portati a zero, misurando ogni volta sulla stessa cattura certificata
+(`screenshots/orig/investimenti_portafoglio.png`, 1360x725) e su
+un'importazione fresca di `.parity/reference.mny` (`target-gnu/rc4_home`),
+entrambe fatte con il binario finale. Il confronto è sceso **da 9.165 px
+(0,930%) a 2.288 px (0,232%)**.
+
+| Gruppo | Prima | Dopo | Che cosa era |
+|---|---:|---:|---|
+| «Nuova posizione» | 428 | 0 | la voce non è nella cattura: tolta dalla barra; il comando resta su «Aggiungi investimento» |
+| sezione «In linea» | 468 | 62 | riscritta a (8,620) in bianco caldo su fondo (54,54,54); i 62 px sono frangia ±1 (60) e due pixel di frangia blu a x7. Provato anche a x9: peggiora a 216, quindi la quota è quella |
+| bordo della fascia di gruppo | 526 | 0 | fine a 886 (`BAND_RIGHT`) per fascia, filetto scuro, filetto del totale e riga del conto |
+| segno del gruppo | 123 | 0 | non era un glifo mancante: `blit_masked` ricollocava la sentinella magenta scambiando rosso e blu, quindi il fondo del ritaglio usciva (194,240,255) invece di (255,240,194). Corretto l'ordine COLORREF in `gdi.rs` |
+| filo della griglia a x144–146 | 94 | 2 | le righe vuote della tabella partono da `SIDEBAR_WIDTH`, non da +2 |
+| etichetta «Totale generale» | 1 | 0 | il testo cade nella stessa colonna dell'originale |
+
+Due difetti vicini, trovati mentre si misurava, sono stati chiusi con la stessa
+cattura: la **casella di espansione** del gruppo (44 px: era due righe più in
+basso e lasciava vedere il crema invece del bianco) e l'**etichetta della
+fascia dorata** «Investimenti» (227 px: bianco caldo 247,247,239 invece del
+bianco pieno 255,255,255). Anche l'intestazione «Novità» era un pixel a
+sinistra (x 146 → 147): l'intestazione è scesa da 674 a 453 px, che è il
+residuo descritto sotto.
+
+I dati non sono stati toccati e sono quelli della tabella qui sotto: le cifre
+restano identiche all'originale, riga per riga.
 
 | Voce | Originale | Guscio |
 |---|---|---|
@@ -57,29 +81,28 @@ riga per riga:
 | Totale generale | 17.386,36 (guadagno 4.521,73) | 17.386,36 (guadagno 4.521,73) |
 | Piè di pagina | 17.386,36 € / +24% | 17.386,36 € / +24% |
 
-Il residuo è tutto disegno: i riquadri d'inchiostro delle etichette e dei
-numeri coincidono al pixel (misurato: intestazione «Nome»
-(270,90)–(319,101) in entrambe le catture, «Totale generale» (380,183) nel
-guscio e (381,183) nell'originale, cioè 1 px di scarto). Cambia la frangia del
-testo, non il testo. Ripartizione misurata (le bande non si sovrappongono, la
-somma è 9.165):
+Il residuo che resta non sposta un importo: i riquadri d'inchiostro delle
+etichette e dei numeri cadono nello stesso punto. La tabella ripartisce i
+2.288 px in bande che non si sovrappongono (la somma è esatta) e dice quanti
+di quei pixel differiscono di **una sola unità su un canale**, cioè sono
+frangia ClearType e non geometria.
 
-| Regione | px | Che cosa contiene |
-|---|---:|---|
-| barra laterale (x < 144) | 1.871 | 428 px per la voce «Nuova posizione» che il guscio disegna e l'originale no (y 283–300); 468 px per la sezione «In linea» che l'originale ha in fondo alla barra (y 615–640) e il guscio no; i restanti 975 sono frangia sulle etichette dei menu |
-| striscia delle linguette (y < 32) | 2 | frangia |
-| banda del titolo (y 32–62) | 0 | identica |
-| sotto-linguette (y 62–88) | 856 | frangia: il colore delle etichette è lo stesso (207,207,207 con frange bianche, contate 95 e 94 px) |
-| intestazione delle colonne (y 88–100) | 1.169 | frangia |
-| righe della tabella (y 100–205) | 4.041 | 526 px per il bordo destro della fascia del gruppo, che nel guscio arriva a x 916 e nell'originale a 885; 123 px per un segno che l'originale disegna dentro la fascia a x 270–292 e il guscio no; 38 px per il filo della griglia a x 144–146; il resto è frangia |
-| cliente sotto la tabella (y 205–712) | 382 | 56 px del filo di griglia a x 144–145, 326 px di frangia sulle prime righe del testo del piè di pagina (differenze di 1 unità per canale, non un bordo spostato) |
-| piè di pagina (y 712–725) | 844 | frangia |
+| Regione | px | frangia ≤1 | Che cosa resta |
+|---|---:|---:|---|
+| striscia dei comandi (y 0–34) | 185 | 0 | 133 px di «Avanti»: il guscio la disegna come una retinatura nera a puntini, l'originale è grigio continuo (`DrawState` con la tavolozza sbagliata). È cromatura comune a tutte le pagine, non disegno di questa pagina; gli altri 52 sono frangia del marchio e dei bordi dei controlli |
+| fascia del titolo (y 34–62) | 3 | 0 | frangia |
+| sotto-linguette (y 62–88) | 389 | 385 | 385 px di frangia ±1 sulle tre etichette; 4 px sul bordo della linguetta «Conti» a x 213 |
+| intestazione delle colonne (y 88–104) | 453 | 0 | tutti su «Quantità totale»: il testo del guscio è un pixel più largo (l'ultima «e» occupa 733–734 invece di 734) e quindi comincia a 662 invece di 663. Spostarlo di un pixel a destra allinea la sinistra ma porta la destra a 735 (provato), quindi resta ed è l'unico scarto di testo di questa pagina |
+| tabella e corpo (y 104–612) | 26 | 0 | un pixel per riga di testo della barra laterale a x 9: è la frangia ClearType del primo pixel della prima lettera |
+| «In linea» (y 612–640) | 62 | 60 | 60 px di frangia ±1 sul testo; 2 px di frangia blu a x 7 |
+| piè di pagina (y 700–725) | 1.170 | 1.158 | 1.158 px di frangia ±1 sulla scritta e sulle cifre (le posizioni d'inchiostro sono identiche); 12 px sono il primo pixel d'ogni run di testo (x 145, 549, 954) |
 
-Nessuno di questi gruppi sposta un importo. Restano quindi, come difetti di
-disegno veri e propri: la voce «Nuova posizione» di troppo, la sezione «In
-linea» mancante, il bordo della fascia di gruppo 31 px troppo largo, il segno
-di x 270–292 mancante, il filo di griglia a x 144–146, e 1 px di scarto
-orizzontale sull'etichetta «Totale generale».
+Nessuna delle sei voci nominate dalla passata precedente resta aperta: sono
+tutte a zero tranne «In linea», ridotta a frangia. I 2.288 px sono per il 70%
+differenze di una unità su un canale (1.603 px contati) e per il resto primo
+pixel di un glifo o bordo di un controllo; il solo gruppo che non è né
+geometria corretta né frangia è la scritta «Avanti» della striscia dei comandi,
+che appartiene alla cromatura condivisa e va corretta lì, non in questa pagina.
 
 ## Fatturazione — 28.377 px (2,88%): è testo, non disegno
 
@@ -142,8 +165,12 @@ Funzioni:
 - il prezzo manuale («Aggiorna prezzi» nella barra laterale) si inserisce
   ancora in centesimi, mentre importazione e quotazioni usano i millesimi.
 
-Disegno: `fatturazione` (2,88%) e `investimenti_portafoglio` (0,93%) come
-sopra; le altre 19 pagine misurate sono sotto lo 0,9% ma nessuna è a zero.
+Disegno: `fatturazione` (2,88%) e `investimenti` (0,86%) restano i due
+maggiori; `investimenti_portafoglio` è scesa a 0,23% e le altre 18 pagine
+misurate sono sotto lo 0,6%, ma nessuna è a zero. Sulla striscia dei comandi
+resta la scritta «Avanti» retinata nera invece che grigia (133 px su ogni
+pagina): è cromatura condivisa, da correggere in `chrome.rs`/`DrawState` in una
+passata dedicata.
 
 Calcoli e sincronizzazione: nessuna divergenza nota sull'archivio certificato
 dopo questo passaggio; la conversione live non banale (titolo in valuta
@@ -155,7 +182,7 @@ pinnata dal test offline.
 ```bash
 cargo +stable-x86_64-pc-windows-gnu build --bin shell_native --bin microsoft-money-rust
 cp .parity/reference.mny target-gnu/ref_parity.mny
-MONEY2000RUST_HOME=target-gnu/parity_home ./target/debug/microsoft-money-rust.exe --import-mny target-gnu/ref_parity.mny
+MONEY2000RUST_HOME=target-gnu/rc4_home ./target/debug/microsoft-money-rust.exe --import-mny target-gnu/rc4_ref.mny
 python tools/shell_pages.py --home=target-gnu/parity_home cmd:4200 click:30,235 cap:p_home
 # le altre pagine: la sequenza completa sta in PARITA_MISURATA.md, «Come si rigenera»
 python tools/parity.py

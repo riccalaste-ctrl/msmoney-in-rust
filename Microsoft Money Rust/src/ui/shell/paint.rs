@@ -254,6 +254,9 @@ impl Canvas {
 
     /// Casella quadrata con il segno meno (aperta) o più (chiusa).
     pub(super) fn expand_box(&self, x: i32, y: i32, collapsed: bool) {
+        // La faccia del controllo è bianca: sul fondo dorato della riga del
+        // conto la casella lasciava vedere il crema (la cattura è bianca).
+        self.fill(Rect { left: x + 1, top: y + 1, right: x + 8, bottom: y + 8 }, WHITE);
         self.hline(x, x + 9, y, INK);
         self.hline(x, x + 9, y + 8, INK);
         self.vline(x, y, y + 9, INK);

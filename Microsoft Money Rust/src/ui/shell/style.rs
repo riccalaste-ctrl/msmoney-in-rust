@@ -92,6 +92,12 @@ pub(super) const HEADER_FADE_INVESTIMENTI: &[u8] =
 pub(super) const HEADER_FADE_RENDICONTI: &[u8] =
     include_bytes!("../../../assets/shell/header_fade_rendiconti.bgra");
 pub(super) const SIDEBAR_INVEST: &[u8] = include_bytes!("../../../assets/shell/sidebar_investimenti.bgra");
+/// Il segno che l'originale disegna dentro la fascia del gruppo investimenti,
+/// subito dopo il nome del conto (19x9 a 270,109 in
+/// `screenshots/orig/investimenti_portafoglio.png`): è un glifo, non una
+/// forma da ridisegnare, quindi si copia dalla cattura.
+pub(super) const GROUP_MARK: &[u8] = include_bytes!("../../../assets/shell/group_mark.bgra");
+pub(super) const GROUP_MARK_SIZE: (i32, i32) = (19, 9);
 /// Icone della barra dei rendiconti: posizione e misura sono quelle lette sulla
 /// cattura certificata del rendiconto, il disegno è estratto (non ridisegnato).
 /// L'icona del rendiconto personalizzato è ritagliata a (216,700) da
