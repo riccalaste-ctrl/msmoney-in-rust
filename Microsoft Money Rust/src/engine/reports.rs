@@ -126,6 +126,55 @@ pub fn net_worth(db: &Db) -> Result<NetWorth> {
     net_worth_at(db, NaiveDate::from_ymd_opt(9999, 12, 31).unwrap())
 }
 
+/// Movimenti e saldi di un conto in un periodo: la riga di «Andamento
+/// storico del conto».
+#[derive(Clone, Debug)]
+pub struct AccountFlow {
+    pub name: String,
+    pub kind: AccountKind,
+    /// Saldo all'inizio del periodo, cioè il giorno prima di `from`.
+    pub opening: Money,
+    /// Entrate registrate nel periodo (somma degli importi positivi).
+    pub inflow: Money,
+    /// Uscite registrate nel periodo (somma degli importi negativi, in
+    /// positivo).
+    pub outflow: Money,
+    pub closing: Money,
+}
+
+/// I saldi per conto del periodo, con la stessa regola di `net_worth_at`: i
+/// conti che non entrano nel patrimonio (investimenti) non compaiono, così il
+/// rendiconto e il patrimonio non possono contraddirsi.
+pub fn account_flows(db: &Db, from: NaiveDate, to: NaiveDate) -> Result<Vec<AccountFlow>> {
+    let mut out = Vec::new();
+    for a in db.accounts()?.iter().filter(|a| a.kind.enters_net_worth()) {
+        let prima: i64 = db.conn.query_row(
+            "SELECT COALESCE(SUM(amount),0) FROM transactions WHERE account_id=?1 AND date<?2",
+            rusqlite::params![a.id, from.to_string()],
+            |r| r.get(0),
+        )?;
+        let (entrate, uscite): (i64, i64) = db.conn.query_row(
+            "SELECT COALESCE(SUM(CASE WHEN amount>0 THEN amount ELSE 0 END),0),
+                    COALESCE(SUM(CASE WHEN amount<0 THEN -amount ELSE 0 END),0)
+             FROM transactions WHERE account_id=?1 AND date>=?2 AND date<=?3",
+            rusqlite::params![a.id, from.to_string(), to.to_string()],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        let opening = a.opening_balance + Money::from_cents(prima);
+        let inflow = Money::from_cents(entrate);
+        let outflow = Money::from_cents(uscite);
+        out.push(AccountFlow {
+            name: a.name.clone(),
+            kind: a.kind,
+            opening,
+            inflow,
+            outflow,
+            closing: opening + inflow - outflow,
+        });
+    }
+    Ok(out)
+}
+
 #[derive(Clone, Debug)]
 pub struct CashFlowMonth {
     pub month: String,
@@ -534,5 +583,76 @@ mod tests {
             problemi.len(),
             problemi.join("\n")
         );
+    }
+
+    /// Il rendiconto «Andamento storico del conto» legge da qui: per ogni
+    /// conto, saldo iniziale, entrate, uscite e saldo finale. La somma deve
+    /// tornare, e il saldo finale è quello che il patrimonio elenca alla
+    /// stessa data: la regola dei conti è una sola (`enters_net_worth`).
+    #[test]
+    fn i_saldi_per_conto_tornano_con_il_patrimonio() {
+        let db = archivio();
+        let from = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
+        let to = NaiveDate::from_ymd_opt(2026, 12, 31).unwrap();
+        let flussi = account_flows(&db, from, to).unwrap();
+        let nomi: Vec<&str> = flussi.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(
+            nomi,
+            vec![
+                "Fineco Corrente",
+                "Postepay Evolution",
+                "Revolut Corrente",
+                "Registro fatture"
+            ]
+        );
+        let nw = net_worth_at(&db, to).unwrap();
+        assert_eq!(flussi.len(), nw.accounts.len());
+        for (flusso, (nome, _, saldo)) in flussi.iter().zip(&nw.accounts) {
+            assert_eq!(&flusso.name, nome);
+            assert_eq!(
+                flusso.opening + flusso.inflow - flusso.outflow,
+                flusso.closing,
+                "{}",
+                flusso.name
+            );
+            assert_eq!(flusso.closing, *saldo, "{}", flusso.name);
+        }
+        for (nome, atteso) in CONTI_2026 {
+            let flusso = flussi.iter().find(|f| f.name == nome).expect(nome);
+            assert_eq!(flusso.closing.cents(), atteso, "saldo finale {nome}");
+        }
+        let totale = flussi.iter().fold(Money::ZERO, |a, f| a + f.closing);
+        assert_eq!(totale.cents(), ATTIVITA_2026);
+        assert!(!flussi.iter().any(|f| f.name == "Fineco Investimenti"));
+    }
+
+    /// Il periodo conta: il saldo iniziale è quello del giorno prima di
+    /// `from`, non il saldo di apertura del conto. Su un anno successivo
+    /// all'archivio non ci sono movimenti, quindi i saldi non cambiano.
+    #[test]
+    fn il_saldo_iniziale_e_quello_del_giorno_prima() {
+        let db = archivio();
+        let vuoto = account_flows(
+            &db,
+            NaiveDate::from_ymd_opt(2027, 1, 1).unwrap(),
+            NaiveDate::from_ymd_opt(2027, 12, 31).unwrap(),
+        )
+        .unwrap();
+        for flusso in &vuoto {
+            assert_eq!(flusso.inflow, Money::ZERO, "{}", flusso.name);
+            assert_eq!(flusso.outflow, Money::ZERO, "{}", flusso.name);
+            assert_eq!(flusso.opening, flusso.closing, "{}", flusso.name);
+        }
+        let totale = vuoto.iter().fold(Money::ZERO, |a, f| a + f.closing);
+        assert_eq!(totale.cents(), ATTIVITA_2026);
+
+        let dal_2024 = account_flows(
+            &db,
+            NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(),
+            NaiveDate::from_ymd_opt(2024, 12, 31).unwrap(),
+        )
+        .unwrap();
+        let totale = dal_2024.iter().fold(Money::ZERO, |a, f| a + f.closing);
+        assert_eq!(totale.cents(), ATTIVITA_2024);
     }
 }

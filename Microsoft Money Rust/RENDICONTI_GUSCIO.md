@@ -162,7 +162,95 @@ cattura. `disponibilita.rs` (Patrimonio netto e Saldo conti, stesso foglio),
 investimenti) sono ora descrittori: le quote restano quelle misurate, scritte
 accanto ai numeri che le usano.
 
-## Stato delle voci (29/10/2026)
+## Disponibilità chiusa (03/11/2026)
+
+Le tre voci del gruppo che restavano dietro l'avviso «non riprodotto»
+aprono ora un rendiconto vero, con i dati dell'archivio importato. Il
+gruppo non ha più nessuna voce bloccata: cinque su cinque.
+
+| Voce | Pagina | Dati |
+|---|---|---|
+| Patrimonio netto | foglio dei conti (già misurato) | `reports::net_worth_at` |
+| Patrimonio netto nel tempo | grafico a una colonna per mese | `reports::net_worth_at` alla fine di ogni mese |
+| Saldo conti | foglio dei conti (già misurato) | `reports::net_worth_at` |
+| Andamento storico del conto | foglio: saldo iniziale, entrate, uscite, saldo finale | `reports::account_flows` |
+| Dettagli conto | foglio: conto, tipo, saldo | `reports::net_worth_at` |
+
+Un solo proprietario dei saldi: `AccountKind::enters_net_worth` dentro
+`net_worth_at` e dentro `account_flows`, quindi il conto investimenti
+resta fuori da tutte e cinque le pagine e i totali non possono
+contraddirsi. `account_flows` legge il saldo del giorno prima di `from`,
+le entrate e le uscite del periodo: apertura + entrate − uscite = saldo
+finale, e il saldo finale di ogni conto è quello che il patrimonio elenca
+alla stessa data.
+
+Il grafico «Patrimonio netto nel tempo» usa l'istogramma condiviso di
+`rendiconti.rs` (`istogramma`, estratto da «Suddivisione spese»), con sette
+intervalli sull'asse come la cattura `orig_r_patrimonio-tempo-2026_07_personalizzato`
+(0…1.400 con passo 200), le etichette dei mesi sotto le barre e la legenda
+«Patrimonio netto». Le altezze coincidono con le colonne della cattura:
+gennaio 781,21, giugno 267,36, settembre 1.333,78, dicembre 1.001,30.
+
+La cattura mostra anche la casella **Intervallo** in fondo alla pagina, che
+il guscio non disegnava: senza di essa il grafico restava fermo su «Anno
+data odierna» e non poteva raggiungere le dodici colonne del riferimento.
+Ora il grafico e «Andamento storico del conto» la mostrano (sono rendiconti a
+periodo) e il clic gira sugli stessi otto intervalli del resto dell'area:
+con «Anno corrente» il grafico ha le dodici colonne 01/2026…12/2026 della
+cattura. I due rendiconti «in data» (Patrimonio netto, Saldo conti, Dettagli
+conto) restano senza, come la cattura del patrimonio.
+
+Dove non c'era una cattura valida (Andamento storico del conto; Dettagli
+conto, la cui cattura del 29/10 non si apre nella finestra del client) la
+pagina usa il foglio del gruppo con le sue misure, non una pagina
+disegnata a intuito: nessuna riga di parity è stata aggiunta e nessun
+riferimento è stato ricatturato in questo passaggio.
+
+Percorso provato nel guscio su un'importazione fresca di
+`.parity/reference.mny` (`target-gnu/disp_home`), con cattura a ogni passo:
+
+| Passo | Cattura |
+|---|---|
+| Gruppo «Disponibilità» nel selettore | [01_selettore_disponibilita](screenshots/shell/rendiconti_disponibilita/01_selettore_disponibilita.png) |
+| «Patrimonio netto nel tempo» aperto | [02_patrimonio_tempo](screenshots/shell/rendiconti_disponibilita/02_patrimonio_tempo.png) |
+| Intervallo, tre clic fino ad «Anno corrente» | [1](screenshots/shell/rendiconti_disponibilita/02a_intervallo_1.png) · [2](screenshots/shell/rendiconti_disponibilita/02b_intervallo_2.png) · [3](screenshots/shell/rendiconti_disponibilita/02c_intervallo_3.png) |
+| «Andamento storico del conto» aperto | [03_andamento_conti](screenshots/shell/rendiconti_disponibilita/03_andamento_conti.png) |
+| «Dettagli conto» aperto | [04_dettagli_conto](screenshots/shell/rendiconti_disponibilita/04_dettagli_conto.png) |
+
+```bash
+cargo +stable-x86_64-pc-windows-gnu build --target-dir target-gnu --bin shell_native
+rm -rf target-gnu/disp_home && mkdir -p target-gnu/disp_home
+MONEY2000RUST_HOME="$PWD/target-gnu/disp_home" \
+  target-gnu/debug/microsoft-money-rust.exe --import-mny .parity/reference.mny
+python tools/shell_pages.py --home=target-gnu/disp_home \
+  --out=screenshots/shell/rendiconti_disponibilita \
+  cmd:4211 click:70,103 cap:01_selettore_disponibilita \
+  click:250,146 click:208,708 click:1100,708 cap:02a_intervallo_1 \
+  click:1100,708 cap:02b_intervallo_2 click:1100,708 cap:02c_intervallo_3 \
+  cap:02_patrimonio_tempo \
+  click:1283,43 click:250,226 click:208,708 cap:03_andamento_conti \
+  click:1283,43 click:250,266 click:208,708 cap:04_dettagli_conto
+```
+
+Due difetti visti guidando il guscio, entrambi corretti: `python
+tools/shell_pages.py` usava le righe a 146/186/226 pensando che l'elenco
+partisse da 106 (parte da 86, quindi i centri sono 106/146/186/226/266) e
+la prima cattura di «Andamento» mostrava «Saldo conti»; e il grafico
+apriva l'asse a 3.000 perché `nice_step` con sei intervalli arrotondava a
+500 — la cattura ne ha sette, e con sette il passo è 200 e la cima 1.400.
+
+Test aggiunti (tutti verdi):
+
+* `disponibilita::tests::ogni_voce_del_gruppo_ha_la_sua_pagina` — le
+  cinque voci hanno una pagina, fuori catalogo nessuna;
+* `il_patrimonio_nel_tempo_ha_una_colonna_per_mese` — etichette dei mesi,
+  ultima colonna 1.001,30 e altezze della cattura;
+* `l_andamento_dei_conti_chiude_sui_saldi_del_patrimonio`;
+* `i_dettagli_dei_conti_elencano_tipo_e_saldo`;
+* `reports::tests::i_saldi_per_conto_tornano_con_il_patrimonio` e
+  `il_saldo_iniziale_e_quello_del_giorno_prima` (motore).
+
+## Stato delle voci (29/10/2026, aggiornato al 03/11/2026)
 
 Tre stati, uno per voce:
 
@@ -192,10 +280,10 @@ Tre stati, uno per voce:
 | Voce | Stato | Riferimento / motivo |
 |---|---|---|
 | Patrimonio netto | misurato | `rendiconto_patrimonio` 0,08% (`orig_r_patrimonio-20261231-conti-frozen_07_personalizzato`) |
-| Patrimonio netto nel tempo | bloccato | l'originale disegna un grafico a dodici colonne, non una tabella: fuori dal foglio condiviso (cattura `orig_r_patrimonio-tempo-2026_07_personalizzato.png`) |
+| Patrimonio netto nel tempo | chiuso | grafico condiviso, una colonna per mese; cattura `orig_r_patrimonio-tempo-2026_07_personalizzato` per asse, colonne e legenda; test `il_patrimonio_nel_tempo_ha_una_colonna_per_mese` |
 | Saldo conti | misurato | `rendiconto_saldo` 0,08% (`orig_r_saldo-2026_07_personalizzato`), stesso foglio di Patrimonio netto |
-| Andamento storico del conto | bloccato | nessuna cattura dell'originale |
-| Dettagli conto | bloccato | la cattura non si apre nella finestra del client: il dialogo delle date non compare, il riferimento non è valido |
+| Andamento storico del conto | chiuso | foglio dei conti con saldo iniziale, entrate, uscite e saldo finale da `reports::account_flows`; nessuna cattura, quindi nessuna riga di parity: il disegno è quello del gruppo; test `l_andamento_dei_conti_chiude_sui_saldi_del_patrimonio` |
+| Dettagli conto | chiuso | foglio dei conti con tipo e saldo da `reports::net_worth_at`; la cattura del 29/10 non si apre nella finestra del client, non è un riferimento; test `i_dettagli_dei_conti_elencano_tipo_e_saldo` |
 
 ### Impegni di spesa — 5 voci
 
@@ -244,7 +332,7 @@ Elenco vuoto, dipinto come nella cattura: riga `rendiconti_preferiti` 0,14%.
 
 ### Conto
 
-Sei voci misurate, sette chiuse, cinquantatré bloccate su 66. Le sei righe di
+Sei voci misurate, dieci chiuse, cinquanta bloccate su 66. Le sei righe di
 parity sono `rendiconto_destinazioni`, `rendiconto_categorie`,
 `rendiconto_patrimonio`, `rendiconto_saldo`, `rendiconto_scadenzario`,
 `rendiconto_investimenti`.

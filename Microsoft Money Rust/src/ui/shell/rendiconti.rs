@@ -20,10 +20,11 @@
 //!
 //! I rendiconti leggono l'archivio: la torta delle destinazioni di spesa, il
 //! dettaglio raggruppato per categoria e sottocategoria, il rendiconto per
-//! mese e i budget. Le uniche categorie di rendiconti con un elenco certificato sono
-//! quelle della cattura del selettore: «Spese personali». Le altre etichette
-//! della barra laterale sono dipinte come nell'originale, ma i loro elenchi non
-//! hanno ancora un riferimento catturato: non si inventano rendiconti.
+//! mese e i budget. I gruppi della barra laterale hanno i loro moduli
+//! (`disponibilita`, `impegni`, `investimenti`): le voci con una cattura
+//! seguono le sue misure, quelle senza usano il foglio del gruppo con i dati
+//! dell'archivio. Solo le voci ancora fuori da ogni foglio restano la pagina
+//! dichiaratamente «non riprodotta»: non si inventano rendiconti.
 
 use chrono::{Datelike, Local, Months, NaiveDate};
 
@@ -1322,43 +1323,89 @@ fn bars(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate) {
         c.text(20, 130, "Nessuna spesa nel periodo.", Style::Body, MUTED);
         return;
     }
+    // Sei intervalli: è l'asse che questa pagina aveva già.
+    istogramma(c, &totals, false, "", "Lit", 6);
+}
+
+/// Il grafico a barre a una serie: griglia e assi, una barra per valore e la
+/// legenda. Con `etichette_sull_asse` le etichette stanno sotto le barre e la
+/// legenda nomina la serie (serie temporale); altrimenti ogni barra ha la sua
+/// voce di legenda (ripartizione). `unita` è la sigla dell'asse: il grafico
+/// storico del guscio è in lire, i rendiconti nuovi in euro.
+fn istogramma(
+    c: &Canvas,
+    barre: &[(String, Money)],
+    etichette_sull_asse: bool,
+    legenda: &str,
+    unita: &str,
+    intervalli: usize,
+) {
+    if barre.is_empty() {
+        return;
+    }
     let plot_left = 130;
     let plot_right = 1065;
     let plot_top = 155;
     let plot_bottom = 655;
-    let peak = totals.iter().map(|t| t.1.units()).fold(0.0, f64::max).max(1.0);
-    let step = nice_step(peak / 6.0);
-    let top_value = step * 6.0;
-    for tick in 0..=6 {
+    let peak = barre.iter().map(|(_, v)| v.units()).fold(0.0, f64::max).max(1.0);
+    let intervalli = intervalli.max(1);
+    let step = nice_step(peak / intervalli as f64);
+    let top_value = step * intervalli as f64;
+    for tick in 0..=intervalli {
         let value = step * tick as f64;
         let y = plot_bottom - ((value / top_value) * (plot_bottom - plot_top) as f64) as i32;
         c.hline(plot_left, plot_right, y, 0x00C3_BFC3);
-        c.text_right(120, y - 3, &chart_number(value), Style::Small, INK);
+        c.text_right(120, y - 3, &chart_number(value, unita), Style::Small, INK);
     }
     c.vline(plot_left, plot_top, plot_bottom, INK);
     c.hline(plot_left, plot_right, plot_bottom, INK);
-    let slot = (plot_right - plot_left) / totals.len() as i32;
-    for (index, (name, value)) in totals.iter().enumerate() {
-        let width = if totals.len() == 1 {
+    let slot = (plot_right - plot_left) / barre.len() as i32;
+    for (index, (nome, valore)) in barre.iter().enumerate() {
+        let width = if barre.len() == 1 {
             624
         } else {
             (slot as f64 * 0.55) as i32
         };
         let left = plot_left + slot * index as i32 + (slot - width) / 2;
-        let height = ((value.units() / top_value) * (plot_bottom - plot_top) as f64) as i32;
+        let height = ((valore.units() / top_value) * (plot_bottom - plot_top) as f64) as i32;
         let top = plot_bottom - height;
-        let color = CHART_COLORS[index % CHART_COLORS.len()];
-        c.fill(Rect { left, top, right: left + width, bottom: plot_bottom }, color);
-        c.hline(left, left + width, top, INK);
-        c.vline(left, top, plot_bottom, INK);
-        c.vline(left + width - 1, top, plot_bottom, INK);
-        let legend_y = LEGEND_TOP + 20 + index as i32 * LEGEND_STEP;
+        let colore = if etichette_sull_asse {
+            CHART_COLORS[0]
+        } else {
+            CHART_COLORS[index % CHART_COLORS.len()]
+        };
+        if height > 0 {
+            c.fill(Rect { left, top, right: left + width, bottom: plot_bottom }, colore);
+            c.hline(left, left + width, top, INK);
+            c.vline(left, top, plot_bottom, INK);
+            c.vline(left + width - 1, top, plot_bottom, INK);
+        }
+        if etichette_sull_asse {
+            let larghezza = c.measure(Style::Small, nome);
+            c.text(
+                left + (width - larghezza) / 2,
+                plot_bottom + 6,
+                nome,
+                Style::Small,
+                INK,
+            );
+        } else {
+            let legend_y = LEGEND_TOP + 20 + index as i32 * LEGEND_STEP;
+            c.fill(
+                Rect { left: LEGEND_SWATCH, top: legend_y, right: LEGEND_SWATCH + LEGEND_SIZE, bottom: legend_y + LEGEND_SIZE },
+                colore,
+            );
+            let label = c.shorten(nome, Style::Body, 190, "...");
+            c.text(LEGEND_TEXT, legend_y, &label, Style::Body, INK);
+        }
+    }
+    if etichette_sull_asse && !legenda.is_empty() {
+        let legend_y = (plot_top + plot_bottom) / 2;
         c.fill(
             Rect { left: LEGEND_SWATCH, top: legend_y, right: LEGEND_SWATCH + LEGEND_SIZE, bottom: legend_y + LEGEND_SIZE },
-            color,
+            CHART_COLORS[0],
         );
-        let label = c.shorten(name, Style::Body, 190, "...");
-        c.text(LEGEND_TEXT, legend_y, &label, Style::Body, INK);
+        c.text(LEGEND_TEXT, legend_y, legenda, Style::Body, INK);
     }
 }
 
@@ -1381,7 +1428,7 @@ fn nice_step(rough: f64) -> f64 {
 }
 
 /// Numero delle etichette del grafico: punto per le migliaia, nessun decimale.
-fn chart_number(value: f64) -> String {
+fn chart_number(value: f64, unita: &str) -> String {
     let mut digits = (value.round() as i64).to_string();
     let mut grouped = String::new();
     while digits.len() > 3 {
@@ -1391,7 +1438,7 @@ fn chart_number(value: f64) -> String {
     }
     grouped.insert_str(0, &digits);
     if value == 0.0 {
-        "0 Lit".to_string()
+        format!("0 {unita}")
     } else {
         grouped
     }

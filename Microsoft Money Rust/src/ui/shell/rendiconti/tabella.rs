@@ -43,6 +43,9 @@ pub(super) enum Riga {
     Subtotale { etichetta: String, importo: Money },
     /// Riga di totale o di riepilogo, alla sua quota.
     Fissa { y: i32, celle: Vec<Cella> },
+    /// Totale a fine foglio: filetto sopra e celle alla quota corrente, per i
+    /// fogli con un numero di righe che dipende dai dati.
+    Totale(Vec<Cella>),
 }
 
 /// Le quote verticali della famiglia di pagina, prese dalla sua cattura.
@@ -132,6 +135,17 @@ pub(super) fn dipingi(c: &Canvas, f: &Foglio) {
                         c.text(cella.x, *y, &cella.testo, cella.stile, cella.inchiostro);
                     }
                 }
+            }
+            Riga::Totale(celle) => {
+                c.hline(17, importo_x(f), y - 4, TOTAL_RULE);
+                for cella in celle {
+                    if cella.destra {
+                        c.text_right(cella.x, y, &cella.testo, cella.stile, cella.inchiostro);
+                    } else {
+                        c.text(cella.x, y, &cella.testo, cella.stile, cella.inchiostro);
+                    }
+                }
+                y += m.passo;
             }
         }
     }
