@@ -296,8 +296,27 @@ pub(super) fn quanti(gruppo: usize) -> usize {
     }
 }
 
-fn mese(indietro: usize, oggi: NaiveDate) -> NaiveDate {
+/// Il mese a cui si riferisce una voce dei «Rendiconti mensili». È l'unico
+/// proprietario del riferimento: il titolo e il periodo della pagina leggono
+/// da qui, così non possono indicare due mesi diversi.
+pub(super) fn mese(indietro: usize, oggi: NaiveDate) -> NaiveDate {
     oggi.checked_sub_months(Months::new(indietro as u32)).unwrap_or(oggi)
+}
+
+/// Il periodo di un rendiconto mensile: dal primo giorno del mese al suo
+/// ultimo; per il mese in corso fino a oggi, così non entrano operazioni che
+/// l'archivio non ha ancora.
+pub(super) fn intervallo_mese(voce: usize, oggi: NaiveDate) -> (NaiveDate, NaiveDate) {
+    let mese = mese(voce, oggi);
+    let from = NaiveDate::from_ymd_opt(mese.year(), mese.month(), 1).unwrap_or(mese);
+    let to = if voce == 0 {
+        oggi
+    } else {
+        from.checked_add_months(Months::new(1))
+            .and_then(|d| d.pred_opt())
+            .unwrap_or(from)
+    };
+    (from, to)
 }
 
 /// Il titolo di una voce: per i mesi si calcola dalla data di oggi, come

@@ -250,6 +250,72 @@ Test aggiunti (tutti verdi):
 * `reports::tests::i_saldi_per_conto_tornano_con_il_patrimonio` e
   `il_saldo_iniziale_e_quello_del_giorno_prima` (motore).
 
+## Rendiconti mensili chiusi (03/11/2026)
+
+Le trentadue voci di «Rendiconti mensili» aprono ora il conto economico del
+mese: è lo stesso foglio di «Incassi e spese» (`income_statement_sheet`) con
+il periodo del mese, non una nuova impaginazione. Nessuna voce apre più
+l'avviso.
+
+Un solo proprietario del riferimento mensile: `gruppi::mese(voce, oggi)` dice
+quale mese è una voce, e `gruppi::intervallo_mese` ne ricava il periodo — dal
+primo giorno del mese al suo ultimo; per il mese in corso fino a oggi, così
+non entrano operazioni che l'archivio non ha ancora. Il titolo della fascia
+(`gruppi::titolo`) e la pagina leggono dalla stessa funzione, quindi non
+possono indicare due mesi diversi. L'intervallo scelto nella casella non
+entra in questa famiglia: la voce *è* il mese.
+
+I totali del mese sono quelli che l'originale mostra nella colonna del mese di
+«Flusso di cassa mensile» ([RENDICONTI_ORIGINALE.md](RENDICONTI_ORIGINALE.md)):
+giugno 2026 938,10 / 1.666,10 / −728,00; luglio 1.424,00 / 698,40 / 725,60;
+febbraio 139,10 / 129,87 / 9,23; novembre 2026 (in corso) 0,00. Non è un
+confronto con il guscio: sono le cifre della cattura, e il test
+`i_totali_del_rendiconto_mensile_sono_quelli_dell_originale` le fissa
+sull'archivio importato.
+
+Percorso provato nel guscio su un'importazione fresca di
+`.parity/reference.mny` (`target-gnu/mens_home`), con cattura a ogni passo:
+
+| Passo | Cattura |
+|---|---|
+| Gruppo «Rendiconti mensili» nel selettore | [01_selettore_mensili](screenshots/shell/rendiconti_mensili/01_selettore_mensili.png) |
+| «Rendiconto relativo a novembre 2026 (in corso)» | [02_novembre_2026](screenshots/shell/rendiconti_mensili/02_novembre_2026.png) |
+| «Rendiconto relativo a luglio 2026» | [03_luglio_2026](screenshots/shell/rendiconti_mensili/03_luglio_2026.png) |
+| «Rendiconto relativo a giugno 2026» | [04_giugno_2026](screenshots/shell/rendiconti_mensili/04_giugno_2026.png) |
+| «Rendiconto relativo a febbraio 2026» | [05_febbraio_2026](screenshots/shell/rendiconti_mensili/05_febbraio_2026.png) |
+
+```bash
+rm -rf target-gnu/mens_home && mkdir -p target-gnu/mens_home
+MONEY2000RUST_HOME="$PWD/target-gnu/mens_home" \
+  target-gnu/debug/microsoft-money-rust.exe --import-mny .parity/reference.mny
+python tools/shell_pages.py --home=target-gnu/mens_home \
+  --out=screenshots/shell/rendiconti_mensili \
+  cmd:4211 click:70,186 cap:01_selettore_mensili \
+  click:250,94 click:208,708 cap:02_novembre_2026 \
+  click:1283,43 click:250,158 click:208,708 cap:03_luglio_2026 \
+  click:1283,43 click:250,174 click:208,708 cap:04_giugno_2026 \
+  click:1283,43 click:250,238 click:208,708 cap:05_febbraio_2026
+```
+
+Le righe dell'elenco sono alte 16 px: i centri sono 94 + 16·i (94, 110, 126,
+142, 158 …), e la voce 0 è il mese in corso. Un primo giro di catture era stato nominato coi
+mesi sbagliati (ottobre invece di novembre): è stato rifatto, non corretto a
+mano nei documenti.
+
+Test aggiunti (tutti verdi):
+
+* `ogni_rendiconto_mensile_apre_il_mese_della_sua_voce` — tutte e 32 le voci,
+  il periodo è quello di `gruppi::mese`, il mese in corso finisce oggi;
+* `i_totali_del_rendiconto_mensile_sono_quelli_dell_originale`;
+* `il_mese_precedente_attraversa_l_anno` — il 15 gennaio la voce 1 è dicembre;
+* `un_mese_senza_operazioni_e_un_rendiconto_vuoto` — archivio vuoto: totali a
+  zero, nessuna riga, nessun errore.
+
+La cattura del 29/10 chiamata «mensile» riprende invece «Operazioni inerenti
+le imposte»: non è un riferimento valido, quindi queste voci non hanno una
+riga di parity e restano **chiuse**, non misurate. Non è stato ricatturato
+nulla.
+
 ## Stato delle voci (29/10/2026, aggiornato al 03/11/2026)
 
 Tre stati, uno per voce:
@@ -322,9 +388,11 @@ aggiunto per aliquota, Imposta valore aggiunto per categoria.
 
 ### Rendiconti mensili — 32 voci
 
-Tutte **bloccate**: il rendiconto del mese si apre nello stesso riepilogo HTML
-e la cattura del 29/10 chiamata «mensile» riprende invece «Operazioni inerenti
-le imposte», quindi non è un riferimento valido.
+Tutte **chiuse**: ogni voce apre il conto economico del suo mese, con il
+periodo di `gruppi::intervallo_mese` e i totali dell'originale (sezione
+«Rendiconti mensili chiusi»). Nessuna ha una riga di parity: la cattura del
+29/10 chiamata «mensile» riprende invece «Operazioni inerenti le imposte»,
+quindi non è un riferimento valido.
 
 ### Preferiti — nessuna voce
 
@@ -332,7 +400,7 @@ Elenco vuoto, dipinto come nella cattura: riga `rendiconti_preferiti` 0,14%.
 
 ### Conto
 
-Sei voci misurate, dieci chiuse, cinquanta bloccate su 66. Le sei righe di
+Sei voci misurate, quarantadue chiuse, diciotto bloccate su 66. Le sei righe di
 parity sono `rendiconto_destinazioni`, `rendiconto_categorie`,
 `rendiconto_patrimonio`, `rendiconto_saldo`, `rendiconto_scadenzario`,
 `rendiconto_investimenti`.

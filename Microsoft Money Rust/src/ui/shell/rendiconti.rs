@@ -30,6 +30,7 @@ use chrono::{Datelike, Local, Months, NaiveDate};
 
 use crate::engine::reports::{self, CashFlowMonth, IncomeStatement, ReportRow};
 use crate::model::{AccountKind, CategoryKind, TransactionView, TxFilter};
+use crate::storage::Db;
 
 use super::paint::{Canvas, Table};
 use super::*;
@@ -754,6 +755,19 @@ fn report(shell: &mut Shell, c: &Canvas, client: Rect, gruppo: usize, voce: usiz
         return;
     }
 
+    // I «Rendiconti mensili»: la voce è il mese, non l'intervallo scelto, e
+    // il foglio è quello del conto economico con il periodo del mese.
+    if gruppo == 5 {
+        match rendiconto_mensile(&shell.app.db, voce, today) {
+            Some((conto, dal, al)) => {
+                income_statement_sheet(shell, c, Range::AllDates, dal, al, &conto)
+            }
+            None => non_riprodotto(shell, c, gruppo, voce),
+        }
+        footer(shell, c, client, None, gruppi::Periodo::Nessuno, chosen);
+        return;
+    }
+
     // Gli altri gruppi impaginano nel proprio modulo: qui si sceglie solo il
     // gruppo, non il disegno del rendiconto.
     let controllo = match gruppo {
@@ -782,8 +796,6 @@ fn non_riprodotto(shell: &Shell, c: &Canvas, gruppo: usize, voce: usize) {
         (1, 4) => "La cattura dell'originale non si apre nella finestra del client: il riferimento non è valido."
             .to_string(),
         (4, _) => "L'originale lo rende come riepilogo HTML, con caratteri più grandi di quelli del guscio: la cattura c'è, la tipografia no."
-            .to_string(),
-        (5, _) => "La cattura del 29/10 riprende un altro rendiconto, non quello del mese: senza un riferimento valido la pagina non si impagina."
             .to_string(),
         _ => "Manca la cattura dell'originale per questa voce.".to_string(),
     };
@@ -1019,13 +1031,42 @@ fn income_layout(righe: &[PeriodRow]) -> Vec<(i32, &PeriodRow)> {
 }
 
 fn income_statement_page(shell: &mut Shell, c: &Canvas, chosen: Range, from: NaiveDate, to: NaiveDate) {
+    let statement = reports::income_statement(&shell.app.db, from, to).unwrap_or_default();
+    income_statement_sheet(shell, c, chosen, from, to, &statement);
+}
+
+/// Il conto economico di una voce dei «Rendiconti mensili» e il periodo che
+/// la pagina mostra. La voce è il mese: il periodo viene dal catalogo
+/// (`gruppi::intervallo_mese`), non dalla casella dell'intervallo.
+fn rendiconto_mensile(
+    db: &Db,
+    voce: usize,
+    oggi: NaiveDate,
+) -> Option<(IncomeStatement, NaiveDate, NaiveDate)> {
+    if voce >= gruppi::quanti(5) {
+        return None;
+    }
+    let (from, to) = gruppi::intervallo_mese(voce, oggi);
+    let conto = reports::income_statement(db, from, to).ok()?;
+    Some((conto, from, to))
+}
+
+/// Disegna un conto economico già calcolato: la pagina «Incassi e spese» e i
+/// rendiconti mensili la usano con periodi diversi.
+fn income_statement_sheet(
+    shell: &Shell,
+    c: &Canvas,
+    chosen: Range,
+    from: NaiveDate,
+    to: NaiveDate,
+    statement: &IncomeStatement,
+) {
     c.text(19, 111, &period_text(chosen, from, to), Style::Body, INK);
     c.text(PERIOD_LABEL, PERIOD_HEAD, "Categoria", Style::Bold, NAVY);
     c.text_right(PERIOD_AMOUNT, PERIOD_HEAD, "Totale", Style::Bold, NAVY);
     c.hline(PERIOD_RULE_LEFT, PERIOD_RULE_RIGHT, PERIOD_RULE, TOTAL_RULE);
 
-    let statement = reports::income_statement(&shell.app.db, from, to).unwrap_or_default();
-    let righe = income_rows(&statement, &shell.categories);
+    let righe = income_rows(statement, &shell.categories);
     c.clipped(
         Rect { left: 0, top: PERIOD_RULE + 6, right: 1350, bottom: BODY_BOTTOM },
         || {
@@ -2219,6 +2260,7 @@ mod tests {
     // ------------------------------------------------ pagine dei rendiconti
 
     use crate::model::Transaction;
+    use crate::storage::Db;
 
     fn categoria(id: i64, name: &str, kind: CategoryKind, parent: Option<i64>) -> Category {
         Category { id, name: name.into(), kind, parent_id: parent }
@@ -2494,6 +2536,89 @@ mod tests {
         assert_eq!(righe[0].total, Money::from_cents(dati::ENTRATE_2026));
         assert_eq!(righe[1].total, Money::from_cents(dati::SPESE_2026));
         assert_eq!(righe[2].total, Money::from_cents(dati::NETTO_2026));
+    }
+
+    /// I «Rendiconti mensili» non sono un intervallo da scegliere: la voce è
+    /// il mese. Il titolo e il periodo della pagina vengono dalla stessa
+    /// funzione del catalogo, per tutte e trentadue le voci.
+    #[test]
+    fn ogni_rendiconto_mensile_apre_il_mese_della_sua_voce() {
+        let db = dati::archivio();
+        let oggi = NaiveDate::from_ymd_opt(2026, 10, 29).unwrap();
+        for voce in 0..quante(5) {
+            let (conto, from, to) = rendiconto_mensile(&db, voce, oggi)
+                .unwrap_or_else(|| panic!("voce {voce} senza rendiconto"));
+            let mese = gruppi::mese(voce, oggi);
+            assert_eq!(
+                (from.year(), from.month()),
+                (mese.year(), mese.month()),
+                "voce {voce}"
+            );
+            assert_eq!(from.day(), 1, "voce {voce}");
+            assert_eq!((conto.from, conto.to), (from, to), "voce {voce}");
+            if voce == 0 {
+                assert_eq!(to, oggi, "il mese in corso finisce oggi");
+            } else {
+                let ultimo = from
+                    .checked_add_months(Months::new(1))
+                    .and_then(|d| d.pred_opt())
+                    .expect("ultimo giorno del mese");
+                assert_eq!(to, ultimo, "voce {voce}");
+            }
+        }
+        assert!(rendiconto_mensile(&db, quante(5), oggi).is_none());
+    }
+
+    /// I totali del mese sono quelli che l'originale mostra nella colonna del
+    /// mese di «Flusso di cassa mensile» ([RENDICONTI_ORIGINALE.md]): giugno
+    /// 2026 −728,00, gennaio 2026 27,03. La voce 4 è giugno, la 9 gennaio.
+    #[test]
+    fn i_totali_del_rendiconto_mensile_sono_quelli_dell_originale() {
+        let db = dati::archivio();
+        let oggi = NaiveDate::from_ymd_opt(2026, 10, 29).unwrap();
+        let giugno = rendiconto_mensile(&db, 4, oggi).unwrap().0;
+        assert_eq!(giugno.total_income, Money::from_cents(93_810));
+        assert_eq!(giugno.total_expense, Money::from_cents(166_610));
+        assert_eq!(giugno.net, Money::from_cents(-72_800));
+        let gennaio = rendiconto_mensile(&db, 9, oggi).unwrap().0;
+        assert_eq!(gennaio.total_income, Money::from_cents(14_870));
+        assert_eq!(gennaio.total_expense, Money::from_cents(12_167));
+        assert_eq!(gennaio.net, Money::from_cents(2_703));
+    }
+
+    /// Il mese precedente attraversa l'anno: il 15 gennaio la voce 1 è
+    /// dicembre dell'anno prima, intero.
+    #[test]
+    fn il_mese_precedente_attraversa_l_anno() {
+        let oggi = NaiveDate::from_ymd_opt(2026, 1, 15).unwrap();
+        assert_eq!(
+            gruppi::intervallo_mese(1, oggi),
+            (
+                NaiveDate::from_ymd_opt(2025, 12, 1).unwrap(),
+                NaiveDate::from_ymd_opt(2025, 12, 31).unwrap()
+            )
+        );
+    }
+
+    /// Un archivio senza operazioni: il mese si apre lo stesso, con i totali
+    /// a zero e nessuna riga — non con l'avviso e non con un errore.
+    #[test]
+    fn un_mese_senza_operazioni_e_un_rendiconto_vuoto() {
+        let db = Db::memory(false).unwrap();
+        let oggi = NaiveDate::from_ymd_opt(2026, 10, 29).unwrap();
+        let (conto, from, to) = rendiconto_mensile(&db, 0, oggi).unwrap();
+        assert_eq!(
+            (from, to),
+            (NaiveDate::from_ymd_opt(2026, 10, 1).unwrap(), oggi)
+        );
+        assert_eq!(conto.net, Money::ZERO);
+        assert!(conto.income.is_empty() && conto.expenses.is_empty());
+        let righe = income_rows(&conto, &[]);
+        assert!(!righe.iter().any(|r| matches!(r, PeriodRow::Entry(..))));
+        assert_eq!(
+            righe.last(),
+            Some(&PeriodRow::Grand("Totale generale".into(), Money::ZERO))
+        );
     }
 
     /// Ogni voce di ogni gruppo ha un titolo suo: scegliere una voce non apre
