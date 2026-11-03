@@ -36,10 +36,10 @@ tabella completa sta in [PARITA_MISURATA.md](PARITA_MISURATA.md).
 python tools/parity.py --max 0 --no-report   →  exit 1
 ```
 
-Il cancello resta **rosso**: 21 pagine misurate, 20 sotto l'1% (la peggiore
-delle 20 è ora `investimenti` a 0,86%), una sopra — `fatturazione` a 2,26% —
-e **nessuna a zero**. Finché resta rosso la replica non è al 100% e
-non va dichiarata tale.
+Il cancello resta **rosso**: 21 pagine misurate, **60.359 px** in tutto, 20
+sotto l'1% (la peggiore delle 20 è `investimenti` a 0,63%), una sopra —
+`fatturazione` a 2,26% — e **nessuna a zero**. Finché resta rosso la replica
+non è al 100% e non va dichiarata tale.
 
 ## Portafoglio: i sei difetti di disegno sono chiusi — 0,19% (1.835 px)
 
@@ -137,6 +137,43 @@ Portare la pagina a zero richiede di reimplementare il filtro del motore
 HTML (o di disegnare il testo con lo stesso rasterizzatore), non di
 correggere una misura. Il blocco è questo, ed è documentato qui.
 
+## Investimenti — 6.258 px (0,63%): quattro difetti chiusi, una cattura stantia
+
+La riga era a 8.515 px. La prima cosa che la misura ha detto non è un difetto
+di disegno: la cattura registrata mostrava le sotto-linguette con l'inchiostro
+a x 153, mentre il codice e il test dicono 152, che è la quota dell'originale.
+Ricatturata su un'importazione fresca, la striscia passa da **812 a 4 px**
+senza toccare il codice: quella riga non era riproducibile dal binario.
+
+I difetti veri, misurati spostando la cattura di un pixel per volta e
+confrontando il numero di pixel diversi:
+
+| Gruppo | Prima | Dopo | Che cosa era |
+|---|---:|---:|---|
+| sotto-linguette | 812 | 4 | cattura stantia: il guscio disegna a 152, la cattura mostrava 153 |
+| «Rendimento per investimento» | 955 | 476 | il testo cadeva un pixel a sinistra: 646 → 645 |
+| «Tutti i conti investimenti» | 690 | 392 | un pixel a destra: 644 → 645 |
+| paragrafo «Consigli di Money» | 339 | 8 | diceva «sulla gestione della finanza» invece di «finanziaria» |
+| «Personalizza…» | — | 5 | il carattere «…» invece dei tre punti |
+| etichetta della banda | 479 | 249 | sulla pagina d'ingresso l'originale la scrive in nero, non in bianco |
+
+Rimisurata il 03/11 su un'importazione nuova (`target-gnu/sync_home`), la
+pagina dà **6.258 px (0,63%)**, ripartiti così (bande contate sul confronto):
+
+| Banda | Pixel | Che cosa è |
+|---|---:|---|
+| intestazione «Consigli di Money» | 2.245 | raster del motore HTML: Tahoma 23 al posto di 24 ne toglie 31, non la differenza (provato e tolto) |
+| resto della pagina | 3.084 | frangia ClearType sui glifi, con i pixel pieni nelle stesse posizioni |
+| riga della data | 691 | stato: il riferimento è del 29/10, il guscio scrive la data di oggi (come faceva l'originale quel giorno) |
+| etichetta della banda | 149 | frangia: il colore ora è quello giusto (era 479) |
+| sotto-linguette | 4 | frangia di due glifi |
+
+La differenza di 244 px fra la cattura del 30/10 e quella di oggi è tutta la
+riga della data: nessuna delle due è riproducibile nell'altro giorno, e per
+chiudere quel gruppo serve una cattura dell'originale dello stesso giorno.
+La pagina è scesa da 8.515 px (0,86%) a 6.258 px (0,63%) su un'importazione
+fresca; il test delle sotto-linguette pinna 152, 228 e 276.
+
 ## Quotazioni: il comando manuale funziona, l'avvio non tocca più i prezzi
 
 Prova del 30/10 sul binario corrente, home isolata `target-gnu/audit_home`
@@ -177,8 +214,8 @@ Funzioni:
 - il prezzo manuale («Aggiorna prezzi» nella barra laterale) si inserisce
   ancora in centesimi, mentre importazione e quotazioni usano i millesimi.
 
-Disegno: `fatturazione` (2,26%) e `investimenti` (0,86%) restano i due
-maggiori; `investimenti_portafoglio` è scesa a 0,23% e le altre 18 pagine
+Disegno: `fatturazione` (2,26%) e `investimenti` (0,63%) restano i due
+maggiori; `investimenti_portafoglio` è scesa a 0,19% e le altre 18 pagine
 misurate sono sotto lo 0,6%, ma nessuna è a zero. Sulla striscia dei comandi
 resta la scritta «Avanti» retinata nera invece che grigia (133 px su ogni
 pagina): è cromatura condivisa, da correggere in `chrome.rs`/`DrawState` in una

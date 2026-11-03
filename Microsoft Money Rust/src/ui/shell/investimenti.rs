@@ -27,7 +27,9 @@ const TAB_TEXT: u32 = 0x00FF_FFFF;
 
 /// Etichetta, inizio e larghezza dello slot, e punto d'appoggio del testo:
 /// tutti letti sulla cattura. Le tre etichette non sono centrate negli slot
-/// (in Tahoma 11 grassetto cadono a 153, 229 e 277), quindi la x è esplicita.
+/// (l'inchiostro di Tahoma 11 grassetto comincia a 152, 228 e 276), quindi la
+/// x è esplicita: con una x di un pixel più alta la frangia cade a 153 e la
+/// linguetta resta fuori posto.
 const TABS: [(&str, i32, i32, i32); 3] = [
     ("Portafoglio", 144, 69, 152),
     ("Conti", 213, 54, 228),
@@ -177,8 +179,8 @@ fn area(shell: &mut Shell, c: &Canvas, client: Rect) {
     );
     // Le tre righe cominciano a 644/645 nella cattura, non al bordo della
     // colonna: il testo è rientrato di 12 px rispetto all'intestazione.
-    c.text(646, 130, "Rendimento per investimento", Style::Bold, INK);
-    c.text(644, 145, "Tutti i conti investimenti", Style::Body, INK);
+    c.text(645, 130, "Rendimento per investimento", Style::Bold, INK);
+    c.text(645, 145, "Tutti i conti investimenti", Style::Body, INK);
     let today = chrono::Local::now().date_naive();
     let from = today.with_year(today.year() - 1).unwrap_or(today);
     c.text(
@@ -206,7 +208,7 @@ fn advice(c: &Canvas) {
     let hdc = c.hdc();
     blit_masked(hdc, 872, 126, CONSIGLI_ICON_SIZE, CONSIGLI_ICON);
     c.text(889, 122, "Consigli di Money", Style::Title, CONSIGLI_BLUE);
-    c.text(COL_CONSIGLI, 154, "Personalizza…", Style::Body, INK);
+    c.text(COL_CONSIGLI, 154, "Personalizza...", Style::Body, INK);
 
     c.text(
         COL_CONSIGLI,
@@ -218,7 +220,7 @@ fn advice(c: &Canvas) {
     c.text(
         COL_CONSIGLI,
         193,
-        "personalizzati sulla gestione della finanza.",
+        "personalizzati sulla gestione finanziaria.",
         Style::Body,
         INK,
     );
@@ -941,7 +943,13 @@ pub(super) fn paint_sidebar(shell: &mut Shell, hdc: Hdc, client: Rect) {
         Rect { left: 0, top: TAB_TOP, right: SIDEBAR_WIDTH, bottom: TAB_TOP + TAB_H },
         BAND_EDGE,
     );
-    c.text(10, TAB_TOP + 5, "Investimenti", Style::Bold, WHITE);
+    // Sulla pagina d'ingresso (HTML) l'originale scrive l'etichetta in nero;
+    // su Portafoglio e Conti, che sono native, in bianco pieno.
+    let ink = match shell.invest_tab {
+        Tab::Area | Tab::Search => INK,
+        Tab::Portfolio | Tab::Accounts => WHITE,
+    };
+    c.text(10, TAB_TOP + 5, "Investimenti", Style::Bold, ink);
     Sidebar::strip(&c, TAB_TOP + TAB_H, client.bottom, SIDEBAR_BG);
     match shell.invest_tab {
         Tab::Area | Tab::Search => {
