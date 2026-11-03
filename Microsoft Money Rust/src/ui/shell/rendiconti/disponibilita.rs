@@ -56,6 +56,10 @@ const MISURE: Misure = Misure {
     subtotale_x: 51,
     // La cattura ha le intestazioni nere, non blu.
     inchiostro_testata: INK,
+    testata: Style::Bold,
+    corpo: Style::Body,
+    filetto_sinistra: 17,
+    margine: 19,
 };
 
 /// Colonne di «Dettagli conto»: il conto, il suo tipo e il saldo alla data.

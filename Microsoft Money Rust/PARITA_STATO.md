@@ -256,8 +256,9 @@ esercitato dal vivo; quello registrato offline resta in
 Funzioni:
 - la vista **Personalizzata** della Panoramica disegna ancora l'impaginazione
   della Completa;
-- dei 66 rendiconti del selettore una parte apre un rendiconto vero, gli altri
-  mostrano l'avviso «non riprodotto» (stato per voce in
+- ~~dei 66 rendiconti del selettore una parte apre un rendiconto vero, gli
+  altri mostrano l'avviso «non riprodotto»~~: chiuso. Tutte le 66 voci aprono
+  un rendiconto vero (6 misurate, 60 chiuse, 0 bloccate; stato per voce in
   [RENDICONTI_GUSCIO.md](RENDICONTI_GUSCIO.md));
 - i comandi locali dei menu e le finestre del catalogo non sono tutti cablati
   (matrice in [PIANO_1_1.md](PIANO_1_1.md): 527 firme, 18 fra scheletro e

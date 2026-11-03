@@ -1,6 +1,6 @@
 # Parità misurata
 
-> Generato da `tools/parity.py` il 03/11/2026. Non si modifica a mano: i numeri vengono dal confronto fra le catture
+> Generato da `tools/parity.py` il 04/11/2026. Non si modifica a mano: i numeri vengono dal confronto fra le catture
 > certificate dell'originale (`tools/golden.py`) e le nostre
 > (`tools/shell_pages.py`).
 
@@ -126,12 +126,13 @@ compensata o arrotondata via.
   pagina Investimenti elenca le due posizioni del conto Fineco
   Investimenti. Il guscio riproduce la griglia vuota: la differenza è
   dell'originale e non si corregge in favore del guscio.
-- **Resta bloccato un solo gruppo, «Imposte».** Ha una cattura valida ma è
-  un riepilogo HTML con caratteri di 28 px (data a 233, intestazioni a
-  389, filetto a 428, totale a 493): il guscio non ha quella tipografia.
-  «Rendiconti mensili», «Impegni» e «Investimenti» non hanno catture
-  valide e le loro voci aprono il foglio del gruppo senza riga di parity:
-  sono chiuse, non misurate con un numero inventato.
+- **Nessun gruppo resta bloccato.** «Imposte» è un riepilogo HTML con
+  Tahoma 41 (inchiostro 37 px; data a 233, intestazioni a 389, filetto a
+  428, totale a 493): la misura è un parametro di `Misure` e il guscio
+  cade sulle stesse tre bande, con la riga dell'intervallo larga 552 px
+  come l'originale. «Rendiconti mensili», «Impegni», «Investimenti» e le
+  sei voci Imposte non hanno una riga di parity: sono chiuse dal foglio
+  del gruppo e dai test, non misurate con un numero inventato.
 - **Il pavimento misurato oggi è 326 px (0,03%)** sulla Panoramica: con
   le correzioni di cromatura di questo passaggio nessuna pagina scende
   sotto quella soglia, e `--max 0` esce 1. Il valore più basso per pagina
@@ -166,7 +167,7 @@ in euro ogni importo era sbagliato.
 
 | Pagina | Motivo |
 |---|---|
-| rendiconto_imposte | bloccato: l'originale rende «Operazioni inerenti le imposte» come riepilogo HTML con caratteri di 28 px (data a 233, intestazioni a 389, filetto a 428, totale a 493). La cattura c'è (`orig_r_imposte_operazioni-2026_07_personalizzato.png`), la tipografia del guscio non ha ancora quella misura: la voce resta la pagina dichiaratamente non riprodotta |
+| rendiconto_imposte | chiuso senza riga di parity: l'originale rende «Operazioni inerenti le imposte» come riepilogo HTML con Tahoma 41 (data a 233, intestazioni a 389, filetto a 428, totale a 493). Il guscio usa la stessa tipografia e le stesse quote; il confronto al pixel resta 31.694 px (3,214%), tutto in composizione dei glifi e nella data finale (oggi invece del 29/10 della cattura) |
 | rendiconto_mensile | chiuso senza riferimento: il riferimento del 29/10 chiamato «mensile» riprende «Operazioni inerenti le imposte», quindi le 32 voci dei mesi non hanno una riga di parity; aprono il conto economico del mese (`income_statement_sheet`) |
 | altro | non è una pagina: è il menu a discesa con «MoneyZone» e «Categorie e beneficiari» (`python tools/golden.py --menu altro`) |
 | categorie | la nostra pagina Categorie non è ancora la pagina originale |

@@ -19,6 +19,7 @@ pub(super) fn ink_offset(style: Style) -> i32 {
     match style {
         Style::Body | Style::Bold | Style::Small | Style::Toolbar => 2,
         Style::Title | Style::Number => 3,
+        Style::Summary | Style::SummaryBold => 4,
     }
 }
 
@@ -212,6 +213,8 @@ pub(super) struct Fonts {
     number: Hfont,
     small: Hfont,
     toolbar: Hfont,
+    summary: Hfont,
+    summary_bold: Hfont,
 }
 
 pub(super) fn make_font(px: i32, weight: i32) -> Hfont {
@@ -256,6 +259,11 @@ impl Fonts {
             // pagine, in ClearType anche da spente: la voce non disponibile
             // conserva la frangia colorata, cambia solo il grigio.
             toolbar: make_face_quality(11, 400, "Tahoma", 5),
+            // Il riepilogo dei rendiconti Imposte: l'originale lo rende in una
+            // finestra HTML con un carattere alto 37 px d'inchiostro, cioe' la
+            // cella Tahoma di 41 px.
+            summary: make_font(41, 400),
+            summary_bold: make_font(41, 700),
         }
     }
 
@@ -267,6 +275,8 @@ impl Fonts {
             DeleteObject(self.number);
             DeleteObject(self.small);
             DeleteObject(self.toolbar);
+            DeleteObject(self.summary);
+            DeleteObject(self.summary_bold);
         }
     }
 
@@ -278,6 +288,8 @@ impl Fonts {
             Style::Number => self.number,
             Style::Small => self.small,
             Style::Toolbar => self.toolbar,
+            Style::Summary => self.summary,
+            Style::SummaryBold => self.summary_bold,
         }
     }
 }
@@ -290,6 +302,9 @@ pub(super) enum Style {
     Number,
     Small,
     Toolbar,
+    /// Tahoma 41: il riepilogo dei rendiconti Imposte.
+    Summary,
+    SummaryBold,
 }
 
 pub(super) fn prepare(hdc: Hdc, f: Fonts, style: Style, color: u32) -> Hfont {

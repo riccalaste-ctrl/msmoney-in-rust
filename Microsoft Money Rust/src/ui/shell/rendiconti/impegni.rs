@@ -45,6 +45,10 @@ const MISURE: Misure = Misure {
     salto_gruppo: 0,
     subtotale_x: 0,
     inchiostro_testata: NAVY,
+    testata: Style::Bold,
+    corpo: Style::Body,
+    filetto_sinistra: 17,
+    margine: 19,
 };
 
 // ------------------------------------------------------------ fogli con righe
@@ -94,6 +98,10 @@ const MISURE_RIGHE: Misure = Misure {
     salto_gruppo: 14,
     subtotale_x: 0,
     inchiostro_testata: NAVY,
+    testata: Style::Bold,
+    corpo: Style::Body,
+    filetto_sinistra: 17,
+    margine: 19,
 };
 
 pub(super) fn paint(
@@ -109,7 +117,7 @@ pub(super) fn paint(
         1 => scadenze_del_mese(&shell.scheduled, &shell.app.accounts, &shell.app.categories, oggi),
         2 => carte(&reports::net_worth_at(&shell.app.db, oggi).unwrap_or_default(), oggi),
         3 => condizioni_prestiti(&prestiti(&shell.app.db, &shell.app.accounts), oggi),
-        4 => rateizzazione(&piani(&shell.app.db, &shell.app.accounts), oggi),
+        4 => rateizzazione(&super::piani_prestiti(&shell.app.db, &shell.app.accounts), oggi),
         _ => {
             super::non_riprodotto(shell, c, 2, voce);
             return Periodo::Nessuno;
@@ -274,22 +282,6 @@ fn prestiti(db: &Db, conti: &[Account]) -> Vec<(Account, LoanTerms)> {
         .iter()
         .filter(|a| a.kind == AccountKind::Loan && !a.closed)
         .filter_map(|a| db.loan_terms(a.id).ok().flatten().map(|t| (a.clone(), t)))
-        .collect()
-}
-
-/// I piani di ammortamento dei prestiti, uno per conto.
-fn piani(db: &Db, conti: &[Account]) -> Vec<(Account, Vec<AmortRow>)> {
-    conti
-        .iter()
-        .filter(|a| a.kind == AccountKind::Loan && !a.closed)
-        .filter_map(|a| {
-            let piano = db.loan_plan(a.id).unwrap_or_default();
-            if piano.is_empty() {
-                None
-            } else {
-                Some((a.clone(), piano))
-            }
-        })
         .collect()
 }
 

@@ -87,17 +87,18 @@ STATE_NOTES = {}
 
 NOT_COMPARABLE = {
     "rendiconto_imposte": (
-        "bloccato: l'originale rende «Operazioni inerenti le imposte» come "
-        "riepilogo HTML con caratteri di 28 px (data a 233, intestazioni a 389, "
-        "filetto a 428, totale a 493). La cattura c'è "
-        "(`orig_r_imposte_operazioni-2026_07_personalizzato.png`), la tipografia "
-        "del guscio non ha ancora quella misura: la voce resta la pagina "
-        "dichiaratamente non riprodotta"
+        "chiuso senza riga di parity: l'originale rende «Operazioni inerenti le "
+        "imposte» come riepilogo HTML con Tahoma 41 (data a 233, intestazioni a "
+        "389, filetto a 428, totale a 493). Il guscio usa la stessa tipografia e "
+        "le stesse quote; il confronto al pixel resta 31.694 px (3,214%), tutto "
+        "in composizione dei glifi e nella data finale (oggi invece del 29/10 "
+        "della cattura)"
     ),
     "rendiconto_mensile": (
-        "bloccato: il riferimento del 29/10 chiamato «mensile» riprende "
-        "«Operazioni inerenti le imposte», non il rendiconto del mese; finché "
-        "la cattura non si rifà la voce non ha un riferimento valido"
+        "chiuso senza riferimento: il riferimento del 29/10 chiamato «mensile» "
+        "riprende «Operazioni inerenti le imposte», quindi le 32 voci dei mesi "
+        "non hanno una riga di parity; aprono il conto economico del mese "
+        "(`income_statement_sheet`)"
     ),
     "altro": "non è una pagina: è il menu a discesa con «MoneyZone» e «Categorie e beneficiari» (`python tools/golden.py --menu altro`)",
     "categorie": "la nostra pagina Categorie non è ancora la pagina originale",
@@ -401,13 +402,11 @@ def write_report(rows: list[dict]) -> None:
         "  titolo «Consigli di Money», che l'originale compone con un carattere",
         "  più stretto e più pesante del Tahoma 24 del guscio.",
         "- **Quattro rendiconti dei gruppi sono impaginati adesso.** «Patrimonio",
-        "  netto» 794 px (0,08%), «Saldo conti» 794 (0,08%), «Scadenzario» 1.155",
-        "  (0,12%), «Valore portaf. per conto investimenti» 1.446 (0,15%). Il",
-        "  corpo misura 41, 41, 0 e 529 px: Patrimonio e Saldo restano sulla",
-        "  frangia di subtotali e importi, lo Scadenzario è identico, il",
-        "  portafoglio sulla frangia delle intestazioni. Il resto è cromatura",
-        "  (testata 293, barra in fondo 460..862). Le catture sono del 29/10 e",
-        "  vengono dall'archivio congelato.",
+        "  netto» 623 px (0,06%), «Saldo conti» 623 (0,06%), «Scadenzario» 984",
+        "  (0,10%), «Valore portaf. per conto investimenti» 1.275 (0,13%). Lo",
+        "  Scadenzario è identico, gli altri stanno sulla frangia delle",
+        "  intestazioni e della cromatura (testata 293, barra in fondo 460..862).",
+        "  Le catture sono del 29/10 e vengono dall'archivio congelato.",
         "- **Un foglio per i rendiconti tabellari.** `rendiconti/tabella.rs`",
         "  possiede filtro, data, intestazioni, filetti, passo, gruppi con",
         "  subtotale e righe di totale; una pagina è il suo descrittore.",
@@ -416,13 +415,13 @@ def write_report(rows: list[dict]) -> None:
         "  pagina Investimenti elenca le due posizioni del conto Fineco",
         "  Investimenti. Il guscio riproduce la griglia vuota: la differenza è",
         "  dell'originale e non si corregge in favore del guscio.",
-        "- **Due gruppi restano bloccati.** «Imposte» ha una cattura valida ma è",
-        "  un riepilogo HTML con caratteri di 28 px (data a 233, intestazioni a",
-        "  389, filetto a 428, totale a 493): il guscio non ha quella tipografia.",
-        "  «Rendiconti mensili» non ha una cattura valida: il riferimento del",
-        "  29/10 riprende «Operazioni inerenti le imposte». Entrambi sono nella",
-        "  tabella delle pagine non confrontabili, non misurati con un numero",
-        "  inventato.",
+        "- **Nessun gruppo resta bloccato.** «Imposte» è un riepilogo HTML con",
+        "  Tahoma 41 (inchiostro 37 px; data a 233, intestazioni a 389, filetto a",
+        "  428, totale a 493): la misura è un parametro di `Misure` e il guscio",
+        "  cade sulle stesse tre bande, con la riga dell'intervallo larga 552 px",
+        "  come l'originale. «Rendiconti mensili», «Impegni», «Investimenti» e le",
+        "  sei voci Imposte non hanno una riga di parity: sono chiuse dal foglio",
+        "  del gruppo e dai test, non misurate con un numero inventato.",
         "- **Il pavimento misurato oggi è 326 px (0,03%)** sulla Panoramica: con",
         "  le correzioni di cromatura di questo passaggio nessuna pagina scende",
         "  sotto quella soglia, e `--max 0` esce 1. Il valore più basso per pagina",

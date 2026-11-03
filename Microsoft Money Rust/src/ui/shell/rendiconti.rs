@@ -28,8 +28,9 @@
 
 use chrono::{Datelike, Local, Months, NaiveDate};
 
+use crate::engine::loans::AmortRow;
 use crate::engine::reports::{self, CashFlowMonth, IncomeStatement, ReportRow};
-use crate::model::{AccountKind, CategoryKind, TransactionView, TxFilter};
+use crate::model::{Account, AccountKind, CategoryKind, TransactionView, TxFilter};
 use crate::storage::Db;
 
 use super::paint::{Canvas, Table};
@@ -38,6 +39,7 @@ use super::*;
 mod disponibilita;
 mod gruppi;
 mod impegni;
+mod imposte;
 mod investimenti;
 mod tabella;
 
@@ -554,6 +556,18 @@ fn percentuale(value: f64) -> String {
     format!("{:.2}", value).replace('.', ",")
 }
 
+/// Quote di un titolo senza zeri inutili e con la virgola.
+fn quote_text(shares: f64) -> String {
+    let mut testo = format!("{shares:.4}");
+    while testo.ends_with('0') {
+        testo.pop();
+    }
+    if testo.ends_with('.') {
+        testo.pop();
+    }
+    testo.replace('.', ",")
+}
+
 /// Etichetta della categoria come la scrive Money: «Pagamenti : Affitto».
 fn category_label(categories: &[Category], id: i64) -> String {
     let Some(category) = categories.iter().find(|c| c.id == id) else {
@@ -570,6 +584,23 @@ fn category_label(categories: &[Category], id: i64) -> String {
         }
         _ => category.name.clone(),
     }
+}
+
+/// I piani di ammortamento dei prestiti non chiusi, uno per conto: la stessa
+/// fonte dei rendiconti di Impegni e Imposte.
+pub(super) fn piani_prestiti(db: &Db, conti: &[Account]) -> Vec<(Account, Vec<AmortRow>)> {
+    conti
+        .iter()
+        .filter(|a| a.kind == AccountKind::Loan && !a.closed)
+        .filter_map(|a| {
+            let piano = db.loan_plan(a.id).unwrap_or_default();
+            if piano.is_empty() {
+                None
+            } else {
+                Some((a.clone(), piano))
+            }
+        })
+        .collect()
 }
 
 fn transactions(shell: &Shell, from: NaiveDate, to: NaiveDate) -> Vec<TransactionView> {
@@ -779,6 +810,7 @@ fn report(shell: &mut Shell, c: &Canvas, client: Rect, gruppo: usize, voce: usiz
         1 => disponibilita::paint(shell, c, voce, from, to),
         2 => impegni::paint(shell, c, voce, from, to),
         3 => investimenti::paint(shell, c, voce, from, to),
+        4 => imposte::paint(shell, c, voce, from, to),
         _ => {
             non_riprodotto(shell, c, gruppo, voce);
             gruppi::Periodo::Nessuno
@@ -799,8 +831,6 @@ fn non_riprodotto(shell: &Shell, c: &Canvas, gruppo: usize, voce: usize) {
         // «Dettagli conto»: la cattura non si apre nella finestra del client (il
         // dialogo delle date non è comparso), quindi non è un riferimento.
         (1, 4) => "La cattura dell'originale non si apre nella finestra del client: il riferimento non è valido."
-            .to_string(),
-        (4, _) => "L'originale lo rende come riepilogo HTML, con caratteri più grandi di quelli del guscio: la cattura c'è, la tipografia no."
             .to_string(),
         _ => "Manca la cattura dell'originale per questa voce.".to_string(),
     };

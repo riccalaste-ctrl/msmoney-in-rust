@@ -55,6 +55,10 @@ const MISURE: Misure = Misure {
     salto_gruppo: 0,
     subtotale_x: 0,
     inchiostro_testata: NAVY,
+    testata: Style::Bold,
+    corpo: Style::Body,
+    filetto_sinistra: 17,
+    margine: 19,
 };
 
 // ------------------------------------------------- fogli delle altre voci
@@ -139,6 +143,10 @@ const MISURE_RIGHE: Misure = Misure {
     salto_gruppo: 14,
     subtotale_x: 51,
     inchiostro_testata: NAVY,
+    testata: Style::Bold,
+    corpo: Style::Body,
+    filetto_sinistra: 17,
+    margine: 19,
 };
 
 /// Disegna il rendiconto della voce `voce`; la casella in fondo è quella dei
@@ -476,19 +484,6 @@ fn obbligazioni(holdings: &[HoldingView], to: NaiveDate) -> Foglio<'static> {
         righe,
         misure: MISURE_RIGHE,
     }
-}
-
-/// Quote di un titolo come le scrive il portafoglio: senza zeri inutili e con
-/// la virgola.
-fn quote_text(shares: f64) -> String {
-    let mut testo = format!("{shares:.4}");
-    while testo.ends_with('0') {
-        testo.pop();
-    }
-    if testo.ends_with('.') {
-        testo.pop();
-    }
-    testo.replace('.', ",")
 }
 
 /// Prezzo a tre decimali (13,878), come l'archivio lo conserva.

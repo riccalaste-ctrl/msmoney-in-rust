@@ -64,6 +64,14 @@ pub(super) struct Misure {
     /// Inchiostro delle intestazioni: nero nelle tabelle dei conti, blu nella
     /// griglia degli investimenti.
     pub inchiostro_testata: u32,
+    /// Carattere delle intestazioni.
+    pub testata: Style,
+    /// Carattere del corpo: Tahoma 11 nelle famiglie, 41 nel riepilogo Imposte.
+    pub corpo: Style,
+    /// Bordo sinistro dei filetti orizzontali.
+    pub filetto_sinistra: i32,
+    /// Margine sinistro della riga del filtro e di quella della data.
+    pub margine: i32,
 }
 
 pub(super) struct Foglio<'a> {
@@ -80,24 +88,24 @@ pub(super) struct Foglio<'a> {
 pub(super) fn dipingi(c: &Canvas, f: &Foglio) {
     let m = &f.misure;
     if let Some(filtro) = f.filtro {
-        c.text(19, m.filtro_y, filtro, Style::Body, INK);
+        c.text(m.margine, m.filtro_y, filtro, m.corpo, INK);
     }
-    c.text(19, m.data_y, &f.data, Style::Body, INK);
+    c.text(m.margine, m.data_y, &f.data, m.corpo, INK);
 
     if m.testata_alta_y != 0 {
         for testata in f.testata_alta {
             if testata.destra {
-                c.text_right(testata.x, m.testata_alta_y, testata.testo, Style::Bold, m.inchiostro_testata);
+                c.text_right(testata.x, m.testata_alta_y, testata.testo, m.testata, m.inchiostro_testata);
             } else {
-                c.text(testata.x, m.testata_alta_y, testata.testo, Style::Bold, m.inchiostro_testata);
+                c.text(testata.x, m.testata_alta_y, testata.testo, m.testata, m.inchiostro_testata);
             }
         }
     }
     for colonna in f.colonne {
         if colonna.destra {
-            c.text_right(colonna.x, m.testata_y, colonna.titolo, Style::Bold, m.inchiostro_testata);
+            c.text_right(colonna.x, m.testata_y, colonna.titolo, m.testata, m.inchiostro_testata);
         } else {
-            c.text(colonna.x, m.testata_y, colonna.titolo, Style::Bold, m.inchiostro_testata);
+            c.text(colonna.x, m.testata_y, colonna.titolo, m.testata, m.inchiostro_testata);
         }
     }
 
@@ -109,22 +117,22 @@ pub(super) fn dipingi(c: &Canvas, f: &Foglio) {
     for riga in &f.righe {
         match riga {
             Riga::Gruppo(testo) => {
-                c.text(f.colonne[0].x, y, testo, Style::Bold, INK);
+                c.text(f.colonne[0].x, y, testo, m.testata, INK);
                 y += m.passo;
             }
             Riga::Valori(celle) => {
                 for (colonna, testo) in f.colonne.iter().zip(celle) {
                     if colonna.destra {
-                        c.text_right(colonna.x, y, testo, Style::Body, INK);
+                        c.text_right(colonna.x, y, testo, m.corpo, INK);
                     } else {
-                        c.text(colonna.x, y, testo, Style::Body, INK);
+                        c.text(colonna.x, y, testo, m.corpo, INK);
                     }
                 }
                 y += m.passo;
             }
             Riga::Subtotale { etichetta, importo } => {
-                c.text(m.subtotale_x, y, etichetta, Style::Body, NAVY);
-                c.text_right(importo_x(f), y, &amount_text(*importo), Style::Body, NAVY);
+                c.text(m.subtotale_x, y, etichetta, m.corpo, NAVY);
+                c.text_right(importo_x(f), y, &amount_text(*importo), m.corpo, NAVY);
                 y += m.passo + m.salto_gruppo;
             }
             Riga::Fissa { y, celle } => {
@@ -137,7 +145,7 @@ pub(super) fn dipingi(c: &Canvas, f: &Foglio) {
                 }
             }
             Riga::Totale(celle) => {
-                c.hline(17, importo_x(f), y - 4, TOTAL_RULE);
+                c.hline(m.filetto_sinistra, importo_x(f), y - 4, TOTAL_RULE);
                 for cella in celle {
                     if cella.destra {
                         c.text_right(cella.x, y, &cella.testo, cella.stile, cella.inchiostro);

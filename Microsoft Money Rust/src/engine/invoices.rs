@@ -3,7 +3,7 @@
 //! Tutti gli importi sono in centesimi interi: ogni riga viene arrotondata al
 //! centesimo e poi sommata, come nella stampa delle fatture italiane.
 
-use chrono::Datelike;
+use chrono::{Datelike, NaiveDate};
 
 use crate::model::{Invoice, InvoiceKind, InvoiceLine, InvoiceTotals};
 use crate::money::Money;
@@ -51,6 +51,71 @@ pub fn vat_breakdown(lines: &[InvoiceLine]) -> Vec<(f64, Money, Money)> {
     }
     groups.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
     groups
+}
+
+/// Una riga del riepilogo IVA: aliquota, registro (vendite o acquisti),
+/// imponibile e IVA. Le note di credito stornano imponibile e IVA.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct VatRow {
+    pub rate: f64,
+    pub sales: bool,
+    pub taxable: Money,
+    pub vat: Money,
+}
+
+/// Righe del registro IVA del periodo, una per aliquota e registro, con il
+/// segno delle note di credito. Aliquote crescenti, vendite prima degli
+/// acquisti a parità di aliquota.
+pub fn vat_rows(invoices: &[Invoice], from: NaiveDate, to: NaiveDate) -> Vec<VatRow> {
+    let mut rows: Vec<VatRow> = Vec::new();
+    for invoice in invoices.iter().filter(|i| i.date >= from && i.date <= to) {
+        let sign = if invoice.kind.is_credit() { -1 } else { 1 };
+        let sales = invoice.kind.is_sale();
+        for line in &invoice.lines {
+            let taxable = Money::from_cents(line.taxable().cents() * sign);
+            let vat = Money::from_cents(line.vat().cents() * sign);
+            match rows
+                .iter_mut()
+                .find(|r| (r.rate - line.vat_rate).abs() < 1e-9 && r.sales == sales)
+            {
+                Some(row) => {
+                    row.taxable += taxable;
+                    row.vat += vat;
+                }
+                None => rows.push(VatRow { rate: line.vat_rate, sales, taxable, vat }),
+            }
+        }
+    }
+    rows.sort_by(|a, b| {
+        a.rate
+            .partial_cmp(&b.rate)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(b.sales.cmp(&a.sales))
+    });
+    rows
+}
+
+/// IVA del periodo raggruppata per soggetto: imponibile e IVA di cliente o
+/// fornitore, con il segno delle note di credito. I soggetti senza id restano
+/// in testa, quelli noti in ordine di id.
+pub fn vat_by_party(
+    invoices: &[Invoice],
+    from: NaiveDate,
+    to: NaiveDate,
+) -> Vec<(Option<i64>, Money, Money)> {
+    let mut rows: Vec<(Option<i64>, Money, Money)> = Vec::new();
+    for invoice in invoices.iter().filter(|i| i.date >= from && i.date <= to) {
+        let totals = signed_totals(invoice);
+        match rows.iter_mut().find(|(party, _, _)| *party == invoice.party_id) {
+            Some((_, taxable, vat)) => {
+                *taxable += totals.taxable;
+                *vat += totals.vat;
+            }
+            None => rows.push((invoice.party_id, totals.taxable, totals.vat)),
+        }
+    }
+    rows.sort_by_key(|(party, _, _)| party.unwrap_or(i64::MAX));
+    rows
 }
 
 /// Liquidazione IVA di un periodo (mese).
@@ -262,6 +327,43 @@ mod tests {
         let list = vec![sale, credit];
         assert_eq!(next_number(&list, InvoiceKind::SaleCredit, 2026), "2026/005");
         assert_eq!(next_number(&list, InvoiceKind::Sale, 2026), "2026/002");
+    }
+
+    #[test]
+    fn riepilogo_iva_per_aliquota_e_registro() {
+        let invoices = vec![
+            invoice(InvoiceKind::Sale, (2026, 3, 10), vec![line("Consulenza", 1.0, 100_000, 22.0)]),
+            invoice(
+                InvoiceKind::SaleCredit,
+                (2026, 3, 20),
+                vec![line("Reso", 1.0, 20_000, 22.0)],
+            ),
+            invoice(InvoiceKind::Purchase, (2026, 4, 2), vec![line("Carta", 1.0, 50_000, 10.0)]),
+        ];
+        let rows = vat_rows(&invoices, NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(), NaiveDate::from_ymd_opt(2026, 12, 31).unwrap());
+        assert_eq!(rows.len(), 2);
+        // Aliquota 10, acquisti: 500,00 + 50,00.
+        assert!(!rows[0].sales);
+        assert_eq!(rows[0].taxable, Money::from_cents(50_000));
+        assert_eq!(rows[0].vat, Money::from_cents(5_000));
+        // Aliquota 22, vendite al netto della nota di credito: 800,00 + 176,00.
+        assert!(rows[1].sales);
+        assert_eq!(rows[1].taxable, Money::from_cents(80_000));
+        assert_eq!(rows[1].vat, Money::from_cents(17_600));
+    }
+
+    #[test]
+    fn riepilogo_iva_per_soggetto() {
+        let mut alfa = invoice(InvoiceKind::Sale, (2026, 3, 10), vec![line("A", 1.0, 100_000, 22.0)]);
+        alfa.party_id = Some(1);
+        let mut beta = invoice(InvoiceKind::Purchase, (2026, 4, 2), vec![line("B", 1.0, 50_000, 22.0)]);
+        beta.party_id = Some(2);
+        let rows = vat_by_party(&[alfa, beta], NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(), NaiveDate::from_ymd_opt(2026, 12, 31).unwrap());
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].0, Some(1));
+        assert_eq!(rows[0].1, Money::from_cents(100_000));
+        assert_eq!(rows[1].0, Some(2));
+        assert_eq!(rows[1].2, Money::from_cents(11_000));
     }
 
     #[test]

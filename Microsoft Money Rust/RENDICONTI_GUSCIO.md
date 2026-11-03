@@ -377,14 +377,26 @@ Tre stati, uno per voce:
 
 ### Imposte — 6 voci
 
-Tutte **bloccate** dallo stesso motivo, documentato: l'originale apre questi
-rendiconti in una finestra di riepilogo HTML, fuori dall'area cliente, con
-caratteri di 28 px (data a 233, intestazioni a 389, filetto a 428, totale a
-493). La cattura di «Operazioni inerenti le imposte» esiste
-(`orig_r_imposte_operazioni-2026_07_personalizzato.png`), la tipografia del
-guscio non ha quella misura. Voci: Operazioni inerenti le imposte, Guadagni da
-capitale, Interesse prestito rateale, Rendiconto fiscale, Imposta valore
-aggiunto per aliquota, Imposta valore aggiunto per categoria.
+Tutte **chiuse** (03/11/2026). L'originale le rende come riepilogo HTML con
+Tahoma 41 (37 px d'inchiostro, misurati sulla cattura): intervallo a 233,
+intestazioni a 389, filetto a 428, «Totale generale» a 493, margine a 68. La
+misura è un parametro del foglio (`Misure::testata`, `Misure::corpo`,
+`Misure::margine`, `Misure::filetto_sinistra`), non una seconda copia del
+disegno; `rendiconti/imposte.rs` fornisce solo colonne e righe.
+
+| Voce | Fonte |
+|---|---|
+| Operazioni inerenti le imposte | operazioni del periodo nel ramo di categorie «Imposte», con numero, data, beneficiario, nota e importo |
+| Guadagni da capitale | plusvalenze realizzate nel periodo da `investments::book`, con titolo, quote, ricavo, costo e guadagno |
+| Interesse prestito rateale | quote interessi delle rate scadute nel periodo da `Db::loan_plan` |
+| Rendiconto fiscale | le stesse quote fiscali raggruppate per categoria, con il numero di operazioni |
+| Imposta valore aggiunto per aliquota | `invoices::vat_rows`: aliquota, registro (vendite/acquisti), imponibile e IVA, note di credito in storno |
+| Imposta valore aggiunto per categoria | `invoices::vat_by_party`: imponibile e IVA per cliente o fornitore (la nostra fattura non ha una categoria di riga; il soggetto è l'unica dimensione che l'archivio porta, ed è dichiarata nell'intestazione) |
+
+L'archivio certificato non ha operazioni nel ramo Imposte, plusvalenze nel
+2026, prestiti né fatture: tutte e sei le voci aprono intestazione, intervallo
+e «Totale generale» 0,00 senza righe inventate. Il calcolo è bloccato dai test
+con dati costruiti (7 test, più 2 del motore IVA).
 
 ### Rendiconti mensili — 32 voci
 
@@ -400,10 +412,12 @@ Elenco vuoto, dipinto come nella cattura: riga `rendiconti_preferiti` 0,14%.
 
 ### Conto
 
-Sei voci misurate, cinquantaquattro chiuse, sei bloccate su 66. Le sei righe di
-parity sono `rendiconto_destinazioni`, `rendiconto_categorie`,
-`rendiconto_patrimonio`, `rendiconto_saldo`, `rendiconto_scadenzario`,
-`rendiconto_investimenti`. Le sei bloccate sono tutte di «Imposte».
+Sei voci misurate, sessanta chiuse, **zero bloccate su 66**: nessuna voce del
+selettore apre più l'avviso «non riprodotto». Le sei righe di parity sono
+`rendiconto_destinazioni`, `rendiconto_categorie`, `rendiconto_patrimonio`,
+`rendiconto_saldo`, `rendiconto_scadenzario`, `rendiconto_investimenti`; le
+altre sessanta sono chiuse dal foglio del gruppo, con la prova nel test o
+nella cattura indicata.
 
 ## Impegni e Investimenti chiusi (03/11/2026)
 
@@ -471,6 +485,78 @@ python tools/shell_pages.py --home=target-gnu/imp_home \
 caricando l'archivio il clic si perde e la cattura riprende la pagina
 precedente (è successo al primo tentativo di questo passaggio; le catture sono
 state rifatte, non corrette a mano).
+
+## Imposte chiuse: zero voci bloccate (03/11/2026)
+
+Le ultime sei voci aprono ora un rendiconto vero. Il selettore non ha più
+nessuna voce che mostri l'avviso «non riprodotto»: **6 misurate, 60 chiuse, 0
+bloccate su 66**.
+
+La tipografia non è stata inventata: sulla cattura
+`orig_r_imposte_operazioni-2026_07_personalizzato.png` la riga dell'intervallo
+ha l'inchiostro fra 233 e 269 (37 px), largo da 70 a 622; le intestazioni
+stanno a 389, il filetto a 428, «Totale generale» a 493. Con Tahoma 41 (cella
+da 41 px, inchiostro 37) il guscio cade sulle stesse tre bande — 233–269,
+389–427, 493–531 — e la riga dell'intervallo misura 71–623. La nota precedente
+diceva «28 px»: era la misura sbagliata, corretta confrontando l'inchiostro,
+non l'occhio.
+
+La misura vive nel foglio condiviso: `Misure` ha `testata`, `corpo`,
+`margine` e `filetto_sinistra`; `rendiconti/imposte.rs` fornisce soltanto
+colonne e righe. Nessun secondo disegno, nessuna pagina copiata.
+
+Il confronto al pixel di questa voce resta **31.694 px (3,214%)**: tutte le
+bande cadono dove cadono nell'originale, ma i glifi sono composti da IE e la
+data finale è oggi (03/11/2026) invece del 29/10 della cattura. Non è un numero
+di parity: la pagina non è nella registrazione di `tools/parity.py`.
+
+Sull'archivio certificato la fonte è vuota — 0 operazioni nel ramo Imposte, 0
+plusvalenze 2026, 0 prestiti, 0 fatture — quindi le sei voci mostrano
+intestazione, intervallo e «Totale generale» 0,00, come la cattura. I test con
+dati costruiti bloccano il calcolo:
+
+* `le_operazioni_fiscali_sono_solo_il_ramo_imposte` (ramo, frazionamenti, fuori periodo);
+* `il_rendiconto_fiscale_raggruppa_per_categoria`;
+* `i_guadagni_da_capitale_sono_quelli_del_periodo`;
+* `gli_interessi_dei_prestiti_sono_quelli_del_periodo`;
+* `l_iva_per_aliquota_separa_vendite_e_acquisti` (nota di credito in storno);
+* `l_iva_per_soggetto_somma_per_cliente_o_fornitore`;
+* `senza_dati_resta_il_solo_totale_a_zero`;
+* nel motore, `riepilogo_iva_per_aliquota_e_registro` e `riepilogo_iva_per_soggetto`.
+
+Percorso nel guscio su importazione fresca (`.parity/reference.mny`),
+catture in [screenshots/shell/rendiconti_imposte](screenshots/shell/rendiconti_imposte):
+
+| Passo | Cattura |
+|---|---|
+| Gruppo «Imposte» nel selettore | [01_selettore_imposte](screenshots/shell/rendiconti_imposte/01_selettore_imposte.png) |
+| Operazioni inerenti le imposte | [02_operazioni_imposte](screenshots/shell/rendiconti_imposte/02_operazioni_imposte.png) |
+| Guadagni da capitale | [03_guadagni_capitale](screenshots/shell/rendiconti_imposte/03_guadagni_capitale.png) |
+| Interesse prestito rateale | [04_interesse_prestito](screenshots/shell/rendiconti_imposte/04_interesse_prestito.png) |
+| Rendiconto fiscale | [05_rendiconto_fiscale](screenshots/shell/rendiconti_imposte/05_rendiconto_fiscale.png) |
+| Imposta valore aggiunto per aliquota | [06_iva_aliquota](screenshots/shell/rendiconti_imposte/06_iva_aliquota.png) |
+| Imposta valore aggiunto per categoria | [07_iva_categoria](screenshots/shell/rendiconti_imposte/07_iva_categoria.png) |
+
+Le catture 01, 02 e 04–07 sono del 03/11/2026; la 03 è stata rifatta il
+04/11/2026, dopo aver corretto le due intestazioni che si sovrapponevano
+(`Titolo` a 291, `Quote` a 491). Le quote del foglio sono ora 291/560/780/960/1224.
+
+```bash
+python tools/shell_pages.py --home=target-gnu/imp_home \
+  --out=screenshots/shell/rendiconti_imposte cmd:4211 wait:1.2 click:70,165 wait:0.6 \
+  click:250,106 click:208,708 wait:0.9 cap:02_operazioni_imposte click:1283,43 wait:0.6 \
+  click:250,146 click:208,708 wait:0.9 cap:03_guadagni_capitale click:1283,43 wait:0.6 \
+  click:250,186 click:208,708 wait:0.9 cap:04_interesse_prestito click:1283,43 wait:0.6 \
+  click:250,226 click:208,708 wait:0.9 cap:05_rendiconto_fiscale click:1283,43 wait:0.6 \
+  click:250,266 click:208,708 wait:0.9 cap:06_iva_aliquota click:1283,43 wait:0.6 \
+  click:250,306 click:208,708 wait:0.9 cap:07_iva_categoria
+```
+
+Verifiche di questo passaggio: `cargo test --lib` 312 passati, 1 ignorato;
+`cargo test --all-targets` verde (2 d'integrazione); `python tools/parity.py
+--no-report` esce 1 con le stesse righe di prima (Scadenzario 984, Valore
+portaf. per conto 1.275, Fatturazione 22.101), perché nessuna pagina misurata
+è stata toccata.
 
 ## Playtest del 29/10
 
