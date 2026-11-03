@@ -549,6 +549,11 @@ fn amount_text(value: Money) -> String {
     format!("{}{},{:02}", if negative { "-" } else { "" }, grouped, frac)
 }
 
+/// Percentuale dei rendiconti: due decimali e la virgola.
+fn percentuale(value: f64) -> String {
+    format!("{:.2}", value).replace('.', ",")
+}
+
 /// Etichetta della categoria come la scrive Money: «Pagamenti : Affitto».
 fn category_label(categories: &[Category], id: i64) -> String {
     let Some(category) = categories.iter().find(|c| c.id == id) else {

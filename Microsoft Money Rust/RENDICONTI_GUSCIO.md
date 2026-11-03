@@ -356,24 +356,24 @@ Tre stati, uno per voce:
 | Voce | Stato | Riferimento / motivo |
 |---|---|---|
 | Scadenzario | misurato | `rendiconto_scadenzario` 0,12% (`orig_r_scadenzario-2026_07_personalizzato`) |
-| Scadenze del mese | bloccato | nessuna cattura dell'originale |
-| Situazione carte di credito | bloccato | nessuna cattura dell'originale |
-| Condizioni prestiti | bloccato | nessuna cattura dell'originale |
-| Rateizzazione prestiti | bloccato | nessuna cattura dell'originale |
+| Scadenze del mese | chiuso | foglio del gruppo con le scadenze del mese corrente da `shell.scheduled`; nessuna cattura, quindi nessuna riga di parity. L'archivio certificato non ha scadenze (0), quindi la pagina apre intestazione e intervallo senza righe; test `le_scadenze_del_mese_sono_quelle_del_mese_con_il_totale`, `il_confine_del_mese_e_l_ultimo_giorno` |
+| Situazione carte di credito | chiuso | foglio del gruppo con una riga per conto carta da `reports::net_worth_at`; nessuna cattura. L'archivio certificato non ha carte di credito (0), quindi la pagina apre la sola intestazione; test `le_carte_sono_i_conti_carta_con_il_loro_saldo` |
+| Condizioni prestiti | chiuso | foglio del gruppo con capitale, tasso e rate da `Db::loan_terms`; nessuna cattura. L'archivio certificato non ha prestiti (0); test `le_condizioni_del_prestito_sono_capitale_tasso_e_rate` |
+| Rateizzazione prestiti | chiuso | foglio del gruppo con il piano di `Db::loan_plan`; nessuna cattura. L'archivio certificato non ha prestiti (0); test `la_rateizzazione_elenca_il_piano_del_motore` |
 
 ### Investimenti — 9 voci
 
 | Voce | Stato | Riferimento / motivo |
 |---|---|---|
 | Valore portaf. per conto investimenti | misurato | `rendiconto_investimenti` 0,15% (`orig_r_valore_conto-2026_07_personalizzato`) |
-| Valore portaf. per tipo di investimento | bloccato | nessuna cattura dell'originale |
-| Rendimento per conto investimenti | bloccato | nessuna cattura dell'originale |
-| Rendimento per tipo di investimento | bloccato | nessuna cattura dell'originale |
-| Andamento storico del prezzo | bloccato | nessuna cattura dell'originale |
-| Operazioni di investimento | bloccato | nessuna cattura dell'originale |
-| Verifica allocazione attività | bloccato | nessuna cattura dell'originale |
-| Riepilogo investimenti | bloccato | nessuna cattura dell'originale |
-| Rendimento obbligazioni | bloccato | nessuna cattura dell'originale |
+| Valore portaf. per tipo di investimento | chiuso | foglio del gruppo su `portfolio_view::groups` per tipo; nessuna cattura. Nel guscio: due titoli di tipo «fondo», 16.387,14 + 999,22, subtotale 17.386,36; test `il_valore_per_tipo_ha_un_subtotale_per_tipo` |
+| Rendimento per conto investimenti | chiuso | foglio del gruppo con valore, guadagno e rendimento per conto; nessuna cattura. Nel guscio: Fineco Investimenti 17.386,36 / 4.521,73 / 35,15%; test `il_rendimento_per_conto_somma_i_gruppi_sul_costo` |
+| Rendimento per tipo di investimento | chiuso | stesso foglio raggruppato per tipo; nel guscio una riga «fondo» con gli stessi totali del conto |
+| Andamento storico del prezzo | chiuso | prezzo di carico per azione (`costo / quote`), chiusura dell'anno prima e ultimo prezzo; nessuna cattura. Nel guscio: CSSPX.MI 542,14 → 744,870, SPXS.MI 13,02 → 13,878; test `il_prezzo_di_carico_e_per_azione` |
+| Operazioni di investimento | chiuso | foglio del gruppo sui movimenti di `Db::investment_transactions`; nel guscio 5 acquisti dal 07/06/2024 al 04/06/2026, totale 12.864,63; test `le_operazioni_sono_ordinate_e_sommate` |
+| Verifica allocazione attività | chiuso | quota di ogni tipo sul valore del portafoglio; nel guscio un solo tipo, 100,00%; test `l_allocazione_e_la_quota_di_ogni_tipo` |
+| Riepilogo investimenti | chiuso | una riga per posizione con costo, valore e guadagno; nel guscio costo 12.864,63, valore 17.386,36, guadagno 4.521,73; test `il_riepilogo_somma_costo_valore_e_guadagno` |
+| Rendimento obbligazioni | chiuso | foglio del gruppo filtrato per tipo obbligazionario; l'archivio certificato non ha obbligazioni, quindi la pagina apre la sola intestazione; test `le_obbligazioni_sono_solo_i_titoli_obbligazionari` |
 
 ### Imposte — 6 voci
 
@@ -400,10 +400,77 @@ Elenco vuoto, dipinto come nella cattura: riga `rendiconti_preferiti` 0,14%.
 
 ### Conto
 
-Sei voci misurate, quarantadue chiuse, diciotto bloccate su 66. Le sei righe di
+Sei voci misurate, cinquantaquattro chiuse, sei bloccate su 66. Le sei righe di
 parity sono `rendiconto_destinazioni`, `rendiconto_categorie`,
 `rendiconto_patrimonio`, `rendiconto_saldo`, `rendiconto_scadenzario`,
-`rendiconto_investimenti`.
+`rendiconto_investimenti`. Le sei bloccate sono tutte di «Imposte».
+
+## Impegni e Investimenti chiusi (03/11/2026)
+
+Dodici voci che aprivano l'avviso ora disegnano il rendiconto vero, tutte sullo
+stesso foglio di `rendiconti/tabella.rs` e sulle fonti che il progetto già
+possiede: il portafoglio (`portfolio_view::groups`, `HoldingView`), i movimenti
+di `Db::investment_transactions`, il patrimonio di `reports::net_worth_at`, le
+scadenze di `Shell::scheduled` e i prestiti di `Db::loan_terms` / `loan_plan`.
+Nessun calcolo è stato riscritto nella pagina; nessuna quota nuova: le voci
+senza cattura usano la banda della famiglia (data a 124, testata a 181, filetto
+a 192, prima riga a 209) e le loro colonne.
+
+Cosa mostra il guscio sull'archivio certificato (importazione fresca, clic
+reali, catture in [screenshots/shell/rendiconti_investimenti](screenshots/shell/rendiconti_investimenti)
+e [screenshots/shell/rendiconti_impegni](screenshots/shell/rendiconti_impegni)):
+
+| Voce | Righe dal guscio |
+|---|---|
+| Valore portaf. per tipo | 16.387,14 + 999,22 = 17.386,36 |
+| Rendimento per conto / tipo | 17.386,36 / 4.521,73 / 35,15% |
+| Andamento storico del prezzo | carichi 542,14 e 13,02; ultimi 744,870 e 13,878 |
+| Operazioni di investimento | 5 righe, totale 12.864,63 |
+| Verifica allocazione | 100,00% su un solo tipo |
+| Riepilogo investimenti | costo 12.864,63, valore 17.386,36, guadagno 4.521,73 |
+| Scadenze del mese / Carte / Condizioni prestiti / Rateizzazione | nessuna riga: l'archivio non ha scadenze, carte né prestiti (0 nei tre archivi) |
+
+Le quattro voci di «Impegni» restano quindi verificate come pagina, non come
+numeri: la fonte è vuota e il guscio non inventa righe. Il calcolo delle righe è
+bloccato dai test con dati costruiti (scadenze, carta, prestito con piano di
+12 rate).
+
+```bash
+cargo test --lib                      # 303 passati, 1 ignorato
+cargo test --all-targets              # verde, 2 test d'integrazione
+python tools/parity.py --no-report    # exit 1: nessuna pagina misurata cambia
+```
+
+Il percorso nel guscio, con le catture a ogni passo:
+
+```bash
+rm -rf target-gnu/imp_home && mkdir -p target-gnu/imp_home
+MONEY2000RUST_HOME="$PWD/target-gnu/imp_home" \
+  target-gnu/debug/microsoft-money-rust.exe --import-mny .parity/reference.mny
+python tools/shell_pages.py --home=target-gnu/imp_home \
+  --out=screenshots/shell/rendiconti_impegni cmd:4211 wait:1.2 click:70,123 \
+  click:250,106 click:208,708 cap:02_scadenzario click:1283,43 \
+  click:250,146 click:208,708 cap:03_scadenze_mese click:1283,43 \
+  click:250,186 click:208,708 cap:04_carte click:1283,43 \
+  click:250,226 click:208,708 cap:05_condizioni_prestiti click:1283,43 \
+  click:250,266 click:208,708 cap:06_rateizzazione
+python tools/shell_pages.py --home=target-gnu/imp_home \
+  --out=screenshots/shell/rendiconti_investimenti cmd:4211 wait:1.2 click:70,144 \
+  click:250,106 click:208,708 cap:02_valore_per_conto click:1283,43 \
+  click:250,146 click:208,708 cap:03_valore_per_tipo click:1283,43 \
+  click:250,186 click:208,708 cap:04_rendimento_conto click:1283,43 \
+  click:250,226 click:208,708 cap:05_rendimento_tipo click:1283,43 \
+  click:250,266 click:208,708 cap:06_andamento_prezzo click:1283,43 \
+  click:250,306 click:208,708 cap:07_operazioni click:1283,43 \
+  click:250,346 click:208,708 cap:08_allocazione click:1283,43 \
+  click:250,386 click:208,708 cap:09_riepilogo click:1283,43 \
+  click:250,426 click:208,708 cap:10_obbligazioni
+```
+
+`cmd:4211` va seguito da un'attesa prima del primo clic: se il guscio sta ancora
+caricando l'archivio il clic si perde e la cattura riprende la pagina
+precedente (è successo al primo tentativo di questo passaggio; le catture sono
+state rifatte, non corrette a mano).
 
 ## Playtest del 29/10
 

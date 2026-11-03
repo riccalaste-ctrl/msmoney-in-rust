@@ -113,13 +113,11 @@ compensata o arrotondata via.
   titolo «Consigli di Money», che l'originale compone con un carattere
   più stretto e più pesante del Tahoma 24 del guscio.
 - **Quattro rendiconti dei gruppi sono impaginati adesso.** «Patrimonio
-  netto» 794 px (0,08%), «Saldo conti» 794 (0,08%), «Scadenzario» 1.155
-  (0,12%), «Valore portaf. per conto investimenti» 1.446 (0,15%). Il
-  corpo misura 41, 41, 0 e 529 px: Patrimonio e Saldo restano sulla
-  frangia di subtotali e importi, lo Scadenzario è identico, il
-  portafoglio sulla frangia delle intestazioni. Il resto è cromatura
-  (testata 293, barra in fondo 460..862). Le catture sono del 29/10 e
-  vengono dall'archivio congelato.
+  netto» 623 px (0,06%), «Saldo conti» 623 (0,06%), «Scadenzario» 984
+  (0,10%), «Valore portaf. per conto investimenti» 1.275 (0,13%). Lo
+  Scadenzario è identico, gli altri stanno sulla frangia delle
+  intestazioni e della cromatura (testata 293, barra in fondo 460..862).
+  Le catture sono del 29/10 e vengono dall'archivio congelato.
 - **Un foglio per i rendiconti tabellari.** `rendiconti/tabella.rs`
   possiede filtro, data, intestazioni, filetti, passo, gruppi con
   subtotale e righe di totale; una pagina è il suo descrittore.
@@ -128,13 +126,12 @@ compensata o arrotondata via.
   pagina Investimenti elenca le due posizioni del conto Fineco
   Investimenti. Il guscio riproduce la griglia vuota: la differenza è
   dell'originale e non si corregge in favore del guscio.
-- **Due gruppi restano bloccati.** «Imposte» ha una cattura valida ma è
+- **Resta bloccato un solo gruppo, «Imposte».** Ha una cattura valida ma è
   un riepilogo HTML con caratteri di 28 px (data a 233, intestazioni a
   389, filetto a 428, totale a 493): il guscio non ha quella tipografia.
-  «Rendiconti mensili» non ha una cattura valida: il riferimento del
-  29/10 riprende «Operazioni inerenti le imposte». Entrambi sono nella
-  tabella delle pagine non confrontabili, non misurati con un numero
-  inventato.
+  «Rendiconti mensili», «Impegni» e «Investimenti» non hanno catture
+  valide e le loro voci aprono il foglio del gruppo senza riga di parity:
+  sono chiuse, non misurate con un numero inventato.
 - **Il pavimento misurato oggi è 326 px (0,03%)** sulla Panoramica: con
   le correzioni di cromatura di questo passaggio nessuna pagina scende
   sotto quella soglia, e `--max 0` esce 1. Il valore più basso per pagina
@@ -170,7 +167,7 @@ in euro ogni importo era sbagliato.
 | Pagina | Motivo |
 |---|---|
 | rendiconto_imposte | bloccato: l'originale rende «Operazioni inerenti le imposte» come riepilogo HTML con caratteri di 28 px (data a 233, intestazioni a 389, filetto a 428, totale a 493). La cattura c'è (`orig_r_imposte_operazioni-2026_07_personalizzato.png`), la tipografia del guscio non ha ancora quella misura: la voce resta la pagina dichiaratamente non riprodotta |
-| rendiconto_mensile | bloccato: il riferimento del 29/10 chiamato «mensile» riprende «Operazioni inerenti le imposte», non il rendiconto del mese; finché la cattura non si rifà la voce non ha un riferimento valido |
+| rendiconto_mensile | chiuso senza riferimento: il riferimento del 29/10 chiamato «mensile» riprende «Operazioni inerenti le imposte», quindi le 32 voci dei mesi non hanno una riga di parity; aprono il conto economico del mese (`income_statement_sheet`) |
 | altro | non è una pagina: è il menu a discesa con «MoneyZone» e «Categorie e beneficiari» (`python tools/golden.py --menu altro`) |
 | categorie | la nostra pagina Categorie non è ancora la pagina originale |
 | investimenti_ricerca | bloccato: la linguetta «Ricerca» dell'originale apre dentro il controllo HTML una pagina web di Yahoo Finance («Ricerca titoli - Yahoo Finance», con l'avviso sul collegamento Money-Yahoo), non una pagina dell'archivio: non c'è una pagina del guscio da confrontare |

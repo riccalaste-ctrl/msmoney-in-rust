@@ -169,4 +169,10 @@ impl Cella {
     pub(super) fn importo(x: i32, valore: Money, stile: Style, inchiostro: u32) -> Self {
         Cella { testo: amount_text(valore), x, destra: true, stile, inchiostro }
     }
+
+    /// Un numero già scritto (una percentuale): allineato a destra come un
+    /// importo.
+    pub(super) fn numero(x: i32, testo: &str, stile: Style, inchiostro: u32) -> Self {
+        Cella { testo: testo.to_string(), x, destra: true, stile, inchiostro }
+    }
 }
