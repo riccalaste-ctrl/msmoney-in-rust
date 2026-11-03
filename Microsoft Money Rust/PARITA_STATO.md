@@ -61,13 +61,16 @@ La colonna di Conti chiude con una riga (191,216,191) che mancava: **144 px**.
 ## Annulla: l'istantanea non finisce più in una cartella che sparisce
 
 La suite aveva una prova instabile (`annulla_ripristina_larchivio`: 700
-operazioni invece di 701, una volta su tre). La causa non era l'Annulla ma la
-cartella delle istantanee: `push_undo` la rileggeva da `data_dir()`, che un
-altro test cambia per un istante con `MONEY2000RUST_HOME` e poi cancella. Ora
-la cartella è fissata alla creazione di `MoneyApp` (`snapshot_dir`) e
-`nuovo file` rimuove solo le istantanee della propria sessione, non tutta la
-cartella (che può essere di un'altra finestra). Quattro giri di suite di
-seguito: 280 verdi ogni volta.
+operazioni invece di 701). La causa non era l'Annulla ma la cartella delle
+istantanee: `push_undo` la rileggeva da `data_dir()`, che un altro test cambia
+per un istante con `MONEY2000RUST_HOME` e poi cancella; l'istantanea finiva in
+quella cartella e spariva prima del ripristino.
+
+Ora la cartella è fissata alla creazione di `MoneyApp` (`snapshot_dir`),
+`nuovo file` rimuove solo le istantanee della propria sessione e non tutta la
+cartella (che può essere di un'altra finestra), e la prova dell'Annulla usa
+una cartella sua invece di dipendere dall'ambiente del processo. Cinque giri
+di suite di seguito: 280 verdi ogni volta.
 
 ## Barra dei comandi: l'etichetta spenta è grigia in ClearType, non retinata
 

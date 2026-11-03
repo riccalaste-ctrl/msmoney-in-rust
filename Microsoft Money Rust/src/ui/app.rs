@@ -5514,6 +5514,12 @@ mod tests {
     #[test]
     fn annulla_ripristina_larchivio() {
         let mut app = headless_app();
+        // Cartella propria: la prova non deve dipendere da dove punta
+        // `data_dir()` in questo istante (un'altra prova cambia
+        // `MONEY2000RUST_HOME` a processo avviato e poi cancella la cartella).
+        let dir = std::env::temp_dir().join(format!("money_undo_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        app.snapshot_dir = dir.clone();
         let before = app.db.transactions(&TxFilter::default()).unwrap().len();
         let id = app.db.transactions(&TxFilter::default()).unwrap()[0].tx.id;
         app.push_undo("eliminazione di prova");
@@ -5529,6 +5535,7 @@ mod tests {
             "l'Annulla deve rimettere l'operazione eliminata"
         );
         assert!(app.undo_stack.is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
