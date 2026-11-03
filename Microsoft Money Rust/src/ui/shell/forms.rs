@@ -11,7 +11,7 @@ use chrono::Datelike;
 
 use super::*;
 use crate::engine::auto_budget::{Rounding, Scope};
-use crate::money::{parse_amount, parse_decimal};
+use crate::money::{parse_amount, parse_decimal, parse_price};
 use crate::model::{
     today, CategoryKind, Holding, InvestKind, InvestmentTx, Invoice, InvoiceKind, InvoiceLine,
     Party, Scheduled, Security, SplitLine, Transaction,
@@ -55,6 +55,19 @@ impl Field {
             label,
             kind: FieldKind::Money,
             value: format!("{:.2}", value.units()).replace('.', ","),
+            options: Vec::new(),
+            index: 0,
+        }
+    }
+
+    /// Campo di un prezzo: tre decimali, non due. Passare un prezzo a
+    /// `Field::money` lo arrotondava al centesimo già nel modulo (13,878
+    /// diventava 13,88 e il salvataggio scriveva 13.880 millesimi).
+    fn price(label: &'static str, value: Price) -> Field {
+        Field {
+            label,
+            kind: FieldKind::Money,
+            value: price_number(value),
             options: Vec::new(),
             index: 0,
         }
@@ -202,6 +215,14 @@ fn money_field(field: &Field) -> Result<Money, String> {
         return Ok(Money::ZERO);
     }
     parse_amount(text).ok_or_else(|| format!("Valore non valido in «{}».", field.label))
+}
+
+fn price_field(field: &Field) -> Result<Price, String> {
+    let text = field.value.trim();
+    if text.is_empty() {
+        return Ok(Price::ZERO);
+    }
+    parse_price(text).ok_or_else(|| format!("Prezzo non valido in «{}».", field.label))
 }
 
 fn number_field(field: &Field) -> Result<f64, String> {
@@ -536,7 +557,7 @@ impl Shell {
                 (
                     format!("Prezzo manuale — {name}"),
                     vec![
-                        Field::money("Nuovo prezzo:", price.money()),
+                        Field::price("Nuovo prezzo:", price),
                         Field::date("Data quotazione:", today),
                     ],
                     target,
@@ -557,7 +578,7 @@ impl Shell {
                         ],
                         0,
                     ),
-                    Field::money("Prezzo:", Money::ZERO),
+                    Field::price("Prezzo:", Price::ZERO),
                 ],
                 target,
             ),
@@ -613,12 +634,12 @@ impl Shell {
                     .as_ref()
                     .map(|h| {
                         if h.shares.abs() > 1e-9 {
-                            Money((h.cost_basis.cents() as f64 / h.shares).round() as i64)
+                            Price::from_float(h.cost_basis.units() / h.shares)
                         } else {
-                            Money::ZERO
+                            Price::ZERO
                         }
                     })
-                    .unwrap_or(Money::ZERO);
+                    .unwrap_or(Price::ZERO);
                 let date = record.as_ref().map(|h| h.date).unwrap_or(today);
                 let (symbol, name) = record
                     .as_ref()
@@ -637,7 +658,7 @@ impl Shell {
                         Field::text("Simbolo (solo nuovo titolo):", symbol),
                         Field::text("Nome (solo nuovo titolo):", name),
                         Field::number("Quote:", format!("{shares:.4}").replace('.', ",")),
-                        Field::money("Prezzo unitario:", price),
+                        Field::price("Prezzo unitario:", price),
                         Field::date("Data di acquisto:", date),
                     ],
                     target,
@@ -1568,7 +1589,7 @@ impl Shell {
                 ))
             })(),
             FormKind::PriceEdit => (|| {
-                let price = Price::from_money(money_field(&form.fields[0])?);
+                let price = price_field(&form.fields[0])?;
                 if price.milli() <= 0 {
                     return Err("Il prezzo deve essere maggiore di zero.".into());
                 }
@@ -1596,7 +1617,7 @@ impl Shell {
                     3 => "Altro",
                     _ => "Azione",
                 };
-                let price = Price::from_money(money_field(&form.fields[3])?);
+                let price = price_field(&form.fields[3])?;
                 let mut security = Security {
                     id: 0,
                     symbol: symbol.clone(),
@@ -1686,8 +1707,8 @@ impl Shell {
                 if !shares.is_finite() || shares <= 0.0 {
                     return Err("Le quote devono essere maggiori di zero.".into());
                 }
-                let price = money_field(&form.fields[5])?;
-                if price.cents() < 0 {
+                let price = price_field(&form.fields[5])?;
+                if price.milli() < 0 {
                     return Err("Il prezzo non può essere negativo.".into());
                 }
                 let date = date_field(&form.fields[6])?;
@@ -1709,8 +1730,8 @@ impl Shell {
                                 symbol: symbol.clone(),
                                 name: if name.is_empty() { symbol } else { name },
                                 kind: "Azione".into(),
-                                price: Price::from_money(price),
-                                prev_close: Price::from_money(price),
+                                price,
+                                prev_close: price,
                                 prev_year_close: Price::ZERO,
                             };
                             self.app
@@ -1777,7 +1798,7 @@ impl Shell {
                 holding.account_id = account_id;
                 holding.security_id = security_id;
                 holding.shares = shares;
-                holding.cost_basis = price.mul_f64(shares);
+                holding.cost_basis = price.value(shares);
                 holding.date = date;
                 self.app
                     .db

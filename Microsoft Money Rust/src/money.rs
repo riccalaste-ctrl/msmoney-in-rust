@@ -246,6 +246,37 @@ pub fn parse_amount(input: &str) -> Option<Money> {
     normalized.parse::<f64>().ok().map(|v| Money::from_float(if negative { -v } else { v }))
 }
 
+/// Interpreta un prezzo con tre decimali (`13,878`, `745,990`, `€ 13,878`).
+///
+/// Un prezzo non è denaro: passarlo da `parse_amount` lo arrotonderebbe al
+/// centesimo e 13,878 diventerebbe 13,88. Il millesimo è la precisione che
+/// quotazioni e archivio usano, quindi il prezzo si legge qui.
+pub fn parse_price(input: &str) -> Option<Price> {
+    let cleaned = input
+        .trim()
+        .replace("L.", "")
+        .replace('€', "")
+        .replace('$', "")
+        .replace(' ', "")
+        .replace('\u{a0}', "");
+    if cleaned.is_empty() {
+        return None;
+    }
+    let negative = cleaned.starts_with('-');
+    let body = cleaned.trim_start_matches('-');
+    // Con la virgola i punti sono migliaia (`1.234,567`); senza, il punto è
+    // il separatore decimale (`13.878`).
+    let normalized = if body.contains(',') {
+        body.replace('.', "").replace(',', ".")
+    } else {
+        body.to_string()
+    };
+    normalized
+        .parse::<f64>()
+        .ok()
+        .map(|v| Price::from_float(if negative { -v } else { v }))
+}
+
 /// Interpreta un numero decimale (tassi, quote) in formato italiano.
 pub fn parse_decimal(input: &str) -> Option<f64> {
     let cleaned = input.trim().replace(' ', "").replace('%', "");
@@ -280,6 +311,18 @@ mod tests {
         );
         assert_eq!(format_money(Money::from_cents(-123_456), "ITL"), "-1.234,56 Lit");
         assert_eq!(format_money(Money::ZERO, "ITL"), "0,00 Lit");
+    }
+
+    #[test]
+    fn il_prezzo_conserva_il_millesimo() {
+        assert_eq!(parse_price("13,878"), Some(Price::from_milli(13_878)));
+        assert_eq!(parse_price("745,990"), Some(Price::from_milli(745_990)));
+        assert_eq!(parse_price("13.878"), Some(Price::from_milli(13_878)));
+        assert_eq!(parse_price("€ 1.234,567"), Some(Price::from_milli(1_234_567)));
+        assert_eq!(parse_price("-2,5"), Some(Price::from_milli(-2_500)));
+        // Un prezzo in centesimi resta un prezzo, non un importo arrotondato.
+        assert_eq!(parse_price("13,88").map(Price::milli), Some(13_880));
+        assert_eq!(parse_price("  "), None);
     }
 
     #[test]

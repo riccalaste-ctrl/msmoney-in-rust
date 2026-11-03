@@ -211,8 +211,12 @@ Funzioni:
 - i comandi locali dei menu e le finestre del catalogo non sono tutti cablati
   (matrice in [PIANO_1_1.md](PIANO_1_1.md): 527 firme, 18 fra scheletro e
   cablate, 509 non iniziate);
-- il prezzo manuale («Aggiorna prezzi» nella barra laterale) si inserisce
-  ancora in centesimi, mentre importazione e quotazioni usano i millesimi.
+- ~~il prezzo manuale si inserisce in centesimi~~: chiuso. I campi prezzo
+  (prezzo manuale, nuovo titolo, prezzo unitario della posizione) leggono ora
+  `parse_price` e mostrano tre decimali; provato sul guscio, 13,878 resta
+  13878 millesimi nell'archivio. Resta in centesimi solo il prezzo unitario di
+  un *movimento* di investimento, perché `InvestmentTx::price` è denaro: è un
+  limite del modello, non del modulo.
 
 Disegno: `fatturazione` (2,26%) e `investimenti` (0,63%) restano i due
 maggiori; `investimenti_portafoglio` è scesa a 0,19% e le altre 18 pagine
