@@ -11,11 +11,11 @@ Ogni numero vale solo se il riferimento è stato catturato dagli **stessi byte**
 | Pagina | Titolo originale | Riferimento | Pixel diversi | % | Esito |
 |---|---|---|---:|---:|---|
 | home | Selezionare un'attività | 370e22840704 | 326 su 986000 | 0.03% | sotto 1% |
-| conti | Selezionare un conto da utilizzare | 370e22840704 | 4738 su 986000 | 0.48% | sotto 1% |
+| conti | Selezionare un conto da utilizzare | 370e22840704 | 4554 su 986000 | 0.46% | sotto 1% |
 | pagamenti | Effettuare pagamenti | 370e22840704 | 173 su 986000 | 0.02% | sotto 1% |
-| investimenti | Gestione degli investimenti e dei risparmi | 370e22840704 | 6087 su 986000 | 0.62% | sotto 1% |
+| investimenti | Gestione degli investimenti e dei risparmi | 370e22840704 | 6047 su 986000 | 0.61% | sotto 1% |
 | investimenti_portafoglio | Portafoglio | 370e22840704 | 1664 su 986000 | 0.17% | sotto 1% |
-| investimenti_conti | Conti | 370e22840704 | 3105 su 986000 | 0.31% | sotto 1% |
+| investimenti_conti | Conti | 370e22840704 | 3065 su 986000 | 0.31% | sotto 1% |
 | rendiconti | Selezionare un rendiconto o un grafico | 370e22840704 | 1394 su 986000 | 0.14% | sotto 1% |
 | rendiconti_disponibilita |  | 370e22840704 | 469 su 986000 | 0.05% | sotto 1% |
 | rendiconti_impegni |  | 370e22840704 | 549 su 986000 | 0.06% | sotto 1% |
@@ -24,13 +24,13 @@ Ogni numero vale solo se il riferimento è stato catturato dagli **stessi byte**
 | rendiconti_mensili |  | 370e22840704 | 1082 su 986000 | 0.11% | sotto 1% |
 | rendiconti_preferiti |  | 370e22840704 | 1163 su 986000 | 0.12% | sotto 1% |
 | rendiconto_destinazioni | Destinazioni di spesa | 370e22840704 | 2113 su 986000 | 0.21% | sotto 1% |
-| rendiconto_categorie | Spese suddivise per categoria | 370e22840704 | 5007 su 986000 | 0.51% | sotto 1% |
+| rendiconto_categorie | Spese suddivise per categoria | 370e22840704 | 4394 su 986000 | 0.45% | sotto 1% |
 | rendiconto_patrimonio | Patrimonio netto | 370e22840704 | 623 su 986000 | 0.06% | sotto 1% |
 | rendiconto_saldo | Saldo conti | 370e22840704 | 623 su 986000 | 0.06% | sotto 1% |
 | rendiconto_scadenzario | Scadenzario | 370e22840704 | 984 su 986000 | 0.10% | sotto 1% |
 | rendiconto_investimenti | Valore portaf. per conto investimenti | 370e22840704 | 1275 su 986000 | 0.13% | sotto 1% |
 | fatturazione |  | 370e22840704 | 22101 su 986000 | 2.24% | da rifare |
-| pianificazione | Pianificazione budget | 370e22840704 | 202 su 986000 | 0.02% | sotto 1% |
+| pianificazione | Pianificazione budget | 370e22840704 | 188 su 986000 | 0.02% | sotto 1% |
 
 ## Come si leggono questi numeri
 

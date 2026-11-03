@@ -270,22 +270,18 @@ impl Canvas {
     /// Frecetta della barra di scorrimento: la cattura la vuole larga 8 px e
     /// alta 6, con le righe 2-4-6-6-8-8 e il centro a `cx`. Un triangolo
     /// disegnato con `Polygon` lasciava le righe di 1 px sbagliate.
+    /// Freccia della striscia: il disegno dell'originale è un bitmap 10×6 con
+    /// i bordi sfumati (nucleo 164, frangia 171..237). Ridisegnarla come un
+    /// triangolo pieno di 8 px lasciava 20 px diversi per freccia; il bitmap
+    /// è lo stesso che la pagina Pagamenti usa già.
     pub(super) fn scroll_arrow(&self, cx: i32, cy: i32, up: bool) {
-        let rows = if up { [2, 4, 6, 6, 8, 8] } else { [8, 8, 6, 6, 4, 2] };
         let top = if up { cy - 1 } else { cy - 4 };
-        for (i, width) in rows.iter().enumerate() {
-            let left = cx - width / 2;
-            fill(
-                self.hdc,
-                Rect {
-                    left,
-                    top: top + i as i32,
-                    right: left + width,
-                    bottom: top + i as i32 + 1,
-                },
-                SCROLL_ARROW,
-            );
-        }
+        let (art, size) = if up {
+            (SCROLL_UP, SCROLL_ARROW_SIZE)
+        } else {
+            (SCROLL_DOWN, SCROLL_ARROW_SIZE)
+        };
+        self.blit(cx - size.0 / 2, top, size, art);
     }
 
     /// Esegue il disegno ritagliato a un rettangolo: è il corpo di un elenco

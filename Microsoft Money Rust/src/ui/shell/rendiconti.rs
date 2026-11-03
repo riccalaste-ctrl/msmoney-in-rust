@@ -2008,12 +2008,17 @@ pub(super) fn scrollbar(shell: &Shell, hdc: Hdc, client: Rect) {
     if left <= SIDEBAR_WIDTH {
         return;
     }
+    // La striscia sta dentro la cornice del corpo: sotto `BODY_BOTTOM`
+    // ricomincia la barra dei comandi colorata, che l'originale lascia
+    // vedere per tutte le sedici colonne (612 px per rendiconto). Anche il
+    // filetto bianco parte una riga sotto la cornice, altrimenti ne copre
+    // l'angolo in alto a destra.
     fill(
         hdc,
-        Rect { left, top: HEADER_BAND_BOTTOM, right: right - 1, bottom: client.bottom },
+        Rect { left, top: HEADER_BAND_BOTTOM, right: right - 1, bottom: BODY_BOTTOM },
         SCROLL_STRIP,
     );
-    vline(hdc, left - 1, HEADER_BAND_BOTTOM, client.bottom, WHITE);
+    vline(hdc, left - 1, HEADER_BAND_BOTTOM + 1, BODY_BOTTOM, WHITE);
     let track_top = HEADER_BAND_BOTTOM + 34;
     let track_bottom = BODY_BOTTOM - 1;
     let visible = (BODY_BOTTOM - 181).max(60) as f32;

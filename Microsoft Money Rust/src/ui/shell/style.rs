@@ -6,7 +6,6 @@
 
 /// Striscia della barra di scorrimento a destra della pagina.
 pub(super) const SCROLL_STRIP: u32 = 0x00F0_F0F0;
-pub(super) const SCROLL_ARROW: u32 = 0x00A4_A4A4;
 
 /// Colori letti dall'originale (COLORREF: 0x00BBGGRR).
 pub(super) const CREAM: u32 = 0x00F9_FEFF; // (255,254,249)

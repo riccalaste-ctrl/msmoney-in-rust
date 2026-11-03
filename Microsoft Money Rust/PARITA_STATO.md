@@ -36,10 +36,38 @@ tabella completa sta in [PARITA_MISURATA.md](PARITA_MISURATA.md).
 python tools/parity.py --max 0 --no-report   →  exit 1
 ```
 
-Il cancello resta **rosso**: 21 pagine misurate, **56.279 px** in tutto, 20
-sotto l'1% (la peggiore delle 20 è `investimenti` a 0,62%), una sopra —
+Il cancello resta **rosso**: 21 pagine misurate, **55.388 px** in tutto, 20
+sotto l'1% (la peggiore delle 20 è `investimenti` a 0,61%), una sopra —
 `fatturazione` a 2,24% — e **nessuna a zero**. Finché resta rosso la replica
 non è al 100% e non va dichiarata tale.
+
+## Rendiconti aperti: la striscia non copre più la barra dei comandi
+
+Nei rendiconti a elenco la striscia di scorrimento arrivava fino all'ultima
+riga e ridipingeva di grigio le sedici colonne della barra colorata: **612 px
+per pagina**, uguali su ogni rendiconto. Ora finisce sulla cornice del corpo
+(`BODY_BOTTOM`) e il filetto bianco parte una riga sotto la cornice, come
+nella cattura. `rendiconto_categorie` scende da 5.007 a 4.394 px.
+
+## Frecce della striscia e ultima riga di Conti
+
+Le frecce erano un triangolo pieno di 8 px, mentre l'originale è un bitmap
+10×6 con i bordi sfumati (nucleo 164, frangia 171..237): 20 px diversi per
+freccia. Il guscio aveva già quel bitmap per la pagina Pagamenti
+(`SCROLL_UP`/`SCROLL_DOWN`), quindi ora lo usa anche qui e la banda va a zero.
+
+La colonna di Conti chiude con una riga (191,216,191) che mancava: **144 px**.
+
+## Annulla: l'istantanea non finisce più in una cartella che sparisce
+
+La suite aveva una prova instabile (`annulla_ripristina_larchivio`: 700
+operazioni invece di 701, una volta su tre). La causa non era l'Annulla ma la
+cartella delle istantanee: `push_undo` la rileggeva da `data_dir()`, che un
+altro test cambia per un istante con `MONEY2000RUST_HOME` e poi cancella. Ora
+la cartella è fissata alla creazione di `MoneyApp` (`snapshot_dir`) e
+`nuovo file` rimuove solo le istantanee della propria sessione, non tutta la
+cartella (che può essere di un'altra finestra). Quattro giri di suite di
+seguito: 280 verdi ogni volta.
 
 ## Barra dei comandi: l'etichetta spenta è grigia in ClearType, non retinata
 
@@ -156,7 +184,7 @@ Portare la pagina a zero richiede di reimplementare il filtro del motore
 HTML (o di disegnare il testo con lo stesso rasterizzatore), non di
 correggere una misura. Il blocco è questo, ed è documentato qui.
 
-## Investimenti — 6.087 px (0,62%): quattro difetti chiusi, una cattura stantia
+## Investimenti — 6.047 px (0,61%): quattro difetti chiusi, una cattura stantia
 
 La riga era a 8.515 px. La prima cosa che la misura ha detto non è un difetto
 di disegno: la cattura registrata mostrava le sotto-linguette con l'inchiostro
@@ -177,12 +205,12 @@ confrontando il numero di pixel diversi:
 | etichetta della banda | 479 | 249 | sulla pagina d'ingresso l'originale la scrive in nero, non in bianco |
 
 Rimisurata il 03/11 su un'importazione nuova (`target-gnu/parity_home`), la
-pagina dà **6.087 px (0,62%)**, ripartiti così (bande contate sul confronto):
+pagina dà **6.047 px (0,61%)**, ripartiti così (bande contate sul confronto):
 
 | Banda | Pixel | Che cosa è |
 |---|---:|---|
 | intestazione «Consigli di Money» | 2.245 | raster del motore HTML: Tahoma 23 al posto di 24 ne toglie 31, non la differenza (provato e tolto) |
-| resto della pagina | 2.983 | frangia ClearType sui glifi, con i pixel pieni nelle stesse posizioni |
+| resto della pagina | 2.943 | frangia ClearType sui glifi, con i pixel pieni nelle stesse posizioni |
 | riga della data | 691 | stato: il riferimento è del 29/10, il guscio scrive la data di oggi (come faceva l'originale quel giorno) |
 | etichetta della banda | 149 | frangia: il colore ora è quello giusto (era 479) |
 | barra dei comandi | 15 | frangia della voce spenta, dopo il passaggio al grigio in ClearType |
@@ -191,7 +219,7 @@ pagina dà **6.087 px (0,62%)**, ripartiti così (bande contate sul confronto):
 La differenza di 244 px fra la cattura del 30/10 e quella di oggi è tutta la
 riga della data: nessuna delle due è riproducibile nell'altro giorno, e per
 chiudere quel gruppo serve una cattura dell'originale dello stesso giorno.
-La pagina è scesa da 8.515 px (0,86%) a 6.258 px (0,63%) su un'importazione
+La pagina è scesa da 8.515 px (0,86%) a 6.047 px (0,61%) su un'importazione
 fresca; il test delle sotto-linguette pinna 152, 228 e 276.
 
 ## Quotazioni: il comando manuale funziona, l'avvio non tocca più i prezzi
@@ -238,7 +266,7 @@ Funzioni:
   un *movimento* di investimento, perché `InvestmentTx::price` è denaro: è un
   limite del modello, non del modulo.
 
-Disegno: `fatturazione` (2,24%) e `investimenti` (0,62%) restano i due
+Disegno: `fatturazione` (2,24%) e `investimenti` (0,61%) restano i due
 maggiori; `investimenti_portafoglio` è scesa a 0,17% e le altre 18 pagine
 misurate sono sotto lo 0,5%, ma nessuna è a zero. La cromatura condivisa ha un
 difetto aperto: sulla Panoramica le etichette della barra dei comandi hanno le

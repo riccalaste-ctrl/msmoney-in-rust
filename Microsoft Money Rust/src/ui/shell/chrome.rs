@@ -250,6 +250,21 @@ impl Shell {
             Sidebar::strip(&Canvas::new(hdc, self.fonts), TOOLBAR_HEIGHT, 47, TOOLBAR_BG);
             Sidebar::strip(&Canvas::new(hdc, self.fonts), 47, client.bottom, SIDEBAR_BG);
             self.paint_area_sidebar(hdc, area);
+            // L'area Conti chiude la colonna con una riga (191,216,191):
+            // è l'ultima riga del disegno della barra, non un filetto del
+            // guscio, e le altre aree non ce l'hanno.
+            if area == Area::Conti {
+                fill(
+                    hdc,
+                    Rect {
+                        left: 0,
+                        top: client.bottom - 1,
+                        right: SIDEBAR_WIDTH,
+                        bottom: client.bottom,
+                    },
+                    0x00BF_D8BF,
+                );
+            }
         }
 
         // La colonna 144 non è un filetto: sopra la fascia resta grigia come

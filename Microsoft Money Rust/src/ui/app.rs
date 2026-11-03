@@ -343,6 +343,12 @@ pub struct MoneyApp {
     pub favorites: Vec<Page>,
     /// Istantanee per l'Annulla: etichetta e file, dalla più vecchia.
     pub undo_stack: Vec<(String, PathBuf)>,
+    /// Cartella delle istantanee di Annulla, fissata alla creazione. Se si
+    /// rileggesse `data_dir()` a ogni istantanea, un cambio di
+    /// `MONEY2000RUST_HOME` a processo avviato sposterebbe i file di Annulla
+    /// altrove; con due istanze nello stesso processo, poi, l'ultima a
+    /// scrivere deciderebbe la cartella di tutte.
+    pub snapshot_dir: PathBuf,
     undo_seq: u64,
     /// Operazione copiata o tagliata dagli appunti interni.
     pub clip: Option<Transaction>,
@@ -579,6 +585,7 @@ impl MoneyApp {
             history_pos: 0,
             favorites: Vec::new(),
             undo_stack: Vec::new(),
+            snapshot_dir: storage::data_dir().join("undo"),
             undo_seq: 0,
             clip: None,
             locked: false,
@@ -2329,17 +2336,13 @@ impl MoneyApp {
 
     // ------------------------------------------------ annulla (istantanee)
 
-    fn snapshot_dir() -> PathBuf {
-        storage::data_dir().join("undo")
-    }
-
     /// Salva un'istantanea coerente del database prima di un'operazione che
     /// distrugge dati. L'Annulla la rimette al posto dell'archivio vivo.
     ///
     /// Si tiene un massimo di dieci istantanee: oltretutto il file è piccolo
     /// (una copia del database di esempio pesa meno di un megabyte).
     pub fn push_undo(&mut self, label: impl Into<String>) {
-        let dir = Self::snapshot_dir();
+        let dir = self.snapshot_dir.clone();
         if std::fs::create_dir_all(&dir).is_err() {
             return;
         }
@@ -2587,12 +2590,11 @@ impl MoneyApp {
         self.db_path = path;
         storage::set_current_db(&self.db_path);
         // Le istantanee appartengono all'archivio precedente: vanno rimosse,
-        // altrimenti l'Annulla del nuovo file riporterebbe i dati vecchi.
-        self.undo_stack.clear();
-        if let Ok(entries) = std::fs::read_dir(Self::snapshot_dir()) {
-            for entry in entries.flatten() {
-                let _ = std::fs::remove_file(entry.path());
-            }
+        // altrimenti l'Annulla del nuovo file riporterebbe i dati vecchi. Si
+        // tolgono quelle di questa sessione, non tutta la cartella: può
+        // contenere le istantanee di un'altra finestra aperta.
+        for (_, snapshot) in std::mem::take(&mut self.undo_stack) {
+            let _ = std::fs::remove_file(snapshot);
         }
         self.history = vec![Page::Home];
         self.history_pos = 0;
@@ -5032,6 +5034,7 @@ pub fn headless_app_at(path: &std::path::Path) -> MoneyApp {
         history_pos: 0,
         favorites: Vec::new(),
         undo_stack: Vec::new(),
+        snapshot_dir: storage::data_dir().join("undo"),
         undo_seq: 0,
         clip: None,
         locked: false,
