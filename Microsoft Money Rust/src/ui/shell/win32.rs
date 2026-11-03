@@ -146,19 +146,6 @@ extern "system" {
     pub(super) fn SetCursor(cursor: Hcursor) -> Hcursor;
     pub(super) fn FillRect(hdc: Hdc, rect: *const Rect, brush: Hbrush) -> i32;
     pub(super) fn TextOutW(hdc: Hdc, x: i32, y: i32, text: *const u16, len: i32) -> i32;
-    /// Testo «spento»: l'originale lo disegna con la retinatura grigia di
-    /// GrayString, non con un colore piatto né con il rilievo di DrawState.
-    pub(super) fn GrayStringW(
-        hdc: Hdc,
-        brush: Hbrush,
-        output: isize,
-        data: isize,
-        count: i32,
-        x: i32,
-        y: i32,
-        w: i32,
-        h: i32,
-    ) -> i32;
     pub(super) fn GetTextExtentPoint32W(hdc: Hdc, text: *const u16, len: i32, size: *mut Size) -> i32;
     pub(super) fn SetWindowLongPtrW(hwnd: Hwnd, index: i32, value: isize) -> isize;
     pub(super) fn GetWindowLongPtrW(hwnd: Hwnd, index: i32) -> isize;

@@ -36,10 +36,29 @@ tabella completa sta in [PARITA_MISURATA.md](PARITA_MISURATA.md).
 python tools/parity.py --max 0 --no-report   →  exit 1
 ```
 
-Il cancello resta **rosso**: 21 pagine misurate, **60.359 px** in tutto, 20
-sotto l'1% (la peggiore delle 20 è `investimenti` a 0,63%), una sopra —
-`fatturazione` a 2,26% — e **nessuna a zero**. Finché resta rosso la replica
+Il cancello resta **rosso**: 21 pagine misurate, **56.279 px** in tutto, 20
+sotto l'1% (la peggiore delle 20 è `investimenti` a 0,62%), una sopra —
+`fatturazione` a 2,24% — e **nessuna a zero**. Finché resta rosso la replica
 non è al 100% e non va dichiarata tale.
+
+## Barra dei comandi: l'etichetta spenta è grigia in ClearType, non retinata
+
+La voce non disponibile («Avanti» quando la cronologia è vuota) era disegnata
+con `GrayString`, la retinatura classica di Windows: sulla cattura, invece, è
+un glifo intero, a basso contrasto, con la sbavatura di colore del ClearType.
+Il grigio pieno è (128,128,128).
+
+Misurata la banda della scritta: **da 181 a 10 px**; sulla pagina `conti` il
+colore più frequente passa da (0,0,0) a (97,91,91) e i conteggi coincidono con
+l'originale (28 contro 28, 26 contro 26, 15 contro 15). La correzione vale su
+ogni pagina: 18 catture rifatte oggi perdono 170–180 px a testa.
+
+Tre righe restano sulla cattura del 30/10 perché lo stato non è riproducibile
+oggi, e il numero vecchio è quello che la cattura contiene:
+`home` (la barra del riferimento ha una sfumatura diversa di ±5 sulle frange:
+rifatta oggi darebbe 770 px, non 326), `rendiconto_destinazioni` (l'intervallo
+del riferimento è «Ultimi 30 giorni» e i quattro clic non lo riproducono:
+7.109 px) e `rendiconti_mensili` (il riferimento non è valido, vedi sotto).
 
 ## Portafoglio: i sei difetti di disegno sono chiusi — 0,19% (1.835 px)
 
@@ -137,7 +156,7 @@ Portare la pagina a zero richiede di reimplementare il filtro del motore
 HTML (o di disegnare il testo con lo stesso rasterizzatore), non di
 correggere una misura. Il blocco è questo, ed è documentato qui.
 
-## Investimenti — 6.258 px (0,63%): quattro difetti chiusi, una cattura stantia
+## Investimenti — 6.087 px (0,62%): quattro difetti chiusi, una cattura stantia
 
 La riga era a 8.515 px. La prima cosa che la misura ha detto non è un difetto
 di disegno: la cattura registrata mostrava le sotto-linguette con l'inchiostro
@@ -157,15 +176,16 @@ confrontando il numero di pixel diversi:
 | «Personalizza…» | — | 5 | il carattere «…» invece dei tre punti |
 | etichetta della banda | 479 | 249 | sulla pagina d'ingresso l'originale la scrive in nero, non in bianco |
 
-Rimisurata il 03/11 su un'importazione nuova (`target-gnu/sync_home`), la
-pagina dà **6.258 px (0,63%)**, ripartiti così (bande contate sul confronto):
+Rimisurata il 03/11 su un'importazione nuova (`target-gnu/parity_home`), la
+pagina dà **6.087 px (0,62%)**, ripartiti così (bande contate sul confronto):
 
 | Banda | Pixel | Che cosa è |
 |---|---:|---|
 | intestazione «Consigli di Money» | 2.245 | raster del motore HTML: Tahoma 23 al posto di 24 ne toglie 31, non la differenza (provato e tolto) |
-| resto della pagina | 3.084 | frangia ClearType sui glifi, con i pixel pieni nelle stesse posizioni |
+| resto della pagina | 2.983 | frangia ClearType sui glifi, con i pixel pieni nelle stesse posizioni |
 | riga della data | 691 | stato: il riferimento è del 29/10, il guscio scrive la data di oggi (come faceva l'originale quel giorno) |
 | etichetta della banda | 149 | frangia: il colore ora è quello giusto (era 479) |
+| barra dei comandi | 15 | frangia della voce spenta, dopo il passaggio al grigio in ClearType |
 | sotto-linguette | 4 | frangia di due glifi |
 
 La differenza di 244 px fra la cattura del 30/10 e quella di oggi è tutta la
@@ -218,12 +238,13 @@ Funzioni:
   un *movimento* di investimento, perché `InvestmentTx::price` è denaro: è un
   limite del modello, non del modulo.
 
-Disegno: `fatturazione` (2,26%) e `investimenti` (0,63%) restano i due
-maggiori; `investimenti_portafoglio` è scesa a 0,19% e le altre 18 pagine
-misurate sono sotto lo 0,6%, ma nessuna è a zero. Sulla striscia dei comandi
-resta la scritta «Avanti» retinata nera invece che grigia (133 px su ogni
-pagina): è cromatura condivisa, da correggere in `chrome.rs`/`DrawState` in una
-passata dedicata.
+Disegno: `fatturazione` (2,24%) e `investimenti` (0,62%) restano i due
+maggiori; `investimenti_portafoglio` è scesa a 0,17% e le altre 18 pagine
+misurate sono sotto lo 0,5%, ma nessuna è a zero. La cromatura condivisa ha un
+difetto aperto: sulla Panoramica le etichette della barra dei comandi hanno le
+frange a ±5 dal riferimento, mentre sulle altre pagine coincidono al pixel;
+sembra una sfumatura ClearType diversa nella cattura del 30/10 e va rifatta con
+quella dell'originale per poterla chiudere.
 
 Calcoli e sincronizzazione: nessuna divergenza nota sull'archivio certificato
 dopo questo passaggio; la conversione live non banale (titolo in valuta

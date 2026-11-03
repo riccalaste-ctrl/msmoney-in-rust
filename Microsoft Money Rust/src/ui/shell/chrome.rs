@@ -132,7 +132,7 @@ impl Shell {
             if enabled {
                 text(hdc, f, x, 25, label, Style::Toolbar, TOOLBAR_TEXT);
             } else {
-                text_disabled(hdc, f, x, 25, label, Style::ToolbarDim);
+                text_disabled(hdc, f, x, 25, label);
             }
         }
 

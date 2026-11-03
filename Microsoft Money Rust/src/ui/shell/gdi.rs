@@ -17,7 +17,7 @@ use super::*;
 /// grassetto 3 px. Prima era 4 per tutte e il testo cadeva 2 px troppo in alto.
 pub(super) fn ink_offset(style: Style) -> i32 {
     match style {
-        Style::Body | Style::Bold | Style::Small | Style::Toolbar | Style::ToolbarDim => 2,
+        Style::Body | Style::Bold | Style::Small | Style::Toolbar => 2,
         Style::Title | Style::Number => 3,
     }
 }
@@ -212,7 +212,6 @@ pub(super) struct Fonts {
     number: Hfont,
     small: Hfont,
     toolbar: Hfont,
-    toolbar_dim: Hfont,
 }
 
 pub(super) fn make_font(px: i32, weight: i32) -> Hfont {
@@ -254,11 +253,9 @@ impl Fonts {
             number: make_font(19, 400),
             small: make_font(9, 400),
             // Le etichette Indietro/Avanti/Principale sono Tahoma 11 come le
-            // pagine. Accese l'originale le compone in ClearType (frangia
-            // colorata), spente in scala di grigi: sulla cattura la voce
-            // disponibile ha i pixel (91,118,167) e quella spenta no.
+            // pagine, in ClearType anche da spente: la voce non disponibile
+            // conserva la frangia colorata, cambia solo il grigio.
             toolbar: make_face_quality(11, 400, "Tahoma", 5),
-            toolbar_dim: make_face_quality(11, 400, "Tahoma", 4),
         }
     }
 
@@ -270,7 +267,6 @@ impl Fonts {
             DeleteObject(self.number);
             DeleteObject(self.small);
             DeleteObject(self.toolbar);
-            DeleteObject(self.toolbar_dim);
         }
     }
 
@@ -282,7 +278,6 @@ impl Fonts {
             Style::Number => self.number,
             Style::Small => self.small,
             Style::Toolbar => self.toolbar,
-            Style::ToolbarDim => self.toolbar_dim,
         }
     }
 }
@@ -295,9 +290,6 @@ pub(super) enum Style {
     Number,
     Small,
     Toolbar,
-    /// Etichetta spenta della barra dei comandi: stesso Tahoma 11, ma il
-    /// raster in scala di grigi dell'originale invece del ClearType.
-    ToolbarDim,
 }
 
 pub(super) fn prepare(hdc: Hdc, f: Fonts, style: Style, color: u32) -> Hfont {
@@ -322,32 +314,18 @@ pub(super) fn text(hdc: Hdc, f: Fonts, x: i32, y: i32, s: &str, style: Style, co
     }
 }
 
-/// Etichetta spenta: `GrayString`, che è la retinatura grigia classica di
-/// Windows e quella che si vede sulla cattura. Con `DrawState`/`DSS_DISABLED`
-/// il testo usciva in rilievo chiaro (Pixel 560 di troppo sulla Panoramica);
-/// con un colore piatto troppo chiaro e senza trama.
-pub(super) fn text_disabled(hdc: Hdc, f: Fonts, x: i32, y: i32, s: &str, style: Style) {
-    if s.is_empty() {
-        return;
-    }
-    unsafe {
-        let old = SelectObject(hdc, f.pick(style));
-        SetBkMode(hdc, TRANSPARENT);
-        SetTextColor(hdc, 0x00C0_C0C0);
-        let t: Vec<u16> = s.encode_utf16().collect();
-        GrayStringW(
-            hdc,
-            0,
-            0,
-            t.as_ptr() as isize,
-            t.len() as i32,
-            x,
-            y - ink_offset(style),
-            0,
-            0,
-        );
-        SelectObject(hdc, old);
-    }
+/// Colore di un'etichetta spenta della barra dei comandi: sulla cattura il
+/// pixel pieno è (128,128,128), non un grigio chiaro.
+pub(super) const DISABLED_TEXT: u32 = 0x0080_8080;
+
+/// Etichetta spenta: grigio pieno in ClearType, come l'originale.
+///
+/// `GrayString` (la retinatura classica di Windows) lasciava passare il nero
+/// del testo: sulla cattura l'etichetta è un glifo intero a basso contrasto,
+/// non pochi pixel neri alternati, e le frange hanno la sbavatura di colore
+/// del ClearType.
+pub(super) fn text_disabled(hdc: Hdc, f: Fonts, x: i32, y: i32, s: &str) {
+    text(hdc, f, x, y, s, Style::Toolbar, DISABLED_TEXT);
 }
 
 /// Come `text`, ma il disegno è ritagliato a partire da `x`: ClearType lascia
