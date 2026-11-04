@@ -17,19 +17,22 @@ direttamente gli archivi `.mny` e salva i dati in un database SQLite incorporato
 
 ## Installazione (Windows 10 / 11)
 
-Il pacchetto è la cartella `dist\`: `Setup.exe`, `MSMONEY.EXE` (il guscio
-nativo), `esempio.mny` e `Moneyfs.chm` (la guida dell'originale). L'installazione è
-**per utente**, senza amministratore e senza
-UAC, e riprende la forma dell'originale (`C:\Money2000`, programma in
-`System\`, `Disinstalla.exe` nella radice):
+Da distribuire è un solo file: `dist\Money2000-Setup-8.0.0.exe` (la versione
+viene da `Cargo.toml`), che porta in coda a `Setup.exe` il guscio nativo, la
+guida e l'archivio di esempio. Non richiede Rust, Python né file accanto: si
+apre, estrae in una cartella temporanea e installa. In `dist\` restano anche i
+pezzi separati (`Setup.exe`, `MSMONEY.EXE`, `esempio.mny`, `Moneyfs.chm`).
+L'installazione è **per utente**, senza amministratore e senza UAC, e riprende
+la forma dell'originale (`C:\Money2000`, programma in `System\`,
+`Disinstalla.exe` nella radice):
 
 ```bat
 cd dist
-Setup.exe                 installa e mostra l'esito (anche doppio clic)
-Setup.exe /S              installa in silenzio: 0 riuscito, 1 errore, 2 uso
-Setup.exe /D=<cartella>   installa in un'altra cartella
-Setup.exe --uninstall     disinstalla
-Setup.exe --help          le stesse opzioni
+Money2000-Setup-8.0.0.exe               installa e mostra l'esito (anche doppio clic)
+Money2000-Setup-8.0.0.exe /S            installa in silenzio: 0 riuscito, 1 errore, 2 uso
+Money2000-Setup-8.0.0.exe /D=<cartella> installa in un'altra cartella
+Money2000-Setup-8.0.0.exe --uninstall   disinstalla
+Money2000-Setup-8.0.0.exe --help        le stesse opzioni
 ```
 
 Cosa scrive, in `%LOCALAPPDATA%\Programs\Money2000`:
@@ -61,7 +64,7 @@ extratti da `assets\sample.mny`: 11 conti, 701 operazioni, 106 categorie,
 62 titoli, 5 posizioni. L'avvio portable resta possibile aprendo
 `dist\MSMONEY.EXE` (o `LAUNCH_MONEY2000RUST.bat`).
 
-L'eseguibile release è un singolo file da ~7,5 MB. Le uniche DLL importate sono
+L'eseguibile release è un singolo file da ~8,3 MB. Le uniche DLL importate sono
 componenti di sistema presenti in Windows 10/11 (`kernel32`, `user32`, `gdi32`,
 `ole32`, UCRT). Verifica:
 
@@ -83,8 +86,16 @@ rustup run stable-x86_64-pc-windows-gnu cargo build --release
 Output: `target\release\shell_native.exe` (il prodotto) e
 `target\release\microsoft-money-rust.exe` (l'app egui, solo riferimento).
 
-In alternativa usare `BUILD_RELEASE.bat`, che esegue test e build e prepara il
-pacchetto in `dist\` (`Setup.exe`, `MSMONEY.EXE`, `esempio.mny`).
+In alternativa usare `BUILD_RELEASE.bat`, che esegue test e build, prepara il
+pacchetto in `dist\` e crea l'installer a file singolo. Per rifarlo da soli:
+
+```bat
+cd "Microsoft Money Rust"
+python tools\make_installer.py --setup dist\Setup.exe ^
+  --file "MSMONEY.EXE=dist\MSMONEY.EXE" ^
+  --file "esempio.mny=dist\esempio.mny" ^
+  --file "Moneyfs.chm=dist\Moneyfs.chm"
+```
 
 ## Test e diagnostica
 

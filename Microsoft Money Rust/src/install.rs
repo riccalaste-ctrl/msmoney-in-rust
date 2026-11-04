@@ -93,6 +93,81 @@ pub fn find_package_help(package: &Path) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
+/// Firma in coda all'eseguibile: `[offset u64][lunghezza u64][16 byte]`.
+const PAYLOAD_MAGIC: &[u8; 16] = b"MSMONEYSETUPv1\0\0";
+const PAYLOAD_FOOTER: usize = 32;
+
+/// Un file dentro il pacchetto incorporato.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EmbeddedFile {
+    pub name: String,
+    pub data: Vec<u8>,
+}
+
+fn le_u32(bytes: &[u8], at: usize) -> Option<u32> {
+    Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?))
+}
+
+fn le_u64(bytes: &[u8], at: usize) -> Option<u64> {
+    Some(u64::from_le_bytes(bytes.get(at..at + 8)?.try_into().ok()?))
+}
+
+/// I file che `tools/make_installer.py` aggiunge in coda a Setup.exe, se ci
+/// sono. La coda è l'unica cosa che distingue il pacchetto a file singolo da
+/// un Setup.exe nudo: il formato è verificato prima di leggere qualunque dato.
+pub fn embedded_payload(exe: &Path) -> Option<Vec<EmbeddedFile>> {
+    let bytes = fs::read(exe).ok()?;
+    if bytes.len() < PAYLOAD_FOOTER {
+        return None;
+    }
+    let footer = &bytes[bytes.len() - PAYLOAD_FOOTER..];
+    if footer.get(16..)? != &PAYLOAD_MAGIC[..] {
+        return None;
+    }
+    let offset = le_u64(footer, 0)? as usize;
+    let length = le_u64(footer, 8)? as usize;
+    let end = offset.checked_add(length)?;
+    if end != bytes.len() - PAYLOAD_FOOTER {
+        return None;
+    }
+    let payload = bytes.get(offset..end)?;
+    let mut files = Vec::new();
+    let mut at = 0;
+    while at < payload.len() {
+        let name_len = le_u32(payload, at)? as usize;
+        at += 4;
+        let name_end = at.checked_add(name_len)?;
+        let name = std::str::from_utf8(payload.get(at..name_end)?).ok()?.to_string();
+        at = name_end;
+        let data_len = le_u64(payload, at)? as usize;
+        at += 8;
+        let data_end = at.checked_add(data_len)?;
+        let data = payload.get(at..data_end)?.to_vec();
+        at = data_end;
+        files.push(EmbeddedFile { name, data });
+    }
+    (!files.is_empty()).then_some(files)
+}
+
+/// Scrive i file incorporati in `dir`, tenendo solo il nome: un payload non
+/// può far scrivere fuori dalla cartella temporanea del setup.
+pub fn unpack_payload(files: &[EmbeddedFile], dir: &Path) -> Result<Vec<PathBuf>> {
+    fs::create_dir_all(dir).with_context(|| format!("creo la cartella {}", dir.display()))?;
+    let mut paths = Vec::new();
+    for file in files {
+        let name = Path::new(&file.name)
+            .file_name()
+            .and_then(|name| name.to_str())
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| anyhow::anyhow!("nome non valido nel pacchetto: {}", file.name))?;
+        let path = dir.join(name);
+        fs::write(&path, &file.data)
+            .with_context(|| format!("scrivo {}", path.display()))?;
+        paths.push(path);
+    }
+    Ok(paths)
+}
+
 /// Il testo di `leggimi.txt`: percorso reale dell'installazione e dell'archivio.
 pub fn readme_text(dir: &Path) -> String {
     format!(
@@ -426,5 +501,78 @@ mod tests {
         assert!(err.to_string().contains("non è un'installazione"));
         assert!(target.join("importante.txt").is_file());
         assert!(target.join(UNINSTALL_EXE).is_file());
+    }
+
+    /// Un Setup.exe con la coda che scrive `tools/make_installer.py`.
+    fn embedded_exe(root: &Path, files: &[(&str, &[u8])]) -> PathBuf {
+        let mut payload = Vec::new();
+        for (name, data) in files {
+            payload.extend_from_slice(&(name.len() as u32).to_le_bytes());
+            payload.extend_from_slice(name.as_bytes());
+            payload.extend_from_slice(&(data.len() as u64).to_le_bytes());
+            payload.extend_from_slice(data);
+        }
+        let mut exe = b"setup finto".to_vec();
+        let offset = exe.len();
+        exe.extend_from_slice(&payload);
+        exe.extend_from_slice(&(offset as u64).to_le_bytes());
+        exe.extend_from_slice(&(payload.len() as u64).to_le_bytes());
+        exe.extend_from_slice(PAYLOAD_MAGIC);
+        let path = root.join("Setup-unico.exe");
+        fs::write(&path, exe).expect("scrivo l'eseguibile");
+        path
+    }
+
+    #[test]
+    fn legge_i_file_incorporati_in_coda() {
+        let root = TempDir::new("incorporato");
+        let exe = embedded_exe(
+            root.path(),
+            &[(APP_EXE, b"programma"), (SAMPLE, b"archivio")],
+        );
+
+        let files = embedded_payload(&exe).expect("payload");
+        assert_eq!(files.len(), 2);
+        assert_eq!(files[0].name, APP_EXE);
+        assert_eq!(files[0].data, b"programma");
+        assert_eq!(files[1].name, SAMPLE);
+        assert_eq!(files[1].data, b"archivio");
+    }
+
+    #[test]
+    fn senza_firma_in_coda_non_c_e_un_pacchetto() {
+        let root = TempDir::new("senza_coda");
+        let exe = root.path().join("Setup.exe");
+        fs::write(&exe, b"setup senza payload").expect("scrivo");
+
+        assert!(embedded_payload(&exe).is_none());
+    }
+
+    #[test]
+    fn scrive_i_file_incorporati_nella_cartella_temporanea() {
+        let root = TempDir::new("estrai");
+        let files = vec![EmbeddedFile {
+            name: APP_EXE.into(),
+            data: b"programma".to_vec(),
+        }];
+        let dir = root.path().join("estratto");
+
+        let paths = unpack_payload(&files, &dir).expect("estraggo");
+        assert_eq!(paths, vec![dir.join(APP_EXE)]);
+        assert_eq!(fs::read(&paths[0]).expect("programma"), b"programma");
+    }
+
+    #[test]
+    fn un_nome_con_percorso_resta_nella_cartella() {
+        let root = TempDir::new("traversale");
+        let files = vec![EmbeddedFile {
+            name: "../fuori.exe".into(),
+            data: b"x".to_vec(),
+        }];
+        let dir = root.path().join("estratto");
+
+        let paths = unpack_payload(&files, &dir).expect("estraggo");
+        assert_eq!(paths, vec![dir.join("fuori.exe")]);
+        assert!(!root.path().join("fuori.exe").exists());
     }
 }

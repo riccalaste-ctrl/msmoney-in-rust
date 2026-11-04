@@ -35,8 +35,21 @@ if exist "dist\Money2000Rust.exe" del "dist\Money2000Rust.exe"
 copy /y "target\release\setup.exe" "dist\Setup.exe" >nul
 copy /y "assets\sample.mny" "dist\esempio.mny" >nul
 copy /y "assets\Moneyfs.chm" "dist\Moneyfs.chm" >nul
+
+echo == Installer a file singolo ==
+python tools\make_installer.py --setup "dist\Setup.exe" ^
+  --file "MSMONEY.EXE=dist\MSMONEY.EXE" ^
+  --file "esempio.mny=dist\esempio.mny" ^
+  --file "Moneyfs.chm=dist\Moneyfs.chm"
+if errorlevel 1 (
+    echo Creazione dell'installer fallita.
+    pause
+    exit /b 1
+)
+
 echo.
-echo Creato: dist\Setup.exe (installazione) e dist\MSMONEY.EXE (programma)
-echo Installazione: dist\Setup.exe --silent
+echo Creato: dist\Money2000-Setup-*.exe (un solo file da distribuire)
+echo Oppure: dist\Setup.exe accanto al programma (installazione da cartella)
+echo Installazione: dist\Money2000-Setup-*.exe --silent
 echo Avvio: menu Start dopo l'installazione.
 pause

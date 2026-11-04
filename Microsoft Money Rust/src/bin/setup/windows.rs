@@ -128,6 +128,23 @@ fn run_install(options: &Options) -> Result<Vec<String>, String> {
         .parent()
         .ok_or_else(|| "Setup.exe non ha una cartella".to_string())?
         .to_path_buf();
+    // Pacchetto a file singolo: se il programma non è accanto a Setup.exe, i
+    // file sono in coda all'eseguibile stesso. Si estraggono in una cartella
+    // temporanea e si installa da lì; la cartella si toglie comunque.
+    let (package, temporary) = if install::find_package_app(&package).is_some() {
+        (package, None)
+    } else {
+        let files = install::embedded_payload(&setup_exe).ok_or_else(|| {
+            format!(
+                "pacchetto incompleto: manca {} accanto a Setup.exe e l'eseguibile non ha un payload incorporato",
+                install::APP_EXE
+            )
+        })?;
+        let dir = std::env::temp_dir().join(format!("Money2000Setup-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        install::unpack_payload(&files, &dir).map_err(|e| e.to_string())?;
+        (dir.clone(), Some(dir))
+    };
     let target = absolute(
         options
             .dir
@@ -136,7 +153,11 @@ fn run_install(options: &Options) -> Result<Vec<String>, String> {
     );
     let date = chrono::Local::now().format("%Y%m%d").to_string();
     let mut host = WindowsHost;
-    setup::install(&mut host, &package, &setup_exe, &target, &date)
+    let result = setup::install(&mut host, &package, &setup_exe, &target, &date);
+    if let Some(dir) = temporary {
+        let _ = fs::remove_dir_all(&dir);
+    }
+    result
 }
 
 fn run_uninstall(options: &Options) -> Result<Vec<String>, String> {
