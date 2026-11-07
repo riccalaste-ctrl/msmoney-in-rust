@@ -10,6 +10,7 @@ use std::process::Command;
 fn main() {
     println!("cargo:rerun-if-changed=assets/money.rc");
     println!("cargo:rerun-if-changed=assets/money.ico");
+    println!("cargo:rerun-if-changed=assets/money.manifest");
     if !cfg!(target_os = "windows") {
         return;
     }

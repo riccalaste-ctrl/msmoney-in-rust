@@ -11,12 +11,18 @@
 //! hanno un rettangolo.
 
 use super::commands::{MenuAction, Outcome};
+use super::gdi;
 use super::*;
 use std::path::{Path, PathBuf};
 
 pub struct AuditReport {
     pub pages: usize,
     pub controls: usize,
+    pub forms: usize,
+    /// Voci del menu storico (esclusi i 676 template del catalogo).
+    pub menus: usize,
+    /// Voci del catalogo «Finestre originali».
+    pub catalog: usize,
     pub findings: Vec<String>,
     pub matrix: Vec<String>,
 }
@@ -54,6 +60,9 @@ impl Shell {
         let mut report = AuditReport {
             pages: pages.len(),
             controls: 0,
+            forms: 0,
+            menus: 0,
+            catalog: 0,
             findings: Vec::new(),
             matrix: Vec::new(),
         };
@@ -63,9 +72,17 @@ impl Shell {
             match &back {
                 Some(back) => {
                     for (position, page) in pages.into_iter().enumerate() {
+                        // Una prova può aver lasciato aperto un modulo o un
+                        // template: se restasse a video coprirebbe la pagina e
+                        // l'audit conterebbe solo i suoi tre controlli.
+                        self.form = None;
+                        self.template = None;
                         self.switch_to(page);
                         self.hits.clear();
+                        gdi::begin_painted();
                         self.paint_scene(back.dc, client);
+                        let painted = gdi::take_painted();
+                        gdi::end_painted();
                         if let Some(dir) = &shots {
                             let name = if page.title().is_empty() {
                                 format!("pagina-{position:02}.bmp")
@@ -129,6 +146,7 @@ impl Shell {
                             }
                         }
                         report.controls += seen.len();
+                        audit_painted(page.title(), &painted, &self.hits, &mut report.findings);
                         // Verifica la destinazione, non solo l'esistenza del
                         // rettangolo. Un `OpenForm` che non apre il modulo
                         // promesso e un `Navigate` che finisce altrove sono
@@ -186,6 +204,10 @@ impl Shell {
                                 }
                                 self.template = None;
                             }
+                            // La prova successiva parte dalla pagina, non dal
+                            // modulo che questa ha aperto.
+                            self.form = None;
+                            self.template = None;
                             // Prova che un comando `Mutate` scriva davvero
                             // nell'archivio. `ViewMode` salva `view_mode` nelle
                             // impostazioni: è la scrittura più antica e
@@ -217,7 +239,42 @@ impl Shell {
                                 }
                             }
                         }
+                        self.form = None;
+                        self.template = None;
                         self.switch_to(page);
+                    }
+                    // I moduli sono finestre dipinte a mano: senza questa
+                    // passata i loro pulsanti non entrano mai nel registro
+                    // dell'audit, ed è proprio lì che è nato il difetto dello
+                    // sblocco.
+                    for kind in FormKind::ALL {
+                        self.form = None;
+                        self.template = None;
+                        self.open_form(kind, 0);
+                        self.hits.clear();
+                        self.paint_scene(back.dc, client);
+                        report.forms += 1;
+                        for (label, act) in [("OK", Act::FormOk), ("Annulla", Act::FormCancel)] {
+                            match self.hits.all().iter().find(|hit| hit.act == act) {
+                                Some(hit) => {
+                                    let x = (hit.left + hit.right) / 2;
+                                    let y = (hit.top + hit.bottom) / 2;
+                                    if self.hits.at(x, y) != Some(act) {
+                                        report.findings.push(format!(
+                                            "modulo {}: «{}» non è raggiungibile dal suo centro",
+                                            kind.name(),
+                                            label
+                                        ));
+                                    }
+                                }
+                                None => report.findings.push(format!(
+                                    "modulo {}: manca il pulsante «{}»",
+                                    kind.name(),
+                                    label
+                                )),
+                            }
+                        }
+                        self.form = None;
                     }
                     // La finestra originale più importante: «Informazioni su
                     // Microsoft Money». Si disegna con i controlli veri e la
@@ -240,8 +297,123 @@ impl Shell {
         let (matrix, findings) = self.reachability();
         report.matrix = matrix;
         report.findings.extend(findings);
+        let (menu_findings, menus, catalog) = audit_menu();
+        report.menus = menus;
+        report.catalog = catalog;
+        report.findings.extend(menu_findings);
         report
     }
+}
+
+/// Il menu vero è la prova che non esiste una voce accesa senza handler. Il
+/// catalogo è compreso: ogni sua voce deve aprire un template esistente.
+fn audit_painted(
+    page: &str,
+    texts: &[super::gdi::PaintedText],
+    hits: &super::paint::Hits,
+    findings: &mut Vec<String>,
+) {
+    // Un'etichetta Body che usa il vocabolario dei comandi è un controllo
+    // dipinto, non una didascalia. Il registro degli hit non la conosce
+    // perché non è passata da `flat_button`/`link`: qui la vediamo.
+    // Verbi con cui i controlli dipinti iniziano. Non basta una parola
+    // contenuta in una frase descrittiva («registrati», «investimenti»): un
+    // comando si riconosce dall'inizio dell'etichetta e dalla lunghezza.
+    const PREFIXES: &[&str] = &[
+        "personalizza",
+        "analizza gli interessi",
+        "pagamenti scaduti",
+        "riconcilia",
+        "preleva",
+        "mostra moduli",
+        "vai a",
+        "visualizza altri",
+        "aggiungi",
+        "aggiungere",
+        "registra",
+        "aggiorna",
+        "modifica",
+        "elimina",
+        "calcola",
+        "cerca",
+        "stampa",
+        "esporta",
+        "importa",
+        "salva",
+        "chiudi",
+        "annulla",
+        "scegli",
+        "apri",
+        "ripristina",
+        "backup",
+        "opzioni",
+        "calcolatrice",
+        "trova",
+    ];
+    for text in texts {
+        if !matches!(text.style, Style::Body | Style::Toolbar) {
+            continue;
+        }
+        // Un pulsante spento è dichiarato tale dal grigio del suo inchiostro:
+        // non è un controllo morto, è un controllo volutamente disabilitato.
+        if text.color == 0x008E_949E || text.label.trim().len() > 42 {
+            continue;
+        }
+        let lower = text.label.to_lowercase();
+        if !PREFIXES.iter().any(|prefix| starts_command(&lower, prefix)) {
+            continue;
+        }
+        let covered = hits.all().iter().any(|hit| {
+            hit.left <= text.right + 2
+                && hit.right >= text.left - 2
+                && hit.top <= text.bottom + 2
+                && hit.bottom >= text.top - 2
+        });
+        if !covered {
+            findings.push(format!(
+                "{page}: «{}» è dipinto come controllo ma non ha un'area cliccabile",
+                text.label
+            ));
+        }
+    }
+}
+
+/// Il verbo deve essere una parola intera: «personalizzati» non è il comando
+/// «Personalizza...», mentre «Personalizza...» e «Modifica dettagli» lo sono.
+fn starts_command(label: &str, prefix: &str) -> bool {
+    if !label.starts_with(prefix) {
+        return false;
+    }
+    label[prefix.len()..]
+        .chars()
+        .next()
+        .map(|next| !next.is_alphanumeric())
+        .unwrap_or(true)
+}
+
+fn audit_menu() -> (Vec<String>, usize, usize) {
+    let mut findings = Vec::new();
+    let mut menus = 0;
+    let mut catalog = 0;
+    for command in window::menu_ids() {
+        if command >= CMD_BASE + commands::TEMPLATE_MENU_BASE {
+            catalog += 1;
+        } else {
+            menus += 1;
+        }
+        match commands::menu_action(command) {
+            Some(MenuAction::Act(Act::TemplateOpen(id)))
+                if command >= CMD_BASE + commands::TEMPLATE_MENU_BASE =>
+            {
+                if crate::ui::dialogs_data::template(id).is_none() {
+                    findings.push(format!("menu catalogo: template {id} assente"));
+                }
+            }
+            Some(_) => {}
+            None => findings.push(format!("menu: id {} senza handler", command - CMD_BASE)),
+        }
+    }
+    (findings, menus, catalog)
 }
 
 #[derive(Clone, Copy)]
@@ -678,6 +850,13 @@ pub fn run_audit(app: MoneyApp) -> i32 {
         report.controls,
         report.findings.len()
     );
+    println!("Audit delle finestre: {} moduli controllati", report.forms);
+    println!(
+        "Audit dei menu: {} storici + {} catalogo, {} senza handler",
+        report.menus,
+        report.catalog,
+        report.findings.iter().filter(|finding| finding.starts_with("menu")).count()
+    );
     for row in &report.matrix {
         println!("MATRICE {row}");
     }
@@ -698,6 +877,16 @@ mod tests {
         let report = shell.audit_clicks();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
         assert_eq!(report.pages, 15);
+        assert_eq!(report.forms, 38);
+        // Baseline: 416 controlli prima del catalogo. Il numero può crescere
+        // con i controlli nuovi, ma non può tornare ai tre overlay di un
+        // modulo rimasto aperto durante l'audit.
+        assert!(report.controls >= 416, "controlli: {}", report.controls);
+        // Il menu reale ha 60 comandi (87 righe con i separatori). Il piano
+        // parlava di 100 id, ma non si inventano quaranta voci per far
+        // tornare un numero: il gate verifica tutte quelle che esistono.
+        assert_eq!(report.menus, 60, "menu storici: {}", report.menus);
+        assert_eq!(report.catalog, crate::ui::dialogs_data::templates().len());
         assert_eq!(
             report.matrix.iter().filter(|row| row.starts_with("PAGINA|")).count(),
             15
@@ -777,5 +966,43 @@ mod tests {
         ));
         let _ = std::fs::remove_file(target);
         let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn lo_sblocco_risponde_al_clic_nella_posizione_ok() {
+        let mut app = crate::ui::app::headless_app();
+        app.set_password(Some("audit-pass"));
+        app.locked = true;
+        let mut shell = Shell::new(app);
+        let client = Rect { left: 0, top: 0, right: 1360, bottom: 725 };
+        shell.client = client;
+        unsafe {
+            let screen = GetDC(0);
+            let back = Back::new(screen, (client.right, client.bottom)).expect("DC memoria");
+            shell.hits.clear();
+            shell.paint_scene(back.dc, client);
+            assert_eq!(shell.hits.at(812, 428), Some(Act::FormOk));
+            shell.form.as_mut().unwrap().fields[0].value = "audit-pass".into();
+            assert!(shell.activate(Act::FormOk));
+            assert!(shell.form.is_none());
+            assert!(!shell.app.locked);
+        }
+    }
+
+    #[test]
+    fn l_audit_vede_un_controllo_dipinto_senza_hit() {
+        let painted = vec![super::gdi::PaintedText {
+            label: "Personalizza...".into(),
+            left: 10,
+            top: 10,
+            right: 110,
+            bottom: 24,
+            style: Style::Body,
+            color: 0x0000_0000,
+        }];
+        let mut findings = Vec::new();
+        audit_painted("Prova", &painted, &Hits::default(), &mut findings);
+        assert_eq!(findings.len(), 1, "{:?}", findings);
+        assert!(findings[0].contains("Personalizza"));
     }
 }

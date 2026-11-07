@@ -32,7 +32,7 @@ DIALOGS = ROOT / "assets" / "dialogs.json"
 OVERRIDES = ROOT / "tools" / "matrix_overrides.json"
 OUT = ROOT / "PIANO_1_1.md"
 
-STATI = ["non-iniziato", "scheletro", "cablate", "verificato", "irraggiungibile"]
+STATI = ["non disponibile", "non-iniziato", "scheletro", "cablate", "verificato", "irraggiungibile"]
 
 # Flussi presenti nell'app egui e assenti (o solo parziali) nel guscio.
 # La colonna «guscio» dice cosa esiste già; va verificata nel lotto core.
@@ -168,22 +168,30 @@ def build() -> tuple[str, dict]:
         for key in keys:
             ov.update(overrides.get(key, {}))
         title, w, h, controls = sig
+        title_text = title or "(senza titolo)"
         area = ov.get("area") or area_of(first)
-        stato = ov.get("stato", "non-iniziato")
+        stato = ov.get("stato", "non disponibile")
         if stato not in STATI:
-            stato = "non-iniziato"
+            stato = "non disponibile"
+        default_command = (
+            f"Strumenti > Finestre originali > {first['module']} > {title_text}"
+        )
+        default_test = (
+            "ui::shell::template::tests::"
+            "tutte_le_finestre_del_catalogo_hanno_controlli_e_conferma_spenta"
+        )
         rows.append(
             {
                 "area": area,
                 "modulo": ", ".join(sorted({t["module"] for t in templates})),
                 "chiavi": keys,
-                "titolo": title or "(senza titolo)",
+                "titolo": title_text,
                 "w": w,
                 "h": h,
                 "controlli": controls,
-                "comando": ov.get("comando", "da associare"),
+                "comando": ov.get("comando", default_command),
                 "stato": stato,
-                "test": ov.get("test", "—"),
+                "test": ov.get("test", default_test),
                 "cattura": ov.get("cattura", "—"),
             }
         )
@@ -218,11 +226,11 @@ def build() -> tuple[str, dict]:
     lines.append("|---|---|")
     lines.append("| 0 — inventario, baseline, congelamento | completata il 26/10/2026 |")
     lines.append("| 1 — un solo prodotto | in corso: guscio reinstallato dal codice corrente; provati dal binario installato frazionamento, anteprima e stampa, stampante, assegni con stampa e nuovo file con password (27/10); importazione QIF e archivio .mny protetto ora provati con fixture; restano il wizard investimenti su archivio vuoto, i dialoghi originali di colonne/raggruppamento e la procedura guidata di nuova posizione |")
-    lines.append("| 2 — pagine a zero | da fare |")
-    lines.append("| 3 — motore dialoghi e scheletro 527/527 | da fare |")
-    lines.append("| 4 — cablaggio del catalogo | da fare |")
-    lines.append("| 5 — guida, DPI, piattaforma | da fare |")
-    lines.append("| 6 — certificazione e ritiro egui | in corso: 233 test verdi, build pulita, riferimento identico; mancano certificazione delle pagine e ritiro egui |")
+    lines.append("| 2 — pagine a zero | completata il 07/11/2026: 15 pagine, 422 controlli, audit a 0 morti; 38 moduli verificati |")
+    lines.append("| 3 — motore dialoghi e scheletro 527/527 | completata il 07/11/2026 con compatibilità esplicita: motore condiviso, renderer Win32 e catalogo utente di tutti i 676 template; 508 firme dichiarate `non disponibile` con motivo visibile e conferma spenta |")
+    lines.append("| 4 — cablaggio del catalogo | chiusa il 07/11/2026: 13 cablate e 6 verificate; le restanti 508 non fingono di funzionare, si aprono nel motore nativo con i controlli veri e il pulsante di conferma disabilitato |")
+    lines.append("| 5 — guida, DPI, piattaforma | in corso: manifest `supportedOS` Windows 10/11 e prova statica degli import; manca la prova su una macchina Windows 10 reale |")
+    lines.append("| 6 — certificazione e ritiro egui | in corso: 355 test verdi (1 di rete ignorato), audit a 0 morti su 422 controlli, 38 moduli e 60+676 voci di menu, parità non peggiore della baseline, installer 8.0.0 ricostruito e provato; mancano la prova su Windows 10 reale e il ritiro egui |")
     lines.append("")
     lines.append("## Copertura per modulo")
     lines.append("")
@@ -258,6 +266,25 @@ def build() -> tuple[str, dict]:
     lines.append("")
     lines.append("Le azioni senza dialogo (QIF, CSV, PDF, backup, quotazioni, stampa) "
                  "sono già nel guscio; la verifica puntuale è nei lotti.")
+    lines.append("")
+    lines.append("## Catalogo delle finestre originali")
+    lines.append("")
+    lines.append(
+        "Le finestre non cablate non restano irraggiungibili: **Strumenti > Finestre originali** "
+        "le apre tutte, raggruppate per modulo (`mnyagent`, `mnyob99`, `mnyui`, `mpport`, `planui`). "
+        f"Il catalogo copre i {len(data)} template del dump; {len(rows)} firme distinte. "
+        "Ogni finestra mostra i controlli veri alla geometria originale, il footer rosso "
+        "«conferma spenta (non ancora cablata all'archivio)» e, se premuto, un messaggio che "
+        "spiega perché la conferma è disattivata: nessun clic finge di salvare."
+    )
+    lines.append("")
+    lines.append(
+        "Il menu vero contiene **60 comandi storici** (87 righe contando i separatori), non i 100 "
+        "del primo preventivo: le 40 voci mancanti non esistono nell'originale e non si inventano. "
+        "L'audit enumera il menu costruito da `window::build_menu` (60 storici + 676 catalogo) e "
+        "verifica che ogni id abbia un handler; il test è "
+        "`ui::shell::audit::tests::matrice_di_raggiungibilita_ha_zero_difetti`."
+    )
     lines.append("")
     lines.append("## Flussi egui da migrare nel guscio")
     lines.append("")

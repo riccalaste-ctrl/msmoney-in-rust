@@ -2587,9 +2587,9 @@ impl Shell {
         let row = 28;
         let sheet = !form.preview.is_empty();
         let height = if sheet {
-            52 + 16 * form.preview.len() as i32 + 62
+            52 + 16 * form.preview.len() as i32 + 86
         } else {
-            52 + row * form.fields.len() as i32 + 62
+            52 + row * form.fields.len() as i32 + 86
         };
         let left = ((client.right - width) / 2).max(8);
         let top = ((client.bottom - height) / 2).max(8);

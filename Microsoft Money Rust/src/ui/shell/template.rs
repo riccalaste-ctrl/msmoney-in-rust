@@ -130,8 +130,9 @@ impl TemplateDialog {
                     .into(),
             ));
         }
+        let label = if label.trim().is_empty() { "conferma" } else { label.as_str() };
         Some(Press::Message(format!(
-            "Pulsante «{label}»: la finestra originale non è ancora cablata ai dati."
+            "Pulsante «{label}»: la finestra originale mostra i controlli veri ma non è ancora cablata ai dati; la conferma è disattivata."
         )))
     }
 
@@ -183,7 +184,7 @@ impl TemplateDialog {
         // testo: l'ordine evita di premere un pulsante vuoto.
         let mut marked = None;
         for (index, control) in self.template.controls.iter().enumerate() {
-            if !Self::is_button(control) {
+            if !Self::is_button(control) || Self::is_check(control) || Self::is_radio(control) {
                 continue;
             }
             let label = dialogs_data::visible_text(&control.text).to_lowercase();
@@ -197,6 +198,8 @@ impl TemplateDialog {
         marked.or_else(|| {
             self.template.controls.iter().enumerate().find_map(|(index, control)| {
                 if Self::is_button(control)
+                    && !Self::is_check(control)
+                    && !Self::is_radio(control)
                     && !dialogs_data::visible_text(&control.text).trim().is_empty()
                 {
                     Some(index)
@@ -327,23 +330,15 @@ impl Shell {
         };
         hits.clear();
         let template = dialog.template;
-        let scale = {
-            let max_w = (client.right - 80).max(200) as f32;
-            let max_h = (client.bottom - 100).max(160) as f32;
-            let by_w = max_w / template.w.max(1) as f32;
-            let by_h = max_h / template.h.max(1) as f32;
-            1.6_f32.min(by_w).min(by_h).max(0.7)
-        };
-        let width = (template.w as f32 * scale) as i32;
-        let height = (template.h as f32 * scale) as i32;
-        let left = (client.right - width) / 2;
-        let top = (client.bottom - height) / 2;
-        let origin = Rect { left, top, right: left + width, bottom: top + height };
+        let layout = template_layout(template, client);
+        let scale = layout.scale;
+        let origin = layout.origin;
+        let body_top = layout.body_top;
+        let footer_y = layout.footer_y;
 
         // Ombra e superficie: il dialogo non è una pagina, è una finestra sopra.
         fill(
-            hdc,
-            Rect { left: left + 5, top: top + 5, right: origin.right + 5, bottom: origin.bottom + 5 },
+            hdc,             Rect { left: origin.left + 5, top: origin.top + 5, right: origin.right + 5, bottom: origin.bottom + 5 },
             0x0020_2020,
         );
         fill(hdc, origin, CREAM);
@@ -375,8 +370,6 @@ impl Shell {
         text(hdc, fonts, origin.right - 17, origin.top + 4, "×", Style::Bold, WHITE);
         hits.add(origin.right - 24, origin.top, origin.right - 1, origin.top + 24, Act::TemplateClose);
 
-        let body_top = origin.top + 25;
-        let footer_y = origin.bottom - 20;
         for (index, control) in template.controls.iter().enumerate() {
             let control_left = origin.left + (control.x as f32 * scale) as i32;
             let control_top = body_top + (control.y as f32 * scale) as i32;
@@ -578,9 +571,62 @@ impl Shell {
         }
     }
 }
+/// Geometria della finestra nativa: scala DLU→px, rettangolo esterno e area
+/// del cliente originale. La barra del titolo e il footer sono aggiunti
+/// sopra e sotto, non sottratti ai controlli.
+#[derive(Clone, Copy)]
+struct TemplateLayout {
+    scale: f32,
+    origin: Rect,
+    body_top: i32,
+    footer_y: i32,
+}
+
+fn template_layout(template: &DialogTemplate, client: Rect) -> TemplateLayout {
+    const TITLE_H: i32 = 25;
+    const FOOTER_H: i32 = 26;
+    let max_w = (client.right - 80).max(200) as f32;
+    let max_h = (client.bottom - 100).max(160) as f32;
+    let by_w = max_w / template.w.max(1) as f32;
+    let by_h = max_h / template.h.max(1) as f32;
+    let scale = 1.6_f32.min(by_w).min(by_h).max(0.7);
+    let content_height = (template.h as f32 * scale) as i32;
+    let width = (template.w as f32 * scale) as i32;
+    let height = content_height + TITLE_H + FOOTER_H;
+    let left = (client.right - width) / 2;
+    let top = (client.bottom - height) / 2;
+    TemplateLayout {
+        scale,
+        origin: Rect { left, top, right: left + width, bottom: top + height },
+        body_top: top + TITLE_H,
+        footer_y: top + height - 20,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// I pulsanti in fondo alla finestra (Avanti, OK, Annulla) devono stare
+    /// sopra il footer: se la barra del titolo o il footer rubano spazio al
+    /// cliente originale, spariscono e la conferma non è più raggiungibile.
+    #[test]
+    fn i_pulsanti_in_fondo_restano_sopra_il_footer() {
+        let template = dialogs_data::template(130).expect("template 130");
+        let layout = template_layout(template, Rect { left: 0, top: 0, right: 1360, bottom: 725 });
+        let lowest = template
+            .controls
+            .iter()
+            .filter(|control| TemplateDialog::is_button(control))
+            .map(|control| layout.body_top + ((control.y + control.h) as f32 * layout.scale) as i32)
+            .max()
+            .expect("pulsanti nel template 130");
+        assert!(
+            lowest <= layout.footer_y - 2,
+            "pulsante a {lowest}, footer a {}",
+            layout.footer_y
+        );
+    }
 
     /// La finestra «Informazioni su Microsoft Money» è nel catalogo con i suoi
     /// controlli veri; la conferma è spenta e spiega perché. Questo è il test
@@ -597,6 +643,36 @@ mod tests {
             }
             _ => panic!("la conferma doveva essere spenta"),
         }
+    }
+
+    /// Il catalogo utente è completo solo se ogni template del dump ha una
+    /// rappresentazione nativa: i controlli si costruiscono e, se c'è un
+    /// pulsante di conferma, la pressione restituisce la ragione della
+    /// conferma spenta. Le sei finestre senza controlli restano dichiarate
+    /// dal footer del motore, non da un finto OK.
+    #[test]
+    fn tutte_le_finestre_del_catalogo_hanno_controlli_e_conferma_spenta() {
+        let templates = dialogs_data::templates();
+        assert_eq!(templates.len(), 676);
+        let mut confirmations = 0;
+        for template in templates {
+            let mut dialog = TemplateDialog::new(template);
+            if let Some(index) = dialog.default_button() {
+                match dialog.press(index) {
+                    Some(Press::Message(message)) => {
+                        assert!(
+                            message.contains("disattivata"),
+                            "template {}: {message}",
+                            template.id
+                        );
+                        confirmations += 1;
+                    }
+                    Some(Press::Close) => confirmations += 1,
+                    None => panic!("template {}: pulsante non premibile", template.id),
+                }
+            }
+        }
+        assert!(confirmations > 500, "conferme verificate: {confirmations}");
     }
 
     #[test]

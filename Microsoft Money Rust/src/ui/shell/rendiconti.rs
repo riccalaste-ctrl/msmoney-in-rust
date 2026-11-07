@@ -375,6 +375,74 @@ const REPORTS: [Report; 9] = [
     },
 ];
 
+/// Il filtro della barra in fondo: tutte le spese, solo spese, solo entrate.
+/// Il valore predefinito resta quello della cattura (solo spese).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Filter {
+    All,
+    Expense,
+    Income,
+}
+
+impl Filter {
+    pub(super) fn next(self) -> Filter {
+        match self {
+            Filter::All => Filter::Expense,
+            Filter::Expense => Filter::Income,
+            Filter::Income => Filter::All,
+        }
+    }
+
+    fn accepts(self, amount: Money) -> bool {
+        match self {
+            // «Tutte» e «Solo spese» mantengono il rendiconto storico delle
+            // spese: l'archivio non assegna le entrate a una categoria di
+            // spesa e mescolarle cambierebbe i totali della cattura.
+            Filter::All | Filter::Expense => amount.0 < 0,
+            Filter::Income => amount.0 > 0,
+        }
+    }
+}
+
+/// La vista scelta con le quattro icone della barra: pagina, barre, linee o
+/// torta. Il valore predefinito è quello del corpo del rendiconto.
+pub(super) fn default_view(gruppo: usize, voce: usize) -> usize {
+    if gruppo != 0 {
+        return 0;
+    }
+    match REPORTS[voce.min(REPORTS.len() - 1)].body {
+        Body::Pie => 3,
+        Body::Bars => 1,
+        _ => 0,
+    }
+}
+
+/// Campo del filtro nella barra in fondo, per i rendiconti che lo mostrano.
+fn filter_field(body: Body) -> Option<&'static str> {
+    match body {
+        Body::CategoryLedger | Body::Bars => Some("Categorie:"),
+        Body::PayeeLedger => Some("Beneficiari:"),
+        Body::AccountLedger => Some("Conti:"),
+        _ => None,
+    }
+}
+
+/// Valore mostrato nella casella del filtro.
+fn filter_label(body: Body, filter: Filter) -> &'static str {
+    match (body, filter) {
+        (Body::PayeeLedger, Filter::All) => "Tutti i beneficiari",
+        (Body::PayeeLedger, Filter::Expense) => "Solo spese",
+        (Body::PayeeLedger, Filter::Income) => "Solo entrate",
+        (Body::AccountLedger, Filter::All) => "Tutti i conti",
+        (Body::AccountLedger, Filter::Expense) => "Solo spese",
+        (Body::AccountLedger, Filter::Income) => "Solo entrate",
+        (Body::CategoryLedger, Filter::All) => "Categorie di spesa",
+        (_, Filter::All) => "Tutte le categorie",
+        (_, Filter::Expense) => "Solo spese",
+        (_, Filter::Income) => "Solo entrate",
+    }
+}
+
 /// Stato dell'area: il gruppo scelto, la voce scelta in ciascun gruppo, il
 /// rendiconto aperto e l'intervallo di ciascuna voce (l'originale lo ricorda
 /// per rendiconto).
@@ -383,6 +451,10 @@ pub(super) struct State {
     pub scelte: [usize; gruppi::GRUPPI.len()],
     /// Il rendiconto aperto: gruppo e voce.
     pub open: Option<(usize, usize)>,
+    /// Vista scelta con le icone: 0 pagina, 1 barre, 2 linee, 3 torta.
+    pub view: usize,
+    /// Filtro della barra in fondo.
+    pub filter: Filter,
     /// Conto scelto nella casella del gruppo «Investimenti»: 0 = tutti.
     pub conto: usize,
     ranges: Vec<Vec<Range>>,
@@ -397,6 +469,8 @@ impl State {
             gruppo: 0,
             scelte: [0; gruppi::GRUPPI.len()],
             open: None,
+            view: 0,
+            filter: Filter::All,
             conto: 0,
             ranges,
         }
@@ -776,16 +850,23 @@ fn report(shell: &mut Shell, c: &Canvas, client: Rect, gruppo: usize, voce: usiz
     let (from, to) = chosen.bounds(today);
     if gruppo == 0 {
         let body = REPORTS[voce.min(REPORTS.len() - 1)].body;
-        match body {
-            Body::Pie => pie(shell, c, chosen, from, to),
-            Body::Bars => bars(shell, c, from, to),
-            Body::IncomeStatement => income_statement_page(shell, c, chosen, from, to),
-            Body::CashFlow => cash_flow_page(shell, c, chosen, from, to),
-            Body::CategoryLedger => ledger(shell, c, from, to, chosen, false),
-            Body::PayeeLedger => ledger(shell, c, from, to, chosen, true),
-            Body::AccountLedger => month_ledger(shell, c, from, to, chosen),
-            Body::Budget => budget(shell, c, from, to, chosen, false),
-            Body::Variance => budget(shell, c, from, to, chosen, true),
+        match shell.reports.view {
+            1 => bars(shell, c, from, to),
+            2 => line_chart(shell, c, chosen, from, to),
+            3 => pie(shell, c, chosen, from, to),
+            _ => match body {
+                // La pagina di un rendiconto a torta o a barre è il dettaglio
+                // delle operazioni: l'icona «pagina» non deve riportare al
+                // grafico appena lasciato.
+                Body::Pie | Body::Bars => ledger(shell, c, from, to, chosen, false),
+                Body::IncomeStatement => income_statement_page(shell, c, chosen, from, to),
+                Body::CashFlow => cash_flow_page(shell, c, chosen, from, to),
+                Body::CategoryLedger => ledger(shell, c, from, to, chosen, false),
+                Body::PayeeLedger => ledger(shell, c, from, to, chosen, true),
+                Body::AccountLedger => month_ledger(shell, c, from, to, chosen),
+                Body::Budget => budget(shell, c, from, to, chosen, false),
+                Body::Variance => budget(shell, c, from, to, chosen, true),
+            },
         }
         footer(shell, c, client, Some(body), gruppi::Periodo::Intervallo, chosen);
         return;
@@ -794,6 +875,15 @@ fn report(shell: &mut Shell, c: &Canvas, client: Rect, gruppo: usize, voce: usiz
     // I «Rendiconti mensili»: la voce è il mese, non l'intervallo scelto, e
     // il foglio è quello del conto economico con il periodo del mese.
     if gruppo == 5 {
+        if shell.reports.view > 0 {
+            match shell.reports.view {
+                1 => bars(shell, c, from, to),
+                2 => line_chart(shell, c, chosen, from, to),
+                _ => pie(shell, c, chosen, from, to),
+            }
+            footer(shell, c, client, None, gruppi::Periodo::Nessuno, chosen);
+            return;
+        }
         match rendiconto_mensile(&shell.app.db, voce, today) {
             Some((conto, dal, al)) => {
                 income_statement_sheet(shell, c, Range::AllDates, dal, al, &conto)
@@ -816,6 +906,15 @@ fn report(shell: &mut Shell, c: &Canvas, client: Rect, gruppo: usize, voce: usiz
             gruppi::Periodo::Nessuno
         }
     };
+    if shell.reports.view > 0 {
+        match shell.reports.view {
+            1 => bars(shell, c, from, to),
+            2 => line_chart(shell, c, chosen, from, to),
+            _ => pie(shell, c, chosen, from, to),
+        }
+        footer(shell, c, client, None, controllo, chosen);
+        return;
+    }
     footer(shell, c, client, None, controllo, chosen);
 }
 
@@ -874,22 +973,33 @@ fn footer(
     let right = client.right;
     let bottom = client.bottom.max(725);
     c.fill(Rect { left: 0, top: FOOTER_TOP, right, bottom }, AREA_RGB);
-    for (at, size, art) in REPORT_ICONS {
-        c.blit(at.0, at.1, size, art);
+    for (index, (at, size, art)) in REPORT_ICONS.iter().take(4).enumerate() {
+        c.blit(at.0, at.1, *size, *art);
+        // Le quattro icone della cattura erano solo disegnate: ora scelgono
+        // davvero la vista e hanno un rettangolo cliccabile come il resto
+        // della barra.
+        shell.hits.add(
+            at.0 - 3,
+            at.1 - 3,
+            at.0 + size.0 + 3,
+            at.1 + size.1 + 3,
+            Act::ReportView(index),
+        );
     }
     c.text(FOOTER_CUSTOMIZE.0, FOOTER_CUSTOMIZE.1, "Personalizza...", Style::Body, ACCENT);
     shell.hits.add(140, 694, 290, 718, Act::ReportSetup);
 
-    let filter = match body {
-        Some(Body::CategoryLedger) => Some(("Categorie:", "Categorie di spesa")),
-        Some(Body::PayeeLedger) => Some(("Beneficiari:", "Tutti i beneficiari")),
-        Some(Body::AccountLedger) => Some(("Conti:", "Tutti i conti")),
-        Some(Body::Bars) => Some(("Categorie:", "Tutte le categorie")),
-        _ => None,
-    };
-    if let Some((label, value)) = filter {
-        c.text_right(344, 703, label, Style::Body, WHITE);
-        c.combo(&mut shell.hits, FOOTER_FILTER, value, 703, None);
+    if let Some(body) = body {
+        if let Some(label) = filter_field(body) {
+            c.text_right(344, 703, label, Style::Body, WHITE);
+            c.combo(
+                &mut shell.hits,
+                FOOTER_FILTER,
+                filter_label(body, shell.reports.filter),
+                703,
+                Some(Act::ReportFilter),
+            );
+        }
     }
     match controllo {
         gruppi::Periodo::Intervallo => {
@@ -1249,7 +1359,10 @@ fn cash_flow_page(shell: &mut Shell, c: &Canvas, chosen: Range, from: NaiveDate,
 /// destra. I numeri vengono dai totali per categoria dell'archivio.
 fn pie(shell: &mut Shell, c: &Canvas, chosen: Range, from: NaiveDate, to: NaiveDate) {
     c.text(PERIOD_X, PERIOD_Y, &period_text(chosen, from, to), Style::Body, INK);
-    let slices = pie_slices(&transactions(shell, from, to), &shell.categories);
+    let slices = pie_slices(
+        &filtered(shell, from, to, Filter::Expense),
+        &shell.categories,
+    );
     if slices.is_empty() {
         c.text(20, 140, "Nessuna spesa nel periodo.", Style::Body, MUTED);
         return;
@@ -1373,13 +1486,18 @@ fn pie_slices(views: &[TransactionView], categories: &[Category]) -> Vec<Slice> 
 
 // --------------------------------------------------------------- istogramma
 
+/// Le operazioni del periodo che il filtro della barra in fondo accetta.
+fn filtered(shell: &Shell, from: NaiveDate, to: NaiveDate, filter: Filter) -> Vec<TransactionView> {
+    transactions(shell, from, to)
+        .into_iter()
+        .filter(|view| filter.accepts(view.tx.amount))
+        .collect()
+}
+
 fn bars(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate) {
     c.text(142, 95, &period_text(Range::AllToDate, from, to), Style::Body, INK);
     let mut totals: Vec<(String, Money)> = Vec::new();
-    for view in transactions(shell, from, to) {
-        if view.tx.amount.0 >= 0 {
-            continue;
-        }
+    for view in filtered(shell, from, to, shell.reports.filter) {
         let label = if view.tx.payee.is_empty() {
             "Prelievo".to_string()
         } else {
@@ -1396,11 +1514,110 @@ fn bars(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate) {
     totals.sort_by(|a, b| b.1.cmp(&a.1));
     totals.truncate(6);
     if totals.is_empty() {
-        c.text(20, 130, "Nessuna spesa nel periodo.", Style::Body, MUTED);
+        let empty = if shell.reports.filter == Filter::Income {
+            "Nessun reddito nel periodo."
+        } else {
+            "Nessuna spesa nel periodo."
+        };
+        c.text(20, 130, empty, Style::Body, MUTED);
         return;
     }
     // Sei intervalli: è l'asse che questa pagina aveva già.
     istogramma(c, &totals, false, "", "Lit", 6);
+}
+
+/// Grafico a linee delle spese mese per mese: l'icona con la linea non deve
+/// restare una decorazione, e i punti seguono lo stesso filtro del rendiconto.
+fn line_chart(shell: &mut Shell, c: &Canvas, chosen: Range, from: NaiveDate, to: NaiveDate) {
+    c.text(PERIOD_X, PERIOD_Y, &period_text(chosen, from, to), Style::Body, INK);
+    let mut totals: std::collections::BTreeMap<(i32, u32), Money> = std::collections::BTreeMap::new();
+    for view in filtered(shell, from, to, shell.reports.filter) {
+        let key = (view.tx.date.year(), view.tx.date.month());
+        let value = Money::from_cents(view.tx.amount.0.abs());
+        *totals.entry(key).or_insert(Money::ZERO) += value;
+    }
+    if totals.is_empty() {
+        c.text(20, 130, "Nessun movimento nel periodo.", Style::Body, MUTED);
+        return;
+    }
+
+    let points: Vec<(String, Money)> = totals
+        .into_iter()
+        .map(|((year, month), value)| (format!("{:02}/{}", month, year), value))
+        .collect();
+    let plot_left = 130;
+    let plot_right = 1065;
+    let plot_top = 155;
+    let plot_bottom = 655;
+    let peak = points.iter().map(|(_, value)| value.units()).fold(0.0, f64::max).max(1.0);
+    let step = nice_step(peak / 4.0);
+    let top_value = step * 4.0;
+    for tick in 0..=4 {
+        let value = step * tick as f64;
+        let y = plot_bottom - ((value / top_value) * (plot_bottom - plot_top) as f64) as i32;
+        c.hline(plot_left, plot_right, y, 0x00C3_BFC3);
+        c.text_right(120, y - 3, &chart_number(value, "Lit"), Style::Small, INK);
+    }
+    c.vline(plot_left, plot_top, plot_bottom, INK);
+    c.hline(plot_left, plot_right, plot_bottom, INK);
+
+    let n = points.len();
+    let slot = if n > 1 {
+        (plot_right - plot_left) / (n - 1) as i32
+    } else {
+        0
+    };
+    let coords: Vec<(i32, i32)> = points
+        .iter()
+        .enumerate()
+        .map(|(index, (_, value))| {
+            let x = plot_left + slot * index as i32;
+            let y = plot_bottom
+                - ((value.units() / top_value) * (plot_bottom - plot_top) as f64) as i32;
+            (x, y)
+        })
+        .collect();
+    for pair in coords.windows(2) {
+        draw_segment(c, pair[0].0, pair[0].1, pair[1].0, pair[1].1, CHART_COLORS[0]);
+    }
+    for (x, y) in &coords {
+        c.fill(
+            Rect { left: *x - 3, top: *y - 3, right: *x + 4, bottom: *y + 4 },
+            CHART_COLORS[0],
+        );
+    }
+    let every = ((n as f32) / 8.0).ceil().max(1.0) as usize;
+    for (index, (label, _)) in points.iter().enumerate() {
+        if index % every != 0 && index + 1 != n {
+            continue;
+        }
+        let x = coords[index].0;
+        let short = c.shorten(label, Style::Small, 52, "...");
+        c.text(x - c.measure(Style::Small, &short) / 2, plot_bottom + 8, &short, Style::Small, INK);
+    }
+    let legend = if shell.reports.filter == Filter::Income {
+        "Entrate per mese"
+    } else {
+        "Spese per mese"
+    };
+    c.fill(
+        Rect { left: 130, top: 132, right: 142, bottom: 144 },
+        CHART_COLORS[0],
+    );
+    c.text(148, 131, legend, Style::Small, INK);
+}
+
+/// Tratto diagonale sottile per il grafico a linee: `Canvas` espone solo righe
+/// e colonne, quindi si riempiono i passi con quadratini da due pixel.
+fn draw_segment(c: &Canvas, x0: i32, y0: i32, x1: i32, y1: i32, color: u32) {
+    let dx = x1 - x0;
+    let dy = y1 - y0;
+    let steps = dx.abs().max(dy.abs()).max(1);
+    for i in 0..=steps {
+        let x = x0 + dx * i / steps;
+        let y = y0 + dy * i / steps;
+        c.fill(Rect { left: x, top: y, right: x + 2, bottom: y + 2 }, color);
+    }
 }
 
 /// Il grafico a barre a una serie: griglia e assi, una barra per valore e la
@@ -1631,7 +1848,7 @@ fn ledger(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate, chosen:
     c.text(19, 125, &period_text(chosen, from, to), Style::Body, INK);
     ledger_header(c, LEDGER_HEADS);
 
-    let lines = lay_out(ledger_rows(shell, from, to, by_payee));
+    let lines = lay_out(ledger_rows(shell, from, to, by_payee, shell.reports.filter));
     c.clipped(Rect { left: 0, top: LEDGER_TOP - 8, right: 1350, bottom: BODY_BOTTOM }, || {
         for line in &lines {
             let y = line.y - shell.scroll;
@@ -1723,17 +1940,22 @@ fn ledger_header(c: &Canvas, heads: &[(&str, i32, bool)]) {
 /// prima categoria, che non ha intestazione, chiude a sinistra (21) come
 /// «giroconto», che non ha sottocategorie; «Vacanze», che ha intestazione e
 /// sottocategorie, chiude sotto di esse (51).
-fn ledger_rows(shell: &Shell, from: NaiveDate, to: NaiveDate, _by_payee: bool) -> Vec<LedgerRow> {
-    ledger_rows_with(&transactions(shell, from, to), &shell.categories)
+fn ledger_rows(
+    shell: &Shell,
+    from: NaiveDate,
+    to: NaiveDate,
+    _by_payee: bool,
+    filter: Filter,
+) -> Vec<LedgerRow> {
+    ledger_rows_with(&filtered(shell, from, to, filter), &shell.categories, filter)
 }
 
 /// Lo stesso raggruppamento, sui dati già letti: è la parte che si può
 /// collaudare senza un archivio.
-fn ledger_rows_with(views: &[TransactionView], categories: &[Category]) -> Vec<LedgerRow> {
+fn ledger_rows_with(views: &[TransactionView], categories: &[Category], filter: Filter) -> Vec<LedgerRow> {
     let mut groups: Vec<LedgerGroup> = Vec::new();
     for view in views {
-        // Il rendiconto è delle spese: le entrate non entrano nel conto.
-        if view.tx.amount.0 >= 0 {
+        if !filter.accepts(view.tx.amount) {
             continue;
         }
         let Some(category) = view
@@ -1843,7 +2065,11 @@ fn ledger_rows_with(views: &[TransactionView], categories: &[Category]) -> Vec<L
         index = end;
     }
     rows.push(LedgerRow::Total {
-        label: "Totale Categorie di spesa".into(),
+        label: if filter == Filter::Income {
+            "Totale Categorie di reddito".into()
+        } else {
+            "Totale Categorie di spesa".into()
+        },
         x: LEDGER_NUM,
         amount: grand,
     });
@@ -1876,7 +2102,7 @@ fn month_ledger(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate, c
     );
 
     let mut months: BTreeMap<String, Vec<(NaiveDate, String, String, Money)>> = BTreeMap::new();
-    for view in transactions(shell, from, to) {
+    for view in filtered(shell, from, to, shell.reports.filter) {
         let transfer = view.tx.transfer_account_id.is_some();
         let amount = if transfer { -view.tx.amount } else { view.tx.amount };
         let (payee, category) = if transfer {
@@ -2104,6 +2330,11 @@ fn months_in(from: NaiveDate, to: NaiveDate) -> usize {
 /// mostra anche se le righe ci stanno tutte; quella della torta e del
 /// selettore no.
 pub(super) fn has_scrollbar(shell: &Shell) -> bool {
+    // Una vista a grafico non ha righe da far scorrere, anche quando il
+    // rendiconto da cui si è partiti era un elenco.
+    if shell.reports.open.is_some() && shell.reports.view > 0 {
+        return false;
+    }
     match shell.reports.open {
         // I rendiconti a elenco scorrono; la torta, il flusso e le pagine
         // dei gruppi nuovi no.
@@ -2175,7 +2406,7 @@ pub(super) fn max_scroll(shell: &Shell) -> i32 {
         let alto = gruppi::quanti(shell.reports.gruppo) as i32 * g.riga;
         return (alto - (RANGE_TOP - g.top)).max(0);
     };
-    if gruppo != 0 {
+    if gruppo != 0 || shell.reports.view > 0 {
         return 0;
     }
     let today = Local::now().date_naive();
@@ -2183,7 +2414,7 @@ pub(super) fn max_scroll(shell: &Shell) -> i32 {
     // Gli elenchi scorrono di quanto il loro corpo sborda dal fondo del
     // rendiconto: si prende l'ultima riga impaginata, non un numero di righe.
     let ledger_scroll = |by_payee: bool| {
-        let lines = lay_out(ledger_rows(shell, from, to, by_payee));
+        let lines = lay_out(ledger_rows(shell, from, to, by_payee, shell.reports.filter));
         let bottom = lines.last().map(|line| line.y + 24).unwrap_or(LEDGER_TOP);
         (bottom - (BODY_BOTTOM - 1)).max(0)
     };
@@ -2191,7 +2422,7 @@ pub(super) fn max_scroll(shell: &Shell) -> i32 {
         Body::CategoryLedger => return ledger_scroll(false),
         Body::PayeeLedger => return ledger_scroll(true),
         Body::AccountLedger => {
-            let entries = transactions(shell, from, to).len();
+            let entries = filtered(shell, from, to, shell.reports.filter).len();
             entries + 40
         }
         Body::Budget | Body::Variance => shell
@@ -2369,7 +2600,7 @@ mod tests {
     /// Le posizioni sono quelle misurate sulla cattura, una per riga.
     #[test]
     fn il_dettaglio_per_categoria_riproduce_le_righe_della_cattura() {
-        let righe = ledger_rows_with(&operazioni_della_cattura(), &categorie());
+        let righe = ledger_rows_with(&operazioni_della_cattura(), &categorie(), Filter::All);
         let atteso: Vec<(i32, &str)> = vec![
             (196, "Alimentari"),
             (209, "15/05/2026"),
@@ -2433,7 +2664,7 @@ mod tests {
     /// della cattura, non -330,08 (che includerebbe i 250 euro non assegnati).
     #[test]
     fn il_totale_generale_somma_solo_le_spese_assegnate() {
-        let righe = ledger_rows_with(&operazioni_della_cattura(), &categorie());
+        let righe = ledger_rows_with(&operazioni_della_cattura(), &categorie(), Filter::All);
         let coda = &righe[righe.len() - 1];
         match coda {
             LedgerRow::Grand { amount, .. } => {
@@ -2696,6 +2927,49 @@ mod tests {
         assert_eq!(iniziale(5, 3), Range::CurrentMonth);
         assert_eq!(iniziale(4, 0), Range::YearToDate);
         assert_eq!(iniziale(0, 3), Range::YearToDate);
+    }
+
+    /// Un clic su una voce del selettore apre il rendiconto: non deve
+    /// limitarsi a evidenziare la riga lasciando la pagina ferma.
+    #[test]
+    fn un_clic_sulla_voce_apre_il_rendiconto() {
+        let mut shell = Shell::new(crate::ui::app::headless_app());
+        shell.reports.gruppo = 5;
+        shell.reports.open = None;
+        shell.reports.scelte[5] = 0;
+        assert!(shell.activate(Act::ReportSelect(2)));
+        assert_eq!(shell.reports.scelte[5], 2);
+        assert_eq!(shell.reports.open, Some((5, 2)));
+    }
+
+    /// Le quattro icone della barra in fondo non sono più decorazioni: il
+    /// clic cambia la vista del rendiconto e la pagina riparte dall'alto.
+    #[test]
+    fn le_icone_scelgono_la_vista_del_rendiconto() {
+        let mut shell = Shell::new(crate::ui::app::headless_app());
+        shell.reports.gruppo = 0;
+        shell.reports.open = Some((0, 0));
+        shell.scroll = 240;
+        assert!(shell.activate(Act::ReportView(2)));
+        assert_eq!(shell.reports.view, 2);
+        assert_eq!(shell.scroll, 0);
+        assert!(shell.activate(Act::ReportView(9)));
+        assert_eq!(shell.reports.view, 3, "la vista resta nelle quattro esistenti");
+    }
+
+    /// Il filtro in fondo cambia davvero il valore mostrato e torna al punto
+    /// di partenza dopo tre clic.
+    #[test]
+    fn il_filtro_del_rendiconto_gira_su_tre_valori() {
+        let mut shell = Shell::new(crate::ui::app::headless_app());
+        shell.reports.open = Some((0, 0));
+        assert_eq!(shell.reports.filter, Filter::All);
+        assert!(shell.activate(Act::ReportFilter));
+        assert_eq!(shell.reports.filter, Filter::Expense);
+        assert!(shell.activate(Act::ReportFilter));
+        assert_eq!(shell.reports.filter, Filter::Income);
+        assert!(shell.activate(Act::ReportFilter));
+        assert_eq!(shell.reports.filter, Filter::All);
     }
 
     /// La casella dei conti del gruppo «Investimenti» gira su «Tutti i conti» e

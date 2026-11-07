@@ -6,8 +6,58 @@
 //! della finestra.
 
 use std::ffi::c_void;
+use std::cell::{Cell, RefCell};
 
 use super::*;
+
+/// Un testo dipinto durante l'audit. Serve a distinguere un'etichetta
+/// decorativa da un controllo che l'utente vede come cliccabile.
+#[derive(Clone)]
+pub(super) struct PaintedText {
+    pub(super) label: String,
+    pub(super) left: i32,
+    pub(super) top: i32,
+    pub(super) right: i32,
+    pub(super) bottom: i32,
+    pub(super) style: Style,
+    pub(super) color: u32,
+}
+
+thread_local! {
+    static CAPTURE_PAINTED: Cell<bool> = Cell::new(false);
+    static PAINTED: RefCell<Vec<PaintedText>> = RefCell::new(Vec::new());
+}
+
+pub(super) fn begin_painted() {
+    PAINTED.with(|painted| painted.borrow_mut().clear());
+    CAPTURE_PAINTED.with(|capture| capture.set(true));
+}
+
+pub(super) fn end_painted() {
+    CAPTURE_PAINTED.with(|capture| capture.set(false));
+}
+
+pub(super) fn take_painted() -> Vec<PaintedText> {
+    PAINTED.with(|painted| std::mem::take(&mut *painted.borrow_mut()))
+}
+
+fn record_painted(hdc: Hdc, f: Fonts, x: i32, y: i32, s: &str, style: Style, color: u32) {
+    if !CAPTURE_PAINTED.with(|capture| capture.get()) {
+        return;
+    }
+    let width = measure(hdc, f, style, s);
+    PAINTED.with(|painted| {
+        painted.borrow_mut().push(PaintedText {
+            label: s.to_string(),
+            left: x,
+            top: y,
+            right: x + width,
+            bottom: y + 12,
+            style,
+            color,
+        });
+    });
+}
 
 /// Il testo in GDI parte dal bordo superiore della cella, non dall'inchiostro:
 /// 3 px sotto il top della cella è dove comincia il disegno dei caratteri.
@@ -324,6 +374,7 @@ pub(super) fn text(hdc: Hdc, f: Fonts, x: i32, y: i32, s: &str, style: Style, co
     if s.is_empty() {
         return;
     }
+    record_painted(hdc, f, x, y, s, style, color);
     unsafe {
         let old = prepare(hdc, f, style, color);
         let t: Vec<u16> = s.encode_utf16().collect();

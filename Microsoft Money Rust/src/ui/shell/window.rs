@@ -5,6 +5,7 @@
 
 use super::*;
 use super::chrome::ALTRO_MENU;
+use crate::ui::dialogs_data;
 
 unsafe fn item(menu: Hmenu, id: usize, label: &str) {
     AppendMenuW(menu, MF_STRING, CMD_BASE + id, wide(label).as_ptr());
@@ -380,6 +381,32 @@ unsafe fn build_menu() -> Hmenu {
     item(tools, 3025, "Persona&lizza i Consigli di Money...");
     item(tools, 3038, "Imposta&zioni di connessione...");
     item(tools, 3007, "&Opzioni...");
+    // Catalogo utente delle finestre originali. È raggruppato per modulo per
+    // non trasformare il menu in un elenco unico di 676 voci; ogni voce apre
+    // il template nativo, che dichiara in rosso la conferma spenta.
+    let catalog = CreatePopupMenu();
+    let mut modules: Vec<&str> = Vec::new();
+    for template in dialogs_data::templates() {
+        let module = template.module.as_str();
+        if !modules.contains(&module) {
+            modules.push(module);
+        }
+    }
+    for module in modules {
+        let group = CreatePopupMenu();
+        for (index, template) in dialogs_data::templates().iter().enumerate() {
+            if template.module.as_str() != module {
+                continue;
+            }
+            let title = dialogs_data::visible_text(&template.title);
+            let title = title.trim();
+            let title = if title.is_empty() { "senza titolo" } else { title };
+            let label = format!("{title} (id {})", template.id);
+            item(group, commands::TEMPLATE_MENU_BASE + index, &label);
+        }
+        AppendMenuW(catalog, MF_POPUP, group as usize, wide(module).as_ptr());
+    }
+    AppendMenuW(tools, MF_POPUP, catalog as usize, wide("Finestre &originali").as_ptr());
     AppendMenuW(menu, MF_POPUP, tools as usize, wide("&Strumenti").as_ptr());
 
     let help_menu = CreatePopupMenu();
@@ -427,6 +454,31 @@ unsafe fn build_menu() -> Hmenu {
     item(help_menu, 105, "I&nformazioni su Microsoft Money");
     AppendMenuW(menu, MF_POPUP, help_menu as usize, wide("&?").as_ptr());
     menu
+}
+
+/// Enumerazione usata dall'audit: menu veri, non una lista ricopiata a mano.
+/// Le voci del catalogo sono incluse, così il gate copre anche i template.
+pub(super) fn menu_ids() -> Vec<usize> {
+    unsafe fn collect(menu: Hmenu, ids: &mut Vec<usize>) {
+        let count = GetMenuItemCount(menu);
+        for position in 0..count {
+            let id = GetMenuItemID(menu, position);
+            if id > 0 {
+                ids.push(id as usize);
+            }
+            let sub = GetSubMenu(menu, position);
+            if sub != 0 {
+                collect(sub, ids);
+            }
+        }
+    }
+    unsafe {
+        let menu = build_menu();
+        let mut ids = Vec::new();
+        collect(menu, &mut ids);
+        DestroyMenu(menu);
+        ids
+    }
 }
 
 /// Apre la finestra principale nativa con i dati dell'archivio.

@@ -8,6 +8,10 @@ use super::*;
 use super::quotes_ui::open_external;
 use std::path::Path;
 
+/// Id dei comandi del catalogo delle finestre originali. Stanno sopra i
+/// comandi storici, così `menu_action` può ricondurli al template giusto.
+pub(super) const TEMPLATE_MENU_BASE: usize = 5000;
+
 // ------------------------------------------------------------------ atti
 // Ogni intenzione di pagina è un `Act`; `activate` qui sotto è
 // l'unico punto che la trasforma in un effetto.
@@ -30,6 +34,10 @@ pub(super) enum Act {
     ReportGroup(usize),
     /// Voce scelta nell'elenco del gruppo a video.
     ReportSelect(usize),
+    /// Vista del rendiconto: 0 pagina, 1 barre, 2 linee, 3 torta.
+    ReportView(usize),
+    /// Filtro del rendiconto: tutte, solo spese, solo entrate.
+    ReportFilter,
     /// Casella dei conti del gruppo «Investimenti».
     ReportAccount,
     /// Il terzo pulsante dei preferiti.
@@ -219,6 +227,8 @@ impl Act {
             Act::BudgetMonth(_) => "Mese del budget",
             Act::ReportGroup(_) => "Gruppo di rendiconti",
             Act::ReportSelect(_) => "Voce di rendiconto",
+            Act::ReportView(_) => "Vista del rendiconto",
+            Act::ReportFilter => "Filtro del rendiconto",
             Act::ReportAccount => "Conto del rendiconto",
             Act::ReportDelete => "Elimina rendiconto preferito",
             Act::ReportOpen => "Apri rendiconto",
@@ -337,6 +347,8 @@ impl Act {
             | Act::OpenAccount(_)
             | Act::ReportGroup(_)
             | Act::ReportSelect(_)
+            | Act::ReportView(_)
+            | Act::ReportFilter
             | Act::ReportOpen
             | Act::ReportBack
             | Act::ScheduleOk
@@ -409,6 +421,8 @@ impl Act {
             Act::PortfolioAnalysis => Some(Page::Portfolio),
             Act::ReportGroup(_)
             | Act::ReportSelect(_)
+            | Act::ReportView(_)
+            | Act::ReportFilter
             | Act::ReportOpen
             | Act::ReportBack
             | Act::ReportRange
@@ -585,6 +599,12 @@ impl Shell {
             Act::ReportSelect(index) => {
                 if index < rendiconti::quante(self.reports.gruppo) {
                     self.reports.scelte[self.reports.gruppo] = index;
+                    // Nell'originale la voce si sceglie e si apre con lo
+                    // stesso gesto: un clic che lasciava solo la riga
+                    // evidenziata sembrava non fare nulla.
+                    self.reports.open = Some((self.reports.gruppo, index));
+                    self.reports.view = rendiconti::default_view(self.reports.gruppo, index);
+                    self.reports.filter = rendiconti::Filter::All;
                     self.scroll = 0;
                 }
                 true
@@ -593,8 +613,21 @@ impl Shell {
                 if rendiconti::quante(self.reports.gruppo) == 0 {
                     self.status = "Questo gruppo non ha rendiconti da aprire.".into();
                 } else {
-                    self.reports.open = Some((self.reports.gruppo, self.reports.scelta()));
+                    let voce = self.reports.scelta();
+                    self.reports.open = Some((self.reports.gruppo, voce));
+                    self.reports.view = rendiconti::default_view(self.reports.gruppo, voce);
+                    self.reports.filter = rendiconti::Filter::All;
                 }
+                self.scroll = 0;
+                true
+            }
+            Act::ReportView(index) => {
+                self.reports.view = index.min(3);
+                self.scroll = 0;
+                true
+            }
+            Act::ReportFilter => {
+                self.reports.filter = self.reports.filter.next();
                 self.scroll = 0;
                 true
             }
@@ -1615,6 +1648,12 @@ pub(super) enum MenuAction {
 /// questa tabella con l'albero vero creato da `build_menu`.
 pub(super) fn menu_action(command: usize) -> Option<MenuAction> {
     let id = command.checked_sub(CMD_BASE)?;
+    // Catalogo delle finestre originali: ogni voce è un template del dump,
+    // aperto dal motore nativo con i controlli veri e la conferma spenta.
+    if let Some(index) = id.checked_sub(TEMPLATE_MENU_BASE) {
+        let template = crate::ui::dialogs_data::templates().get(index)?;
+        return Some(MenuAction::Act(Act::TemplateOpen(template.id)));
+    }
     let action = match id {
         100 => MenuAction::Exit,
         101 => MenuAction::Act(Act::Back),

@@ -15,8 +15,17 @@ impl Shell {
         hline(hdc, 1213, 1225, 67, HDR_EDGE);
         vline(hdc, 1213, 56, 68, HDR_EDGE);
         vline(hdc, 1224, 56, 68, HDR_EDGE);
-        text(hdc, f, 1230, 56, "Mostra moduli operazione", Style::Body, INK);
-        self.hits.add(1213, 56, 1225, 68, Act::ToggleEntry);
+        let toggle = "Mostra moduli operazione";
+        text(hdc, f, 1230, 56, toggle, Style::Body, INK);
+        // Il controllo comprende anche l'etichetta, non solo il quadratino:
+        // l'utente clicca la scritta, non un bersaglio di 12 px.
+        self.hits.add(
+            1213,
+            56,
+            1230 + measure(hdc, f, Style::Body, toggle),
+            68,
+            Act::ToggleEntry,
+        );
 
         // intestazione della griglia
         let top = 86;
