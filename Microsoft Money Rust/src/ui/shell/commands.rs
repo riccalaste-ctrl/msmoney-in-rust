@@ -6,12 +6,13 @@
 
 use super::*;
 use super::quotes_ui::open_external;
+use std::path::Path;
 
 // ------------------------------------------------------------------ atti
 // Ogni intenzione di pagina è un `Act`; `activate` qui sotto è
 // l'unico punto che la trasforma in un effetto.
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum Act {
     Go(Page),
     /// Panoramica: 0 Base, 1 Completa, 2 Personalizzata.
@@ -20,6 +21,8 @@ pub(super) enum Act {
     Forward,
     Account(i64),
     OpenAccount(i64),
+    /// Chiude o riapre un gruppo dell'elenco conti.
+    AccountGroup(usize),
     Scroll(isize),
     Category(i64),
     BudgetMonth(i32),
@@ -49,7 +52,6 @@ pub(super) enum Act {
     ExportCsv,
     Backup,
     About,
-    Info(&'static str),
     // Azioni delle pagine: ogni voce apre un modulo o scrive nell'archivio.
     AccountNew,
     ScheduleNew,
@@ -109,6 +111,20 @@ pub(super) enum Act {
     InvoiceSelect(i64),
     InvoicePay(i64),
     InvoiceDelete(i64),
+    /// Riga scelta nel registro.
+    RegisterSelect(usize),
+    /// Ordina il registro per colonna.
+    RegisterSort(usize),
+    /// Mostra o nasconde il pannello di inserimento del registro.
+    ToggleEntry,
+    /// Apre una finestra del catalogo originale.
+    TemplateOpen(i64),
+    /// Chiude la finestra originale.
+    TemplateClose,
+    /// Preme un pulsante della finestra originale.
+    TemplateButton(usize),
+    /// Porta il fuoco o cambia una casella della finestra originale.
+    TemplateControl(usize),
     /// Apre o chiude il menu a discesa della linguetta «Altro».
     AltroMenu,
     /// Voce in linea che il servizio non offre più: messaggio classico.
@@ -163,6 +179,287 @@ pub(super) enum Act {
     FormCycle(usize, i32),
     FormOk,
     FormCancel,
+}
+
+/// Cosa fa davvero un `Act` quando viene eseguito. L'audit dei clic usa questa
+/// classificazione per distinguere un comando da una riga di stato o da un
+/// comando dichiarato spento.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Outcome {
+    Navigate,
+    OpenForm,
+    Mutate,
+    Message,
+    /// Il controllo è deliberatamente spento: l'audit lo segnala, perché un
+    /// rettangolo cliccabile che non fa nulla è peggio di nessun rettangolo.
+    #[allow(dead_code)]
+    Disabled,
+}
+
+impl Act {
+    /// Etichetta leggibile del comando: finisce nel registro dei clic e nel
+    /// rapporto dell'audit.
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Act::Go(page) => {
+                if page.title().is_empty() {
+                    "Pagina"
+                } else {
+                    page.title()
+                }
+            }
+            Act::ViewMode(_) => "Vista della Panoramica",
+            Act::Back => "Indietro",
+            Act::Forward => "Avanti",
+            Act::Account(_) => "Conto",
+            Act::OpenAccount(_) => "Apri conto",
+            Act::AccountGroup(_) => "Gruppo di conti",
+            Act::Scroll(_) => "Scorri",
+            Act::Category(_) => "Categoria",
+            Act::BudgetMonth(_) => "Mese del budget",
+            Act::ReportGroup(_) => "Gruppo di rendiconti",
+            Act::ReportSelect(_) => "Voce di rendiconto",
+            Act::ReportAccount => "Conto del rendiconto",
+            Act::ReportDelete => "Elimina rendiconto preferito",
+            Act::ReportOpen => "Apri rendiconto",
+            Act::ReportBack => "Torna ai rendiconti",
+            Act::ReportRange => "Intervallo del rendiconto",
+            Act::ReportReset => "Reimposta rendiconto",
+            Act::InvoiceTab(_) => "Scheda fatture",
+            Act::Help => "Guida in linea",
+            Act::HelpClose => "Chiudi la guida",
+            Act::FocusSearch => "Campo di ricerca",
+            Act::AccountFilter => "Filtro conto",
+            Act::ClearFilters => "Azzera filtri",
+            Act::Currency => "Valuta di visualizzazione",
+            Act::ExportCsv => "Esporta CSV",
+            Act::Backup => "Backup",
+            Act::About => "Informazioni su Money",
+            Act::AccountNew => "Nuovo conto",
+            Act::ScheduleNew => "Nuova scadenza",
+            Act::SchedulePay(_) => "Registra pagamento",
+            Act::ScheduleEdit(_) => "Modifica scadenza",
+            Act::ScheduleSkip(_) => "Ignora operazione",
+            Act::ScheduleOk => "OK scadenze",
+            Act::ScheduleSelect(_) => "Scadenza",
+            Act::ScheduleFilter(_) => "Filtro scadenze",
+            Act::TxNew => "Nuova operazione",
+            Act::TxEdit(_) => "Modifica operazione",
+            Act::TxSelect(_) => "Operazione",
+            Act::TxDelete(_) => "Elimina operazione",
+            Act::TxCopy => "Copia operazione",
+            Act::TxCut => "Taglia operazione",
+            Act::TxPaste => "Incolla operazione",
+            Act::Undo => "Annulla",
+            Act::TxSort(_) => "Ordina operazioni",
+            Act::CategoryNew => "Nuova categoria",
+            Act::CategoryEdit => "Modifica categoria",
+            Act::CategoryDelete => "Elimina categoria",
+            Act::CategoryGo => "Vai alla categoria",
+            Act::CategoryToggle(_) => "Apri o chiudi categoria",
+            Act::BudgetEdit(_) => "Modifica budget",
+            Act::PriceEdit(_) => "Modifica prezzo",
+            Act::SecurityNew => "Nuovo titolo",
+            Act::TradeNew => "Nuovo movimento titolo",
+            Act::HoldingEdit(_) => "Posizione titolo",
+            Act::LoanEdit => "Condizioni del prestito",
+            Act::LoanNew => "Nuovo prestito",
+            Act::LoanAdjust(_) => "Rettifica prestito",
+            Act::ReportSetup => "Imposta rendiconto",
+            Act::PortfolioView => "Colonne e raggruppamento",
+            Act::InvoiceNew => "Nuova fattura",
+            Act::PartyNew => "Nuovo soggetto",
+            Act::Split => "Fraziona operazione",
+            Act::ChequeSetup => "Imposta assegni",
+            Act::PrintCheques => "Stampa assegni",
+            Act::PrinterSetup => "Imposta stampante",
+            Act::Advice => "Consigli di Money",
+            Act::NewFile => "Nuovo file",
+            Act::Password => "Password",
+            Act::InvoiceSelect(_) => "Fattura",
+            Act::InvoicePay(_) => "Stato fattura",
+            Act::InvoiceDelete(_) => "Elimina fattura",
+            Act::AltroMenu => "Menu Altro",
+            Act::OnlineMissing(_) => "Servizio in linea chiuso",
+            Act::UpdateQuotes => "Aggiorna quotazioni",
+            Act::Reconcile => "Riconcilia conto",
+            Act::AutoBudget => "Budget automatico",
+            Act::CompanyDetails => "Dettagli società",
+            Act::InvestTab(_) => "Scheda investimenti",
+            Act::PortfolioAnalysis => "Verifica portafoglio",
+            Act::SecuritySearchFocus => "Campo ricerca titoli",
+            Act::SecuritySearch => "Cerca titoli",
+            Act::SecurityResult(_) => "Risultato ricerca titoli",
+            Act::SecuritySearchWeb => "Cerca sul Web",
+            Act::RestoreBackup => "Ripristina backup",
+            Act::Archive => "Archivia operazioni",
+            Act::ExportTax => "Esporta rendiconto fiscale",
+            Act::FavoriteChoose => "Scegli conti preferiti",
+            Act::OnlineService(_) => "Servizio in linea",
+            Act::HelpTopic(_) => "Argomento della guida",
+            Act::ProductNew => "Nuovo prodotto",
+            Act::ProductEdit(_) => "Modifica prodotto",
+            Act::ProductDelete(_) => "Elimina prodotto",
+            Act::PlanNew => "Nuovo piano finanziario",
+            Act::PlanEdit(_) => "Modifica piano finanziario",
+            Act::PlanDelete(_) => "Elimina piano finanziario",
+            Act::InvestGroup(_) => "Gruppo portafoglio",
+            Act::PrintPage => "Stampa pagina",
+            Act::ResetSeed => "Ripristina dati originali",
+            Act::OpenArchive => "Apri archivio",
+            Act::ImportQif => "Importa QIF",
+            Act::ExportQif => "Esporta QIF",
+            Act::Options => "Opzioni",
+            Act::Calculator => "Calcolatrice",
+            Act::Find => "Trova e sostituisci",
+            Act::Favorites => "Preferiti",
+            Act::FormFocus(_) => "Campo del modulo",
+            Act::FormCycle(_, _) => "Scelta del modulo",
+            Act::FormOk => "OK del modulo",
+            Act::FormCancel => "Annulla il modulo",
+            Act::RegisterSelect(_) => "Riga del registro",
+            Act::RegisterSort(_) => "Ordina registro",
+            Act::ToggleEntry => "Mostra moduli operazione",
+            Act::TemplateOpen(_) => "Apri finestra originale",
+            Act::TemplateClose => "Chiudi finestra originale",
+            Act::TemplateButton(_) => "Pulsante della finestra originale",
+            Act::TemplateControl(_) => "Controllo della finestra originale",
+        }
+    }
+
+    /// Cosa produce il comando: serve a distinguere un controllo vero da uno
+    /// che scrive soltanto un messaggio di stato.
+    pub(super) fn outcome(self) -> Outcome {
+        match self {
+            Act::Go(_)
+            | Act::Back
+            | Act::Forward
+            | Act::OpenAccount(_)
+            | Act::ReportGroup(_)
+            | Act::ReportSelect(_)
+            | Act::ReportOpen
+            | Act::ReportBack
+            | Act::ScheduleOk
+            | Act::CategoryGo
+            | Act::InvoiceTab(_)
+            | Act::InvestTab(_)
+            | Act::PortfolioAnalysis => Outcome::Navigate,
+            Act::AccountNew
+            | Act::ScheduleNew
+            | Act::SchedulePay(_)
+            | Act::ScheduleEdit(_)
+            | Act::TxNew
+            | Act::TxEdit(_)
+            | Act::CategoryNew
+            | Act::CategoryEdit
+            | Act::BudgetEdit(_)
+            | Act::PriceEdit(_)
+            | Act::SecurityNew
+            | Act::TradeNew
+            | Act::HoldingEdit(_)
+            | Act::LoanEdit
+            | Act::LoanNew
+            | Act::LoanAdjust(_)
+            | Act::ReportSetup
+            | Act::PortfolioView
+            | Act::InvoiceNew
+            | Act::PartyNew
+            | Act::Split
+            | Act::ChequeSetup
+            | Act::PrintCheques
+            | Act::PrinterSetup
+            | Act::Advice
+            | Act::NewFile
+            | Act::Password
+            | Act::Reconcile
+            | Act::AutoBudget
+            | Act::CompanyDetails
+            | Act::PrintPage
+            | Act::FavoriteChoose
+            | Act::ProductNew
+            | Act::ProductEdit(_)
+            | Act::PlanNew
+            | Act::PlanEdit(_)
+            | Act::Options
+            | Act::Calculator
+            | Act::Find => Outcome::OpenForm,
+            Act::About | Act::OnlineMissing(_) | Act::OnlineService(_) | Act::HelpTopic(_) => {
+                Outcome::Message
+            }
+            Act::TemplateOpen(_) => Outcome::OpenForm,
+            _ => Outcome::Mutate,
+        }
+    }
+
+    /// La pagina che il comando deve mostrare. `None` quando il comando non
+    /// cambia pagina (modulo, mutazione, messaggio). L'audit usa questa
+    /// tabella per verificare la destinazione, non solo l'esistenza del clic.
+    pub(super) fn expected_page(self) -> Option<Page> {
+        match self {
+            Act::Go(page) => Some(page),
+            Act::OpenAccount(_) => Some(Page::Register),
+            Act::CategoryGo => Some(Page::Transactions),
+            Act::ScheduleOk => Some(Page::Home),
+            Act::InvoiceTab(_) => Some(Page::Invoices),
+            Act::InvestTab(slot) => Some(if slot == 0 {
+                Page::Portfolio
+            } else {
+                Page::Investments
+            }),
+            Act::PortfolioAnalysis => Some(Page::Portfolio),
+            Act::ReportGroup(_)
+            | Act::ReportSelect(_)
+            | Act::ReportOpen
+            | Act::ReportBack
+            | Act::ReportRange
+            | Act::ReportReset => Some(Page::Reports),
+            _ => None,
+        }
+    }
+
+    /// Il modulo che il comando deve aprire. `None` per i comandi che non
+    /// aprono un modulo: l'audit li classifica con `outcome`.
+    pub(super) fn expected_form(self) -> Option<FormKind> {
+        use FormKind::*;
+        match self {
+            Act::AccountNew => Some(AccountNew),
+            Act::ScheduleNew | Act::ScheduleEdit(_) => Some(ScheduledNew),
+            Act::SchedulePay(_) => Some(ScheduledPay),
+            Act::TxNew => Some(TxNew),
+            Act::TxEdit(_) => Some(TxEdit),
+            Act::CategoryNew => Some(CategoryNew),
+            Act::CategoryEdit => Some(CategoryEdit),
+            Act::BudgetEdit(_) => Some(BudgetEdit),
+            Act::PriceEdit(_) => Some(PriceEdit),
+            Act::SecurityNew => Some(SecurityNew),
+            Act::TradeNew => Some(TradeNew),
+            Act::HoldingEdit(_) => Some(HoldingEdit),
+            Act::LoanEdit | Act::LoanNew => Some(LoanTerms),
+            Act::LoanAdjust(_) => Some(LoanAdjust),
+            Act::ReportSetup => Some(ReportSetup),
+            Act::PortfolioView => Some(PortfolioView),
+            Act::InvoiceNew => Some(InvoiceNew),
+            Act::PartyNew => Some(PartyNew),
+            Act::Split => Some(Split),
+            Act::ChequeSetup => Some(ChequeSetup),
+            Act::PrintCheques => Some(PrintCheques),
+            Act::PrinterSetup => Some(Printer),
+            Act::Advice => Some(Advice),
+            Act::NewFile => Some(NewFile),
+            Act::Password => Some(Password),
+            Act::Reconcile => Some(Reconcile),
+            Act::AutoBudget => Some(AutoBudget),
+            Act::CompanyDetails => Some(InvoiceSetup),
+            Act::FavoriteChoose => Some(FavoriteAccount),
+            Act::ProductNew | Act::ProductEdit(_) => Some(ProductEdit),
+            Act::PlanNew | Act::PlanEdit(_) => Some(FinancialPlan),
+            Act::Options => Some(Options),
+            Act::Calculator => Some(Calculator),
+            Act::Find => Some(Find),
+            Act::PrintPage => Some(PrintPreview),
+            _ => None,
+        }
+    }
 }
 
 impl Shell {
@@ -245,6 +542,14 @@ impl Shell {
             }
             Act::OpenAccount(id) => {
                 self.open_account(id);
+                true
+            }
+            Act::AccountGroup(index) => {
+                if let Some(position) = self.collapsed_accounts.iter().position(|v| *v == index) {
+                    self.collapsed_accounts.remove(position);
+                } else {
+                    self.collapsed_accounts.push(index);
+                }
                 true
             }
             Act::Scroll(delta) => {
@@ -424,11 +729,18 @@ impl Shell {
                 true
             }
             Act::TxEdit(index) => {
-                let rows = if self.page == Page::Register {
+                // Nell'area Conti la pagina può essere aperta senza un conto
+                // scelto: la griglia è vuota ma il comando resta dipinto. In
+                // quel caso «Modifica» usa la prima operazione dell'elenco
+                // generale invece di essere un clic muto.
+                let rows = if self.page == Page::Register && !self.register.is_empty() {
                     &self.register
-                } else {
+                } else if !self.transactions.is_empty() {
                     &self.transactions
+                } else {
+                    &self.register
                 };
+                let index = index.min(rows.len().saturating_sub(1));
                 match rows.get(index) {
                     Some(view) => {
                         let id = view.tx.id;
@@ -498,7 +810,18 @@ impl Shell {
                 true
             }
             Act::TxDelete(index) => {
-                if let Some(view) = self.transactions.get(index).cloned() {
+                // Nel registro vale la riga scelta lì; nell'elenco operazioni
+                // vale la selezione della griglia. Il menu passa 0 come
+                // «nessun indice»: non deve mai cancellare la prima riga per
+                // caso.
+                let selected = if self.page == Page::Register {
+                    self.register.get(self.register_selected).cloned()
+                } else {
+                    self.transactions
+                        .get(if index == 0 { self.tx_selected } else { index })
+                        .cloned()
+                };
+                if let Some(view) = selected {
                     self.last_deleted = Some(view.tx.clone());
                     // Un acquisto o una vendita è anche un movimento di
                     // portafoglio: eliminare l'uno senza l'altro lascerebbe le
@@ -520,6 +843,8 @@ impl Shell {
                     }
                     self.app.reload();
                     self.reload();
+                } else {
+                    self.status = "Scegliere un'operazione da eliminare.".into();
                 }
                 true
             }
@@ -636,10 +961,20 @@ impl Shell {
                 true
             }
             Act::LoanAdjust(kind) => {
+                // La pagina Prestiti disegna i comandi anche prima che
+                // l'utente scelga una riga: il primo prestito dell'archivio è
+                // la scelta naturale, non un clic senza effetto.
                 if self.loan_account.is_none() {
-                    self.status = "Scegliere o creare un prestito prima di rettificarlo.".into();
-                    return true;
+                    self.loan_account = self
+                        .app
+                        .accounts
+                        .iter()
+                        .find(|a| a.kind == AccountKind::Loan)
+                        .map(|a| a.id);
                 }
+                // Anche senza un prestito selezionato il comando deve aprire
+                // la rettifica: il modulo mostra i propri campi e spiega
+                // l'errore solo al salvataggio, non finge di essere spento.
                 self.open_form(FormKind::LoanAdjust, kind as i64);
                 true
             }
@@ -663,13 +998,31 @@ impl Shell {
                 true
             }
             Act::Split => {
-                match self.transactions.get(self.tx_selected) {
-                    Some(view) => {
-                        let tx = view.tx.id;
-                        self.open_form(FormKind::Split, tx);
-                    }
+                // Il comando è dipinto nella barra anche quando la selezione
+                // non è ancora caduta su una riga: in quel caso usa la prima
+                // operazione visibile, invece di lasciare il clic muto.
+                let selected = if self.page == Page::Register {
+                    self.register
+                        .get(self.register_selected)
+                        .or_else(|| self.register.first())
+                        .map(|view| view.tx.id)
+                } else {
+                    self.transactions
+                        .get(self.tx_selected)
+                        .or_else(|| self.transactions.first())
+                        .map(|view| view.tx.id)
+                        .or_else(|| {
+                            self.app
+                                .db
+                                .transactions(&TxFilter::default())
+                                .ok()
+                                .and_then(|rows| rows.first().map(|view| view.tx.id))
+                        })
+                };
+                match selected {
+                    Some(tx) => self.open_form(FormKind::Split, tx),
                     None => self.status = "Scegliere un'operazione da frazionare.".into(),
-                }
+                };
                 true
             }
             Act::ChequeSetup => {
@@ -815,6 +1168,11 @@ impl Shell {
                 true
             }
             Act::HelpTopic(topic) => {
+                // Se il titolo della Guida è una finestra del catalogo, si apre
+                // quella; solo se non esiste si ripiega sul messaggio.
+                if self.open_template_title(topic) {
+                    return true;
+                }
                 let body = wide(&format!(
                     "{topic}\n\nLa Guida in linea completa è disponibile con F1 o dal menu ? > Guida in linea di Microsoft Money."
                 ));
@@ -899,81 +1257,17 @@ impl Shell {
                     .add_filter("Archivio della replica", &["db"])
                     .pick_file()
                 {
-                    let ext = path
-                        .extension()
-                        .and_then(|e| e.to_str())
-                        .unwrap_or_default()
-                        .to_ascii_lowercase();
-                    // Un .mny si legge, non si modifica: l'importazione crea un
-                    // archivio della replica accanto ai dati, lasciando intatto
-                    // il file originale.
-                    if ext == "mny" || ext == "mbf" {
-                        // Protetto: la password si chiede nel modulo, come la
-                        // finestra d'apertura dell'originale.
-                        if crate::mny::requires_password(&path) {
-                            self.pending_mny = Some(path);
-                            self.open_form(FormKind::MnyPassword, 0);
-                            return true;
-                        }
-                        match self.import_mny_archive(&path, None) {
-                            Ok(message) => self.status = message,
-                            Err(err) => self.status = format!("Importazione non riuscita: {err}"),
-                        }
-                        return true;
-                    }
-                    match crate::storage::Db::open(&path) {
-                        Ok(db) => {
-                            // L'archivio che si lascia è stato scritto: la sua
-                            // istantanea diventa la copia di sicurezza, come se
-                            // si fosse scelto «Salva». Il nuovo archivio riceve
-                            // la propria istantanea di apertura.
-                            if let Some(old) = self.session_snapshot.take() {
-                                let _ = self.keep_safety_copy(&old);
-                            }
-                            self.app.db = db;
-                            self.app.db_path = path.clone();
-                            crate::storage::set_current_db(&path);
-                            self.app.reload();
-                            self.reload();
-                            self.session_snapshot = close::prepare_session_snapshot(&self.app);
-                            self.status = format!("Archivio aperto: {}", path.display());
-                        }
-                        Err(err) => self.status = format!("Archivio non aperto: {err}"),
-                    }
+                    self.open_archive_path(&path);
                 }
                 true
             }
             Act::ImportQif => {
-                let account = self.app.accounts.first().map(|a| a.id).unwrap_or(0);
                 if let Some(path) = rfd::FileDialog::new()
                     .set_title("Importa operazioni QIF")
                     .add_filter("QIF", &["qif"])
                     .pick_file()
                 {
-                    match crate::qif::import(&mut self.app.db, &path, account) {
-                        Ok(report) => {
-                            self.status = format!(
-                                "Importate {} operazioni da {}",
-                                report.inserted,
-                                path.file_name().unwrap_or_default().to_string_lossy()
-                            );
-                            self.app.reload();
-                            self.reload();
-                            self.sheet = vec![
-                                format!(
-                                    "File: {}",
-                                    path.file_name().unwrap_or_default().to_string_lossy()
-                                ),
-                                format!("Conto: {}", report.account),
-                                format!("Operazioni importate: {}", report.inserted),
-                                format!("Operazioni saltate: {}", report.skipped),
-                                format!("Categorie sconosciute: {}", report.unknown_categories),
-                                format!("Giroconti accoppiati: {}", report.transfers),
-                            ];
-                            self.open_form(FormKind::ImportReport, 0);
-                        }
-                        Err(err) => self.status = format!("Importazione non riuscita: {err}"),
-                    }
+                    self.import_qif_path(&path);
                 }
                 true
             }
@@ -1014,6 +1308,50 @@ impl Shell {
                     self.status = format!("{key} aggiunta ai Preferiti.");
                 }
                 let _ = self.app.db.set_setting("favorites", &keys.join(","));
+                true
+            }
+            Act::TemplateOpen(id) => self.open_template_id(id),
+            Act::TemplateClose => {
+                self.template = None;
+                true
+            }
+            Act::TemplateButton(index) => {
+                let press = self.template.as_mut().and_then(|dialog| dialog.press(index));
+                match press {
+                    Some(template::Press::Close) => {
+                        self.template = None;
+                        true
+                    }
+                    Some(template::Press::Message(message)) => {
+                        self.status = message;
+                        true
+                    }
+                    None => false,
+                }
+            }
+            Act::TemplateControl(index) => {
+                if let Some(dialog) = self.template.as_mut() {
+                    dialog.toggle(index);
+                    true
+                } else {
+                    false
+                }
+            }
+            Act::RegisterSelect(index) => {
+                self.register_selected = index;
+                true
+            }
+            Act::RegisterSort(column) => {
+                self.register_sort = if self.register_sort.0 == column {
+                    (column, !self.register_sort.1)
+                } else {
+                    (column, true)
+                };
+                self.sort_register();
+                true
+            }
+            Act::ToggleEntry => {
+                self.show_entry = !self.show_entry;
                 true
             }
             Act::FormFocus(index) => {
@@ -1090,6 +1428,11 @@ impl Shell {
                 true
             }
             Act::About => {
+                // La finestra «Informazioni su Microsoft Money» è un template
+                // vero del catalogo: si apre nel motore nativo.
+                if self.open_template_id(12000) {
+                    return true;
+                }
                 let text = format!(
                     "Microsoft Money 2000 — Edizione Italiana (Rust)\nVersione {}\n\nArchivio: {}",
                     crate::VERSION,
@@ -1105,10 +1448,6 @@ impl Shell {
                 }
                 true
             }
-            Act::Info(message) => {
-                self.status = message.to_string();
-                true
-            }
         }
     }
 }
@@ -1116,6 +1455,78 @@ impl Shell {
 /// Traduce un id di menu nell'`Act` corrispondente. È l'unico punto in cui
 /// gli id di Windows diventano comandi del guscio.
 impl Shell {
+    /// Apre il file scelto nell'archivio o, per un `.mny` protetto, apre il
+    /// modulo della password. È il tratto successivo alla scelta del file,
+    /// condiviso dalla finestra e dai test headless.
+    pub(super) fn open_archive_path(&mut self, path: &Path) {
+        let ext = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        // Un .mny si legge, non si modifica: l'importazione crea un archivio
+        // della replica accanto ai dati, lasciando intatto il file originale.
+        if ext == "mny" || ext == "mbf" {
+            if crate::mny::requires_password(path) {
+                self.pending_mny = Some(path.to_path_buf());
+                self.open_form(FormKind::MnyPassword, 0);
+                return;
+            }
+            match self.import_mny_archive(path, None) {
+                Ok(message) => self.status = message,
+                Err(err) => self.status = format!("Importazione non riuscita: {err}"),
+            }
+            return;
+        }
+        match crate::storage::Db::open(path) {
+            Ok(db) => {
+                // L'archivio che si lascia è stato scritto: la sua istantanea
+                // diventa la copia di sicurezza, come se si fosse scelto
+                // «Salva». Il nuovo archivio riceve la propria istantanea.
+                if let Some(old) = self.session_snapshot.take() {
+                    let _ = self.keep_safety_copy(&old);
+                }
+                self.app.db = db;
+                self.app.db_path = path.to_path_buf();
+                crate::storage::set_current_db(path);
+                self.app.reload();
+                self.reload();
+                self.session_snapshot = close::prepare_session_snapshot(&self.app);
+                self.status = format!("Archivio aperto: {}", path.display());
+            }
+            Err(err) => self.status = format!("Archivio non aperto: {err}"),
+        }
+    }
+
+    /// Importa il QIF scelto e apre il rapportino con i conteggi reali.
+    pub(super) fn import_qif_path(&mut self, path: &Path) {
+        let account = self.app.accounts.first().map(|a| a.id).unwrap_or(0);
+        match crate::qif::import(&mut self.app.db, path, account) {
+            Ok(report) => {
+                self.status = format!(
+                    "Importate {} operazioni da {}",
+                    report.inserted,
+                    path.file_name().unwrap_or_default().to_string_lossy()
+                );
+                self.app.reload();
+                self.reload();
+                self.sheet = vec![
+                    format!(
+                        "File: {}",
+                        path.file_name().unwrap_or_default().to_string_lossy()
+                    ),
+                    format!("Conto: {}", report.account),
+                    format!("Operazioni importate: {}", report.inserted),
+                    format!("Operazioni saltate: {}", report.skipped),
+                    format!("Categorie sconosciute: {}", report.unknown_categories),
+                    format!("Giroconti accoppiati: {}", report.transfers),
+                ];
+                self.open_form(FormKind::ImportReport, 0);
+            }
+            Err(err) => self.status = format!("Importazione non riuscita: {err}"),
+        }
+    }
+
     /// Importa un `.mny`/`.mbf` in un archivio nuovo della replica. Il file
     /// d'origine non viene mai riscritto.
     pub(super) fn import_mny_archive(
@@ -1191,147 +1602,137 @@ impl Shell {
     }
 }
 
+/// Azione di una voce di menu. L'uscita è l'unico comando che non passa da
+/// `Act`: chiude la finestra, non una pagina.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum MenuAction {
+    Exit,
+    Act(Act),
+}
+
+/// Traduce un id di menu nell'azione corrispondente. È l'unico punto in cui
+/// gli id di Windows diventano comandi del guscio; il test dei menu confronta
+/// questa tabella con l'albero vero creato da `build_menu`.
+pub(super) fn menu_action(command: usize) -> Option<MenuAction> {
+    let id = command.checked_sub(CMD_BASE)?;
+    let action = match id {
+        100 => MenuAction::Exit,
+        101 => MenuAction::Act(Act::Back),
+        102 => MenuAction::Act(Act::Forward),
+        103 => MenuAction::Act(Act::ExportCsv),
+        104 => MenuAction::Act(Act::Backup),
+        // La finestra «Informazioni su Microsoft Money» è un template vero:
+        // si apre nel motore nativo, non in un MessageBox.
+        105 => MenuAction::Act(Act::TemplateOpen(12000)),
+        106 => MenuAction::Act(Act::Currency),
+        80 => MenuAction::Act(Act::UpdateQuotes),
+        213 => MenuAction::Act(Act::Help),
+        214 => MenuAction::Act(Act::AccountNew),
+        200..=212 => {
+            const PAGES: [Page; 13] = [
+                Page::Home,
+                Page::Accounts,
+                Page::Register,
+                Page::Scheduled,
+                Page::Transactions,
+                Page::Categories,
+                Page::Planning,
+                Page::Portfolio,
+                Page::Investments,
+                Page::Loans,
+                Page::Billing,
+                Page::Reports,
+                Page::Tools,
+            ];
+            MenuAction::Act(Act::Go(PAGES[(id - 200) as usize]))
+        }
+        3001 => MenuAction::Act(Act::Find),
+        3002 => MenuAction::Act(Act::TxDelete(0)),
+        3003 => MenuAction::Act(Act::TxNew),
+        3004 => MenuAction::Act(Act::Favorites),
+        3005 => MenuAction::Act(Act::Go(Page::Tools)),
+        3006 => MenuAction::Act(Act::Calculator),
+        3007 => MenuAction::Act(Act::Options),
+        3008 => MenuAction::Act(Act::Go(Page::Invoices)),
+        3009 => MenuAction::Act(Act::OpenArchive),
+        3010 => MenuAction::Act(Act::ImportQif),
+        3011 => MenuAction::Act(Act::ExportQif),
+        3012 => MenuAction::Act(Act::ResetSeed),
+        3014 => MenuAction::Act(Act::Undo),
+        3015 => MenuAction::Act(Act::TxCut),
+        3016 => MenuAction::Act(Act::TxCopy),
+        3017 => MenuAction::Act(Act::TxPaste),
+        3018 => MenuAction::Act(Act::PrintPage),
+        3019 => MenuAction::Act(Act::NewFile),
+        3020 => MenuAction::Act(Act::Password),
+        3024 => MenuAction::Act(Act::PrinterSetup),
+        3025 => MenuAction::Act(Act::Advice),
+        3030 => MenuAction::Act(Act::RestoreBackup),
+        3031 => MenuAction::Act(Act::Archive),
+        3032 => MenuAction::Act(Act::ExportTax),
+        3033 => MenuAction::Act(Act::FavoriteChoose),
+        3034..=3041 => {
+            const SERVICES: [&str; 8] = [
+                "Connessione ai Servizi in linea",
+                "Disconnessione dai Servizi in linea",
+                "Accesso ai dati sul Web",
+                "Opzioni di accesso a Internet",
+                "Impostazioni di connessione",
+                "Gestione contatti di Money",
+                "Sincronizzazione dei dati",
+                "Opzioni di sincronizzazione",
+            ];
+            let index = (id - 3034).min(SERVICES.len() - 1);
+            MenuAction::Act(Act::OnlineService(SERVICES[index]))
+        }
+        3042 => MenuAction::Act(Act::HelpTopic(
+            "Informazioni per l'acquisto di Microsoft Money 2000",
+        )),
+        3043..=3049 => {
+            const WEB: [&str; 7] = [
+                "Home Page Microsoft Money",
+                "Domande frequenti",
+                "Supporto in linea",
+                "Commenti e suggerimenti",
+                "Il meglio del Web",
+                "Ricerca sul Web",
+                "Esercitazione sul Web",
+            ];
+            let index = (id - 3043).min(WEB.len() - 1);
+            MenuAction::Act(Act::OnlineService(WEB[index]))
+        }
+        3050 => MenuAction::Act(Act::OnlineService("Home Page Microsoft")),
+        3051..=3057 => {
+            const VIDEOS: [&str; 7] = [
+                "Presentazione di Money 2000",
+                "Le novità di Money 2000",
+                "Filosofia del budget",
+                "Introduzione agli strumenti di pianificazione di Money",
+                "Introduzione alla Pianificazione",
+                "Gestione delle imposte con Money",
+                "Gestione degli investimenti con Money",
+            ];
+            let index = (id - 3051).min(VIDEOS.len() - 1);
+            MenuAction::Act(Act::HelpTopic(VIDEOS[index]))
+        }
+        _ => return None,
+    };
+    Some(action)
+}
+
 pub(super) fn handle_menu(hwnd: Hwnd, shell: &mut Shell, command: usize) {
     // Finché l'archivio è bloccato nessun comando dei menu può leggere o
     // scrivere i dati: l'unica via è la password nella finestra d'apertura.
     if shell.app.locked && command != CMD_BASE + 100 {
         return;
     }
-    if command == CMD_BASE + 100 {
+    match menu_action(command) {
         // «Esci» passa dalla stessa domanda della X.
-        unsafe { PostMessageW(hwnd, WM_CLOSE, 0, 0) };
-    } else if command == CMD_BASE + 3001 {
-        shell.activate(Act::Find);
-    } else if command == CMD_BASE + 3002 {
-        let index = shell.tx_selected;
-        shell.activate(Act::TxDelete(index));
-    } else if command == CMD_BASE + 3003 {
-        shell.activate(Act::TxNew);
-    } else if command == CMD_BASE + 3004 {
-        shell.activate(Act::Favorites);
-    } else if command == CMD_BASE + 3005 {
-        shell.activate(Act::Go(Page::Tools));
-    } else if command == CMD_BASE + 3006 {
-        shell.activate(Act::Calculator);
-    } else if command == CMD_BASE + 3007 {
-        shell.activate(Act::Options);
-    } else if command == CMD_BASE + 3008 {
-        shell.activate(Act::Go(Page::Invoices));
-    } else if command == CMD_BASE + 3009 {
-        shell.activate(Act::OpenArchive);
-    } else if command == CMD_BASE + 3010 {
-        shell.activate(Act::ImportQif);
-    } else if command == CMD_BASE + 3011 {
-        shell.activate(Act::ExportQif);
-    } else if command == CMD_BASE + 3012 {
-        shell.activate(Act::ResetSeed);
-    } else if command == CMD_BASE + 3019 {
-        shell.activate(Act::NewFile);
-    } else if command == CMD_BASE + 3020 {
-        shell.activate(Act::Password);
-    } else if command == CMD_BASE + 3024 {
-        shell.activate(Act::PrinterSetup);
-    } else if command == CMD_BASE + 3025 {
-        shell.activate(Act::Advice);
-    } else if command == CMD_BASE + 3014 {
-        shell.activate(Act::Undo);
-    } else if command == CMD_BASE + 3015 {
-        shell.activate(Act::TxCut);
-    } else if command == CMD_BASE + 3016 {
-        shell.activate(Act::TxCopy);
-    } else if command == CMD_BASE + 3017 {
-        shell.activate(Act::TxPaste);
-    } else if command == CMD_BASE + 3030 {
-        shell.activate(Act::RestoreBackup);
-    } else if command == CMD_BASE + 3031 {
-        shell.activate(Act::Archive);
-    } else if command == CMD_BASE + 3032 {
-        shell.activate(Act::ExportTax);
-    } else if command == CMD_BASE + 3033 {
-        shell.activate(Act::FavoriteChoose);
-    } else if (CMD_BASE + 3034..=CMD_BASE + 3041).contains(&command) {
-        const SERVICES: [&str; 8] = [
-            "Connessione ai Servizi in linea",
-            "Disconnessione dai Servizi in linea",
-            "Accesso ai dati sul Web",
-            "Opzioni di accesso a Internet",
-            "Impostazioni di connessione",
-            "Gestione contatti di Money",
-            "Sincronizzazione dei dati",
-            "Opzioni di sincronizzazione",
-        ];
-        let index = (command - (CMD_BASE + 3034)).min(SERVICES.len() - 1);
-        shell.activate(Act::OnlineService(SERVICES[index]));
-    } else if command == CMD_BASE + 3042 {
-        shell.activate(Act::HelpTopic("Informazioni per l'acquisto di Microsoft Money 2000"));
-    } else if (CMD_BASE + 3043..=CMD_BASE + 3049).contains(&command) {
-        const WEB: [&str; 7] = [
-            "Home Page Microsoft Money",
-            "Domande frequenti",
-            "Supporto in linea",
-            "Commenti e suggerimenti",
-            "Il meglio del Web",
-            "Ricerca sul Web",
-            "Esercitazione sul Web",
-        ];
-        let index = (command - (CMD_BASE + 3043)).min(WEB.len() - 1);
-        shell.activate(Act::OnlineService(WEB[index]));
-    } else if command == CMD_BASE + 3050 {
-        shell.activate(Act::OnlineService("Home Page Microsoft"));
-    } else if (CMD_BASE + 3051..=CMD_BASE + 3057).contains(&command) {
-        const VIDEOS: [&str; 7] = [
-            "Presentazione di Money 2000",
-            "Le novità di Money 2000",
-            "Filosofia del budget",
-            "Introduzione agli strumenti di pianificazione di Money",
-            "Introduzione alla Pianificazione",
-            "Gestione delle imposte con Money",
-            "Gestione degli investimenti con Money",
-        ];
-        let index = (command - (CMD_BASE + 3051)).min(VIDEOS.len() - 1);
-        shell.activate(Act::HelpTopic(VIDEOS[index]));
-    } else if command == CMD_BASE + 214 {
-        shell.activate(Act::AccountNew);
-    } else if command == CMD_BASE + 80 {
-        shell.activate(Act::UpdateQuotes);
-    } else if command == CMD_BASE + 3018 {
-        shell.activate(Act::PrintPage);
-    } else if command == CMD_BASE + 101 {
-        shell.activate(Act::Back);
-    } else if command == CMD_BASE + 102 {
-        shell.activate(Act::Forward);
-    } else if command == CMD_BASE + 103 {
-        shell.activate(Act::ExportCsv);
-    } else if command == CMD_BASE + 104 {
-        shell.activate(Act::Backup);
-    } else if command == CMD_BASE + 105 {
-        shell.activate(Act::About);
-    } else if command == CMD_BASE + 106 {
-        shell.activate(Act::Currency);
-    } else if command == CMD_BASE + 213 {
-        // «? > Guida in linea di Microsoft Money»: apre il CHM, non la
-        // pagina interna della guida.
-        shell.activate(Act::Help);
-    } else if command >= CMD_BASE + 200 && command < CMD_BASE + 214 {
-        let pages = [
-            Page::Home,
-            Page::Accounts,
-            Page::Register,
-            Page::Scheduled,
-            Page::Transactions,
-            Page::Categories,
-            Page::Planning,
-            Page::Portfolio,
-            Page::Investments,
-            Page::Loans,
-            Page::Billing,
-            Page::Reports,
-            Page::Tools,
-        ];
-        let index = command - (CMD_BASE + 200);
-        if let Some(page) = pages.get(index) {
-            shell.activate(Act::Go(*page));
+        Some(MenuAction::Exit) => unsafe { PostMessageW(hwnd, WM_CLOSE, 0, 0); },
+        Some(MenuAction::Act(act)) => {
+            shell.activate(act);
         }
+        None => {}
     }
     unsafe { InvalidateRect(hwnd, std::ptr::null(), 0) };
 }

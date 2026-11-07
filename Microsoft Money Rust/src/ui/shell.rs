@@ -37,6 +37,7 @@ use crate::model::{
 use crate::ui::app::MoneyApp;
 
 mod attivita;
+mod audit;
 mod chrome;
 mod close;
 mod commands;
@@ -51,10 +52,12 @@ mod paint;
 mod quotes_ui;
 mod rendiconti;
 mod save_prompt;
+mod template;
 mod style;
 mod win32;
 mod window;
 
+pub use audit::run_audit;
 pub use window::run;
 use commands::Act;
 use forms::{Form, FormKind};
@@ -167,6 +170,16 @@ pub struct Shell {
     tx_selected: usize,
     tx_sort: (usize, bool),
     invoice_selected: i64,
+    /// Riga scelta nel registro.
+    register_selected: usize,
+    /// Colonna e verso dell'ordinamento del registro.
+    register_sort: (usize, bool),
+    /// Pannello di inserimento del registro aperto.
+    show_entry: bool,
+    /// Gruppi di conti chiusi nella pagina Conti.
+    collapsed_accounts: Vec<usize>,
+    /// Finestra originale aperta dal catalogo dei template.
+    template: Option<template::TemplateDialog>,
     /// Pagina dell'area Investimenti a video.
     invest_tab: InvestTab,
     /// Conti del portafoglio chiusi dall'utente (la casella ⊟ / ⊞).
@@ -283,6 +296,11 @@ impl Shell {
             tx_selected: 0,
             tx_sort: (0, true),
             invoice_selected: 0,
+            register_selected: 0,
+            register_sort: (1, false),
+            show_entry: true,
+            collapsed_accounts: Vec::new(),
+            template: None,
             invest_tab: InvestTab::Area,
             invest_collapsed: Vec::new(),
             invest_selected,
@@ -370,9 +388,34 @@ impl Shell {
         // le mostra in ordine di data crescente, con l'ultima in fondo.
         self.register = self.app.db.transactions(&filter).unwrap_or_default();
         self.register.reverse();
+        self.sort_register();
         // Money apre il registro sull'ultima pagina, con le operazioni più
         // recenti in basso: stessa posizione, non l'inizio del 1999.
         self.scroll = self.max_scroll();
+    }
+
+    /// Ordina il registro per la colonna scelta, come le intestazioni
+    /// cliccabili dell'originale.
+    fn sort_register(&mut self) {
+        let (column, ascending) = self.register_sort;
+        self.register.sort_by(|a, b| {
+            let order = match column {
+                2 => a.tx.payee.cmp(&b.tx.payee),
+                3 => a.tx.cleared.cmp(&b.tx.cleared),
+                4 => a.tx.amount.0.cmp(&b.tx.amount.0),
+                5 => a.tx.amount.0.max(0).cmp(&b.tx.amount.0.max(0)),
+                6 => a.running_balance.0.cmp(&b.running_balance.0),
+                _ => a.tx.date.cmp(&b.tx.date).then(a.tx.id.cmp(&b.tx.id)),
+            };
+            if ascending {
+                order
+            } else {
+                order.reverse()
+            }
+        });
+        if self.register_selected >= self.register.len() {
+            self.register_selected = 0;
+        }
     }
 
     fn navigate(&mut self, page: Page) {

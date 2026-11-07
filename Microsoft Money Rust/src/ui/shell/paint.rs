@@ -415,12 +415,14 @@ fn mnemonic(label: &str) -> (String, Option<char>) {
 // -------------------------------------------------------------- cliccabili
 
 #[derive(Clone, Copy)]
-struct Hit {
-    left: i32,
-    top: i32,
-    right: i32,
-    bottom: i32,
-    act: Act,
+pub(super) struct Hit {
+    pub(super) left: i32,
+    pub(super) top: i32,
+    pub(super) right: i32,
+    pub(super) bottom: i32,
+    pub(super) act: Act,
+    /// Etichetta del comando, letta dall'audit e dal rapporto dei morti.
+    pub(super) label: &'static str,
 }
 
 /// Il registro dei rettangoli cliccabili della finestra. Le pagine ci
@@ -436,7 +438,26 @@ impl Hits {
     }
 
     pub(super) fn add(&mut self, left: i32, top: i32, right: i32, bottom: i32, act: Act) {
-        self.areas.push(Hit { left, top, right, bottom, act });
+        let label = act.label();
+        self.areas.push(Hit { left, top, right, bottom, act, label });
+    }
+
+    /// Aggiunge un'area con un'etichetta più precisa di quella del comando:
+    /// serve alle righe e alle celle, dove `Act` è lo stesso per tutte.
+    pub(super) fn add_labeled(
+        &mut self,
+        left: i32,
+        top: i32,
+        right: i32,
+        bottom: i32,
+        act: Act,
+        label: &'static str,
+    ) {
+        self.areas.push(Hit { left, top, right, bottom, act, label });
+    }
+
+    pub(super) fn all(&self) -> &[Hit] {
+        &self.areas
     }
 
     pub(super) fn at(&self, x: i32, y: i32) -> Option<Act> {

@@ -149,7 +149,7 @@ impl Shell {
                 INK,
             );
             let id = account.id;
-            self.hits.add(752, row - 3, 1028, row + 12, Act::Account(id));
+            self.hits.add(752, row - 3, 1028, row + 12, Act::OpenAccount(id));
             row += 18;
         }
         self.link(
@@ -206,13 +206,17 @@ impl Shell {
         // si usano di più. Prima qui compariva la frase dell'elenco vuoto
         // («Si è scelto di non visualizzare alcun collegamento…»), che è lo
         // stato che l'archivio dell'utente mostrava all'origine.
-        let frequenti: [(&str, i32, Page); 3] = [
-            ("Registrare un'operazione", 112, Page::Register),
-            ("Aggiungere un'operazione all'elenco", 127, Page::Transactions),
-            ("Trova un'operazione", 142, Page::Transactions),
+        let frequenti: [(&str, i32, Act); 3] = [
+            ("Registrare un'operazione", 112, Act::Go(Page::Register)),
+            (
+                "Aggiungere un'operazione all'elenco",
+                127,
+                Act::Go(Page::Transactions),
+            ),
+            ("Trova un'operazione", 142, Act::Find),
         ];
-        for (label, y, page) in frequenti {
-            self.link(hdc, 158, y, label, Act::Go(page));
+        for (label, y, act) in frequenti {
+            self.link(hdc, 158, y, label, act);
         }
 
         self.section(hdc, 158, 167, "Situazione finanziaria corrente", 375);
@@ -319,7 +323,9 @@ impl Shell {
         // colonna 4 — promemoria e pagamenti
         self.section_icon(hdc, 872, 80, "Promemoria", 1089, Icon::Warning);
         text(hdc, f, 890, 104, "Analizza gli interessi economici", Style::Body, INK);
+        self.hits.add(888, 101, 1089, 116, Act::Go(Page::Reports));
         text(hdc, f, 890, 124, "Pagamenti scaduti", Style::Body, INK);
+        self.hits.add(888, 121, 1089, 136, Act::Go(Page::Scheduled));
 
         self.section(hdc, 872, 160, "Pagamenti e depositi", 1089);
         text(hdc, f, 872, 180, "Scaduto", Style::Bold, RED);
@@ -329,6 +335,7 @@ impl Shell {
         let mut pay_y = 200;
         for item in overdue.iter().take(4) {
             text(hdc, f, 872, pay_y, &date_it(item.due_date), Style::Body, INK);
+            self.hits.add(872, pay_y - 3, 1089, pay_y + 12, Act::Go(Page::Scheduled));
             let amount = money(&self.app, item.amount);
             let room = 1089 - measure(hdc, f, Style::Body, &amount) - 8 - 937;
             let name = ellipsis(&item.payee, hdc, f, Style::Body, room.max(40));
@@ -365,10 +372,13 @@ impl Shell {
         text(hdc, f, 1110, 102, "Click below to get the latest on personal", Style::Body, INK);
         text(hdc, f, 1110, 115, "finance from MSN MoneyCentral.", Style::Body, INK);
         text(hdc, f, 1110, 138, "Aggiorna informazioni via Internet", Style::Body, GREEN_DARK);
+        self.hits.add(1108, 135, 1320, 150, Act::OnlineMissing("MoneyCentral"));
         text(hdc, f, 1132, 152, "Nessun aggiornamento recente", Style::Small, GRAY);
         self.section_icon(hdc, 1110, 180, "Consigli di Money", 1327, Icon::Tip);
         text(hdc, f, 1110, 203, "Consigli di Money", Style::Bold, 0x0033_0000);
+        self.hits.add(1108, 200, 1200, 216, Act::Advice);
         text(hdc, f, 1110, 232, "Personalizza…", Style::Body, INK);
+        self.hits.add(1108, 229, 1190, 244, Act::Advice);
         text(hdc, f, 1110, 258, "Grazie a Money è possibile ricevere consigli", Style::Body, INK);
         text(hdc, f, 1110, 271, "personalizzati sulla gestione finanziaria.", Style::Body, INK);
     }

@@ -106,5 +106,11 @@
     "comando": "File > Importa (rapportino di importazione)",
     "test": "rapportino dai conteggi di qif::import / mny::import_mny",
     "cattura": ""
+  },
+  "mnyob99:12000": {
+    "stato": "cablate",
+    "comando": "? > Informazioni su Microsoft Money (motore template nativo)",
+    "test": "ui::shell::template::tests::il_dialogo_informazioni_ha_i_controlli_veri_e_la_conferma_spenta",
+    "cattura": "screenshots/shell/fase3_informazioni.png"
   }
 }

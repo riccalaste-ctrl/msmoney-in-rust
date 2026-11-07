@@ -9,12 +9,11 @@
 //! ancora di sola lettura, ma la disposizione e i controlli sono quelli veri.
 //! La scala è tarabile per singola finestra e viene ricordata in `settings`.
 
-use std::sync::OnceLock;
-
 use eframe::egui::{
     self, Align, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, Vec2,
 };
-use serde::Deserialize;
+
+use std::sync::OnceLock;
 
 use super::app::MoneyApp;
 #[cfg(windows)]
@@ -25,56 +24,7 @@ use super::theme;
 /// Valore di partenza: 1 DLU ≈ 1,6 px a 96 DPI con Tahoma 8pt.
 pub const DEFAULT_SCALE: f32 = 1.6;
 
-#[derive(Deserialize, Clone, Debug)]
-pub struct DialogTemplate {
-    pub module: String,
-    pub id: i64,
-    #[serde(default)]
-    pub lang: u32,
-    #[serde(default)]
-    pub help_id: u32,
-    #[serde(default)]
-    pub style: u32,
-    #[serde(default)]
-    pub ex_style: u32,
-    #[serde(default)]
-    pub x: i32,
-    #[serde(default)]
-    pub y: i32,
-    pub title: String,
-    pub w: i32,
-    pub h: i32,
-    pub font: String,
-    pub font_size: f32,
-    #[serde(default)]
-    pub font_weight: u32,
-    #[serde(default)]
-    pub font_italic: bool,
-    #[serde(default)]
-    pub font_charset: u8,
-    #[serde(default)]
-    pub controls: Vec<TemplateControl>,
-}
-
-/// Un controllo del template, con i bit di stile Win32 esatti letti dal
-/// `RT_DIALOG` (non l'insieme ambiguo dei dump testuali).
-#[derive(Deserialize, Clone, Debug)]
-pub struct TemplateControl {
-    pub id: i64,
-    pub class: String,
-    pub x: i32,
-    pub y: i32,
-    pub w: i32,
-    pub h: i32,
-    #[serde(default)]
-    pub text: String,
-    #[serde(default, rename = "style")]
-    pub style_bits: u32,
-    #[serde(default)]
-    pub ex_style: u32,
-    #[serde(default)]
-    pub help_id: u32,
-}
+pub use super::dialogs_data::{templates, DialogTemplate, TemplateControl};
 
 /// Un titolo del catalogo con tutte le sue varianti (fino a 31 per il
 /// prestito rateale: sono le pagine della procedura guidata).
@@ -83,20 +33,7 @@ pub struct TitleEntry {
     pub templates: Vec<usize>,
 }
 
-static TEMPLATES: OnceLock<Vec<DialogTemplate>> = OnceLock::new();
 static TITLES: OnceLock<Vec<TitleEntry>> = OnceLock::new();
-
-pub fn templates() -> &'static [DialogTemplate] {
-    TEMPLATES.get_or_init(|| {
-        #[derive(Deserialize)]
-        struct File {
-            templates: Vec<DialogTemplate>,
-        }
-        serde_json::from_str::<File>(include_str!("../../assets/dialogs.json"))
-            .map(|file| file.templates)
-            .unwrap_or_default()
-    })
-}
 
 /// Elenco dei titoli, in ordine alfabetico; le finestre senza titolo finiscono
 /// in fondo con l'etichetta «(senza titolo)».

@@ -324,11 +324,11 @@ impl Shell {
                 self.sidebar_link(hdc, 8, 119, "Ricevi estratti conto in", Act::Go(Page::Scheduled), false);
                 self.sidebar_link(hdc, 8, 132, "linea", Act::Go(Page::Scheduled), false);
                 self.sidebar_link(hdc, 8, 151, "Effettua pagamenti", Act::Go(Page::Scheduled), false);
-                self.sidebar_link(hdc, 8, 170, "Riconcilia conto", Act::Go(Page::Register), false);
-                self.sidebar_link(hdc, 8, 189, "Trova operazione", Act::Go(Page::Transactions), false);
+                self.sidebar_link(hdc, 8, 170, "Riconcilia conto", Act::Reconcile, false);
+                self.sidebar_link(hdc, 8, 189, "Trova operazione", Act::Find, false);
                 // «Crea fattura» (righe d'inchiostro 209..216) c'è nella cattura
                 // del CD e mancava qui: apre il registro fatture.
-                self.sidebar_link(hdc, 8, 208, "Crea fattura", Act::Go(Page::Invoices), false);
+                self.sidebar_link(hdc, 8, 208, "Crea fattura", Act::InvoiceNew, false);
                 self.sidebar_section(hdc, 220, "Modifica", false);
                 self.sidebar_section(hdc, 233, "visualizzazione:", false);
                 self.sidebar_rule(hdc, 247);

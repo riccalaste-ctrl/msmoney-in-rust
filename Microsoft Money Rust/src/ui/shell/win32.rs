@@ -124,6 +124,16 @@ extern "system" {
     pub(super) fn CreateMenu() -> Hmenu;
     pub(super) fn CreatePopupMenu() -> Hmenu;
     pub(super) fn AppendMenuW(menu: Hmenu, flags: u32, id: usize, text: *const u16) -> i32;
+    #[allow(dead_code)]
+    pub(super) fn GetMenuItemCount(menu: Hmenu) -> i32;
+    #[allow(dead_code)]
+    pub(super) fn GetSubMenu(menu: Hmenu, position: i32) -> Hmenu;
+    #[allow(dead_code)]
+    pub(super) fn GetMenuItemID(menu: Hmenu, position: i32) -> i32;
+    #[allow(dead_code)]
+    pub(super) fn DestroyMenu(menu: Hmenu) -> i32;
+    pub(super) fn GetDC(hwnd: Hwnd) -> Hdc;
+    pub(super) fn ReleaseDC(hwnd: Hwnd, hdc: Hdc) -> i32;
     pub(super) fn DestroyWindow(hwnd: Hwnd) -> i32;
     pub(super) fn DialogBoxIndirectParamW(
         instance: Hinstance,
@@ -145,6 +155,7 @@ extern "system" {
     pub(super) fn LoadCursorW(instance: Hinstance, name: *const u16) -> isize;
     pub(super) fn LoadIconW(instance: Hinstance, name: *const u16) -> Hicon;
     pub(super) fn SetCursor(cursor: Hcursor) -> Hcursor;
+    pub(super) fn GetKeyState(virt_key: i32) -> i16;
     pub(super) fn FillRect(hdc: Hdc, rect: *const Rect, brush: Hbrush) -> i32;
     pub(super) fn TextOutW(hdc: Hdc, x: i32, y: i32, text: *const u16, len: i32) -> i32;
     pub(super) fn GetTextExtentPoint32W(hdc: Hdc, text: *const u16, len: i32, size: *mut Size) -> i32;
@@ -251,6 +262,7 @@ pub(super) const WM_LBUTTONDOWN: u32 = 0x0201;
 pub(super) const WM_MOUSEWHEEL: u32 = 0x020A;
 pub(super) const WM_SETCURSOR: u32 = 0x0020;
 pub(super) const WM_KEYDOWN: u32 = 0x0100;
+pub(super) const WM_SYSKEYDOWN: u32 = 0x0104;
 pub(super) const WM_CHAR: u32 = 0x0102;
 pub(super) const WM_COMMAND: u32 = 0x0111;
 pub(super) const WM_INITDIALOG: u32 = 0x0110;

@@ -198,6 +198,11 @@ fn area(shell: &mut Shell, c: &Canvas, client: Rect) {
     );
     shell.section_colored(c.hdc(), COL_CONSIGLI, 102, "Consigli di Money", RULE_CONSIGLI, OCRA);
     advice(c);
+    // «Personalizza...» apre le opzioni dei consigli: il testo è un
+    // collegamento anche quando l'archivio non ha consigli da mostrare.
+    shell
+        .hits
+        .add(COL_CONSIGLI - 2, 151, COL_CONSIGLI + 90, 167, Act::Advice);
 
     // La pagina d'ingresso non ha banda in fondo: resta il crema.
     c.fill(
@@ -330,6 +335,15 @@ fn portfolio(shell: &mut Shell, c: &Canvas, client: Rect) {
     let market = portfolio_total(shell);
 
     table_header(c, client.right, compact);
+    // L'intestazione apre «Colonne e raggruppamento», come il comando
+    // «Visualizza» dell'originale.
+    shell.hits.add(
+        SIDEBAR_WIDTH,
+        HEAD_TOP,
+        client.right,
+        HEAD_TOP + 17,
+        Act::PortfolioView,
+    );
     // La prima riga (il conto) comincia a 106, alta 16: il filetto cade a
     // 122 e le posizioni partono da 123, come nella cattura.
     let mut y = GRID_TOP + 1;
@@ -490,12 +504,28 @@ fn draw_line(shell: &mut Shell, c: &Canvas, line: &Line, top: i32, right: i32, c
         }
         return;
     }
-    if let Some(id) = line.holding_id {
-        // Clic sulla posizione: si apre «Modifica posizione» sulla riga vera
-        // di `holdings`, non sulla vista aggregata del portafoglio.
+    // Clic sulla posizione: si apre «Modifica posizione» sulla riga vera di
+    // `holdings`. Alcune posizioni della vista aggregata non portano l'id:
+    // si ritrova dal nome, così nessuna riga resta muta. La riga di cassa
+    // apre il conto collegato.
+    let target = match line.kind {
+        Kind::Holding => line
+            .holding_id
+            .or_else(|| {
+                shell
+                    .holdings
+                    .iter()
+                    .find(|h| h.name == line.name)
+                    .map(|h| h.holding.id)
+            })
+            .map(Act::HoldingEdit),
+        Kind::Cash => Some(Act::OpenAccount(line.account_id)),
+        _ => None,
+    };
+    if let Some(act) = target {
         shell
             .hits
-            .add(SIDEBAR_WIDTH + 1, top, RIGHT, top + ROW_H, Act::HoldingEdit(id));
+            .add(SIDEBAR_WIDTH + 1, top, RIGHT, top + ROW_H, act);
     }
     let ink = top + 3;
     match line.kind {
@@ -1015,7 +1045,7 @@ fn portfolio_commands(shell: &mut Shell, c: &Canvas) {
         616,
         132,
         632,
-        Act::Info("I Servizi in linea non sono disponibili: l'archivio è locale."),
+        Act::OnlineMissing("MoneyCentral"),
     );
     // La cattura non ha «Nuova posizione» in questa barra: la voce non si
     // disegna (aggiungere una posizione resta su «Aggiungi investimento»).
@@ -1052,8 +1082,8 @@ fn account_commands(shell: &mut Shell, c: &Canvas) {
     Sidebar::section(c, 98, "Operazioni", true);
     Sidebar::rule(c, 112);
     Sidebar::link(c, hits, 8, 120, "Imposta conti", Act::Go(Page::Accounts), false);
-    Sidebar::link(c, hits, 8, 139, "Ricevi estratti conto in", Act::Info("Gli estratti conto in linea non sono disponibili: l'archivio è locale."), false);
-    Sidebar::link(c, hits, 8, 152, "linea", Act::Info("Gli estratti conto in linea non sono disponibili: l'archivio è locale."), false);
+    Sidebar::link(c, hits, 8, 139, "Ricevi estratti conto in", Act::OnlineMissing("MoneyCentral"), false);
+    Sidebar::link(c, hits, 8, 152, "linea", Act::OnlineMissing("MoneyCentral"), false);
     Sidebar::link(c, hits, 8, 171, "Effettua pagamenti", Act::Go(Page::Scheduled), false);
     Sidebar::link(c, hits, 8, 190, "Trova operazione", Act::Go(Page::Transactions), false);
     // «Attività speciali» sono i titoli che non nascono da un acquisto:

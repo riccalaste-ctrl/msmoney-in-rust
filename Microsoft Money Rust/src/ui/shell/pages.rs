@@ -12,7 +12,7 @@ use super::paint::Canvas;
 // `Page` è la pagina a video, `Area` la linguetta che la contiene: sono il
 // vocabolario con cui il guscio naviga, quindi vivono qui accanto a `paint`.
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub(super) enum Page {
     Home,
     Accounts,
@@ -184,6 +184,15 @@ impl Shell {
             GetClientRect(hwnd, &mut client);
             self.client = client;
             self.hits.clear();
+            self.paint_scene(screen, client);
+            EndPaint(hwnd, &ps);
+        }
+    }
+
+    /// Disegna l'intera scena su un DC già pronto: la finestra lo fa in `paint`,
+    /// l'audit dei clic su un DC in memoria, senza aprire nulla.
+    pub(super) fn paint_scene(&mut self, screen: Hdc, client: Rect) {
+        unsafe {
             // Il portafoglio e il rendiconto aperto l'originale li disegna su una
             // tela sua e li copia alla finestra: lì il testo esce senza la
             // correzione di gamma che GDI applica al DC dello schermo, e i due
@@ -284,7 +293,30 @@ impl Shell {
 
             // Il modulo si disegna per ultimo e filtra i comandi della pagina.
             self.paint_form(screen, client);
-            EndPaint(hwnd, &ps);
+            if self.template.is_some() {
+                self.paint_template(screen, client);
+            }
+            if std::env::var_os("MONEY_HITS").is_some() {
+                self.paint_hit_overlay(screen);
+            }
+        }
+    }
+}
+
+impl Shell {
+    /// Contorno di ogni rettangolo cliccabile. Si accende con `MONEY_HITS=1`:
+    /// un testo che sembra un collegamento e non ha contorno è un controllo
+    /// morto, e si vede a occhio senza leggere il codice.
+    fn paint_hit_overlay(&self, hdc: Hdc) {
+        for hit in self.hits.all() {
+            let top = Rect { left: hit.left, top: hit.top, right: hit.right, bottom: hit.top + 1 };
+            let bottom = Rect { left: hit.left, top: hit.bottom - 1, right: hit.right, bottom: hit.bottom };
+            let left = Rect { left: hit.left, top: hit.top, right: hit.left + 1, bottom: hit.bottom };
+            let right = Rect { left: hit.right - 1, top: hit.top, right: hit.right, bottom: hit.bottom };
+            fill(hdc, top, 0x00FF00FF);
+            fill(hdc, bottom, 0x00FF00FF);
+            fill(hdc, left, 0x00FF00FF);
+            fill(hdc, right, 0x00FF00FF);
         }
     }
 }

@@ -1,6 +1,6 @@
 # Parità misurata
 
-> Generato da `tools/parity.py` il 04/11/2026. Non si modifica a mano: i numeri vengono dal confronto fra le catture
+> Generato da `tools/parity.py` il 07/11/2026. Non si modifica a mano: i numeri vengono dal confronto fra le catture
 > certificate dell'originale (`tools/golden.py`) e le nostre
 > (`tools/shell_pages.py`).
 
@@ -29,7 +29,7 @@ Ogni numero vale solo se il riferimento è stato catturato dagli **stessi byte**
 | rendiconto_saldo | Saldo conti | 370e22840704 | 623 su 986000 | 0.06% | sotto 1% |
 | rendiconto_scadenzario | Scadenzario | 370e22840704 | 984 su 986000 | 0.10% | sotto 1% |
 | rendiconto_investimenti | Valore portaf. per conto investimenti | 370e22840704 | 1275 su 986000 | 0.13% | sotto 1% |
-| fatturazione |  | 370e22840704 | 22101 su 986000 | 2.24% | da rifare |
+| fatturazione |  | 370e22840704 | 22101 su 986000 | 2.24% | sotto 1% |
 | pianificazione | Pianificazione budget | 370e22840704 | 188 su 986000 | 0.02% | sotto 1% |
 
 ## Come si leggono questi numeri

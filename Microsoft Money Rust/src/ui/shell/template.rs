@@ -1,0 +1,608 @@
+//! template — il motore nativo delle finestre originali.
+//!
+//! I 676 template di `assets/dialogs.json` hanno la geometria in DLU e i
+//! controlli veri. Qui si disegnano nella stessa finestra del guscio, con la
+//! scala DLU→px, i campi modificabili in memoria, Tab/Invio/Esc e un pulsante
+//! di conferma spento che dice perché: la finestra non è ancora cablata
+//! all'archivio, quindi non finge di salvare.
+
+use crate::ui::dialogs_data::{self, DialogTemplate, TemplateControl};
+
+use super::*;
+
+const BS_TYPEMASK: u32 = 0x0000_000F;
+const BS_AUTOCHECKBOX: u32 = 0x0000_0003;
+const BS_RADIOBUTTON: u32 = 0x0000_0004;
+const BS_AUTO3STATE: u32 = 0x0000_0006;
+const BS_GROUPBOX: u32 = 0x0000_0007;
+const BS_AUTORADIOBUTTON: u32 = 0x0000_0009;
+const BS_CHECKBOX: u32 = 0x0000_0002;
+const BS_3STATE: u32 = 0x0000_0005;
+
+/// Esito della pressione di un pulsante del template.
+pub(super) enum Press {
+    Close,
+    Message(String),
+}
+
+pub(super) struct TemplateDialog {
+    template: &'static DialogTemplate,
+    values: Vec<String>,
+    checked: Vec<bool>,
+    focus: Option<usize>,
+}
+
+impl TemplateDialog {
+    pub(super) fn template_id(&self) -> i64 {
+        self.template.id
+    }
+
+    pub(super) fn new(template: &'static DialogTemplate) -> TemplateDialog {
+        let values = template
+            .controls
+            .iter()
+            .map(|control| dialogs_data::visible_text(&control.text))
+            .collect();
+        let checked = vec![false; template.controls.len()];
+        TemplateDialog {
+            template,
+            values,
+            checked,
+            focus: None,
+        }
+    }
+
+    fn is_button(control: &TemplateControl) -> bool {
+        control.class.eq_ignore_ascii_case("button")
+    }
+
+    fn button_kind(control: &TemplateControl) -> u32 {
+        if Self::is_button(control) {
+            control.style_bits & BS_TYPEMASK
+        } else {
+            0
+        }
+    }
+
+    fn is_check(control: &TemplateControl) -> bool {
+        matches!(
+            Self::button_kind(control),
+            BS_CHECKBOX | BS_AUTOCHECKBOX | BS_3STATE | BS_AUTO3STATE
+        )
+    }
+
+    fn is_radio(control: &TemplateControl) -> bool {
+        matches!(
+            Self::button_kind(control),
+            BS_RADIOBUTTON | BS_AUTORADIOBUTTON
+        )
+    }
+
+    fn is_group(control: &TemplateControl) -> bool {
+        Self::button_kind(control) == BS_GROUPBOX
+    }
+
+    fn is_edit(control: &TemplateControl) -> bool {
+        matches!(
+            control.class.to_lowercase().as_str(),
+            "edit" | "classregedit" | "classmoneyimeedit"
+        )
+    }
+
+    fn is_combo(control: &TemplateControl) -> bool {
+        matches!(
+            control.class.to_lowercase().as_str(),
+            "combobox" | "classbarncombo"
+        )
+    }
+
+    fn is_list(control: &TemplateControl) -> bool {
+        control.class.eq_ignore_ascii_case("listbox")
+    }
+
+    fn focusable(control: &TemplateControl) -> bool {
+        Self::is_button(control)
+            || Self::is_edit(control)
+            || Self::is_combo(control)
+            || Self::is_check(control)
+            || Self::is_radio(control)
+    }
+
+    /// Preme il pulsante indicato. La conferma resta spenta finché la finestra
+    /// non è cablata: il clic spiega la ragione invece di non fare nulla.
+    pub(super) fn press(&mut self, index: usize) -> Option<Press> {
+        let control = self.template.controls.get(index)?;
+        if !Self::is_button(control) || Self::is_check(control) || Self::is_radio(control) {
+            return None;
+        }
+        let label = dialogs_data::visible_text(&control.text);
+        let lower = label.to_lowercase();
+        if lower.contains("annulla")
+            || lower.contains("chiudi")
+            || lower.contains("cancel")
+            || lower.contains("close")
+        {
+            return Some(Press::Close);
+        }
+        if lower.contains("ok") || lower.contains("avanti") || lower.contains("fine") {
+            return Some(Press::Message(
+                "Questa finestra originale mostra i controlli veri ma non è ancora cablata ai dati: la conferma è disattivata."
+                    .into(),
+            ));
+        }
+        Some(Press::Message(format!(
+            "Pulsante «{label}»: la finestra originale non è ancora cablata ai dati."
+        )))
+    }
+
+    pub(super) fn toggle(&mut self, index: usize) {
+        if let Some(value) = self.checked.get_mut(index) {
+            *value = !*value;
+        }
+        self.focus = Some(index);
+        if let Some(control) = self.template.controls.get(index) {
+            if Self::is_radio(control) {
+                // Un radio spegne gli altri dello stesso gruppo: il template
+                // non porta il gruppo esplicito, si usa la vicinanza in DLU.
+                let group = control.style_bits & 0x0000_2000 != 0;
+                for other in 0..self.template.controls.len() {
+                    let candidate = &self.template.controls[other];
+                    if other != index
+                        && Self::is_radio(candidate)
+                        && (!group || (candidate.y - control.y).abs() < 30)
+                    {
+                        self.checked[other] = false;
+                    }
+                }
+            }
+        }
+    }
+
+    fn next_focus(&mut self, forward: bool) {
+        let len = self.template.controls.len();
+        if len == 0 {
+            return;
+        }
+        let start = self.focus.unwrap_or(if forward { 0 } else { len });
+        for step in 1..=len {
+            let index = if forward {
+                (start + step) % len
+            } else {
+                (start + len - step) % len
+            };
+            if Self::focusable(&self.template.controls[index]) {
+                self.focus = Some(index);
+                return;
+            }
+        }
+    }
+
+    fn default_button(&self) -> Option<usize> {
+        // Prima il pulsante scritto («OK», «Avanti», «Fine»), poi quello
+        // marcato predefinito, che in alcuni template è un controllo senza
+        // testo: l'ordine evita di premere un pulsante vuoto.
+        let mut marked = None;
+        for (index, control) in self.template.controls.iter().enumerate() {
+            if !Self::is_button(control) {
+                continue;
+            }
+            let label = dialogs_data::visible_text(&control.text).to_lowercase();
+            if label.contains("ok") || label.contains("avanti") || label.contains("fine") {
+                return Some(index);
+            }
+            if marked.is_none() && control.style_bits & 1 != 0 {
+                marked = Some(index);
+            }
+        }
+        marked.or_else(|| {
+            self.template.controls.iter().enumerate().find_map(|(index, control)| {
+                if Self::is_button(control)
+                    && !dialogs_data::visible_text(&control.text).trim().is_empty()
+                {
+                    Some(index)
+                } else {
+                    None
+                }
+            })
+        })
+    }
+
+    fn backspace(&mut self) {
+        if let Some(index) = self.focus {
+            let control = &self.template.controls[index];
+            if Self::is_edit(control) || Self::is_combo(control) {
+                if let Some(value) = self.values.get_mut(index) {
+                    value.pop();
+                }
+            }
+        }
+    }
+
+    fn type_char(&mut self, ch: char) {
+        if let Some(index) = self.focus {
+            let control = &self.template.controls[index];
+            if (Self::is_edit(control) || Self::is_combo(control))
+                && !ch.is_control()
+                && self.values[index].len() < 240
+            {
+                self.values[index].push(ch);
+            }
+        }
+    }
+}
+
+impl Shell {
+    pub(super) fn template_active(&self) -> bool {
+        self.template.is_some()
+    }
+
+    pub(super) fn open_template_id(&mut self, id: i64) -> bool {
+        match dialogs_data::template(id) {
+            Some(template) => {
+                self.template = Some(TemplateDialog::new(template));
+                true
+            }
+            None => {
+                self.status = format!("Finestra originale {id} non trovata nel catalogo.");
+                false
+            }
+        }
+    }
+
+    pub(super) fn open_template_title(&mut self, fragment: &str) -> bool {
+        match dialogs_data::find_title(fragment) {
+            Some(template) => {
+                self.template = Some(TemplateDialog::new(template));
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Esc chiude, Tab passa al controllo dopo, Invio preme il pulsante
+    /// predefinito (che spiega perché la conferma è spenta), Backspace corregge
+    /// il campo in fuoco. Restituisce true se il disegno va rifatto.
+    pub(super) fn template_key(&mut self, key: usize) -> bool {
+        let mut close = false;
+        let mut changed = false;
+        let mut message = None;
+        {
+            let Some(dialog) = self.template.as_mut() else {
+                return false;
+            };
+            match key {
+                0x1B => {
+                    close = true;
+                    changed = true;
+                }
+                0x09 => {
+                    dialog.next_focus(true);
+                    changed = true;
+                }
+                0x08 => {
+                    dialog.backspace();
+                    changed = true;
+                }
+                0x0D => {
+                    if let Some(index) = dialog.default_button() {
+                        match dialog.press(index) {
+                            Some(Press::Close) => {
+                                close = true;
+                                changed = true;
+                            }
+                            Some(Press::Message(text)) => {
+                                message = Some(text);
+                                changed = true;
+                            }
+                            None => {}
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        if let Some(text) = message {
+            self.status = text;
+        }
+        if close {
+            self.template = None;
+        }
+        changed
+    }
+
+    pub(super) fn template_char(&mut self, ch: char) -> bool {
+        let Some(dialog) = self.template.as_mut() else {
+            return false;
+        };
+        dialog.type_char(ch);
+        true
+    }
+
+    /// Disegna la finestra sopra la pagina. I rettangoli della pagina vengono
+    /// spenti: il dialogo è modale, come nell'originale.
+    pub(super) fn paint_template(&mut self, hdc: Hdc, client: Rect) {
+        let (hits, template_opt, fonts) = (&mut self.hits, &self.template, self.fonts);
+        let Some(dialog) = template_opt else {
+            return;
+        };
+        hits.clear();
+        let template = dialog.template;
+        let scale = {
+            let max_w = (client.right - 80).max(200) as f32;
+            let max_h = (client.bottom - 100).max(160) as f32;
+            let by_w = max_w / template.w.max(1) as f32;
+            let by_h = max_h / template.h.max(1) as f32;
+            1.6_f32.min(by_w).min(by_h).max(0.7)
+        };
+        let width = (template.w as f32 * scale) as i32;
+        let height = (template.h as f32 * scale) as i32;
+        let left = (client.right - width) / 2;
+        let top = (client.bottom - height) / 2;
+        let origin = Rect { left, top, right: left + width, bottom: top + height };
+
+        // Ombra e superficie: il dialogo non è una pagina, è una finestra sopra.
+        fill(
+            hdc,
+            Rect { left: left + 5, top: top + 5, right: origin.right + 5, bottom: origin.bottom + 5 },
+            0x0020_2020,
+        );
+        fill(hdc, origin, CREAM);
+        hline(hdc, origin.left, origin.right, origin.top, 0x0060_6060);
+        hline(hdc, origin.left, origin.right, origin.bottom - 1, 0x0060_6060);
+        vline(hdc, origin.left, origin.top, origin.bottom, 0x0060_6060);
+        vline(hdc, origin.right - 1, origin.top, origin.bottom, 0x0060_6060);
+
+        // Barra del titolo con la X di chiusura, come una finestra vera.
+        fill(
+            hdc,
+            Rect { left: origin.left + 1, top: origin.top + 1, right: origin.right - 1, bottom: origin.top + 24 },
+            HEAD_BLUE,
+        );
+        text(
+            hdc,
+            fonts,
+            origin.left + 8,
+            origin.top + 4,
+            &template.title,
+            Style::Bold,
+            WHITE,
+        );
+        fill(
+            hdc,
+            Rect { left: origin.right - 22, top: origin.top + 3, right: origin.right - 5, bottom: origin.top + 21 },
+            0x00C8_3C3C,
+        );
+        text(hdc, fonts, origin.right - 17, origin.top + 4, "×", Style::Bold, WHITE);
+        hits.add(origin.right - 24, origin.top, origin.right - 1, origin.top + 24, Act::TemplateClose);
+
+        let body_top = origin.top + 25;
+        let footer_y = origin.bottom - 20;
+        for (index, control) in template.controls.iter().enumerate() {
+            let control_left = origin.left + (control.x as f32 * scale) as i32;
+            let control_top = body_top + (control.y as f32 * scale) as i32;
+            let control_right = control_left + (control.w as f32 * scale) as i32;
+            let control_bottom = control_top + (control.h as f32 * scale) as i32;
+            if control_right <= origin.left || control_bottom <= body_top {
+                continue;
+            }
+            let class = control.class.to_lowercase();
+            let label = &dialog.values[index];
+            let rect = Rect {
+                left: control_left.max(origin.left + 3),
+                top: control_top.max(body_top),
+                right: control_right.min(origin.right - 3),
+                bottom: control_bottom.min(footer_y - 2),
+            };
+            if rect.right <= rect.left || rect.bottom <= rect.top {
+                continue;
+            }
+            if TemplateDialog::is_group(control) {
+                fill(hdc, rect, CREAM);
+                hline(hdc, rect.left, rect.right, rect.top, HDR_EDGE);
+                hline(hdc, rect.left, rect.right, rect.bottom - 1, HDR_EDGE);
+                vline(hdc, rect.left, rect.top, rect.bottom, HDR_EDGE);
+                vline(hdc, rect.right - 1, rect.top, rect.bottom, HDR_EDGE);
+                text(hdc, fonts, rect.left + 6, rect.top + 2, label, Style::Body, INK);
+                continue;
+            }
+            if TemplateDialog::is_check(control) || TemplateDialog::is_radio(control) {
+                let box_size = 13;
+                let tick = Rect {
+                    left: rect.left,
+                    top: rect.top + (rect.bottom - rect.top - box_size).max(0) / 2,
+                    right: rect.left + box_size,
+                    bottom: rect.top + (rect.bottom - rect.top - box_size).max(0) / 2 + box_size,
+                };
+                fill(hdc, tick, WHITE);
+                hline(hdc, tick.left, tick.right, tick.top, HDR_EDGE);
+                hline(hdc, tick.left, tick.right, tick.bottom - 1, HDR_EDGE);
+                vline(hdc, tick.left, tick.top, tick.bottom, HDR_EDGE);
+                vline(hdc, tick.right - 1, tick.top, tick.bottom, HDR_EDGE);
+                if dialog.checked[index] {
+                    if TemplateDialog::is_radio(control) {
+                        fill(
+                            hdc,
+                            Rect { left: tick.left + 4, top: tick.top + 4, right: tick.right - 4, bottom: tick.bottom - 4 },
+                            INK,
+                        );
+                    } else {
+                        hline(hdc, tick.left + 3, tick.left + 6, tick.top + 7, INK);
+                        hline(hdc, tick.left + 6, tick.left + 10, tick.top + 4, INK);
+                    }
+                }
+                text(
+                    hdc,
+                    fonts,
+                    tick.right + 4,
+                    rect.top + 1,
+                    label,
+                    Style::Body,
+                    INK,
+                );
+                hits.add_labeled(
+                    rect.left,
+                    rect.top,
+                    rect.right,
+                    rect.bottom,
+                    Act::TemplateControl(index),
+                    "Controllo della finestra",
+                );
+                continue;
+            }
+            if TemplateDialog::is_button(control) {
+                let is_default = control.style_bits & 1 != 0;
+                let enabled = !label.to_lowercase().contains("ok")
+                    && !label.to_lowercase().contains("avanti");
+                fill(hdc, rect, if enabled { WHITE } else { 0x00E8_E8E8 });
+                hline(hdc, rect.left, rect.right, rect.top, HDR_EDGE);
+                hline(hdc, rect.left, rect.right, rect.bottom - 1, HDR_EDGE);
+                vline(hdc, rect.left, rect.top, rect.bottom, HDR_EDGE);
+                vline(hdc, rect.right - 1, rect.top, rect.bottom, HDR_EDGE);
+                if is_default {
+                    hline(hdc, rect.left + 1, rect.right - 1, rect.top + 1, HEAD_BLUE);
+                }
+                let ink = if enabled { INK } else { 0x008E_949E };
+                let width = measure(hdc, fonts, Style::Body, label);
+                text(
+                    hdc,
+                    fonts,
+                    rect.left + (rect.right - rect.left - width).max(2) / 2,
+                    rect.top + (rect.bottom - rect.top - 14).max(0) / 2 + 1,
+                    label,
+                    Style::Body,
+                    ink,
+                );
+                hits.add_labeled(
+                    rect.left,
+                    rect.top,
+                    rect.right,
+                    rect.bottom,
+                    Act::TemplateButton(index),
+                    "Pulsante della finestra",
+                );
+                continue;
+            }
+            if class == "static" || class.contains("static") {
+                if !label.trim().is_empty() {
+                    let room = (rect.right - rect.left - 4).max(20);
+                    for (row, line) in wrap_lines(hdc, fonts, label, room, 6).iter().enumerate() {
+                        text(
+                            hdc,
+                            fonts,
+                            rect.left + 1,
+                            rect.top + 1 + row as i32 * 13,
+                            line,
+                            Style::Small,
+                            INK,
+                        );
+                    }
+                }
+                continue;
+            }
+            if TemplateDialog::is_edit(control) || TemplateDialog::is_combo(control) {
+                fill(hdc, rect, WHITE);
+                hline(hdc, rect.left, rect.right, rect.top, HDR_EDGE);
+                hline(hdc, rect.left, rect.right, rect.bottom - 1, HDR_EDGE);
+                vline(hdc, rect.left, rect.top, rect.bottom, HDR_EDGE);
+                vline(hdc, rect.right - 1, rect.top, rect.bottom, HDR_EDGE);
+                text(
+                    hdc,
+                    fonts,
+                    rect.left + 3,
+                    rect.top + 2,
+                    &ellipsis(label, hdc, fonts, Style::Body, rect.right - rect.left - 24),
+                    Style::Body,
+                    INK,
+                );
+                if TemplateDialog::is_combo(control) {
+                    let arrow = rect.right - 14;
+                    hline(hdc, arrow, arrow + 6, rect.top + 8, INK);
+                    hline(hdc, arrow + 1, arrow + 5, rect.top + 9, INK);
+                    hline(hdc, arrow + 2, arrow + 4, rect.top + 10, INK);
+                }
+                hits.add_labeled(
+                    rect.left,
+                    rect.top,
+                    rect.right,
+                    rect.bottom,
+                    Act::TemplateControl(index),
+                    "Campo della finestra",
+                );
+                continue;
+            }
+            if TemplateDialog::is_list(control) {
+                fill(hdc, rect, WHITE);
+                hline(hdc, rect.left, rect.right, rect.top, HDR_EDGE);
+                hline(hdc, rect.left, rect.right, rect.bottom - 1, HDR_EDGE);
+                vline(hdc, rect.left, rect.top, rect.bottom, HDR_EDGE);
+                vline(hdc, rect.right - 1, rect.top, rect.bottom, HDR_EDGE);
+                let mut line_y = rect.top + 2;
+                for line in label.lines().take(8) {
+                    text(hdc, fonts, rect.left + 3, line_y, line, Style::Small, INK);
+                    line_y += 13;
+                }
+                continue;
+            }
+            // Righe, pittogrammi e classi non riprodotte restano invisibili:
+            // meglio niente che un rettangolo che finge di essere un controllo.
+        }
+
+        // La ragione della conferma spenta sta dentro la finestra, in rosso,
+        // dove l'utente cerca il pulsante.
+        hline(hdc, origin.left + 8, origin.right - 8, footer_y - 4, HDR_EDGE);
+        text(
+            hdc,
+            fonts,
+            origin.left + 8,
+            footer_y,
+            "Finestra originale: controlli veri, conferma spenta (non ancora cablata all'archivio).",
+            Style::Small,
+            RED,
+        );
+
+        // Il fuoco si vede: un filetto blu sotto il campo scelto.
+        if let Some(index) = dialog.focus {
+            if let Some(control) = template.controls.get(index) {
+                let control_left = origin.left + (control.x as f32 * scale) as i32;
+                let control_top = body_top + (control.y as f32 * scale) as i32;
+                let control_right = control_left + (control.w as f32 * scale) as i32;
+                let control_bottom = control_top + (control.h as f32 * scale) as i32;
+                hline(
+                    hdc,
+                    control_left.max(origin.left + 3),
+                    control_right.min(origin.right - 3),
+                    control_bottom.min(footer_y - 2),
+                    HEAD_BLUE,
+                );
+            }
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// La finestra «Informazioni su Microsoft Money» è nel catalogo con i suoi
+    /// controlli veri; la conferma è spenta e spiega perché. Questo è il test
+    /// che autorizza il template a passare da «non iniziato» a «cablato».
+    #[test]
+    fn il_dialogo_informazioni_ha_i_controlli_veri_e_la_conferma_spenta() {
+        let template = dialogs_data::template(12000).expect("template 12000 nel catalogo");
+        assert!(template.controls.len() >= 5, "controlli: {}", template.controls.len());
+        let mut dialog = TemplateDialog::new(template);
+        let index = dialog.default_button().expect("pulsante predefinito");
+        match dialog.press(index) {
+            Some(Press::Message(message)) => {
+                assert!(message.contains("disattivata"), "messaggio: {message}");
+            }
+            _ => panic!("la conferma doveva essere spenta"),
+        }
+    }
+
+    #[test]
+    fn il_titolo_trova_la_finestra_originale() {
+        let template = dialogs_data::find_title("Informazioni su Microsoft Money")
+            .expect("titolo nel catalogo");
+        assert_eq!(template.id, 12000);
+    }
+}

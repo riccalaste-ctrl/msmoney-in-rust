@@ -75,8 +75,8 @@ EGUI = [
     ("PortfolioColumns", "Colonne portafoglio", "sì (Visualizza portafoglio: modulo unico, non il dialogo originale)"),
     ("PortfolioGrouping", "Raggruppamento portafoglio", "sì (Visualizza portafoglio: modulo unico, non il dialogo originale)"),
     ("AutoBudget", "Budget automatico", "sì (Budget automatico)"),
-    ("MnyPassword", "Password archivio .mny", "sì (import con password; prova con archivio protetto mancante)"),
-    ("Import", "Rapportino di importazione", "sì (Rapportino di importazione; prova dal binario mancante)"),
+    ("MnyPassword", "Password archivio .mny", "sì (fixture .mny protetto)"),
+    ("Import", "Rapportino di importazione", "sì (fixture QIF)"),
     ("Confirm", "Conferma di un'azione", "sì (save_prompt)"),
 ]
 
@@ -217,7 +217,7 @@ def build() -> tuple[str, dict]:
     lines.append("| Fase | Stato |")
     lines.append("|---|---|")
     lines.append("| 0 — inventario, baseline, congelamento | completata il 26/10/2026 |")
-    lines.append("| 1 — un solo prodotto | in corso: guscio reinstallato dal codice corrente; provati dal binario installato frazionamento, anteprima e stampa, stampante, assegni con stampa e nuovo file con password (27/10); restano la prova di importazione e archivio .mny protetto, il wizard investimenti su archivio vuoto, i dialoghi originali di colonne/raggruppamento e la procedura guidata di nuova posizione |")
+    lines.append("| 1 — un solo prodotto | in corso: guscio reinstallato dal codice corrente; provati dal binario installato frazionamento, anteprima e stampa, stampante, assegni con stampa e nuovo file con password (27/10); importazione QIF e archivio .mny protetto ora provati con fixture; restano il wizard investimenti su archivio vuoto, i dialoghi originali di colonne/raggruppamento e la procedura guidata di nuova posizione |")
     lines.append("| 2 — pagine a zero | da fare |")
     lines.append("| 3 — motore dialoghi e scheletro 527/527 | da fare |")
     lines.append("| 4 — cablaggio del catalogo | da fare |")

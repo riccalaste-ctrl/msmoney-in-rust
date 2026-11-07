@@ -47,6 +47,11 @@ pub fn main() {
     let height = rest.get(2).and_then(|v| v.parse().ok()).unwrap_or(725);
     let maximize = rest.iter().any(|a| a == "max");
     let app = headless_app_at(&db);
+    // `--audit-clicks` percorre le pagine su un DC in memoria e stampa i
+    // controlli che non fanno nulla; non apre finestre e non tocca l'archivio.
+    if args.iter().any(|a| a == "--audit-clicks") {
+        std::process::exit(microsoft_money_rust::ui::shell::run_audit(app));
+    }
     if let Err(err) = microsoft_money_rust::ui::shell::run(&title, width, height, maximize, app) {
         eprintln!("finestra non creata: {err}");
         std::process::exit(1);

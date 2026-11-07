@@ -14,6 +14,38 @@ unsafe fn sep(menu: Hmenu) {
     AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
 }
 
+/// Traduce una scorciatoia dichiarata nei menu nell'id del comando. Gli
+/// acceleratori scritti dopo il testo (Ctrl+N, Ctrl+Maiusc+R, Alt+Home) sono
+/// promesse visibili all'utente: se non passano di qui restano morte.
+pub(super) fn shortcut_command(
+    key: usize,
+    ctrl: bool,
+    shift: bool,
+    alt: bool,
+) -> Option<usize> {
+    match (key, ctrl, shift, alt) {
+        (0x4E, true, false, false) => Some(3019), // Ctrl+N: Nuovo file
+        (0x7B, true, false, false) => Some(3009), // Ctrl+F12: Apri
+        (0x7B, true, true, false) => Some(3018),  // Ctrl+Maiusc+F12: Stampa
+        (0x5A, true, false, false) => Some(3014), // Ctrl+Z: Annulla
+        (0x58, true, false, false) => Some(3015), // Ctrl+X: Taglia
+        (0x43, true, false, false) => Some(3016), // Ctrl+C: Copia
+        (0x56, true, false, false) => Some(3017), // Ctrl+V: Incolla
+        (0x4F, true, true, false) => Some(201),   // Ctrl+Maiusc+O: Conti
+        (0x41, true, true, false) => Some(203),   // Ctrl+Maiusc+A: Pagamenti
+        (0x49, true, true, false) => Some(208),   // Ctrl+Maiusc+I: Investimenti
+        (0x50, true, true, false) => Some(206),   // Ctrl+Maiusc+P: Pianificazione
+        (0x43, true, true, false) => Some(205),   // Ctrl+Maiusc+C: Categorie
+        (0x52, true, true, false) => Some(211),   // Ctrl+Maiusc+R: Rendiconti
+        (0x54, true, true, false) => Some(3001),  // Ctrl+Maiusc+T: Trova
+        (0x4B, true, false, false) => Some(3006), // Ctrl+K: Calcolatrice
+        (0x24, false, false, true) => Some(200),  // Alt+Home: principale
+        (0x25, false, false, true) => Some(101),  // Alt+sinistra: Indietro
+        (0x27, false, false, true) => Some(102),  // Alt+destra: Avanti
+        _ => None,
+    }
+}
+
 /// Copia un'immagine BGRA a 32 bit: stesso percorso che usava Money per i
 /// propri pulsanti, quindi stessi pixel.
 unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: isize) -> isize {
@@ -93,6 +125,14 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
         }
         WM_CHAR => {
             let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Shell;
+            if !ptr.is_null() && (*ptr).template_active() {
+                if let Some(ch) = char::from_u32(wparam as u32) {
+                    if (*ptr).template_char(ch) {
+                        InvalidateRect(hwnd, std::ptr::null(), 0);
+                    }
+                }
+                return 0;
+            }
             if !ptr.is_null() && (*ptr).form_active() {
                 if let Some(ch) = char::from_u32(wparam as u32) {
                     if (*ptr).form_char(ch) {
@@ -154,14 +194,30 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
             }
             0
         }
-        WM_KEYDOWN => {
+        WM_KEYDOWN | WM_SYSKEYDOWN => {
             let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Shell;
             if !ptr.is_null() {
+                // La finestra originale è modale: Esc, Tab e Invio sono suoi.
+                if (*ptr).template_active() {
+                    if (*ptr).template_key(wparam) {
+                        InvalidateRect(hwnd, std::ptr::null(), 0);
+                    }
+                    return 0;
+                }
                 // Con un modulo aperto la tastiera appartiene al modulo.
                 if (*ptr).form_active() {
                     if (*ptr).form_key(wparam) {
                         InvalidateRect(hwnd, std::ptr::null(), 0);
                     }
+                    return 0;
+                }
+                // Gli acceleratori dei menu sono promesse scritte a video.
+                let ctrl = GetKeyState(0x11) < 0; // VK_CONTROL
+                let shift = GetKeyState(0x10) < 0; // VK_SHIFT
+                let alt = GetKeyState(0x12) < 0; // VK_MENU
+                if let Some(command) = shortcut_command(wparam, ctrl, shift, alt) {
+                    commands::handle_menu(hwnd, &mut *ptr, CMD_BASE + command);
+                    InvalidateRect(hwnd, std::ptr::null(), 0);
                     return 0;
                 }
                 if wparam == 0x0D && (*ptr).security_focus && (*ptr).invest_tab == InvestTab::Search {
@@ -243,6 +299,136 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
     }
 }
 
+/// Costruisce l'albero dei menu vero. È separato da `run` perché il test
+/// può enumerarne gli id e confrontarli con la tabella dei comandi senza
+/// aprire una finestra.
+unsafe fn build_menu() -> Hmenu {
+    let menu = CreateMenu();
+    let file = CreatePopupMenu();
+    let nuovo = CreatePopupMenu();
+    item(nuovo, 214, "&Nuovo conto...");
+    item(nuovo, 3019, "Nuovo &file...	Ctrl+N");
+    AppendMenuW(file, MF_POPUP, nuovo as usize, wide("&Nuovo").as_ptr());
+    item(file, 3009, "&Apri...	Ctrl+F12");
+    sep(file);
+    item(file, 3020, "Pass&word...");
+    sep(file);
+    item(file, 104, "&Backup...");
+    item(file, 3030, "Ripristina bac&kup...");
+    item(file, 3031, "Arc&hivia...");
+    sep(file);
+    item(file, 3010, "&Importa...");
+    item(file, 3032, "Esporta nel &Rendiconto fiscale...");
+    sep(file);
+    let printer = CreatePopupMenu();
+    item(printer, 3024, "&Imposta grafici e rendiconti...");
+    AppendMenuW(file, MF_POPUP, printer as usize, wide("I&mposta stampante").as_ptr());
+    // Nell'originale «Stampa...» non sta dentro «Imposta stampante»: è la
+    // riga che segue il sottomenu, allo stesso livello (il confronto con
+    // `tools/orig_menus.txt` la trova a profondità 1).
+    item(file, 3018, "&Stampa...	Ctrl+Maiusc+F12");
+    sep(file);
+    item(file, 100, "Es&ci	Alt+F4");
+    AppendMenuW(menu, MF_POPUP, file as usize, wide("&File").as_ptr());
+
+    let edit = CreatePopupMenu();
+    item(edit, 3014, "Ann&ulla	Ctrl+Z");
+    sep(edit);
+    item(edit, 3015, "&Taglia	Ctrl+X");
+    item(edit, 3016, "&Copia	Ctrl+C");
+    item(edit, 3017, "&Incolla	Ctrl+V");
+    AppendMenuW(menu, MF_POPUP, edit as usize, wide("&Modifica").as_ptr());
+
+    let vai = CreatePopupMenu();
+    item(vai, 101, "In&dietro	Alt+freccia Sinistra");
+    item(vai, 102, "A&vanti	Alt+freccia Destra");
+    sep(vai);
+    item(vai, 200, "Sc&hermata principale	Alt+Home");
+    item(vai, 201, "C&onti	Ctrl+Maiusc+O");
+    item(vai, 203, "P&agamenti e depositi	Ctrl+Maiusc+A");
+    // La build del CD ha anche «Fatturazione» fra Pagamenti e Investimenti:
+    // è la voce che alla replica mancava (87 voci, non 86).
+    item(vai, 210, "&Fatturazione");
+    item(vai, 208, "&Investimenti	Ctrl+Maiusc+I");
+    item(vai, 206, "&Pianificazione	Ctrl+Maiusc+P");
+    item(vai, 205, "&Categorie e beneficiari	Ctrl+Maiusc+C");
+    item(vai, 211, "&Rendiconti	Ctrl+Maiusc+R");
+    AppendMenuW(menu, MF_POPUP, vai as usize, wide("&Vai a").as_ptr());
+
+    let favourite = CreatePopupMenu();
+    item(favourite, 3004, "&Aggiungi a preferiti");
+    item(favourite, 3033, "Scegli conti preferiti");
+    AppendMenuW(menu, MF_POPUP, favourite as usize, wide("&Preferiti").as_ptr());
+
+    let tools = CreatePopupMenu();
+    item(tools, 3001, "&Trova e sostituisci...	Ctrl+Maiusc+T");
+    sep(tools);
+    item(tools, 3006, "&Calcolatrice...	Ctrl+K");
+    item(tools, 3008, "C&reazione fatture...");
+    let contacts = CreatePopupMenu();
+    item(contacts, 3039, "&Apri contatti...");
+    item(contacts, 3040, "&Sincronizza tutti i dati...");
+    item(contacts, 3041, "Opzioni di s&incronizzazione...");
+    AppendMenuW(tools, MF_POPUP, contacts as usize, wide("Gestione co&ntatti di Money").as_ptr());
+    sep(tools);
+    item(tools, 3034, "Connetti ai &Servizi in linea...");
+    item(tools, 3035, "&Disconnetti");
+    item(tools, 80, "&Aggiorna informazioni via Internet...");
+    sep(tools);
+    item(tools, 3036, "Accedi ai dati sul &Web");
+    item(tools, 3037, "Ca&mbia le opzioni di accesso a Internet");
+    item(tools, 3025, "Persona&lizza i Consigli di Money...");
+    item(tools, 3038, "Imposta&zioni di connessione...");
+    item(tools, 3007, "&Opzioni...");
+    AppendMenuW(menu, MF_POPUP, tools as usize, wide("&Strumenti").as_ptr());
+
+    let help_menu = CreatePopupMenu();
+    item(help_menu, 213, "&Guida in linea di Microsoft Money");
+    sep(help_menu);
+    item(help_menu, 3042, "&Informazioni per l'acquisto");
+    sep(help_menu);
+    let web = CreatePopupMenu();
+    const WEB_LINKS: [&str; 7] = [
+        "Home Page Microsoft &Money",
+        "&Domande frequenti",
+        "&Supporto in linea",
+        "&Commenti e suggerimenti",
+        "Il meglio del &Web",
+        "&Ricerca sul Web",
+        "&Esercitazione sul Web",
+    ];
+    for (index, label) in WEB_LINKS.iter().enumerate() {
+        if index == 4 || index == 6 {
+            sep(web);
+        }
+        item(web, 3043 + index, label);
+    }
+    sep(web);
+    item(web, 3050, "&Home Page Microsoft");
+    AppendMenuW(help_menu, MF_POPUP, web as usize, wide("Microsoft sul &Web").as_ptr());
+    sep(help_menu);
+    let videos = CreatePopupMenu();
+    for (index, label) in [
+        "Presentazione di Money 2000",
+        "Le novità di Money 2000",
+        "Filosofia del budget",
+        "Introduzione agli strumenti di pianificazione di Money",
+        "Introduzione alla Pianificazione",
+        "Gestione delle imposte con Money",
+        "Gestione degli investimenti con Money",
+    ]
+    .iter()
+    .enumerate()
+    {
+        item(videos, 3051 + index, label);
+    }
+    AppendMenuW(help_menu, MF_POPUP, videos as usize, wide("&Video introduttivi").as_ptr());
+    sep(help_menu);
+    item(help_menu, 105, "I&nformazioni su Microsoft Money");
+    AppendMenuW(menu, MF_POPUP, help_menu as usize, wide("&?").as_ptr());
+    menu
+}
+
 /// Apre la finestra principale nativa con i dati dell'archivio.
 ///
 /// `maximize` serve al confronto: l'originale di riferimento era ingrandito,
@@ -277,129 +463,7 @@ pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) 
         // Albero dei menu identico a quello dell'originale, letto da Windows
         // con tools/orig_menus.py: testi, acceleratori, separatori e sottomenu.
         // Le voci senza comando sono disattivate invece di fingere di funzionare.
-        let menu = CreateMenu();
-        let file = CreatePopupMenu();
-        let nuovo = CreatePopupMenu();
-        item(nuovo, 214, "&Nuovo conto...");
-        item(nuovo, 3019, "Nuovo &file...	Ctrl+N");
-        AppendMenuW(file, MF_POPUP, nuovo as usize, wide("&Nuovo").as_ptr());
-        item(file, 3009, "&Apri...	Ctrl+F12");
-        sep(file);
-        item(file, 3020, "Pass&word...");
-        sep(file);
-        item(file, 104, "&Backup...");
-        item(file, 3030, "Ripristina bac&kup...");
-        item(file, 3031, "Arc&hivia...");
-        sep(file);
-        item(file, 3010, "&Importa...");
-        item(file, 3032, "Esporta nel &Rendiconto fiscale...");
-        sep(file);
-        let printer = CreatePopupMenu();
-        item(printer, 3024, "&Imposta grafici e rendiconti...");
-        AppendMenuW(file, MF_POPUP, printer as usize, wide("I&mposta stampante").as_ptr());
-        // Nell'originale «Stampa...» non sta dentro «Imposta stampante»: è la
-        // riga che segue il sottomenu, allo stesso livello (il confronto con
-        // `tools/orig_menus.txt` la trova a profondità 1).
-        item(file, 3018, "&Stampa...	Ctrl+Maiusc+F12");
-        sep(file);
-        item(file, 100, "Es&ci	Alt+F4");
-        AppendMenuW(menu, MF_POPUP, file as usize, wide("&File").as_ptr());
-
-        let edit = CreatePopupMenu();
-        item(edit, 3014, "Ann&ulla	Ctrl+Z");
-        sep(edit);
-        item(edit, 3015, "&Taglia	Ctrl+X");
-        item(edit, 3016, "&Copia	Ctrl+C");
-        item(edit, 3017, "&Incolla	Ctrl+V");
-        AppendMenuW(menu, MF_POPUP, edit as usize, wide("&Modifica").as_ptr());
-
-        let vai = CreatePopupMenu();
-        item(vai, 101, "In&dietro	Alt+freccia Sinistra");
-        item(vai, 102, "A&vanti	Alt+freccia Destra");
-        sep(vai);
-        item(vai, 200, "Sc&hermata principale	Alt+Home");
-        item(vai, 201, "C&onti	Ctrl+Maiusc+O");
-        item(vai, 203, "P&agamenti e depositi	Ctrl+Maiusc+A");
-        // La build del CD ha anche «Fatturazione» fra Pagamenti e Investimenti:
-        // è la voce che alla replica mancava (87 voci, non 86).
-        item(vai, 210, "&Fatturazione");
-        item(vai, 208, "&Investimenti	Ctrl+Maiusc+I");
-        item(vai, 206, "&Pianificazione	Ctrl+Maiusc+P");
-        item(vai, 205, "&Categorie e beneficiari	Ctrl+Maiusc+C");
-        item(vai, 211, "&Rendiconti	Ctrl+Maiusc+R");
-        AppendMenuW(menu, MF_POPUP, vai as usize, wide("&Vai a").as_ptr());
-
-        let favourite = CreatePopupMenu();
-        item(favourite, 3004, "&Aggiungi a preferiti");
-        item(favourite, 3033, "Scegli conti preferiti");
-        AppendMenuW(menu, MF_POPUP, favourite as usize, wide("&Preferiti").as_ptr());
-
-        let tools = CreatePopupMenu();
-        item(tools, 3001, "&Trova e sostituisci...	Ctrl+Maiusc+T");
-        sep(tools);
-        item(tools, 3006, "&Calcolatrice...	Ctrl+K");
-        item(tools, 3008, "C&reazione fatture...");
-        let contacts = CreatePopupMenu();
-        item(contacts, 3039, "&Apri contatti...");
-        item(contacts, 3040, "&Sincronizza tutti i dati...");
-        item(contacts, 3041, "Opzioni di s&incronizzazione...");
-        AppendMenuW(tools, MF_POPUP, contacts as usize, wide("Gestione co&ntatti di Money").as_ptr());
-        sep(tools);
-        item(tools, 3034, "Connetti ai &Servizi in linea...");
-        item(tools, 3035, "&Disconnetti");
-        item(tools, 80, "&Aggiorna informazioni via Internet...");
-        sep(tools);
-        item(tools, 3036, "Accedi ai dati sul &Web");
-        item(tools, 3037, "Ca&mbia le opzioni di accesso a Internet");
-        item(tools, 3025, "Persona&lizza i Consigli di Money...");
-        item(tools, 3038, "Imposta&zioni di connessione...");
-        item(tools, 3007, "&Opzioni...");
-        AppendMenuW(menu, MF_POPUP, tools as usize, wide("&Strumenti").as_ptr());
-
-        let help_menu = CreatePopupMenu();
-        item(help_menu, 213, "&Guida in linea di Microsoft Money");
-        sep(help_menu);
-        item(help_menu, 3042, "&Informazioni per l'acquisto");
-        sep(help_menu);
-        let web = CreatePopupMenu();
-        const WEB_LINKS: [&str; 7] = [
-            "Home Page Microsoft &Money",
-            "&Domande frequenti",
-            "&Supporto in linea",
-            "&Commenti e suggerimenti",
-            "Il meglio del &Web",
-            "&Ricerca sul Web",
-            "&Esercitazione sul Web",
-        ];
-        for (index, label) in WEB_LINKS.iter().enumerate() {
-            if index == 4 || index == 6 {
-                sep(web);
-            }
-            item(web, 3043 + index, label);
-        }
-        sep(web);
-        item(web, 3050, "&Home Page Microsoft");
-        AppendMenuW(help_menu, MF_POPUP, web as usize, wide("Microsoft sul &Web").as_ptr());
-        sep(help_menu);
-        let videos = CreatePopupMenu();
-        for (index, label) in [
-            "Presentazione di Money 2000",
-            "Le novità di Money 2000",
-            "Filosofia del budget",
-            "Introduzione agli strumenti di pianificazione di Money",
-            "Introduzione alla Pianificazione",
-            "Gestione delle imposte con Money",
-            "Gestione degli investimenti con Money",
-        ]
-        .iter()
-        .enumerate()
-        {
-            item(videos, 3051 + index, label);
-        }
-        AppendMenuW(help_menu, MF_POPUP, videos as usize, wide("&Video introduttivi").as_ptr());
-        sep(help_menu);
-        item(help_menu, 105, "I&nformazioni su Microsoft Money");
-        AppendMenuW(menu, MF_POPUP, help_menu as usize, wide("&?").as_ptr());
+        let menu = build_menu();
 
         let hwnd = CreateWindowExW(
             0,
@@ -466,5 +530,78 @@ pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) 
             DispatchMessageW(&msg);
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use super::commands;
+
+    unsafe fn collect(menu: Hmenu, ids: &mut Vec<usize>) {
+        let count = GetMenuItemCount(menu);
+        for position in 0..count {
+            let id = GetMenuItemID(menu, position);
+            if id > 0 {
+                ids.push(id as usize);
+            }
+            let sub = GetSubMenu(menu, position);
+            if sub != 0 {
+                collect(sub, ids);
+            }
+        }
+    }
+
+    /// Il test è il guardiano della struttura: una voce aggiunta al menu e
+    /// non alla tabella dei comandi fa fallire qui, non a clic avvenuto.
+    #[test]
+    fn le_scorciatoie_dichiarate_arrivano_ai_comandi() {
+        for (key, ctrl, shift, alt, expected) in [
+            (0x4E, true, false, false, 3019),
+            (0x7B, true, false, false, 3009),
+            (0x7B, true, true, false, 3018),
+            (0x5A, true, false, false, 3014),
+            (0x58, true, false, false, 3015),
+            (0x43, true, false, false, 3016),
+            (0x56, true, false, false, 3017),
+            (0x4F, true, true, false, 201),
+            (0x41, true, true, false, 203),
+            (0x49, true, true, false, 208),
+            (0x50, true, true, false, 206),
+            (0x43, true, true, false, 205),
+            (0x52, true, true, false, 211),
+            (0x54, true, true, false, 3001),
+            (0x4B, true, false, false, 3006),
+            (0x24, false, false, true, 200),
+            (0x25, false, false, true, 101),
+            (0x27, false, false, true, 102),
+        ] {
+            assert_eq!(
+                shortcut_command(key, ctrl, shift, alt),
+                Some(expected),
+                "scorciatoia {key:#x} ctrl={ctrl} shift={shift} alt={alt}"
+            );
+        }
+        assert_eq!(shortcut_command(0x4E, false, false, false), None);
+    }
+
+    #[test]
+    fn ogni_voce_di_menu_ha_un_comando() {
+        unsafe {
+            let menu = build_menu();
+            let mut ids = Vec::new();
+            collect(menu, &mut ids);
+            assert!(ids.len() >= 50, "voci di menu trovate: {}", ids.len());
+            let missing: Vec<usize> = ids
+                .iter()
+                .copied()
+                .filter(|id| commands::menu_action(*id).is_none())
+                .collect();
+            assert!(
+                missing.is_empty(),
+                "voci di menu senza handler: {missing:?}"
+            );
+            DestroyMenu(menu);
+        }
     }
 }

@@ -1,0 +1,781 @@
+//! audit — verifica che ogni rettangolo cliccabile faccia qualcosa.
+//!
+//! Il guscio disegna con GDI: per sapere quali controlli esistono davvero
+//! bisogna dipingere la pagina. L'audit la dipinge su un DC in memoria, senza
+//! aprire finestre, e legge lo stesso registro `Hits` che usa il clic vero.
+//! Un controllo con esito `Disabled` è un morto: o si collega a una funzione,
+//! o si toglie dal registro e si disegna spento.
+//!
+//! Con `MONEY_AUDIT_SHOTS=cartella` salva anche un BMP per pagina, con i
+//! bordi di `MONEY_HITS` accesi: è la prova visiva che i collegamenti dipinti
+//! hanno un rettangolo.
+
+use super::commands::{MenuAction, Outcome};
+use super::*;
+use std::path::{Path, PathBuf};
+
+pub struct AuditReport {
+    pub pages: usize,
+    pub controls: usize,
+    pub findings: Vec<String>,
+    pub matrix: Vec<String>,
+}
+
+impl Shell {
+    pub(super) fn audit_clicks(&mut self) -> AuditReport {
+        let pages = [
+            Page::Home,
+            Page::Accounts,
+            Page::Register,
+            Page::Scheduled,
+            Page::Transactions,
+            Page::Categories,
+            Page::Budget,
+            Page::Portfolio,
+            Page::Investments,
+            Page::Loans,
+            Page::Billing,
+            Page::Planning,
+            Page::Invoices,
+            Page::Reports,
+            Page::Tools,
+        ];
+        let shots = std::env::var_os("MONEY_AUDIT_SHOTS").map(PathBuf::from);
+        if shots.is_some() {
+            // I bordi colorati sono la parte visibile dell'audit: un testo che
+            // sembra un collegamento e non ha bordo è un controllo morto.
+            std::env::set_var("MONEY_HITS", "1");
+            if let Some(dir) = &shots {
+                let _ = std::fs::create_dir_all(dir);
+            }
+        }
+        let client = Rect { left: 0, top: 0, right: 1360, bottom: 725 };
+        self.client = client;
+        let mut report = AuditReport {
+            pages: pages.len(),
+            controls: 0,
+            findings: Vec::new(),
+            matrix: Vec::new(),
+        };
+        unsafe {
+            let screen = GetDC(0);
+            let back = Back::new(screen, (client.right, client.bottom));
+            match &back {
+                Some(back) => {
+                    for (position, page) in pages.into_iter().enumerate() {
+                        self.switch_to(page);
+                        self.hits.clear();
+                        self.paint_scene(back.dc, client);
+                        if let Some(dir) = &shots {
+                            let name = if page.title().is_empty() {
+                                format!("pagina-{position:02}.bmp")
+                            } else {
+                                format!(
+                                    "{position:02}-{}.bmp",
+                                    page.title().to_lowercase().replace(' ', "-")
+                                )
+                            };
+                            if let Err(err) = save_bmp(back, &dir.join(name)) {
+                                report
+                                    .findings
+                                    .push(format!("{}: cattura non salvata: {err}", page.title()));
+                            }
+                        }
+                        let detail = std::env::var_os("MONEY_AUDIT_DETAIL").is_some();
+                        let mut seen: Vec<Act> = Vec::new();
+                        for hit in self.hits.all() {
+                            if detail {
+                                println!(
+                                    "{}|{}|{}|{:?}",
+                                    page.title(),
+                                    hit.label,
+                                    hit.act.label(),
+                                    hit.act.outcome()
+                                );
+                            }
+                            if seen.contains(&hit.act) {
+                                continue;
+                            }
+                            seen.push(hit.act);
+                            if hit.right <= hit.left || hit.bottom <= hit.top {
+                                report.findings.push(format!(
+                                    "{}: «{}» ha un rettangolo vuoto",
+                                    page.title(),
+                                    hit.label
+                                ));
+                            }
+                            match hit.act.outcome() {
+                                Outcome::Disabled => report.findings.push(format!(
+                                    "{}: «{}» è cliccabile ma non fa nulla",
+                                    page.title(),
+                                    hit.label
+                                )),
+                                Outcome::Message
+                                    if !matches!(
+                                        hit.act,
+                                        Act::About
+                                            | Act::OnlineMissing(_)
+                                            | Act::OnlineService(_)
+                                            | Act::HelpTopic(_)
+                                    ) =>
+                                {
+                                    report.findings.push(format!(
+                                        "{}: «{}» mostra solo un messaggio",
+                                        page.title(),
+                                        hit.label
+                                    ))
+                                }
+                                _ => {}
+                            }
+                        }
+                        report.controls += seen.len();
+                        // Verifica la destinazione, non solo l'esistenza del
+                        // rettangolo. Un `OpenForm` che non apre il modulo
+                        // promesso e un `Navigate` che finisce altrove sono
+                        // difetti anche se il clic "fa qualcosa".
+                        for act in &seen {
+                            let expected_form = if *act == Act::PrintPage
+                                && !matches!(page, Page::Register | Page::Reports | Page::Budget)
+                            {
+                                None
+                            } else {
+                                act.expected_form()
+                            };
+                            if let Some(kind) = expected_form {
+                                self.form = None;
+                                self.template = None;
+                                self.switch_to(page);
+                                self.activate(*act);
+                                if self.form_kind() != Some(kind) {
+                                    let actual = self.form_kind().map(|k| k.name()).unwrap_or("nessuno");
+                                    report.findings.push(format!(
+                                        "{}: «{}» doveva aprire «{}», ha aperto {}",
+                                        page.title(),
+                                        act.label(),
+                                        kind.name(),
+                                        actual
+                                    ));
+                                }
+                                self.form = None;
+                            }
+                            if let Some(expected) = act.expected_page() {
+                                self.form = None;
+                                self.template = None;
+                                self.switch_to(page);
+                                self.activate(*act);
+                                if self.page != expected {
+                                    report.findings.push(format!(
+                                        "{}: «{}» doveva portare a «{}», è finito su «{}»",
+                                        page.title(),
+                                        act.label(),
+                                        expected.title(),
+                                        self.page.title()
+                                    ));
+                                }
+                            }
+                            if let Act::TemplateOpen(id) = act {
+                                self.template = None;
+                                self.activate(*act);
+                                let actual = self.template.as_ref().map(|d| d.template_id());
+                                if actual != Some(*id) {
+                                    report.findings.push(format!(
+                                        "{}: «{}» doveva aprire il template {id}, ha aperto {actual:?}",
+                                        page.title(),
+                                        act.label()
+                                    ));
+                                }
+                                self.template = None;
+                            }
+                            // Prova che un comando `Mutate` scriva davvero
+                            // nell'archivio. `ViewMode` salva `view_mode` nelle
+                            // impostazioni: è la scrittura più antica e
+                            // reversibile, quindi non serve un archivio usa e
+                            // getta per ogni pagina.
+                            if let Act::ViewMode(mode) = act {
+                                let target = (*mode).min(2);
+                                if target != self.app.view_mode {
+                                    let original = self.app.view_mode;
+                                    self.activate(Act::ViewMode(target));
+                                    let stored = self.app.db.setting("view_mode");
+                                    let expected = target.to_string();
+                                    if self.app.view_mode != target
+                                        || stored.as_deref() != Some(expected.as_str())
+                                    {
+                                        report.findings.push(format!(
+                                            "{}: «{} (vista {target})» doveva scrivere view_mode={target}, ha lasciato view_mode={} e impostazione {:?}",
+                                            page.title(),
+                                            act.label(),
+                                            self.app.view_mode,
+                                            stored
+                                        ));
+                                    }
+                                    self.app.view_mode = original;
+                                    let _ = self
+                                        .app
+                                        .db
+                                        .set_setting("view_mode", &original.to_string());
+                                }
+                            }
+                        }
+                        self.switch_to(page);
+                    }
+                    // La finestra originale più importante: «Informazioni su
+                    // Microsoft Money». Si disegna con i controlli veri e la
+                    // conferma spenta, accanto alle catture delle pagine.
+                    if shots.is_some() && self.open_template_id(12000) {
+                        self.hits.clear();
+                        self.paint_scene(back.dc, client);
+                        if let Some(dir) = &shots {
+                            let _ = save_bmp(back, &dir.join("99-informazioni.bmp"));
+                        }
+                        self.template = None;
+                    }
+                }
+                None => report
+                    .findings
+                    .push("impossibile creare il DC in memoria per l'audit".into()),
+            }
+            ReleaseDC(0, screen);
+        }
+        let (matrix, findings) = self.reachability();
+        report.matrix = matrix;
+        report.findings.extend(findings);
+        report
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Step {
+    Menu(usize),
+    Go(Page),
+    Act(Act),
+    Open(FormKind),
+    SeedScheduled,
+    ImportQifFixture,
+    UnlockFixture,
+    MnyPasswordFixture,
+}
+
+fn page_name(page: Page) -> &'static str {
+    if page == Page::Billing {
+        "Fatturazione"
+    } else {
+        page.title()
+    }
+}
+
+fn menu_name(id: usize) -> &'static str {
+    match id {
+        200 => "Panoramica",
+        201 => "Conti",
+        203 => "Pagamenti",
+        205 => "Categorie",
+        206 => "Pianificazione",
+        208 => "Investimenti",
+        210 => "Fatturazione",
+        211 => "Rendiconti",
+        3001 => "Trova e sostituisci",
+        3005 => "Strumenti",
+        3006 => "Calcolatrice",
+        3007 => "Opzioni",
+        3008 => "Fatture e IVA",
+        3018 => "Stampa",
+        3019 => "Nuovo file",
+        3020 => "Password",
+        3024 => "Imposta stampante",
+        3025 => "Consigli di Money",
+        3033 => "Scegli conti preferiti",
+        _ => "menu",
+    }
+}
+
+fn step_path(step: &Step) -> String {
+    match step {
+        Step::Menu(id) => menu_name(*id).to_string(),
+        Step::Go(page) => page_name(*page).to_string(),
+        Step::Act(act) => act.label().to_string(),
+        Step::Open(kind) => kind.name().to_string(),
+        Step::SeedScheduled => "Nuova scadenza > salva".to_string(),
+        Step::ImportQifFixture => "Importa QIF (file di prova)".to_string(),
+        Step::UnlockFixture => "Avvio con archivio protetto (fixture)".to_string(),
+        Step::MnyPasswordFixture => "Apri .mny protetto (fixture)".to_string(),
+    }
+}
+
+fn route_path(steps: &[Step]) -> String {
+    steps.iter().map(step_path).collect::<Vec<_>>().join(" > ")
+}
+
+fn page_steps(page: Page) -> Vec<Step> {
+    match page {
+        Page::Home => vec![Step::Menu(200)],
+        Page::Accounts => vec![Step::Menu(201)],
+        Page::Register => vec![Step::Menu(200), Step::Go(Page::Register)],
+        Page::Scheduled => vec![Step::Menu(203)],
+        Page::Transactions => vec![Step::Menu(200), Step::Go(Page::Transactions)],
+        Page::Categories => vec![Step::Menu(205)],
+        Page::Budget => vec![Step::Menu(200), Step::Go(Page::Budget)],
+        Page::Portfolio => vec![Step::Menu(208), Step::Act(Act::InvestTab(0))],
+        Page::Investments => vec![Step::Menu(208)],
+        Page::Loans => vec![Step::Menu(3005), Step::Go(Page::Loans)],
+        Page::Billing => vec![Step::Menu(210)],
+        Page::Planning => vec![Step::Menu(206)],
+        Page::Invoices => vec![Step::Menu(3008)],
+        Page::Reports => vec![Step::Menu(211)],
+        Page::Tools => vec![Step::Menu(3005)],
+    }
+}
+
+/// Percorso concreto per ogni modulo. Il primo elemento è la pagina, il
+/// secondo il controllo dipinto che apre il modulo. `external` indica una
+/// apertura che richiede un file o un archivio protetto scelto dall'utente:
+/// non è un difetto, ma non è verificabile su un archivio temporaneo.
+fn form_steps(kind: FormKind) -> (Vec<Step>, String, bool) {
+    use FormKind::*;
+    let direct = |page: Page| {
+        let mut steps = page_steps(page);
+        steps.push(Step::Open(kind));
+        let path = format!("{} > {}", route_path(&page_steps(page)), kind.name());
+        (steps, path, false)
+    };
+    let menu = |id: usize| (vec![Step::Menu(id)], menu_name(id).to_string(), false);
+    match kind {
+        AccountNew => direct(Page::Investments),
+        ScheduledNew => direct(Page::Scheduled),
+        ScheduledPay => {
+            let mut steps = page_steps(Page::Scheduled);
+            steps.push(Step::SeedScheduled);
+            steps.push(Step::Open(kind));
+            (
+                steps,
+                "Pagamenti > Nuova scadenza > salva > Registra pagamento".into(),
+                false,
+            )
+        }
+        TxNew | TxEdit => direct(Page::Register),
+        CategoryNew | CategoryEdit => direct(Page::Categories),
+        BudgetEdit | AutoBudget => direct(Page::Budget),
+        PriceEdit | TradeNew | HoldingEdit | PortfolioView => direct(Page::Portfolio),
+        SecurityNew => {
+            let mut steps = page_steps(Page::Investments);
+            steps.push(Step::Act(Act::InvestTab(1)));
+            steps.push(Step::Open(kind));
+            (
+                steps,
+                "Investimenti > Conti > Registra attività speciale".into(),
+                false,
+            )
+        }
+        LoanTerms | LoanAdjust => direct(Page::Loans),
+        ReportSetup => direct(Page::Reports),
+        ImportReport => (
+            vec![Step::ImportQifFixture],
+            "Strumenti > Importa QIF > file di prova".into(),
+            false,
+        ),
+        PrintPreview => (
+            {
+                let mut steps = page_steps(Page::Register);
+                steps.push(Step::Menu(3018));
+                steps
+            },
+            "Registro dei conti > Stampa".into(),
+            false,
+        ),
+        InvoiceNew | InvoiceSetup => direct(Page::Billing),
+        PartyNew => direct(Page::Invoices),
+        ProductEdit => {
+            let mut steps = page_steps(Page::Invoices);
+            steps.push(Step::Act(Act::InvoiceTab(3)));
+            steps.push(Step::Open(kind));
+            (
+                steps,
+                "Fatture e IVA > Prodotti e servizi > Nuovo prodotto".into(),
+                false,
+            )
+        }
+        FavoriteAccount => menu(3033),
+        FinancialPlan => direct(Page::Planning),
+        Options => menu(3007),
+        Find => menu(3001),
+        Reconcile => direct(Page::Accounts),
+        Calculator => menu(3006),
+        Split => direct(Page::Transactions),
+        ChequeSetup | PrintCheques => direct(Page::Register),
+        Printer => menu(3024),
+        Advice => menu(3025),
+        NewFile => menu(3019),
+        Password => menu(3020),
+        Unlock => (
+            vec![Step::UnlockFixture],
+            "Avvio con archivio protetto (fixture)".into(),
+            false,
+        ),
+        MnyPassword => (
+            vec![Step::MnyPasswordFixture],
+            "File > Apri file .mny protetto (fixture)".into(),
+            false,
+        ),
+    }
+}
+
+fn fixture_path(extension: &str) -> PathBuf {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    std::env::temp_dir().join(format!(
+        "money2000-audit-{}-{}.{}",
+        std::process::id(),
+        SEQ.fetch_add(1, Ordering::Relaxed),
+        extension
+    ))
+}
+
+fn write_qif_fixture() -> Result<PathBuf, String> {
+    let path = fixture_path("qif");
+    std::fs::write(
+        &path,
+        "!Type:Bank\nD07/11/2026\nT-12,34\nPProva audit\nMSpesa\nLSpese\n^\n",
+    )
+    .map_err(|e| format!("fixture QIF non scritta: {e}"))?;
+    Ok(path)
+}
+
+fn write_protected_mny_fixture() -> Result<PathBuf, String> {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/sample.mny");
+    let data = std::fs::read(&source)
+        .map_err(|e| format!("fixture .mny non letta ({}): {e}", source.display()))?;
+    let protected = crate::mny_crypt::protect(&data, "prova2000", [9, 8, 7, 6, 5, 4, 3, 2]);
+    let path = fixture_path("mny");
+    std::fs::write(&path, protected)
+        .map_err(|e| format!("fixture .mny non scritta: {e}"))?;
+    Ok(path)
+}
+
+impl Shell {
+    fn open_unlock_fixture(&mut self) {
+        self.app.set_password(Some("audit-pass"));
+        self.app.locked = true;
+        self.open_form(FormKind::Unlock, 0);
+    }
+
+    fn seed_scheduled(&mut self) {
+        let Some(account_id) = self
+            .app
+            .accounts
+            .iter()
+            .find(|a| a.kind == AccountKind::Bank)
+            .or_else(|| self.app.accounts.first())
+            .map(|a| a.id)
+        else {
+            return;
+        };
+        let mut scheduled = Scheduled {
+            id: 0,
+            account_id,
+            due_date: chrono::Local::now().date_naive(),
+            amount: Money(1234),
+            payee: "Scadenza di prova".into(),
+            category_id: None,
+            recurrence: "once".into(),
+            every: 1,
+            anchor_day: 0,
+            remaining: None,
+            auto: false,
+            notice: 0,
+            memo: String::new(),
+            splits: Vec::new(),
+        };
+        let _ = self.app.db.save_scheduled(&mut scheduled);
+        self.switch_to(Page::Scheduled);
+    }
+
+    fn run_route(
+        &mut self,
+        back: &Back,
+        client: Rect,
+        steps: &[Step],
+    ) -> Result<Option<FormKind>, String> {
+        self.form = None;
+        self.template = None;
+        self.switch_to(Page::Home);
+        for step in steps {
+            self.hits.clear();
+            self.paint_scene(back.dc, client);
+            match step {
+                Step::Menu(id) => match commands::menu_action(CMD_BASE + *id) {
+                    Some(MenuAction::Act(act)) => {
+                        self.activate(act);
+                    }
+                    Some(MenuAction::Exit) => return Err("menu Esci".into()),
+                    None => return Err(format!("menu {id} senza handler")),
+                },
+                Step::Go(page) => {
+                    let act = self
+                        .hits
+                        .all()
+                        .iter()
+                        .find(|h| h.act.expected_page() == Some(*page))
+                        .map(|h| h.act)
+                        .ok_or_else(|| format!("nessun collegamento a «{}»", page_name(*page)))?;
+                    self.activate(act);
+                }
+                Step::Act(act) => {
+                    let found = self.hits.all().iter().any(|h| h.act == *act);
+                    if !found {
+                        return Err(format!("nessun controllo «{}»", act.label()));
+                    }
+                    self.activate(*act);
+                }
+                Step::Open(kind) => {
+                    let act = self
+                        .hits
+                        .all()
+                        .iter()
+                        .find(|h| h.act.expected_form() == Some(*kind))
+                        .map(|h| h.act)
+                        .ok_or_else(|| format!("nessun controllo che apra «{}»", kind.name()))?;
+                    self.activate(act);
+                }
+                Step::SeedScheduled => self.seed_scheduled(),
+                Step::ImportQifFixture => {
+                    let path = write_qif_fixture()?;
+                    self.import_qif_path(&path);
+                }
+                Step::UnlockFixture => self.open_unlock_fixture(),
+                Step::MnyPasswordFixture => {
+                    let path = write_protected_mny_fixture()?;
+                    self.open_archive_path(&path);
+                }
+            }
+            if self.form_active() {
+                break;
+            }
+        }
+        Ok(self.form_kind())
+    }
+
+    /// Matrice verificata: ogni pagina e ogni modulo parte dalla finestra
+    /// principale e passa da menu o da un rettangolo cliccabile dipinto.
+    fn reachability(&mut self) -> (Vec<String>, Vec<String>) {
+        let pages = [
+            Page::Home,
+            Page::Accounts,
+            Page::Register,
+            Page::Scheduled,
+            Page::Transactions,
+            Page::Categories,
+            Page::Budget,
+            Page::Portfolio,
+            Page::Investments,
+            Page::Loans,
+            Page::Billing,
+            Page::Planning,
+            Page::Invoices,
+            Page::Reports,
+            Page::Tools,
+        ];
+        let client = Rect { left: 0, top: 0, right: 1360, bottom: 725 };
+        self.client = client;
+        let mut matrix = Vec::new();
+        let mut findings = Vec::new();
+        unsafe {
+            let screen = GetDC(0);
+            let Some(back) = Back::new(screen, (client.right, client.bottom)) else {
+                ReleaseDC(0, screen);
+                return (matrix, vec!["matrice: DC non disponibile".into()]);
+            };
+            for page in pages {
+                let steps = page_steps(page);
+                let path = route_path(&steps);
+                let result = self.run_route(&back, client, &steps);
+                let ok = matches!(result, Ok(None)) && self.page == page;
+                if ok {
+                    matrix.push(format!("PAGINA|{}|{}|OK", page_name(page), path));
+                } else {
+                    let detail = match &result {
+                        Ok(Some(k)) => format!("ha aperto {}", k.name()),
+                        Ok(None) => "nessuna pagina".to_string(),
+                        Err(err) => err.clone(),
+                    };
+                    findings.push(format!(
+                        "matrice: pagina «{}» non raggiungibile da {path}: {detail}",
+                        page_name(page)
+                    ));
+                }
+            }
+            for kind in FormKind::ALL {
+                let (steps, path, external) = form_steps(kind);
+                if external {
+                    matrix.push(format!("MODULO|{}|{}|CONDIZIONALE", kind.name(), path));
+                    continue;
+                }
+                let result = self.run_route(&back, client, &steps);
+                if matches!(result, Ok(Some(actual)) if actual == kind) {
+                    matrix.push(format!("MODULO|{}|{}|OK", kind.name(), path));
+                } else {
+                    let detail = match &result {
+                        Ok(Some(k)) => format!("ha aperto {}", k.name()),
+                        Ok(None) => "nessun modulo".to_string(),
+                        Err(err) => err.clone(),
+                    };
+                    findings.push(format!(
+                        "matrice: modulo «{}» non raggiungibile da {path}: {detail}",
+                        kind.name()
+                    ));
+                }
+            }
+            self.form = None;
+            self.template = None;
+            self.switch_to(Page::Home);
+            ReleaseDC(0, screen);
+        }
+        (matrix, findings)
+    }
+}
+
+/// Salva la superficie in un BMP a 32 bit. Il DIB è già BGRA e alto verso il
+/// basso, quindi i byte si copiano così come sono e l'altezza si scrive
+/// negativa.
+fn save_bmp(back: &Back, path: &Path) -> std::io::Result<()> {
+    let (width, height) = back.size;
+    let stride = width * 4;
+    let image = stride * height;
+    let file = 54 + image;
+    let mut out = Vec::with_capacity(file as usize);
+    out.extend_from_slice(b"BM");
+    out.extend_from_slice(&(file as u32).to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&54u32.to_le_bytes());
+    out.extend_from_slice(&40u32.to_le_bytes());
+    out.extend_from_slice(&width.to_le_bytes());
+    out.extend_from_slice(&(-height).to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes());
+    out.extend_from_slice(&32u16.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&(image as u32).to_le_bytes());
+    out.extend_from_slice(&2835i32.to_le_bytes());
+    out.extend_from_slice(&2835i32.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    unsafe {
+        let pixels = std::slice::from_raw_parts(back.bits as *const u8, image as usize);
+        out.extend_from_slice(pixels);
+    }
+    std::fs::write(path, out)
+}
+
+/// Esegue l'audit su un archivio temporaneo e stampa il rapporto. Il codice di
+/// uscita è 0 solo quando non ci sono controlli morti.
+pub fn run_audit(app: MoneyApp) -> i32 {
+    let mut shell = Shell::new(app);
+    let report = shell.audit_clicks();
+    for finding in &report.findings {
+        println!("  {finding}");
+    }
+    println!(
+        "Audit dei clic: {} pagine, {} controlli, {} morti",
+        report.pages,
+        report.controls,
+        report.findings.len()
+    );
+    for row in &report.matrix {
+        println!("MATRICE {row}");
+    }
+    if report.findings.is_empty() {
+        0
+    } else {
+        1
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn matrice_di_raggiungibilita_ha_zero_difetti() {
+        let mut shell = Shell::new(crate::ui::app::headless_app());
+        let report = shell.audit_clicks();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+        assert_eq!(report.pages, 15);
+        assert_eq!(
+            report.matrix.iter().filter(|row| row.starts_with("PAGINA|")).count(),
+            15
+        );
+        assert_eq!(
+            report.matrix.iter().filter(|row| row.starts_with("MODULO|")).count(),
+            38
+        );
+        assert_eq!(
+            report
+                .matrix
+                .iter()
+                .filter(|row| row.ends_with("|CONDIZIONALE"))
+                .count(),
+            0
+        );
+        assert_eq!(
+            report
+                .matrix
+                .iter()
+                .filter(|row| row.starts_with("MODULO|") && row.ends_with("|OK"))
+                .count(),
+            38
+        );
+    }
+
+    #[test]
+    fn rapportino_qif_apre_i_controlli_e_chiude() {
+        let mut shell = Shell::new(crate::ui::app::headless_app());
+        let path = write_qif_fixture().unwrap();
+        shell.import_qif_path(&path);
+        assert_eq!(shell.form_kind(), Some(FormKind::ImportReport));
+        let form = shell.form.as_ref().unwrap();
+        assert!(form.fields.is_empty());
+        assert!(form.preview.iter().any(|line| line.contains("Operazioni importate")));
+        assert!(shell.form_submit());
+        assert!(shell.form.is_none());
+        assert!(shell.status.contains("Rapportino"));
+    }
+
+    #[test]
+    fn avvio_protetto_apre_sblocco_e_accetta_solo_la_password() {
+        let mut app = crate::ui::app::headless_app();
+        app.set_password(Some("audit-pass"));
+        app.locked = true;
+        let mut shell = Shell::new(app);
+        assert_eq!(shell.form_kind(), Some(FormKind::Unlock));
+        shell.form.as_mut().unwrap().fields[0].value = "sbagliata".into();
+        assert!(shell.form_submit());
+        assert!(shell.form.is_some());
+        assert!(shell.form.as_ref().unwrap().error.contains("errata"));
+        shell.form.as_mut().unwrap().fields[0].value = "audit-pass".into();
+        assert!(shell.form_submit());
+        assert!(shell.form.is_none());
+        assert!(!shell.app.locked);
+    }
+
+    #[test]
+    fn archivio_mny_protetto_apre_il_modulo_e_importa_con_la_password() {
+        let mut shell = Shell::new(crate::ui::app::headless_app());
+        let path = write_protected_mny_fixture().unwrap();
+        assert!(crate::mny::requires_password(&path));
+        shell.open_archive_path(&path);
+        assert_eq!(shell.form_kind(), Some(FormKind::MnyPassword));
+        assert!(shell.pending_mny.is_some());
+        shell.form.as_mut().unwrap().fields[0].value = "sbagliata".into();
+        assert!(shell.form_submit());
+        assert!(shell.form.is_some());
+        assert!(shell.form.as_ref().unwrap().error.contains("non corretta"));
+        shell.form.as_mut().unwrap().fields[0].value = "prova2000".into();
+        assert!(shell.form_submit());
+        assert!(shell.form.is_none());
+        assert!(shell.status.contains("Importate"));
+        let target = crate::storage::data_dir().join(format!(
+            "{}.db",
+            path.file_stem().unwrap().to_string_lossy()
+        ));
+        let _ = std::fs::remove_file(target);
+        let _ = std::fs::remove_file(path);
+    }
+}

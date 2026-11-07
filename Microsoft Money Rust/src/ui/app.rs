@@ -1416,7 +1416,7 @@ impl MoneyApp {
             .db
             .setting("report_chart")
             .and_then(|v| v.parse::<usize>().ok())
-            .unwrap_or(0)
+            .unwrap_or(1)
             .min(2);
         self.report_filter = self.db.setting("report_filter").unwrap_or_default();
     }

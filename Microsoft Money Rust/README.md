@@ -116,7 +116,8 @@ python tools\make_installer.py --setup dist\Setup.exe ^
 ## Test e diagnostica
 
 ```bash
-rustup run stable-x86_64-pc-windows-gnu cargo test   # 346 test (339 lib + 7 bin/integrazione + 1 doc-test), 1 di rete ignorato
+rustup run stable-x86_64-pc-windows-gnu cargo test   # 347 test di libreria verdi, 1 di rete ignorato; più integrazione e doc-test
+MONEY2000RUST_HOME=target/audit-home-windows rustup run stable-x86_64-pc-windows-gnu cargo run --bin shell_native -- --audit-clicks   # 15 pagine, 38 moduli, 416 controlli, 0 morti
 ./target/release/microsoft-money-rust.exe --self-check
 ```
 

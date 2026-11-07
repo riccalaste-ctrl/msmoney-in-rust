@@ -1,13 +1,13 @@
 # Piano 1:1 — matrice di avanzamento
 
-> Generato da `tools/matrix.py` il 2026-10-27. Non si modifica a mano:
+> Generato da `tools/matrix.py` il 2026-11-07. Non si modifica a mano:
 > lo stato si aggiorna in `tools/matrix_overrides.json`.
 
 Baseline della Fase 0: [BASELINE_1_1.md](BASELINE_1_1.md).
 
 ## Stato in una riga
 
-527 firme distinte da 676 template. Stati: **non-iniziato** 509, **scheletro** 0, **cablate** 12, **verificato** 6, **irraggiungibile** 0.
+527 firme distinte da 676 template. Stati: **non-iniziato** 508, **scheletro** 0, **cablate** 13, **verificato** 6, **irraggiungibile** 0.
 
 ## Fasi
 
@@ -15,11 +15,11 @@ Baseline della Fase 0: [BASELINE_1_1.md](BASELINE_1_1.md).
 |---|---|
 | 0 — inventario, baseline, congelamento | completata il 26/10/2026 |
 | 1 — un solo prodotto | in corso: guscio reinstallato dal codice corrente; provati dal binario installato frazionamento, anteprima e stampa, stampante, assegni con stampa e nuovo file con password (27/10); restano la prova di importazione e archivio .mny protetto, il wizard investimenti su archivio vuoto, i dialoghi originali di colonne/raggruppamento e la procedura guidata di nuova posizione |
-| 2 — pagine a zero | da fare |
-| 3 — motore dialoghi e scheletro 527/527 | da fare |
-| 4 — cablaggio del catalogo | da fare |
+| 2 — pagine a zero | completata il 07/11/2026: 15 pagine, 416 controlli, audit cliccabile a 0 morti; matrice 15/38 (38 verificate, 0 condizionali); hot zone su registro, home, portafoglio, budget, prestiti e conti |
+| 3 — motore dialoghi e scheletro 527/527 | motore consegnato il 07/11/2026: modello condiviso, renderer Win32, template 12000 «Informazioni» aperto e provato; restano 508 firme da cablare |
+| 4 — cablaggio del catalogo | in corso: 13 cablate, 6 verificate; ogni passaggio richiede test e cattura |
 | 5 — guida, DPI, piattaforma | da fare |
-| 6 — certificazione e ritiro egui | in corso: 233 test verdi, build pulita, riferimento identico; mancano certificazione delle pagine e ritiro egui |
+| 6 — certificazione e ritiro egui | in corso: 347 test di libreria verdi (1 ignorato), audit a 0 morti su 416 controlli e 38 moduli, parità non peggiore della baseline (Fatturazione 2,24% contro 2,98%), installer 8.0.0 ricostruito e provato; mancano certificazione finale e ritiro egui |
 
 ## Copertura per modulo
 
@@ -119,8 +119,8 @@ Le azioni senza dialogo (QIF, CSV, PDF, backup, quotazioni, stampa) sono già ne
 | `PortfolioColumns` | Colonne portafoglio | sì (Visualizza portafoglio: modulo unico, non il dialogo originale) | — |
 | `PortfolioGrouping` | Raggruppamento portafoglio | sì (Visualizza portafoglio: modulo unico, non il dialogo originale) | — |
 | `AutoBudget` | Budget automatico | sì (Budget automatico) | — |
-| `MnyPassword` | Password archivio .mny | sì (import con password; prova con archivio protetto mancante) | — |
-| `Import` | Rapportino di importazione | sì (Rapportino di importazione; prova dal binario mancante) | — |
+| `MnyPassword` | Password archivio .mny | sì (fixture .mny protetto) | `archivio_mny_protetto_apre_il_modulo_e_importa_con_la_password` |
+| `Import` | Rapportino di importazione | sì (fixture QIF) | `rapportino_qif_apre_i_controlli_e_chiude` |
 | `Confirm` | Conferma di un'azione | sì (save_prompt) | — |
 
 ## Lotti
@@ -262,7 +262,7 @@ la riga di riferimento è la matrice qui sotto, non il totale dei lotti.
 | 119 | Da classificare | `mnyob99` | `mnyob99:29405` | Importo | 350×89 | 7 | da associare | non-iniziato | — | — |
 | 120 | Da classificare | `mnyob99` | `mnyob99:23070` | Incremento inventario | 215×218 | 22 | da associare | non-iniziato | — | — |
 | 121 | Da classificare | `mnyob99` | `mnyob99:12125` | Informazioni per l'acquisto | 233×133 | 4 | da associare | non-iniziato | — | — |
-| 122 | Da classificare | `mnyob99` | `mnyob99:12000` | Informazioni su Microsoft Money | 375×253 | 21 | da associare | non-iniziato | — | — |
+| 122 | Da classificare | `mnyob99` | `mnyob99:12000` | Informazioni su Microsoft Money | 375×253 | 21 | ? > Informazioni su Microsoft Money (motore template nativo) | cablate | ui::shell::template::tests::il_dialogo_informazioni_ha_i_controlli_veri_e_la_conferma_spenta | screenshots/shell/fase3_informazioni.png |
 | 123 | Da classificare | `mnyob99` | `mnyob99:12128` | Informazioni sulla versione di Microsoft Money 2000 | 205×61 | 5 | da associare | non-iniziato | — | — |
 | 124 | Da classificare | `mnyob99` | `mnyob99:29713` | Lavoro | 315×117 | 5 | da associare | non-iniziato | — | — |
 | 125 | Da classificare | `mnyob99` | `mnyob99:12234` | Microsoft Money | 184×95 | 6 | da associare | non-iniziato | — | — |
@@ -668,6 +668,101 @@ la riga di riferimento è la matrice qui sotto, non il totale dei lotti.
 | 525 | Scadenze e budget | `mnyob99` | `mnyob99:12394` | Pagamento ricevuto | 298×214 | 11 | da associare | non-iniziato | — | — |
 | 526 | Scadenze e budget | `mnyob99` | `mnyob99:12117` | Rinnova certificato di deposito | 290×214 | 17 | da associare | non-iniziato | — | — |
 | 527 | Scadenze e budget | `mnyob99` | `mnyob99:12157` | Riscatta/rinnova certificato di deposito | 260×204 | 24 | da associare | non-iniziato | — | — |
+
+## Matrice di raggiungibilità del guscio nativo (07/11/2026)
+
+Prova eseguita da `shell_native --audit-clicks` su archivio temporaneo: ogni percorso parte dalla finestra principale e passa da un menu, da un collegamento o da un rettangolo cliccabile dipinto. Il test headless `ui::shell::audit::tests::matrice_di_raggiungibilita_ha_zero_difetti` ripete la stessa verifica.
+
+- **Pagine**: 15 su 15 raggiungibili e verificate.
+- **Moduli `FormKind`**: 38 reali; 38 verificati, 0 condizionali.
+- **Scarto dal piano**: il piano parlava di 14 pagine e 40 moduli; il codice contiene 15 `Page` (c’è anche `Invoices`) e 38 varianti `FormKind`. I due moduli mancanti hanno un nome e sono fuori da `forms.rs`: il template 12000 «Informazioni su Microsoft Money» e la «Guida in linea» (`help_pane`). Il totale delle superfici native considerate è quindi 40, ma i `FormKind` sono 38.
+- **Firme del catalogo**: questo passaggio non aggiunge firme di dialogo; i conteggi 527 firme / 13 cablate / 6 verificate restano quelli del catalogo. La matrice qui sotto riguarda le destinazioni del guscio, non i template.
+
+### Pagine
+
+| # | Pagina | Percorso | Esito |
+|---:|---|---|---|
+| 1 | Selezionare un'attività | Panoramica | OK |
+| 2 | Selezionare un conto da utilizzare | Conti | OK |
+| 3 | Registro dei conti | Panoramica > Registro dei conti | OK |
+| 4 | Effettuare pagamenti | Pagamenti | OK |
+| 5 | Tutte le operazioni | Panoramica > Tutte le operazioni | OK |
+| 6 | Impostare le categorie | Categorie | OK |
+| 7 | Pianificazione budget | Panoramica > Pianificazione budget | OK |
+| 8 | Portafoglio | Investimenti > Scheda investimenti | OK |
+| 9 | Gestione degli investimenti e dei risparmi | Investimenti | OK |
+| 10 | Prestiti e mutui | Strumenti > Prestiti e mutui | OK |
+| 11 | Fatturazione | Fatturazione | OK |
+| 12 | Pianificazione delle finanze | Pianificazione | OK |
+| 13 | Fatture e IVA | Fatture e IVA | OK |
+| 14 | Rendiconti | Rendiconti | OK |
+| 15 | Strumenti | Strumenti | OK |
+
+### Moduli
+
+| # | Modulo | Percorso | Esito |
+|---:|---|---|---|
+| 1 | Nuovo conto | Investimenti > Nuovo conto | OK |
+| 2 | Nuova o modifica scadenza | Pagamenti > Nuova o modifica scadenza | OK |
+| 3 | Registra pagamento | Pagamenti > Nuova scadenza > salva > Registra pagamento | OK |
+| 4 | Nuova operazione | Panoramica > Registro dei conti > Nuova operazione | OK |
+| 5 | Modifica operazione | Panoramica > Registro dei conti > Modifica operazione | OK |
+| 6 | Nuova categoria | Categorie > Nuova categoria | OK |
+| 7 | Modifica categoria | Categorie > Modifica categoria | OK |
+| 8 | Modifica budget | Panoramica > Pianificazione budget > Modifica budget | OK |
+| 9 | Prezzo manuale | Investimenti > Scheda investimenti > Prezzo manuale | OK |
+| 10 | Nuovo titolo | Investimenti > Conti > Registra attività speciale | OK |
+| 11 | Acquisto o vendita di titoli | Investimenti > Scheda investimenti > Acquisto o vendita di titoli | OK |
+| 12 | Posizione titolo | Investimenti > Scheda investimenti > Posizione titolo | OK |
+| 13 | Termini del prestito | Strumenti > Prestiti e mutui > Termini del prestito | OK |
+| 14 | Rettifica del piano | Strumenti > Prestiti e mutui > Rettifica del piano | OK |
+| 15 | Imposta rendiconto | Rendiconti > Imposta rendiconto | OK |
+| 16 | Colonne e raggruppamento | Investimenti > Scheda investimenti > Colonne e raggruppamento | OK |
+| 17 | Rapportino di importazione | Strumenti > Importa QIF > file di prova | OK — fixture QIF, controlli e «Chiudi» |
+| 18 | Anteprima di stampa | Registro dei conti > Stampa | OK |
+| 19 | Nuova fattura | Fatturazione > Nuova fattura | OK |
+| 20 | Nuovo soggetto | Fatture e IVA > Nuovo soggetto | OK |
+| 21 | Nuovo o modifica prodotto | Fatture e IVA > Prodotti e servizi > Nuovo prodotto | OK |
+| 22 | Scegli conto preferito | Scegli conti preferiti | OK |
+| 23 | Piano finanziario | Pianificazione > Piano finanziario | OK |
+| 24 | Opzioni | Opzioni | OK |
+| 25 | Trova e sostituisci | Trova e sostituisci | OK |
+| 26 | Riconcilia conto | Conti > Riconcilia conto | OK |
+| 27 | Budget automatico | Panoramica > Pianificazione budget > Budget automatico | OK |
+| 28 | Calcolatrice | Calcolatrice | OK |
+| 29 | Fraziona operazione | Panoramica > Tutte le operazioni > Fraziona operazione | OK |
+| 30 | Imposta assegni | Panoramica > Registro dei conti > Imposta assegni | OK |
+| 31 | Stampa assegni | Panoramica > Registro dei conti > Stampa assegni | OK |
+| 32 | Imposta grafici e rendiconti | Imposta stampante | OK |
+| 33 | Impostazioni fatturazione | Fatturazione > Impostazioni fatturazione | OK |
+| 34 | Consigli di Money | Consigli di Money | OK |
+| 35 | Nuovo file | Nuovo file | OK |
+| 36 | Password | Password | OK |
+| 37 | Sblocca archivio | Avvio con archivio protetto (fixture) | OK — avvio bloccato, password errata e corretta |
+| 38 | Password archivio .mny | File > Apri file .mny protetto (fixture) | OK — modulo e import con password |
+
+I tre percorsi già marcati `CONDIZIONALE` sono ora verificati con fixture create dal test, non con una dichiarazione: il QIF viene importato e apre il rapportino; l’avvio con password apre «Sblocca archivio», rifiuta la password errata e accetta quella corretta; il `.mny` protetto viene creato con la stessa cifratura MSISAM, apre il modulo password e importa con la password corretta. I test sono `rapportino_qif_apre_i_controlli_e_chiude`, `avvio_protetto_apre_sblocco_e_accetta_solo_la_password` e `archivio_mny_protetto_apre_il_modulo_e_importa_con_la_password`.
+
+## Prova di mutazione dell'audit (07/11/2026)
+
+L'audit e la matrice non sono stati accettati sulla parola: sono stati rotti di proposito due percorsi reali, eseguito il gate, letto il messaggio e ripristinato il codice.
+
+| Mutazione | Classe | Messaggio esatto del gate | Dopo il ripristino |
+|---|---|---|---|
+| `Act::Go(Page::Register)` instradato a `Page::Accounts` | Navigate verso pagina sbagliata | `Selezionare un'attività: «Registro dei conti» doveva portare a «Registro dei conti», è finito su «Selezionare un conto da utilizzare»`; la matrice aggiunge `matrice: pagina «Registro dei conti» non raggiungibile da Panoramica > Registro dei conti: nessuna pagina` | Audit 0 difetti, test verde |
+| `Act::Reconcile` apre `FormKind::Find` invece di `FormKind::Reconcile` | OpenForm verso id sbagliato | `Selezionare un conto da utilizzare: «Riconcilia conto» doveva aprire «Riconcilia conto», ha aperto Trova e sostituisci`; la matrice aggiunge `matrice: modulo «Riconcilia conto» non raggiungibile da Conti > Riconcilia conto: ha aperto Trova e sostituisci` | Audit 0 difetti, test verde |
+| `Act::ViewMode` non chiama più `set_setting("view_mode", ...)` | Mutate senza effetto | `Selezionare un'attività: «Vista della Panoramica (vista 0)» doveva scrivere view_mode=0, ha lasciato view_mode=1 e impostazione None` e `... (vista 2) ...`; il test ripete gli stessi messaggi | Audit 0 difetti, test verde |
+
+In tutti e tre i casi `--audit-clicks` è uscito con codice 1 e il test `matrice_di_raggiungibilita_ha_zero_difetti` è fallito con codice 101, nominando il controllo e la superficie. I file sono stati ripristinati dai backup e i loro SHA-256 coincidono con quelli usati per la build dell'installer. Per la classe `Mutate` l'audit è stato esteso: prima verificava solo che il comando fosse classificato `Mutate`, non che scrivesse davvero nell'archivio.
+
+### Limiti aperti
+
+- **Linux è fuori scope** per decisione del 07/11/2026: il prodotto è solo Windows 10/11 e il gate Linux non va ritentato. Non è un difetto aperto del guscio Windows.
+- **Windows 10** non è disponibile su questa macchina: la build x64 Win32 e l'installer sono stati provati su Windows 11; il codice usa API `kernel32`/`user32`/`gdi32` comuni a Windows 10 e 11. La prova su una macchina Windows 10 resta da fare, non è dichiarata eseguita.
+
+> Nota di riproducibilità: il conteggio pulito è 416 controlli, misurato su `target/audit-home-windows`. Le esecuzioni precedenti sulla stessa cartella `audit-home` accumulavano la scadenza seminata dalla matrice e mostravano 421; il gate finale usa un archivio nuovo.
+
+- Installer Windows: `dist/Money2000-Setup-8.0.0.exe`, SHA-256 `307cbdd161c1ff12445b21fb4edacedb2303d3204a441f24a70279b9a4c94b5f`; installazione e disinstallazione silent exit `0`, cartella rimossa, chiave di registro assente, binario distribuito identico alla build release (`cmp` exit `0`).
 
 ## Come si chiude una riga
 

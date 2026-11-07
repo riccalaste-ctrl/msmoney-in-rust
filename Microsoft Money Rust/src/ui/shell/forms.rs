@@ -113,7 +113,7 @@ impl Field {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum FormKind {
     AccountNew,
     ScheduledNew,
@@ -165,6 +165,94 @@ pub(super) enum FormKind {
     Unlock,
     /// Archivio `.mny` protetto: la password serve all'importazione.
     MnyPassword,
+}
+
+impl FormKind {
+    /// Tutti i moduli del guscio: la matrice di raggiungibilità e l'audit
+    /// partono da questo elenco, non da un conteggio scritto a mano.
+    pub(super) const ALL: [FormKind; 38] = [
+        FormKind::AccountNew,
+        FormKind::ScheduledNew,
+        FormKind::ScheduledPay,
+        FormKind::TxNew,
+        FormKind::TxEdit,
+        FormKind::CategoryNew,
+        FormKind::CategoryEdit,
+        FormKind::BudgetEdit,
+        FormKind::PriceEdit,
+        FormKind::SecurityNew,
+        FormKind::TradeNew,
+        FormKind::HoldingEdit,
+        FormKind::LoanTerms,
+        FormKind::LoanAdjust,
+        FormKind::ReportSetup,
+        FormKind::PortfolioView,
+        FormKind::ImportReport,
+        FormKind::PrintPreview,
+        FormKind::InvoiceNew,
+        FormKind::PartyNew,
+        FormKind::ProductEdit,
+        FormKind::FavoriteAccount,
+        FormKind::FinancialPlan,
+        FormKind::Options,
+        FormKind::Find,
+        FormKind::Reconcile,
+        FormKind::AutoBudget,
+        FormKind::Calculator,
+        FormKind::Split,
+        FormKind::ChequeSetup,
+        FormKind::PrintCheques,
+        FormKind::Printer,
+        FormKind::InvoiceSetup,
+        FormKind::Advice,
+        FormKind::NewFile,
+        FormKind::Password,
+        FormKind::Unlock,
+        FormKind::MnyPassword,
+    ];
+
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            FormKind::AccountNew => "Nuovo conto",
+            FormKind::ScheduledNew => "Nuova o modifica scadenza",
+            FormKind::ScheduledPay => "Registra pagamento",
+            FormKind::TxNew => "Nuova operazione",
+            FormKind::TxEdit => "Modifica operazione",
+            FormKind::CategoryNew => "Nuova categoria",
+            FormKind::CategoryEdit => "Modifica categoria",
+            FormKind::BudgetEdit => "Modifica budget",
+            FormKind::PriceEdit => "Prezzo manuale",
+            FormKind::SecurityNew => "Nuovo titolo",
+            FormKind::TradeNew => "Acquisto o vendita di titoli",
+            FormKind::HoldingEdit => "Posizione titolo",
+            FormKind::LoanTerms => "Termini del prestito",
+            FormKind::LoanAdjust => "Rettifica del piano",
+            FormKind::ReportSetup => "Imposta rendiconto",
+            FormKind::PortfolioView => "Colonne e raggruppamento",
+            FormKind::ImportReport => "Rapportino di importazione",
+            FormKind::PrintPreview => "Anteprima di stampa",
+            FormKind::InvoiceNew => "Nuova fattura",
+            FormKind::PartyNew => "Nuovo soggetto",
+            FormKind::ProductEdit => "Nuovo o modifica prodotto",
+            FormKind::FavoriteAccount => "Scegli conto preferito",
+            FormKind::FinancialPlan => "Piano finanziario",
+            FormKind::Options => "Opzioni",
+            FormKind::Find => "Trova e sostituisci",
+            FormKind::Reconcile => "Riconcilia conto",
+            FormKind::AutoBudget => "Budget automatico",
+            FormKind::Calculator => "Calcolatrice",
+            FormKind::Split => "Fraziona operazione",
+            FormKind::ChequeSetup => "Imposta assegni",
+            FormKind::PrintCheques => "Stampa assegni",
+            FormKind::Printer => "Imposta grafici e rendiconti",
+            FormKind::InvoiceSetup => "Impostazioni fatturazione",
+            FormKind::Advice => "Consigli di Money",
+            FormKind::NewFile => "Nuovo file",
+            FormKind::Password => "Password",
+            FormKind::Unlock => "Sblocca archivio",
+            FormKind::MnyPassword => "Password archivio .mny",
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -1218,6 +1306,10 @@ impl Shell {
         self.form.is_some()
     }
 
+    pub(super) fn form_kind(&self) -> Option<FormKind> {
+        self.form.as_ref().map(|f| f.kind)
+    }
+
     fn loan_adjust_label(kind: usize) -> &'static str {
         ["Rettifica rata", "Rettifica interessi", "Rettifica saldo"][kind.min(2)]
     }
@@ -2019,7 +2111,7 @@ impl Shell {
                     .map_err(|e| format!("Scelta non salvata: {e}"))?;
                 Ok("Visualizzazione del portafoglio aggiornata".to_string())
             })(),
-            FormKind::ImportReport => Ok(String::new()),
+            FormKind::ImportReport => Ok("Rapportino di importazione chiuso.".to_string()),
             FormKind::PrintPreview => (|| {
                 let outcome = if self.page == Page::Register {
                     self.app.print_register()
@@ -2537,7 +2629,12 @@ impl Shell {
             }
             let button_y = bottom - 36;
             let ok_left = right - 236;
-            self.action_button(hdc, ok_left, button_y, 106, "Stampa", Act::FormOk);
+            let ok_label = if form.kind == FormKind::ImportReport {
+                "Chiudi"
+            } else {
+                "Stampa"
+            };
+            self.action_button(hdc, ok_left, button_y, 106, ok_label, Act::FormOk);
             self.action_button(hdc, ok_left + 116, button_y, 106, "Annulla", Act::FormCancel);
             self.hits.retain(|act| matches!(act, Act::FormOk | Act::FormCancel));
             self.form = Some(form);

@@ -3,6 +3,7 @@
 pub mod app;
 pub mod dialogs;
 pub mod dialogs_catalog;
+pub mod dialogs_data;
 pub mod icons;
 #[cfg(windows)]
 pub mod native_dlg;

@@ -41,17 +41,22 @@ impl Shell {
             hline(hdc, left, right, y, HDR_EDGE);
             hline(hdc, left, right, y + 19, HDR_EDGE);
             text(hdc, f, left + 4, y + 4, &ellipsis(&value, hdc, f, Style::Body, 160), Style::Body, INK);
+            // Il campo apre il modulo delle condizioni: la casella dipinta non
+            // riceve testo, il modulo sì.
+            self.hits.add(left, y, right, y + 20, Act::LoanEdit);
         }
         text(hdc, f, 158, 116, "Data inizio:", Style::Body, INK);
         fill(hdc, Rect { left: 230, top: 112, right: 390, bottom: 132 }, WHITE);
         hline(hdc, 230, 390, 112, HDR_EDGE);
         hline(hdc, 230, 390, 131, HDR_EDGE);
         text(hdc, f, 234, 116, &date_it(start), Style::Body, INK);
+        self.hits.add(230, 112, 390, 132, Act::LoanEdit);
         text(hdc, f, 410, 116, "Rata extra:", Style::Body, INK);
         fill(hdc, Rect { left: 482, top: 112, right: 612, bottom: 132 }, WHITE);
         hline(hdc, 482, 612, 112, HDR_EDGE);
         hline(hdc, 482, 612, 131, HDR_EDGE);
         text(hdc, f, 486, 116, &money(&self.app, extra), Style::Body, INK);
+        self.hits.add(482, 112, 612, 132, Act::LoanEdit);
         self.action_button(hdc, 630, 112, 110, "Calcola piano", Act::LoanEdit);
 
         let first = plan.first().map(|r| r.payment).unwrap_or(Money::ZERO);

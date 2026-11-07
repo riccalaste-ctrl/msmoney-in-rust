@@ -126,6 +126,9 @@ pub(super) fn blit_keyed(hdc: Hdc, x: i32, y: i32, size: (i32, i32), pixels: &[u
 pub(super) struct Back {
     pub(super) dc: Hdc,
     pub(super) bitmap: isize,
+    /// Pixel BGRA della superficie: l'audit li salva su BMP per le catture
+    /// delle pagine, senza aprire una finestra.
+    pub(super) bits: *mut c_void,
     pub(super) size: (i32, i32),
 }
 
@@ -162,7 +165,7 @@ impl Back {
                 return None;
             }
             SelectObject(dc, bitmap);
-            Some(Back { dc, bitmap, size })
+            Some(Back { dc, bitmap, bits, size })
         }
     }
 }

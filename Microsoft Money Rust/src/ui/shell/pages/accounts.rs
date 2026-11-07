@@ -40,7 +40,7 @@ impl Shell {
         // vengono da `Db::listed_accounts` / `Db::listed_balance`, la regola
         // unica che legge anche il rendiconto Patrimonio.
         let listed = self.app.db.listed_accounts().unwrap_or_default();
-        for (label, kind) in groups {
+        for (group_index, (label, kind)) in groups.into_iter().enumerate() {
             let mut accounts: Vec<Account> = listed
                 .iter()
                 .filter(|a| a.kind == kind)
@@ -61,8 +61,14 @@ impl Shell {
                 // Il filo d'intestazione è più scuro del grigio delle righe:
                 // (195,191,179) sulla cattura.
                 hline(hdc, 166, RULE_RIGHT, y + 17, HDR_EDGE);
+                // La casella del gruppo chiude e riapre i conti, come
+                // l'albero dell'originale.
+                self.hits.add(158, y, 170, y + 15, Act::AccountGroup(group_index));
                 y += 23;
                 last_label = label;
+            }
+            if self.collapsed_accounts.contains(&group_index) {
+                continue;
             }
             let mut subtotal = Money::ZERO;
             let mut last_row = y;

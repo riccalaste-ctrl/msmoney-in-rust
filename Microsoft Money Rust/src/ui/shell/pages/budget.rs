@@ -89,7 +89,9 @@ impl Shell {
             text(hdc, f, 164, y + 3, &name, Style::Body, INK);
             text_right(hdc, f, 640, y + 3, &money(&self.app, row.budget), Style::Body, INK);
             let category = row.category_id;
-            self.hits.add(540, y, 648, y + 18, Act::BudgetEdit(category));
+            // La riga intera apre il budget della categoria: anche il nome è
+            // un bersaglio, non solo la casella dell'importo.
+            self.hits.add(164, y, 648, y + 18, Act::BudgetEdit(category));
             text_right(hdc, f, 790, y + 3, &money(&self.app, row.actual.abs()), Style::Body, INK);
             let diff = row.budget - row.actual.abs();
             text_right(

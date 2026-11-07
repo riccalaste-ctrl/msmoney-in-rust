@@ -16,7 +16,7 @@ impl Shell {
         vline(hdc, 1213, 56, 68, HDR_EDGE);
         vline(hdc, 1224, 56, 68, HDR_EDGE);
         text(hdc, f, 1230, 56, "Mostra moduli operazione", Style::Body, INK);
-        self.hits.add(1213, 56, 1225, 68, Act::Info("Mostra o nasconde il modulo di inserimento."));
+        self.hits.add(1213, 56, 1225, 68, Act::ToggleEntry);
 
         // intestazione della griglia
         let top = 86;
@@ -33,6 +33,15 @@ impl Shell {
         text(hdc, f, 797, 90, "Pagamento", Style::Body, INK);
         text(hdc, f, 986, 90, "Deposito", Style::Body, INK);
         text(hdc, f, 1203, 90, "Saldo", Style::Body, INK);
+        // Le intestazioni ordinano la griglia, come nell'originale; il verso
+        // si inverte al secondo clic sulla stessa colonna.
+        self.hits.add(160, 86, 340, 102, Act::RegisterSort(0));
+        self.hits.add(340, 86, 536, 102, Act::RegisterSort(1));
+        self.hits.add(536, 86, 710, 102, Act::RegisterSort(2));
+        self.hits.add(710, 86, 793, 102, Act::RegisterSort(3));
+        self.hits.add(793, 86, 982, 102, Act::RegisterSort(4));
+        self.hits.add(982, 86, 1199, 102, Act::RegisterSort(5));
+        self.hits.add(1199, 86, client.right - 10, 102, Act::RegisterSort(6));
 
         // righe
         let view_top = REGISTER_TOP;
@@ -43,10 +52,19 @@ impl Shell {
         while y + ROW_HEIGHT <= view_bottom && index < self.register.len() {
             let row = self.register[index].clone();
             if y + ROW_HEIGHT > view_top {
+                let selected = index == self.register_selected;
                 fill(
                     hdc,
                     Rect { left: 160, top: y, right: client.right - 10, bottom: y + ROW_HEIGHT },
-                    ROW_BG,
+                    if selected { 0x00CD_E0F5 } else { ROW_BG },
+                );
+                self.hits.add_labeled(
+                    160,
+                    y,
+                    client.right - 10,
+                    y + ROW_HEIGHT,
+                    Act::RegisterSelect(index),
+                    "Riga del registro",
                 );
                 hline(hdc, 160, client.right - 10, y + ROW_HEIGHT - 1, GRID);
                 let tx = &row.tx;
@@ -92,7 +110,9 @@ impl Shell {
         text_right(hdc, f, 633, 506, &euro, Style::Small, GRAY);
         text_right(hdc, f, 1320, 506, &euro, Style::Small, GRAY);
 
-        self.paint_entry_panel(hdc, client);
+        if self.show_entry {
+            self.paint_entry_panel(hdc, client);
+        }
     }
 
     pub(super) fn convert_euro(&self, value: Money) -> String {
@@ -124,13 +144,14 @@ impl Shell {
             vline(hdc, left, tab_top, top + 6, GRID);
             vline(hdc, right - 1, tab_top, top + 6, GRID);
             text(hdc, f, left + 8, tab_top + 4, label, Style::Body, INK);
+            self.hits.add_labeled(left, tab_top, right, top + 6, Act::TxNew, label);
         }
 
         // pulsanti
         let fields_y = top + 20;
         let buttons = [
             ("Nuovo", 174, 314, Act::TxNew),
-            ("Modifica", 322, 456, Act::TxEdit(self.tx_selected)),
+            ("Modifica", 322, 456, Act::TxEdit(self.register_selected)),
         ];
         for (label, left, right, act) in buttons {
             fill(hdc, Rect { left, top: fields_y, right, bottom: fields_y + 16 }, WHITE);
@@ -142,6 +163,7 @@ impl Shell {
         fill(hdc, Rect { left: 480, top: fields_y, right: 810, bottom: fields_y + 16 }, WHITE);
         hline(hdc, 480, 810, fields_y + 15, GRID);
         text(hdc, f, 484, fields_y + 3, "Preleva frequenti", Style::Body, GRAY);
+        self.hits.add(480, fields_y, 810, fields_y + 16, Act::TxNew);
         fill(hdc, Rect { left: 835, top: fields_y, right: 983, bottom: fields_y + 16 }, WHITE);
         hline(hdc, 835, 983, fields_y + 15, GRID);
         text(hdc, f, 839, fields_y + 3, "Opzioni…", Style::Body, GRAY);
@@ -162,6 +184,10 @@ impl Shell {
             hline(hdc, left, right, row + 15, HDR_EDGE);
             vline(hdc, left, row, row + 16, HDR_EDGE);
             vline(hdc, right - 1, row, row + 16, HDR_EDGE);
+            // Ogni campo del pannello apre il modulo d'inserimento: i valori
+            // veri si scrivono lì, non in una casella dipinta che non riceve
+            // il testo.
+            self.hits.add(left, row, right, row + 16, Act::TxNew);
         }
 
         text(hdc, f, 1035, fields_y + 3, "Num.:", Style::Body, INK);
