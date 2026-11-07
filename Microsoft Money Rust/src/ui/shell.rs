@@ -32,7 +32,7 @@ use crate::engine::{planning, products};
 use crate::money::{format_money, Money, Price};
 use crate::model::{
     Account, AccountKind, Category, CategoryTotal, HoldingView, Invoice, LoanTerms,
-    Party, Scheduled, Security, TransactionView, TxFilter,
+    Party, Scheduled, Security, Transaction, TransactionView, TxFilter,
 };
 use crate::ui::app::MoneyApp;
 
@@ -109,6 +109,65 @@ struct CatRow {
     expanded: bool,
 }
 
+/// Stato del pannello d'inserimento del registro. I campi sono stringhe vere,
+/// non didascalie: la tastiera le modifica e `entry_save` le scrive
+/// nell'archivio. L'IVA resta dichiarata non gestita, come il modello dati.
+#[derive(Clone)]
+struct RegisterEntry {
+    kind: usize,
+    number: String,
+    date: String,
+    amount: String,
+    payee: String,
+    category: String,
+    memo: String,
+    destination: String,
+    focus: Option<usize>,
+    replace: bool,
+}
+
+impl RegisterEntry {
+    fn new() -> Self {
+        RegisterEntry {
+            kind: 0,
+            number: String::new(),
+            date: date_it(chrono::Local::now().date_naive()),
+            amount: String::new(),
+            payee: String::new(),
+            category: String::new(),
+            memo: String::new(),
+            destination: String::new(),
+            focus: None,
+            replace: true,
+        }
+    }
+
+    fn value(&self, index: usize) -> &str {
+        match index {
+            0 => &self.number,
+            1 => &self.date,
+            2 => &self.amount,
+            3 => &self.payee,
+            4 => &self.category,
+            5 => &self.memo,
+            _ => &self.destination,
+        }
+    }
+
+    fn value_mut(&mut self, index: usize) -> Option<&mut String> {
+        match index {
+            0 => Some(&mut self.number),
+            1 => Some(&mut self.date),
+            2 => Some(&mut self.amount),
+            3 => Some(&mut self.payee),
+            4 => Some(&mut self.category),
+            5 => Some(&mut self.memo),
+            6 => Some(&mut self.destination),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone)]
 struct InvLine {
     id: i64,
@@ -169,12 +228,18 @@ pub struct Shell {
     schedule_filter: usize,
     schedule_selected: usize,
     tx_selected: usize,
+    /// Identificativo della riga scelta: resta lo stesso dopo un ordinamento.
+    tx_selected_id: Option<i64>,
     tx_sort: (usize, bool),
     invoice_selected: i64,
     /// Riga scelta nel registro.
     register_selected: usize,
+    /// Identificativo della riga scelta: resta lo stesso dopo un ordinamento.
+    register_selected_id: Option<i64>,
     /// Colonna e verso dell'ordinamento del registro.
     register_sort: (usize, bool),
+    /// Pannello d'inserimento del registro: valori e campo attivo.
+    register_entry: RegisterEntry,
     /// Pannello di inserimento del registro aperto.
     show_entry: bool,
     /// Gruppi di conti chiusi nella pagina Conti.
@@ -315,10 +380,13 @@ impl Shell {
             schedule_filter: 0,
             schedule_selected: 0,
             tx_selected: 0,
+            tx_selected_id: None,
             tx_sort: (0, true),
             invoice_selected: 0,
             register_selected: 0,
+            register_selected_id: None,
             register_sort: (1, false),
+            register_entry: RegisterEntry::new(),
             show_entry: true,
             collapsed_accounts: Vec::new(),
             template: None,
@@ -373,6 +441,7 @@ impl Shell {
         self.scheduled = self.app.db.scheduled().unwrap_or_default();
         let filter = TxFilter { text: self.tx_filter.clone(), account_id: self.tx_account, ..Default::default() };
         self.transactions = self.app.db.transactions(&filter).unwrap_or_default();
+        self.sort_transactions();
         // L'anno dei totali della pagina Categorie: quello degli ultimi dati,
         // non necessariamente l'anno di calendario.
         let from = NaiveDate::from_ymd_opt(self.report_year, 1, 1)
@@ -409,14 +478,25 @@ impl Shell {
     fn load_register(&mut self) {
         let Some(id) = self.account else {
             self.register.clear();
+            self.register_selected_id = None;
             return;
         };
+        let wanted = self.register_selected_id;
         let filter = TxFilter { account_id: Some(id), ..Default::default() };
         // L'archivio restituisce le operazioni dalla più recente: il registro
         // le mostra in ordine di data crescente, con l'ultima in fondo.
         self.register = self.app.db.transactions(&filter).unwrap_or_default();
         self.register.reverse();
         self.sort_register();
+        if wanted.is_none() || self.register_selected_id != wanted {
+            if !self.register.is_empty() {
+                self.register_selected = self.register.len() - 1;
+                self.register_selected_id = self.register.last().map(|row| row.tx.id);
+            } else {
+                self.register_selected = 0;
+                self.register_selected_id = None;
+            }
+        }
         // Money apre il registro sull'ultima pagina, con le operazioni più
         // recenti in basso: stessa posizione, non l'inizio del 1999.
         self.scroll = self.max_scroll();
@@ -425,9 +505,11 @@ impl Shell {
     /// Ordina il registro per la colonna scelta, come le intestazioni
     /// cliccabili dell'originale.
     fn sort_register(&mut self) {
+        let selected = self.register_selected_id;
         let (column, ascending) = self.register_sort;
         self.register.sort_by(|a, b| {
             let order = match column {
+                0 => a.tx.number.cmp(&b.tx.number).then(a.tx.id.cmp(&b.tx.id)),
                 2 => a.tx.payee.cmp(&b.tx.payee),
                 3 => a.tx.cleared.cmp(&b.tx.cleared),
                 4 => a.tx.amount.0.cmp(&b.tx.amount.0),
@@ -441,9 +523,17 @@ impl Shell {
                 order.reverse()
             }
         });
-        if self.register_selected >= self.register.len() {
-            self.register_selected = 0;
+        if let Some(id) = selected {
+            if let Some(position) = self.register.iter().position(|row| row.tx.id == id) {
+                self.register_selected = position;
+                self.register_selected_id = Some(id);
+                return;
+            }
         }
+        if self.register_selected >= self.register.len() {
+            self.register_selected = self.register.len().saturating_sub(1);
+        }
+        self.register_selected_id = self.register.get(self.register_selected).map(|row| row.tx.id);
     }
 
     fn navigate(&mut self, page: Page) {
@@ -512,11 +602,16 @@ impl Shell {
         };
         self.transactions = self.app.db.transactions(&filter).unwrap_or_default();
         self.sort_transactions();
+        if self.tx_selected >= self.transactions.len() {
+            self.tx_selected = 0;
+        }
+        self.tx_selected_id = self.transactions.get(self.tx_selected).map(|row| row.tx.id);
     }
 
     /// Ordina l'elenco per la colonna scelta, come le intestazioni cliccabili
     /// dell'originale. Il registro resta invece in ordine di data crescente.
     fn sort_transactions(&mut self) {
+        let selected = self.tx_selected_id;
         let (column, ascending) = self.tx_sort;
         self.transactions.sort_by(|a, b| {
             let order = match column {
@@ -532,9 +627,17 @@ impl Shell {
                 order.reverse()
             }
         });
+        if let Some(id) = selected {
+            if let Some(position) = self.transactions.iter().position(|row| row.tx.id == id) {
+                self.tx_selected = position;
+                self.tx_selected_id = Some(id);
+                return;
+            }
+        }
         if self.tx_selected >= self.transactions.len() {
             self.tx_selected = 0;
         }
+        self.tx_selected_id = self.transactions.get(self.tx_selected).map(|row| row.tx.id);
     }
 
     /// Scadenze in ordine di data: indice delle righe e delle azioni.
@@ -563,6 +666,61 @@ impl Shell {
     fn open_account(&mut self, id: i64) {
         self.account = Some(id);
         self.navigate(Page::Register);
+    }
+
+    /// Registra un trasferimento come coppia di operazioni collegate: il
+    /// movimento in uscita dal conto di partenza e quello in entrata sul conto
+    /// di destinazione. Il saldo dei due conti resta così coerente anche dopo
+    /// un riavvio, senza correzioni a video.
+    pub(super) fn save_transfer(
+        &mut self,
+        source: i64,
+        destination: i64,
+        date: NaiveDate,
+        amount: Money,
+        payee: &str,
+        number: &str,
+        memo: &str,
+    ) -> Result<i64, String> {
+        if source == destination {
+            return Err("Il conto di destinazione deve essere diverso da quello di partenza.".into());
+        }
+        let amount = amount.abs();
+        if amount.is_zero() {
+            return Err("L'importo del trasferimento non può essere zero.".into());
+        }
+        let source_name = self.app.account_name(source);
+        let destination_name = self.app.account_name(destination);
+        let mut incoming = Transaction::new(destination, date, amount);
+        incoming.payee = if payee.trim().is_empty() {
+            source_name.clone()
+        } else {
+            payee.trim().to_string()
+        };
+        incoming.number = number.trim().to_string();
+        incoming.memo = memo.trim().to_string();
+        incoming.transfer_account_id = Some(source);
+        self.app
+            .db
+            .save_transaction(&mut incoming)
+            .map_err(|e| format!("Trasferimento non salvato: {e}"))?;
+
+        let mut outgoing = Transaction::new(source, date, -amount);
+        outgoing.payee = if payee.trim().is_empty() {
+            destination_name
+        } else {
+            payee.trim().to_string()
+        };
+        outgoing.number = number.trim().to_string();
+        outgoing.memo = memo.trim().to_string();
+        outgoing.transfer_account_id = Some(incoming.id);
+        self.app
+            .db
+            .save_transaction(&mut outgoing)
+            .map_err(|e| format!("Trasferimento non salvato: {e}"))?;
+        incoming.transfer_account_id = Some(outgoing.id);
+        let _ = self.app.db.save_transaction(&mut incoming);
+        Ok(outgoing.id)
     }
 
     fn max_scroll(&self) -> i32 {

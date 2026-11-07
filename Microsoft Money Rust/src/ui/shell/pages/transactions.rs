@@ -119,9 +119,7 @@ impl Shell {
             ("Modifica operazione…", 276, Act::TxEdit(self.tx_selected)),
             ("Elimina operazione", 428, Act::TxDelete(self.tx_selected)),
             ("Trova e sostituisci…", 570, Act::Find),
-            ("Apri conto", 720, Act::OpenAccount(
-                rows.get(self.tx_selected).map(|v| v.tx.account_id).unwrap_or(0),
-            )),
+            ("Apri conto", 720, Act::TxOpenAccount),
             ("Fraziona…", 836, Act::Split),
         ];
         for (label, x, act) in buttons {
@@ -157,5 +155,37 @@ impl Shell {
         if !self.status.is_empty() {
             text(hdc, f, 158, client.bottom - 58, &self.status, Style::Small, MUTED);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn le_intestazioni_ordinano_e_la_selezione_resta_sulla_riga() {
+        let mut shell = Shell::new(crate::ui::app::headless_app());
+        shell.activate(Act::Go(Page::Transactions));
+        assert!(!shell.transactions.is_empty());
+        shell.activate(Act::TxSelect(0));
+        let id = shell.transactions[0].tx.id;
+
+        assert!(shell.activate(Act::TxSort(2)));
+        let payees: Vec<String> = shell
+            .transactions
+            .iter()
+            .map(|row| row.tx.payee.clone())
+            .collect();
+        assert!(payees.windows(2).all(|pair| pair[0] <= pair[1]));
+        assert_eq!(shell.tx_selected_id, Some(id));
+        assert_eq!(shell.transactions[shell.tx_selected].tx.id, id);
+
+        assert!(shell.activate(Act::TxSort(2)));
+        let payees: Vec<String> = shell
+            .transactions
+            .iter()
+            .map(|row| row.tx.payee.clone())
+            .collect();
+        assert!(payees.windows(2).all(|pair| pair[0] >= pair[1]));
     }
 }

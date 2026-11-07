@@ -509,8 +509,8 @@ impl Shell {
                 vec![
                     Field::choice(
                         "Tipo:",
-                        vec!["Uscita".into(), "Entrata".into()],
-                        0,
+                        vec!["Preleva".into(), "Deposito".into(), "Trasferimento".into()],
+                        (target as usize).min(2),
                     ),
                     Field::date("Data:", today),
                     Field::money("Importo:", Money::ZERO),
@@ -519,6 +519,7 @@ impl Shell {
                     Field::choice("Conto:", account_names.clone(), account_index),
                     Field::choice("Categoria:", category_names.clone(), 0),
                     Field::text("Note:", ""),
+                    Field::choice("Conto destinazione:", account_names, 0),
                 ],
                 target,
             ),
@@ -1632,7 +1633,7 @@ impl Shell {
                 ))
             })(),
             FormKind::TxNew => (|| {
-                let income = form.fields[0].index == 1;
+                let kind = form.fields[0].index.min(2);
                 let date = date_field(&form.fields[1])?;
                 let amount = money_field(&form.fields[2])?;
                 if amount.is_zero() {
@@ -1644,19 +1645,47 @@ impl Shell {
                     .get(form.fields[5].index)
                     .map(|a| a.id)
                     .ok_or_else(|| "Scegliere un conto.".to_string())?;
-                let mut tx = Transaction::new(account, date, if income { amount.abs() } else { -amount.abs() });
-                tx.number = form.value(3).trim().to_string();
-                tx.payee = form.value(4).trim().to_string();
-                tx.category_id = category_at(&self.categories, form.fields[6].index);
-                tx.memo = form.value(7).trim().to_string();
-                self.app
-                    .db
-                    .save_transaction(&mut tx)
-                    .map_err(|e| format!("Operazione non salvata: {e}"))?;
+                let saved_id = if kind == 2 {
+                    let destination = self
+                        .app
+                        .accounts
+                        .get(form.fields[8].index)
+                        .map(|a| a.id)
+                        .ok_or_else(|| "Scegliere il conto di destinazione.".to_string())?;
+                    self.save_transfer(
+                        account,
+                        destination,
+                        date,
+                        amount,
+                        &form.value(4),
+                        &form.value(3),
+                        &form.value(7),
+                    )?
+                } else {
+                    let mut tx = Transaction::new(
+                        account,
+                        date,
+                        if kind == 1 { amount.abs() } else { -amount.abs() },
+                    );
+                    tx.number = form.value(3).trim().to_string();
+                    tx.payee = form.value(4).trim().to_string();
+                    tx.category_id = category_at(&self.categories, form.fields[6].index);
+                    tx.memo = form.value(7).trim().to_string();
+                    self.app
+                        .db
+                        .save_transaction(&mut tx)
+                        .map_err(|e| format!("Operazione non salvata: {e}"))?;
+                    tx.id
+                };
                 if self.page == Page::Register {
+                    self.register_selected_id = Some(saved_id);
                     self.load_register();
                 }
                 self.reload_transactions();
+                if self.transactions.iter().any(|row| row.tx.id == saved_id) {
+                    self.tx_selected_id = Some(saved_id);
+                    self.reload_transactions();
+                }
                 // L'elenco è in ordine di data: la nuova riga è in fondo.
                 self.scroll = (self.max_scroll() / 16) * 16;
                 Ok(format!("Operazione salvata: {}", date_it(date)))
@@ -1693,6 +1722,9 @@ impl Shell {
                     .map_err(|e| format!("Operazione non salvata: {e}"))?;
                 self.app.reload();
                 self.reload();
+                if self.page == Page::Register {
+                    self.load_register();
+                }
                 Ok(format!("Operazione modificata: {}", date_it(date)))
             })(),
             FormKind::CategoryNew | FormKind::CategoryEdit => (|| {

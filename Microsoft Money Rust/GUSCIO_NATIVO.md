@@ -541,4 +541,39 @@ nel motore originale, ma la conferma è spenta e il motivo è scritto);
 «Visualizza dettagli dei beneficiari» usa il template 12022 in sola lettura;
 «Prevedi saldo conto» è una finestra di risultato, non la procedura guidata
 originale; «Ordina elenco conti per» è un ciclo di tre ordini, non il
-sottomenu originale. I lotti L1, L3 e L4 non sono integrati in questo turno.
+sottomenu originale. I lotti L3 e L4 non sono integrati in questo turno.
+
+## Lotto L1 — Conti (7/11/2026)
+
+Il lotto chiude i controlli delle cinque pagine Conti: Elenco dei conti,
+Registro dei conti, Tutte le operazioni, Categorie e Budget. I test nuovi
+stanno accanto alle pagine (`pages/register.rs`, `pages/transactions.rs`).
+
+| Voce | Effetto reale |
+|---|---|
+| Registro > Preleva / Deposito / Trasferimento | aprono «Nuova operazione» con il tipo già scelto (0, 1, 2) |
+| Registro > Preleva frequenti | apre un prelievo, non un modulo generico |
+| Registro > Mostra moduli operazione | mostra o nasconde il pannello dei moduli; la X segue lo stato |
+| Registro > intestazioni Num./Data/Beneficiario/… | ordinano la griglia; il secondo clic sulla stessa colonna inverte |
+| Registro > riga | la selezione resta per id anche dopo l'ordinamento e il ricaricamento |
+| Registro > Modifica / Elimina / Fraziona | usano la riga scelta, non la prima riga per caso |
+| Registro > campi Num., Data, Importo, Pagare a, Categoria, Note, Conto destinazione | ricevono clic, Tab, frecce e tastiera; «Registra» scrive in `transactions` |
+| Registro > trasferimento | salva l'uscita dal conto corrente e l'entrata collegata nel conto destinazione |
+| Elenco dei conti > istituti finanziari | servizio in linea assente, con il messaggio d'epoca |
+| Tutte le operazioni > Apri conto | apre il conto della riga scelta; senza riga spiega perché non apre |
+| Tutte le operazioni > Modifica / Elimina | usano l'id selezionato anche dopo l'ordinamento |
+
+Il pannello del Registro non finge l'IVA: il modello `Transaction` non ha quel
+campo, quindi il riquadro resta spento con «non gestita» invece di salvare un
+valore che nessuna tabella conserva. Le intestazioni di Categorie e Budget non
+sono ordinabili: non avevano un `Act` né un ordinamento nell'originale di
+queste pagine, quindi non è stato inventato uno stato finto.
+
+Gate eseguito: **455 controlli su 15 pagine, 0 morti; 38 moduli; 60 menu
+storici + 676 del catalogo, 0 senza handler**; `cargo test` 372 passati e 1
+ignorato; `cargo build` riuscita. Le catture sono in `target/l1-png/`
+(`MONEY_AUDIT_SHOTS`, con `MONEY_HITS=1`): la 02 mostra le linguette e i campi
+del Registro, la 04 le intestazioni e le righe di Tutte le operazioni, la 05
+l'albero delle Categorie, la 06 il Budget. La cattura del Registro è stata
+presa sul conto «Registro fatture», che non ha operazioni: la griglia è vuota,
+ma il pannello e i suoi hit sono quelli verificati dai test.

@@ -25,6 +25,9 @@ pub(super) enum Act {
     Forward,
     Account(i64),
     OpenAccount(i64),
+    /// Apre il conto della riga scelta in «Tutte le operazioni»; senza riga
+    /// lascia un messaggio invece di aprire un conto inesistente.
+    TxOpenAccount,
     /// Chiude o riapre un gruppo dell'elenco conti.
     AccountGroup(usize),
     Scroll(isize),
@@ -78,6 +81,14 @@ pub(super) enum Act {
     ScheduleSelect(usize),
     ScheduleFilter(i32),
     TxNew,
+    /// Linguetta del registro: 0 Preleva, 1 Deposito, 2 Trasferimento.
+    RegisterTab(usize),
+    /// L'elenco delle operazioni frequenti apre il modulo di prelievo.
+    FrequentWithdraw,
+    /// Campo del pannello d'inserimento del registro.
+    EntryFocus(usize),
+    /// Scrive nell'archivio i valori del pannello d'inserimento.
+    EntrySave,
     /// Modifica l'operazione scelta nell'elenco.
     TxEdit(usize),
     TxSelect(usize),
@@ -229,6 +240,7 @@ impl Act {
             Act::Forward => "Avanti",
             Act::Account(_) => "Conto",
             Act::OpenAccount(_) => "Apri conto",
+            Act::TxOpenAccount => "Apri conto dell'operazione",
             Act::AccountGroup(_) => "Gruppo di conti",
             Act::Scroll(_) => "Scorri",
             Act::Category(_) => "Categoria",
@@ -270,6 +282,12 @@ impl Act {
             Act::ScheduleSelect(_) => "Scadenza",
             Act::ScheduleFilter(_) => "Filtro scadenze",
             Act::TxNew => "Nuova operazione",
+            Act::RegisterTab(0) => "Preleva",
+            Act::RegisterTab(1) => "Deposito",
+            Act::RegisterTab(_) => "Trasferimento",
+            Act::FrequentWithdraw => "Preleva frequenti",
+            Act::EntryFocus(_) => "Campo del pannello",
+            Act::EntrySave => "Registra operazione",
             Act::TxEdit(_) => "Modifica operazione",
             Act::TxSelect(_) => "Operazione",
             Act::TxDelete(_) => "Elimina operazione",
@@ -377,6 +395,8 @@ impl Act {
             | Act::SchedulePay(_)
             | Act::ScheduleEdit(_)
             | Act::TxNew
+            | Act::RegisterTab(_)
+            | Act::FrequentWithdraw
             | Act::TxEdit(_)
             | Act::CategoryNew
             | Act::CategoryEdit
@@ -458,6 +478,7 @@ impl Act {
             Act::ScheduleNew | Act::ScheduleEdit(_) => Some(ScheduledNew),
             Act::SchedulePay(_) => Some(ScheduledPay),
             Act::TxNew => Some(TxNew),
+            Act::RegisterTab(_) | Act::FrequentWithdraw => Some(TxNew),
             Act::TxEdit(_) => Some(TxEdit),
             Act::CategoryNew => Some(CategoryNew),
             Act::CategoryEdit => Some(CategoryEdit),
@@ -496,6 +517,13 @@ impl Act {
 
 impl Shell {
     pub(super) fn activate(&mut self, act: Act) -> bool {
+        // Un clic sulla pagina toglie il fuoco al pannello d'inserimento,
+        // tranne quando il clic è proprio su uno dei suoi campi.
+        if self.page == Page::Register
+            && !matches!(act, Act::EntryFocus(_) | Act::EntrySave)
+        {
+            self.register_entry.focus = None;
+        }
         // Qualsiasi comando diverso dalla linguetta chiude il menu a discesa.
         if self.altro_menu && !matches!(act, Act::AltroMenu) {
             self.altro_menu = false;
@@ -627,6 +655,16 @@ impl Shell {
             }
             Act::OpenAccount(id) => {
                 self.open_account(id);
+                true
+            }
+            Act::TxOpenAccount => {
+                let id = self
+                    .tx_selected_id
+                    .or_else(|| self.transactions.get(self.tx_selected).map(|row| row.tx.account_id));
+                match id {
+                    Some(id) => self.open_account(id),
+                    None => self.status = "Scegliere un'operazione per aprire il conto.".into(),
+                }
                 true
             }
             Act::AccountGroup(index) => {
@@ -817,6 +855,7 @@ impl Shell {
             }
             Act::TxSelect(index) => {
                 self.tx_selected = index;
+                self.tx_selected_id = self.transactions.get(index).map(|row| row.tx.id);
                 true
             }
             Act::InvoiceSelect(id) => {
@@ -832,6 +871,24 @@ impl Shell {
                 self.open_form(FormKind::TxNew, 0);
                 true
             }
+            Act::RegisterTab(kind) => {
+                let kind = kind.min(2);
+                self.register_entry.kind = kind;
+                self.open_form(FormKind::TxNew, kind as i64);
+                true
+            }
+            Act::FrequentWithdraw => {
+                self.register_entry.kind = 0;
+                self.open_form(FormKind::TxNew, 0);
+                true
+            }
+            Act::EntryFocus(index) => {
+                self.register_entry.focus = Some(index.min(6));
+                self.register_entry.replace = true;
+                self.status.clear();
+                true
+            }
+            Act::EntrySave => self.entry_save(),
             Act::TxEdit(index) => {
                 // Nell'area Conti la pagina può essere aperta senza un conto
                 // scelto: la griglia è vuota ma il comando resta dipinto. In
@@ -844,8 +901,15 @@ impl Shell {
                 } else {
                     &self.register
                 };
-                let index = index.min(rows.len().saturating_sub(1));
-                match rows.get(index) {
+                let wanted = if self.page == Page::Register {
+                    self.register_selected_id
+                } else {
+                    self.tx_selected_id
+                };
+                let selected = wanted
+                    .and_then(|id| rows.iter().find(|row| row.tx.id == id))
+                    .or_else(|| rows.get(index.min(rows.len().saturating_sub(1))));
+                match selected {
                     Some(view) => {
                         let id = view.tx.id;
                         self.open_form(FormKind::TxEdit, id);
@@ -919,11 +983,16 @@ impl Shell {
                 // «nessun indice»: non deve mai cancellare la prima riga per
                 // caso.
                 let selected = if self.page == Page::Register {
-                    self.register.get(self.register_selected).cloned()
+                    self.register_selected_id
+                        .and_then(|id| self.register.iter().find(|row| row.tx.id == id).cloned())
                 } else {
-                    self.transactions
-                        .get(if index == 0 { self.tx_selected } else { index })
-                        .cloned()
+                    self.tx_selected_id
+                        .and_then(|id| self.transactions.iter().find(|row| row.tx.id == id).cloned())
+                        .or_else(|| {
+                            self.transactions
+                                .get(if index == 0 { self.tx_selected } else { index })
+                                .cloned()
+                        })
                 };
                 if let Some(view) = selected {
                     self.last_deleted = Some(view.tx.clone());
@@ -947,6 +1016,11 @@ impl Shell {
                     }
                     self.app.reload();
                     self.reload();
+                    if self.page == Page::Register {
+                        self.load_register();
+                    } else {
+                        self.reload_transactions();
+                    }
                 } else {
                     self.status = "Scegliere un'operazione da eliminare.".into();
                 }
@@ -959,6 +1033,9 @@ impl Shell {
                     (column, true)
                 };
                 self.sort_transactions();
+                let visible = ((self.client.bottom - 170).max(16) / 16) as usize;
+                let first = self.tx_selected.saturating_sub(visible.saturating_sub(1));
+                self.scroll = first as i32 * 16;
                 true
             }
             Act::CategoryNew => {
@@ -1103,22 +1180,15 @@ impl Shell {
                 // non è ancora caduta su una riga: in quel caso usa la prima
                 // operazione visibile, invece di lasciare il clic muto.
                 let selected = if self.page == Page::Register {
-                    self.register
-                        .get(self.register_selected)
-                        .or_else(|| self.register.first())
-                        .map(|view| view.tx.id)
+                    self.register_selected_id.or_else(|| self.register.first().map(|view| view.tx.id))
                 } else {
-                    self.transactions
-                        .get(self.tx_selected)
-                        .or_else(|| self.transactions.first())
-                        .map(|view| view.tx.id)
-                        .or_else(|| {
-                            self.app
-                                .db
-                                .transactions(&TxFilter::default())
-                                .ok()
-                                .and_then(|rows| rows.first().map(|view| view.tx.id))
-                        })
+                    self.tx_selected_id.or_else(|| self.transactions.first().map(|view| view.tx.id)).or_else(|| {
+                        self.app
+                            .db
+                            .transactions(&TxFilter::default())
+                            .ok()
+                            .and_then(|rows| rows.first().map(|view| view.tx.id))
+                    })
                 };
                 match selected {
                     Some(tx) => self.open_form(FormKind::Split, tx),
@@ -1444,6 +1514,7 @@ impl Shell {
             }
             Act::RegisterSelect(index) => {
                 self.register_selected = index;
+                self.register_selected_id = self.register.get(index).map(|row| row.tx.id);
                 true
             }
             Act::RegisterSort(column) => {
@@ -1453,6 +1524,9 @@ impl Shell {
                     (column, true)
                 };
                 self.sort_register();
+                let visible = ((476 - REGISTER_TOP) / ROW_HEIGHT).max(1) as usize;
+                let first = self.register_selected.saturating_sub(visible.saturating_sub(1));
+                self.scroll = first as i32 * ROW_HEIGHT;
                 true
             }
             Act::ToggleEntry => {

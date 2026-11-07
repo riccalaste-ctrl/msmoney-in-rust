@@ -187,6 +187,18 @@ impl Shell {
         institutions.sort();
         institutions.dedup();
         for name in &institutions {
+            let width = measure(hdc, f, Style::Body, name).max(120);
+            // Il nome dell'istituto è un collegamento all'area Servizi in
+            // linea: quella funzione non esiste più, ma il controllo risponde
+            // con il messaggio classico invece di lasciare un clic muto.
+            self.hits.add_labeled(
+                172,
+                inst_row,
+                172 + width,
+                inst_row + 15,
+                Act::OnlineMissing("Servizi in linea dell'istituto"),
+                "Istituto finanziario",
+            );
             text(hdc, f, 172, inst_row + 1, name, Style::Body, INK);
             inst_row += 15;
         }

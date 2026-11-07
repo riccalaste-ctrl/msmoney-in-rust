@@ -143,6 +143,14 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                 }
                 return 0;
             }
+            if !ptr.is_null() && (*ptr).entry_active() {
+                if let Some(ch) = char::from_u32(wparam as u32) {
+                    if (*ptr).entry_char(ch) {
+                        InvalidateRect(hwnd, std::ptr::null(), 0);
+                    }
+                }
+                return 0;
+            }
             if !ptr.is_null() && (*ptr).converter_active() {
                 if let Some(ch) = char::from_u32(wparam as u32) {
                     if (*ptr).converter_char(ch) {
@@ -217,6 +225,12 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                 // Con un modulo aperto la tastiera appartiene al modulo.
                 if (*ptr).form_active() {
                     if (*ptr).form_key(wparam) {
+                        InvalidateRect(hwnd, std::ptr::null(), 0);
+                    }
+                    return 0;
+                }
+                if (*ptr).entry_active() {
+                    if (*ptr).entry_key(wparam) {
                         InvalidateRect(hwnd, std::ptr::null(), 0);
                     }
                     return 0;
