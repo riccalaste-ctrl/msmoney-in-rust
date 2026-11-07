@@ -320,10 +320,24 @@ impl Shell {
                 // a 101/119, continuazioni a 132 e 189.
                 self.sidebar_section(hdc, 78, "Operazioni", true);
                 self.sidebar_rule(hdc, 92);
-                self.sidebar_link(hdc, 8, 102, "Imposta conti", Act::Go(Page::Accounts), false);
-                self.sidebar_link(hdc, 8, 119, "Ricevi estratti conto in", Act::Go(Page::Scheduled), false);
-                self.sidebar_link(hdc, 8, 132, "linea", Act::Go(Page::Scheduled), false);
-                self.sidebar_link(hdc, 8, 151, "Effettua pagamenti", Act::Go(Page::Scheduled), false);
+                self.sidebar_link(hdc, 8, 102, "Imposta conti", Act::AccountNew, false);
+                self.sidebar_link(
+                    hdc,
+                    8,
+                    119,
+                    "Ricevi estratti conto in",
+                    Act::OnlineMissing("MoneyCentral"),
+                    false,
+                );
+                self.sidebar_link(hdc, 8, 132, "linea", Act::OnlineMissing("MoneyCentral"), false);
+                self.sidebar_link(
+                    hdc,
+                    8,
+                    151,
+                    "Effettua pagamenti",
+                    Act::OnlineMissing("Servizi di pagamento"),
+                    false,
+                );
                 self.sidebar_link(hdc, 8, 170, "Riconcilia conto", Act::Reconcile, false);
                 self.sidebar_link(hdc, 8, 189, "Trova operazione", Act::Find, false);
                 // «Crea fattura» (righe d'inchiostro 209..216) c'è nella cattura
@@ -332,7 +346,7 @@ impl Shell {
                 self.sidebar_section(hdc, 220, "Modifica", false);
                 self.sidebar_section(hdc, 233, "visualizzazione:", false);
                 self.sidebar_rule(hdc, 247);
-                self.sidebar_link(hdc, 8, 255, "Ordina elenco conti per", Act::Go(Page::Accounts), true);
+                self.sidebar_link(hdc, 8, 255, "Ordina elenco conti per", Act::AccountSort, true);
             }
             Area::Pagamenti => {
                 // Le voci e le righe sono quelle della cattura: due sezioni
@@ -342,18 +356,32 @@ impl Shell {
                 // a 133 e 164 (il testo va a capo due pixel più stretto di noi).
                 self.sidebar_section(hdc, 78, "Operazioni", true);
                 self.sidebar_rule(hdc, 92);
-                self.sidebar_link(hdc, 8, 100, "Prevedi saldo conto", Act::Go(Page::Scheduled), false);
-                self.sidebar_link(hdc, 8, 119, "Verifica effettuazione", Act::Go(Page::Scheduled), false);
-                self.sidebar_link(hdc, 8, 132, "pagamento", Act::Go(Page::Scheduled), false);
-                self.sidebar_link(hdc, 8, 151, "Imposta pagamenti e", Act::Go(Page::Scheduled), false);
-                self.sidebar_link(hdc, 8, 164, "depositi", Act::Go(Page::Scheduled), false);
+                self.sidebar_link(hdc, 8, 100, "Prevedi saldo conto", Act::Forecast, false);
+                self.sidebar_link(
+                    hdc,
+                    8,
+                    119,
+                    "Verifica effettuazione",
+                    Act::OnlineMissing("Servizi di pagamento"),
+                    false,
+                );
+                self.sidebar_link(
+                    hdc,
+                    8,
+                    132,
+                    "pagamento",
+                    Act::OnlineMissing("Servizi di pagamento"),
+                    false,
+                );
+                self.sidebar_link(hdc, 8, 151, "Imposta pagamenti e", Act::ScheduleNew, false);
+                self.sidebar_link(hdc, 8, 164, "depositi", Act::ScheduleNew, false);
                 self.sidebar_section(hdc, 195, "Altre operazioni", false);
                 self.sidebar_rule(hdc, 209);
-                self.sidebar_link(hdc, 8, 217, "Visualizza dettagli dei", Act::Go(Page::Transactions), true);
-                self.sidebar_link(hdc, 8, 230, "beneficiari", Act::Go(Page::Transactions), false);
+                self.sidebar_link(hdc, 8, 217, "Visualizza dettagli dei", Act::TemplateOpen(12022), true);
+                self.sidebar_link(hdc, 8, 230, "beneficiari", Act::TemplateOpen(12022), false);
                 self.sidebar_link(hdc, 8, 249, "Vai al Calendario", Act::Go(Page::Scheduled), false);
                 self.sidebar_link(hdc, 8, 268, "Visualizza saldi correnti", Act::Go(Page::Accounts), false);
-                self.sidebar_link(hdc, 8, 287, "Crea piano di debito", Act::Go(Page::Loans), false);
+                self.sidebar_link(hdc, 8, 287, "Crea piano di debito", Act::LoanNew, false);
             }
             Area::Investimenti => {}
             Area::Rendiconti => rendiconti::sidebar(self, &Canvas::new(hdc, self.fonts)),

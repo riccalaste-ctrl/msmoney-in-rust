@@ -1081,11 +1081,11 @@ fn account_commands(shell: &mut Shell, c: &Canvas) {
     let hits = &mut shell.hits;
     Sidebar::section(c, 98, "Operazioni", true);
     Sidebar::rule(c, 112);
-    Sidebar::link(c, hits, 8, 120, "Imposta conti", Act::Go(Page::Accounts), false);
+    Sidebar::link(c, hits, 8, 120, "Imposta conti", Act::AccountNew, false);
     Sidebar::link(c, hits, 8, 139, "Ricevi estratti conto in", Act::OnlineMissing("MoneyCentral"), false);
     Sidebar::link(c, hits, 8, 152, "linea", Act::OnlineMissing("MoneyCentral"), false);
     Sidebar::link(c, hits, 8, 171, "Effettua pagamenti", Act::Go(Page::Scheduled), false);
-    Sidebar::link(c, hits, 8, 190, "Trova operazione", Act::Go(Page::Transactions), false);
+    Sidebar::link(c, hits, 8, 190, "Trova operazione", Act::Find, false);
     // «Attività speciali» sono i titoli che non nascono da un acquisto:
     // l'archivio li crea qui, come faceva il pulsante della vecchia pagina.
     Sidebar::link(c, hits, 8, 209, "Registra attività speciale", Act::SecurityNew, true);

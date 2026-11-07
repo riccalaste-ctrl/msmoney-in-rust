@@ -109,6 +109,7 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                 } else {
                     (*ptr).search_focus = false;
                     (*ptr).security_focus = false;
+                    (*ptr).converter_focus = None;
                 }
             }
             0
@@ -137,6 +138,14 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
             if !ptr.is_null() && (*ptr).form_active() {
                 if let Some(ch) = char::from_u32(wparam as u32) {
                     if (*ptr).form_char(ch) {
+                        InvalidateRect(hwnd, std::ptr::null(), 0);
+                    }
+                }
+                return 0;
+            }
+            if !ptr.is_null() && (*ptr).converter_active() {
+                if let Some(ch) = char::from_u32(wparam as u32) {
+                    if (*ptr).converter_char(ch) {
                         InvalidateRect(hwnd, std::ptr::null(), 0);
                     }
                 }
@@ -208,6 +217,12 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                 // Con un modulo aperto la tastiera appartiene al modulo.
                 if (*ptr).form_active() {
                     if (*ptr).form_key(wparam) {
+                        InvalidateRect(hwnd, std::ptr::null(), 0);
+                    }
+                    return 0;
+                }
+                if (*ptr).converter_active() {
+                    if (*ptr).converter_key(wparam) {
                         InvalidateRect(hwnd, std::ptr::null(), 0);
                     }
                     return 0;
@@ -303,6 +318,75 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
 /// Costruisce l'albero dei menu vero. È separato da `run` perché il test
 /// può enumerarne gli id e confrontarli con la tabella dei comandi senza
 /// aprire una finestra.
+///
+/// Questa tabella è il contratto puro del menu: non crea handle Win32 e può
+/// essere confrontata con `commands::handle_menu` in un test normale. Le voci
+/// del catalogo «Finestre originali» sono generate a parte dai template.
+pub(super) fn menu_spec() -> Vec<(usize, &'static str)> {
+    vec![
+        (214, "&Nuovo conto..."),
+        (3019, "Nuovo &file...\tCtrl+N"),
+        (3009, "&Apri...\tCtrl+F12"),
+        (3020, "Pass&word..."),
+        (104, "&Backup..."),
+        (3030, "Ripristina bac&kup..."),
+        (3031, "Arc&hivia..."),
+        (3010, "&Importa..."),
+        (3032, "Esporta nel &Rendiconto fiscale..."),
+        (3024, "&Imposta grafici e rendiconti..."),
+        (3018, "&Stampa...\tCtrl+Maiusc+F12"),
+        (100, "Es&ci\tAlt+F4"),
+        (3014, "Ann&ulla\tCtrl+Z"),
+        (3015, "&Taglia\tCtrl+X"),
+        (3016, "&Copia\tCtrl+C"),
+        (3017, "&Incolla\tCtrl+V"),
+        (101, "In&dietro\tAlt+freccia Sinistra"),
+        (102, "A&vanti\tAlt+freccia Destra"),
+        (200, "Sc&hermata principale\tAlt+Home"),
+        (201, "C&onti\tCtrl+Maiusc+O"),
+        (203, "P&agamenti e depositi\tCtrl+Maiusc+A"),
+        (210, "&Fatturazione"),
+        (208, "&Investimenti\tCtrl+Maiusc+I"),
+        (206, "&Pianificazione\tCtrl+Maiusc+P"),
+        (205, "&Categorie e beneficiari\tCtrl+Maiusc+C"),
+        (211, "&Rendiconti\tCtrl+Maiusc+R"),
+        (3004, "&Aggiungi a preferiti"),
+        (3033, "Scegli conti preferiti"),
+        (3001, "&Trova e sostituisci...\tCtrl+Maiusc+T"),
+        (3006, "&Calcolatrice...\tCtrl+K"),
+        (3008, "C&reazione fatture..."),
+        (3039, "&Apri contatti..."),
+        (3040, "&Sincronizza tutti i dati..."),
+        (3041, "Opzioni di s&incronizzazione..."),
+        (3034, "Connetti ai &Servizi in linea..."),
+        (3035, "&Disconnetti"),
+        (80, "&Aggiorna informazioni via Internet..."),
+        (3036, "Accedi ai dati sul &Web"),
+        (3037, "Ca&mbia le opzioni di accesso a Internet"),
+        (3025, "Persona&lizza i Consigli di Money..."),
+        (3038, "Imposta&zioni di connessione..."),
+        (3007, "&Opzioni..."),
+        (213, "&Guida in linea di Microsoft Money"),
+        (3042, "&Informazioni per l'acquisto"),
+        (3043, "Home Page Microsoft &Money"),
+        (3044, "&Domande frequenti"),
+        (3045, "&Supporto in linea"),
+        (3046, "&Commenti e suggerimenti"),
+        (3047, "Il meglio del &Web"),
+        (3048, "&Ricerca sul Web"),
+        (3049, "&Esercitazione sul Web"),
+        (3050, "&Home Page Microsoft"),
+        (3051, "Presentazione di Money 2000"),
+        (3052, "Le novità di Money 2000"),
+        (3053, "Filosofia del budget"),
+        (3054, "Introduzione agli strumenti di pianificazione di Money"),
+        (3055, "Introduzione alla Pianificazione"),
+        (3056, "Gestione delle imposte con Money"),
+        (3057, "Gestione degli investimenti con Money"),
+        (105, "I&nformazioni su Microsoft Money"),
+    ]
+}
+
 unsafe fn build_menu() -> Hmenu {
     let menu = CreateMenu();
     let file = CreatePopupMenu();
@@ -654,6 +738,39 @@ mod tests {
                 "voci di menu senza handler: {missing:?}"
             );
             DestroyMenu(menu);
+        }
+    }
+
+    #[test]
+    fn menu_spec_confronta_ogni_id_con_il_suo_handler() {
+        let spec = menu_spec();
+        assert!(spec.len() >= 50, "voci di menu dichiarate: {}", spec.len());
+        for (id, label) in &spec {
+            assert!(
+                commands::menu_action(CMD_BASE + *id).is_some(),
+                "menu {id} «{label}» senza handler"
+            );
+        }
+
+        // La tabella pura e l'albero Windows non possono divergere: ogni id
+        // statico vero deve comparire nella specifica e viceversa.
+        unsafe {
+            let menu = build_menu();
+            let mut ids = Vec::new();
+            collect(menu, &mut ids);
+            DestroyMenu(menu);
+            let actual: Vec<usize> = ids
+                .into_iter()
+                .filter(|id| *id < CMD_BASE + commands::TEMPLATE_MENU_BASE)
+                .map(|id| id - CMD_BASE)
+                .collect();
+            let declared: Vec<usize> = spec.iter().map(|(id, _)| *id).collect();
+            for id in &actual {
+                assert!(declared.contains(id), "id {id} nel menu ma non in menu_spec");
+            }
+            for id in &declared {
+                assert!(actual.contains(id), "id {id} in menu_spec ma non nel menu");
+            }
         }
     }
 }

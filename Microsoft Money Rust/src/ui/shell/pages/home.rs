@@ -73,12 +73,13 @@ impl Shell {
         // 136, in basso a 148, lati a 158 e 328. Il grigio del bordo è 112.
         let end = 158 + measure(hdc, f, Style::Body, frequente);
         text(hdc, f, 158, BASE_FOCUS_TOP + 2, frequente, Style::Body, INK);
-        self.hits.add(
+        self.hits.add_labeled(
             158 - 3,
             BASE_FOCUS_TOP - 3,
             end + 3,
             BASE_FOCUS_BOTTOM + 1,
-            Act::Go(Page::Transactions),
+            Act::TxNew,
+            frequente,
         );
         dotted_rect(
             hdc,
@@ -207,12 +208,8 @@ impl Shell {
         // («Si è scelto di non visualizzare alcun collegamento…»), che è lo
         // stato che l'archivio dell'utente mostrava all'origine.
         let frequenti: [(&str, i32, Act); 3] = [
-            ("Registrare un'operazione", 112, Act::Go(Page::Register)),
-            (
-                "Aggiungere un'operazione all'elenco",
-                127,
-                Act::Go(Page::Transactions),
-            ),
+            ("Registrare un'operazione", 112, Act::TxNew),
+            ("Aggiungere un'operazione all'elenco", 127, Act::TxNew),
             ("Trova un'operazione", 142, Act::Find),
         ];
         for (label, y, act) in frequenti {

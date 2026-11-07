@@ -50,9 +50,29 @@ impl Shell {
                 continue;
             }
 
-            // L'originale elenca i conti in ordine di nome dentro il gruppo:
-            // «Banca Nazionale Risparmio», «Corrente Davide», «Corrente Valeria».
-            accounts.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+            // L'originale elenca i conti nel gruppo secondo la scelta della
+            // barra laterale: nome, saldo o istituto. Il nome resta il default.
+            match self.account_sort {
+                1 => accounts.sort_by_key(|a| {
+                    std::cmp::Reverse(
+                        self.app
+                            .db
+                            .listed_balance(a)
+                            .ok()
+                            .flatten()
+                            .unwrap_or(Money::ZERO)
+                            .units()
+                            .abs() as i64,
+                    )
+                }),
+                2 => accounts.sort_by(|a, b| {
+                    a.institution
+                        .to_lowercase()
+                        .cmp(&b.institution.to_lowercase())
+                        .then(a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+                }),
+                _ => accounts.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase())),
+            }
             if label != last_label {
                 blit_masked(hdc, 158, y, GROUP_ICON_SIZE, GROUP_ICON);
                 // L'intestazione di gruppo è verde (49,107,64) e il suo

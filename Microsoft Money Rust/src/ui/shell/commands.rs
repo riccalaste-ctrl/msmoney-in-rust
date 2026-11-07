@@ -57,6 +57,14 @@ pub(super) enum Act {
     AccountFilter,
     ClearFilters,
     Currency,
+    /// Convertitore valute: sceglie il campo, cambia valuta o inverte i lati.
+    ConverterFocus(usize),
+    ConverterCycle(usize, i32),
+    ConverterSwap,
+    /// Ordina l'elenco conti per nome, saldo o tipo.
+    AccountSort,
+    /// Mostra la previsione del saldo a trenta giorni.
+    Forecast,
     ExportCsv,
     Backup,
     About,
@@ -242,6 +250,14 @@ impl Act {
             Act::AccountFilter => "Filtro conto",
             Act::ClearFilters => "Azzera filtri",
             Act::Currency => "Valuta di visualizzazione",
+            Act::ConverterFocus(0) => "Importo del convertitore",
+            Act::ConverterFocus(1) => "Valuta di partenza",
+            Act::ConverterFocus(2) => "Valuta di arrivo",
+            Act::ConverterFocus(_) => "Tasso del convertitore",
+            Act::ConverterCycle(_, _) => "Valuta del convertitore",
+            Act::ConverterSwap => "Inverti le valute",
+            Act::AccountSort => "Ordina elenco conti per",
+            Act::Forecast => "Prevedi saldo conto",
             Act::ExportCsv => "Esporta CSV",
             Act::Backup => "Backup",
             Act::About => "Informazioni su Money",
@@ -395,9 +411,11 @@ impl Act {
             | Act::Options
             | Act::Calculator
             | Act::Find => Outcome::OpenForm,
-            Act::About | Act::OnlineMissing(_) | Act::OnlineService(_) | Act::HelpTopic(_) => {
-                Outcome::Message
-            }
+            Act::About
+            | Act::Forecast
+            | Act::OnlineMissing(_)
+            | Act::OnlineService(_)
+            | Act::HelpTopic(_) => Outcome::Message,
             Act::TemplateOpen(_) => Outcome::OpenForm,
             _ => Outcome::Mutate,
         }
@@ -502,13 +520,66 @@ impl Shell {
                 true
             }
             Act::Reconcile => {
-                if let Some(account) = self.account {
-                    self.open_form(FormKind::Reconcile, account);
-                    true
-                } else {
-                    self.status = "Aprire un conto prima di riconciliarlo.".into();
-                    true
+                // Anche senza un conto aperto si apre la finestra vera: il
+                // modulo spiega cosa manca, invece di lasciare il clic muto o
+                // di rimandare a una pagina generica.
+                self.open_form(FormKind::Reconcile, self.account.unwrap_or(0));
+                true
+            }
+            Act::ConverterFocus(index) => {
+                self.converter_focus = Some(index.min(3));
+                self.converter_replace = true;
+                self.status.clear();
+                true
+            }
+            Act::ConverterCycle(field, delta) => {
+                self.converter_cycle(field, delta);
+                true
+            }
+            Act::ConverterSwap => {
+                self.converter_swap();
+                true
+            }
+            Act::AccountSort => {
+                self.account_sort = (self.account_sort + 1) % 3;
+                let _ = self
+                    .app
+                    .db
+                    .set_setting("account_sort", &self.account_sort.to_string());
+                self.status = format!(
+                    "Conti ordinati per {}.",
+                    ["nome", "saldo", "istituto"][self.account_sort]
+                );
+                true
+            }
+            Act::Forecast => {
+                let today = chrono::Local::now().date_naive();
+                let balance = self
+                    .account
+                    .and_then(|id| self.app.db.balance(id).ok())
+                    .unwrap_or(Money::ZERO);
+                let horizon = today + chrono::Duration::days(30);
+                let mut movement = Money::ZERO;
+                for item in self
+                    .scheduled
+                    .iter()
+                    .filter(|s| s.due_date >= today && s.due_date <= horizon)
+                {
+                    movement = movement + item.amount;
                 }
+                let body = format!(
+                    "Saldo attuale: {}\nPagamenti e depositi nei prossimi 30 giorni: {}\nSaldo previsto al {}: {}",
+                    money(&self.app, balance),
+                    money(&self.app, movement),
+                    date_it(horizon),
+                    money(&self.app, balance + movement)
+                );
+                let body = wide(&body);
+                let caption = wide("Prevedi saldo conto");
+                unsafe {
+                    MessageBoxW(0, body.as_ptr(), caption.as_ptr(), 0x0000_0040);
+                }
+                true
             }
             Act::AutoBudget => {
                 self.open_form(FormKind::AutoBudget, 0);
@@ -960,10 +1031,7 @@ impl Shell {
                 self.open_form(FormKind::PriceEdit, id);
                 true
             }
-            Act::SecurityNew => {
-                self.open_form(FormKind::SecurityNew, 0);
-                true
-            }
+            Act::SecurityNew => self.start_security_wizard(),
             Act::TradeNew => {
                 self.open_form(FormKind::TradeNew, 0);
                 true
@@ -1346,6 +1414,7 @@ impl Shell {
             Act::TemplateOpen(id) => self.open_template_id(id),
             Act::TemplateClose => {
                 self.template = None;
+                self.security = None;
                 true
             }
             Act::TemplateButton(index) => {
@@ -1353,8 +1422,11 @@ impl Shell {
                 match press {
                     Some(template::Press::Close) => {
                         self.template = None;
+                        self.security = None;
                         true
                     }
+                    Some(template::Press::Back) => self.security_back(),
+                    Some(template::Press::Confirm) => self.security_confirm(),
                     Some(template::Press::Message(message)) => {
                         self.status = message;
                         true

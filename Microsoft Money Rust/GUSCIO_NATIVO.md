@@ -498,3 +498,47 @@ ha collegamenti configurati, e compariva anche nella cattura dell'originale
 (`o1_home.png`, riga 112). Su richiesta è stato sostituito dall'elenco vero:
 Registrare un'operazione, Aggiungere un'operazione all'elenco, Trova un'operazione
 — tutti cliccabili.
+
+## Lotto L2 — Home e cornice (7/11/2026)
+
+Il lotto chiude i collegamenti che prima si limitavano a cambiare pagina o a
+scrivere una riga di stato. La matrice seguente è quella verificata da
+`--audit-clicks`; le prove visive sono in `target/l2-png/` (generate da
+`MONEY_AUDIT_SHOTS`, con `MONEY_HITS=1`).
+
+| Voce | Destinazione reale |
+|---|---|
+| Conti > Imposta conti | modulo «Nuovo conto» |
+| Conti > Ricevi estratti conto in linea | servizio in linea assente: MoneyCentral |
+| Conti > Effettua pagamenti | servizio in linea assente: Servizi di pagamento |
+| Conti > Riconcilia conto | modulo «Riconcilia conto» (anche senza conto aperto) |
+| Conti > Trova operazione | modulo «Trova e sostituisci» |
+| Conti > Crea fattura | modulo «Nuova fattura» |
+| Conti > Ordina elenco conti per | ordine nome → saldo → istituto, salvato in `account_sort` |
+| Pagamenti > Prevedi saldo conto | previsione calcolata a 30 giorni |
+| Pagamenti > Verifica effettuazione pagamento | servizio in linea assente |
+| Pagamenti > Imposta pagamenti e depositi | modulo «Nuova scadenza» |
+| Pagamenti > Visualizza dettagli dei beneficiari | template originale 12022, conferma spenta con motivo |
+| Pagamenti > Crea piano di debito | modulo «Termini del prestito» |
+| Home > Registrare / Aggiungere un'operazione | modulo «Nuova operazione» |
+| Home > Trova un'operazione | modulo «Trova e sostituisci» |
+| Home > Analizza gli interessi economici | pagina Rendiconti |
+| Home > Pagamenti scaduti / Visualizza altri | pagina Pagamenti e depositi |
+| Home > Consigli di Money / Personalizza | modulo «Consigli di Money» |
+| Home > Aggiorna informazioni via Internet | servizio in linea assente: MoneyCentral |
+
+Il convertitore valute di Strumenti ha campi veri: importo e tasso accettano
+tastiera, le valute si cambiano con le frecce, «Inverti» scambia i due lati e
+ricalcola l'importo. La conversione è provata nei due sensi (ITL→EUR e
+EUR→ITL).
+
+Gate eseguito: **438 controlli su 15 pagine, 0 morti; 38 moduli; 60 menu
+storici + 676 del catalogo, 0 senza handler**; `cargo test` 362 passati e 1
+ignorato; `cargo build` riuscita.
+
+Restano fuori da L2: i 671 template del catalogo non ancora cablati (si aprono
+nel motore originale, ma la conferma è spenta e il motivo è scritto);
+«Visualizza dettagli dei beneficiari» usa il template 12022 in sola lettura;
+«Prevedi saldo conto» è una finestra di risultato, non la procedura guidata
+originale; «Ordina elenco conti per» è un ciclo di tre ordini, non il
+sottomenu originale. I lotti L1, L3 e L4 non sono integrati in questo turno.

@@ -22,6 +22,11 @@ const BS_3STATE: u32 = 0x0000_0005;
 /// Esito della pressione di un pulsante del template.
 pub(super) enum Press {
     Close,
+    /// Riporta al passo precedente del wizard (template cablato).
+    Back,
+    /// Conferma il passo: il motore del wizard legge i campi e apre il
+    /// passo successivo, oppure salva nell'archivio.
+    Confirm,
     Message(String),
 }
 
@@ -30,6 +35,9 @@ pub(super) struct TemplateDialog {
     values: Vec<String>,
     checked: Vec<bool>,
     focus: Option<usize>,
+    /// Vero solo per le finestre che hanno una procedura dietro: le altre
+    /// restano in sola visualizzazione e spiegano perché la conferma è spenta.
+    wired: bool,
 }
 
 impl TemplateDialog {
@@ -38,6 +46,16 @@ impl TemplateDialog {
     }
 
     pub(super) fn new(template: &'static DialogTemplate) -> TemplateDialog {
+        Self::with_wiring(template, false)
+    }
+
+    /// Template di una procedura reale: Invio e i pulsanti di conferma
+    /// arrivano al wizard invece di mostrare il messaggio «conferma spenta».
+    pub(super) fn new_wired(template: &'static DialogTemplate) -> TemplateDialog {
+        Self::with_wiring(template, true)
+    }
+
+    fn with_wiring(template: &'static DialogTemplate, wired: bool) -> TemplateDialog {
         let values = template
             .controls
             .iter()
@@ -49,7 +67,77 @@ impl TemplateDialog {
             values,
             checked,
             focus: None,
+            wired,
         }
+    }
+
+    /// Indice del controllo con quell'id originale, per non legare il wizard
+    /// all'ordine dei controlli nel dump.
+    pub(super) fn control_index(&self, id: i64) -> Option<usize> {
+        self.template.controls.iter().position(|control| control.id == id)
+    }
+
+    pub(super) fn value_by_id(&self, id: i64) -> String {
+        self.control_index(id)
+            .and_then(|index| self.values.get(index).cloned())
+            .unwrap_or_default()
+    }
+
+    pub(super) fn checked(&self, index: usize) -> bool {
+        self.checked.get(index).copied().unwrap_or(false)
+    }
+
+    /// Indice del radio la cui etichetta contiene il frammento indicato.
+    pub(super) fn radio_index(&self, fragment: &str) -> Option<usize> {
+        self.template.controls.iter().enumerate().find_map(|(index, control)| {
+            if Self::is_radio(control)
+                && dialogs_data::visible_text(&control.text).contains(fragment)
+            {
+                Some(index)
+            } else {
+                None
+            }
+        })
+    }
+
+    pub(super) fn checked_by_id(&self, id: i64) -> bool {
+        self.control_index(id)
+            .map(|index| self.checked(index))
+            .unwrap_or(false)
+    }
+
+    /// Riempie un campo del template: lo usano il wizard e i test per
+    /// verificare il percorso senza dipendere dalla tastiera.
+    pub(super) fn set_value_by_id(&mut self, id: i64, text: impl Into<String>) {
+        if let Some(index) = self.control_index(id) {
+            if let Some(value) = self.values.get_mut(index) {
+                *value = text.into();
+            }
+        }
+    }
+
+    pub(super) fn set_checked_by_id(&mut self, id: i64, checked: bool) {
+        if let Some(index) = self.control_index(id) {
+            if let Some(value) = self.checked.get_mut(index) {
+                *value = checked;
+            }
+        }
+    }
+
+    /// Etichetta del radio scelto, senza l'eventuale `&` dell'acceleratore.
+    pub(super) fn selected_radio_label(&self) -> Option<String> {
+        self.template.controls.iter().enumerate().find_map(|(index, control)| {
+            if self.checked(index) && Self::is_radio(control) {
+                Some(
+                    dialogs_data::visible_text(&control.text)
+                        .replace('&', "")
+                        .trim()
+                        .to_string(),
+                )
+            } else {
+                None
+            }
+        })
     }
 
     fn is_button(control: &TemplateControl) -> bool {
@@ -124,7 +212,13 @@ impl TemplateDialog {
         {
             return Some(Press::Close);
         }
+        if lower.contains("indietro") || lower.contains("back") {
+            return Some(Press::Back);
+        }
         if lower.contains("ok") || lower.contains("avanti") || lower.contains("fine") {
+            if self.wired {
+                return Some(Press::Confirm);
+            }
             return Some(Press::Message(
                 "Questa finestra originale mostra i controlli veri ma non è ancora cablata ai dati: la conferma è disattivata."
                     .into(),
@@ -252,6 +346,20 @@ impl Shell {
         }
     }
 
+    /// Apre un template che ha una procedura reale dietro (wizard titoli).
+    pub(super) fn open_wired_template_id(&mut self, id: i64) -> bool {
+        match dialogs_data::template(id) {
+            Some(template) => {
+                self.template = Some(TemplateDialog::new_wired(template));
+                true
+            }
+            None => {
+                self.status = format!("Finestra originale {id} non trovata nel catalogo.");
+                false
+            }
+        }
+    }
+
     pub(super) fn open_template_title(&mut self, fragment: &str) -> bool {
         match dialogs_data::find_title(fragment) {
             Some(template) => {
@@ -267,6 +375,8 @@ impl Shell {
     /// il campo in fuoco. Restituisce true se il disegno va rifatto.
     pub(super) fn template_key(&mut self, key: usize) -> bool {
         let mut close = false;
+        let mut confirm = false;
+        let mut back = false;
         let mut changed = false;
         let mut message = None;
         {
@@ -293,6 +403,14 @@ impl Shell {
                                 close = true;
                                 changed = true;
                             }
+                            Some(Press::Back) => {
+                                back = true;
+                                changed = true;
+                            }
+                            Some(Press::Confirm) => {
+                                confirm = true;
+                                changed = true;
+                            }
                             Some(Press::Message(text)) => {
                                 message = Some(text);
                                 changed = true;
@@ -309,6 +427,12 @@ impl Shell {
         }
         if close {
             self.template = None;
+            self.security = None;
+        }
+        if back {
+            self.security_back();
+        } else if confirm {
+            self.security_confirm();
         }
         changed
     }
@@ -444,8 +568,10 @@ impl Shell {
             }
             if TemplateDialog::is_button(control) {
                 let is_default = control.style_bits & 1 != 0;
-                let enabled = !label.to_lowercase().contains("ok")
-                    && !label.to_lowercase().contains("avanti");
+                let enabled = dialog.wired
+                    || (!label.to_lowercase().contains("ok")
+                        && !label.to_lowercase().contains("avanti")
+                        && !label.to_lowercase().contains("fine"));
                 fill(hdc, rect, if enabled { WHITE } else { 0x00E8_E8E8 });
                 hline(hdc, rect.left, rect.right, rect.top, HDR_EDGE);
                 hline(hdc, rect.left, rect.right, rect.bottom - 1, HDR_EDGE);
@@ -543,14 +669,19 @@ impl Shell {
         // La ragione della conferma spenta sta dentro la finestra, in rosso,
         // dove l'utente cerca il pulsante.
         hline(hdc, origin.left + 8, origin.right - 8, footer_y - 4, HDR_EDGE);
+        let footer = if dialog.wired {
+            "Procedura originale: i campi vengono salvati nell'archivio."
+        } else {
+            "Finestra originale: controlli veri, conferma spenta (non ancora cablata all'archivio)."
+        };
         text(
             hdc,
             fonts,
             origin.left + 8,
             footer_y,
-            "Finestra originale: controlli veri, conferma spenta (non ancora cablata all'archivio).",
+            footer,
             Style::Small,
-            RED,
+            if dialog.wired { GREEN } else { RED },
         );
 
         // Il fuoco si vede: un filetto blu sotto il campo scelto.
@@ -668,11 +799,46 @@ mod tests {
                         confirmations += 1;
                     }
                     Some(Press::Close) => confirmations += 1,
+                    Some(Press::Confirm) => confirmations += 1,
+                    Some(Press::Back) => {}
                     None => panic!("template {}: pulsante non premibile", template.id),
                 }
             }
         }
         assert!(confirmations > 500, "conferme verificate: {confirmations}");
+    }
+
+    /// Un template cablato non deve mostrare «conferma spenta»: il pulsante
+    /// Fine/Avanti deve arrivare al wizard.
+    #[test]
+    fn il_template_cablato_conferma_il_passo() {
+        let template = dialogs_data::template(12134).expect("Nuovo titolo azionario");
+        let mut dialog = TemplateDialog::new_wired(template);
+        let index = dialog.default_button().expect("pulsante Fine");
+        assert!(matches!(dialog.press(index), Some(Press::Confirm)));
+    }
+
+    /// Il primo passo del wizard è la scelta del tipo: il radio azionario deve
+    /// risultare scelto e il pulsante Avanti deve confermare.
+    #[test]
+    fn il_wizard_sceglie_il_tipo_azionario() {
+        let template = dialogs_data::template(12130).expect("Nuovo investimento");
+        let mut dialog = TemplateDialog::new_wired(template);
+        let radio = template
+            .controls
+            .iter()
+            .position(|control| {
+                TemplateDialog::is_radio(control)
+                    && dialogs_data::visible_text(&control.text).contains("azionari")
+            })
+            .expect("radio Titoli azionari");
+        dialog.toggle(radio);
+        assert_eq!(
+            dialog.selected_radio_label().as_deref(),
+            Some("Titoli azionari")
+        );
+        let next = dialog.default_button().expect("pulsante Avanti");
+        assert!(matches!(dialog.press(next), Some(Press::Confirm)));
     }
 
     #[test]

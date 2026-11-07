@@ -313,6 +313,10 @@ impl Db {
                 prev_close INTEGER NOT NULL DEFAULT 0,
                 prev_year_close INTEGER NOT NULL DEFAULT 0
             );
+            CREATE TABLE IF NOT EXISTS security_details(
+                security_id INTEGER PRIMARY KEY REFERENCES securities(id) ON DELETE CASCADE,
+                data TEXT NOT NULL DEFAULT ''
+            );
             CREATE TABLE IF NOT EXISTS holdings(
                 id INTEGER PRIMARY KEY,
                 account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
@@ -1039,6 +1043,25 @@ impl Db {
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    /// Dettagli del wizard titoli (paese, cedola, maturità, classe): stanno
+    /// separati dalla quotazione, che ha una tabella sua.
+    pub fn save_security_details(&self, id: i64, data: &str) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO security_details(security_id,data) VALUES(?1,?2)
+             ON CONFLICT(security_id) DO UPDATE SET data=excluded.data",
+            params![id, data],
+        )?;
+        Ok(())
+    }
+
+    pub fn security_details(&self, id: i64) -> Result<Option<String>> {
+        let mut st = self
+            .conn
+            .prepare("SELECT data FROM security_details WHERE security_id=?1")?;
+        let mut rows = st.query([id])?;
+        Ok(rows.next()?.map(|row| row.get(0)).transpose()?)
     }
 
     pub fn save_security(&self, s: &mut Security) -> Result<i64> {

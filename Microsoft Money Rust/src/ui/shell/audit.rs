@@ -57,6 +57,11 @@ impl Shell {
         }
         let client = Rect { left: 0, top: 0, right: 1360, bottom: 725 };
         self.client = client;
+        // La cattura certificata della Panoramica è la vista Base. L'audit
+        // controlla quella, poi ripristina la scelta dell'utente; le altre due
+        // viste restano provate dal comando `ViewMode`.
+        let original_view_mode = self.app.view_mode;
+        self.app.view_mode = 0;
         let mut report = AuditReport {
             pages: pages.len(),
             controls: 0,
@@ -110,6 +115,12 @@ impl Shell {
                                     hit.act.outcome()
                                 );
                             }
+                            if hit.label.trim().is_empty() {
+                                report.findings.push(format!(
+                                    "{}: un'area cliccabile non dichiara l'etichetta",
+                                    page.title()
+                                ));
+                            }
                             if seen.contains(&hit.act) {
                                 continue;
                             }
@@ -131,6 +142,7 @@ impl Shell {
                                     if !matches!(
                                         hit.act,
                                         Act::About
+                                            | Act::Forecast
                                             | Act::OnlineMissing(_)
                                             | Act::OnlineService(_)
                                             | Act::HelpTopic(_)
@@ -147,6 +159,7 @@ impl Shell {
                         }
                         report.controls += seen.len();
                         audit_painted(page.title(), &painted, &self.hits, &mut report.findings);
+                        audit_sidebar(&self.hits, &mut report.findings);
                         // Verifica la destinazione, non solo l'esistenza del
                         // rettangolo. Un `OpenForm` che non apre il modulo
                         // promesso e un `Navigate` che finisce altrove sono
@@ -250,6 +263,7 @@ impl Shell {
                     for kind in FormKind::ALL {
                         self.form = None;
                         self.template = None;
+                        self.security = None;
                         self.open_form(kind, 0);
                         self.hits.clear();
                         self.paint_scene(back.dc, client);
@@ -301,6 +315,7 @@ impl Shell {
         report.menus = menus;
         report.catalog = catalog;
         report.findings.extend(menu_findings);
+        self.app.view_mode = original_view_mode;
         report
     }
 }
@@ -321,13 +336,13 @@ fn audit_painted(
     // comando si riconosce dall'inizio dell'etichetta e dalla lunghezza.
     const PREFIXES: &[&str] = &[
         "personalizza",
-        "analizza gli interessi",
+        "analizza",
         "pagamenti scaduti",
         "riconcilia",
         "preleva",
         "mostra moduli",
         "vai a",
-        "visualizza altri",
+        "visualizza",
         "aggiungi",
         "aggiungere",
         "registra",
@@ -349,6 +364,23 @@ fn audit_painted(
         "opzioni",
         "calcolatrice",
         "trova",
+        "ricevi",
+        "prevedi",
+        "verifica",
+        "imposta",
+        "crea",
+        "ordina",
+        "utilizza",
+        "immetti",
+        "effettua",
+        "collega",
+        "disconnetti",
+        "accedi",
+        "cambia",
+        "sincronizza",
+        "invia",
+        "seleziona",
+        "gestisci",
     ];
     for text in texts {
         if !matches!(text.style, Style::Body | Style::Toolbar) {
@@ -360,6 +392,11 @@ fn audit_painted(
             continue;
         }
         let lower = text.label.to_lowercase();
+        // «Visualizza: tutte, per data» è lo stato del registro, non un
+        // collegamento: il registro non ha una seconda vista da aprire.
+        if lower.starts_with("visualizza:") {
+            continue;
+        }
         if !PREFIXES.iter().any(|prefix| starts_command(&lower, prefix)) {
             continue;
         }
@@ -374,6 +411,62 @@ fn audit_painted(
                 "{page}: «{}» è dipinto come controllo ma non ha un'area cliccabile",
                 text.label
             ));
+        }
+    }
+}
+
+/// Destinazione attesa dei comandi della cornice, indipendente dalla tabella
+/// `Act -> destinazione`. Se qualcuno rimappa una voce della barra laterale su
+/// una pagina generica, il confronto cade qui anche quando il clic "fa
+/// qualcosa".
+#[derive(Clone, Copy)]
+enum SidebarExpect {
+    Form(FormKind),
+    Message,
+    Mutate,
+    Template(i64),
+    Any(&'static [SidebarExpect]),
+}
+
+const SIDEBAR_EXPECT: &[(&str, SidebarExpect)] = &[
+    ("Imposta conti", SidebarExpect::Form(FormKind::AccountNew)),
+    ("Ricevi estratti conto in", SidebarExpect::Message),
+    ("Effettua pagamenti", SidebarExpect::Message),
+    ("Riconcilia conto", SidebarExpect::Form(FormKind::Reconcile)),
+    ("Trova operazione", SidebarExpect::Form(FormKind::Find)),
+    ("Crea fattura", SidebarExpect::Form(FormKind::InvoiceNew)),
+    (
+        "Ordina elenco conti per",
+        SidebarExpect::Any(&[SidebarExpect::Mutate, SidebarExpect::Form(FormKind::PortfolioView)]),
+    ),
+    ("Prevedi saldo conto", SidebarExpect::Message),
+    ("Verifica effettuazione", SidebarExpect::Message),
+    ("Imposta pagamenti e", SidebarExpect::Form(FormKind::ScheduledNew)),
+    ("Visualizza dettagli dei", SidebarExpect::Template(12022)),
+    ("Crea piano di debito", SidebarExpect::Form(FormKind::LoanTerms)),
+    ("Aggiungere un'operazione all'elenco", SidebarExpect::Form(FormKind::TxNew)),
+    ("Registrare un'operazione", SidebarExpect::Form(FormKind::TxNew)),
+];
+
+fn satisfies(act: Act, expect: SidebarExpect) -> bool {
+    match expect {
+        SidebarExpect::Form(kind) => act.expected_form() == Some(kind),
+        SidebarExpect::Message => act.outcome() == Outcome::Message,
+        SidebarExpect::Mutate => act.outcome() == Outcome::Mutate,
+        SidebarExpect::Template(id) => matches!(act, Act::TemplateOpen(got) if got == id),
+        SidebarExpect::Any(options) => options.iter().any(|option| satisfies(act, *option)),
+    }
+}
+
+fn audit_sidebar(hits: &super::paint::Hits, findings: &mut Vec<String>) {
+    for (label, expected) in SIDEBAR_EXPECT {
+        for hit in hits.all().iter().filter(|hit| hit.label == *label) {
+            if !satisfies(hit.act, *expected) {
+                findings.push(format!(
+                    "cornice: «{}» non porta alla destinazione attesa (act {:?})",
+                    label, hit.act
+                ));
+            }
         }
     }
 }
@@ -395,6 +488,11 @@ fn audit_menu() -> (Vec<String>, usize, usize) {
     let mut findings = Vec::new();
     let mut menus = 0;
     let mut catalog = 0;
+    for (id, label) in window::menu_spec() {
+        if commands::menu_action(CMD_BASE + id).is_none() {
+            findings.push(format!("menu specifica: {id} «{label}» senza handler"));
+        }
+    }
     for command in window::menu_ids() {
         if command >= CMD_BASE + commands::TEMPLATE_MENU_BASE {
             catalog += 1;
@@ -411,6 +509,28 @@ fn audit_menu() -> (Vec<String>, usize, usize) {
             }
             Some(_) => {}
             None => findings.push(format!("menu: id {} senza handler", command - CMD_BASE)),
+        }
+    }
+    // La destinazione delle voci «Vai a» è verificata qui con una tabella
+    // indipendente da `menu_action`: se qualcuno rimappa un id, il gate cade.
+    const NAV: &[(usize, Page)] = &[
+        (200, Page::Home),
+        (201, Page::Accounts),
+        (203, Page::Scheduled),
+        (210, Page::Billing),
+        (208, Page::Investments),
+        (206, Page::Planning),
+        (205, Page::Categories),
+        (211, Page::Reports),
+    ];
+    for (id, expected) in NAV {
+        match commands::menu_action(CMD_BASE + *id) {
+            Some(MenuAction::Act(Act::Go(page))) if page == *expected => {}
+            other => findings.push(format!(
+                "menu: id {id} doveva portare a «{}», ha {:?}",
+                expected.title(),
+                other
+            )),
         }
     }
     (findings, menus, catalog)
@@ -482,9 +602,12 @@ fn page_steps(page: Page) -> Vec<Step> {
     match page {
         Page::Home => vec![Step::Menu(200)],
         Page::Accounts => vec![Step::Menu(201)],
-        Page::Register => vec![Step::Menu(200), Step::Go(Page::Register)],
+        // Il registro si apre dal conto scelto in Conti, non da una voce
+        // generica della Panoramica.
+        Page::Register => vec![Step::Menu(201), Step::Go(Page::Register)],
         Page::Scheduled => vec![Step::Menu(203)],
-        Page::Transactions => vec![Step::Menu(200), Step::Go(Page::Transactions)],
+        // «Immetti operazioni» nell'area Investimenti apre l'elenco completo.
+        Page::Transactions => vec![Step::Menu(208), Step::Go(Page::Transactions)],
         Page::Categories => vec![Step::Menu(205)],
         Page::Budget => vec![Step::Menu(200), Step::Go(Page::Budget)],
         Page::Portfolio => vec![Step::Menu(208), Step::Act(Act::InvestTab(0))],
@@ -669,6 +792,7 @@ impl Shell {
     ) -> Result<Option<FormKind>, String> {
         self.form = None;
         self.template = None;
+        self.security = None;
         self.switch_to(Page::Home);
         for step in steps {
             self.hits.clear();
@@ -719,7 +843,7 @@ impl Shell {
                     self.open_archive_path(&path);
                 }
             }
-            if self.form_active() {
+            if self.form_active() || self.security.is_some() {
                 break;
             }
         }
@@ -782,7 +906,14 @@ impl Shell {
                     continue;
                 }
                 let result = self.run_route(&back, client, &steps);
-                if matches!(result, Ok(Some(actual)) if actual == kind) {
+                let wizard_ok = kind == FormKind::SecurityNew
+                    && self.security.is_some()
+                    && self
+                        .template
+                        .as_ref()
+                        .map(|dialog| dialog.template_id() == 12130)
+                        .unwrap_or(false);
+                if wizard_ok || matches!(result, Ok(Some(actual)) if actual == kind) {
                     matrix.push(format!("MODULO|{}|{}|OK", kind.name(), path));
                 } else {
                     let detail = match &result {
@@ -798,6 +929,7 @@ impl Shell {
             }
             self.form = None;
             self.template = None;
+            self.security = None;
             self.switch_to(Page::Home);
             ReleaseDC(0, screen);
         }

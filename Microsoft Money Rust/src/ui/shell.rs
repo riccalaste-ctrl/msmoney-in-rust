@@ -52,6 +52,7 @@ mod paint;
 mod quotes_ui;
 mod rendiconti;
 mod save_prompt;
+mod security;
 mod template;
 mod style;
 mod win32;
@@ -180,6 +181,8 @@ pub struct Shell {
     collapsed_accounts: Vec<usize>,
     /// Finestra originale aperta dal catalogo dei template.
     template: Option<template::TemplateDialog>,
+    /// Wizard «Nuovo titolo» aperto sui template originali.
+    security: Option<security::SecurityWizard>,
     /// Pagina dell'area Investimenti a video.
     invest_tab: InvestTab,
     /// Conti del portafoglio chiusi dall'utente (la casella ⊟ / ⊞).
@@ -208,6 +211,17 @@ pub struct Shell {
     hwnd: isize,
     /// Un aggiornamento quotazioni è in volo: non se ne avvia un secondo.
     quotes_pending: bool,
+    /// Convertitore valute di Strumenti: i campi sono veri, non dipinti.
+    converter_amount: String,
+    converter_from: usize,
+    converter_to: usize,
+    converter_rate: String,
+    /// Campo del convertitore in primo piano (0 importo, 1 da, 2 a, 3 tasso).
+    converter_focus: Option<usize>,
+    /// Al primo carattere il campo si svuota, come nei moduli.
+    converter_replace: bool,
+    /// Ordinamento dell'elenco conti scelto dalla barra laterale.
+    account_sort: usize,
     /// Pagina Ricerca titoli: testo, stato e risultati Yahoo.
     security_query: String,
     security_focus: bool,
@@ -254,6 +268,12 @@ impl Shell {
             .iter()
             .find(|a| a.kind == AccountKind::Investment)
             .map(|a| a.id);
+        let account_sort = app
+            .db
+            .setting("account_sort")
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(0)
+            .min(2);
         let mut shell = Shell {
             app,
             page: Page::Home,
@@ -289,6 +309,7 @@ impl Shell {
             history_pos: 0,
             status: String::new(),
             form: None,
+            security: None,
             sheet: Vec::new(),
             pending_mny: None,
             schedule_filter: 0,
@@ -313,6 +334,13 @@ impl Shell {
             company: String::new(),
             hwnd: 0,
             quotes_pending: false,
+            converter_amount: "1.000.000".into(),
+            converter_from: 1, // ITL
+            converter_to: 0,   // EUR
+            converter_rate: "1,08".into(),
+            converter_focus: None,
+            converter_replace: true,
+            account_sort,
             security_query: String::new(),
             security_focus: false,
             security_results: Vec::new(),
