@@ -67,7 +67,7 @@ fn record_painted(hdc: Hdc, f: Fonts, x: i32, y: i32, s: &str, style: Style, col
 /// grassetto 3 px. Prima era 4 per tutte e il testo cadeva 2 px troppo in alto.
 pub(super) fn ink_offset(style: Style) -> i32 {
     match style {
-        Style::Body | Style::Bold | Style::Small | Style::Toolbar => 2,
+        Style::Body | Style::Bold | Style::Small | Style::Toolbar | Style::ToolbarDim => 2,
         Style::Title | Style::Number => 3,
         Style::Summary | Style::SummaryBold => 4,
     }
@@ -266,6 +266,7 @@ pub(super) struct Fonts {
     number: Hfont,
     small: Hfont,
     toolbar: Hfont,
+    toolbar_dim: Hfont,
     summary: Hfont,
     summary_bold: Hfont,
 }
@@ -312,6 +313,7 @@ impl Fonts {
             // pagine, in ClearType anche da spente: la voce non disponibile
             // conserva la frangia colorata, cambia solo il grigio.
             toolbar: make_face_quality(11, 400, "Tahoma", 5),
+            toolbar_dim: make_face_quality(11, 400, "Tahoma", 4),
             // Il riepilogo dei rendiconti Imposte: l'originale lo rende in una
             // finestra HTML con un carattere alto 37 px d'inchiostro, cioe' la
             // cella Tahoma di 41 px.
@@ -328,6 +330,7 @@ impl Fonts {
             DeleteObject(self.number);
             DeleteObject(self.small);
             DeleteObject(self.toolbar);
+            DeleteObject(self.toolbar_dim);
             DeleteObject(self.summary);
             DeleteObject(self.summary_bold);
         }
@@ -341,6 +344,7 @@ impl Fonts {
             Style::Number => self.number,
             Style::Small => self.small,
             Style::Toolbar => self.toolbar,
+            Style::ToolbarDim => self.toolbar_dim,
             Style::Summary => self.summary,
             Style::SummaryBold => self.summary_bold,
         }
@@ -355,6 +359,8 @@ pub(super) enum Style {
     Number,
     Small,
     Toolbar,
+    /// Etichetta spenta: GrayString quality 4, resa della sola Home.
+    ToolbarDim,
     /// Tahoma 41: il riepilogo dei rendiconti Imposte.
     Summary,
     SummaryBold,
@@ -395,6 +401,35 @@ pub(super) const DISABLED_TEXT: u32 = 0x0080_8080;
 /// del ClearType.
 pub(super) fn text_disabled(hdc: Hdc, f: Fonts, x: i32, y: i32, s: &str) {
     text(hdc, f, x, y, s, Style::Toolbar, DISABLED_TEXT);
+}
+
+/// Variante usata solo dalla toolbar della Home: la cattura certificata
+/// conserva la vecchia retinatura `GrayString`/quality 4. Sulle altre pagine
+/// la stessa reversione peggiora la parità (Conti +205 px, Registro +209 px),
+/// quindi non è globale.
+pub(super) fn text_disabled_dim(hdc: Hdc, f: Fonts, x: i32, y: i32, s: &str, style: Style) {
+    if s.is_empty() {
+        return;
+    }
+    record_painted(hdc, f, x, y, s, style, 0x00C0_C0C0);
+    unsafe {
+        let old = SelectObject(hdc, f.pick(style));
+        SetBkMode(hdc, TRANSPARENT);
+        SetTextColor(hdc, 0x00C0_C0C0);
+        let t: Vec<u16> = s.encode_utf16().collect();
+        GrayStringW(
+            hdc,
+            0,
+            0,
+            t.as_ptr() as isize,
+            t.len() as i32,
+            x,
+            y - ink_offset(style),
+            0,
+            0,
+        );
+        SelectObject(hdc, old);
+    }
 }
 
 /// Come `text`, ma il disegno è ritagliato a partire da `x`: ClearType lascia

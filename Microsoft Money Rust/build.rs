@@ -11,7 +11,7 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/money.rc");
     println!("cargo:rerun-if-changed=assets/money.ico");
     println!("cargo:rerun-if-changed=assets/money.manifest");
-    if !cfg!(target_os = "windows") {
+    if std::env::var("CARGO_CFG_TARGET_OS").ok().as_deref() != Some("windows") {
         return;
     }
 

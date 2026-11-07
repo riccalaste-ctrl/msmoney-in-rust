@@ -15,11 +15,11 @@ Baseline della Fase 0: [BASELINE_1_1.md](BASELINE_1_1.md).
 |---|---|
 | 0 — inventario, baseline, congelamento | completata il 26/10/2026 |
 | 1 — un solo prodotto | in corso: guscio reinstallato dal codice corrente; provati dal binario installato frazionamento, anteprima e stampa, stampante, assegni con stampa e nuovo file con password (27/10); importazione QIF e archivio .mny protetto ora provati con fixture; restano il wizard investimenti su archivio vuoto, i dialoghi originali di colonne/raggruppamento e la procedura guidata di nuova posizione |
-| 2 — pagine a zero | completata il 07/11/2026: 15 pagine, 424 controlli, audit a 0 morti; 38 moduli verificati |
+| 2 — pagine a zero | completata il 07/11/2026: 15 pagine, 483 controlli, audit a 0 morti; 39 moduli verificati |
 | 3 — motore dialoghi e scheletro 527/527 | completata il 07/11/2026 con compatibilità esplicita: motore condiviso, renderer Win32 e catalogo utente di tutti i 676 template; 508 firme dichiarate `non disponibile` con motivo visibile e conferma spenta |
 | 4 — cablaggio del catalogo | chiusa il 07/11/2026: 13 cablate e 6 verificate; le restanti 508 non fingono di funzionare, si aprono nel motore nativo con i controlli veri e il pulsante di conferma disabilitato |
 | 5 — guida, DPI, piattaforma | in corso: manifest `supportedOS` Windows 10/11 e prova statica degli import; manca la prova su una macchina Windows 10 reale |
-| 6 — certificazione e ritiro egui | in corso: 361 test verdi (1 di rete ignorato), audit a 0 morti su 424 controlli, 38 moduli e 60+676 voci di menu, parità non peggiore della baseline, installer 8.0.0 disponibile; manca il ritiro egui (Windows 10 fuori scope) |
+| 6 — certificazione e ritiro egui | in corso: 377 test di libreria verdi (1 di rete ignorato; 384 con l'integrazione), audit a 0 morti su 483 controlli, 39 moduli e 60+676 voci di menu, Home a 278 px (sotto la baseline 326), Registro a 555.747 px con il limite strutturale dichiarato, installer 8.0.0 disponibile; manca il ritiro egui (Windows 10 fuori scope) |
 
 ## Copertura per modulo
 

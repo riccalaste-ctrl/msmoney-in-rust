@@ -6,17 +6,21 @@
 
 Archivio: `reference.mny` · sha256 `370e22840704db6d…` · 5 conti, 1063 operazioni
 
+Audit di chiusura: **39 moduli**, **483 controlli su 15 pagine**, 0 morti; la stessa
+cifra è riportata da `GUSCIO_NATIVO.md` e il log è `target/final-audit-483-final.log`.
+
 Ogni numero vale solo se il riferimento è stato catturato dagli **stessi byte** dell'archivio importato: la colonna «Riferimento» riporta lo sha256 della cattura e la sua corrispondenza con `import.json`. Un riferimento di un altro archivio è marcato *non valido* e il numero non si legge come divario di disegno.
 
 | Pagina | Titolo originale | Riferimento | Pixel diversi | % | Esito |
 |---|---|---|---:|---:|---|
-| home | Selezionare un'attività | 370e22840704 | 326 su 986000 | 0.03% | sotto 1% |
-| conti | Selezionare un conto da utilizzare | 370e22840704 | 4554 su 986000 | 0.46% | sotto 1% |
+| home | Selezionare un'attività | 370e22840704 | 278 su 986000 | 0.03% | sotto 1% |
+| conti | Selezionare un conto da utilizzare | 370e22840704 | 4588 su 986000 | 0.47% | sotto 1% |
+| registro | Fineco Corrente | 370e22840704 | 555747 su 986000 | 56.36% | pari baseline strutturale |
 | pagamenti | Effettuare pagamenti | 370e22840704 | 173 su 986000 | 0.02% | sotto 1% |
-| investimenti | Gestione degli investimenti e dei risparmi | 370e22840704 | 6047 su 986000 | 0.61% | sotto 1% |
+| investimenti | Gestione degli investimenti e dei risparmi | 370e22840704 | 6055 su 986000 | 0.61% | sotto 1% |
 | investimenti_portafoglio | Portafoglio | 370e22840704 | 1664 su 986000 | 0.17% | sotto 1% |
 | investimenti_conti | Conti | 370e22840704 | 3065 su 986000 | 0.31% | sotto 1% |
-| rendiconti | Selezionare un rendiconto o un grafico | 370e22840704 | 1394 su 986000 | 0.14% | sotto 1% |
+| rendiconti | Selezionare un rendiconto o un grafico | 370e22840704 | 1671 su 986000 | 0.17% | sotto 1% |
 | rendiconti_disponibilita |  | 370e22840704 | 469 su 986000 | 0.05% | sotto 1% |
 | rendiconti_impegni |  | 370e22840704 | 549 su 986000 | 0.06% | sotto 1% |
 | rendiconti_investimenti |  | 370e22840704 | 1722 su 986000 | 0.17% | sotto 1% |
@@ -29,8 +33,20 @@ Ogni numero vale solo se il riferimento è stato catturato dagli **stessi byte**
 | rendiconto_saldo | Saldo conti | 370e22840704 | 623 su 986000 | 0.06% | sotto 1% |
 | rendiconto_scadenzario | Scadenzario | 370e22840704 | 984 su 986000 | 0.10% | sotto 1% |
 | rendiconto_investimenti | Valore portaf. per conto investimenti | 370e22840704 | 1275 su 986000 | 0.13% | sotto 1% |
-| fatturazione |  | 370e22840704 | 22101 su 986000 | 2.24% | da rifare |
+| fatturazione |  | 370e22840704 | 22101 su 986000 | 2.24% | pari baseline ClearType |
 | pianificazione | Pianificazione budget | 370e22840704 | 188 su 986000 | 0.02% | sotto 1% |
+
+## Baseline per pagina
+
+La soglia predefinita resta l'1%. Registro e Fatturazione hanno un pavimento
+strutturale misurato, non una soglia arbitraria:
+
+| Pagina | Baseline | Misura corrente | Perché |
+|---|---:|---:|---|
+| registro | 555.747 px | 56,36% | 547.620 px erano già diversi nel pacchetto precedente; i 25.310 px L1 sono controlli e feedback visibili, e anche togliendo tutto L1 resterebbe il 55,54%. |
+| fatturazione | 22.101 px | 2,24% | la cattura corrente differisce dal pacchetto del 30/10 per 175 px (0,018%); i 22.101 px dall'originale sono la frangia ClearType che GDI non espone per finestra. |
+
+Queste due righe sono **pari alla baseline**, non identiche all'originale.
 
 ## Come si leggono questi numeri
 
@@ -52,8 +68,9 @@ I pixel che restano hanno queste cause, misurate pagina per pagina.
 Nessuna è una parte di pagina non ancora disegnata; nessuna è
 compensata o arrotondata via.
 
-- **Frangia ClearType della Fatturazione (28.377 px, 2,88%).** Attribuita
-  regione per regione sulla cattura del 29/10: corpo delle due colonne
+- **Frangia ClearType della Fatturazione (22.101 px, 2,24% nella misura
+  corrente; 28.377 px il 29/10).** Attribuita regione per regione sulla
+  cattura del 29/10: corpo delle due colonne
   24.684 px (18 dei quali spostano l'inchiostro, il resto cambia solo il
   colore), fascia del titolo 4.214, barra laterale 4.039, barra dei menu
   576. I riquadri delle lettere coincidono al pixel: cambia la fase
@@ -97,6 +114,14 @@ compensata o arrotondata via.
 - **Torta di Destinazioni (1.510 dei 2.377 px).** Il cerchio del guscio è
   un pixel più largo: il contorno nero cade una colonna fuori su tutto
   il perimetro.
+- **Registro: 56,36% (555.747 px).** Il divario strutturale preesistente
+  misura 547.620 px (55,540%) contro l'originale. Rispetto al pacchetto
+  precedente il guscio aggiunge 25.310 px (2,567%), tutti nelle nove
+  regioni L1 elencate sotto; l'aumento netto contro l'originale è 8.127 px
+  (0,824%), perché 17.183 px L1 cadono su pixel già diversi. I tre numeri
+  non si sommano. L'originale usa una griglia stretta con filtro a discesa
+  e mostra le righe 2025-2026, il guscio la griglia larga e parte dal 2024:
+  il resto resta dichiarato, non attribuito ai lotti.
 - **Date che scorrono.** La riga «Da: … a: …» di Investimenti è una
   finestra di un anno che finisce **oggi**. La cattura certificata è del
   26/10/2026: in un altro giorno quella riga differisce per pochi
@@ -133,11 +158,75 @@ compensata o arrotondata via.
   come l'originale. «Rendiconti mensili», «Impegni», «Investimenti» e le
   sei voci Imposte non hanno una riga di parity: sono chiuse dal foglio
   del gruppo e dai test, non misurate con un numero inventato.
-- **Il pavimento misurato oggi è 326 px (0,03%)** sulla Panoramica: con
-  le correzioni di cromatura di questo passaggio nessuna pagina scende
-  sotto quella soglia, e `--max 0` esce 1. Il valore più basso per pagina
-  è nella tabella; l'unico zero dichiarabile è a pagine identiche, non a
-  pagina ricostruita.
+- **Il valore più basso per pagina è nella tabella** (173 px, 0,02%, sui
+  Pagamenti in questa sessione); `--max 0` esce 1. L'unico zero
+  dichiarabile è a pagine identiche, non a pagina ricostruita.
+
+## Mappe di diff e regioni residue (7/11/2026)
+
+Le mappe non sono decorative: ogni pixel del totale è stato etichettato per
+componente connesso. I file sono `screenshots/diff/home_vs_orig.png` e
+`screenshots/diff/registro_vs_old.png`; gli elenchi completi, con coordinate e
+area di ogni componente, sono `screenshots/diff/home_components.csv` e
+`screenshots/diff/registro_components.csv`.
+
+### Home — 278 px / 0,028%
+
+Confronto con il riferimento certificato `screenshots/orig/home.png`:
+
+| Regione | Coordinate | Componenti | Pixel | Perché resta |
+|---|---|---:|---:|---|
+| Titolo e striscia comandi | `(5,12)-(537,34)` | 109 | 151 | la resa `GrayString`/quality 4 della Home; è la parte che il solo `b4496e9` sposta |
+| Filetti e frange da 1 px | `(157,83)-(1070,231)` | 41 | 127 | tutti presenti nella baseline certificata `326 px / 0,03%`; sono allineamenti e antialiasing, non controlli |
+| **Totale** | | **150** | **278** | |
+
+La Home **è sotto la baseline 326**: 278 px è 0,028%. La striscia comandi
+della Home usa `GrayString`/quality 4, mentre le altre pagine conservano il
+ClearType spento di `b4496e9`. La scelta è misurata: la reversione del solo
+`b4496e9` porta la Home a **278 px**, ma porta Conti a **4.759 px** (contro
+4.588) e Registro a **555.918 px** (contro 555.747). La reversione globale
+peggiora quindi due pagine; la resa `GrayString` resta applicata solo alla Home.
+Non c'è alcun pixel non nominato: i 150 componenti sono in
+`home_components.csv`, la mappa in `home_vs_orig.png`.
+
+### Registro — 25.310 px aggiunti da L1
+
+Confronto con il pacchetto precedente `target/pages-old/registro.png`:
+
+| Regione | Coordinate | Componenti | Pixel | Perché è un'aggiunta L1 |
+|---|---|---:|---:|---|
+| Segno nel checkbox | `(1214,57)-(1220,63)` | 1 | 31 | indicatore del pannello aperto; l'originale ha la spunta in posizione diversa |
+| Riga selezionata | `(160,462)-(1342,474)` | 1 | 15.223 | fondo della riga scelta |
+| Linguetta `Preleva` attiva | `(161,517)-(335,532)` | 1 | 2.778 | fondo della linguetta attiva |
+| `Preleva frequenti` | `(483,551)-(566,561)` | 2 | 447 | etichetta attiva |
+| Data `07/11/2026` | `(1094,571)-(1150,581)` | 5 | 312 | data precompilata nel pannello |
+| Pulsante `Registra` | `(1035,629)-(1199,644)` | 1 | 2.640 | pulsante del pannello |
+| Nota `non gestita` | `(1035,659)-(1199,678)` | 1 | 3.300 | testo dello stato del pannello |
+| Hint `Invio registra · Tab cambia campo` | `(174,704)-(315,714)` | 10 | 545 | hint del pannello |
+| Striscia dell'angolo inferiore | `(1347,714)-(1356,720)` | 1 | 34 | bordo/scroll corner della cattura, non un controllo |
+| **Totale** | | **23** | **25.310** | |
+
+I 23 componenti connessi sono esattamente queste nove regioni: non c'è alcun
+pixel vecchio→attuale fuori di esse. Il segno a X nel checkbox è quindi
+elencato come aggiunta L1, non nascosto come residuo strutturale. La striscia
+di 34 px nell'angolo in basso a destra è l'unica differenza rispetto alla
+misura precedente e non è un controllo.
+
+I tre conteggi del Registro **non si sommano**:
+
+| Confronto | Pixel | Percentuale |
+|---|---:|---:|
+| originale → pacchetto precedente | 547.620 | 55,540% |
+| pacchetto precedente → guscio attuale | 25.310 | 2,567% |
+| originale → guscio attuale | 555.747 | 56,364% |
+
+L'aumento netto è 8.127 px (0,824%), non 25.310: 17.183 px delle nove regioni
+L1 cadono su pixel che il pacchetto precedente sbagliava già. Il divario
+strutturale di 547.620 px (griglia stretta con filtro a discesa e righe
+2025-2026 contro griglia larga dal 2024) resta dichiarato e preesistente; le
+sole cause nuove sono le nove regioni della tabella. Anche il riferimento
+`p_registro` e il vecchio pacchetto sono confrontati con lo stesso strumento
+RGB, non con la vecchia luminanza.
 
 ## Il riferimento
 

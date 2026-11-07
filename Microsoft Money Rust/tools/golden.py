@@ -88,11 +88,19 @@ TAB_CLASSES = ("ClassMoneyRadiobutton", "ClassMoneyPushbutton")
 MENU_PAGES = {
     "home": (152, None),
     "conti": (153, "conti"),
+    "registro": (153, "conti"),
     "pagamenti": (154, "pagamenti"),
     "investimenti": (157, "investimenti"),
     "pianificazione": (158, None),
     "categorie": (161, None),
     "rendiconti": (159, "rendiconti"),
+}
+
+# Pagine che non hanno un comando di menu: si arriva dalla pagina che le
+# contiene e da un clic vero. Il registro è il primo conto dell'elenco
+# «Selezionare un conto da utilizzare» (riga a y=104 nella cattura certificata).
+CLICK_PAGES = {
+    "registro": (153, 180, 104, True),
 }
 
 # Sotto-linguette dell'area Investimenti: «Portafoglio», «Conti», «Ricerca».
@@ -149,6 +157,7 @@ REPORT_BUTTON = (208, 708)
 EXPECTED_TITLES = {
     "home": "Selezionare un'attività",
     "conti": "Selezionare un conto da utilizzare",
+    "registro": "Fineco Corrente",
     "pagamenti": "Effettuare pagamenti",
     "investimenti": "Gestione degli investimenti e dei risparmi",
     "investimenti_portafoglio": "Portafoglio",
@@ -489,6 +498,21 @@ def click_client(hwnd: int, x: int, y: int, delay: float = 1.2) -> None:
     time.sleep(delay)
 
 
+def double_click_client(hwnd: int, x: int, y: int, delay: float = 1.5) -> None:
+    """Doppio clic vero: il registro si apre dalla riga del conto così."""
+    foreground(hwnd)
+    pt = wt.POINT(x, y)
+    u.ClientToScreen(hwnd, ctypes.byref(pt))
+    u.SetCursorPos(pt.x, pt.y)
+    time.sleep(0.1)
+    for _ in range(2):
+        u.mouse_event(0x0002, 0, 0, 0, 0)
+        time.sleep(0.04)
+        u.mouse_event(0x0004, 0, 0, 0, 0)
+        time.sleep(0.08)
+    time.sleep(delay)
+
+
 def close_help_pane(hwnd: int) -> bool:
     """Chiude il riquadro «Guida di Money» se l'archivio lo ricorda aperto.
 
@@ -681,6 +705,7 @@ def capture_pages(archive: Path, pages: list[str], force: bool) -> int:
         and p not in SUBTABS
         and p not in REPORTS
         and p not in REPORT_GROUPS
+        and p not in CLICK_PAGES
     ]
     if unknown:
         print("pagine sconosciute:", ", ".join(unknown))
@@ -790,6 +815,15 @@ def capture_pages(archive: Path, pages: list[str], force: bool) -> int:
                     f"WM_COMMAND {cmd} + gruppo del selettore "
                     f"({REPORT_GROUP_CLICK_X},{REPORT_GROUPS[name]})"
                 )
+            elif name in CLICK_PAGES:
+                cmd, x, y, double = CLICK_PAGES[name]
+                command(hwnd, cmd)
+                time.sleep(1.2)
+                if double:
+                    double_click_client(hwnd, x, y)
+                else:
+                    click_client(hwnd, x, y)
+                method = f"WM_COMMAND {cmd} + {'doppio ' if double else ''}clic sul primo conto ({x},{y})"
             elif name in MENU_PAGES:
                 cmd, _ = MENU_PAGES[name]
                 command(hwnd, cmd)

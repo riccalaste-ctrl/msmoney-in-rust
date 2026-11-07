@@ -131,6 +131,10 @@ impl Shell {
             // l'originale compone le voci non disponibili.
             if enabled {
                 text(hdc, f, x, 25, label, Style::Toolbar, TOOLBAR_TEXT);
+            } else if self.page == Page::Home {
+                // La cattura della Home conserva GrayString/quality 4; sulle
+                // altre pagine la stessa resa costa 205–209 px (misurato).
+                text_disabled_dim(hdc, f, x, 25, label, Style::ToolbarDim);
             } else {
                 text_disabled(hdc, f, x, 25, label);
             }
@@ -430,9 +434,9 @@ impl Shell {
         vline(hdc, left - 1, top, bottom, WHITE);
         let canvas = Canvas::new(hdc, self.fonts);
         canvas.scroll_arrow(left + 8, top + 7, true);
-        // La freccia in basso ha il centro a 6 px dal fondo (righe 715..720
-        // sulla cattura), non a 7: con 7 cadeva una riga troppo in alto.
-        canvas.scroll_arrow(left + 8, bottom - 6, false);
+        // La freccia in basso ha il centro a 7 px dal fondo (righe 714..719
+        // sulla cattura); con 6 cadeva una riga troppo in basso.
+        canvas.scroll_arrow(left + 8, bottom - 7, false);
         let max = self.max_scroll();
         if max <= 0 {
             return;

@@ -529,7 +529,7 @@ tastiera, le valute si cambiano con le frecce, «Inverti» scambia i due lati e
 ricalcola l'importo. La conversione è provata nei due sensi (ITL→EUR e
 EUR→ITL).
 
-Gate eseguito: **438 controlli su 15 pagine, 0 morti; 38 moduli; 60 menu
+Gate storico L2: **438 controlli su 15 pagine, 0 morti; 39 moduli; 60 menu
 storici + 676 del catalogo, 0 senza handler**; `cargo test` 362 passati e 1
 ignorato; `cargo build` riuscita.
 
@@ -569,7 +569,7 @@ valore che nessuna tabella conserva. Anche le intestazioni di Categorie e
 Budget hanno ora un `Act` e un ordinamento reale: non c'è una terza via
 silenziosa tra ordinare e dichiarare disabilitato.
 
-Gate eseguito: **477 controlli su 15 pagine, 0 morti; 38 moduli; 60 menu
+Gate storico L1: **477 controlli su 15 pagine, 0 morti; 39 moduli; 60 menu
 storici + 676 del catalogo, 0 senza handler**; `cargo test` 374 passati e 1
 ignorato; `cargo build` riuscita. Le catture sono in `target/l1-png/`
 (`MONEY_AUDIT_SHOTS`, con `MONEY_HITS=1`): la 02 mostra le linguette e i campi
@@ -597,12 +597,170 @@ quella verificata da `--audit-clicks`; il dettaglio è in `target/l34-audit.log`
 | Pianificazione > piano finanziario / budget / scadenze / debito | aprono il modulo del piano e le pagine collegate; i piani si modificano ed eliminano |
 | Rendiconti > Rinomina… / Personalizza… | «Rinomina…» apre il modulo del titolo e lo salva in `report_title`; «Personalizza…» apre le impostazioni e i preset |
 
-Gate eseguito: **463 controlli su 15 pagine, 0 morti; 39 moduli; 60 menu
+Gate eseguito: **483 controlli su 15 pagine, 0 morti; 39 moduli; 60 menu
 storici + 676 del catalogo, 0 senza handler**; `cargo test` 377 unitari
 passati e 1 di rete ignorato, più 7 test d'integrazione; `cargo build`
 riuscita.
 
 Restano fuori: il secondo glifo di stato delle rate nei Pagamenti (è un
 dettaglio di disegno, non un controllo); i 513 template del catalogo non
-cablati, che si aprono in sola lettura con conferma spenta; la parità pixel non
-è stata rimisurata e l'installer non è stato ricostruito in questa sessione.
+cablati, che si aprono in sola lettura con conferma spenta.
+
+## Chiusura dei gate residui (7/11/2026)
+
+### Parità misurata
+
+Tutte le catture sono state rifatte il 7/11/2026 dallo stesso archivio
+(`target-gnu/parity_home`: 5 conti, 1063 operazioni) e confrontate con i
+riferimenti certificati in `screenshots/orig/`; il Registro ha ora un nuovo
+riferimento certificato (`screenshots/orig/registro.png`, SHA256
+`7761c30b…`), catturato dall'originale con doppio clic sul conto Fineco
+Corrente. Il rapporto è `PARITA_MISURATA.md`, rigenerato da `tools/parity.py`.
+
+| Pagina | Pixel diversi | % | Esito / differenza |
+|---|---:|---:|---|
+| Home | 278 | 0,03% | resa `GrayString`/quality 4 della striscia comandi (151 px) + 127 px della baseline 326; sotto la baseline, nessun controllo rotto |
+| Conti | 4.588 | 0,47% | +34 px di cattura rispetto alla misura precedente; nessun controllo Conti modificato |
+| Registro | 555.747 | 56,36% | baseline strutturale: 25.310 px aggiunti da L1, 547.620 px preesistenti; pari baseline |
+| Pagamenti | 173 | 0,02% | invariata |
+| Investimenti | 6.055 | 0,61% | invariata |
+| Portafoglio / Conti investimenti | 1.664 / 3.065 | 0,17% / 0,31% | invariati |
+| Fatturazione | 22.101 | 2,24% | baseline ClearType: 175 px dal pacchetto del 30/10; pari baseline |
+| Pianificazione | 188 | 0,02% | riportata alla baseline dopo la rimozione del riquadro «I tuoi piani finanziari» |
+| Rendiconti | 1.671 | 0,17% | +277 px: «Rinomina…» ora attivo (differenza voluta L4) |
+
+Le quattordici righe dei rendiconti misurano 0,05–0,45%. Prestiti e Strumenti
+non hanno una pagina corrispondente nella build del CD; sono stati confrontati
+con il pacchetto precedente della sessione (non più in `dist`; copia di
+lavoro `target/prev-MSMONEY.EXE`, SHA256 `8e57bac8…`): **Prestiti 0 px (0,00%)** e **Strumenti 1.688 px (0,17%)**, tutti nei
+campi del convertitore aggiunti da L2. Il Registro, contro quel pacchetto, mostra 25.310 px (2,567%), concentrati in
+nove regioni L1: riga selezionata (15.223), linguetta `Preleva` (2.778),
+`Registra` (2.640), nota `non gestita` (3.300), `Preleva frequenti` (447),
+data (312), hint (545), segno nel checkbox (31) e la striscia d'angolo di 34 px,
+che non è un controllo. I tre conteggi non si
+sommano: 547.620 px (55,540%) erano già diversi nel pacchetto precedente,
+25.310 sono l'aggiunta L1, e l'aumento netto contro l'originale è 8.127 px
+(0,824%) perché 17.183 px L1 cadono su pixel già sbagliati. Il divario
+strutturale (griglia stretta con filtro a discesa e righe 2025-2026 contro
+griglia larga dal 2024) resta dichiarato e preesistente. La prova del solo
+`b4496e9` è nel worktree `target/wt-b4496e9`: la Home scende a 278 px, ma
+Conti sale a 4.759 px (contro 4.588) e Registro a 555.918 px (contro 555.747).
+Per non peggiorare le altre pagine, la resa `GrayString` è applicata solo alla
+Home; la reversione globale non è stata applicata.
+
+Il cancello `python tools/parity.py --max 1.0` esce 0: tutte le pagine normali
+sono sotto l'1%, mentre Registro e Fatturazione sono pari alla baseline
+strutturale misurata (555.747 e 22.101 px; dettaglio in `PARITA_MISURATA.md`).
+Non ci sono nuove regressioni. Pianificazione è tornata a 0,02%; Rendiconti ha
+solo la differenza voluta del pulsante L4. Le riparazioni di questo turno sono in
+`src/ui/shell/attivita.rs` (riquadro originale «Consigli e suggerimenti»),
+`tools/golden.py` e `tools/parity.py` (cattura e riga del Registro).
+
+### Installer
+
+Ricostruito con la procedura del repository: build release, copia in `dist`,
+`tools/embed_help.py`, `tools/make_installer.py`. Artefatti:
+
+| File | Byte | SHA256 |
+|---|---:|---|
+| `dist/Setup.exe` | 579.072 | `2548199a292e9bb1111b8d04427fbcec757de1c699ca7a42c6677f06ab13adb1` |
+| `dist/MSMONEY.EXE` | 11.281.565 | `91d50e0292c5c3a6d22935f71f09b93c8dea348924dbbc20f537ddca670b7a0f` |
+| `dist/Money2000-Setup-8.0.0.exe` | 11.860.692 | `2107cb76734fa698b5282f7523ca8bcbeb5801e7a1f74b3763280a2f3bfb5e0e` |
+
+Installazione reale: `dist\Money2000-Setup-8.0.0.exe --silent --dir
+`target/install-final3` è uscita **0**. La cartella contiene
+`System\MSMONEY.EXE` (SHA256 identico a `dist/MSMONEY.EXE`),
+`System\Moneyfs.chm`, `Disinstalla.exe`, `esempio.mny` e `leggimi.txt`.
+Il binario installato è stato avviato con `--audit-clicks`: **463 controlli su
+archivio fresco, 0 morti, 39 moduli**. La disinstallazione `Disinstalla.exe --silent` è
+uscita **0**; resta solo `Disinstalla.exe`, che si rimuove da solo alla chiusura.
+
+La prova è stata ripetuta da una cartella vuota (`target/installer-alone-final3`)
+contenente **solo** `Money2000-Setup-8.0.0.exe` (11.860.692 byte): il payload
+incorporato ha estratto `System\MSMONEY.EXE` (stesso SHA256),
+`Disinstalla.exe` e `leggimi.txt`; l'installazione e la disinstallazione sono
+uscite **0**; la cartella finale contiene solo `Disinstalla.exe`. Quindi è provato
+il pacchetto a file singolo, non solo l'installazione da cartella.
+
+### Linux
+
+Windows non ha un runtime Linux: WSL non è installato («Il sottosistema Windows
+per Linux non è installato»), Docker non è disponibile (`docker: command not
+found`) e `clang`, `zig`, `musl-gcc` e `x86_64-linux-gnu-gcc` erano assenti.
+Il `gcc` di MSYS è solo `x86_64-w64-mingw32`; `gcc -target
+x86_64-linux-gnu` risponde `gcc.exe: error: unrecognized command-line option
+'-target'`. Il primo tentativo con il target Rust installato si era fermato in
+`ring 0.17.14`: `failed to find tool "x86_64-linux-gnu-gcc": program not found`.
+
+Ho quindi scaricato Zig **0.17.1** (`zig-x86_64-windows-0.17.1.zip`, 100.343.666
+byte) in `target/tools/`; `zig cc -target x86_64-linux-gnu` produce un oggetto
+`ELF 64-bit LSB relocatable, x86-64`. Poiché `cc-rs` passa
+`--target=x86_64-unknown-linux-gnu` e Zig rifiuta
+`UnknownOperatingSystem`, il wrapper `target/tools/zigcc.py` (chiamato da
+`zigcc.cmd`) toglie quell'argomento e aggiunge `-target x86_64-linux-gnu`.
+Con `AR` di MSYS il controllo incrociato `cargo check` è arrivato in fondo
+(`LINUX_ZIG_CHECK_EXIT=0`, log `target/linux-zig-check3.log`), ma non è il test
+harness e non viene usato come sostituto.
+
+Per il test harness ho copiato l'albero finale in **`C:/mm-linux-check`**,
+escludendo `target`, `dist`, `screenshots`, `.git` e `.parity`; la copia conserva
+gli stessi byte di `src/ui/shell/gdi.rs` e `build.rs` del worktree. Il percorso
+non contiene spazi, quindi l'rlib della crate non viene più troncato dal linker.
+
+Comando eseguito, con exit **0**:
+
+```text
+cd /c/mm-linux-check
+CC_x86_64_unknown_linux_gnu='C:/Users/Utente1/Desktop/File Riccardo/Money2000_REA/microsoft money replica 1 a 1 in rust/Microsoft Money Rust/target/tools/zigcc.cmd' AR_x86_64_unknown_linux_gnu=/c/msys64/ucrt64/bin/ar.exe CARGO_TARGET_DIR='C:/mm-linux-check/target' rustup run stable-x86_64-pc-windows-gnu cargo test --no-run --target x86_64-unknown-linux-gnu
+```
+
+Uscita: `Finished test profile [unoptimized + debuginfo] target(s) in 6m 20s`
+e `LINUX_TEST_COPY_EXIT=0`. Log completo copiato in
+`target/linux-test-copy.log` (originale `C:/mm-linux-check/linux-test-norun.log`);
+l'elenco con `file` è in `target/linux-test-copy-elfs.txt`.
+
+I sette eseguibili di test prodotti, nella directory
+`C:/mm-linux-check/target/x86_64-unknown-linux-gnu/debug/deps`:
+
+| File | Byte |
+|---|---:|
+| `C:/mm-linux-check/target/x86_64-unknown-linux-gnu/debug/deps/microsoft_money_rust-43c2db4dcfe40f6a` | 285.402.368 |
+| `C:/mm-linux-check/target/x86_64-unknown-linux-gnu/debug/deps/dlg_native-e78acd55d79b5563` | 7.365.600 |
+| `C:/mm-linux-check/target/x86_64-unknown-linux-gnu/debug/deps/microsoft_money_rust-ff6ca40725e6e26c` | 7.365.736 |
+| `C:/mm-linux-check/target/x86_64-unknown-linux-gnu/debug/deps/setup-110f676370701215` | 7.365.440 |
+| `C:/mm-linux-check/target/x86_64-unknown-linux-gnu/debug/deps/shell_native-297550db4b114876` | 7.365.632 |
+| `C:/mm-linux-check/target/x86_64-unknown-linux-gnu/debug/deps/text_metrics-5dfd75a47bb9b7bb` | 7.365.648 |
+| `C:/mm-linux-check/target/x86_64-unknown-linux-gnu/debug/deps/cloud_headless-7134ad5e73d8ddea` | 270.944.584 |
+
+`file` li riconosce tutti come `ELF 64-bit LSB pie executable, x86-64,
+dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux
+2.0.0, with debug_info, not stripped`. La correzione è rimasta nell'ambiente:
+copia in un path corto e wrapper Zig esistente, nessuna modifica al codice di
+prodotto.
+
+Non eseguo i binari: `wsl.exe` è presente ma WSL non è installato
+(`wsl --status`: «Il sottosistema Windows per Linux non è installato»), mentre
+`wine`, `qemu-x86_64`, `qemu-system-x86_64` e `docker` non sono disponibili.
+Quindi la compilazione del test harness è riuscita, ma **l'esecuzione dei test
+Linux non è avvenuta**; il comando ha prodotto solo i binari del test harness.
+Mancano un kernel Linux reale (WSL o macchina Linux) oppure Wine/qemu con un
+runtime Linux configurato.
+
+### Test e audit
+
+- `cargo test`: **377 passati, 1 ignorato, 0 falliti** (più 7 test d'integrazione).
+- `--audit-clicks`: **483 controlli su 15 pagine, 0 morti**; **39 moduli**;
+  **60 menu storici + 676 del catalogo, 0 senza handler** (log
+  `target/final-audit-483-final.log`, fixture `target/audit-home-483d`,
+  ricavata dall'archivio di prova togliendo le righe `Prova audit` aggiunte
+  dalle esecuzioni precedenti: ogni audit ne crea una). Il binario installato,
+  su un archivio nuovo, misura 463 controlli, sempre 0 morti (log
+  `target/final-audit-installed3.log`).
+- `MONEY_HITS=1`: le 16 catture in `target/hits-parity/*.bmp` contengono
+  **372.554 px magenta**; il solo Registro ne ha **57.344**
+  (`target/hits-parity/02-registro-dei-conti.bmp`). L'elenco per file è in
+  `target/hits-magenta-proof.txt`: i bordi delle aree cliccabili sono attivi.
+- `cargo build` debug e `cargo build --release --bins`: riuscite.
+
+Nessun push, PR o merge eseguito; il lavoro di chiusura gate è locale e non
+committato.
