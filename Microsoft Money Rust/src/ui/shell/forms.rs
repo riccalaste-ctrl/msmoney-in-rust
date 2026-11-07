@@ -134,6 +134,8 @@ pub(super) enum FormKind {
     LoanAdjust,
     /// Imposta il rendiconto e ne salva il nome come preset.
     ReportSetup,
+    /// Rinomina il titolo del rendiconto corrente.
+    ReportRename,
     /// Colonne e raggruppamento della pagina Portafoglio.
     PortfolioView,
     /// Rapportino dell'importazione: dice cosa è entrato nell'archivio.
@@ -170,7 +172,7 @@ pub(super) enum FormKind {
 impl FormKind {
     /// Tutti i moduli del guscio: la matrice di raggiungibilità e l'audit
     /// partono da questo elenco, non da un conteggio scritto a mano.
-    pub(super) const ALL: [FormKind; 38] = [
+    pub(super) const ALL: [FormKind; 39] = [
         FormKind::AccountNew,
         FormKind::ScheduledNew,
         FormKind::ScheduledPay,
@@ -186,6 +188,7 @@ impl FormKind {
         FormKind::LoanTerms,
         FormKind::LoanAdjust,
         FormKind::ReportSetup,
+        FormKind::ReportRename,
         FormKind::PortfolioView,
         FormKind::ImportReport,
         FormKind::PrintPreview,
@@ -228,6 +231,7 @@ impl FormKind {
             FormKind::LoanTerms => "Termini del prestito",
             FormKind::LoanAdjust => "Rettifica del piano",
             FormKind::ReportSetup => "Imposta rendiconto",
+            FormKind::ReportRename => "Rinomina rendiconto",
             FormKind::PortfolioView => "Colonne e raggruppamento",
             FormKind::ImportReport => "Rapportino di importazione",
             FormKind::PrintPreview => "Anteprima di stampa",
@@ -1084,6 +1088,14 @@ impl Shell {
                     Field::number("Primo numero:", self.app.cheques.start_number.to_string()),
                     Field::number("Quanti assegni:", "1"),
                 ],
+                0,
+            ),
+            FormKind::ReportRename => (
+                "Rinomina rendiconto".to_string(),
+                vec![Field::text(
+                    "Nuovo nome del rendiconto:",
+                    self.app.report_title.clone(),
+                )],
                 0,
             ),
             FormKind::ReportSetup => (
@@ -2103,6 +2115,15 @@ impl Shell {
                     Self::loan_adjust_label(kind),
                     number
                 ))
+            })(),
+            FormKind::ReportRename => (|| {
+                let title = form.value(0).trim().to_string();
+                if title.is_empty() {
+                    return Err("Il nome del rendiconto è obbligatorio.".into());
+                }
+                self.app.report_title = title.clone();
+                self.app.save_report_settings();
+                Ok(format!("Rendiconto rinominato in «{title}»"))
             })(),
             FormKind::ReportSetup => (|| {
                 let title = form.value(0).trim().to_string();

@@ -677,7 +677,7 @@ fn form_steps(kind: FormKind) -> (Vec<Step>, String, bool) {
             )
         }
         LoanTerms | LoanAdjust => direct(Page::Loans),
-        ReportSetup => direct(Page::Reports),
+        ReportSetup | ReportRename => direct(Page::Reports),
         ImportReport => (
             vec![Step::ImportQifFixture],
             "Strumenti > Importa QIF > file di prova".into(),
@@ -1058,7 +1058,7 @@ mod tests {
         let report = shell.audit_clicks();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
         assert_eq!(report.pages, 15);
-        assert_eq!(report.forms, 38);
+        assert_eq!(report.forms, 39);
         // Baseline: 416 controlli prima del catalogo. Il numero può crescere
         // con i controlli nuovi, ma non può tornare ai tre overlay di un
         // modulo rimasto aperto durante l'audit.
@@ -1074,7 +1074,7 @@ mod tests {
         );
         assert_eq!(
             report.matrix.iter().filter(|row| row.starts_with("MODULO|")).count(),
-            38
+            39
         );
         assert_eq!(
             report
@@ -1090,7 +1090,7 @@ mod tests {
                 .iter()
                 .filter(|row| row.starts_with("MODULO|") && row.ends_with("|OK"))
                 .count(),
-            38
+            39
         );
     }
 
@@ -1185,5 +1185,31 @@ mod tests {
         audit_painted("Prova", &painted, &Hits::default(), &mut findings);
         assert_eq!(findings.len(), 1, "{:?}", findings);
         assert!(findings[0].contains("Personalizza"));
+    }
+
+    #[test]
+    fn rinomina_rendiconto_scrive_il_titolo_nell_archivio() {
+        let mut shell = Shell::new(crate::ui::app::headless_app());
+        shell.open_form(FormKind::ReportRename, 0);
+        assert_eq!(shell.form_kind(), Some(FormKind::ReportRename));
+        shell.form.as_mut().unwrap().fields[0].value = "Rendiconto di prova".into();
+        assert!(shell.form_submit());
+        assert!(shell.form.is_none());
+        assert_eq!(shell.app.report_title, "Rendiconto di prova");
+        assert_eq!(
+            shell.app.db.setting("report_title").as_deref(),
+            Some("Rendiconto di prova")
+        );
+    }
+
+    #[test]
+    fn calcola_piano_senza_prestito_apre_le_condizioni() {
+        let mut shell = Shell::new(crate::ui::app::headless_app());
+        // L'archivio headless non ha un prestito scelto: il comando non resta
+        // muto e apre il modulo che scrive le condizioni.
+        shell.loan_account = None;
+        shell.loan_terms = None;
+        assert!(shell.activate(Act::LoanCalc));
+        assert_eq!(shell.form_kind(), Some(FormKind::LoanTerms));
     }
 }

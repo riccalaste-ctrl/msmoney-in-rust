@@ -96,9 +96,9 @@ const COMMANDS: [Command; 4] = [
     Command {
         label: "Rinomina...",
         rect: Rect { left: 272, top: 698, right: 385, bottom: 718 },
-        act: None,
+        act: Some(Act::ReportRename),
         default: false,
-        enabled: false,
+        enabled: true,
     },
     Command {
         label: "Reimposta",
@@ -2497,14 +2497,14 @@ mod tests {
     }
 
     /// La barra dei comandi è un dato: quattro pulsanti, il primo predefinito,
-    /// «Rinomina…» disattivato; «Personalizza…» apre il modulo del rendiconto.
+    /// «Rinomina…» apre il modulo del titolo; «Personalizza…» quella delle impostazioni.
     #[test]
     fn i_comandi_del_selettore_sono_quelli_della_cattura() {
         assert_eq!(COMMANDS.len(), 4);
         assert_eq!(COMMANDS[0].label, "Vai a rendic./grafico");
         assert!(COMMANDS[0].default);
         assert!(matches!(COMMANDS[0].act, Some(Act::ReportOpen)));
-        assert!(!COMMANDS[1].enabled && COMMANDS[1].act.is_none());
+        assert!(COMMANDS[1].enabled && matches!(COMMANDS[1].act, Some(Act::ReportRename)));
         assert!(matches!(COMMANDS[2].act, Some(Act::ReportReset)));
         assert!(COMMANDS[3].enabled && matches!(COMMANDS[3].act, Some(Act::ReportSetup)));
         for command in &COMMANDS {

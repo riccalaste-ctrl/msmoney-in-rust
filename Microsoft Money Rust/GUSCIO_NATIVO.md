@@ -383,24 +383,21 @@ registra archivio e conteggi in `import.json`.
 > finestra per finestra, è in [PIANO_1_1.md](PIANO_1_1.md).
 
 1. Le altre 513 finestre del catalogo (527 firme) non hanno ancora un modulo
-   nativo: le quindici pagine e i quindici moduli qui sopra sono quelli
-   cablati.
+   nativo: le quindici pagine e i 39 moduli nativi sono quelli cablati.
 2. I DPI diversi dal 100%: l'originale viene stirato da DWM, noi no.
-3. La riconciliazione si apre dal registro ma non ha ancora la finestra con
-   l'estratto conto: il pulsante spiega dove si trova.
+3. La riconciliazione ha il modulo nativo (data, saldo e proposta delle
+   operazioni); manca l'estratto conto completo dell'originale.
 4. Su Pagamenti le icone di riga sono ritagliate dalla cattura certificata
    (`row_payment`, `row_deposit`, `row_transfer`, 11x9 a x 165, riga+4) e
    dipinte con il fondo sentinella, così la riga scelta resta gialla; il
    secondo glifo della cella (stato della rata) non è ancora riprodotto. Le
    etichette dei pulsanti usano Tahoma 11 e non MS Sans Serif 8pt, quindi sono
    un po' più larghe dell'originale.
-5. Su Rendiconti il pulsante «Rinomina...» e «Personalizza...» sono disegnati
-   ma non attivi: mancano il modulo dei nomi e quello di personalizzazione del
-   rendiconto. Il resto dell'area (scelta, intervallo, nove rendiconti,
-   indietro) funziona.
-6. La procedura guidata del piano finanziario non c'è: il collegamento in
-   Pianificazione lo dice con il messaggio della replica, invece di aprire una
-   pagina che non è quella richiesta.
+5. Su Rendiconti «Rinomina...» e «Personalizza...» aprono i moduli nativi:
+   il primo salva il titolo in `report_title`, il secondo le impostazioni e i
+   preset. Scelta, intervallo, nove rendiconti e indietro funzionano.
+6. Il piano finanziario si crea con il modulo nativo; manca la procedura
+   guidata a più passi dell'originale.
 
 ## Misura del 29/10/2026
 
@@ -583,3 +580,29 @@ Categorie, la 06 il Budget. Il rapporto `target/l1-detail.log` elenca 11 hit
 Categorie e le 5 di Budget, tutte con etichetta e rettangolo. La verifica
 dell'audit è stata fatta su un conto con operazioni, non sul conto vuoto
 «Registro fatture».
+
+## Lotti L3 e L4 — Pagamenti, investimenti, fatture e rendiconti (7/11/2026)
+
+I due lotti chiudono i controlli delle aree rimaste. La matrice seguente è
+quella verificata da `--audit-clicks`; il dettaglio è in `target/l34-audit.log`.
+
+| Voce | Effetto reale |
+|---|---|
+| Pagamenti > Visualizza | tre viste: entro 1 mese (scadute comprese), solo scadute, solo future; il confine è provato da `le_viste_delle_scadenze_hanno_confini_diversi` |
+| Pagamenti > riga / Reg. pagamento / Modifica dettagli / Ignora operazione / Nuovo… | la riga è selezionabile; i comandi aprono i moduli o avanzano la serie |
+| Prestiti e mutui > campi e «Calcola piano» | i campi aprono «Termini del prestito»; «Calcola piano» ricalcola e salva il piano dalle condizioni già salvate; senza prestito apre le condizioni |
+| Investimenti > Portafoglio / Conti / Ricerca | tre pagine distinte, con colonne, filtri e comandi propri |
+| Fatturazione > Operazioni frequenti / Rendiconti correlati | aprono fatture, rendiconti e moduli; i siti delle associazioni danno il messaggio del servizio chiuso |
+| Fatture e IVA > schede / righe / comandi | cambiano scheda, selezionano la fattura, cambiano stato, eliminano, modificano prodotti |
+| Pianificazione > piano finanziario / budget / scadenze / debito | aprono il modulo del piano e le pagine collegate; i piani si modificano ed eliminano |
+| Rendiconti > Rinomina… / Personalizza… | «Rinomina…» apre il modulo del titolo e lo salva in `report_title`; «Personalizza…» apre le impostazioni e i preset |
+
+Gate eseguito: **463 controlli su 15 pagine, 0 morti; 39 moduli; 60 menu
+storici + 676 del catalogo, 0 senza handler**; `cargo test` 377 unitari
+passati e 1 di rete ignorato, più 7 test d'integrazione; `cargo build`
+riuscita.
+
+Restano fuori: il secondo glifo di stato delle rate nei Pagamenti (è un
+dettaglio di disegno, non un controllo); i 513 template del catalogo non
+cablati, che si aprono in sola lettura con conferma spenta; la parità pixel non
+è stata rimisurata e l'installer non è stato ricostruito in questa sessione.

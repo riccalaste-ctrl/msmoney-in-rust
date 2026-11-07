@@ -269,7 +269,41 @@ fn passes(filter: usize, date: NaiveDate, today: NaiveDate) -> bool {
     match filter {
         1 => date <= today,
         2 => date > today,
-        _ => true,
+        // «In scadenza entro 1 mese»: le scadute restano visibili, le rate
+        // oltre il mese passano alla vista «non ancora scadute».
+        _ => date <= today
+            .checked_add_months(chrono::Months::new(1))
+            .unwrap_or(today),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn day(day: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, 11, day).unwrap()
+    }
+
+    #[test]
+    fn le_viste_delle_scadenze_hanno_confini_diversi() {
+        let today = day(7);
+        let next_month = today.checked_add_months(chrono::Months::new(1)).unwrap();
+        // Entro un mese: le scadute comprese, la rata oltre il mese no.
+        assert!(passes(0, day(1), today));
+        assert!(passes(0, today, today));
+        assert!(passes(0, next_month, today));
+        assert!(!passes(
+            0,
+            next_month.succ_opt().unwrap(),
+            today
+        ));
+        // Scaduti: oggi compreso.
+        assert!(passes(1, today, today));
+        assert!(!passes(1, day(8), today));
+        // Non ancora scaduti: domani sì, oggi no.
+        assert!(!passes(2, today, today));
+        assert!(passes(2, day(8), today));
     }
 }
 

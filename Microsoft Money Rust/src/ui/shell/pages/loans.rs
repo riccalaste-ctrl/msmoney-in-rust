@@ -57,7 +57,7 @@ impl Shell {
         hline(hdc, 482, 612, 131, HDR_EDGE);
         text(hdc, f, 486, 116, &money(&self.app, extra), Style::Body, INK);
         self.hits.add(482, 112, 612, 132, Act::LoanEdit);
-        self.action_button(hdc, 630, 112, 110, "Calcola piano", Act::LoanEdit);
+        self.action_button(hdc, 630, 112, 110, "Calcola piano", Act::LoanCalc);
 
         let first = plan.first().map(|r| r.payment).unwrap_or(Money::ZERO);
         let interest = loans::total_interest(&plan);
@@ -76,7 +76,10 @@ impl Shell {
             if residual.is_zero() { "piano chiuso" } else { "capitale residuo" },
             GREEN,
         );
-        if terms.is_none() {
+        if !self.status.is_empty() {
+            let status = ellipsis(&self.status, hdc, f, Style::Small, 700);
+            text(hdc, f, 520, 218, &status, Style::Small, MUTED);
+        } else if terms.is_none() {
             text(hdc, f, 640, 218, "Nessun prestito registrato: il piano mostrato è un esempio.", Style::Small, MUTED);
         }
 

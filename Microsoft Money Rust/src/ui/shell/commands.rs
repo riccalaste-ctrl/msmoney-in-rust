@@ -115,12 +115,16 @@ pub(super) enum Act {
     HoldingEdit(i64),
     /// Imposta termini sul prestito già scelto.
     LoanEdit,
+    /// Ricalcola il piano rate dalle condizioni già salvate.
+    LoanCalc,
     /// Crea un conto prestito nuovo con il suo piano rate.
     LoanNew,
     /// Rettifica rata (0), interessi (1) o saldo (2) del piano.
     LoanAdjust(usize),
     /// Imposta titolo, righe e percentuali del rendiconto; salva il preset.
     ReportSetup,
+    /// Rinomina il titolo del rendiconto corrente.
+    ReportRename,
     /// Colonne e raggruppamento della pagina Portafoglio.
     PortfolioView,
     InvoiceNew,
@@ -313,9 +317,11 @@ impl Act {
             Act::TradeNew => "Nuovo movimento titolo",
             Act::HoldingEdit(_) => "Posizione titolo",
             Act::LoanEdit => "Condizioni del prestito",
+            Act::LoanCalc => "Calcola piano",
             Act::LoanNew => "Nuovo prestito",
             Act::LoanAdjust(_) => "Rettifica prestito",
             Act::ReportSetup => "Imposta rendiconto",
+            Act::ReportRename => "Rinomina rendiconto",
             Act::PortfolioView => "Colonne e raggruppamento",
             Act::InvoiceNew => "Nuova fattura",
             Act::PartyNew => "Nuovo soggetto",
@@ -415,6 +421,7 @@ impl Act {
             | Act::LoanNew
             | Act::LoanAdjust(_)
             | Act::ReportSetup
+            | Act::ReportRename
             | Act::PortfolioView
             | Act::InvoiceNew
             | Act::PartyNew
@@ -496,6 +503,7 @@ impl Act {
             Act::LoanEdit | Act::LoanNew => Some(LoanTerms),
             Act::LoanAdjust(_) => Some(LoanAdjust),
             Act::ReportSetup => Some(ReportSetup),
+            Act::ReportRename => Some(ReportRename),
             Act::PortfolioView => Some(PortfolioView),
             Act::InvoiceNew => Some(InvoiceNew),
             Act::PartyNew => Some(PartyNew),
@@ -1160,6 +1168,54 @@ impl Shell {
                 self.open_form(FormKind::LoanTerms, 0);
                 true
             }
+            Act::LoanCalc => {
+                // Senza un prestito scelto si parte dal primo dell'archivio;
+                // senza condizioni salvate non c'è niente da ricalcolare e si
+                // apre il modulo che le scrive.
+                if self.loan_account.is_none() {
+                    self.loan_account = self
+                        .app
+                        .accounts
+                        .iter()
+                        .find(|a| a.kind == AccountKind::Loan)
+                        .map(|a| a.id);
+                    self.loan_terms = self
+                        .loan_account
+                        .and_then(|id| self.app.db.loan_terms(id).ok().flatten());
+                    self.loan_plan = self
+                        .loan_account
+                        .and_then(|id| self.app.db.loan_plan(id).ok())
+                        .unwrap_or_default();
+                }
+                match (self.loan_account, self.loan_terms.clone()) {
+                    (Some(account), Some(terms)) => {
+                        let mut params = loans::LoanParams::new(
+                            terms.principal,
+                            terms.annual_rate,
+                            terms.months.max(1),
+                        );
+                        params.method = loans::LoanMethod::parse(&terms.method);
+                        params.start = terms.start;
+                        params.extra_payment = terms.extra_payment;
+                        let plan = loans::schedule(&params);
+                        match self.app.db.save_loan_plan(account, &plan) {
+                            Ok(()) => {
+                                self.status = format!(
+                                    "Piano ricalcolato: {} rate, prima rata {}.",
+                                    plan.len(),
+                                    plan.first()
+                                        .map(|r| money(&self.app, r.payment))
+                                        .unwrap_or_default()
+                                );
+                                self.loan_plan = plan;
+                            }
+                            Err(err) => self.status = format!("Piano non salvato: {err}"),
+                        }
+                    }
+                    _ => self.open_form(FormKind::LoanTerms, -1),
+                }
+                true
+            }
             Act::LoanNew => {
                 self.open_form(FormKind::LoanTerms, -1);
                 true
@@ -1187,6 +1243,13 @@ impl Shell {
                     self.navigate(Page::Reports);
                 }
                 self.open_form(FormKind::ReportSetup, 0);
+                true
+            }
+            Act::ReportRename => {
+                if self.page != Page::Reports {
+                    self.navigate(Page::Reports);
+                }
+                self.open_form(FormKind::ReportRename, 0);
                 true
             }
             Act::PortfolioView => {
