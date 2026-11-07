@@ -33,14 +33,21 @@ rem confronto e non entra piu nel pacchetto (PIANO_1_1.md, Fase 1).
 copy /y "target\release\shell_native.exe" "dist\MSMONEY.EXE" >nul
 if exist "dist\Money2000Rust.exe" del "dist\Money2000Rust.exe"
 copy /y "target\release\setup.exe" "dist\Setup.exe" >nul
-copy /y "assets\sample.mny" "dist\esempio.mny" >nul
-copy /y "assets\Moneyfs.chm" "dist\Moneyfs.chm" >nul
+rem Nessun archivio di esempio nel pacchetto: chi installa usa i propri.
+
+rem La Guida in linea viaggia in coda al programma: un solo EXE, nessun
+rem Moneyfs.chm accanto da distribuire.
+echo == Guida incorporata nel programma ==
+python tools\embed_help.py --exe "dist\MSMONEY.EXE" --chm "assets\Moneyfs.chm"
+if errorlevel 1 (
+    echo Incorporazione della guida fallita.
+    pause
+    exit /b 1
+)
 
 echo == Installer a file singolo ==
 python tools\make_installer.py --setup "dist\Setup.exe" ^
-  --file "MSMONEY.EXE=dist\MSMONEY.EXE" ^
-  --file "esempio.mny=dist\esempio.mny" ^
-  --file "Moneyfs.chm=dist\Moneyfs.chm"
+  --file "MSMONEY.EXE=dist\MSMONEY.EXE"
 if errorlevel 1 (
     echo Creazione dell'installer fallita.
     pause

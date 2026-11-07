@@ -26,7 +26,7 @@ impl Shell {
             ("Esporta operazioni QIF…", 208, Act::ExportQif),
             ("Esporta operazioni CSV…", 238, Act::ExportCsv),
             ("Backup archivio…", 268, Act::Backup),
-            ("Ripristina backup…", 298, Act::OpenArchive),
+            ("Ripristina backup…", 298, Act::RestoreBackup),
             ("Ripristina dati originali…", 328, Act::ResetSeed),
         ];
         for (label, y, act) in actions {

@@ -20,6 +20,12 @@ pub const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Unin
 /// installato su questa macchina e non va né scritta né cancellata.
 pub const APP_KEY: &str = r"Software\Money2000Rust";
 pub const WINDOW_TITLE: &str = "Microsoft Money 2000";
+/// Associazione dei file dell'originale: doppio clic su un `.mny` apre la
+/// replica. La chiave `.mny` è nostra solo se punta al nostro ProgID.
+pub const MNY_KEY: &str = r"Software\Classes\.mny";
+pub const MBF_KEY: &str = r"Software\Classes\.mbf";
+pub const MONEY_PROGID: &str = "Money2000.mny";
+pub const PROGID_KEY: &str = r"Software\Classes\Money2000.mny";
 
 pub const USAGE: &str = "\
 Uso:
@@ -178,6 +184,20 @@ pub fn registry_entries(target: &Path, bytes: u64, date: &str) -> Vec<RegistryEn
         text(APP_KEY, "HtmlCalcs", target.display().to_string()),
         text(APP_KEY, "InstallLocation", target.display().to_string()),
         text(APP_KEY, "Version", "8.0".to_string()),
+        // Doppio clic su un archivio dell'originale: apre la replica.
+        text(MNY_KEY, "", MONEY_PROGID.to_string()),
+        text(MBF_KEY, "", MONEY_PROGID.to_string()),
+        text(PROGID_KEY, "", "Archivio di Microsoft Money 2000".to_string()),
+        text(
+            r"Software\Classes\Money2000.mny\DefaultIcon",
+            "",
+            format!("{},0", exe.display()),
+        ),
+        text(
+            r"Software\Classes\Money2000.mny\shell\open\command",
+            "",
+            format!("\"{}\" \"%1\"", exe.display()),
+        ),
     ]
 }
 
@@ -214,6 +234,7 @@ pub fn self_removal_script(pid: u32, exe: &Path, dir: &Path) -> String {
 /// `bin/setup.rs`; i test usano [`FakeHost`].
 pub trait Host {
     fn registry_exists(&mut self, key: &str) -> bool;
+    fn registry_value(&mut self, key: &str, name: &str) -> Option<String>;
     fn install_location(&mut self) -> Option<PathBuf>;
     fn write_registry(&mut self, entries: &[RegistryEntry]) -> Result<(), String>;
     fn delete_key(&mut self, key: &str) -> Result<(), String>;
@@ -259,10 +280,13 @@ pub fn install(
     }
 
     lines.push(format!("programma: {}", install::installed_exe(target).display()));
-    lines.push(format!(
-        "guida in linea: {}",
-        install::system_dir(target).join(install::HELP).display()
-    ));
+    // Il CHM è nel pacchetto solo se c'era già: normalmente la guida viaggia
+    // in coda a MSMONEY.EXE e il programma la estrae al primo F1.
+    let help = install::system_dir(target).join(install::HELP);
+    lines.push(match help.is_file() {
+        true => format!("guida in linea: {}", help.display()),
+        false => "guida in linea: incorporata nel programma (estratta al primo F1)".to_string(),
+    });
     lines.push(format!(
         "archivio personale: {} (creato al primo avvio)",
         crate::storage::default_db_path().display()
@@ -338,6 +362,18 @@ pub fn uninstall(
         host.delete_key(APP_KEY)?;
         lines.push(format!("registro rimosso: HKCU\\{APP_KEY}"));
     }
+    // L'associazione è nostra solo se `.mny` punta al nostro ProgID: non
+    // rubiamo l'apertura a un altro programma scelto dall'utente.
+    for key in [MNY_KEY, MBF_KEY] {
+        if host.registry_value(key, "").as_deref() == Some(MONEY_PROGID) {
+            host.delete_key(key)?;
+            lines.push(format!("registro rimosso: HKCU\\{key}"));
+        }
+    }
+    if host.registry_exists(PROGID_KEY) {
+        host.delete_key(PROGID_KEY)?;
+        lines.push(format!("registro rimosso: HKCU\\{PROGID_KEY}"));
+    }
 
     if inside {
         host.schedule_removal(setup_exe, target)?;
@@ -352,7 +388,7 @@ pub fn uninstall(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeSet;
+    use std::collections::{BTreeMap, BTreeSet};
     use std::fs;
 
     struct TempDir(PathBuf);
@@ -399,11 +435,16 @@ mod tests {
         keys: BTreeSet<String>,
         calls: Vec<String>,
         written: Vec<RegistryEntry>,
+        values: BTreeMap<(String, String), String>,
     }
 
     impl Host for FakeHost {
         fn registry_exists(&mut self, key: &str) -> bool {
             self.keys.contains(key)
+        }
+
+        fn registry_value(&mut self, key: &str, name: &str) -> Option<String> {
+            self.values.get(&(key.to_string(), name.to_string())).cloned()
         }
 
         fn install_location(&mut self) -> Option<PathBuf> {
@@ -423,12 +464,23 @@ mod tests {
                     kind: entry.kind,
                     value: entry.value.clone(),
                 }));
+            for entry in entries {
+                self.values.insert(
+                    (entry.key.to_string(), entry.name.to_string()),
+                    entry.value.clone(),
+                );
+            }
             Ok(())
         }
 
         fn delete_key(&mut self, key: &str) -> Result<(), String> {
             self.calls.push(format!("delete_key {key}"));
-            self.keys.remove(key);
+            // Come `reg delete /f`: via la chiave e tutto il suo sottoalbero.
+            let prefix = format!("{key}\\");
+            self.keys
+                .retain(|existing| existing != key && !existing.starts_with(&prefix));
+            self.values
+                .retain(|(existing, _), _| existing != key && !existing.starts_with(&prefix));
             Ok(())
         }
 
@@ -548,7 +600,7 @@ mod tests {
     fn le_voci_di_registro_sono_quelle_che_windows_mostra() {
         let target = Path::new(r"C:\Users\Riccardo\AppData\Local\Programs\Money2000");
         let entries = registry_entries(target, 4096, "20261030");
-        assert_eq!(entries.len(), 16);
+        assert_eq!(entries.len(), 21);
         let get = |key: &str, name: &str| {
             entries
                 .iter()
@@ -567,6 +619,12 @@ mod tests {
             install::installed_exe(target).display().to_string()
         );
         assert_eq!(get(APP_KEY, "Version"), ("REG_SZ", "8.0"));
+        // Doppio clic su un .mny: associazione e comando di apertura.
+        assert_eq!(get(MNY_KEY, ""), ("REG_SZ", MONEY_PROGID));
+        assert_eq!(get(MBF_KEY, ""), ("REG_SZ", MONEY_PROGID));
+        let command = get(r"Software\Classes\Money2000.mny\shell\open\command", "").1;
+        assert!(command.contains(install::APP_EXE), "comando: {command}");
+        assert!(command.contains("%1"), "comando: {command}");
     }
 
     #[test]
@@ -644,9 +702,41 @@ mod tests {
                 "remove_shortcuts".to_string(),
                 format!("delete_key {UNINSTALL_KEY}"),
                 format!("delete_key {APP_KEY}"),
+                format!("delete_key {MNY_KEY}"),
+                format!("delete_key {MBF_KEY}"),
+                format!("delete_key {PROGID_KEY}"),
             ]
         );
         assert!(lines.iter().any(|line| line.contains("registro rimosso")));
+    }
+
+    #[test]
+    fn la_disinstallazione_non_ruba_l_associazione_di_un_altro_programma() {
+        let root = TempDir::new("associazione");
+        let package = package(root.path(), true);
+        let target = root.path().join("installato");
+        let mut host = FakeHost::default();
+        install(
+            &mut host,
+            &package,
+            &package.join("Setup.exe"),
+            &target,
+            "20261030",
+        )
+        .expect("installa");
+        // Un altro programma ha preso `.mny`: la disinstallazione lo lascia.
+        host.values.insert(
+            (MNY_KEY.to_string(), String::new()),
+            "AltroProgramma.mny".to_string(),
+        );
+        host.calls.clear();
+
+        uninstall(&mut host, &target, &package.join("Setup.exe"), false).expect("disinstalla");
+
+        assert!(host.keys.contains(MNY_KEY), "associazione altrui rimossa");
+        assert!(!host.calls.iter().any(|call| call.contains(MNY_KEY)));
+        assert!(!host.keys.contains(PROGID_KEY));
+        assert!(!host.keys.contains(MBF_KEY));
     }
 
     #[test]

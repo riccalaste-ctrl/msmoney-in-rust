@@ -168,6 +168,17 @@ pub struct SearchHit {
     pub quote_type: String,
 }
 
+/// Pagina pubblica di ricerca di Yahoo Finance: è quella che si apre dal
+/// pulsante «Cerca sul Web» della pagina Ricerca.
+pub fn lookup_url(query: &str) -> String {
+    format!("https://finance.yahoo.com/lookup?query={}", encode_query(query.trim()))
+}
+
+/// Pagina pubblica di un titolo, per il clic su un risultato.
+pub fn quote_url(symbol: &str) -> String {
+    format!("https://finance.yahoo.com/quote/{}", encode_symbol(symbol.trim()))
+}
+
 /// Pagina di risultati di Yahoo `finance/lookup` (come `_lookup_page` nel ponte).
 const LOOKUP_PAGE: usize = 250;
 /// Limite complessivo di risultati letti per una ricerca.
@@ -480,6 +491,20 @@ mod tests {
     #[test]
     fn codifica_la_query_di_ricerca() {
         assert_eq!(encode_query("Eni S.p.A"), "Eni%20S.p.A");
+    }
+
+    #[test]
+    fn gli_url_yahoo_codificano_query_e_simbolo() {
+        assert_eq!(
+            lookup_url("ENI spa"),
+            "https://finance.yahoo.com/lookup?query=ENI%20spa"
+        );
+        assert_eq!(
+            quote_url("ENI.MI"),
+            "https://finance.yahoo.com/quote/ENI.MI"
+        );
+        assert_eq!(quote_url("^GSPC"), "https://finance.yahoo.com/quote/^GSPC");
+        assert_eq!(lookup_url("  "), "https://finance.yahoo.com/lookup?query=");
     }
 
     #[test]

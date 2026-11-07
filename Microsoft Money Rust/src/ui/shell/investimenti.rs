@@ -43,6 +43,8 @@ pub(super) enum Tab {
     #[default]
     Area,
     Portfolio,
+    /// «Verifica portafoglio»: la pagina di analisi, distinta dal Portafoglio.
+    Analysis,
     Accounts,
     Search,
 }
@@ -50,8 +52,10 @@ pub(super) enum Tab {
 impl Tab {
     pub(super) fn title(self) -> &'static str {
         match self {
-            Tab::Area | Tab::Search => "Gestione degli investimenti e dei risparmi",
+            Tab::Area => "Gestione degli investimenti e dei risparmi",
             Tab::Portfolio => "Portafoglio",
+            Tab::Analysis => "Verifica portafoglio",
+            Tab::Search => "Ricerca titoli",
             Tab::Accounts => "Selezionare un conto investimenti da utilizzare",
         }
     }
@@ -60,12 +64,12 @@ impl Tab {
     /// scelta.
     fn slot(self) -> Option<usize> {
         match self {
-            // «Ricerca» non accende una linguetta nell'originale: il clic
-            // lascia la pagina com'è (le due catture differiscono solo per le
-            // lettere dell'etichetta).
-            Tab::Area | Tab::Search => None,
-            Tab::Portfolio => Some(0),
+            // La verifica è una pagina del Portafoglio: la linguetta accesa
+            // resta «Portafoglio», come nella cattura dell'originale.
+            Tab::Area => None,
+            Tab::Portfolio | Tab::Analysis => Some(0),
             Tab::Accounts => Some(1),
+            Tab::Search => Some(2),
         }
     }
 
@@ -82,9 +86,11 @@ impl Tab {
 pub(super) fn paint(shell: &mut Shell, c: &Canvas, client: Rect) {
     tabs(shell, c, client);
     match shell.invest_tab {
-        Tab::Area | Tab::Search => area(shell, c, client),
+        Tab::Area => area(shell, c, client),
         Tab::Portfolio => portfolio(shell, c, client),
+        Tab::Analysis => analysis(shell, c, client),
         Tab::Accounts => accounts(shell, c),
+        Tab::Search => search(shell, c, client),
     }
 }
 
@@ -164,7 +170,7 @@ fn area(shell: &mut Shell, c: &Canvas, client: Rect) {
         OCRA,
     );
     shell.link(c.hdc(), COL_PORTAFOGLIO, 126, "Visualizza intero portafoglio", Act::InvestTab(0));
-    shell.link(c.hdc(), COL_PORTAFOGLIO, 148, "Analizza portafoglio", Act::InvestTab(0));
+    shell.link(c.hdc(), COL_PORTAFOGLIO, 148, "Analizza portafoglio", Act::PortfolioAnalysis);
     for y in [140, 162] {
         hline(c.hdc(), COL_PORTAFOGLIO, RULE_PORTAFOGLIO, y, 0x00EC_EEF0);
     }
@@ -946,13 +952,13 @@ pub(super) fn paint_sidebar(shell: &mut Shell, hdc: Hdc, client: Rect) {
     // Sulla pagina d'ingresso (HTML) l'originale scrive l'etichetta in nero;
     // su Portafoglio e Conti, che sono native, in bianco pieno.
     let ink = match shell.invest_tab {
-        Tab::Area | Tab::Search => INK,
-        Tab::Portfolio | Tab::Accounts => WHITE,
+        Tab::Area => INK,
+        Tab::Portfolio | Tab::Analysis | Tab::Accounts | Tab::Search => WHITE,
     };
     c.text(10, TAB_TOP + 5, "Investimenti", Style::Bold, ink);
     Sidebar::strip(&c, TAB_TOP + TAB_H, client.bottom, SIDEBAR_BG);
     match shell.invest_tab {
-        Tab::Area | Tab::Search => {
+        Tab::Area => {
             c.blit(0, TAB_TOP + TAB_H, SIDEBAR_INVEST_SIZE, SIDEBAR_INVEST);
             // Sotto il disegno l'originale è nero (25,25,25) fino al bordo: il
             // grigio 55 della striscia restava visibile per 47 righe.
@@ -967,7 +973,9 @@ pub(super) fn paint_sidebar(shell: &mut Shell, hdc: Hdc, client: Rect) {
             );
         }
         Tab::Portfolio => portfolio_commands(shell, &c),
+        Tab::Analysis => analysis_commands(shell, &c),
         Tab::Accounts => account_commands(shell, &c),
+        Tab::Search => search_commands(shell, &c),
     }
     // La colonna 144 è grigia sopra l'angolo della fascia (righe 20..27) e
     // crema dalla 28 in giù, come nelle altre aree.
@@ -989,13 +997,13 @@ fn portfolio_commands(shell: &mut Shell, c: &Canvas) {
     Sidebar::rule(c, 112);
     Sidebar::link(c, hits, 8, 120, "Aggiorna prezzi", Act::PriceEdit(0), true);
     Sidebar::link(c, hits, 8, 139, "Aggiungi investimento", Act::TradeNew, false);
-    Sidebar::link(c, hits, 8, 158, "Utilizza investimenti", Act::InvestTab(0), true);
+    Sidebar::link(c, hits, 8, 158, "Utilizza investimenti", Act::InvestTab(1), true);
     Sidebar::link(c, hits, 8, 177, "Registra attività", Act::Go(Page::Transactions), true);
     Sidebar::link(c, hits, 8, 196, "Visualizza", Act::PortfolioView, true);
     Sidebar::section(c, 227, "Altre operazioni", false);
     Sidebar::rule(c, 241);
     Sidebar::link(c, hits, 8, 249, "Immetti operazioni", Act::Go(Page::Transactions), true);
-    Sidebar::link(c, hits, 8, 268, "Analizza portafoglio", Act::InvestTab(0), true);
+    Sidebar::link(c, hits, 8, 268, "Analizza portafoglio", Act::PortfolioAnalysis, true);
     // In fondo l'originale scrive «In linea», più smorto delle altre voci:
     // i Servizi in linea sono chiusi e il clic lo dice.
     // La scritta sta dentro un rettangolo di fondo più scuro (54,54,54):
@@ -1011,6 +1019,32 @@ fn portfolio_commands(shell: &mut Shell, c: &Canvas) {
     );
     // La cattura non ha «Nuova posizione» in questa barra: la voce non si
     // disegna (aggiungere una posizione resta su «Aggiungi investimento»).
+}
+
+fn analysis_commands(shell: &mut Shell, c: &Canvas) {
+    let hits = &mut shell.hits;
+    Sidebar::section(c, 98, "Operazioni", true);
+    Sidebar::rule(c, 112);
+    Sidebar::link(c, hits, 8, 120, "Aggiorna prezzi", Act::PriceEdit(0), true);
+    Sidebar::link(c, hits, 8, 139, "Visualizza portafoglio", Act::InvestTab(0), true);
+    Sidebar::link(c, hits, 8, 158, "Ricerca titoli", Act::InvestTab(2), true);
+    Sidebar::section(c, 190, "Altre operazioni", false);
+    Sidebar::rule(c, 204);
+    Sidebar::link(c, hits, 8, 212, "Personalizza...", Act::PortfolioView, true);
+    Sidebar::link(c, hits, 8, 231, "Esporta CSV", Act::ExportCsv, true);
+}
+
+fn search_commands(shell: &mut Shell, c: &Canvas) {
+    let hits = &mut shell.hits;
+    Sidebar::section(c, 98, "Operazioni", true);
+    Sidebar::rule(c, 112);
+    Sidebar::link(c, hits, 8, 120, "Cerca sul Web", Act::SecuritySearchWeb, true);
+    Sidebar::link(c, hits, 8, 139, "Visualizza portafoglio", Act::InvestTab(0), true);
+    Sidebar::link(c, hits, 8, 158, "Verifica portafoglio", Act::PortfolioAnalysis, true);
+    Sidebar::link(c, hits, 8, 177, "Aggiorna prezzi", Act::PriceEdit(0), true);
+    Sidebar::section(c, 209, "Altre operazioni", false);
+    Sidebar::rule(c, 223);
+    Sidebar::link(c, hits, 8, 231, "Aggiungi investimento", Act::TradeNew, true);
 }
 
 fn account_commands(shell: &mut Shell, c: &Canvas) {
@@ -1033,9 +1067,274 @@ fn account_commands(shell: &mut Shell, c: &Canvas) {
     Sidebar::link(c, hits, 8, 307, "conti", Act::Go(Page::Accounts), false);
 }
 
+// ------------------------------------------------------- verifica portafoglio
+
+/// Tinta delle fasce della verifica: è l'ocra (195,153,71) delle catture.
+const ANALYSIS_BAND: u32 = 0x0047_99C3;
+/// Pastelli delle torte, nello stesso ordine delle righe. Sono COLORREF
+/// (0x00BBGGRR): il rosso è il canale basso, il blu quello alto.
+const PIE_COLORS: [u32; 5] = [
+    0x0050_B4F0, // (240,180,80) ocra
+    0x00C0_8040, // (64,128,192) blu
+    0x00A0_50A0, // (160,80,160) magenta
+    0x0070_A070, // (112,160,112) verde
+    0x0060_60C0, // (192,96,96) ruggine
+];
+
+fn analysis(shell: &mut Shell, c: &Canvas, client: Rect) {
+    let today = chrono::Local::now().date_naive();
+    let balances: Vec<(i64, Money)> = shell
+        .app
+        .accounts
+        .iter()
+        .map(|a| (a.id, shell.app.db.balance(a.id).unwrap_or(Money::ZERO)))
+        .collect();
+    let txs = shell.app.db.investment_transactions(None).unwrap_or_default();
+    let report = crate::engine::portfolio_analysis::analyze(
+        &shell.app.accounts,
+        &shell.holdings,
+        &balances,
+        &txs,
+        today,
+    );
+    let right = (client.right - 20).max(900);
+    c.fill(
+        Rect { left: SIDEBAR_WIDTH, top: 86, right, bottom: client.bottom },
+        WHITE,
+    );
+    c.text_center(158, right, 126, "Verifica portafoglio Microsoft Money", Style::Title, INK);
+    c.text_center(158, right, 154, &format!("In data {}", date_it(today)), Style::Body, INK);
+
+    // ---------------------------------------------------- allocazione attività
+    c.fill(Rect { left: 158, top: 184, right, bottom: 204 }, ANALYSIS_BAND);
+    c.text(163, 188, "Allocazione portafoglio investimenti corrente", Style::Bold, WHITE);
+    c.text(172, 220, "Il portafoglio è allocato tra:", Style::Bold, INK);
+    c.text_right(680, 244, "Valore", Style::Bold, INK);
+    c.text_right(800, 244, "Percentuale", Style::Bold, INK);
+    c.hline(520, 805, 259, 0x00B1_B1B1);
+    let mut y = 262;
+    for row in &report.allocation {
+        c.text(172, y, row.label, Style::Body, INK);
+        c.text_right(680, y, &money(&shell.app, row.value), Style::Body, INK);
+        c.text_right(800, y, &percent_label(row.percent), Style::Body, INK);
+        y += 17;
+    }
+    c.hline(520, 805, y + 4, 0x00B1_B1B1);
+    c.text(172, y + 10, "Valore di mercato complessivo", Style::Body, INK);
+    c.text_right(680, y + 10, &money(&shell.app, report.total), Style::Body, INK);
+    c.text_right(800, y + 10, &percent_label(if report.total.is_zero() { 0.0 } else { 100.0 }), Style::Body, INK);
+    let first: Vec<(String, Money)> = report
+        .allocation
+        .iter()
+        .map(|r| (r.label.to_string(), r.value))
+        .collect();
+    pie_chart(c, 1004, 300, 62, &first, report.total);
+    legend(c, 1080, 270, &first);
+
+    // ------------------------------------------------------- tipi di titolo
+    c.text(172, 402, "Il portafoglio è suddiviso nei seguenti tipi di investimenti:", Style::Bold, INK);
+    c.text_right(680, 424, "Valore", Style::Bold, INK);
+    c.text_right(800, 424, "Percentuale", Style::Bold, INK);
+    c.hline(520, 805, 439, 0x00B1_B1B1);
+    let mut y2 = 442;
+    for row in &report.types {
+        c.text(172, y2, &row.label, Style::Body, INK);
+        c.text_right(680, y2, &money(&shell.app, row.value), Style::Body, INK);
+        c.text_right(800, y2, &percent_label(row.percent), Style::Body, INK);
+        y2 += 17;
+    }
+    if report.types.is_empty() {
+        c.text(172, y2, "Nessun titolo in portafoglio.", Style::Body, MUTED);
+        y2 += 17;
+    }
+    c.hline(520, 805, y2 + 4, 0x00B1_B1B1);
+    c.text(172, y2 + 10, "Valore di mercato complessivo", Style::Body, INK);
+    c.text_right(680, y2 + 10, &money(&shell.app, report.total), Style::Body, INK);
+    c.text_right(800, y2 + 10, &percent_label(if report.total.is_zero() { 0.0 } else { 100.0 }), Style::Body, INK);
+    let types: Vec<(String, Money)> = report.types.iter().map(|r| (r.label.clone(), r.value)).collect();
+    let type_total: Money = types.iter().map(|(_, v)| *v).sum();
+    pie_chart(c, 1004, 480, 62, &types, type_total);
+    legend(c, 1080, 450, &types);
+
+    c.text(
+        172,
+        568,
+        "• Per visualizzare tutti gli investimenti raggruppati per tipo di investimento, personalizzare la visualizzazione del Portafoglio in modo che raggruppi gli investimenti per tipo di investimento.",
+        Style::Small,
+        MUTED,
+    );
+
+    // ------------------------------------------------------------- rendimento
+    c.fill(Rect { left: 158, top: 594, right, bottom: 614 }, ANALYSIS_BAND);
+    c.text(163, 598, "Rendimento", Style::Bold, WHITE);
+    c.text_right(700, 622, "Anno data odierna", Style::Bold, INK);
+    c.text_right(880, 622, "Ultimi 12 mesi", Style::Bold, INK);
+    c.hline(630, 890, 636, 0x00B1_B1B1);
+    c.text(172, 644, "Portafoglio", Style::Body, INK);
+    c.text_right(700, 644, &return_label(report.ytd_return), Style::Body, INK);
+    c.text_right(880, 644, &return_label(report.year_return), Style::Body, INK);
+    c.text(
+        172,
+        672,
+        "Il rendimento è calcolato sui flussi di cassa del portafoglio (XIRR); se i movimenti non bastano compare n/d.",
+        Style::Small,
+        MUTED,
+    );
+}
+
+fn percent_label(value: f64) -> String {
+    format!("{:.1}%", value).replace('.', ",")
+}
+
+fn return_label(value: Option<f64>) -> String {
+    value
+        .map(|v| format!("{:.2}%", v).replace('.', ","))
+        .unwrap_or_else(|| "n/d".into())
+}
+
+fn pie_chart(c: &Canvas, cx: i32, cy: i32, radius: i32, rows: &[(String, Money)], total: Money) {
+    let rect = Rect {
+        left: cx - radius,
+        top: cy - radius,
+        right: cx + radius,
+        bottom: cy + radius,
+    };
+    if total.is_zero() {
+        c.ellipse(rect, 0x00D8_D8D8);
+        return;
+    }
+    let mut start = -90.0;
+    for (index, (_, value)) in rows.iter().enumerate() {
+        if value.is_zero() {
+            continue;
+        }
+        let sweep = value.units() / total.units() * 360.0;
+        c.pie(
+            rect.left,
+            rect.top,
+            rect.right,
+            rect.bottom,
+            start,
+            start + sweep,
+            PIE_COLORS[index % PIE_COLORS.len()],
+        );
+        start += sweep;
+    }
+}
+
+fn legend(c: &Canvas, x: i32, top: i32, rows: &[(String, Money)]) {
+    let mut y = top;
+    for (index, (label, value)) in rows.iter().enumerate() {
+        if value.is_zero() {
+            continue;
+        }
+        c.fill(Rect { left: x, top: y + 2, right: x + 11, bottom: y + 10 }, PIE_COLORS[index % PIE_COLORS.len()]);
+        c.text(x + 16, y, label, Style::Small, INK);
+        y += 17;
+    }
+}
+
+// ------------------------------------------------------------------- ricerca
+
+fn search(shell: &mut Shell, c: &Canvas, client: Rect) {
+    let right = (client.right - 20).max(900);
+    c.fill(
+        Rect { left: SIDEBAR_WIDTH, top: 86, right, bottom: client.bottom },
+        WHITE,
+    );
+    c.text(172, 104, "Ricerca titoli su Yahoo Finance", Style::Title, INK);
+    c.text(172, 132, "Cerca un titolo per nome o simbolo:", Style::Body, INK);
+    let field = Rect { left: 172, top: 152, right: 610, bottom: 176 };
+    c.fill(field, WHITE);
+    c.hline(field.left, field.right, field.top, HDR_EDGE);
+    c.hline(field.left, field.right, field.bottom, HDR_EDGE);
+    c.vline(field.left, field.top, field.bottom, HDR_EDGE);
+    c.vline(field.right, field.top, field.bottom, HDR_EDGE);
+    if shell.security_query.is_empty() {
+        c.text(178, 157, "es. ENI, Apple, CSSPX.MI", Style::Body, MUTED);
+    } else {
+        c.text(178, 157, &shell.security_query, Style::Body, INK);
+    }
+    if shell.security_focus {
+        c.hline(field.left, field.right, field.bottom, HEAD_BLUE);
+    }
+    shell.hits.add(field.left, field.top, field.right, field.bottom, Act::SecuritySearchFocus);
+    c.flat_button(
+        &mut shell.hits,
+        Rect { left: 622, top: 150, right: 704, bottom: 178 },
+        "Cerca",
+        157,
+        true,
+        true,
+        Some(Act::SecuritySearch),
+    );
+    c.flat_button(
+        &mut shell.hits,
+        Rect { left: 716, top: 150, right: 846, bottom: 178 },
+        "Cerca sul Web",
+        157,
+        false,
+        true,
+        Some(Act::SecuritySearchWeb),
+    );
+    if shell.security_pending {
+        c.text(172, 190, "Ricerca in corso…", Style::Body, MUTED);
+    } else if !shell.security_status.is_empty() {
+        c.text(172, 190, &shell.security_status, Style::Body, if shell.security_results.is_empty() { MUTED } else { INK });
+    }
+
+    if !shell.security_results.is_empty() {
+        c.fill(Rect { left: 172, top: 212, right, bottom: 234 }, HDR_BAND);
+        c.hline(172, right, 233, HDR_EDGE);
+        c.text(178, 216, "Simbolo", Style::Bold, INK);
+        c.text(330, 216, "Nome", Style::Bold, INK);
+        c.text(720, 216, "Mercato", Style::Bold, INK);
+        c.text(900, 216, "Tipo", Style::Bold, INK);
+        let mut y = 238;
+        for (index, hit) in shell.security_results.iter().take(18).enumerate() {
+            if y + 20 > client.bottom - 34 {
+                break;
+            }
+            if index % 2 == 1 {
+                c.fill(Rect { left: 172, top: y, right, bottom: y + 20 }, 0x00F7_F3E8);
+            }
+            c.text(178, y + 3, &hit.symbol, Style::Body, INK);
+            c.text(330, y + 3, &c.shorten(&hit.name, Style::Body, 380, "..."), Style::Body, INK);
+            c.text(720, y + 3, &hit.exchange, Style::Body, MUTED);
+            c.text(900, y + 3, &hit.quote_type, Style::Body, MUTED);
+            shell.hits.add(172, y, right, y + 20, Act::SecurityResult(index));
+            c.hline(172, right, y + 20, 0x00EC_EEF0);
+            y += 21;
+        }
+        c.text(172, client.bottom - 28, "Clic su un risultato per aprire la pagina Yahoo Finance del titolo.", Style::Small, MUTED);
+    } else if !shell.security_pending && shell.security_status.is_empty() {
+        c.text(
+            172,
+            220,
+            "Scrivere un nome o un simbolo e premere Cerca. I risultati arrivano da Yahoo Finance senza bloccare la finestra.",
+            Style::Body,
+            MUTED,
+        );
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn la_verifica_e_il_portafoglio_sono_due_pagine_distinte() {
+        assert_eq!(Tab::Portfolio.title(), "Portafoglio");
+        assert_eq!(Tab::Analysis.title(), "Verifica portafoglio");
+        // La verifica è una vista del Portafoglio: la linguetta accesa resta
+        // la prima, come nella cattura dell'originale.
+        assert_eq!(Tab::Analysis.slot(), Some(0));
+        assert_eq!(Tab::Portfolio.slot(), Some(0));
+        assert_eq!(Tab::Search.title(), "Ricerca titoli");
+        assert_eq!(Tab::Search.slot(), Some(2));
+        assert_eq!(Tab::from_slot(2), Tab::Search);
+        assert_eq!(Tab::from_slot(1), Tab::Accounts);
+    }
 
     #[test]
     fn prezzo_e_variazione_hanno_tre_decimali_come_l_originale() {

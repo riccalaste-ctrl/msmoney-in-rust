@@ -28,6 +28,7 @@ use chrono::{Datelike, NaiveDate};
 
 use crate::engine::loans::{self, AmortRow, LoanParams};
 use crate::engine::quotes;
+use crate::engine::{planning, products};
 use crate::money::{format_money, Money, Price};
 use crate::model::{
     Account, AccountKind, Category, CategoryTotal, HoldingView, Invoice, LoanTerms,
@@ -85,6 +86,8 @@ const QUOTES_SERVICE: &str = "Quotazioni in linea";
 const QUOTES_UPDATED_KEY: &str = "quotes_updated_at";
 /// Messaggio con cui il thread del download restituisce il lotto alla finestra.
 const WM_QUOTES: u32 = 0x8000 + 1;
+/// Messaggio con cui il thread della ricerca titoli restituisce i risultati.
+const WM_SECURITY_SEARCH: u32 = 0x8000 + 2;
 
 // ------------------------------------------------------------------ stato
 
@@ -192,6 +195,15 @@ pub struct Shell {
     hwnd: isize,
     /// Un aggiornamento quotazioni è in volo: non se ne avvia un secondo.
     quotes_pending: bool,
+    /// Pagina Ricerca titoli: testo, stato e risultati Yahoo.
+    security_query: String,
+    security_focus: bool,
+    security_results: Vec<quotes::SearchHit>,
+    security_status: String,
+    security_pending: bool,
+    /// Catalogo prodotti/servizi e piani finanziari, letti dalle impostazioni.
+    products: Vec<products::Product>,
+    plans: Vec<planning::Plan>,
     /// Aggiornamento avviato dal timer: niente messaggi se la rete è assente.
     /// Archivio com'era all'apertura (`*.prima.db`): «Annulla modifiche»
     /// alla chiusura lo rimette al posto di quello vivo.
@@ -283,6 +295,13 @@ impl Shell {
             company: String::new(),
             hwnd: 0,
             quotes_pending: false,
+            security_query: String::new(),
+            security_focus: false,
+            security_results: Vec::new(),
+            security_status: String::new(),
+            security_pending: false,
+            products: Vec::new(),
+            plans: Vec::new(),
             session_snapshot: None,
         };
         shell.reload();
@@ -303,6 +322,8 @@ impl Shell {
         self.securities = self.app.securities.clone();
         self.invoices = self.app.invoices.clone();
         self.parties = self.app.parties.clone();
+        self.products = products::parse(&self.app.db.setting(products::SETTING_KEY).unwrap_or_default());
+        self.plans = planning::parse(&self.app.db.setting(planning::SETTING_KEY).unwrap_or_default());
         self.scheduled = self.app.db.scheduled().unwrap_or_default();
         let filter = TxFilter { text: self.tx_filter.clone(), account_id: self.tx_account, ..Default::default() };
         self.transactions = self.app.db.transactions(&filter).unwrap_or_default();
@@ -399,6 +420,10 @@ impl Shell {
             self.invoices = self.app.db.invoices().unwrap_or_default();
             self.parties = self.app.db.parties().unwrap_or_default();
         }
+        if page != Page::Investments && page != Page::Portfolio {
+            self.security_focus = false;
+            self.search_focus = false;
+        }
         if page == Page::Reports {
             self.reports.open = None;
         }
@@ -492,6 +517,7 @@ impl Shell {
                 let rows = match self.invoice_tab {
                     0 => self.invoices.len(),
                     1 => self.parties.len(),
+                    3 => self.products.len(),
                     _ => 12,
                 };
                 rows as i32 * 18 + 160 - visible

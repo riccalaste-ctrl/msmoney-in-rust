@@ -5,6 +5,7 @@
 //! menu vive qui accanto, così un comando nuovo ha un posto ovvio.
 
 use super::*;
+use super::quotes_ui::open_external;
 
 // ------------------------------------------------------------------ atti
 // Ogni intenzione di pagina è un `Act`; `activate` qui sotto è
@@ -114,8 +115,6 @@ pub(super) enum Act {
     OnlineMissing(&'static str),
     /// Chiede al servizio di quotazioni i prezzi dei titoli in portafoglio.
     UpdateQuotes,
-    /// Funzione che questa replica non ha ancora: lo dice, invece di tacere.
-    Unavailable(&'static str),
     /// Apre il modulo di riconciliazione del conto aperto.
     Reconcile,
     /// Apre il modulo del budget automatico sulla pagina Budget.
@@ -124,6 +123,31 @@ pub(super) enum Act {
     CompanyDetails,
     /// Sotto-linguetta dell'area Investimenti (0 Portafoglio, 1 Conti, 2 Ricerca).
     InvestTab(usize),
+    /// Apre «Verifica portafoglio», la pagina distinta dal Portafoglio.
+    PortfolioAnalysis,
+    /// Pagina Ricerca titoli: campo, avvio, risultato e ricerca sul Web.
+    SecuritySearchFocus,
+    SecuritySearch,
+    SecurityResult(usize),
+    SecuritySearchWeb,
+    /// Ripristina un backup, archivia le operazioni o esporta il fiscale.
+    RestoreBackup,
+    Archive,
+    ExportTax,
+    /// Sceglie i conti preferiti della schermata principale.
+    FavoriteChoose,
+    /// Servizio in linea chiuso: spiega perché, invece di un clic muto.
+    OnlineService(&'static str),
+    /// Argomento locale della Guida (non un URL esterno).
+    HelpTopic(&'static str),
+    /// Catalogo prodotti e servizi.
+    ProductNew,
+    ProductEdit(i64),
+    ProductDelete(i64),
+    /// Piani finanziari della pagina Pianificazione.
+    PlanNew,
+    PlanEdit(i64),
+    PlanDelete(i64),
     /// Apre o chiude un conto nel portafoglio.
     InvestGroup(i64),
     PrintPage,
@@ -150,16 +174,6 @@ impl Shell {
         match act {
             Act::AltroMenu => {
                 self.altro_menu = !self.altro_menu;
-                true
-            }
-            Act::Unavailable(feature) => {
-                let body = wide(&format!(
-                    "La funzione «{feature}» non è ancora disponibile in questa replica."
-                ));
-                let caption = wide("Microsoft Money");
-                unsafe {
-                    MessageBoxW(0, body.as_ptr(), caption.as_ptr(), 0x0000_0030);
-                }
                 true
             }
             Act::OnlineMissing(service) => {
@@ -326,7 +340,7 @@ impl Shell {
                 // Le voci della barra laterale di Fatturazione aprono la pagina
                 // delle fatture sulla scheda scelta; dentro la pagina cambiano
                 // soltanto scheda.
-                self.invoice_tab = index.min(2);
+                self.invoice_tab = index.min(3);
                 if self.page != Page::Invoices {
                     self.navigate(Page::Invoices);
                 }
@@ -722,6 +736,129 @@ impl Shell {
                 }
                 true
             }
+            Act::PortfolioAnalysis => {
+                // La linguetta accesa resta «Portafoglio», come nella cattura:
+                // la verifica è una vista dell'area, non una quarta scheda.
+                self.page = Page::Portfolio;
+                self.invest_tab = InvestTab::Analysis;
+                self.scroll = 0;
+                true
+            }
+            Act::SecuritySearchFocus => {
+                self.security_focus = true;
+                true
+            }
+            Act::SecuritySearch => {
+                self.start_security_search();
+                true
+            }
+            Act::SecurityResult(index) => {
+                if let Some(hit) = self.security_results.get(index) {
+                    open_external(&quotes::quote_url(&hit.symbol));
+                    self.status = format!("Aperta la pagina Yahoo Finance di {}.", hit.symbol);
+                }
+                true
+            }
+            Act::SecuritySearchWeb => {
+                let query = if self.security_query.trim().is_empty() {
+                    "Yahoo Finance"
+                } else {
+                    self.security_query.trim()
+                };
+                open_external(&quotes::lookup_url(query));
+                self.status = "Aperta la ricerca Yahoo Finance nel browser.".into();
+                true
+            }
+            Act::RestoreBackup => {
+                if let Some(path) = rfd::FileDialog::new()
+                    .set_title("Ripristina un backup dell'archivio")
+                    .add_filter("Archivio Money", &["db", "mny", "mbf"])
+                    .pick_file()
+                {
+                    match self.app.restore_from(&path) {
+                        Ok(()) => {
+                            self.app.reload();
+                            self.reload();
+                            self.status = format!("Backup ripristinato: {}", path.display());
+                        }
+                        Err(err) => self.status = format!("Ripristino non riuscito: {err}"),
+                    }
+                }
+                true
+            }
+            Act::Archive => {
+                let label = format!("Archivio {}", date_it(chrono::Local::now().date_naive()));
+                match self.app.db.archive(&label) {
+                    Ok(id) => self.status = format!("Operazioni archiviate (archivio {id})."),
+                    Err(err) => self.status = format!("Archiviazione non riuscita: {err}"),
+                }
+                true
+            }
+            Act::ExportTax => {
+                match self.app.export_tax() {
+                    Ok(()) => self.status = "Rendiconto fiscale esportato in CSV.".into(),
+                    Err(err) => self.status = format!("Esportazione fiscale non riuscita: {err}"),
+                }
+                true
+            }
+            Act::FavoriteChoose => {
+                self.open_form(FormKind::FavoriteAccount, 0);
+                true
+            }
+            Act::OnlineService(service) => {
+                let body = wide(&format!(
+                    "Il servizio «{service}» non è più disponibile: Microsoft Money 2000 lavora su un archivio locale e non si connette a Internet."
+                ));
+                unsafe {
+                    MessageBoxW(0, body.as_ptr(), wide("Microsoft Money").as_ptr(), 0x0000_0030);
+                }
+                true
+            }
+            Act::HelpTopic(topic) => {
+                let body = wide(&format!(
+                    "{topic}\n\nLa Guida in linea completa è disponibile con F1 o dal menu ? > Guida in linea di Microsoft Money."
+                ));
+                unsafe {
+                    MessageBoxW(0, body.as_ptr(), wide("Guida di Microsoft Money").as_ptr(), 0x0000_0040);
+                }
+                true
+            }
+            Act::ProductNew => {
+                self.open_form(FormKind::ProductEdit, 0);
+                true
+            }
+            Act::ProductEdit(id) => {
+                self.open_form(FormKind::ProductEdit, id);
+                true
+            }
+            Act::ProductDelete(id) => {
+                if products::remove(&mut self.products, id) {
+                    match self.app.db.set_setting(products::SETTING_KEY, &products::to_json(&self.products)) {
+                        Ok(()) => self.status = "Prodotto eliminato dal catalogo.".into(),
+                        Err(err) => self.status = format!("Catalogo non aggiornato: {err}"),
+                    }
+                }
+                true
+            }
+            Act::PlanNew => {
+                self.page = Page::Planning;
+                self.open_form(FormKind::FinancialPlan, 0);
+                true
+            }
+            Act::PlanEdit(id) => {
+                self.page = Page::Planning;
+                self.open_form(FormKind::FinancialPlan, id);
+                true
+            }
+            Act::PlanDelete(id) => {
+                if planning::remove(&mut self.plans, id) {
+                    match self.app.db.set_setting(planning::SETTING_KEY, &planning::to_json(&self.plans)) {
+                        Ok(()) => self.status = "Piano finanziario eliminato.".into(),
+                        Err(err) => self.status = format!("Piano non aggiornato: {err}"),
+                    }
+                }
+                true
+            }
             Act::InvestGroup(id) => {
                 // La casella ⊟ chiude le posizioni del conto; ⊞ le riapre.
                 if let Some(index) = self.invest_collapsed.iter().position(|v| *v == id) {
@@ -1104,6 +1241,55 @@ pub(super) fn handle_menu(hwnd: Hwnd, shell: &mut Shell, command: usize) {
         shell.activate(Act::TxCopy);
     } else if command == CMD_BASE + 3017 {
         shell.activate(Act::TxPaste);
+    } else if command == CMD_BASE + 3030 {
+        shell.activate(Act::RestoreBackup);
+    } else if command == CMD_BASE + 3031 {
+        shell.activate(Act::Archive);
+    } else if command == CMD_BASE + 3032 {
+        shell.activate(Act::ExportTax);
+    } else if command == CMD_BASE + 3033 {
+        shell.activate(Act::FavoriteChoose);
+    } else if (CMD_BASE + 3034..=CMD_BASE + 3041).contains(&command) {
+        const SERVICES: [&str; 8] = [
+            "Connessione ai Servizi in linea",
+            "Disconnessione dai Servizi in linea",
+            "Accesso ai dati sul Web",
+            "Opzioni di accesso a Internet",
+            "Impostazioni di connessione",
+            "Gestione contatti di Money",
+            "Sincronizzazione dei dati",
+            "Opzioni di sincronizzazione",
+        ];
+        let index = (command - (CMD_BASE + 3034)).min(SERVICES.len() - 1);
+        shell.activate(Act::OnlineService(SERVICES[index]));
+    } else if command == CMD_BASE + 3042 {
+        shell.activate(Act::HelpTopic("Informazioni per l'acquisto di Microsoft Money 2000"));
+    } else if (CMD_BASE + 3043..=CMD_BASE + 3049).contains(&command) {
+        const WEB: [&str; 7] = [
+            "Home Page Microsoft Money",
+            "Domande frequenti",
+            "Supporto in linea",
+            "Commenti e suggerimenti",
+            "Il meglio del Web",
+            "Ricerca sul Web",
+            "Esercitazione sul Web",
+        ];
+        let index = (command - (CMD_BASE + 3043)).min(WEB.len() - 1);
+        shell.activate(Act::OnlineService(WEB[index]));
+    } else if command == CMD_BASE + 3050 {
+        shell.activate(Act::OnlineService("Home Page Microsoft"));
+    } else if (CMD_BASE + 3051..=CMD_BASE + 3057).contains(&command) {
+        const VIDEOS: [&str; 7] = [
+            "Presentazione di Money 2000",
+            "Le novità di Money 2000",
+            "Filosofia del budget",
+            "Introduzione agli strumenti di pianificazione di Money",
+            "Introduzione alla Pianificazione",
+            "Gestione delle imposte con Money",
+            "Gestione degli investimenti con Money",
+        ];
+        let index = (command - (CMD_BASE + 3051)).min(VIDEOS.len() - 1);
+        shell.activate(Act::HelpTopic(VIDEOS[index]));
     } else if command == CMD_BASE + 214 {
         shell.activate(Act::AccountNew);
     } else if command == CMD_BASE + 80 {

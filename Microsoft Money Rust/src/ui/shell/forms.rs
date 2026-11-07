@@ -11,6 +11,7 @@ use chrono::Datelike;
 
 use super::*;
 use crate::engine::auto_budget::{Rounding, Scope};
+use crate::engine::{planning, products};
 use crate::money::{parse_amount, parse_decimal, parse_price};
 use crate::model::{
     today, CategoryKind, Holding, InvestKind, InvestmentTx, Invoice, InvoiceKind, InvoiceLine,
@@ -141,6 +142,12 @@ pub(super) enum FormKind {
     PrintPreview,
     InvoiceNew,
     PartyNew,
+    /// Catalogo prodotti/servizi: `target` è l'id della riga da modificare.
+    ProductEdit,
+    /// Scelta del conto preferito della schermata principale.
+    FavoriteAccount,
+    /// Obiettivo finanziario locale.
+    FinancialPlan,
     Options,
     Find,
     Reconcile,
@@ -758,28 +765,89 @@ impl Shell {
                     target,
                 )
             }
-            FormKind::InvoiceNew => (
-                "Nuova fattura".to_string(),
-                vec![
-                    Field::text("Numero:", format!("{:04}", self.invoices.len() + 1)),
-                    Field::choice(
-                        "Tipo:",
-                        vec![
-                            "Emessa".into(),
-                            "Ricevuta".into(),
-                            "Nota di credito emessa".into(),
-                            "Nota di credito ricevuta".into(),
-                        ],
-                        0,
-                    ),
-                    Field::date("Data:", today),
-                    Field::choice("Soggetto:", party_names.clone(), 0),
-                    Field::text("Descrizione:", ""),
-                    Field::money("Imponibile:", Money::ZERO),
-                    Field::number("IVA %:", "20"),
-                ],
-                target,
-            ),
+            FormKind::InvoiceNew => {
+                let product_names: Vec<String> = std::iter::once("(nessuno)".to_string())
+                    .chain(self.products.iter().map(|p| format!("{} — {}", p.name, money(&self.app, p.price))))
+                    .collect();
+                (
+                    "Nuova fattura".to_string(),
+                    vec![
+                        Field::text("Numero:", format!("{:04}", self.invoices.len() + 1)),
+                        Field::choice(
+                            "Tipo:",
+                            vec![
+                                "Emessa".into(),
+                                "Ricevuta".into(),
+                                "Nota di credito emessa".into(),
+                                "Nota di credito ricevuta".into(),
+                            ],
+                            0,
+                        ),
+                        Field::date("Data:", today),
+                        Field::choice("Soggetto:", party_names.clone(), 0),
+                        Field::choice("Prodotto:", product_names, 0),
+                        Field::text("Descrizione:", ""),
+                        Field::money("Imponibile:", Money::ZERO),
+                        Field::number("IVA %:", "20"),
+                    ],
+                    target,
+                )
+            }
+            FormKind::FavoriteAccount => {
+                let current = self
+                    .app
+                    .db
+                    .setting("favorite_account")
+                    .and_then(|v| v.parse::<i64>().ok())
+                    .and_then(|id| self.app.accounts.iter().position(|a| a.id == id))
+                    .unwrap_or(0);
+                (
+                    "Scegli conto preferito".to_string(),
+                    vec![Field::choice("Conto:", account_names.clone(), current)],
+                    target,
+                )
+            }
+            FormKind::ProductEdit => {
+                let existing = products::find(&self.products, target);
+                (
+                    if existing.is_some() {
+                        "Modifica prodotto".to_string()
+                    } else {
+                        "Nuovo prodotto".to_string()
+                    },
+                    vec![
+                        Field::text("Nome:", existing.map(|p| p.name.clone()).unwrap_or_default()),
+                        Field::text("Unità:", existing.map(|p| p.unit.clone()).unwrap_or_else(|| "unità".into())),
+                        Field::money("Prezzo:", existing.map(|p| p.price).unwrap_or(Money::ZERO)),
+                        Field::number(
+                            "IVA %:",
+                            existing.map(|p| format!("{:.2}", p.vat).replace('.', ",")).unwrap_or_else(|| "22".into()),
+                        ),
+                    ],
+                    target,
+                )
+            }
+            FormKind::FinancialPlan => {
+                let existing = planning::find(&self.plans, target);
+                let fallback_date = today
+                    .checked_add_months(chrono::Months::new(12))
+                    .unwrap_or(today);
+                (
+                    if existing.is_some() {
+                        "Modifica piano finanziario".to_string()
+                    } else {
+                        "Nuovo piano finanziario".to_string()
+                    },
+                    vec![
+                        Field::text("Nome dell'obiettivo:", existing.map(|p| p.name.clone()).unwrap_or_default()),
+                        Field::money("Importo obiettivo:", existing.map(|p| p.target).unwrap_or(Money::ZERO)),
+                        Field::money("Già risparmiato:", existing.map(|p| p.saved).unwrap_or(Money::ZERO)),
+                        Field::money("Versamento mensile:", existing.map(|p| p.monthly).unwrap_or(Money::ZERO)),
+                        Field::date("Data obiettivo:", existing.map(|p| p.target_date).unwrap_or(fallback_date)),
+                    ],
+                    target,
+                )
+            }
             FormKind::PartyNew => (
                 "Nuovo soggetto".to_string(),
                 vec![
@@ -1979,12 +2047,23 @@ impl Shell {
                     .get(form.fields[3].index.wrapping_sub(1))
                     .map(|p| p.id)
                     .filter(|_| form.fields[3].index > 0);
-                let description = form.value(4).trim().to_string();
-                let taxable = money_field(&form.fields[5])?;
+                // Il prodotto scelto fornisce descrizione, prezzo e IVA; i campi
+                // liberi restano per le righe che il catalogo non copre.
+                let product = form.fields[4].index.wrapping_sub(1);
+                let chosen = if form.fields[4].index > 0 {
+                    self.products.get(product).cloned()
+                } else {
+                    None
+                };
+                let description = chosen
+                    .as_ref()
+                    .map(|p| p.name.clone())
+                    .unwrap_or_else(|| form.value(5).trim().to_string());
+                let taxable = chosen.as_ref().map(|p| p.price).unwrap_or(money_field(&form.fields[6])?);
                 if taxable.cents() <= 0 {
                     return Err("L'imponibile deve essere maggiore di zero.".into());
                 }
-                let vat = number_field(&form.fields[6])?;
+                let vat = chosen.as_ref().map(|p| p.vat).unwrap_or(number_field(&form.fields[7])?);
                 let mut invoice = Invoice::new(kind, party, date);
                 invoice.number = number;
                 invoice.lines.push(InvoiceLine::new(
@@ -2004,6 +2083,55 @@ impl Shell {
                     self.navigate(Page::Invoices);
                 }
                 Ok(format!("Fattura {} salvata", form.value(0)))
+            })(),
+            FormKind::FavoriteAccount => (|| {
+                let account = self
+                    .app
+                    .accounts
+                    .get(form.fields[0].index)
+                    .ok_or_else(|| "Scegliere un conto.".to_string())?;
+                self.app
+                    .db
+                    .set_setting("favorite_account", &account.id.to_string())
+                    .map_err(|err| format!("Conto preferito non salvato: {err}"))?;
+                Ok(format!("Conto preferito: «{}»", account.name))
+            })(),
+            FormKind::ProductEdit => (|| {
+                let name = form.value(0).trim().to_string();
+                let unit = form.value(1).trim().to_string();
+                let price = money_field(&form.fields[2])?;
+                let vat = number_field(&form.fields[3])?;
+                let mut product = products::Product::new(name.clone(), unit, price, vat);
+                product.id = form.target;
+                product.validate()?;
+                let id = products::upsert(&mut self.products, product);
+                self.app
+                    .db
+                    .set_setting(products::SETTING_KEY, &products::to_json(&self.products))
+                    .map_err(|err| format!("Catalogo non salvato: {err}"))?;
+                Ok(format!("Prodotto «{name}» salvato (id {id})"))
+            })(),
+            FormKind::FinancialPlan => (|| {
+                let name = form.value(0).trim().to_string();
+                let target_value = money_field(&form.fields[1])?;
+                let saved = money_field(&form.fields[2])?;
+                let monthly = money_field(&form.fields[3])?;
+                let target_date = date_field(&form.fields[4])?;
+                let plan = planning::Plan {
+                    id: form.target,
+                    name: name.clone(),
+                    target: target_value,
+                    saved,
+                    monthly,
+                    target_date,
+                };
+                plan.validate(today())?;
+                let id = planning::upsert(&mut self.plans, plan);
+                self.app
+                    .db
+                    .set_setting(planning::SETTING_KEY, &planning::to_json(&self.plans))
+                    .map_err(|err| format!("Piano non salvato: {err}"))?;
+                Ok(format!("Piano «{name}» salvato (id {id})"))
             })(),
             FormKind::PartyNew => (|| {
                 let name = form.value(0).trim().to_string();

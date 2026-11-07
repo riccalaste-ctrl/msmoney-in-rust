@@ -241,12 +241,10 @@ pub(super) fn paint_planning(shell: &mut Shell, c: &Canvas) {
     dotted_hline(c, 158, 470, 112, PLAN_INK);
     dotted_vline(c, 158, 100, 112, PLAN_INK);
     let frequenti: [(&str, i32, Act); 4] = [
-        // Il piano finanziario è una procedura guidata che la replica non ha:
-        // mandarla al budget sarebbe una risposta sbagliata, non una scorciatoia.
         (
             "Creare un piano finanziario per realizzare obiettivi a lungo termine",
             102,
-            Act::Unavailable("Piano finanziario"),
+            Act::PlanNew,
         ),
         ("Creare un budget", 122, Act::Go(Page::Budget)),
         (
@@ -276,7 +274,31 @@ pub(super) fn paint_planning(shell: &mut Shell, c: &Canvas) {
     );
     c.hline(158, 534, 226, PLAN_SEP);
 
-    heading_colored(c, 555, 555, 931, 82, "Consigli e suggerimenti", PLAN_RULE, PLAN_HEAD);
+    heading_colored(c, 555, 555, 931, 82, "I tuoi piani finanziari", PLAN_RULE, PLAN_HEAD);
+    let mut y = 104;
+    for plan in shell.plans.clone() {
+        if y + 36 > 300 {
+            break;
+        }
+        plan_link(c, &mut shell.hits, 555, y, &plan.name, Act::PlanEdit(plan.id));
+        shell.hits.add(844, y - 3, 931, y + 13, Act::PlanDelete(plan.id));
+        c.text_right(931, y, "Elimina", Style::Small, RED);
+        let detail = format!(
+            "{} su {} · {} al mese · previsto {}",
+            money(&shell.app, plan.saved),
+            money(&shell.app, plan.target),
+            money(&shell.app, plan.monthly),
+            plan.projected_date(chrono::Local::now().date_naive())
+                .map(date_it)
+                .unwrap_or_else(|| "n/d".into())
+        );
+        c.text(555, y + 15, &detail, Style::Small, MUTED);
+        c.hline(555, 931, y + 29, PLAN_SEP);
+        y += 34;
+    }
+    if shell.plans.is_empty() {
+        c.text(555, 108, "Nessun piano: creare un obiettivo con il collegamento a sinistra.", Style::Small, MUTED);
+    }
 }
 
 // ----------------------------------------------------------------- laterale
@@ -350,7 +372,7 @@ fn fatturazione_links(shell: &mut Shell, c: &Canvas) {
     let links: [(&str, i32, Act); 4] = [
         ("Moduli", 140, Act::InvoiceTab(0)),
         ("Clienti", 164, Act::InvoiceTab(1)),
-        ("Prodotti e servizi", 188, Act::Unavailable("Prodotti e servizi")),
+        ("Prodotti e servizi", 188, Act::InvoiceTab(3)),
         ("Aliquote IVA", 212, Act::InvoiceTab(2)),
     ];
     for (label, y, act) in links {

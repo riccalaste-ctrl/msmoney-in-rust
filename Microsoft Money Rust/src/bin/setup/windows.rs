@@ -4,8 +4,10 @@
 //!
 //!     dist\Setup.exe          questo programma
 //!     dist\MSMONEY.EXE        il programma (il guscio nativo)
-//!     dist\esempio.mny        archivio di esempio
-//!     dist\Moneyfs.chm       guida in linea dell'originale
+//!
+//! Nessun archivio di esempio e nessun CHM: chi installa usa i propri archivi.
+//! La Guida in linea non è un file del pacchetto: viaggia in coda a
+//! `MSMONEY.EXE` e il programma la estrae da solo al primo F1.
 //!
 //! Le decisioni (argomenti, voci di registro, script, ordine delle operazioni)
 //! stanno in `microsoft_money_rust::setup`, dove si provano anche su Linux.
@@ -13,7 +15,7 @@
 //! collegamenti del menu Start e le finestre di messaggio.
 
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -42,6 +44,23 @@ pub fn main() -> ExitCode {
             .map(|name| name.to_string_lossy().into_owned());
         options.mode = setup::mode_for_program(name.as_deref());
     }
+    // Doppio clic: la finestra di installazione, con Installa, Disinstalla e
+    // Annulla. Gli argomenti restano la via silenziosa per script e test.
+    if options.interactive {
+        hide_console();
+        if options.mode == Mode::Uninstall {
+            if !confirm_uninstall() {
+                return ExitCode::SUCCESS;
+            }
+            return finish(
+                run_uninstall(&options, true),
+                &options,
+                "Microsoft Money 2000 — disinstallazione",
+                Some("Microsoft Money 2000 è stato disinstallato.\n\nL'archivio personale non viene cancellato."),
+            );
+        }
+        return crate::window::install_window(&options);
+    }
     match options.mode {
         Mode::Help => {
             println!("{}", setup::USAGE);
@@ -54,7 +73,7 @@ pub fn main() -> ExitCode {
             None,
         ),
         Mode::Uninstall => finish(
-            run_uninstall(&options),
+            run_uninstall(&options, false),
             &options,
             "Microsoft Money 2000 — disinstallazione",
             Some("Microsoft Money 2000 è stato disinstallato.\n\nL'archivio personale non viene cancellato."),
@@ -99,7 +118,7 @@ fn finish(
     }
 }
 
-fn message_box(text: &str, flags: u32) -> i32 {
+pub(super) fn message_box(text: &str, flags: u32) -> i32 {
     #[link(name = "user32")]
     extern "system" {
         fn MessageBoxW(hwnd: isize, text: *const u16, caption: *const u16, flags: u32) -> i32;
@@ -110,9 +129,22 @@ fn message_box(text: &str, flags: u32) -> i32 {
     unsafe { MessageBoxW(0, body.as_ptr(), title.as_ptr(), flags) }
 }
 
+/// La cartella dell'installazione esistente: registro, poi il percorso
+/// predefinito. Serve alla finestra per precompilare il campo.
+pub(super) fn installed_here() -> Option<PathBuf> {
+    let mut host = WindowsHost;
+    if let Some(dir) = host.install_location() {
+        if install::is_install_dir(&dir) {
+            return Some(dir);
+        }
+    }
+    let default = install::default_install_dir();
+    install::is_install_dir(&default).then_some(default)
+}
+
 /// Domanda sì/no prima di disinstallare quando il programma è stato aperto
 /// con un doppio clic (nessun argomento).
-fn confirm_uninstall() -> bool {
+pub(super) fn confirm_uninstall() -> bool {
     const MB_YESNO: u32 = 0x4;
     const MB_ICONQUESTION: u32 = 0x20;
     const IDYES: i32 = 6;
@@ -122,7 +154,7 @@ fn confirm_uninstall() -> bool {
     ) == IDYES
 }
 
-fn run_install(options: &Options) -> Result<Vec<String>, String> {
+pub(super) fn run_install(options: &Options) -> Result<Vec<String>, String> {
     let setup_exe = std::env::current_exe().map_err(|e| format!("percorso di Setup.exe: {e}"))?;
     let package = setup_exe
         .parent()
@@ -157,10 +189,13 @@ fn run_install(options: &Options) -> Result<Vec<String>, String> {
     if let Some(dir) = temporary {
         let _ = fs::remove_dir_all(&dir);
     }
+    if result.is_ok() {
+        notify_association_changed();
+    }
     result
 }
 
-fn run_uninstall(options: &Options) -> Result<Vec<String>, String> {
+pub(super) fn run_uninstall(options: &Options, confirmed: bool) -> Result<Vec<String>, String> {
     let mut host = WindowsHost;
     let target = absolute(
         options
@@ -171,10 +206,14 @@ fn run_uninstall(options: &Options) -> Result<Vec<String>, String> {
     let setup_exe =
         std::env::current_exe().map_err(|e| format!("percorso del disinstallatore: {e}"))?;
 
-    if options.interactive && !confirm_uninstall() {
+    if options.interactive && !confirmed && !confirm_uninstall() {
         return Ok(vec!["disinstallazione annullata".to_string()]);
     }
-    setup::uninstall(&mut host, &target, &setup_exe, options.dir.is_some())
+    let result = setup::uninstall(&mut host, &target, &setup_exe, options.dir.is_some());
+    if result.is_ok() {
+        notify_association_changed();
+    }
+    result
 }
 
 /// Dove è installata la replica: la cartella del disinstallatore se stiamo
@@ -200,6 +239,22 @@ impl Host for WindowsHost {
         registry_command(&[OsStr::new("query"), OsStr::new(&format!("HKCU\\{key}"))])
             .map(|out| out.status.success())
             .unwrap_or(false)
+    }
+
+    fn registry_value(&mut self, key: &str, name: &str) -> Option<String> {
+        let mut args: Vec<OsString> = vec!["query".into(), format!("HKCU\\{key}").into()];
+        if name.is_empty() {
+            args.push("/ve".into());
+        } else {
+            args.push("/v".into());
+            args.push(name.into());
+        }
+        let out = registry_command(&args).ok()?;
+        if !out.status.success() {
+            return None;
+        }
+        let text = String::from_utf8_lossy(&out.stdout);
+        parse_reg_value(&text)
     }
 
     fn install_location(&mut self) -> Option<PathBuf> {
@@ -307,7 +362,44 @@ impl Host for WindowsHost {
     }
 }
 
-fn registry_command(args: &[&OsStr]) -> Result<std::process::Output, String> {
+/// Nasconde la console del setup quando è stato aperto con un doppio clic:
+/// resta la finestra, che è quella che l'utente deve vedere.
+pub(super) fn hide_console() {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetConsoleWindow() -> isize;
+    }
+    #[link(name = "user32")]
+    extern "system" {
+        fn ShowWindow(hwnd: isize, cmd: i32) -> i32;
+    }
+    unsafe {
+        let console = GetConsoleWindow();
+        if console != 0 {
+            ShowWindow(console, 0);
+        }
+    }
+}
+
+/// Explorer tiene in cache le associazioni: dopo averle scritte va avvisato.
+fn notify_association_changed() {
+    const SHCNE_ASSOCCHANGED: i32 = 0x0800_0000;
+    const SHCNF_IDLIST: u32 = 0;
+    #[link(name = "shell32")]
+    extern "system" {
+        fn SHChangeNotify(
+            event: i32,
+            flags: u32,
+            item1: *const std::ffi::c_void,
+            item2: *const std::ffi::c_void,
+        );
+    }
+    unsafe {
+        SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, std::ptr::null(), std::ptr::null());
+    }
+}
+
+fn registry_command<S: AsRef<OsStr>>(args: &[S]) -> Result<std::process::Output, String> {
     Command::new("reg")
         .args(args)
         .creation_flags(CREATE_NO_WINDOW)
@@ -316,17 +408,20 @@ fn registry_command(args: &[&OsStr]) -> Result<std::process::Output, String> {
 }
 
 fn reg_add(key: &str, name: &str, kind: &str, value: &str) -> Result<(), String> {
-    let out = registry_command(&[
-        OsStr::new("add"),
-        OsStr::new(&format!("HKCU\\{key}")),
-        OsStr::new("/v"),
-        OsStr::new(name),
-        OsStr::new("/t"),
-        OsStr::new(kind),
-        OsStr::new("/d"),
-        OsStr::new(value),
-        OsStr::new("/f"),
-    ])?;
+    let mut args: Vec<OsString> = vec!["add".into(), format!("HKCU\\{key}").into()];
+    // Il valore predefinito di una chiave non ha nome: `reg.exe` vuole `/ve`.
+    if name.is_empty() {
+        args.push("/ve".into());
+    } else {
+        args.push("/v".into());
+        args.push(name.into());
+    }
+    args.push("/t".into());
+    args.push(kind.into());
+    args.push("/d".into());
+    args.push(value.into());
+    args.push("/f".into());
+    let out = registry_command(&args)?;
     if out.status.success() {
         Ok(())
     } else {
@@ -334,6 +429,33 @@ fn reg_add(key: &str, name: &str, kind: &str, value: &str) -> Result<(), String>
             "reg add {key}\\{name}: {}",
             String::from_utf8_lossy(&out.stderr).trim()
         ))
+    }
+}
+
+/// La riga del valore richiesto è l'unica con `REG_SZ`: l'etichetta del valore
+/// predefinito cambia con la lingua di Windows (`(Default)` / `(Predefinito)`),
+/// il tipo no. `/ve` o `/v nome` fanno sì che l'output contenga un valore solo.
+fn parse_reg_value(text: &str) -> Option<String> {
+    let line = text.lines().find(|line| line.contains("REG_SZ"))?;
+    line.split_once("REG_SZ")
+        .map(|(_, value)| value.trim().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_reg_value;
+
+    #[test]
+    fn legge_il_valore_predefinito_in_italiano_e_in_inglese() {
+        let italiano = "HKEY_CURRENT_USER\\Software\\Classes\\.mny\r\n    (Predefinito)    REG_SZ    Money2000.mny\r\n\r\n";
+        assert_eq!(parse_reg_value(italiano).as_deref(), Some("Money2000.mny"));
+        let inglese = "HKEY_CURRENT_USER\\Software\\Classes\\.mny\r\n    (Default)    REG_SZ    Money2000.mny\r\n\r\n";
+        assert_eq!(parse_reg_value(inglese).as_deref(), Some("Money2000.mny"));
+    }
+
+    #[test]
+    fn un_valore_assente_non_diventa_stringa_vuota() {
+        assert_eq!(parse_reg_value("HKEY_CURRENT_USER\\Software\\Classi\r\n"), None);
     }
 }
 

@@ -143,6 +143,7 @@ extern "system" {
         param: isize,
     ) -> Hwnd;
     pub(super) fn LoadCursorW(instance: Hinstance, name: *const u16) -> isize;
+    pub(super) fn LoadIconW(instance: Hinstance, name: *const u16) -> Hicon;
     pub(super) fn SetCursor(cursor: Hcursor) -> Hcursor;
     pub(super) fn FillRect(hdc: Hdc, rect: *const Rect, brush: Hbrush) -> i32;
     pub(super) fn TextOutW(hdc: Hdc, x: i32, y: i32, text: *const u16, len: i32) -> i32;
@@ -163,6 +164,18 @@ extern "system" {
         flags: u32,
     ) -> i32;
     pub(super) fn GetSystemMetrics(index: i32) -> i32;
+}
+
+#[link(name = "shell32")]
+extern "system" {
+    pub(super) fn ShellExecuteW(
+        hwnd: Hwnd,
+        verb: *const u16,
+        file: *const u16,
+        parameters: *const u16,
+        directory: *const u16,
+        show: i32,
+    ) -> isize;
 }
 
 #[link(name = "gdi32")]
@@ -262,7 +275,6 @@ pub(super) const SW_SHOW: i32 = 5;
 pub(super) const SW_MAXIMIZE: i32 = 3;
 pub(super) const MF_STRING: u32 = 0;
 pub(super) const MF_POPUP: u32 = 0x0010;
-pub(super) const MF_GRAYED: u32 = 0x0001;
 pub(super) const MF_SEPARATOR: u32 = 0x0800;
 pub(super) const TRANSPARENT: i32 = 1;
 pub(super) const SRCCOPY: u32 = 0x00CC_0020;

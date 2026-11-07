@@ -24,7 +24,79 @@ pub(super) fn quote_jobs(securities: &[Security], held: &[i64]) -> Vec<(i64, Str
         .collect()
 }
 
+/// Risposta del thread di ricerca titoli. Il `Result` è già in forma di
+/// messaggio: la finestra non deve conoscere altro del servizio.
+pub(super) struct SecuritySearchReply {
+    pub(super) result: Result<Vec<quotes::SearchHit>, String>,
+}
+
+/// Apre un indirizzo con il programma predefinito. `ShellExecute` non passa
+/// da `cmd`, quindi un simbolo con `&` non può diventare un altro comando.
+pub(super) fn open_external(url: &str) {
+    let verb = wide("open");
+    let file = wide(url);
+    unsafe {
+        ShellExecuteW(
+            0,
+            verb.as_ptr(),
+            file.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            1,
+        );
+    }
+}
+
 impl Shell {
+    /// Avvia la ricerca Yahoo in un thread: la finestra resta viva e i
+    /// risultati tornano con `WM_SECURITY_SEARCH`.
+    pub(super) fn start_security_search(&mut self) {
+        if self.security_pending {
+            self.security_status = "Una ricerca è già in corso…".into();
+            return;
+        }
+        let query = self.security_query.trim().to_string();
+        if query.is_empty() {
+            self.security_status = "Scrivere un nome o un simbolo da cercare.".into();
+            self.security_focus = true;
+            return;
+        }
+        self.security_pending = true;
+        self.security_status = format!("Ricerca di «{query}» in corso…");
+        self.security_results.clear();
+        let hwnd = self.hwnd;
+        std::thread::spawn(move || {
+            let result = quotes::search_securities(&query)
+                .map_err(|err| format!("{err:#}"));
+            let raw = Box::into_raw(Box::new(SecuritySearchReply { result }));
+            let posted = unsafe { PostMessageW(hwnd, WM_SECURITY_SEARCH, 0, raw as isize) };
+            if posted == 0 {
+                drop(unsafe { Box::from_raw(raw) });
+            }
+        });
+    }
+
+    /// Applica la risposta del thread di ricerca: risultati, nessun risultato
+    /// ed errore restano tre stati distinti (e l'errore non cancella la
+    /// possibilità di aprire Yahoo dal pulsante).
+    pub(super) fn finish_security_search(&mut self, reply: SecuritySearchReply) {
+        self.security_pending = false;
+        match reply.result {
+            Ok(hits) => {
+                self.security_results = hits;
+                self.security_status = if self.security_results.is_empty() {
+                    "Nessun risultato per questa ricerca.".into()
+                } else {
+                    format!("{} risultati", self.security_results.len())
+                };
+            }
+            Err(err) => {
+                self.security_results.clear();
+                self.security_status = format!("Ricerca non riuscita: {err}");
+            }
+        }
+    }
+
     /// Chiede i prezzi in un thread: la finestra resta viva e il lotto torna
     /// con `WM_QUOTES`. Una richiesta alla volta: due clic non raddoppiano il
     /// download. Parte solo da un comando: aprire l'archivio non cambia i

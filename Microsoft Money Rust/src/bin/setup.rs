@@ -9,6 +9,10 @@
 mod windows;
 
 #[cfg(windows)]
+#[path = "setup/window.rs"]
+mod window;
+
+#[cfg(windows)]
 fn main() -> std::process::ExitCode {
     windows::main()
 }

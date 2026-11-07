@@ -10,11 +10,15 @@ dove il payload è una sequenza di `[nome u32][nome][dati u64][dati]`.
 ha bisogno di altri file accanto: si apre, estrae in una cartella temporanea
 e installa con lo stesso Setup.exe di sempre.
 
+La Guida in linea non si passa più qui: viaggia in coda a `MSMONEY.EXE`
+(`tools/embed_help.py`) e il programma la estrae da solo al primo F1.
+
+Il pacchetto contiene solo il programma: nessun archivio di esempio e nessun
+`.mny`. Chi installa ha già i propri archivi, e l'installer deve restare una
+sola cosa da distribuire.
+
 Uso:
-    python tools/make_installer.py \
-        --file "MSMONEY.EXE=dist/MSMONEY.EXE" \
-        --file "esempio.mny=dist/esempio.mny" \
-        --file "Moneyfs.chm=dist/Moneyfs.chm"
+    python tools/make_installer.py --file "MSMONEY.EXE=dist/MSMONEY.EXE"
 """
 
 from __future__ import annotations
@@ -26,6 +30,7 @@ import struct
 from pathlib import Path
 
 MAGIC = b"MSMONEYSETUPv1\x00\x00"
+EMBEDDED_HELP_MAGIC = b"MSMONEYHELPv1\x00\x00\x00"
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -66,9 +71,21 @@ def main() -> int:
     if not setup.is_file():
         raise SystemExit(f"manca {setup}")
     names = {name for name, _ in args.file}
-    for required in ("MSMONEY.EXE", "Moneyfs.chm"):
-        if required not in names:
-            raise SystemExit(f"manca {required} fra i file da incorporare")
+    if "MSMONEY.EXE" not in names:
+        raise SystemExit("manca MSMONEY.EXE fra i file da incorporare")
+    if "Moneyfs.chm" in names:
+        print("Nota: Moneyfs.chm non serve più, la guida è in coda a MSMONEY.EXE.")
+    for name in sorted(names):
+        if name.lower().endswith(".mny"):
+            raise SystemExit(
+                f"{name}: l'installer non deve contenere archivi .mny di esempio"
+            )
+    app = next(source for name, source in args.file if name == "MSMONEY.EXE")
+    if not app.read_bytes().endswith(EMBEDDED_HELP_MAGIC):
+        raise SystemExit(
+            f"{app} non contiene la guida in linea: eseguire prima "
+            "tools/embed_help.py"
+        )
 
     payload = bytearray()
     for name, source in args.file:

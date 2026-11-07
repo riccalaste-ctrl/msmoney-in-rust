@@ -309,10 +309,32 @@ fn help_rect(client: Rect) -> Rect {
     }
 }
 
-/// Il CHM accanto al programma, oppure in `System\` come nell'installazione.
+/// Il CHM accanto al programma, in `System\` come nell'installazione, oppure
+/// quello incorporato in coda a `MSMONEY.EXE`: così il programma resta un
+/// solo file, senza `Moneyfs.chm` da tenere accanto.
 fn find_chm() -> Option<PathBuf> {
-    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
-    chm_in(&dir)
+    let exe = std::env::current_exe().ok()?;
+    if let Some(found) = exe.parent().and_then(chm_in) {
+        return Some(found);
+    }
+    embedded_chm(&exe)
+}
+
+/// La guida in coda all'eseguibile va scritta in un file: `hhctrl.ocx` apre
+/// percorsi, non memoria. Sta nella cartella dati, che è sempre scrivibile e
+/// non viene toccata dalla disinstallazione.
+fn embedded_chm(exe: &Path) -> Option<PathBuf> {
+    let data = crate::install::embedded_help(exe)?;
+    let dir = crate::storage::data_dir();
+    let path = dir.join(CHM);
+    let current = std::fs::metadata(&path)
+        .map(|meta| meta.len())
+        .unwrap_or(0);
+    if current != data.len() as u64 {
+        std::fs::create_dir_all(&dir).ok()?;
+        std::fs::write(&path, &data).ok()?;
+    }
+    path.is_file().then_some(path)
 }
 
 fn chm_in(dir: &Path) -> Option<PathBuf> {

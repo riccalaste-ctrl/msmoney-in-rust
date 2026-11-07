@@ -93,6 +93,34 @@ pub fn find_package_help(package: &Path) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
+/// Firma in coda al programma: `[guida][offset u64][lunghezza u64][16 byte]`.
+/// La scrive `tools/embed_help.py`, la legge `embedded_help`.
+const HELP_MAGIC: &[u8; 16] = b"MSMONEYHELPv1\0\0\0";
+const HELP_FOOTER: usize = 32;
+
+/// La guida in linea incorporata in coda a `MSMONEY.EXE`, se c'è.
+///
+/// Da quando il CHM viaggia dentro il programma, un solo eseguibile basta:
+/// niente `Moneyfs.chm` accanto e niente file ausiliario da distribuire. Al
+/// primo F1 il guscio scrive questi byte nella cartella dati e apre il file.
+pub fn embedded_help(exe: &Path) -> Option<Vec<u8>> {
+    let bytes = fs::read(exe).ok()?;
+    if bytes.len() < HELP_FOOTER {
+        return None;
+    }
+    let footer = &bytes[bytes.len() - HELP_FOOTER..];
+    if footer.get(16..)? != &HELP_MAGIC[..] {
+        return None;
+    }
+    let offset = le_u64(footer, 0)? as usize;
+    let length = le_u64(footer, 8)? as usize;
+    let end = offset.checked_add(length)?;
+    if end != bytes.len() - HELP_FOOTER {
+        return None;
+    }
+    bytes.get(offset..end).map(|data| data.to_vec())
+}
+
 /// Firma in coda all'eseguibile: `[offset u64][lunghezza u64][16 byte]`.
 const PAYLOAD_MAGIC: &[u8; 16] = b"MSMONEYSETUPv1\0\0";
 const PAYLOAD_FOOTER: usize = 32;
@@ -170,12 +198,26 @@ pub fn unpack_payload(files: &[EmbeddedFile], dir: &Path) -> Result<Vec<PathBuf>
 
 /// Il testo di `leggimi.txt`: percorso reale dell'installazione e dell'archivio.
 pub fn readme_text(dir: &Path) -> String {
+    let installed_help = system_dir(dir).join(HELP);
+    let help = if installed_help.is_file() {
+        installed_help.display().to_string()
+    } else {
+        format!("incorporata in {APP_EXE} (estratta al primo F1)")
+    };
+    // L'esempio non fa parte del pacchetto: la riga compare solo se il file
+    // c'è davvero (installazione da una cartella che lo conteneva).
+    let sample_path = dir.join(SAMPLE);
+    let sample = if sample_path.is_file() {
+        format!("Archivio di esempio: {}\n", sample_path.display())
+    } else {
+        String::new()
+    };
     format!(
         "{README_MARKER}\n\
          \n\
          Installazione: {dir}\n\
          Programma:     {exe}\n\
-         Archivio di esempio: {sample}\n\
+         {sample}\
          Archivio personale:  {db} (creato al primo avvio)\n\
          Guida in linea:      {help}\n\
          \n\
@@ -187,8 +229,8 @@ pub fn readme_text(dir: &Path) -> String {
          L'archivio personale non viene cancellato dalla disinstallazione.\n",
         dir = dir.display(),
         exe = installed_exe(dir).display(),
-        sample = dir.join(SAMPLE).display(),
-        help = system_dir(dir).join(HELP).display(),
+        sample = sample,
+        help = help,
         db = crate::storage::default_db_path().display(),
         uninst = installed_uninstaller(dir).display(),
     )
@@ -213,13 +255,9 @@ pub fn install_into(package: &Path, setup_exe: &Path, target: &Path) -> Result<I
             package.display()
         )
     })?;
-    let help = find_package_help(package).ok_or_else(|| {
-        anyhow::anyhow!(
-            "pacchetto incompleto: manca {} accanto a Setup.exe (cartella {})",
-            HELP,
-            package.display()
-        )
-    })?;
+    // La guida è facoltativa: da quando `MSMONEY.EXE` la porta in coda, il
+    // programma la estrae da solo e il pacchetto non ha più bisogno del CHM.
+    let help = find_package_help(package);
     let sys = system_dir(target);
     fs::create_dir_all(&sys)
         .with_context(|| format!("creo la cartella {}", sys.display()))?;
@@ -231,10 +269,12 @@ pub fn install_into(package: &Path, setup_exe: &Path, target: &Path) -> Result<I
         .with_context(|| format!("copio {} in {}", app.display(), dest_app.display()))?;
     files.push(dest_app);
 
-    let dest_help = sys.join(HELP);
-    fs::copy(&help, &dest_help)
-        .with_context(|| format!("copio {} in {}", help.display(), dest_help.display()))?;
-    files.push(dest_help);
+    if let Some(help) = help {
+        let dest_help = sys.join(HELP);
+        fs::copy(&help, &dest_help)
+            .with_context(|| format!("copio {} in {}", help.display(), dest_help.display()))?;
+        files.push(dest_help);
+    }
 
     if let Some(sample) = find_package_sample(package) {
         let dest = target.join(SAMPLE);
@@ -521,6 +561,54 @@ mod tests {
         let path = root.join("Setup-unico.exe");
         fs::write(&path, exe).expect("scrivo l'eseguibile");
         path
+    }
+
+    /// Un `MSMONEY.EXE` con la guida in coda, come la scrive
+    /// `tools/embed_help.py`.
+    fn embedded_help_exe(root: &Path, chm: &[u8]) -> PathBuf {
+        let mut exe = b"programma finto".to_vec();
+        let offset = exe.len();
+        exe.extend_from_slice(chm);
+        exe.extend_from_slice(&(offset as u64).to_le_bytes());
+        exe.extend_from_slice(&(chm.len() as u64).to_le_bytes());
+        exe.extend_from_slice(HELP_MAGIC);
+        let path = root.join("MSMONEY-incorporato.exe");
+        fs::write(&path, exe).expect("scrivo l'eseguibile");
+        path
+    }
+
+    #[test]
+    fn legge_la_guida_incorporata_in_coda() {
+        let root = TempDir::new("guida_incorporata");
+        let exe = embedded_help_exe(root.path(), b"chm vero");
+
+        assert_eq!(embedded_help(&exe), Some(b"chm vero".to_vec()));
+        // La coda della guida non è un pacchetto di installazione.
+        assert!(embedded_payload(&exe).is_none());
+    }
+
+    #[test]
+    fn senza_firma_non_c_e_la_guida() {
+        let root = TempDir::new("guida_assente");
+        let exe = root.path().join("MSMONEY.EXE");
+        fs::write(&exe, b"programma senza guida").expect("scrivo");
+
+        assert!(embedded_help(&exe).is_none());
+    }
+
+    #[test]
+    fn la_guida_non_serve_nel_pacchetto() {
+        let root = TempDir::new("senza_chm");
+        let package = package(root.path(), true);
+        fs::remove_file(package.join(HELP)).expect("tolgo la guida");
+        let target = root.path().join("installato");
+
+        let installed = install_into(&package, &package.join("Setup.exe"), &target)
+            .expect("installo senza CHM");
+        assert_eq!(installed.files.len(), 4, "file: {:?}", installed.files);
+        assert!(!system_dir(&target).join(HELP).exists());
+        let readme = fs::read_to_string(target.join(README)).expect("leggimi");
+        assert!(readme.contains("incorporata"));
     }
 
     #[test]

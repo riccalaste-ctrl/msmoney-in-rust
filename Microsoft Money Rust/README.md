@@ -18,32 +18,42 @@ direttamente gli archivi `.mny` e salva i dati in un database SQLite incorporato
 ## Installazione (Windows 10 / 11)
 
 Da distribuire è un solo file: `dist\Money2000-Setup-8.0.0.exe` (la versione
-viene da `Cargo.toml`), che porta in coda a `Setup.exe` il guscio nativo, la
-guida e l'archivio di esempio. Non richiede Rust, Python né file accanto: si
-apre, estrae in una cartella temporanea e installa. In `dist\` restano anche i
-pezzi separati (`Setup.exe`, `MSMONEY.EXE`, `esempio.mny`, `Moneyfs.chm`).
+viene da `Cargo.toml`), che porta in coda a `Setup.exe` il solo guscio nativo:
+nessun archivio di esempio, nessun CHM. La Guida in linea viaggia in coda a
+`MSMONEY.EXE` e il programma la estrae da solo al primo F1. Non serve Rust,
+Python né alcun file accanto: si apre, estrae in una cartella temporanea e
+installa; gli archivi `.mny` dell'utente restano dove sono. Con il doppio clic
+compare la finestra di installazione con la cartella, **Installa**,
+**Disinstalla** e **Annulla**; lo stesso EXE disinstalla anche da riga di
+comando con `--uninstall`.
 L'installazione è **per utente**, senza amministratore e senza UAC, e riprende
 la forma dell'originale (`C:\Money2000`, programma in `System\`,
 `Disinstalla.exe` nella radice):
 
 ```bat
 cd dist
-Money2000-Setup-8.0.0.exe               installa e mostra l'esito (anche doppio clic)
+Money2000-Setup-8.0.0.exe               apre la finestra di installazione (anche doppio clic)
 Money2000-Setup-8.0.0.exe /S            installa in silenzio: 0 riuscito, 1 errore, 2 uso
 Money2000-Setup-8.0.0.exe /D=<cartella> installa in un'altra cartella
 Money2000-Setup-8.0.0.exe --uninstall   disinstalla
 Money2000-Setup-8.0.0.exe --help        le stesse opzioni
 ```
 
+La finestra precompila `%LOCALAPPDATA%\Programs\Money2000` (o l'installazione
+esistente) e mostra lo stato; **Disinstalla** chiede conferma e toglie file,
+collegamenti e registro. L'archivio personale non viene mai cancellato.
+
 Cosa scrive, in `%LOCALAPPDATA%\Programs\Money2000`:
 
 | Voce | Contenuto |
 |---|---|
-| `System\MSMONEY.EXE` | il programma |
-| `System\Moneyfs.chm` | la guida in linea dell'originale |
-| `esempio.mny` | archivio di esempio (3 MB) |
+| `System\MSMONEY.EXE` | il programma, con la guida in linea in coda |
 | `leggimi.txt` | percorsi e istruzioni |
 | `Disinstalla.exe` | il disinstallatore |
+
+La Guida in linea non viene installata come file: al primo F1 il programma
+scrive il CHM che porta in coda in `%LOCALAPPDATA%\Money2000Rust\Moneyfs.chm`
+e lo apre nel pannello, come l'originale.
 
 Registro (solo `HKCU`, mai `HKLM`): la voce `MSMONEYV80` in
 `Software\Microsoft\Windows\CurrentVersion\Uninstall` (nome, versione 8.0,
@@ -51,6 +61,13 @@ Registro (solo `HKCU`, mai `HKLM`): la voce `MSMONEYV80` in
 data, `NoModify`/`NoRepair`) e le voci di percorso in
 `Software\Money2000Rust` (`ExePath`, `MoneySystem`, `HtmlCalcs`). Crea il
 gruppo **Microsoft Money 2000** nel menu Start con avvio e disinstallazione.
+L'installazione associa anche i file dell'originale: `.mny` e `.mbf` puntano al
+ProgID `Money2000.mny`, con comando `"...\System\MSMONEY.EXE" "%1"`, e
+`SHChangeNotify` fa vedere subito l'icona in Explorer. Doppio clic su un `.mny`
+lo importa una volta sola in `<nome>.db` nella cartella dati e apre la finestra
+su quei dati, con il nome del file nel titolo; l'originale non viene modificato.
+Un archivio protetto da password rimanda a *Strumenti > Apri .mny*. La
+disinstallazione toglie l'associazione solo se punta ancora al nostro ProgID.
 
 La disinstallazione toglie file, collegamenti e queste chiavi; **l'archivio
 personale resta** in `%LOCALAPPDATA%\Money2000Rust\money.db`. Se il programma è
@@ -64,7 +81,7 @@ extratti da `assets\sample.mny`: 11 conti, 701 operazioni, 106 categorie,
 62 titoli, 5 posizioni. L'avvio portable resta possibile aprendo
 `dist\MSMONEY.EXE` (o `LAUNCH_MONEY2000RUST.bat`).
 
-L'eseguibile release è un singolo file da ~8,3 MB. Le uniche DLL importate sono
+L'eseguibile release è un singolo file da ~9,1 MB, guida in linea compresa. Le uniche DLL importate sono
 componenti di sistema presenti in Windows 10/11 (`kernel32`, `user32`, `gdi32`,
 `ole32`, UCRT). Verifica:
 
@@ -91,16 +108,15 @@ pacchetto in `dist\` e crea l'installer a file singolo. Per rifarlo da soli:
 
 ```bat
 cd "Microsoft Money Rust"
+python tools\embed_help.py --exe "dist\MSMONEY.EXE" --chm "assets\Moneyfs.chm"
 python tools\make_installer.py --setup dist\Setup.exe ^
-  --file "MSMONEY.EXE=dist\MSMONEY.EXE" ^
-  --file "esempio.mny=dist\esempio.mny" ^
-  --file "Moneyfs.chm=dist\Moneyfs.chm"
+  --file "MSMONEY.EXE=dist\MSMONEY.EXE"
 ```
 
 ## Test e diagnostica
 
 ```bash
-rustup run stable-x86_64-pc-windows-gnu cargo test   # 233 test (225 + 7 del setup + 1 doc-test), 1 di rete ignorato
+rustup run stable-x86_64-pc-windows-gnu cargo test   # 346 test (339 lib + 7 bin/integrazione + 1 doc-test), 1 di rete ignorato
 ./target/release/microsoft-money-rust.exe --self-check
 ```
 
@@ -166,8 +182,9 @@ Variabili utili per i test automatici della GUI:
   elenco per titolo con varianti e scala px/DLU salvata per finestra
   (`Strumenti > Finestre originali...`).
 - **Guida**: il `Moneyfs.chm` del riferimento, aperto da F1 e da ? > Guida in linea
-  nel pannello a destra della pagina, come l'originale; nessun motore di aiuto
-  nostro e nessuna finestra `hh.exe` esterna.
+  nel pannello a destra della pagina, come l'originale; viaggia in coda a
+  `MSMONEY.EXE`, quindi non serve un file accanto; nessun motore di aiuto nostro
+  e nessuna finestra `hh.exe` esterna.
 
 ## Parità con l'originale
 

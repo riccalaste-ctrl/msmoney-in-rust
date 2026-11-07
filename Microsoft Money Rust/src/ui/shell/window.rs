@@ -10,11 +10,6 @@ unsafe fn item(menu: Hmenu, id: usize, label: &str) {
     AppendMenuW(menu, MF_STRING, CMD_BASE + id, wide(label).as_ptr());
 }
 
-/// Voce presente nell'originale ma senza comando nel guscio: si mostra spenta.
-unsafe fn grayed(menu: Hmenu, label: &str) {
-    AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, wide(label).as_ptr());
-}
-
 unsafe fn sep(menu: Hmenu) {
     AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
 }
@@ -80,6 +75,7 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                     }
                 } else {
                     (*ptr).search_focus = false;
+                    (*ptr).security_focus = false;
                 }
             }
             0
@@ -105,13 +101,20 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                 }
                 return 0;
             }
+            if !ptr.is_null() && (*ptr).security_focus && (*ptr).invest_tab == InvestTab::Search {
+                if let Some(ch) = char::from_u32(wparam as u32) {
+                    if !ch.is_control() && (&(*ptr).security_query).len() < 80 {
+                        (&mut (*ptr).security_query).push(ch);
+                        InvalidateRect(hwnd, std::ptr::null(), 0);
+                    }
+                }
+                return 0;
+            }
             if !ptr.is_null() && (*ptr).search_focus {
                 if let Some(ch) = char::from_u32(wparam as u32) {
                     if !ch.is_control() {
                         if (*ptr).page == Page::Transactions {
                             (*ptr).tx_filter.push(ch);
-                        }
-                        if (*ptr).page == Page::Transactions {
                             (*ptr).reload_transactions();
                         }
                         InvalidateRect(hwnd, std::ptr::null(), 0);
@@ -139,6 +142,18 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
             }
             0
         }
+        WM_SECURITY_SEARCH => {
+            let raw = lparam as *mut quotes_ui::SecuritySearchReply;
+            if !raw.is_null() {
+                let reply = Box::from_raw(raw);
+                let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Shell;
+                if !ptr.is_null() {
+                    (*ptr).finish_security_search(*reply);
+                    InvalidateRect(hwnd, std::ptr::null(), 0);
+                }
+            }
+            0
+        }
         WM_KEYDOWN => {
             let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Shell;
             if !ptr.is_null() {
@@ -147,6 +162,16 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                     if (*ptr).form_key(wparam) {
                         InvalidateRect(hwnd, std::ptr::null(), 0);
                     }
+                    return 0;
+                }
+                if wparam == 0x0D && (*ptr).security_focus && (*ptr).invest_tab == InvestTab::Search {
+                    (*ptr).start_security_search();
+                    InvalidateRect(hwnd, std::ptr::null(), 0);
+                    return 0;
+                }
+                if wparam == 0x1B && (*ptr).security_focus {
+                    (*ptr).security_focus = false;
+                    InvalidateRect(hwnd, std::ptr::null(), 0);
                     return 0;
                 }
                 if wparam == 0x1B && (*ptr).altro_menu {
@@ -164,6 +189,11 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                     // F1: la Guida in linea dell'originale, sull'argomento
                     // della pagina a video.
                     (*ptr).activate(Act::Help);
+                    InvalidateRect(hwnd, std::ptr::null(), 0);
+                    return 0;
+                }
+                if wparam == 0x08 && (*ptr).security_focus && (*ptr).invest_tab == InvestTab::Search {
+                    (&mut (*ptr).security_query).pop();
                     InvalidateRect(hwnd, std::ptr::null(), 0);
                     return 0;
                 }
@@ -222,13 +252,20 @@ pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) 
     unsafe {
         let instance = GetModuleHandleW(std::ptr::null());
         let class_name = wide("MoneyShellNative");
+        // L'icona vive nella risorsa 1 del PE (build.rs): la finestra la usa
+        // nella barra del titolo e nella taskbar. Se la risorsa manca si
+        // ripiega sull'icona di sistema, senza disegnare un quadrato vuoto.
+        let mut icon = LoadIconW(instance, 1 as *const u16);
+        if icon == 0 {
+            icon = LoadIconW(0, 32512 as *const u16);
+        }
         let class = WndClassW {
             style: 0,
             lpfn_wnd_proc: wnd_proc as *const () as isize,
             cls_extra: 0,
             wnd_extra: 0,
             instance,
-            icon: 0,
+            icon,
             cursor: LoadCursorW(0, IDC_ARROW) as Hicon,
             background: 0,
             menu_name: std::ptr::null(),
@@ -251,11 +288,11 @@ pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) 
         item(file, 3020, "Pass&word...");
         sep(file);
         item(file, 104, "&Backup...");
-        grayed(file, "Ripristina bac&kup...");
-        grayed(file, "Arc&hivia...");
+        item(file, 3030, "Ripristina bac&kup...");
+        item(file, 3031, "Arc&hivia...");
         sep(file);
         item(file, 3010, "&Importa...");
-        grayed(file, "Esporta nel &Rendiconto fiscale...");
+        item(file, 3032, "Esporta nel &Rendiconto fiscale...");
         sep(file);
         let printer = CreatePopupMenu();
         item(printer, 3024, "&Imposta grafici e rendiconti...");
@@ -294,7 +331,7 @@ pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) 
 
         let favourite = CreatePopupMenu();
         item(favourite, 3004, "&Aggiungi a preferiti");
-        grayed(favourite, "Scegli conti preferiti");
+        item(favourite, 3033, "Scegli conti preferiti");
         AppendMenuW(menu, MF_POPUP, favourite as usize, wide("&Preferiti").as_ptr());
 
         let tools = CreatePopupMenu();
@@ -303,42 +340,49 @@ pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) 
         item(tools, 3006, "&Calcolatrice...	Ctrl+K");
         item(tools, 3008, "C&reazione fatture...");
         let contacts = CreatePopupMenu();
-        grayed(contacts, "&Apri contatti...");
-        grayed(contacts, "&Sincronizza tutti i dati...");
-        grayed(contacts, "Opzioni di s&incronizzazione...");
+        item(contacts, 3039, "&Apri contatti...");
+        item(contacts, 3040, "&Sincronizza tutti i dati...");
+        item(contacts, 3041, "Opzioni di s&incronizzazione...");
         AppendMenuW(tools, MF_POPUP, contacts as usize, wide("Gestione co&ntatti di Money").as_ptr());
         sep(tools);
-        grayed(tools, "Connetti ai &Servizi in linea...");
-        grayed(tools, "&Disconnetti");
+        item(tools, 3034, "Connetti ai &Servizi in linea...");
+        item(tools, 3035, "&Disconnetti");
         item(tools, 80, "&Aggiorna informazioni via Internet...");
         sep(tools);
-        grayed(tools, "Accedi ai dati sul &Web");
-        grayed(tools, "Ca&mbia le opzioni di accesso a Internet");
+        item(tools, 3036, "Accedi ai dati sul &Web");
+        item(tools, 3037, "Ca&mbia le opzioni di accesso a Internet");
         item(tools, 3025, "Persona&lizza i Consigli di Money...");
-        grayed(tools, "Imposta&zioni di connessione...");
+        item(tools, 3038, "Imposta&zioni di connessione...");
         item(tools, 3007, "&Opzioni...");
         AppendMenuW(menu, MF_POPUP, tools as usize, wide("&Strumenti").as_ptr());
 
         let help_menu = CreatePopupMenu();
         item(help_menu, 213, "&Guida in linea di Microsoft Money");
         sep(help_menu);
-        grayed(help_menu, "&Informazioni per l'acquisto");
+        item(help_menu, 3042, "&Informazioni per l'acquisto");
         sep(help_menu);
         let web = CreatePopupMenu();
-        grayed(web, "Home Page Microsoft &Money");
-        grayed(web, "&Domande frequenti");
-        grayed(web, "&Supporto in linea");
+        const WEB_LINKS: [&str; 7] = [
+            "Home Page Microsoft &Money",
+            "&Domande frequenti",
+            "&Supporto in linea",
+            "&Commenti e suggerimenti",
+            "Il meglio del &Web",
+            "&Ricerca sul Web",
+            "&Esercitazione sul Web",
+        ];
+        for (index, label) in WEB_LINKS.iter().enumerate() {
+            if index == 4 || index == 6 {
+                sep(web);
+            }
+            item(web, 3043 + index, label);
+        }
         sep(web);
-        grayed(web, "&Commenti e suggerimenti");
-        grayed(web, "Il meglio del &Web");
-        grayed(web, "&Ricerca sul Web");
-        grayed(web, "&Esercitazione sul Web");
-        sep(web);
-        grayed(web, "&Home Page Microsoft");
+        item(web, 3050, "&Home Page Microsoft");
         AppendMenuW(help_menu, MF_POPUP, web as usize, wide("Microsoft sul &Web").as_ptr());
         sep(help_menu);
         let videos = CreatePopupMenu();
-        for label in [
+        for (index, label) in [
             "Presentazione di Money 2000",
             "Le novità di Money 2000",
             "Filosofia del budget",
@@ -346,8 +390,11 @@ pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) 
             "Introduzione alla Pianificazione",
             "Gestione delle imposte con Money",
             "Gestione degli investimenti con Money",
-        ] {
-            grayed(videos, label);
+        ]
+        .iter()
+        .enumerate()
+        {
+            item(videos, 3051 + index, label);
         }
         AppendMenuW(help_menu, MF_POPUP, videos as usize, wide("&Video introduttivi").as_ptr());
         sep(help_menu);

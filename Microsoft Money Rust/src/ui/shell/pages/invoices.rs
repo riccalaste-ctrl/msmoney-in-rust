@@ -36,7 +36,7 @@ impl Shell {
     pub(super) fn paint_invoices(&mut self, hdc: Hdc, client: Rect) {
         let f = self.fonts;
         let rows = self.invoice_rows();
-        let tabs = ["Fatture", "Clienti e fornitori", "Registro IVA"];
+        let tabs = ["Fatture", "Clienti e fornitori", "Registro IVA", "Prodotti e servizi"];
         let mut x = 158;
         for (index, label) in tabs.iter().enumerate() {
             let width = measure(hdc, f, Style::Body, label) + 22;
@@ -161,6 +161,39 @@ impl Shell {
                     text(hdc, f, 170, table_top + 34, "Nessun soggetto in rubrica.", Style::Body, MUTED);
                 }
             }
+            3 => {
+                self.table_head(
+                    hdc,
+                    158,
+                    client.right - 28,
+                    table_top,
+                    &[
+                        ("Nome", 164, false),
+                        ("Unità", 540, false),
+                        ("Prezzo", 760, true),
+                        ("IVA", 880, true),
+                        ("", 1010, false),
+                    ],
+                );
+                let mut y = table_top + 20;
+                for product in &self.products {
+                    if y + 18 > client.bottom - 40 {
+                        break;
+                    }
+                    self.table_row(hdc, 158, client.right - 28, y, false);
+                    text(hdc, f, 164, y + 3, &product.name, Style::Body, INK);
+                    text(hdc, f, 540, y + 3, &product.unit, Style::Body, MUTED);
+                    text_right(hdc, f, 760, y + 3, &money(&self.app, product.price), Style::Body, INK);
+                    text_right(hdc, f, 880, y + 3, &format!("{:.1}%", product.vat).replace('.', ","), Style::Body, INK);
+                    self.hits.add(158, y, client.right - 28, y + 18, Act::ProductEdit(product.id));
+                    self.hits.add(1010, y, 1100, y + 18, Act::ProductDelete(product.id));
+                    text(hdc, f, 1018, y + 3, "Elimina", Style::Small, RED);
+                    y += 18;
+                }
+                if self.products.is_empty() {
+                    text(hdc, f, 170, table_top + 34, "Nessun prodotto: aggiungere una voce al catalogo.", Style::Body, MUTED);
+                }
+            }
             _ => {
                 self.table_head(
                     hdc,
@@ -240,15 +273,20 @@ impl Shell {
             .map(|i| i.paid)
             .unwrap_or(false);
         let pay_label = if paid { "Segna da incassare" } else { "Segna pagata" };
-        let buttons: [(&str, i32, Act); 4] = [
-            ("Nuova fattura…", 158, Act::InvoiceNew),
-            ("Nuovo soggetto…", 286, Act::PartyNew),
-            (pay_label, 424, Act::InvoicePay(self.invoice_selected)),
-            ("Elimina fattura", 570, Act::InvoiceDelete(self.invoice_selected)),
-        ];
-        for (label, x, act) in buttons {
-            let width = measure(hdc, f, Style::Body, label) + 24;
-            self.action_button(hdc, x, client.bottom - 30, width, label, act);
+        if self.invoice_tab == 3 {
+            let width = measure(hdc, f, Style::Body, "Nuovo prodotto…") + 24;
+            self.action_button(hdc, 158, client.bottom - 30, width.max(170), "Nuovo prodotto…", Act::ProductNew);
+        } else {
+            let buttons: [(&str, i32, Act); 4] = [
+                ("Nuova fattura…", 158, Act::InvoiceNew),
+                ("Nuovo soggetto…", 286, Act::PartyNew),
+                (pay_label, 424, Act::InvoicePay(self.invoice_selected)),
+                ("Elimina fattura", 570, Act::InvoiceDelete(self.invoice_selected)),
+            ];
+            for (label, x, act) in buttons {
+                let width = measure(hdc, f, Style::Body, label) + 24;
+                self.action_button(hdc, x, client.bottom - 30, width, label, act);
+            }
         }
         if !self.status.is_empty() {
             text_right(
