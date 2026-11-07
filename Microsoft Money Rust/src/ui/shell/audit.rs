@@ -82,6 +82,9 @@ impl Shell {
                         // l'audit conterebbe solo i suoi tre controlli.
                         self.form = None;
                         self.template = None;
+                        if page == Page::Register {
+                            self.seed_register_account();
+                        }
                         self.switch_to(page);
                         self.hits.clear();
                         gdi::begin_painted();
@@ -542,6 +545,9 @@ enum Step {
     Go(Page),
     Act(Act),
     Open(FormKind),
+    /// Apre il Registro su un conto che ha almeno un movimento, così le
+    /// intestazioni e le righe vengono davvero dipinte e raccolte in `Hits`.
+    RegisterWithData,
     SeedScheduled,
     ImportQifFixture,
     UnlockFixture,
@@ -587,6 +593,7 @@ fn step_path(step: &Step) -> String {
         Step::Go(page) => page_name(*page).to_string(),
         Step::Act(act) => act.label().to_string(),
         Step::Open(kind) => kind.name().to_string(),
+        Step::RegisterWithData => "Conto con operazioni".to_string(),
         Step::SeedScheduled => "Nuova scadenza > salva".to_string(),
         Step::ImportQifFixture => "Importa QIF (file di prova)".to_string(),
         Step::UnlockFixture => "Avvio con archivio protetto (fixture)".to_string(),
@@ -604,7 +611,15 @@ fn page_steps(page: Page) -> Vec<Step> {
         Page::Accounts => vec![Step::Menu(201)],
         // Il registro si apre dal conto scelto in Conti, non da una voce
         // generica della Panoramica.
-        Page::Register => vec![Step::Menu(201), Step::Go(Page::Register)],
+        Page::Register => vec![
+            Step::Menu(201),
+            Step::Go(Page::Register),
+            // Dopo il collegamento che apre il Registro scelto, si passa a un
+            // conto che ha movimenti: così l'audit dipinge intestazioni e righe.
+            // L'ordine inverso farebbe scegliere di nuovo il conto vuoto al
+            // passo `Go`.
+            Step::RegisterWithData,
+        ],
         Page::Scheduled => vec![Step::Menu(203)],
         // «Immetti operazioni» nell'area Investimenti apre l'elenco completo.
         Page::Transactions => vec![Step::Menu(208), Step::Go(Page::Transactions)],
@@ -747,6 +762,35 @@ fn write_protected_mny_fixture() -> Result<PathBuf, String> {
 }
 
 impl Shell {
+    /// Sceglie il primo conto che ha almeno un movimento. Serve all'audit per
+    /// non misurare il Registro vuoto del conto «Registro fatture»: le
+    /// intestazioni e le righe esistono solo quando la griglia ha dati.
+    fn seed_register_account(&mut self) -> bool {
+        let id = self
+            .app
+            .accounts
+            .iter()
+            .find(|account| {
+                self.app
+                    .db
+                    .transactions(&TxFilter {
+                        account_id: Some(account.id),
+                        ..Default::default()
+                    })
+                    .map(|rows| !rows.is_empty())
+                    .unwrap_or(false)
+            })
+            .map(|account| account.id);
+        match id {
+            Some(id) => {
+                self.account = Some(id);
+                self.load_register();
+                true
+            }
+            None => false,
+        }
+    }
+
     fn open_unlock_fixture(&mut self) {
         self.app.set_password(Some("audit-pass"));
         self.app.locked = true;
@@ -831,6 +875,11 @@ impl Shell {
                         .map(|h| h.act)
                         .ok_or_else(|| format!("nessun controllo che apra «{}»", kind.name()))?;
                     self.activate(act);
+                }
+                Step::RegisterWithData => {
+                    if !self.seed_register_account() {
+                        return Err("nessun conto con operazioni".to_string());
+                    }
                 }
                 Step::SeedScheduled => self.seed_scheduled(),
                 Step::ImportQifFixture => {

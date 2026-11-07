@@ -562,18 +562,24 @@ stanno accanto alle pagine (`pages/register.rs`, `pages/transactions.rs`).
 | Elenco dei conti > istituti finanziari | servizio in linea assente, con il messaggio d'epoca |
 | Tutte le operazioni > Apri conto | apre il conto della riga scelta; senza riga spiega perché non apre |
 | Tutte le operazioni > Modifica / Elimina | usano l'id selezionato anche dopo l'ordinamento |
+| Categorie > Categoria / Totale anno | ordinano i fratelli dentro ogni ramo; il secondo clic inverte |
+| Categorie > Raggruppamento | ordina i gruppi REDDITO / SPESA / TRASFERIMENTI senza rompere l'albero |
+| Budget > Categoria / Budget / Speso / Differenza / Avanzamento | ordinano la tabella per la colonna scelta; il secondo clic inverte |
 
 Il pannello del Registro non finge l'IVA: il modello `Transaction` non ha quel
 campo, quindi il riquadro resta spento con «non gestita» invece di salvare un
-valore che nessuna tabella conserva. Le intestazioni di Categorie e Budget non
-sono ordinabili: non avevano un `Act` né un ordinamento nell'originale di
-queste pagine, quindi non è stato inventato uno stato finto.
+valore che nessuna tabella conserva. Anche le intestazioni di Categorie e
+Budget hanno ora un `Act` e un ordinamento reale: non c'è una terza via
+silenziosa tra ordinare e dichiarare disabilitato.
 
-Gate eseguito: **455 controlli su 15 pagine, 0 morti; 38 moduli; 60 menu
-storici + 676 del catalogo, 0 senza handler**; `cargo test` 372 passati e 1
+Gate eseguito: **477 controlli su 15 pagine, 0 morti; 38 moduli; 60 menu
+storici + 676 del catalogo, 0 senza handler**; `cargo test` 374 passati e 1
 ignorato; `cargo build` riuscita. Le catture sono in `target/l1-png/`
 (`MONEY_AUDIT_SHOTS`, con `MONEY_HITS=1`): la 02 mostra le linguette e i campi
-del Registro, la 04 le intestazioni e le righe di Tutte le operazioni, la 05
-l'albero delle Categorie, la 06 il Budget. La cattura del Registro è stata
-presa sul conto «Registro fatture», che non ha operazioni: la griglia è vuota,
-ma il pannello e i suoi hit sono quelli verificati dai test.
+del Registro **con le righe visibili** sul conto «Monitoraggio investimenti»,
+la 04 le intestazioni e le righe di Tutte le operazioni, la 05 l'albero delle
+Categorie, la 06 il Budget. Il rapporto `target/l1-detail.log` elenca 11 hit
+«Riga del registro», le 7 intestazioni della griglia, le 3 intestazioni di
+Categorie e le 5 di Budget, tutte con etichetta e rettangolo. La verifica
+dell'audit è stata fatta su un conto con operazioni, non sul conto vuoto
+«Registro fatture».

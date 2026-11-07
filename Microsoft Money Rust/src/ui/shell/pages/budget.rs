@@ -5,6 +5,59 @@ use super::super::*;
 impl Shell {
     // ---------------------------------------------------------------- Budget
 
+    /// Righe della tabella, comprese le categorie di spesa di un mese senza
+    /// budget, ordinate secondo l'intestazione scelta.
+    pub(super) fn budget_table(&self) -> (Vec<CategoryTotal>, bool) {
+        let mut rows: Vec<CategoryTotal> = self
+            .app
+            .db
+            .budget_view(&self.budget_month)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|row| row.kind == crate::model::CategoryKind::Expense)
+            .collect();
+        let empty_month = rows.is_empty();
+        if empty_month {
+            rows = self
+                .categories
+                .iter()
+                .filter(|c| c.kind == crate::model::CategoryKind::Expense && c.parent_id.is_some())
+                .take(14)
+                .map(|c| CategoryTotal {
+                    category_id: c.id,
+                    name: c.name.clone(),
+                    kind: c.kind,
+                    budget: Money::ZERO,
+                    actual: Money::ZERO,
+                    count: 0,
+                })
+                .collect();
+        }
+        let (column, ascending) = self.budget_sort;
+        rows.sort_by(|a, b| {
+            let order = match column {
+                1 => a.budget.0.cmp(&b.budget.0),
+                2 => a.actual.abs().0.cmp(&b.actual.abs().0),
+                3 => a.remaining().0.cmp(&b.remaining().0),
+                4 => a
+                    .used_pct()
+                    .partial_cmp(&b.used_pct())
+                    .unwrap_or(std::cmp::Ordering::Equal),
+                _ => a
+                    .name
+                    .to_lowercase()
+                    .cmp(&b.name.to_lowercase())
+                    .then(a.category_id.cmp(&b.category_id)),
+            };
+            if ascending {
+                order
+            } else {
+                order.reverse()
+            }
+        });
+        (rows, empty_month)
+    }
+
     pub(super) fn paint_budget(&mut self, hdc: Hdc, client: Rect) {
         let f = self.fonts;
         let month = self.budget_month.clone();
@@ -52,31 +105,15 @@ impl Shell {
                 ("Avanzamento", 970, false),
             ],
         );
-        let mut table_rows: Vec<CategoryTotal> = rows
-            .iter()
-            .filter(|r| r.kind == crate::model::CategoryKind::Expense)
-            .cloned()
-            .collect();
+        self.hits.add_labeled(158, table_top, 630, table_top + 19, Act::BudgetSort(0), "Categoria");
+        self.hits.add_labeled(630, table_top, 780, table_top + 19, Act::BudgetSort(1), "Budget");
+        self.hits.add_labeled(780, table_top, 930, table_top + 19, Act::BudgetSort(2), "Speso");
+        self.hits.add_labeled(930, table_top, 965, table_top + 19, Act::BudgetSort(3), "Differenza");
+        self.hits.add_labeled(965, table_top, client.right - 28, table_top + 19, Act::BudgetSort(4), "Avanzamento");
         // Mese senza budget: si mostrano comunque le categorie di spesa, con
         // zero da pianificare, altrimenti la pagina resterebbe vuota e non ci
         // sarebbe dove scrivere il primo importo.
-        let empty_month = table_rows.is_empty();
-        if empty_month {
-            table_rows = self
-                .categories
-                .iter()
-                .filter(|c| c.kind == crate::model::CategoryKind::Expense && c.parent_id.is_some())
-                .take(14)
-                .map(|c| CategoryTotal {
-                    category_id: c.id,
-                    name: c.name.clone(),
-                    kind: c.kind,
-                    budget: Money::ZERO,
-                    actual: Money::ZERO,
-                    count: 0,
-                })
-                .collect();
-        }
+        let (table_rows, empty_month) = self.budget_table();
         let start = self.scroll / 18;
         let mut y = table_top + 20 - (self.scroll % 18);
         let mut shown = 0;
@@ -191,5 +228,29 @@ impl Shell {
             Style::Body,
             if annual_budget.0 < annual_spent.0 { RED } else { INK },
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn budget() -> Shell {
+        let mut shell = Shell::new(crate::ui::app::headless_app());
+        shell.activate(Act::Go(Page::Budget));
+        shell
+    }
+
+    #[test]
+    fn le_intestazioni_ordinano_la_tabella_e_il_secondo_clic_inverte() {
+        let mut shell = budget();
+        assert!(!shell.budget_table().0.is_empty());
+        shell.activate(Act::BudgetSort(1));
+        let ascending = shell.budget_table().0;
+        assert!(ascending.windows(2).all(|pair| pair[0].budget.0 <= pair[1].budget.0));
+
+        shell.activate(Act::BudgetSort(1));
+        let descending = shell.budget_table().0;
+        assert!(descending.windows(2).all(|pair| pair[0].budget.0 >= pair[1].budget.0));
     }
 }

@@ -32,7 +32,11 @@ pub(super) enum Act {
     AccountGroup(usize),
     Scroll(isize),
     Category(i64),
+    /// Ordina l'albero delle categorie per nome, totale o raggruppamento.
+    CategorySort(usize),
     BudgetMonth(i32),
+    /// Ordina la tabella del budget per una delle sue colonne.
+    BudgetSort(usize),
     /// Gruppo scelto nella barra laterale dei rendiconti.
     ReportGroup(usize),
     /// Voce scelta nell'elenco del gruppo a video.
@@ -244,7 +248,9 @@ impl Act {
             Act::AccountGroup(_) => "Gruppo di conti",
             Act::Scroll(_) => "Scorri",
             Act::Category(_) => "Categoria",
+            Act::CategorySort(_) => "Ordina categorie",
             Act::BudgetMonth(_) => "Mese del budget",
+            Act::BudgetSort(_) => "Ordina budget",
             Act::ReportGroup(_) => "Gruppo di rendiconti",
             Act::ReportSelect(_) => "Voce di rendiconto",
             Act::ReportView(_) => "Vista del rendiconto",
@@ -689,12 +695,32 @@ impl Shell {
                 self.cat_selected = id;
                 true
             }
+            Act::CategorySort(column) => {
+                let column = column.min(2);
+                self.category_sort = if self.category_sort.0 == column {
+                    (column, !self.category_sort.1)
+                } else {
+                    (column, true)
+                };
+                self.scroll = 0;
+                true
+            }
             Act::BudgetMonth(delta) => {
                 self.budget_month = if delta == 0 {
                     self.app.month.clone()
                 } else {
                     shift_month(&self.budget_month, delta)
                 };
+                true
+            }
+            Act::BudgetSort(column) => {
+                let column = column.min(4);
+                self.budget_sort = if self.budget_sort.0 == column {
+                    (column, !self.budget_sort.1)
+                } else {
+                    (column, true)
+                };
+                self.scroll = 0;
                 true
             }
             Act::ReportGroup(index) => {

@@ -10,11 +10,24 @@ impl Shell {
         // Nell'archivio importato i due rami principali si chiamano REDDITO e
         // SPESA e le categorie vere sono i loro figli: il ramo diventa
         // l'intestazione del gruppo, non una riga duplicata.
-        for kind in [
+        let mut kinds = vec![
             crate::model::CategoryKind::Income,
             crate::model::CategoryKind::Expense,
             crate::model::CategoryKind::Transfer,
-        ] {
+        ];
+        // La colonna «Raggruppamento» ordina i tre gruppi, non le righe
+        // interne: cambiare l'ordine dei fratelli romperebbe l'albero.
+        if self.category_sort.0 == 2 {
+            kinds.sort_by_key(|kind| match kind {
+                crate::model::CategoryKind::Income => "REDDITO",
+                crate::model::CategoryKind::Expense => "SPESA",
+                crate::model::CategoryKind::Transfer => "TRASFERIMENTI",
+            });
+            if !self.category_sort.1 {
+                kinds.reverse();
+            }
+        }
+        for kind in kinds {
             let header = match kind {
                 crate::model::CategoryKind::Income => "REDDITO",
                 crate::model::CategoryKind::Expense => "SPESA",
@@ -41,8 +54,8 @@ impl Shell {
             if roots.is_empty() && children.is_empty() {
                 continue;
             }
-            roots.sort_by(|a, b| a.name.cmp(&b.name));
-            children.sort_by(|a, b| a.name.cmp(&b.name));
+            self.sort_categories(&mut roots);
+            self.sort_categories(&mut children);
             rows.push(CatRow {
                 id: 0,
                 label: header.into(),
@@ -95,7 +108,7 @@ impl Shell {
             .iter()
             .filter(|c| c.parent_id == Some(parent))
             .collect();
-        children.sort_by(|a, b| a.name.cmp(&b.name));
+        self.sort_categories(&mut children);
         for child in children {
             rows.push(CatRow {
                 id: child.id,
@@ -124,6 +137,38 @@ impl Shell {
             .unwrap_or_default()
     }
 
+    fn category_total_cents(&self, id: i64) -> i64 {
+        self.cat_totals
+            .iter()
+            .find(|total| total.category_id == id)
+            .map(|total| total.actual.abs().0)
+            .unwrap_or(0)
+    }
+
+    /// Ordina i fratelli di un ramo: la gerarchia resta quella dell'archivio,
+    /// cambia solo l'ordine dentro ogni gruppo.
+    fn sort_categories(&self, rows: &mut Vec<&Category>) {
+        let (column, ascending) = self.category_sort;
+        if column == 2 {
+            return;
+        }
+        rows.sort_by(|a, b| {
+            let order = match column {
+                1 => self.category_total_cents(a.id).cmp(&self.category_total_cents(b.id)),
+                _ => a
+                    .name
+                    .to_lowercase()
+                    .cmp(&b.name.to_lowercase())
+                    .then(a.id.cmp(&b.id)),
+            };
+            if ascending {
+                order
+            } else {
+                order.reverse()
+            }
+        });
+    }
+
     pub(super) fn paint_categories(&mut self, hdc: Hdc, client: Rect) {
         let f = self.fonts;
         let rows = self.category_rows();
@@ -139,6 +184,10 @@ impl Shell {
                 ("Raggruppamento", 860, false),
             ],
         );
+        let head = table_top;
+        self.hits.add_labeled(158, head, 790, head + 19, Act::CategorySort(0), "Categoria");
+        self.hits.add_labeled(790, head, 850, head + 19, Act::CategorySort(1), "Totale anno");
+        self.hits.add_labeled(850, head, client.right - 28, head + 19, Act::CategorySort(2), "Raggruppamento");
         let start = self.scroll / 16;
         let mut y = table_top + 20 - (self.scroll % 16);
         let mut shown = 0;
@@ -213,5 +262,40 @@ impl Shell {
             Style::Body,
             GRAY,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn categorie() -> Shell {
+        let mut shell = Shell::new(crate::ui::app::headless_app());
+        shell.activate(Act::Go(Page::Categories));
+        shell
+    }
+
+    #[test]
+    fn le_intestazioni_ordinano_i_gruppi_e_il_secondo_clic_inverte() {
+        let mut shell = categorie();
+        shell.activate(Act::CategorySort(2));
+        let ascending: Vec<String> = shell
+            .category_rows()
+            .into_iter()
+            .filter(|row| row.group.is_some())
+            .map(|row| row.label)
+            .collect();
+        assert!(ascending.len() > 1);
+        assert!(ascending.windows(2).all(|pair| pair[0] <= pair[1]));
+
+        shell.activate(Act::CategorySort(2));
+        let descending: Vec<String> = shell
+            .category_rows()
+            .into_iter()
+            .filter(|row| row.group.is_some())
+            .map(|row| row.label)
+            .collect();
+        assert!(descending.windows(2).all(|pair| pair[0] >= pair[1]));
+        assert_ne!(ascending, descending);
     }
 }

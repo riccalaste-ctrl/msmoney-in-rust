@@ -47,13 +47,13 @@ impl Shell {
         text(hdc, f, 1203, 90, "Saldo", Style::Body, INK);
         // Le intestazioni ordinano la griglia, come nell'originale; il verso
         // si inverte al secondo clic sulla stessa colonna.
-        self.hits.add(160, 86, 340, 102, Act::RegisterSort(0));
-        self.hits.add(340, 86, 536, 102, Act::RegisterSort(1));
-        self.hits.add(536, 86, 710, 102, Act::RegisterSort(2));
-        self.hits.add(710, 86, 793, 102, Act::RegisterSort(3));
-        self.hits.add(793, 86, 982, 102, Act::RegisterSort(4));
-        self.hits.add(982, 86, 1199, 102, Act::RegisterSort(5));
-        self.hits.add(1199, 86, client.right - 10, 102, Act::RegisterSort(6));
+        self.hits.add_labeled(160, 86, 340, 102, Act::RegisterSort(0), "Num.");
+        self.hits.add_labeled(340, 86, 536, 102, Act::RegisterSort(1), "Data");
+        self.hits.add_labeled(536, 86, 710, 102, Act::RegisterSort(2), "Beneficiario");
+        self.hits.add_labeled(710, 86, 793, 102, Act::RegisterSort(3), "C");
+        self.hits.add_labeled(793, 86, 982, 102, Act::RegisterSort(4), "Pagamento");
+        self.hits.add_labeled(982, 86, 1199, 102, Act::RegisterSort(5), "Deposito");
+        self.hits.add_labeled(1199, 86, client.right - 10, 102, Act::RegisterSort(6), "Saldo");
 
         // righe
         let view_top = REGISTER_TOP;
