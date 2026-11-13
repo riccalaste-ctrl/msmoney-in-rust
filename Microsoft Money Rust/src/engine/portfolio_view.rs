@@ -301,11 +301,9 @@ pub struct Group {
 impl Group {
     pub fn gain_pct(&self) -> f64 {
         let cost = self.market_value - self.gain;
-        if cost.is_zero() {
-            0.0
-        } else {
-            self.gain.units() / cost.units() * 100.0
-        }
+        // `inv7:6003f44d`: il calcolo passa dal facade tradotto, che conserva
+        // il caso limite del capitale iniziale zero.
+        crate::translated::api::calculate_roi(cost.units(), self.market_value.units()) * 100.0
     }
 }
 

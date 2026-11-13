@@ -19,6 +19,7 @@ pub mod qif;
 pub mod schedule;
 pub mod setup;
 pub mod storage;
+pub mod translated;
 pub mod ui;
 
 /// Versione mostrata nella finestra Informazioni.
