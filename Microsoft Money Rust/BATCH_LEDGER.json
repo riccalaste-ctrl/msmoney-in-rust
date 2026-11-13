@@ -3,30 +3,30 @@
   "manifest": "corpus\\pcode_bench\\massive\\batches\\manifest.json",
   "manifest_sha256": "a2b7b64c68d3b672dce3f634ba82c902fd35bc45a4e53d14b4fd49b101493e0a",
   "overrides": "tools\\functions_overrides.json",
-  "overrides_sha256": "d6b1947827c4a07b64e550710fd30a772a1af0476ff43b827ffff324c3a1ba69",
+  "overrides_sha256": "ce9245256e7a3169464b2bb0fc791b047047a827359f4c7c37a0c1d4a1b1f033",
   "batch_dir": "corpus\\pcode_bench\\massive\\batches",
   "artifacts_dir": "corpus\\pcode_bench\\massive\\run\\artifacts",
   "totals": {
     "batches": 314,
     "functions": 130629,
-    "accepted": 2406,
+    "accepted": 2545,
     "unsupported_functions": 78,
     "compiled_batches": 314,
     "semantic": {
-      "grezzo": 216,
-      "in_lavorazione": 98
+      "in_lavorazione": 143,
+      "grezzo": 171
     },
     "modules": {
       "aw": {
         "batches": 1,
         "functions": 461,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "cabinet": {
         "batches": 1,
         "functions": 228,
-        "accepted": 0,
+        "accepted": 2,
         "unsupported": 0
       },
       "calutil": {
@@ -38,13 +38,13 @@
       "compdll": {
         "batches": 1,
         "functions": 219,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 1
       },
       "dbcnv99": {
         "batches": 4,
         "functions": 1862,
-        "accepted": 11,
+        "accepted": 14,
         "unsupported": 0
       },
       "eulareg": {
@@ -56,7 +56,7 @@
       "hhctrl": {
         "batches": 4,
         "functions": 1935,
-        "accepted": 11,
+        "accepted": 13,
         "unsupported": 2
       },
       "imagehlp": {
@@ -74,19 +74,19 @@
       "inv7": {
         "batches": 11,
         "functions": 5183,
-        "accepted": 198,
+        "accepted": 199,
         "unsupported": 6
       },
       "itircl": {
         "batches": 2,
         "functions": 723,
-        "accepted": 1,
+        "accepted": 4,
         "unsupported": 0
       },
       "itss": {
         "batches": 2,
         "functions": 635,
-        "accepted": 0,
+        "accepted": 3,
         "unsupported": 0
       },
       "j3cvt": {
@@ -104,25 +104,25 @@
       "mcsync": {
         "batches": 2,
         "functions": 564,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mfc42": {
         "batches": 18,
         "functions": 8569,
-        "accepted": 1,
+        "accepted": 3,
         "unsupported": 2
       },
       "mnyadv": {
         "batches": 2,
         "functions": 699,
-        "accepted": 0,
+        "accepted": 2,
         "unsupported": 0
       },
       "mnyagent": {
         "batches": 2,
         "functions": 513,
-        "accepted": 1,
+        "accepted": 2,
         "unsupported": 0
       },
       "mnycore": {
@@ -188,55 +188,55 @@
       "mpacct": {
         "batches": 2,
         "functions": 766,
-        "accepted": 2,
+        "accepted": 3,
         "unsupported": 0
       },
       "mpamgr": {
         "batches": 2,
         "functions": 679,
-        "accepted": 3,
+        "accepted": 5,
         "unsupported": 0
       },
       "mpbank": {
         "batches": 4,
         "functions": 1502,
-        "accepted": 1,
+        "accepted": 2,
         "unsupported": 0
       },
       "mpbdgt": {
         "batches": 2,
         "functions": 829,
-        "accepted": 5,
+        "accepted": 7,
         "unsupported": 0
       },
       "mpbill": {
         "batches": 2,
         "functions": 764,
-        "accepted": 3,
+        "accepted": 6,
         "unsupported": 0
       },
       "mpcarhm": {
         "batches": 1,
         "functions": 247,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mpcont": {
         "batches": 1,
         "functions": 351,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mpcshfn": {
         "batches": 2,
         "functions": 783,
-        "accepted": 3,
+        "accepted": 4,
         "unsupported": 0
       },
       "mpctcls": {
         "batches": 1,
         "functions": 231,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mpdtval": {
@@ -248,25 +248,25 @@
       "mpguide": {
         "batches": 1,
         "functions": 147,
-        "accepted": 0,
+        "accepted": 2,
         "unsupported": 0
       },
       "mpiad": {
         "batches": 2,
         "functions": 960,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mpinv": {
         "batches": 2,
         "functions": 541,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mpinvtr": {
         "batches": 1,
         "functions": 143,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mpitint": {
@@ -278,37 +278,37 @@
       "mpiue": {
         "batches": 3,
         "functions": 1277,
-        "accepted": 2,
+        "accepted": 4,
         "unsupported": 0
       },
       "mploan": {
         "batches": 1,
         "functions": 280,
-        "accepted": 1,
+        "accepted": 2,
         "unsupported": 0
       },
       "mplplan": {
         "batches": 7,
         "functions": 3037,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mplst": {
         "batches": 1,
         "functions": 362,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mppay": {
         "batches": 1,
         "functions": 160,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mpplan": {
         "batches": 2,
         "functions": 570,
-        "accepted": 1,
+        "accepted": 2,
         "unsupported": 0
       },
       "mpport": {
@@ -320,31 +320,31 @@
       "mprpt": {
         "batches": 2,
         "functions": 781,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mpukbiz": {
         "batches": 7,
         "functions": 3466,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mpweb": {
         "batches": 1,
         "functions": 156,
-        "accepted": 1,
+        "accepted": 2,
         "unsupported": 0
       },
       "mpwshm": {
         "batches": 1,
         "functions": 245,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mpwsln": {
         "batches": 1,
         "functions": 305,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "mscofd": {
@@ -356,31 +356,31 @@
       "mscps": {
         "batches": 1,
         "functions": 293,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 2
       },
       "msfdpb": {
         "batches": 1,
         "functions": 329,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "msinfo32": {
         "batches": 4,
         "functions": 1878,
-        "accepted": 1,
+        "accepted": 4,
         "unsupported": 5
       },
       "msisam10": {
         "batches": 3,
         "functions": 1118,
-        "accepted": 7,
+        "accepted": 25,
         "unsupported": 0
       },
       "msjet35": {
         "batches": 8,
         "functions": 3556,
-        "accepted": 7,
+        "accepted": 48,
         "unsupported": 3
       },
       "msjint35": {
@@ -422,7 +422,7 @@
       "msrepl35": {
         "batches": 2,
         "functions": 796,
-        "accepted": 0,
+        "accepted": 2,
         "unsupported": 1
       },
       "msuni10": {
@@ -440,7 +440,7 @@
       "msvcrt": {
         "batches": 3,
         "functions": 1175,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 30
       },
       "ocvt": {
@@ -458,7 +458,7 @@
       "ofdutil": {
         "batches": 4,
         "functions": 1719,
-        "accepted": 87,
+        "accepted": 88,
         "unsupported": 0
       },
       "ofx": {
@@ -506,13 +506,13 @@
       "planui": {
         "batches": 19,
         "functions": 9071,
-        "accepted": 2,
+        "accepted": 14,
         "unsupported": 0
       },
       "q2mny": {
         "batches": 3,
         "functions": 1072,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "qif": {
@@ -524,13 +524,13 @@
       "qread": {
         "batches": 6,
         "functions": 2948,
-        "accepted": 4,
+        "accepted": 7,
         "unsupported": 8
       },
       "rnaph": {
         "batches": 1,
         "functions": 27,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 0
       },
       "smrtconn": {
@@ -554,13 +554,13 @@
       "taxutil": {
         "batches": 2,
         "functions": 617,
-        "accepted": 30,
+        "accepted": 31,
         "unsupported": 0
       },
       "workssvc": {
         "batches": 1,
         "functions": 173,
-        "accepted": 0,
+        "accepted": 1,
         "unsupported": 3
       }
     }
@@ -1037,9 +1037,9 @@
       "pcode_ops": 134135,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.217,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::aw",
       "prerequisites": {
         "direct_calls": 335,
@@ -1050,9 +1050,11 @@
         "ui_com": 11,
         "large": 10
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/461 accettate nella matrice",
       "batch_sha256": "330622393dcbbe1a35799950c5997ee6b7689109cf1b72519446fa8ed113b340"
     },
     {
@@ -1293,9 +1295,9 @@
       "pcode_ops": 103493,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 2,
+      "accepted_percent": 0.877,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::cabinet",
       "prerequisites": {
         "direct_calls": 151,
@@ -1306,9 +1308,11 @@
         "ui_com": 4,
         "large": 9
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 2/228 accettate nella matrice",
       "batch_sha256": "fc2f189e8f34c8db5036f86c66e679ec213a12300a49368e39a5435f1b36a0d1"
     },
     {
@@ -1855,9 +1859,9 @@
       "unsupported_by_opcode": {
         "CALLOTHER": 1
       },
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.457,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::compdll",
       "prerequisites": {
         "direct_calls": 167,
@@ -1868,9 +1872,11 @@
         "ui_com": 5,
         "large": 4
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/219 accettate nella matrice",
       "batch_sha256": "bf8698bdb565f95beddbd1dc52910d8fd4d79e380125adc1830c9520e76df07a"
     },
     {
@@ -2383,9 +2389,9 @@
       "pcode_ops": 186250,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::dbcnv99",
       "prerequisites": {
         "direct_calls": 353,
@@ -2396,9 +2402,11 @@
         "ui_com": 6,
         "large": 30
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "3f0ee2ab61257218516c81ae5e73dfbf88f1ed69ba5747d76b11f8300df0437a"
     },
     {
@@ -2911,8 +2919,8 @@
       "pcode_ops": 142596,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 11,
-      "accepted_percent": 2.2,
+      "accepted": 13,
+      "accepted_percent": 2.6,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::dbcnv99",
       "prerequisites": {
@@ -2924,11 +2932,12 @@
         "ui_com": 0,
         "large": 8
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
-        "test field_wave; cargo test --lib translated::field_wave"
+        "test field_wave; cargo test --lib translated::field_wave",
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
-      "notes": "P-Code compilato; 11/500 accettate nella matrice",
+      "notes": "P-Code compilato; 13/500 accettate nella matrice",
       "batch_sha256": "06c63644625b1112a402bcb8e3ec305be1bf0bcc35791bd2c6cc5d9c68d1832c"
     },
     {
@@ -4480,8 +4489,8 @@
       "pcode_ops": 224760,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 2,
-      "accepted_percent": 0.4,
+      "accepted": 3,
+      "accepted_percent": 0.6,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::hhctrl",
       "prerequisites": {
@@ -4493,11 +4502,12 @@
         "ui_com": 198,
         "large": 35
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave",
         "test field_wave; cargo test --lib translated::field_wave"
       ],
-      "notes": "P-Code compilato; 2/500 accettate nella matrice",
+      "notes": "P-Code compilato; 3/500 accettate nella matrice",
       "batch_sha256": "2b1e77ca9c86df5235f6f5a0b32ec40de636fcc1aa847d736d601257129cde3d"
     },
     {
@@ -5010,8 +5020,8 @@
       "pcode_ops": 194702,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 8,
-      "accepted_percent": 1.6,
+      "accepted": 9,
+      "accepted_percent": 1.8,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::hhctrl",
       "prerequisites": {
@@ -5023,11 +5033,12 @@
         "ui_com": 131,
         "large": 17
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave",
         "test field_wave; cargo test --lib translated::field_wave"
       ],
-      "notes": "P-Code compilato; 8/500 accettate nella matrice",
+      "notes": "P-Code compilato; 9/500 accettate nella matrice",
       "batch_sha256": "dec8b4615697e7b7b1fc3f9c702d723806c44b4a1408d36b7138cbc088a311c7"
     },
     {
@@ -10126,8 +10137,8 @@
       "pcode_ops": 39261,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 29,
-      "accepted_percent": 5.8,
+      "accepted": 30,
+      "accepted_percent": 6.0,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::inv7",
       "prerequisites": {
@@ -10139,11 +10150,12 @@
         "ui_com": 129,
         "large": 0
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave",
         "test field_wave; cargo test --lib translated::field_wave"
       ],
-      "notes": "P-Code compilato; 29/500 accettate nella matrice",
+      "notes": "P-Code compilato; 30/500 accettate nella matrice",
       "batch_sha256": "66e81c0733530a039fc0b97a0106096ea2d5b82696ef33f9bb152f8de939d116"
     },
     {
@@ -12476,9 +12488,9 @@
       "pcode_ops": 98558,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 3,
+      "accepted_percent": 0.6,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::itircl",
       "prerequisites": {
         "direct_calls": 426,
@@ -12489,9 +12501,11 @@
         "ui_com": 21,
         "large": 4
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 3/500 accettate nella matrice",
       "batch_sha256": "756f1592f951a2e968a0aaeb67a2a542857dd43f63d6fd2ab302445fe1fa9d63"
     },
     {
@@ -13257,9 +13271,9 @@
       "pcode_ops": 108876,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 3,
+      "accepted_percent": 0.6,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::itss",
       "prerequisites": {
         "direct_calls": 414,
@@ -13270,9 +13284,11 @@
         "ui_com": 19,
         "large": 4
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 3/500 accettate nella matrice",
       "batch_sha256": "0015cfaee5ec2e8fb7132db93f8c7995f3e52f6ce67fae0b104935bde4c5e48e"
     },
     {
@@ -14760,9 +14776,9 @@
       "pcode_ops": 66247,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mcsync",
       "prerequisites": {
         "direct_calls": 205,
@@ -14773,9 +14789,11 @@
         "ui_com": 10,
         "large": 13
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "febfddc00f6f09ee1408c86167e43d1ccec41bd70ec8b5ec45cea09290f7ab1e"
     },
     {
@@ -15380,9 +15398,9 @@
       "pcode_ops": 57345,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mfc42",
       "prerequisites": {
         "direct_calls": 398,
@@ -15393,9 +15411,11 @@
         "ui_com": 85,
         "large": 2
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "390718f2892e201a66f3528d3493e0cc975a326ac3e2b6c047895f7d83705d23"
     },
     {
@@ -22250,9 +22270,9 @@
       "pcode_ops": 23164,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mfc42",
       "prerequisites": {
         "direct_calls": 464,
@@ -22263,9 +22283,11 @@
         "ui_com": 12,
         "large": 2
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "9c31b57d76e122fedc5f3888d15df83e4a8868344d238f154f50a14a9dacc2ee"
     },
     {
@@ -24459,9 +24481,9 @@
       "pcode_ops": 62177,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 2,
+      "accepted_percent": 0.4,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mnyadv",
       "prerequisites": {
         "direct_calls": 257,
@@ -24472,9 +24494,11 @@
         "ui_com": 4,
         "large": 7
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 2/500 accettate nella matrice",
       "batch_sha256": "54e14648233600a1dd054bf5a766ca8d42ffdb41b5e4d85f5ced267cee8a3ff9"
     },
     {
@@ -25214,8 +25238,8 @@
       "pcode_ops": 51682,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 1,
-      "accepted_percent": 0.2,
+      "accepted": 2,
+      "accepted_percent": 0.4,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::mnyagent",
       "prerequisites": {
@@ -25227,11 +25251,12 @@
         "ui_com": 67,
         "large": 5
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
-        "test field_wave; cargo test --lib translated::field_wave"
+        "test field_wave; cargo test --lib translated::field_wave",
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
-      "notes": "P-Code compilato; 1/500 accettate nella matrice",
+      "notes": "P-Code compilato; 2/500 accettate nella matrice",
       "batch_sha256": "70ce5c9ffbe3cba2172db38f11184125052f20118b80792c85975290c4e3838b"
     },
     {
@@ -57999,8 +58024,8 @@
       "pcode_ops": 73879,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 2,
-      "accepted_percent": 0.4,
+      "accepted": 3,
+      "accepted_percent": 0.6,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::mpacct",
       "prerequisites": {
@@ -58012,11 +58037,12 @@
         "ui_com": 71,
         "large": 8
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
-        "test field_wave; cargo test --lib translated::field_wave"
+        "test field_wave; cargo test --lib translated::field_wave",
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
-      "notes": "P-Code compilato; 2/500 accettate nella matrice",
+      "notes": "P-Code compilato; 3/500 accettate nella matrice",
       "batch_sha256": "3e5734aefd979bf468c97f8dd04b173cc7f2dce01d87e5281157c69e49ad2872"
     },
     {
@@ -58823,8 +58849,8 @@
       "pcode_ops": 67901,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 3,
-      "accepted_percent": 0.6,
+      "accepted": 5,
+      "accepted_percent": 1.0,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::mpamgr",
       "prerequisites": {
@@ -58836,11 +58862,12 @@
         "ui_com": 55,
         "large": 4
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
-        "test field_wave; cargo test --lib translated::field_wave"
+        "test field_wave; cargo test --lib translated::field_wave",
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
-      "notes": "P-Code compilato; 3/500 accettate nella matrice",
+      "notes": "P-Code compilato; 5/500 accettate nella matrice",
       "batch_sha256": "a21b67427392140fe0040d982d9835a2314c5c1557f4e40b474fa23989891781"
     },
     {
@@ -60090,9 +60117,9 @@
       "pcode_ops": 17025,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mpbank",
       "prerequisites": {
         "direct_calls": 234,
@@ -60103,9 +60130,11 @@
         "ui_com": 12,
         "large": 0
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "5e03fce5f05c40a5672fcb1eb8061827fd0afb80473908bcb53f8077c8b6b9d2"
     },
     {
@@ -61176,8 +61205,8 @@
       "pcode_ops": 82027,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 5,
-      "accepted_percent": 1.0,
+      "accepted": 7,
+      "accepted_percent": 1.4,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::mpbdgt",
       "prerequisites": {
@@ -61189,11 +61218,12 @@
         "ui_com": 89,
         "large": 11
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave",
         "test field_wave; cargo test --lib translated::field_wave"
       ],
-      "notes": "P-Code compilato; 5/500 accettate nella matrice",
+      "notes": "P-Code compilato; 7/500 accettate nella matrice",
       "batch_sha256": "08cc0b9021cbd01398c04a586df7dcb378285649c036c8e08e718fde9c336ccc"
     },
     {
@@ -62063,8 +62093,8 @@
       "pcode_ops": 79639,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 3,
-      "accepted_percent": 0.6,
+      "accepted": 6,
+      "accepted_percent": 1.2,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::mpbill",
       "prerequisites": {
@@ -62076,11 +62106,12 @@
         "ui_com": 96,
         "large": 6
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave",
         "test field_wave; cargo test --lib translated::field_wave"
       ],
-      "notes": "P-Code compilato; 3/500 accettate nella matrice",
+      "notes": "P-Code compilato; 6/500 accettate nella matrice",
       "batch_sha256": "362d216a1d88f6829e8fa1a350e15f0966aa4ed91125d3d609aafa6794f2a46e"
     },
     {
@@ -62632,9 +62663,9 @@
       "pcode_ops": 19140,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.405,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mpcarhm",
       "prerequisites": {
         "direct_calls": 189,
@@ -62645,9 +62676,11 @@
         "ui_com": 13,
         "large": 2
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/247 accettate nella matrice",
       "batch_sha256": "0ca0092642bc04ef3b81bea82d13774b452bd06bbd00bd2b206bd5e57241bfef"
     },
     {
@@ -63011,9 +63044,9 @@
       "pcode_ops": 36861,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.285,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mpcont",
       "prerequisites": {
         "direct_calls": 266,
@@ -63024,9 +63057,11 @@
         "ui_com": 33,
         "large": 6
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/351 accettate nella matrice",
       "batch_sha256": "1a0dddaa759ad56dc9f9cb1027e404f459cf0c8b60e09ede51511823a76bd517"
     },
     {
@@ -63539,8 +63574,8 @@
       "pcode_ops": 81256,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 3,
-      "accepted_percent": 0.6,
+      "accepted": 4,
+      "accepted_percent": 0.8,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::mpcshfn",
       "prerequisites": {
@@ -63552,11 +63587,12 @@
         "ui_com": 77,
         "large": 14
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
-        "test field_wave; cargo test --lib translated::field_wave"
+        "test field_wave; cargo test --lib translated::field_wave",
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
-      "notes": "P-Code compilato; 3/500 accettate nella matrice",
+      "notes": "P-Code compilato; 4/500 accettate nella matrice",
       "batch_sha256": "dcf9475860d56db2515571dc3ded1748436c04da166aca88cc5f45656a1df375"
     },
     {
@@ -64111,9 +64147,9 @@
       "pcode_ops": 24027,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.433,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mpctcls",
       "prerequisites": {
         "direct_calls": 137,
@@ -64124,9 +64160,11 @@
         "ui_com": 29,
         "large": 2
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/231 accettate nella matrice",
       "batch_sha256": "163e4da3215bf5ac5f308edbe7d6f79a8af3a9d7f76d8b01ce3727a855213eb8"
     },
     {
@@ -64543,9 +64581,9 @@
       "pcode_ops": 18807,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 2,
+      "accepted_percent": 1.361,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mpguide",
       "prerequisites": {
         "direct_calls": 90,
@@ -64556,9 +64594,11 @@
         "ui_com": 8,
         "large": 1
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 2/147 accettate nella matrice",
       "batch_sha256": "df0f234c93f336932f413b079127ac5df0e4936315d900aa12f120e513295f9e"
     },
     {
@@ -65071,9 +65111,9 @@
       "pcode_ops": 93881,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mpiad",
       "prerequisites": {
         "direct_calls": 314,
@@ -65084,9 +65124,11 @@
         "ui_com": 73,
         "large": 13
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "5bef14fa7f8e0c2632bb7cddd7696147c811e27dff9100047456d779033c7275"
     },
     {
@@ -66087,9 +66129,9 @@
       "pcode_ops": 58153,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mpinv",
       "prerequisites": {
         "direct_calls": 252,
@@ -66100,9 +66142,11 @@
         "ui_com": 52,
         "large": 6
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "a087c7d0f29f8182e96e9fcfc045564b071298a958c82ad98da70ea5738aa1fe"
     },
     {
@@ -66327,9 +66371,9 @@
       "pcode_ops": 15181,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.699,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mpinvtr",
       "prerequisites": {
         "direct_calls": 94,
@@ -66340,9 +66384,11 @@
         "ui_com": 11,
         "large": 2
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/143 accettate nella matrice",
       "batch_sha256": "a583bce150e9474e521ec90e24c4954a5e42861fd17d7c97a6e49559cb909fd0"
     },
     {
@@ -67963,9 +68009,9 @@
       "pcode_ops": 33367,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 2,
+      "accepted_percent": 0.4,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mpiue",
       "prerequisites": {
         "direct_calls": 414,
@@ -67976,9 +68022,11 @@
         "ui_com": 12,
         "large": 2
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 2/500 accettate nella matrice",
       "batch_sha256": "83df56fc719be6644275f050627edf1b4f7a811e22485fec2958f689c8bc0914"
     },
     {
@@ -68576,8 +68624,8 @@
       "pcode_ops": 25593,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 1,
-      "accepted_percent": 0.357,
+      "accepted": 2,
+      "accepted_percent": 0.714,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::mploan",
       "prerequisites": {
@@ -68589,11 +68637,12 @@
         "ui_com": 25,
         "large": 2
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
-        "test field_wave; cargo test --lib translated::field_wave"
+        "test field_wave; cargo test --lib translated::field_wave",
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
-      "notes": "P-Code compilato; 1/280 accettate nella matrice",
+      "notes": "P-Code compilato; 2/280 accettate nella matrice",
       "batch_sha256": "2f0efa14b1ac7638b61067974e377d580e63590c0d468c84b110b39be7f84575"
     },
     {
@@ -69634,9 +69683,9 @@
       "pcode_ops": 92980,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mplplan",
       "prerequisites": {
         "direct_calls": 332,
@@ -69647,9 +69696,11 @@
         "ui_com": 67,
         "large": 13
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "63f001c2f32232cdaa886985c3a1f322ead3a0e8cb309d988811cf115f6f0dc6"
     },
     {
@@ -72201,9 +72252,9 @@
       "pcode_ops": 34127,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.276,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mplst",
       "prerequisites": {
         "direct_calls": 198,
@@ -72214,9 +72265,11 @@
         "ui_com": 44,
         "large": 3
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/362 accettate nella matrice",
       "batch_sha256": "3d3ee496f8cae1006bfe99cdbb538eac7d3377d9cda56db057602cb737817bd8"
     },
     {
@@ -72389,9 +72442,9 @@
       "pcode_ops": 16408,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.625,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mppay",
       "prerequisites": {
         "direct_calls": 91,
@@ -72402,9 +72455,11 @@
         "ui_com": 15,
         "large": 1
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/160 accettate nella matrice",
       "batch_sha256": "02076903ce33a2da99eb957da191df62315ab9477d059719654f0254545f6bc4"
     },
     {
@@ -72917,8 +72972,8 @@
       "pcode_ops": 60814,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 1,
-      "accepted_percent": 0.2,
+      "accepted": 2,
+      "accepted_percent": 0.4,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::mpplan",
       "prerequisites": {
@@ -72930,11 +72985,12 @@
         "ui_com": 62,
         "large": 5
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
-        "test field_wave; cargo test --lib translated::field_wave"
+        "test field_wave; cargo test --lib translated::field_wave",
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
-      "notes": "P-Code compilato; 1/500 accettate nella matrice",
+      "notes": "P-Code compilato; 2/500 accettate nella matrice",
       "batch_sha256": "f8693491572ae637a8306f2c86b6951e60dcdf9d32e6b8c7b91258b22fd0b400"
     },
     {
@@ -75943,9 +75999,9 @@
       "pcode_ops": 83313,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mprpt",
       "prerequisites": {
         "direct_calls": 387,
@@ -75956,9 +76012,11 @@
         "ui_com": 34,
         "large": 18
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "2012fc9b894ceb281075a5d0e832216328c36ada6c7de81c4554701ab0bc9a08"
     },
     {
@@ -77836,9 +77894,9 @@
       "pcode_ops": 10341,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mpukbiz",
       "prerequisites": {
         "direct_calls": 346,
@@ -77849,9 +77907,11 @@
         "ui_com": 4,
         "large": 0
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "c0680e45541d7860bdb11a2620bac3bcde36944d23957e1fef479f8ce77f8775"
     },
     {
@@ -80098,8 +80158,8 @@
       "pcode_ops": 17895,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 1,
-      "accepted_percent": 0.641,
+      "accepted": 2,
+      "accepted_percent": 1.282,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::mpweb",
       "prerequisites": {
@@ -80111,11 +80171,12 @@
         "ui_com": 12,
         "large": 0
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
-        "test field_wave; cargo test --lib translated::field_wave"
+        "test field_wave; cargo test --lib translated::field_wave",
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
-      "notes": "P-Code compilato; 1/156 accettate nella matrice",
+      "notes": "P-Code compilato; 2/156 accettate nella matrice",
       "batch_sha256": "bfe4b398e507229d5610c9357552699a93e594004278858c343fcb9ed65bbd89"
     },
     {
@@ -80373,9 +80434,9 @@
       "pcode_ops": 36487,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.408,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mpwshm",
       "prerequisites": {
         "direct_calls": 173,
@@ -80386,9 +80447,11 @@
         "ui_com": 23,
         "large": 2
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/245 accettate nella matrice",
       "batch_sha256": "72098c9275fd62eb4c3e61d1bf7f67ac97c5db996a9601a77ba76f953452ffb1"
     },
     {
@@ -80706,9 +80769,9 @@
       "pcode_ops": 45526,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.328,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mpwsln",
       "prerequisites": {
         "direct_calls": 240,
@@ -80719,9 +80782,11 @@
         "ui_com": 44,
         "large": 3
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/305 accettate nella matrice",
       "batch_sha256": "68efcadc7aef5865b797c9737966ad3b80f56baa32629709c7afc61718011547"
     },
     {
@@ -85773,9 +85838,9 @@
       "unsupported_by_opcode": {
         "CALLOTHER": 6
       },
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.341,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::mscps",
       "prerequisites": {
         "direct_calls": 228,
@@ -85786,9 +85851,11 @@
         "ui_com": 41,
         "large": 2
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/293 accettate nella matrice",
       "batch_sha256": "6bb09f2c7f1438a8d5c218c0d6a4a57b217b8969b1d19bf652df27b05f0b622a"
     },
     {
@@ -86130,9 +86197,9 @@
       "pcode_ops": 163311,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.304,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::msfdpb",
       "prerequisites": {
         "direct_calls": 273,
@@ -86143,9 +86210,11 @@
         "ui_com": 2,
         "large": 21
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/329 accettate nella matrice",
       "batch_sha256": "d28d28ed9aa81e6ca8160500ac25a6fa40975894d5c7350aa5eedf0e285e97a9"
     },
     {
@@ -86658,9 +86727,9 @@
       "pcode_ops": 80185,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::msinfo32",
       "prerequisites": {
         "direct_calls": 476,
@@ -86671,9 +86740,11 @@
         "ui_com": 77,
         "large": 3
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "926376926a88659ebd18a779b6e119f3a3eb67aa8f3344700633fba6940bd668"
     },
     {
@@ -87189,9 +87260,9 @@
         "CALLOTHER": 19,
         "ROUND": 1
       },
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::msinfo32",
       "prerequisites": {
         "direct_calls": 418,
@@ -87202,9 +87273,11 @@
         "ui_com": 22,
         "large": 6
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "47ac316f377e02d270f71f8daa1ce1f3d97e1d5e2ae5322cde3f250bc88f8f0b"
     },
     {
@@ -88123,8 +88196,8 @@
       "pcode_ops": 58168,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 1,
-      "accepted_percent": 0.265,
+      "accepted": 2,
+      "accepted_percent": 0.529,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::msinfo32",
       "prerequisites": {
@@ -88136,11 +88209,12 @@
         "ui_com": 109,
         "large": 0
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
-        "test field_wave; cargo test --lib translated::field_wave"
+        "test field_wave; cargo test --lib translated::field_wave",
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
-      "notes": "P-Code compilato; 1/378 accettate nella matrice",
+      "notes": "P-Code compilato; 2/378 accettate nella matrice",
       "batch_sha256": "cd96d7b1bf06bbf9f3c30acbe567d0bbbe96d4415eec04a75e9326c9de7cbcb2"
     },
     {
@@ -88653,8 +88727,8 @@
       "pcode_ops": 143209,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 7,
-      "accepted_percent": 1.4,
+      "accepted": 20,
+      "accepted_percent": 4.0,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::msisam10",
       "prerequisites": {
@@ -88666,11 +88740,12 @@
         "ui_com": 11,
         "large": 10
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
-        "test field_wave; cargo test --lib translated::field_wave"
+        "test field_wave; cargo test --lib translated::field_wave",
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
-      "notes": "P-Code compilato; 7/500 accettate nella matrice",
+      "notes": "P-Code compilato; 20/500 accettate nella matrice",
       "batch_sha256": "c6640b5fd74467586020de529dd744c8d9aabcbfbbac62fd22aa7461b689a3ee"
     },
     {
@@ -89183,9 +89258,9 @@
       "pcode_ops": 155161,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 5,
+      "accepted_percent": 1.0,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::msisam10",
       "prerequisites": {
         "direct_calls": 427,
@@ -89196,9 +89271,11 @@
         "ui_com": 4,
         "large": 10
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 5/500 accettate nella matrice",
       "batch_sha256": "8deb05d40caa64fcb63971110c9e95f4d812878976af6b09ebf47a0b3a752a5a"
     },
     {
@@ -89857,9 +89934,9 @@
       "pcode_ops": 124242,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 16,
+      "accepted_percent": 3.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::msjet35",
       "prerequisites": {
         "direct_calls": 387,
@@ -89870,9 +89947,11 @@
         "ui_com": 15,
         "large": 11
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 16/500 accettate nella matrice",
       "batch_sha256": "6160c494e407d03705ec1d8d9cf90e19e979fb4923f9123f76b4d4296489d3d6"
     },
     {
@@ -90385,9 +90464,9 @@
       "pcode_ops": 208602,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 3,
+      "accepted_percent": 0.6,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::msjet35",
       "prerequisites": {
         "direct_calls": 417,
@@ -90398,9 +90477,11 @@
         "ui_com": 5,
         "large": 25
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 3/500 accettate nella matrice",
       "batch_sha256": "21d7ab82f191b11a2e5f48e9adc7388c73ecea2f9ddc748acce157d037d3a8cc"
     },
     {
@@ -91443,9 +91524,9 @@
       "pcode_ops": 184190,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 4,
+      "accepted_percent": 0.8,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::msjet35",
       "prerequisites": {
         "direct_calls": 416,
@@ -91456,9 +91537,11 @@
         "ui_com": 17,
         "large": 21
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 4/500 accettate nella matrice",
       "batch_sha256": "079f5059cfe2d8bfd4c8d1a98e214831119b6626a3e19793f7a7b9e24c6fd9e7"
     },
     {
@@ -91974,8 +92057,8 @@
         "ROUND": 1,
         "CBRANCH": 1
       },
-      "accepted": 1,
-      "accepted_percent": 0.2,
+      "accepted": 11,
+      "accepted_percent": 2.2,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::msjet35",
       "prerequisites": {
@@ -91987,11 +92070,12 @@
         "ui_com": 14,
         "large": 20
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
-        "test field_wave; cargo test --lib translated::field_wave"
+        "test field_wave; cargo test --lib translated::field_wave",
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
-      "notes": "P-Code compilato; 1/500 accettate nella matrice",
+      "notes": "P-Code compilato; 11/500 accettate nella matrice",
       "batch_sha256": "37ff655db97b96b7e1bd84f7658a1dc56dc65c43f7b66fce2365a66f51675510"
     },
     {
@@ -92504,8 +92588,8 @@
       "pcode_ops": 167744,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 6,
-      "accepted_percent": 1.2,
+      "accepted": 13,
+      "accepted_percent": 2.6,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::msjet35",
       "prerequisites": {
@@ -92517,11 +92601,12 @@
         "ui_com": 5,
         "large": 16
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave",
         "test field_wave; cargo test --lib translated::field_wave"
       ],
-      "notes": "P-Code compilato; 6/500 accettate nella matrice",
+      "notes": "P-Code compilato; 13/500 accettate nella matrice",
       "batch_sha256": "4313c8ad62ed0063331d46408aabddae0d7864bb8abfd018ad295f0e9ffe4a2c"
     },
     {
@@ -93034,9 +93119,9 @@
       "pcode_ops": 226597,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::msjet35",
       "prerequisites": {
         "direct_calls": 430,
@@ -93047,9 +93132,11 @@
         "ui_com": 18,
         "large": 23
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "c16a25bbd4e9a65963d2483ea89340aa380bdb8e2deaa0b30d6e292d04d0167c"
     },
     {
@@ -110149,9 +110236,9 @@
       "unsupported_by_opcode": {
         "ROUND": 1
       },
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 2,
+      "accepted_percent": 0.676,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::msrepl35",
       "prerequisites": {
         "direct_calls": 214,
@@ -110162,9 +110249,11 @@
         "ui_com": 28,
         "large": 16
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 2/296 accettate nella matrice",
       "batch_sha256": "9ccf379237ea1d1573f23fc734c1076717bb733974b6d7728b5a0f5298935194"
     },
     {
@@ -111251,9 +111340,9 @@
         "ROUND": 1,
         "CALLOTHER": 7
       },
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::msvcrt",
       "prerequisites": {
         "direct_calls": 357,
@@ -111264,9 +111353,11 @@
         "ui_com": 16,
         "large": 8
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "21f8d0dd0dccc53f18680d7f783f7fe15309f9592f91e1a9fe0357b8d6363279"
     },
     {
@@ -115795,8 +115886,8 @@
       "pcode_ops": 16060,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 38,
-      "accepted_percent": 7.6,
+      "accepted": 39,
+      "accepted_percent": 7.8,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::ofdutil",
       "prerequisites": {
@@ -115808,7 +115899,7 @@
         "ui_com": 1,
         "large": 0
       },
-      "proof_count": 38,
+      "proof_count": 39,
       "proofs": [
         "src/translated/ofdutil.rs; cargo check --all-targets; CDenomInfo::DnmidBase, handle a 0x34",
         "src/translated/ofdutil.rs; cargo check --all-targets; CDenomInfo::DnmidEuro, handle a 0x38",
@@ -115816,7 +115907,7 @@
         "src/translated/ofdutil.rs; cargo check --all-targets; CDenomInfo::IHcrnc, differenza dall handle a 0x40 in 0..0x1ff",
         "src/translated/ofdutil.rs; cargo check --all-targets; CAmt::CAmt(CAmt const&), copia delle tre dword"
       ],
-      "notes": "P-Code compilato; 38/500 accettate nella matrice",
+      "notes": "P-Code compilato; 39/500 accettate nella matrice",
       "batch_sha256": "d129004bbb701179be5372553b04b8a29dab37e951a2376986fc97662e93851c"
     },
     {
@@ -125463,9 +125554,9 @@
       "pcode_ops": 133972,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 2,
+      "accepted_percent": 0.4,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::planui",
       "prerequisites": {
         "direct_calls": 387,
@@ -125476,9 +125567,11 @@
         "ui_com": 60,
         "large": 19
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 2/500 accettate nella matrice",
       "batch_sha256": "d542fe341afda629588bdd87d9cb404ca2fb5303ef9cae65aea193213b0bff39"
     },
     {
@@ -125991,9 +126084,9 @@
       "pcode_ops": 241111,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 3,
+      "accepted_percent": 0.6,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::planui",
       "prerequisites": {
         "direct_calls": 417,
@@ -126004,9 +126097,11 @@
         "ui_com": 123,
         "large": 50
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 3/500 accettate nella matrice",
       "batch_sha256": "1cbe449d0e93491d3504b86da4e2a340197969df224b03b646652b0adc685b5a"
     },
     {
@@ -126519,8 +126614,8 @@
       "pcode_ops": 140049,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 1,
-      "accepted_percent": 0.2,
+      "accepted": 6,
+      "accepted_percent": 1.2,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::planui",
       "prerequisites": {
@@ -126532,11 +126627,12 @@
         "ui_com": 63,
         "large": 30
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave",
         "test field_wave; cargo test --lib translated::field_wave"
       ],
-      "notes": "P-Code compilato; 1/500 accettate nella matrice",
+      "notes": "P-Code compilato; 6/500 accettate nella matrice",
       "batch_sha256": "9860574072a32983ba41089583e53c3a90fa4fbb6d4efda6fb39c63e21dc7ba1"
     },
     {
@@ -127049,8 +127145,8 @@
       "pcode_ops": 87029,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 1,
-      "accepted_percent": 0.2,
+      "accepted": 3,
+      "accepted_percent": 0.6,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::planui",
       "prerequisites": {
@@ -127062,11 +127158,12 @@
         "ui_com": 51,
         "large": 12
       },
-      "proof_count": 1,
+      "proof_count": 2,
       "proofs": [
-        "test field_wave; cargo test --lib translated::field_wave"
+        "test field_wave; cargo test --lib translated::field_wave",
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
-      "notes": "P-Code compilato; 1/500 accettate nella matrice",
+      "notes": "P-Code compilato; 3/500 accettate nella matrice",
       "batch_sha256": "deb2c6450fa11ba05379790de0a811ec08c8b834510876a4c62355077de47525"
     },
     {
@@ -135598,9 +135695,9 @@
       "pcode_ops": 8618,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::q2mny",
       "prerequisites": {
         "direct_calls": 314,
@@ -135611,9 +135708,11 @@
         "ui_com": 1,
         "large": 0
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "d9a581786bf26c435a597c26b667014e6130a0e5e2f6e80d09c1dda6ae77b0e6"
     },
     {
@@ -136891,9 +136990,9 @@
       "pcode_ops": 61856,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::qread",
       "prerequisites": {
         "direct_calls": 415,
@@ -136904,9 +137003,11 @@
         "ui_com": 41,
         "large": 2
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "0579d9a62e28655716d6167b788947afe113a4a9984568d8a782fb90b4262d74"
     },
     {
@@ -137422,9 +137523,9 @@
         "CALLOTHER": 9,
         "ROUND": 3
       },
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::qread",
       "prerequisites": {
         "direct_calls": 399,
@@ -137435,9 +137536,11 @@
         "ui_com": 36,
         "large": 5
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "487766cb844a9403f4f5e3748ee54e743c5c064adf5db2bc22738357d39577fd"
     },
     {
@@ -138480,9 +138583,9 @@
       "pcode_ops": 19170,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.2,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::qread",
       "prerequisites": {
         "direct_calls": 227,
@@ -138493,9 +138596,11 @@
         "ui_com": 11,
         "large": 0
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/500 accettate nella matrice",
       "batch_sha256": "5a0f412ee069057461a6c3f17d64c06eb5c9469dde3d1cc077baf802b4bbb3ae"
     },
     {
@@ -139011,9 +139116,9 @@
       "pcode_ops": 6547,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 3.704,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::rnaph",
       "prerequisites": {
         "direct_calls": 23,
@@ -139024,9 +139129,11 @@
         "ui_com": 0,
         "large": 0
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/27 accettate nella matrice",
       "batch_sha256": "cdcc1eb5dd132e391c25e5a758f454f8891a5c71f58a0bb78a7e6855faa6f332"
     },
     {
@@ -140003,8 +140110,8 @@
       "pcode_ops": 97285,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 30,
-      "accepted_percent": 6.0,
+      "accepted": 31,
+      "accepted_percent": 6.2,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::taxutil",
       "prerequisites": {
@@ -140016,7 +140123,7 @@
         "ui_com": 6,
         "large": 14
       },
-      "proof_count": 30,
+      "proof_count": 31,
       "proofs": [
         "src/translated/taxutil.rs; cargo check --all-targets; CSCCal::OnPostNotification, flag a 0x248",
         "src/translated/taxutil.rs; cargo check --all-targets; CSCCal::SetRegisterDirty, campi 0x24c/0x248",
@@ -140024,7 +140131,7 @@
         "src/translated/taxutil.rs; cargo check --all-targets; CTaxCal::OnPostNotification, flag a 0x26c",
         "src/translated/taxutil.rs; cargo check --all-targets; CTaxCal::SetRegisterDirty, campi 0x278/0x270/0x26c"
       ],
-      "notes": "P-Code compilato; 30/500 accettate nella matrice",
+      "notes": "P-Code compilato; 31/500 accettate nella matrice",
       "batch_sha256": "ad3c389c4481cda78a71a27d940704296788160a30180f7de1ebcc3a4895343b"
     },
     {
@@ -140357,9 +140464,9 @@
       "unsupported_by_opcode": {
         "CALLOTHER": 7
       },
-      "accepted": 0,
-      "accepted_percent": 0.0,
-      "semantic_status": "grezzo",
+      "accepted": 1,
+      "accepted_percent": 0.578,
+      "semantic_status": "in_lavorazione",
       "module_target": "translated::workssvc",
       "prerequisites": {
         "direct_calls": 137,
@@ -140370,9 +140477,11 @@
         "ui_com": 14,
         "large": 1
       },
-      "proof_count": 0,
-      "proofs": [],
-      "notes": "P-Code compilato; lavoro semantico non iniziato",
+      "proof_count": 1,
+      "proofs": [
+        "test predicate_wave; cargo test --lib translated::predicate_wave"
+      ],
+      "notes": "P-Code compilato; 1/173 accettate nella matrice",
       "batch_sha256": "8130bd61ef3e63760a0ae19e8c83f020a2ff8f7e77fb463b016c4d6ee726b7d0"
     }
   ]

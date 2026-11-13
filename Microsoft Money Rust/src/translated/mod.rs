@@ -117,6 +117,7 @@ pub mod pfcplan;
 pub mod pfplan;
 pub mod pfplan_1b84;
 pub mod planui;
+pub mod predicate_wave;
 pub mod q2mny;
 pub mod qif;
 pub mod qread;

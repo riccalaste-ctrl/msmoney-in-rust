@@ -1,4 +1,22 @@
 {
+  "aw:31535258": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_aw_31535258",
+    "stato": "compila"
+  },
+  "cabinet:012e1240": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_cabinet_012e1240",
+    "stato": "compila"
+  },
+  "cabinet:012e1250": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_cabinet_012e1250",
+    "stato": "compila"
+  },
   "calutil:2a73277f": {
     "prova": "src/translated/calutil.rs; test hex_nibble_matches_original_ranges; cargo test --lib translated::calutil",
     "rust": "translated::calutil::fn_2a73277f",
@@ -129,10 +147,28 @@
     "rust": "translated::calutil::fn_2a7363d2",
     "stato": "compila"
   },
+  "compdll:2935c480": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_compdll_2935c480",
+    "stato": "compila"
+  },
+  "dbcnv99:2901f823": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_dbcnv99_2901f823",
+    "stato": "compila"
+  },
   "dbcnv99:29021f82": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_dbcnv99_29021f82",
+    "stato": "compila"
+  },
+  "dbcnv99:29021fa6": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_dbcnv99_29021fa6",
     "stato": "compila"
   },
   "dbcnv99:2902c713": {
@@ -171,6 +207,12 @@
     "rust": "translated::field_wave::fn_dbcnv99_290364ec",
     "stato": "compila"
   },
+  "dbcnv99:290365ca": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_dbcnv99_290365ca",
+    "stato": "compila"
+  },
   "dbcnv99:290365fb": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
@@ -195,6 +237,12 @@
     "rust": "translated::field_wave::fn_dbcnv99_29036659",
     "stato": "compila"
   },
+  "hhctrl:5d301ff8": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_hhctrl_5d301ff8",
+    "stato": "compila"
+  },
   "hhctrl:5d31f07d": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
@@ -205,6 +253,12 @@
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_hhctrl_5d321423",
+    "stato": "compila"
+  },
+  "hhctrl:5d337999": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_hhctrl_5d337999",
     "stato": "compila"
   },
   "hhctrl:5d33cc00": {
@@ -1114,6 +1168,12 @@
     "rust": "translated::inv7_1b82::fn_60085c5f",
     "stato": "compila"
   },
+  "inv7:6008bf55": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_inv7_6008bf55",
+    "stato": "compila"
+  },
   "inv7:6008d91b": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
@@ -1674,10 +1734,46 @@
     "rust": "translated::inv7_1b81::fn_600d48b0",
     "stato": "compila"
   },
+  "itircl:5d5047d4": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_itircl_5d5047d4",
+    "stato": "compila"
+  },
+  "itircl:5d504c22": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_itircl_5d504c22",
+    "stato": "compila"
+  },
+  "itircl:5d511a7a": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_itircl_5d511a7a",
+    "stato": "compila"
+  },
   "itircl:5d51beb8": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_itircl_5d51beb8",
+    "stato": "compila"
+  },
+  "itss:5d48b842": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_itss_5d48b842",
+    "stato": "compila"
+  },
+  "itss:5d48ebf9": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_itss_5d48ebf9",
+    "stato": "compila"
+  },
+  "itss:5d48f6d8": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_itss_5d48f6d8",
     "stato": "compila"
   },
   "j3cvt:251030dc": {
@@ -1704,16 +1800,52 @@
     "rust": "translated::field_wave::fn_j3cvt_2510bb0a",
     "stato": "compila"
   },
+  "mcsync:2a88d010": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mcsync_2a88d010",
+    "stato": "compila"
+  },
+  "mfc42:5f405b5e": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mfc42_5f405b5e",
+    "stato": "compila"
+  },
   "mfc42:5f47f59f": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_mfc42_5f47f59f",
     "stato": "compila"
   },
+  "mfc42:5f49042c": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mfc42_5f49042c",
+    "stato": "compila"
+  },
+  "mnyadv:27303280": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mnyadv_27303280",
+    "stato": "compila"
+  },
+  "mnyadv:2730d61c": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mnyadv_2730d61c",
+    "stato": "compila"
+  },
   "mnyagent:0040369d": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_mnyagent_0040369d",
+    "stato": "compila"
+  },
+  "mnyagent:0040ad40": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mnyagent_0040ad40",
     "stato": "compila"
   },
   "mnyinet:286e19d3": {
@@ -8237,6 +8369,12 @@
     "rust": "translated::field_wave::fn_mpacct_200029d9",
     "stato": "compila"
   },
+  "mpacct:200102fc": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpacct_200102fc",
+    "stato": "compila"
+  },
   "mpamgr:233073cb": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
@@ -8255,10 +8393,34 @@
     "rust": "translated::field_wave::fn_mpamgr_23308241",
     "stato": "compila"
   },
+  "mpamgr:2330d1d6": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpamgr_2330d1d6",
+    "stato": "compila"
+  },
+  "mpamgr:2330dc7f": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpamgr_2330dc7f",
+    "stato": "compila"
+  },
   "mpbank:2010b291": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_mpbank_2010b291",
+    "stato": "compila"
+  },
+  "mpbank:2011ac13": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpbank_2011ac13",
+    "stato": "compila"
+  },
+  "mpbdgt:202024e9": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpbdgt_202024e9",
     "stato": "compila"
   },
   "mpbdgt:20205548": {
@@ -8291,10 +8453,28 @@
     "rust": "translated::field_wave::fn_mpbdgt_2020cd31",
     "stato": "compila"
   },
+  "mpbdgt:20211b60": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpbdgt_20211b60",
+    "stato": "compila"
+  },
+  "mpbill:2030bdf9": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpbill_2030bdf9",
+    "stato": "compila"
+  },
   "mpbill:2030ea48": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_mpbill_2030ea48",
+    "stato": "compila"
+  },
+  "mpbill:2030f737": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpbill_2030f737",
     "stato": "compila"
   },
   "mpbill:20310455": {
@@ -8307,6 +8487,24 @@
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_mpbill_20310459",
+    "stato": "compila"
+  },
+  "mpbill:20310e97": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpbill_20310e97",
+    "stato": "compila"
+  },
+  "mpcarhm:2ad04996": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpcarhm_2ad04996",
+    "stato": "compila"
+  },
+  "mpcont:20407d06": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpcont_20407d06",
     "stato": "compila"
   },
   "mpcshfn:2af0cf73": {
@@ -8325,6 +8523,18 @@
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_mpcshfn_2af0e60a",
+    "stato": "compila"
+  },
+  "mpcshfn:2af11341": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpcshfn_2af11341",
+    "stato": "compila"
+  },
+  "mpctcls:2050526c": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpctcls_2050526c",
     "stato": "compila"
   },
   "mpdtval:0040108b": {
@@ -8527,6 +8737,36 @@
     "rust": "translated::mpdtval::fn_004048d4",
     "stato": "compila"
   },
+  "mpguide:2090382c": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpguide_2090382c",
+    "stato": "compila"
+  },
+  "mpguide:20903e24": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpguide_20903e24",
+    "stato": "compila"
+  },
+  "mpiad:20a14cb0": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpiad_20a14cb0",
+    "stato": "compila"
+  },
+  "mpinv:20b0d571": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpinv_20b0d571",
+    "stato": "compila"
+  },
+  "mpinvtr:20c03b85": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpinvtr_20c03b85",
+    "stato": "compila"
+  },
   "mpiue:2ac03c85": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
@@ -8539,16 +8779,58 @@
     "rust": "translated::field_wave::fn_mpiue_2ac03d96",
     "stato": "compila"
   },
+  "mpiue:2ac15bcb": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpiue_2ac15bcb",
+    "stato": "compila"
+  },
+  "mpiue:2ac17b3b": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpiue_2ac17b3b",
+    "stato": "compila"
+  },
   "mploan:20d03abc": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_mploan_20d03abc",
     "stato": "compila"
   },
+  "mploan:20d05f32": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mploan_20d05f32",
+    "stato": "compila"
+  },
+  "mplplan:2252c893": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mplplan_2252c893",
+    "stato": "compila"
+  },
+  "mplst:20e08406": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mplst_20e08406",
+    "stato": "compila"
+  },
+  "mppay:21003b1b": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mppay_21003b1b",
+    "stato": "compila"
+  },
   "mpplan:21106edb": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_mpplan_21106edb",
+    "stato": "compila"
+  },
+  "mpplan:2110dbd8": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpplan_2110dbd8",
     "stato": "compila"
   },
   "mpport:21202067": {
@@ -8791,16 +9073,76 @@
     "rust": "translated::mpport::fn_21232f57",
     "stato": "compila"
   },
+  "mprpt:21312017": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mprpt_21312017",
+    "stato": "compila"
+  },
+  "mpukbiz:2423e8fe": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpukbiz_2423e8fe",
+    "stato": "compila"
+  },
   "mpweb:22d5279a": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_mpweb_22d5279a",
     "stato": "compila"
   },
+  "mpweb:22d5441c": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpweb_22d5441c",
+    "stato": "compila"
+  },
+  "mpwshm:2150678d": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpwshm_2150678d",
+    "stato": "compila"
+  },
+  "mpwsln:216086de": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mpwsln_216086de",
+    "stato": "compila"
+  },
+  "mscps:10002e1b": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_mscps_10002e1b",
+    "stato": "compila"
+  },
+  "msfdpb:2883aeef": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msfdpb_2883aeef",
+    "stato": "compila"
+  },
+  "msinfo32:004096b0": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msinfo32_004096b0",
+    "stato": "compila"
+  },
+  "msinfo32:004285de": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msinfo32_004285de",
+    "stato": "compila"
+  },
   "msinfo32:00442aaf": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_msinfo32_00442aaf",
+    "stato": "compila"
+  },
+  "msinfo32:00447c0c": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msinfo32_00447c0c",
     "stato": "compila"
   },
   "msisam10:1b0072ab": {
@@ -8839,16 +9181,346 @@
     "rust": "translated::field_wave::fn_msisam10_1b00cbc9",
     "stato": "compila"
   },
+  "msisam10:1b015fa8": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b015fa8",
+    "stato": "compila"
+  },
+  "msisam10:1b017094": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b017094",
+    "stato": "compila"
+  },
+  "msisam10:1b0170e2": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b0170e2",
+    "stato": "compila"
+  },
+  "msisam10:1b0170e9": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b0170e9",
+    "stato": "compila"
+  },
+  "msisam10:1b0170f0": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b0170f0",
+    "stato": "compila"
+  },
+  "msisam10:1b01717c": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b01717c",
+    "stato": "compila"
+  },
+  "msisam10:1b017183": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b017183",
+    "stato": "compila"
+  },
+  "msisam10:1b01718a": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b01718a",
+    "stato": "compila"
+  },
+  "msisam10:1b017191": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b017191",
+    "stato": "compila"
+  },
+  "msisam10:1b017198": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b017198",
+    "stato": "compila"
+  },
+  "msisam10:1b01719f": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b01719f",
+    "stato": "compila"
+  },
+  "msisam10:1b0171a6": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b0171a6",
+    "stato": "compila"
+  },
+  "msisam10:1b0171ad": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b0171ad",
+    "stato": "compila"
+  },
   "msisam10:1b0181a4": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_msisam10_1b0181a4",
     "stato": "compila"
   },
+  "msisam10:1b01ec1d": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b01ec1d",
+    "stato": "compila"
+  },
+  "msisam10:1b01f55f": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b01f55f",
+    "stato": "compila"
+  },
+  "msisam10:1b01f573": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b01f573",
+    "stato": "compila"
+  },
+  "msisam10:1b01f587": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b01f587",
+    "stato": "compila"
+  },
+  "msisam10:1b034d35": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msisam10_1b034d35",
+    "stato": "compila"
+  },
+  "msjet35:04006cc8": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_04006cc8",
+    "stato": "compila"
+  },
+  "msjet35:0400d814": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0400d814",
+    "stato": "compila"
+  },
+  "msjet35:0401060a": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0401060a",
+    "stato": "compila"
+  },
+  "msjet35:0401062b": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0401062b",
+    "stato": "compila"
+  },
+  "msjet35:04010632": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_04010632",
+    "stato": "compila"
+  },
+  "msjet35:04010639": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_04010639",
+    "stato": "compila"
+  },
+  "msjet35:04010640": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_04010640",
+    "stato": "compila"
+  },
+  "msjet35:04010647": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_04010647",
+    "stato": "compila"
+  },
+  "msjet35:0401064e": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0401064e",
+    "stato": "compila"
+  },
+  "msjet35:04010655": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_04010655",
+    "stato": "compila"
+  },
+  "msjet35:0401065c": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0401065c",
+    "stato": "compila"
+  },
+  "msjet35:04010663": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_04010663",
+    "stato": "compila"
+  },
+  "msjet35:0401066a": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0401066a",
+    "stato": "compila"
+  },
+  "msjet35:0401277d": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0401277d",
+    "stato": "compila"
+  },
+  "msjet35:04014a72": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_04014a72",
+    "stato": "compila"
+  },
+  "msjet35:0401608b": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0401608b",
+    "stato": "compila"
+  },
+  "msjet35:0401a4f1": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0401a4f1",
+    "stato": "compila"
+  },
+  "msjet35:0401d3c8": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0401d3c8",
+    "stato": "compila"
+  },
+  "msjet35:04027d44": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_04027d44",
+    "stato": "compila"
+  },
+  "msjet35:04055366": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_04055366",
+    "stato": "compila"
+  },
+  "msjet35:0405901e": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0405901e",
+    "stato": "compila"
+  },
+  "msjet35:0405db2a": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0405db2a",
+    "stato": "compila"
+  },
+  "msjet35:0406bada": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0406bada",
+    "stato": "compila"
+  },
   "msjet35:04072d66": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_msjet35_04072d66",
+    "stato": "compila"
+  },
+  "msjet35:04079091": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_04079091",
+    "stato": "compila"
+  },
+  "msjet35:0407df92": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0407df92",
+    "stato": "compila"
+  },
+  "msjet35:0408183a": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0408183a",
+    "stato": "compila"
+  },
+  "msjet35:04088fc3": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_04088fc3",
+    "stato": "compila"
+  },
+  "msjet35:0408c924": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0408c924",
+    "stato": "compila"
+  },
+  "msjet35:04090ee1": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_04090ee1",
+    "stato": "compila"
+  },
+  "msjet35:040970f0": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_040970f0",
+    "stato": "compila"
+  },
+  "msjet35:040971a1": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_040971a1",
+    "stato": "compila"
+  },
+  "msjet35:0409bb81": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0409bb81",
+    "stato": "compila"
+  },
+  "msjet35:0409dc7e": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0409dc7e",
+    "stato": "compila"
+  },
+  "msjet35:0409f9c5": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_0409f9c5",
+    "stato": "compila"
+  },
+  "msjet35:040a1edc": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_040a1edc",
+    "stato": "compila"
+  },
+  "msjet35:040a7a2c": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_040a7a2c",
+    "stato": "compila"
+  },
+  "msjet35:040aae69": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_040aae69",
     "stato": "compila"
   },
   "msjet35:040bc335": {
@@ -8885,6 +9557,30 @@
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_msjet35_040bc385",
+    "stato": "compila"
+  },
+  "msjet35:040bdaf7": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_040bdaf7",
+    "stato": "compila"
+  },
+  "msjet35:040bdaff": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_040bdaff",
+    "stato": "compila"
+  },
+  "msjet35:040bdb04": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_040bdb04",
+    "stato": "compila"
+  },
+  "msjet35:040cd335": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msjet35_040cd335",
     "stato": "compila"
   },
   "msofd:298013b1": {
@@ -16591,6 +17287,24 @@
     "rust": "translated::msofd::fn_29925340",
     "stato": "compila"
   },
+  "msrepl35:041863a1": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msrepl35_041863a1",
+    "stato": "compila"
+  },
+  "msrepl35:04194469": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msrepl35_04194469",
+    "stato": "compila"
+  },
+  "msvcrt:78005db6": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_msvcrt_78005db6",
+    "stato": "compila"
+  },
   "msvcrt:78006400": {
     "prova": "ramo overflow del parser; ricostruzione in corpus/diagnostics/msvcrt_78006400_confronto.md",
     "stato": "blocco interno"
@@ -17298,6 +18012,12 @@
     "rust": "translated::ofdutil::fn_294aa7a5",
     "stato": "compila"
   },
+  "ofdutil:294ab702": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_ofdutil_294ab702",
+    "stato": "compila"
+  },
   "onlsetup:28927466": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
@@ -17841,16 +18561,94 @@
     "rust": "translated::pfplan_1b84::fn_2a1eb632",
     "stato": "compila"
   },
+  "planui:29106f58": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_planui_29106f58",
+    "stato": "compila"
+  },
+  "planui:29106f5c": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_planui_29106f5c",
+    "stato": "compila"
+  },
+  "planui:29143742": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_planui_29143742",
+    "stato": "compila"
+  },
+  "planui:29143746": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_planui_29143746",
+    "stato": "compila"
+  },
+  "planui:291492d0": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_planui_291492d0",
+    "stato": "compila"
+  },
+  "planui:29159bc0": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_planui_29159bc0",
+    "stato": "compila"
+  },
   "planui:291694b7": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_planui_291694b7",
     "stato": "compila"
   },
+  "planui:2916b337": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_planui_2916b337",
+    "stato": "compila"
+  },
+  "planui:2916b33b": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_planui_2916b33b",
+    "stato": "compila"
+  },
+  "planui:29172542": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_planui_29172542",
+    "stato": "compila"
+  },
+  "planui:29172546": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_planui_29172546",
+    "stato": "compila"
+  },
   "planui:29176b90": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_planui_29176b90",
+    "stato": "compila"
+  },
+  "planui:29177009": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_planui_29177009",
+    "stato": "compila"
+  },
+  "planui:291898f0": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_planui_291898f0",
+    "stato": "compila"
+  },
+  "q2mny:2a2f530a": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_q2mny_2a2f530a",
     "stato": "compila"
   },
   "qread:2a3466f8": {
@@ -17871,10 +18669,34 @@
     "rust": "translated::field_wave::fn_qread_2a346732",
     "stato": "compila"
   },
+  "qread:2a3504ff": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_qread_2a3504ff",
+    "stato": "compila"
+  },
+  "qread:2a3646ae": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_qread_2a3646ae",
+    "stato": "compila"
+  },
   "qread:2a369650": {
     "lotto": "1B-90",
     "prova": "test field_wave; cargo test --lib translated::field_wave",
     "rust": "translated::field_wave::fn_qread_2a369650",
+    "stato": "compila"
+  },
+  "qread:2a3746f6": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_qread_2a3746f6",
+    "stato": "compila"
+  },
+  "rnaph:00401042": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_rnaph_00401042",
     "stato": "compila"
   },
   "taxutil:295b7dae": {
@@ -18025,6 +18847,18 @@
   "taxutil:295c1a21": {
     "prova": "src/translated/taxutil.rs; cargo check --all-targets; CSCCal::NTaxYearGet, anno fiscale a 0x254",
     "rust": "translated::taxutil::fn_295c1a21",
+    "stato": "compila"
+  },
+  "taxutil:295c2632": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_taxutil_295c2632",
+    "stato": "compila"
+  },
+  "workssvc:67e314c8": {
+    "lotto": "1B-91",
+    "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
+    "rust": "translated::predicate_wave::fn_workssvc_67e314c8",
     "stato": "compila"
   }
 }

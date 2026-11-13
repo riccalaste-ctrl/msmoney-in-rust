@@ -114,8 +114,8 @@ I conteggi per modulo sono righe del corpus e includono le 2 non-funzioni elenca
 | Stato | Righe |
 |---|---:|
 | blocco interno | 1 |
-| compila | 2,406 |
-| da tradurre | 128,221 |
+| compila | 2,545 |
+| da tradurre | 128,082 |
 | label di switch | 1 |
 | thunk | 4,373 |
 

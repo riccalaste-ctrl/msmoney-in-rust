@@ -391,7 +391,8 @@ tradotto, non sostituisce la matrice.
 | **1B-88** | `inv7` | 43 nuove (totale 2.258) | Primo blocco corretto a mano del batch massivo `inv7_0002`: accessor/setter di `CAccount`, `CPosition`, `CHeading`, `CCurrencyHeading`, `CCapitalizationHeading`, `CInvestorRoot`, `CMyDrag`, `CPortData`, `CDataRecord` e `CFinderScreen`, più helper ROI, in `inv7_corretto_0002.rs`; sette test unitari passano. Equivalenza runtime non dimostrata. |
 | **1B-89** | `inv7` | 18 nuove (totale 2.276) | Onda 1 del batch `inv7_0002`: accessor e predicati semplici in `inv7_onda1.rs`, con test di layout sugli offset P-Code. Equivalenza runtime non dimostrata. |
 | **1B-90** | `multi` | 130 nuove (totale 2.406) | Ondata di accessor/setter scalari su 27 moduli, generata da `tools/generate_field_wave.py`; 68 getter e 62 setter, 130 test di layout in `field_wave.rs`. Esclusi chiamate, tabelle, vtable, COM e puntatori. Equivalenza runtime non dimostrata. |
-Totale misurato: **2.406 `compila`** su 135.000 funzioni del corpus.
+| **1B-91** | `multi` | 139 nuove (totale 2.545) | Predicati su campi (36), getter annidati (34) e costanti a zero argomenti (69) su 49 moduli, generati da `tools/generate_predicate_wave.py`; 139 test in `predicate_wave.rs`. Esclusi chiamate, tabelle, vtable e COM. I getter annidati usano la larghezza puntatore del target; equivalenza runtime non dimostrata. |
+Totale misurato: **2.545 `compila`** su 135.000 funzioni del corpus.
 
 ### Strutture prerequisito del lotto 1B-3 (`mpdtval`)
 
