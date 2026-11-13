@@ -1,0 +1,34 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12379",
+  "keys": [
+    "mnyob99:12379"
+  ],
+  "index": 72,
+  "area": "Da classificare",
+  "module": "mnyob99",
+  "title": "Connessione",
+  "dlu": "349×205",
+  "controls": 13,
+  "matrix_status": "non disponibile",
+  "command": "Strumenti > Finestre originali > mnyob99 >  Connessione",
+  "test": "ui::shell::template::tests::tutte_le_finestre_del_catalogo_hanno_controlli_e_conferma_spenta",
+  "matrix_capture": "—",
+  "recorded_at": "2026-11-08T20:22:52+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "unreachable",
+  "reason": "Servizio esterno non disponibile. Prova mancante: Il servizio Microsoft del 2000 non esiste più e il repository non contiene un sostituto né un fixture di risposta.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  },
+  "matrix_reason": {
+    "motivo": "Servizio esterno non disponibile",
+    "prova": "Il servizio Microsoft del 2000 non esiste più e il repository non contiene un sostituto né un fixture di risposta."
+  }
+}

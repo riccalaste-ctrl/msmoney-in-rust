@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12316,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1354761280,
+  "ex_style": 65568,
+  "x": 0,
+  "y": 0,
+  "w": 214,
+  "h": 73,
+  "title": "Breve rendiconto",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 0,
+  "font_italic": false,
+  "font_charset": 1,
+  "controls": [
+    {
+      "id": 1000,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 0,
+      "w": 214,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 1001,
+      "class": "LISTBOX",
+      "style": 1352865041,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 12,
+      "w": 214,
+      "h": 50,
+      "text": ""
+    },
+    {
+      "id": 1002,
+      "class": "BUTTON",
+      "style": 1342177287,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 62,
+      "w": 214,
+      "h": 11,
+      "text": ""
+    },
+    {
+      "id": 1003,
+      "class": "STATIC",
+      "style": 1342308492,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 5,
+      "y": 63,
+      "w": 135,
+      "h": 9,
+      "text": "%d operazioni trovate"
+    },
+    {
+      "id": 1004,
+      "class": "STATIC",
+      "style": 1342308492,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 140,
+      "y": 63,
+      "w": 30,
+      "h": 9,
+      "text": "Totale {{fnts=2}}"
+    },
+    {
+      "id": 1005,
+      "class": "STATIC",
+      "style": 1342308482,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 160,
+      "y": 63,
+      "w": 42,
+      "h": 9,
+      "text": "L. 0,0{{fnts=2}}"
+    }
+  ]
+}

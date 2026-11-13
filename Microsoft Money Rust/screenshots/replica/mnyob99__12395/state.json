@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12395",
+  "safe_key": "mnyob99__12395",
+  "index": 294,
+  "module": "mnyob99",
+  "id": 12395,
+  "title": "Dettagli previsione",
+  "command": "WM_COMMAND 9294",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      372,
+      180
+    ],
+    "size": [
+      616,
+      364
+    ],
+    "crop": [
+      372,
+      180,
+      616,
+      364
+    ],
+    "body_top": 180,
+    "footer_y": 524
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12395\\shot.png",
+  "shot_sha256": "afdb7ee9283744e012fe781bbee46697f92e75c6479581a902ea3e94ddd7a290",
+  "tree": "screenshots\\replica\\mnyob99__12395\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12395\\template.json",
+  "controls": 5,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12395\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      616,
+      364
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 5
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

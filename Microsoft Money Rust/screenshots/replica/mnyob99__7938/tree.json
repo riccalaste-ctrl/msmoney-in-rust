@@ -1,0 +1,185 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1385,
+      "class": "BUTTON",
+      "text": "&Deposito",
+      "rect": [
+        138,
+        69,
+        112,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1384,
+      "class": "BUTTON",
+      "text": "&Pagamento",
+      "rect": [
+        138,
+        117,
+        112,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1386,
+      "class": "BUTTON",
+      "text": "&Trasferimento",
+      "rect": [
+        138,
+        165,
+        112,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1387,
+      "class": "BUTTON",
+      "text": "&Acquisto investimento",
+      "rect": [
+        138,
+        212,
+        132,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1388,
+      "class": "BUTTON",
+      "text": "< Indietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1377,
+      "class": "STATIC",
+      "text": "Ad esempio la bolletta del telefono o l'affitto.",
+      "rect": [
+        153,
+        136,
+        258,
+        14
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1378,
+      "class": "STATIC",
+      "text": "Ad esempio la busta paga o un altro reddito regolare.",
+      "rect": [
+        153,
+        88,
+        267,
+        12
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1379,
+      "class": "STATIC",
+      "text": "Ad esempio trasferimenti regolari dal conto corrente ai risparmi.",
+      "rect": [
+        153,
+        184,
+        258,
+        24
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1380,
+      "class": "STATIC",
+      "text": "Ad esempio versamenti periodici su un fondo comune.",
+      "rect": [
+        153,
+        231,
+        266,
+        14
+      ]
+    },
+    {
+      "index": 11,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Indicare il tipo di operazione ricorrente da creare{{fnts=6}}",
+      "rect": [
+        138,
+        20,
+        284,
+        46
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "BILLWIZ",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1189,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

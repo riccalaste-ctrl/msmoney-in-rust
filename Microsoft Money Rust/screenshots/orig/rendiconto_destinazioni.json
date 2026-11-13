@@ -19,12 +19,14 @@
     1000,
     1720
   ],
-  "money_system": "C:\\Money2000\\System",
+  "money_system": "C:\\Program Files (x86)\\Microsoft Money 2000\\System",
   "dpi": 96,
   "screen": [
     1360,
     768
   ],
+  "driver": "nav v2: DDE MoneyApp/OpenURL + WM_COMMAND + LB_SETCURSEL/BM_CLICK + clic postato, finestra fuori schermo",
+  "offscreen": true,
   "tabs": {
     "Conti": [
       158,
@@ -79,7 +81,7 @@
     "Altro"
   ],
   "page": "rendiconto_destinazioni",
-  "method": "WM_COMMAND 159 + riga «Destinazioni di spesa» + «Vai a rendic./grafico»",
+  "method": "WM_COMMAND 159 + LB_SETCURSEL 0 («Destinazioni di spesa») + BM_CLICK su «Vai a rendic./grafico»",
   "expected_title": "Destinazioni di spesa",
   "title_seal": "d80600677eddc74fdff4173da85e483f95dac4f7cc1b58ba84587058da6d394e",
   "tab_strip_seal": "6e09cd5336d4b24ce4fb384f0ab0d5e68f3affa833f066c29fa061f13b8c05e3",
@@ -87,6 +89,11 @@
     1360,
     725
   ],
-  "sha256": "9840eca87cea1b7442be02c53cb554b43dbb9fb72c278d2ceb77b0601596ae06",
-  "captured_at": "2026-10-29T11:44:02+00:00"
+  "sha256": "11b4c40e725312d0771ad0fb5f7cc346e3a9bea3ceb7da4f00f04f49c805b669",
+  "captured_at": "2026-11-09T16:42:08+00:00",
+  "status": "date-frozen",
+  "frozen": true,
+  "status_schema": 1,
+  "baseline_sha256": "11b4c40e725312d0771ad0fb5f7cc346e3a9bea3ceb7da4f00f04f49c805b669",
+  "frozen_reason": "contenuto dipende dalla data corrente; certificato congelato"
 }

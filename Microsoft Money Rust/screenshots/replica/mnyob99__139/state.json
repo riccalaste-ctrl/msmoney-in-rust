@@ -1,0 +1,57 @@
+{
+  "key": "mnyob99:139",
+  "safe_key": "mnyob99__139",
+  "index": 8,
+  "module": "mnyob99",
+  "id": 139,
+  "title": "Nuovo conto",
+  "command": "WM_COMMAND 9008",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__139\\shot.png",
+  "shot_sha256": "55b73d0d5ee876624d13948e7ce07814d93f5a948188fa5027f6eb1d744180de",
+  "tree": "screenshots\\replica\\mnyob99__139\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__139\\template.json",
+  "controls": 11,
+  "original": null,
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      464,
+      393
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 11
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:21+00:00"
+}

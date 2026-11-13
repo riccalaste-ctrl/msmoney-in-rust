@@ -1,0 +1,30 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12115",
+  "keys": [
+    "mnyob99:12115"
+  ],
+  "index": 508,
+  "area": "Scadenze e budget",
+  "module": "mnyob99",
+  "title": "Budget automatico",
+  "dlu": "231×151",
+  "controls": 20,
+  "matrix_status": "cablate",
+  "command": "Budget > Budget automatico (modulo nativo)",
+  "test": "shell_pages: Budget automatico",
+  "matrix_capture": "screenshots/shell/fase1_budget_auto.png",
+  "recorded_at": "2026-11-08T20:22:58+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "blocked",
+  "reason": "Percorso originale non automatizzato: il comando della matrice è un modulo nativo della replica, non un dialogo originale.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  }
+}

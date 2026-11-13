@@ -1,0 +1,197 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Backup",
+    "rect": [
+      0,
+      0,
+      480,
+      337
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Opzioni di backup{{fnts=2}}",
+      "rect": [
+        12,
+        12,
+        458,
+        284
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Il backup permette di conservare una copia del lavoro, nel caso il file venga perso o danneggiato.",
+      "rect": [
+        27,
+        36,
+        398,
+        28
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "È possibile effettuare manualmente il backup selezionando Backup dal menu File. Per effettuare il backup automatico selezionare la relativa opzione.",
+      "rect": [
+        27,
+        75,
+        399,
+        30
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1107,
+      "class": "BUTTON",
+      "text": "&Backup automatico del file nel disco rigido all'uscita dal programma",
+      "rect": [
+        27,
+        134,
+        354,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1117,
+      "class": "STATIC",
+      "text": "S&alva in: ",
+      "rect": [
+        44,
+        154,
+        52,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1108,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        104,
+        153,
+        252,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1109,
+      "class": "BUTTON",
+      "text": "S&foglia...",
+      "rect": [
+        363,
+        153,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1110,
+      "class": "BUTTON",
+      "text": "A&vvisa sempre prima di effettuare il backup",
+      "rect": [
+        104,
+        176,
+        270,
+        15
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1111,
+      "class": "BUTTON",
+      "text": "&Comprimi il file durante il backup manuale o automatico",
+      "rect": [
+        104,
+        194,
+        288,
+        15
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1112,
+      "class": "BUTTON",
+      "text": "&Salva automaticamente copia di backup su floppy ogni",
+      "rect": [
+        27,
+        220,
+        279,
+        15
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1113,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        314,
+        219,
+        42,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "giorni",
+      "rect": [
+        366,
+        220,
+        50,
+        15
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1118,
+      "class": "STATIC",
+      "text": "Sa&lva in: ",
+      "rect": [
+        44,
+        244,
+        52,
+        15
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1114,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        104,
+        242,
+        252,
+        63
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1115,
+      "class": "BUTTON",
+      "text": "C&omprimi il file durante il backup manuale o automatico",
+      "rect": [
+        104,
+        264,
+        288,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -25,6 +25,12 @@ pub(super) const ALTRO_MENU: Rect = Rect { left: 533, top: 20, right: 749, botto
 pub(super) const ALTRO_ITEMS: [(&str, i32); 2] = [("MoneyZone", 29), ("Categorie e beneficiari", 51)];
 pub(super) const ALTRO_TEXT_X: i32 = 572;
 
+/// Sottomenu «Ordina elenco conti per»: parte sotto il collegamento della
+/// barra laterale, con una riga per criterio.
+pub(super) const ACCOUNT_SORT_MENU: Rect = Rect { left: 146, top: 244, right: 338, bottom: 310 };
+pub(super) const ACCOUNT_SORT_ITEMS: [(&str, usize); 3] = [("Nome", 0), ("Saldo", 1), ("Istituto", 2)];
+pub(super) const ACCOUNT_SORT_ROW_H: i32 = 22;
+
 impl Shell {
     /// Tela su cui disegnare la colonna laterale: quella in memoria, rifatta
     /// quando cambia l'altezza della finestra. Se non si riesce ad allocarla si
@@ -83,6 +89,31 @@ impl Shell {
             Page::Reports => rendiconti::title(self),
             Page::Billing if !self.company.is_empty() => self.company.clone(),
             _ => self.page.title().to_string(),
+        }
+    }
+
+    /// Sottomenu vero dei conti: bordo, tre righe e segno di spunta sul
+    /// criterio attivo. I rettangoli sono registrati come `AccountSortBy`.
+    pub(super) fn paint_account_sort_menu(&mut self, hdc: Hdc) {
+        let f = self.fonts;
+        fill(hdc, ACCOUNT_SORT_MENU, 0x00FF_FFFF);
+        hline(hdc, ACCOUNT_SORT_MENU.left, ACCOUNT_SORT_MENU.right, ACCOUNT_SORT_MENU.top, GRAY);
+        hline(hdc, ACCOUNT_SORT_MENU.left, ACCOUNT_SORT_MENU.right, ACCOUNT_SORT_MENU.bottom - 1, GRAY);
+        vline(hdc, ACCOUNT_SORT_MENU.left, ACCOUNT_SORT_MENU.top, ACCOUNT_SORT_MENU.bottom, GRAY);
+        vline(hdc, ACCOUNT_SORT_MENU.right - 1, ACCOUNT_SORT_MENU.top, ACCOUNT_SORT_MENU.bottom, GRAY);
+        for (index, (label, value)) in ACCOUNT_SORT_ITEMS.iter().enumerate() {
+            let top = ACCOUNT_SORT_MENU.top + 3 + index as i32 * ACCOUNT_SORT_ROW_H;
+            let rect = Rect {
+                left: ACCOUNT_SORT_MENU.left + 2,
+                top,
+                right: ACCOUNT_SORT_MENU.right - 2,
+                bottom: top + ACCOUNT_SORT_ROW_H - 2,
+            };
+            if *value == self.account_sort {
+                fill(hdc, Rect { left: rect.left + 4, top: rect.top + 7, right: rect.left + 10, bottom: rect.top + 13 }, HEAD_GREEN);
+            }
+            text(hdc, f, rect.left + 16, rect.top + 4, label, Style::Body, INK);
+            self.hits.add(rect.left, rect.top, rect.right, rect.bottom, Act::AccountSortBy(*value));
         }
     }
 

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:13009",
+  "safe_key": "mnyob99__13009",
+  "index": 391,
+  "module": "mnyob99",
+  "id": 13009,
+  "title": "Nuovo prodotto o servizio",
+  "command": "WM_COMMAND 9391",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      457,
+      200
+    ],
+    "size": [
+      445,
+      325
+    ],
+    "crop": [
+      457,
+      200,
+      445,
+      325
+    ],
+    "body_top": 200,
+    "footer_y": 505
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__13009\\shot.png",
+  "shot_sha256": "8ca7e742b82cef2ace38ddc71114db951705d65855b06ed1eae3092766d86fd4",
+  "tree": "screenshots\\replica\\mnyob99__13009\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__13009\\template.json",
+  "controls": 18,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__13009\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      445,
+      325
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 18
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:26+00:00"
+}

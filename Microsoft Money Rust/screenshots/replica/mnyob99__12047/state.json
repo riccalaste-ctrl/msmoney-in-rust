@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12047",
+  "safe_key": "mnyob99__12047",
+  "index": 81,
+  "module": "mnyob99",
+  "id": 12047,
+  "title": "Stampa rendiconto",
+  "command": "WM_COMMAND 9081",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      515,
+      236
+    ],
+    "size": [
+      330,
+      253
+    ],
+    "crop": [
+      515,
+      236,
+      330,
+      253
+    ],
+    "body_top": 236,
+    "footer_y": 469
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12047\\shot.png",
+  "shot_sha256": "e4a32907a9ec4b25b28a706477e29ad62e8a82e4be76ade2a10ade0f6b4ce936",
+  "tree": "screenshots\\replica\\mnyob99__12047\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12047\\template.json",
+  "controls": 19,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12047\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      352,
+      292
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 19
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12395,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2429034688,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 225,
+  "title": "Dettagli previsione",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1005,
+      "class": "BUTTON",
+      "style": 1342177287,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 5,
+      "y": 5,
+      "w": 400,
+      "h": 48,
+      "text": "{{type=solid, clrs=137}}"
+    },
+    {
+      "id": 1004,
+      "class": "LISTBOX",
+      "style": 1352881233,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 5,
+      "y": 17,
+      "w": 399,
+      "h": 191,
+      "text": ""
+    },
+    {
+      "id": 2312,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 316,
+      "y": 208,
+      "w": 40,
+      "h": 12,
+      "text": "&?"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342243585,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 363,
+      "y": 208,
+      "w": 40,
+      "h": 12,
+      "text": "&Chiudi"
+    },
+    {
+      "id": 2311,
+      "class": "ClassMoneyTitle",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 5,
+      "y": 5,
+      "w": 399,
+      "h": 12,
+      "text": "&Visualizza: tutti i dettagli{{clrs=74}}"
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      273,
+      162
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16209,
+      "class": "BUTTON",
+      "text": "Tipo categoria",
+      "rect": [
+        9,
+        38,
+        178,
+        64
+      ]
+    },
+    {
+      "index": 1,
+      "id": 108,
+      "class": "STATIC",
+      "text": "&Nome:",
+      "rect": [
+        9,
+        12,
+        36,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 17025,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        54,
+        9,
+        134,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16168,
+      "class": "BUTTON",
+      "text": "&Reddito",
+      "rect": [
+        24,
+        56,
+        64,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16167,
+      "class": "BUTTON",
+      "text": "&Spesa",
+      "rect": [
+        24,
+        76,
+        57,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16157,
+      "class": "BUTTON",
+      "text": "Includi n&ei rendiconti fiscali",
+      "rect": [
+        9,
+        111,
+        153,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        201,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        201,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

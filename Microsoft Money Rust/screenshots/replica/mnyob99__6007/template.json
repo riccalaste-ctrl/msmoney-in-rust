@@ -1,0 +1,32 @@
+{
+  "module": "mnyob99",
+  "id": 6007,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160066752,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 186,
+  "h": 95,
+  "title": "Ripristino in corso",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1088,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 7,
+      "w": 172,
+      "h": 8,
+      "text": " "
+    }
+  ]
+}

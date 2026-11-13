@@ -1,0 +1,85 @@
+WINDOW: money_probe34 - Microsoft Money
+   0 Pane                   x=   0 y=  43 w=1360 h= 66  
+   1 Pane                   x=   0 y=  43 w= 144 h= 47  
+   2 Pane                   x=  12 y=  46 w=  24 h= 22  
+   3 Pane                   x=  36 y=  46 w=  10 h= 22  
+   4 Pane                   x=  60 y=  46 w=  24 h= 22  
+   5 Pane                   x=  84 y=  46 w=  10 h= 22  
+   6 Pane                   x= 108 y=  46 w=  24 h= 22  
+   7 Pane                   x=   5 y=  67 w=  38 h= 11  Indietro
+   8 Pane                   x=  56 y=  67 w=  32 h= 11  Avanti
+   9 Pane                   x=  97 y=  67 w=  45 h= 11  Principale
+  10 Pane                   x= 144 y=  43 w=1286 h= 20  
+  11 Pane                   x= 158 y=  43 w=  26 h= 20  Conti
+  12 Pane                   x= 194 y=  43 w=  51 h= 20  Pagamenti
+  13 Pane                   x= 255 y=  43 w=  62 h= 20  Fatturazione
+  14 Pane                   x= 327 y=  43 w=  60 h= 20  Investimenti
+  15 Pane                   x= 397 y=  43 w=  65 h= 20  Pianificazione
+  16 Pane                   x= 472 y=  43 w=  51 h= 20  Rendiconti
+  17 Pane                   x= 533 y=  43 w=  39 h= 20  Altro
+  18 Pane                   x=1312 y=  43 w=  20 h= 20  
+  19 Pane                   x=1312 y=  43 w=  20 h= 20  
+  20 Pane                   x=1336 y=  43 w=  20 h= 20  
+  21 Pane                   x=   0 y=  90 w= 144 h= 20  
+  22 Pane                   x=   0 y=  90 w= 144 h= 20  
+  23 Pane                   x=   8 y=  90 w= 129 h= 20  
+  24 Pane                   x= 144 y=  63 w=1216 h= 47  
+  25 Pane                   x= 144 y=  63 w= 214 h= 47  
+  26 Pane                   x= 358 y=  63 w=1002 h= 47  
+  27 Pane                   x= 144 y=  63 w=  12 h= 12  
+  28 Pane                   x= 144 y=  63 w=  12 h= 12  
+  29 Pane                   x= 155 y=  63 w=1187 h= 47  Gestione degli investimenti e dei risparmi
+  30 Pane                   x=   0 y= 109 w=1360 h=659  
+  31 Pane                   x=   0 y= 109 w=1360 h=659  
+  32 Pane                   x=   0 y= 109 w=1360 h= 20  
+  33 Pane                   x=   0 y= 109 w= 632 h= 20  
+  34 Pane                   x=   0 y= 109 w=1360 h= 20  <P STYLE="margin-left:0;width:144;margin-top:0;padding-left:10;padding-bottom:5;
+		padding-top:3;font-size:8.5pt;font-weight:bold;text-align:left;background-color:alt4">
+		<A hover-color="default" href="money://navigate//{9a0fd448-f223-11d0-9b68-0060b0576655}/"><font color=default>Investimenti</font></A></P>
+<P STYLE="margin-top:previous;margin-left:144;width:75pt;padding-bottom:5;padding-left:8;
+		padding-top:3;font-size:8.5pt;font-weight:bold;text-align:left;
+		background-color:alt5;text-decoration:none">
+		<A hover-color="alt1" href="money://navigate/Portfolio/"  title="Visualizza tutti gli investimenti"><font color=white>Portafoglio</font></A></P>
+<P STYLE="margin-top:previous;margin-left:160pt;width:45pt;padding-bottom:5;
+		padding-top:3;font-size:8.5pt;font-weight:bold;text-align:center;
+		background-color:alt5;text-decoration:none">
+		<A hover-color="alt1" href="money://navigate/AcctManager/AST/1" title="Visualizza l'elenco dei conti investimenti"><font color=white>Conti</font></A></P>
+<P STYLE="margin-top:previous;margin-left:200pt;width:45pt;padding-bottom:5;
+		padding-top:3;font-size:8.5pt;font-weight:bold;text-align:center;
+		background-color:alt5;text-decoration:none">
+		<A hover-color="alt1" href="money://webcache/%s\ifind.htm" title="Cerca gli investimenti corrispondenti ai criteri specificati"><font color=white>Ricerca</font></A></P><P STYLE="margin-top:previous;margin-left:245pt;margin-right:0pt;padding-bottom:5;
+		padding-top:3;font-size:8.5pt;font-weight:bold;text-align:center;color:white;
+		background-color:alt5;text-decoration:none">nbsp</P>
+  35 Pane                   x=   0 y= 109 w=   1 h=  1  
+  36 Pane                   x=   0 y= 109 w=   1 h=  1  
+  37 Pane                   x=   0 y= 109 w=   1 h=  1  
+  38 Pane                   x=   0 y= 109 w=   1 h=  1  
+  39 Pane                   x=   0 y= 129 w= 144 h=640  
+  40 Pane                   x= 144 y= 129 w=1216 h=640  
+  41 Pane                   x= 144 y= 129 w=1199 h=640  
+  42 Pane                   x= 148 y= 143 w= 238 h= 85  
+  43 Pane                   x= 148 y= 143 w= 238 h= 85  
+  44 Pane                   x= 158 y= 143 w= 218 h= 19  <p color="alt2"><b>Attività conto</b></p><hr color="alt5" size=1px style="margin-top: 3px; margin-bottom: 2px">
+  45 Pane                   x= 148 y= 162 w= 238 h= 66  {{fnts=1, fntsHdr=2, clrs=174, idMenu=25605, fullwidth=1}}
+  46 Pane                   x= 386 y= 143 w= 238 h= 63  
+  47 Pane                   x= 386 y= 143 w= 238 h= 63  
+  48 Pane                   x= 396 y= 143 w= 218 h= 19  <p color="alt2"><b>Attività portafoglio</b></p><hr color="alt5" size=1px style="margin-top: 3px; margin-bottom: 2px">
+  49 Pane                   x= 386 y= 162 w= 238 h= 44  {{fnts=1, fntsHdr=2, clrs=174, idMenu=25606, fullwidth=1}}
+  50 Pane                   x= 624 y= 143 w= 238 h=184  
+  51 Pane                   x= 624 y= 143 w= 238 h=184  
+  52 Pane                   x= 634 y= 143 w= 218 h= 20  <p color="alt2"><b>Situazione finanziaria corrente</b></p><hr color="alt5" size=1px style="margin-top: 3px; margin-bottom: 3px">
+  53 Pane                   x= 634 y= 163 w= 218 h=164  
+  54 Pane                   x= 862 y= 143 w= 238 h=348  
+  55 Pane                   x= 862 y= 143 w= 238 h=348  
+  56 Pane                   x= 872 y= 143 w= 218 h= 20  <p color="alt2"><b>Consigli di Money</b></p><hr color="alt5" size=1px style="margin-top: 3px; margin-bottom: 3px">
+  57 Pane                   x= 872 y= 163 w= 196 h= 26  
+  58 Pane                   x= 872 y= 195 w= 218 h=296  <P STYLE="margin-top: 0"><A STYLE="text-decoration: none; hover-decoration: underline" HREF="money://tool/advfyioptions">Personalizza...</A></P>
+<P STYLE="margin-top: 10"><B>Creazione di un piano finanziario</B> 16/01/2000
+<P STYLE="margin-top: 0"> All'inizio di un nuovo anno è consigliabile creare un piano finanziario per realizzare obiettivi a lungo termine, quali un conto pensionistico. Consiglio pratico: passare alla <A HREF="money://navigate/GoalsWelcome">Pianificazione a lungo termine</A>
+</P><B>Aggiornare il valore dell'investimento</B> 08/11/2026
+<P STYLE="margin-top: 0"> Il valore del seguente investimento non viene aggiornato da diverso tempo:<BR>
+<ul><li>Fondo comune, <li>BISSO, <li>Microsoft</ul><BR>
+Per tenere sempre aggiornato il proprio portafoglio investimenti, si consiglia di compiere ora questa operazione.
+</P>
+  59 Pane                   x= 872 y= 195 w=   1 h=  1  
+  60 Pane                   x= 872 y= 195 w=   1 h=  1  

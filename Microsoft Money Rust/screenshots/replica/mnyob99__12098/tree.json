@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      363,
+      222
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16178,
+      "class": "STATIC",
+      "text": "Selezionare l'opzione di rettifica desiderata per le registrazioni del prestito rateale dopo aver eliminato le operazioni anteriori a: %s.",
+      "rect": [
+        12,
+        12,
+        258,
+        51
+      ]
+    },
+    {
+      "index": 1,
+      "id": 108,
+      "class": "STATIC",
+      "text": "Prestito rateale:",
+      "rect": [
+        12,
+        64,
+        80,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16651,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        102,
+        64,
+        244,
+        14
+      ]
+    },
+    {
+      "index": 3,
+      "id": 4022,
+      "class": "BUTTON",
+      "text": "&Rettifica il saldo alle operazioni eliminate",
+      "rect": [
+        12,
+        90,
+        334,
+        14
+      ]
+    },
+    {
+      "index": 4,
+      "id": 4025,
+      "class": "BUTTON",
+      "text": "&Non eliminare alcuna operazione",
+      "rect": [
+        12,
+        111,
+        321,
+        14
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        291,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        291,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

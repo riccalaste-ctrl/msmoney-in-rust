@@ -1,0 +1,53 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Modifica guidata prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Modificare le informazioni sul prestito rateale.{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        272,
+        74
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13117,
+      "class": "STATIC",
+      "text": "Per immettere le informazioni richieste in modo accurato, consultare il contratto originale del prestito o il più recente estratto conto del prestito.{{fnts=1}}",
+      "rect": [
+        128,
+        98,
+        270,
+        84
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

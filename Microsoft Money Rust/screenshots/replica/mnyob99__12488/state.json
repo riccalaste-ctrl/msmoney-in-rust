@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12488",
+  "safe_key": "mnyob99__12488",
+  "index": 371,
+  "module": "mnyob99",
+  "id": 12488,
+  "title": "Trasferisci conto investimenti",
+  "command": "WM_COMMAND 9371",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12488\\shot.png",
+  "shot_sha256": "e63bcabaa05ea3b39f1d7d5d37f23421489ae3ee248001bd3f30b75171894ee0",
+  "tree": "screenshots\\replica\\mnyob99__12488\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12488\\template.json",
+  "controls": 8,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12488\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      435,
+      348
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 8
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:26+00:00"
+}

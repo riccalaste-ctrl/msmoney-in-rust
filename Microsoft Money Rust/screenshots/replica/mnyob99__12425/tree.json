@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Rig&he:",
+      "rect": [
+        12,
+        18,
+        32,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16451,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        70,
+        12,
+        150,
+        88
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Colonne:",
+      "rect": [
+        12,
+        40,
+        50,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16452,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        70,
+        38,
+        150,
+        93
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Ordina per:",
+      "rect": [
+        12,
+        66,
+        56,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1025,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        70,
+        63,
+        150,
+        74
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16503,
+      "class": "BUTTON",
+      "text": "Visuali&zza categorie senza spese e depositi",
+      "rect": [
+        12,
+        87,
+        230,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Unisci valori inferiori al",
+      "rect": [
+        242,
+        18,
+        108,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16429,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        356,
+        15,
+        42,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "% del totale.",
+      "rect": [
+        405,
+        18,
+        64,
+        12
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

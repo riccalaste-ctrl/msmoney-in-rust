@@ -1,0 +1,41 @@
+{
+  "tool": "shell_pages.py",
+  "started_at": "2026-11-13T19:59:04+00:00",
+  "exe": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\target\\debug\\shell_native.exe",
+  "exe_sha256": "85511cd88314556419dfee080c21af8ced047413a00fce729de55c7965c1746d",
+  "archive": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\record_replica.mny",
+  "archive_sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155",
+  "home": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\target-gnu\\form_check_home",
+  "db": "",
+  "args": [],
+  "captures": [
+    {
+      "name": "form_account_new",
+      "png": "screenshots\\form_check\\form_account_new.png",
+      "sha256": "8036db86d6542951c986df8c0feb64b1b8a39291959f3d2614d6469a8ad6a845",
+      "client": [
+        1360,
+        725
+      ],
+      "crop": [
+        0,
+        0,
+        1360,
+        725
+      ],
+      "png_size": [
+        1360,
+        725
+      ],
+      "window_rect": [
+        0,
+        0,
+        1376,
+        784
+      ],
+      "title": "record_replica.mny - Microsoft Money",
+      "class": "MoneyShellNative",
+      "captured_at": "2026-11-13T19:59:09+00:00"
+    }
+  ]
+}

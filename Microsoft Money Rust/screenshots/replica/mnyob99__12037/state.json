@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12037",
+  "safe_key": "mnyob99__12037",
+  "index": 73,
+  "module": "mnyob99",
+  "id": 12037,
+  "title": "Uscite o entrate",
+  "command": "WM_COMMAND 9073",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      528,
+      308
+    ],
+    "size": [
+      304,
+      109
+    ],
+    "crop": [
+      528,
+      308,
+      304,
+      109
+    ],
+    "body_top": 308,
+    "footer_y": 397
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12037\\shot.png",
+  "shot_sha256": "a601b58b4615a6efd83a75ef7cf772abe4c5be2f2b8371095cd879505f501c34",
+  "tree": "screenshots\\replica\\mnyob99__12037\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12037\\template.json",
+  "controls": 5,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12037\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      324,
+      139
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 5
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12456",
+  "safe_key": "mnyob99__12456",
+  "index": 341,
+  "module": "mnyob99",
+  "id": 12456,
+  "title": "Spese mensili",
+  "command": "WM_COMMAND 9341",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      439,
+      243
+    ],
+    "size": [
+      481,
+      238
+    ],
+    "crop": [
+      439,
+      243,
+      481,
+      238
+    ],
+    "body_top": 243,
+    "footer_y": 461
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12456\\shot.png",
+  "shot_sha256": "223c745915573751a6ce22abfa8d1359d5f82e7978b9e95523a6e84a67dc2e63",
+  "tree": "screenshots\\replica\\mnyob99__12456\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12456\\template.json",
+  "controls": 11,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12456\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      481,
+      238
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 11
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

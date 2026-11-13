@@ -1,0 +1,9 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12095",
+  "outcome": "blocked",
+  "source": "matrix",
+  "command": "Prestiti > Rettifica interessi (modulo nativo)",
+  "steps": [],
+  "reason": "La rettifica interessi non è esposta dal registro né dalla pagina conto. La pagina originale con i tre pulsanti di rettifica non è presente nel menu Altro; non è stata provocata una divergenza interessi senza una prova originale del dialogo."
+}

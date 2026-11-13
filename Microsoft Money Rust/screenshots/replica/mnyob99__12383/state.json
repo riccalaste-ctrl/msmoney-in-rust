@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12383",
+  "safe_key": "mnyob99__12383",
+  "index": 289,
+  "module": "mnyob99",
+  "id": 12383,
+  "title": "Apri file",
+  "command": "WM_COMMAND 9289",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      455,
+      280
+    ],
+    "size": [
+      450,
+      165
+    ],
+    "crop": [
+      455,
+      280,
+      450,
+      165
+    ],
+    "body_top": 280,
+    "footer_y": 425
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12383\\shot.png",
+  "shot_sha256": "0e0a96b8bf594ddcd238191fc90930ea39f63668b3b660cb70b1a26c1d50e10a",
+  "tree": "screenshots\\replica\\mnyob99__12383\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12383\\template.json",
+  "controls": 6,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12383\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      450,
+      165
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 6
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:24+00:00"
+}

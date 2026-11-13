@@ -1,0 +1,15 @@
+WINDOW: Nuovo conto prestito rateale
+   0 Pane                   x= 444 y= 234 w= 473 h=276  d
+   1 Pane                   x= 446 y= 234 w= 116 h=276  ACCTWIZ
+   2 Pane                   x= 572 y= 242 w= 278 h= 49  Creazione nuovo prestito rateale
+   3 Pane                   x= 572 y= 304 w= 278 h=153  La procedura guidata facilita la creazione di mutui ipotecari o altri prestiti rateali con pagamento di interessi.
+
+Per immettere le informazioni richieste in modo accurato, consultare il contratto originale del prestito o il più recente estratto conto del prestito.
+   4 Pane                   x= 444 y= 234 w= 414 h=  5  
+   5 Pane                   x= 824 y= 235 w=  34 h= 17  
+   6 Pane                   x= 444 y= 522 w= 473 h=  2  
+   7 Pane                   x= 682 y= 536 w=  75 h= 23  < Indietro
+   8 Pane                   x= 757 y= 536 w=  75 h= 23  Avanti >
+   9 Pane                   x= 842 y= 536 w=  75 h= 23  Annulla
+  10 Pane                   x= 448 y= 533 w=  24 h= 26  
+  11 Pane                   x= 448 y= 533 w=  24 h= 26  

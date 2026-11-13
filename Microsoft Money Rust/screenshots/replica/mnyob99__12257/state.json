@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12257",
+  "safe_key": "mnyob99__12257",
+  "index": 185,
+  "module": "mnyob99",
+  "id": 12257,
+  "title": "Unassigned Credits",
+  "command": "WM_COMMAND 9185",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      476,
+      242
+    ],
+    "size": [
+      408,
+      241
+    ],
+    "crop": [
+      476,
+      242,
+      408,
+      241
+    ],
+    "body_top": 242,
+    "footer_y": 463
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12257\\shot.png",
+  "shot_sha256": "b335cd2dd2ed6a4bbb3cb1573fc78580550ae4f2e0b042d2dabc26f72caa5351",
+  "tree": "screenshots\\replica\\mnyob99__12257\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12257\\template.json",
+  "controls": 4,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12257\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      435,
+      279
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 4
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

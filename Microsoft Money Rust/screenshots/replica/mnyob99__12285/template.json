@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12285,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1073742912,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 155,
+  "h": 120,
+  "title": "",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 2016,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 0,
+      "w": 145,
+      "h": 75,
+      "text": ""
+    },
+    {
+      "id": 2033,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 85,
+      "w": 65,
+      "h": 8,
+      "text": "Tasso minimo rata:"
+    },
+    {
+      "id": 2027,
+      "class": "EDIT",
+      "style": 1350631552,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 76,
+      "y": 83,
+      "w": 50,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 2034,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 131,
+      "y": 85,
+      "w": 8,
+      "h": 8,
+      "text": "%"
+    },
+    {
+      "id": 2035,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 100,
+      "w": 56,
+      "h": 8,
+      "text": "Importo minimo:"
+    },
+    {
+      "id": 2029,
+      "class": "classregedit",
+      "style": 1350635648,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 76,
+      "y": 98,
+      "w": 60,
+      "h": 12,
+      "text": ""
+    }
+  ]
+}

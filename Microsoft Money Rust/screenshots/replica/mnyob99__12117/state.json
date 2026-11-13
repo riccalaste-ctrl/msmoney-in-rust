@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12117",
+  "safe_key": "mnyob99__12117",
+  "index": 125,
+  "module": "mnyob99",
+  "id": 12117,
+  "title": "Rinnova certificato di deposito",
+  "command": "WM_COMMAND 9125",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12117\\shot.png",
+  "shot_sha256": "67bb8eba014a0a22dc5a7f42d7bfdcd3e71208fb0ff8f1ee76e38a3ea55eeae2",
+  "tree": "screenshots\\replica\\mnyob99__12117\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12117\\template.json",
+  "controls": 17,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12117\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      464,
+      393
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 17
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

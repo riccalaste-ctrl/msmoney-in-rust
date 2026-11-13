@@ -1,0 +1,56 @@
+{
+  "module": "mnyob99",
+  "id": 12312,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1220551744,
+  "ex_style": 65536,
+  "x": 0,
+  "y": 0,
+  "w": 350,
+  "h": 89,
+  "title": "Attività",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 0,
+  "font_italic": false,
+  "font_charset": 1,
+  "controls": [
+    {
+      "id": 1061,
+      "class": "LISTBOX",
+      "style": 1352864793,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 206,
+      "h": 58,
+      "text": ""
+    },
+    {
+      "id": 1025,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 220,
+      "y": 8,
+      "w": 64,
+      "h": 12,
+      "text": "&Seleziona tutto"
+    },
+    {
+      "id": 1026,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 220,
+      "y": 24,
+      "w": 64,
+      "h": 12,
+      "text": "&Deseleziona tutto"
+    }
+  ]
+}

@@ -1,0 +1,295 @@
+{
+  "source": "uia-live",
+  "window": "Modifica prestito rateale: Prestito Test",
+  "elements": [
+    {
+      "index": 0,
+      "type": "Pane",
+      "rect": [
+        444,
+        234,
+        473,
+        276
+      ],
+      "name": "Modifica conto prestito rateale"
+    },
+    {
+      "index": 1,
+      "type": "Pane",
+      "rect": [
+        446,
+        234,
+        116,
+        276
+      ],
+      "name": "ACCTWIZ"
+    },
+    {
+      "index": 2,
+      "type": "Pane",
+      "rect": [
+        572,
+        234,
+        273,
+        41
+      ],
+      "name": "Riepilogo risultati"
+    },
+    {
+      "index": 3,
+      "type": "Pane",
+      "rect": [
+        572,
+        276,
+        278,
+        42
+      ],
+      "name": "Il prestito è stato calcolato come visualizzato nel riepilogo sottostante. Per accettare i valori scegliere Fine."
+    },
+    {
+      "index": 4,
+      "type": "Pane",
+      "rect": [
+        572,
+        341,
+        275,
+        31
+      ],
+      "name": "Per modificare le informazioni immesse, scegliere Indietro."
+    },
+    {
+      "index": 5,
+      "type": "Pane",
+      "rect": [
+        566,
+        380,
+        284,
+        130
+      ],
+      "name": ""
+    },
+    {
+      "index": 6,
+      "type": "Pane",
+      "rect": [
+        582,
+        397,
+        126,
+        13
+      ],
+      "name": "Capitale più interessi:"
+    },
+    {
+      "index": 7,
+      "type": "Pane",
+      "rect": [
+        582,
+        414,
+        126,
+        13
+      ],
+      "name": "Altre spese:"
+    },
+    {
+      "index": 8,
+      "type": "Pane",
+      "rect": [
+        582,
+        432,
+        126,
+        13
+      ],
+      "name": "Totale rata:"
+    },
+    {
+      "index": 9,
+      "type": "Pane",
+      "rect": [
+        582,
+        450,
+        126,
+        13
+      ],
+      "name": "Tasso di interesse:"
+    },
+    {
+      "index": 10,
+      "type": "Pane",
+      "rect": [
+        582,
+        468,
+        126,
+        13
+      ],
+      "name": "Data efficacia modifiche:"
+    },
+    {
+      "index": 11,
+      "type": "Pane",
+      "rect": [
+        582,
+        486,
+        128,
+        13
+      ],
+      "name": "Pagamenti da aggiornare:"
+    },
+    {
+      "index": 12,
+      "type": "Pane",
+      "rect": [
+        726,
+        397,
+        113,
+        13
+      ],
+      "name": "188.712,34"
+    },
+    {
+      "index": 13,
+      "type": "Pane",
+      "rect": [
+        726,
+        414,
+        113,
+        13
+      ],
+      "name": "0,00"
+    },
+    {
+      "index": 14,
+      "type": "Pane",
+      "rect": [
+        726,
+        432,
+        113,
+        13
+      ],
+      "name": "188.712,34"
+    },
+    {
+      "index": 15,
+      "type": "Pane",
+      "rect": [
+        726,
+        450,
+        113,
+        13
+      ],
+      "name": "5%"
+    },
+    {
+      "index": 16,
+      "type": "Pane",
+      "rect": [
+        726,
+        468,
+        113,
+        13
+      ],
+      "name": "08/11/2026"
+    },
+    {
+      "index": 17,
+      "type": "Pane",
+      "rect": [
+        726,
+        486,
+        113,
+        13
+      ],
+      "name": "0"
+    },
+    {
+      "index": 18,
+      "type": "Pane",
+      "rect": [
+        444,
+        234,
+        414,
+        5
+      ],
+      "name": ""
+    },
+    {
+      "index": 19,
+      "type": "Pane",
+      "rect": [
+        824,
+        235,
+        34,
+        17
+      ],
+      "name": ""
+    },
+    {
+      "index": 20,
+      "type": "Pane",
+      "rect": [
+        444,
+        522,
+        473,
+        2
+      ],
+      "name": ""
+    },
+    {
+      "index": 21,
+      "type": "Pane",
+      "rect": [
+        682,
+        536,
+        75,
+        23
+      ],
+      "name": "< Indietro"
+    },
+    {
+      "index": 22,
+      "type": "Pane",
+      "rect": [
+        757,
+        536,
+        75,
+        23
+      ],
+      "name": "Fine"
+    },
+    {
+      "index": 23,
+      "type": "Pane",
+      "rect": [
+        842,
+        536,
+        75,
+        23
+      ],
+      "name": "Annulla"
+    },
+    {
+      "index": 24,
+      "type": "Pane",
+      "rect": [
+        448,
+        533,
+        24,
+        26
+      ],
+      "name": ""
+    },
+    {
+      "index": 25,
+      "type": "Pane",
+      "rect": [
+        448,
+        533,
+        24,
+        26
+      ],
+      "name": ""
+    }
+  ],
+  "key": "mnyob99:12346",
+  "schema": "money-p0.3/v1",
+  "reachable": true
+}

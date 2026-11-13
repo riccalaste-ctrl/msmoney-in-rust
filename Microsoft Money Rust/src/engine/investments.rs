@@ -192,7 +192,7 @@ fn purchase_cost(tx: &InvestmentTx) -> Money {
     if !tx.amount.is_zero() {
         tx.amount.abs()
     } else {
-        tx.price.mul_f64(tx.shares) + tx.fee.abs()
+        tx.price.value(tx.shares) + tx.fee.abs()
     }
 }
 
@@ -257,7 +257,7 @@ pub fn apply_tx(pos: &mut Position, tx: &InvestmentTx, gains: &mut Vec<GainRow>)
                     Money::from_float(tx.amount.abs().units() * sold / requested)
                 }
             } else {
-                tx.price.mul_f64(sold) - tx.fee.abs()
+                tx.price.value(sold) - tx.fee.abs()
             };
             let gain = gross - cost;
             pos.realized += gain;
@@ -290,7 +290,7 @@ pub fn apply_tx(pos: &mut Position, tx: &InvestmentTx, gains: &mut Vec<GainRow>)
                 let cost = if !tx.amount.is_zero() {
                     tx.amount
                 } else {
-                    tx.price.mul_f64(delta)
+                    tx.price.value(delta)
                 };
                 if cost.cents() >= 0 {
                     pos.lots.push(Lot {
@@ -398,6 +398,25 @@ mod tests {
             security_id: 10,
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn prezzi_movimenti_calcolano_costi_e_incassi_dopo_le_quote() {
+        let mut pos = empty_position();
+        let mut gains = Vec::new();
+        let mut acquisto = InvestmentTx::new(1, 10, day(1), InvestKind::Buy);
+        acquisto.shares = 72.0;
+        acquisto.price = Price::from_milli(13_878);
+        acquisto.fee = Money::from_cents(10);
+        apply_tx(&mut pos, &acquisto, &mut gains);
+        assert_eq!(pos.cost_basis, Money::from_cents(99_932));
+        let mut vendita = InvestmentTx::new(1, 10, day(2), InvestKind::Sell);
+        vendita.shares = 20.0;
+        vendita.price = Price::from_milli(14_123);
+        vendita.fee = Money::from_cents(10);
+        apply_tx(&mut pos, &vendita, &mut gains);
+        assert_eq!(gains[0].proceeds, Money::from_cents(28_236));
+        assert_eq!(gains[0].cost, Money::from_cents(27_759));
     }
 
     #[test]

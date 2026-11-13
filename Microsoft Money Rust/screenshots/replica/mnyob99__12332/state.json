@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12332",
+  "safe_key": "mnyob99__12332",
+  "index": 241,
+  "module": "mnyob99",
+  "id": 12332,
+  "title": "Nuovo conto prestito rateale",
+  "command": "WM_COMMAND 9241",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      444,
+      221
+    ],
+    "size": [
+      472,
+      282
+    ],
+    "crop": [
+      444,
+      221,
+      472,
+      282
+    ],
+    "body_top": 221,
+    "footer_y": 483
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12332\\shot.png",
+  "shot_sha256": "0db9e5d212885774447f9c99f249110886bb41b3e1cf309cfee82058046e988a",
+  "tree": "screenshots\\replica\\mnyob99__12332\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12332\\template.json",
+  "controls": 5,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12332\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      472,
+      282
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 5
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:24+00:00"
+}

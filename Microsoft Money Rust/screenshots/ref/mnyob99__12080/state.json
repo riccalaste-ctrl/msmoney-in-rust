@@ -1,0 +1,35 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12080",
+  "keys": [
+    "mnyob99:12080",
+    "mnyob99:12175"
+  ],
+  "index": 67,
+  "area": "Conti e registro",
+  "module": "mnyob99",
+  "title": "Seleziona conto da esportare",
+  "dlu": "205×162",
+  "controls": 5,
+  "matrix_status": "non disponibile",
+  "command": "Strumenti > Finestre originali > mnyob99 > Seleziona conto da esportare",
+  "test": "ui::shell::template::tests::tutte_le_finestre_del_catalogo_hanno_controlli_e_conferma_spenta",
+  "matrix_capture": "—",
+  "recorded_at": "2026-11-08T20:22:52+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "unreachable",
+  "reason": "Firma non cablata. Prova mancante: Nessun override/handler applicativo: il catalogo mostra i controlli e il test è quello generico di conferma spenta.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  },
+  "matrix_reason": {
+    "motivo": "Firma non cablata",
+    "prova": "Nessun override/handler applicativo: il catalogo mostra i controlli e il test è quello generico di conferma spenta."
+  }
+}

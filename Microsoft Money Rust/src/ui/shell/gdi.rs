@@ -229,6 +229,22 @@ impl Drop for Back {
     }
 }
 
+/// Cerchio pieno con bordo: serve al pallino dei radio originali, che non è
+/// una casella quadrata. Usa le stesse primitive GDI del resto del guscio.
+pub(super) fn circle(hdc: Hdc, rect: Rect, fill_color: u32, border_color: u32) {
+    unsafe {
+        let brush = CreateSolidBrush(fill_color);
+        let pen = CreatePen(0, 1, border_color);
+        let old_brush = SelectObject(hdc, brush);
+        let old_pen = SelectObject(hdc, pen);
+        Ellipse(hdc, rect.left, rect.top, rect.right, rect.bottom);
+        SelectObject(hdc, old_brush);
+        SelectObject(hdc, old_pen);
+        DeleteObject(brush);
+        DeleteObject(pen);
+    }
+}
+
 pub(super) fn fill(hdc: Hdc, rect: Rect, color: u32) {
     if rect.right <= rect.left || rect.bottom <= rect.top {
         return;
@@ -473,6 +489,13 @@ pub(super) fn text_center(hdc: Hdc, f: Fonts, left: i32, right: i32, y: i32, s: 
 /// Va a capo per parole entro `width`, al massimo `lines` righe: è il modo in
 /// cui la Panoramica scrive il nome del pagamento automatico (tre righe da 14).
 pub(super) fn wrap_lines(hdc: Hdc, f: Fonts, s: &str, width: i32, lines: usize) -> Vec<String> {
+    wrap_lines_style(hdc, f, s, width, lines, Style::Body)
+}
+
+/// Come `wrap_lines`, ma misura con lo stile con cui il testo verrà davvero
+/// disegnato. Senza questo, un titolo in grassetto misurava con il font normale
+/// e l'ultima parola usciva dal bordo destro.
+pub(super) fn wrap_lines_style(hdc: Hdc, f: Fonts, s: &str, width: i32, lines: usize, style: Style) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut current = String::new();
     for word in s.split_whitespace() {
@@ -481,7 +504,7 @@ pub(super) fn wrap_lines(hdc: Hdc, f: Fonts, s: &str, width: i32, lines: usize) 
         } else {
             format!("{current} {word}")
         };
-        if measure(hdc, f, Style::Body, &candidate) <= width || current.is_empty() {
+        if measure(hdc, f, style, &candidate) <= width || current.is_empty() {
             current = candidate;
         } else {
             out.push(current);

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:8010",
+  "safe_key": "mnyob99__8010",
+  "index": 56,
+  "module": "mnyob99",
+  "id": 8010,
+  "title": "Rendiconto fiscale",
+  "command": "WM_COMMAND 9056",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      540,
+      314
+    ],
+    "size": [
+      279,
+      96
+    ],
+    "crop": [
+      540,
+      314,
+      279,
+      96
+    ],
+    "body_top": 314,
+    "footer_y": 390
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__8010\\shot.png",
+  "shot_sha256": "84e3924559a33bf64205eba36a097c9644ccd04ae54edfa34323b7ec4034a426",
+  "tree": "screenshots\\replica\\mnyob99__8010\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__8010\\template.json",
+  "controls": 5,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__8010\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      297,
+      124
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 5
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:21+00:00"
+}

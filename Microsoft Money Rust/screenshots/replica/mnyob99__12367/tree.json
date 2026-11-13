@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Impostare un prestito{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        274,
+        58
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1078,
+      "class": "BUTTON",
+      "text": "Prestito &A{{fnts=2}}",
+      "rect": [
+        136,
+        75,
+        170,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1079,
+      "class": "BUTTON",
+      "text": "Prestito &B{{fnts=2}}",
+      "rect": [
+        136,
+        159,
+        170,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13116,
+      "class": "STATIC",
+      "text": "30 anni",
+      "rect": [
+        188,
+        99,
+        146,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 13117,
+      "class": "STATIC",
+      "text": "Tasso fisso",
+      "rect": [
+        188,
+        117,
+        146,
+        15
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1080,
+      "class": "STATIC",
+      "text": "Interesse dell'8%",
+      "rect": [
+        188,
+        136,
+        146,
+        15
+      ]
+    },
+    {
+      "index": 7,
+      "id": 13119,
+      "class": "STATIC",
+      "text": "30 anni",
+      "rect": [
+        188,
+        184,
+        146,
+        15
+      ]
+    },
+    {
+      "index": 8,
+      "id": 13120,
+      "class": "STATIC",
+      "text": "Tasso variabile",
+      "rect": [
+        188,
+        204,
+        146,
+        15
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1070,
+      "class": "STATIC",
+      "text": "Interesse del 6,25%",
+      "rect": [
+        188,
+        224,
+        146,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

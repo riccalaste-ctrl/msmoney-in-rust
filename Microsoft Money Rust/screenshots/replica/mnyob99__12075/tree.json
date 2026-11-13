@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Assegna conto destinazione",
+    "rect": [
+      0,
+      0,
+      358,
+      346
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 107,
+      "class": "STATIC",
+      "text": "&Elenco conti:",
+      "rect": [
+        12,
+        117,
+        66,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16182,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        136,
+        200,
+        172
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "&Assegna",
+      "rect": [
+        225,
+        134,
+        126,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16485,
+      "class": "BUTTON",
+      "text": "Nuovo &conto...",
+      "rect": [
+        225,
+        158,
+        126,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "&Interrompi importazione",
+      "rect": [
+        225,
+        182,
+        126,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        12,
+        12,
+        332,
+        52
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16283,
+      "class": "STATIC",
+      "text": "Assegnare un conto corrispondente in Money o scegliere Nuovo conto per creare un conto con lo stesso nome.",
+      "rect": [
+        12,
+        76,
+        332,
+        26
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Apri file",
+    "rect": [
+      0,
+      0,
+      450,
+      165
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Per avviare il programma, è necessario disporre di un file di Money valido. Come si desidera procedere?",
+      "rect": [
+        12,
+        12,
+        380,
+        27
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1074,
+      "class": "BUTTON",
+      "text": "&Apri o utilizza un file di Money esistente",
+      "rect": [
+        46,
+        46,
+        340,
+        14
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1076,
+      "class": "BUTTON",
+      "text": "&Crea un nuovo file",
+      "rect": [
+        46,
+        64,
+        206,
+        14
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1075,
+      "class": "BUTTON",
+      "text": "&Ripristina il file di backup",
+      "rect": [
+        46,
+        82,
+        206,
+        14
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        312,
+        108,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        378,
+        108,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

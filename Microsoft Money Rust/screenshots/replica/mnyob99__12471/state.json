@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12471",
+  "safe_key": "mnyob99__12471",
+  "index": 355,
+  "module": "mnyob99",
+  "id": 12471,
+  "title": "Seleziona Situazione finanziaria corrente",
+  "command": "WM_COMMAND 9355",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      516,
+      245
+    ],
+    "size": [
+      327,
+      234
+    ],
+    "crop": [
+      516,
+      245,
+      327,
+      234
+    ],
+    "body_top": 245,
+    "footer_y": 459
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12471\\shot.png",
+  "shot_sha256": "bf4f030db28ba50b7656397dbf37dff83e128c08c8fddee0b56628dfb3f6951c",
+  "tree": "screenshots\\replica\\mnyob99__12471\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12471\\template.json",
+  "controls": 5,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12471\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      327,
+      234
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 5
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

@@ -1,5 +1,5 @@
 {
-  "tool": "golden.py v2",
+  "tool": "golden.py v3",
   "archive": {
     "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
     "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
@@ -19,12 +19,14 @@
     1000,
     1720
   ],
-  "money_system": "C:\\Money2000\\System",
+  "money_system": "C:\\Program Files (x86)\\Microsoft Money 2000\\System",
   "dpi": 96,
   "screen": [
     1360,
     768
   ],
+  "driver": "nav v2: DDE MoneyApp/OpenURL + WM_COMMAND + LB_SETCURSEL/BM_CLICK + clic postato, finestra fuori schermo",
+  "offscreen": true,
   "tabs": {
     "Conti": [
       158,
@@ -83,10 +85,12 @@
   "expected_title": "Selezionare un'attività",
   "title_seal": "50458f55090213329f92c040978f0f2d3c15285010c86286c1c716a0ae85c6db",
   "tab_strip_seal": "e41f9446dd511de8af379b20590493c42e8635edc574bc0acf239998384f926a",
+  "status": "exact",
+  "frozen": false,
   "client": [
     1360,
     725
   ],
-  "sha256": "054901acede5ea611f3cbb04231095d38cb4dadb4e2886712e7baed2c0800d23",
-  "captured_at": "2026-10-29T12:27:59+00:00"
+  "sha256": "2191137c1134ea26ef5443cfca4e4d862e5c91e5ed09d78165d0b75c09df6d00",
+  "captured_at": "2026-11-09T18:07:34+00:00"
 }

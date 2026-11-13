@@ -1,0 +1,56 @@
+{
+  "module": "mnyob99",
+  "id": 3506,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1342178368,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 277,
+  "h": 83,
+  "title": "",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1119,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 5,
+      "y": 48,
+      "w": 260,
+      "h": 22,
+      "text": ""
+    },
+    {
+      "id": 1072,
+      "class": "BUTTON",
+      "style": 1342177287,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 6,
+      "w": 259,
+      "h": 37,
+      "text": ""
+    },
+    {
+      "id": 1092,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 12,
+      "y": 14,
+      "w": 229,
+      "h": 24,
+      "text": "Scegliere il nome file e la directory per l'estratto conto esportato relativo all'investimento. Il file verrà salvato come testo delimitato da tabulazione e potrà essere aperto in un foglio elettronico o in un altro programma."
+    }
+  ]
+}

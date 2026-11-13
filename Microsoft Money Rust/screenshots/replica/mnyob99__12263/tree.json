@@ -1,0 +1,305 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1626,
+      "class": "classbarnpict",
+      "text": "prodwiz",
+      "rect": [
+        0,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1667,
+      "class": "STATIC",
+      "text": "Inventory Summary:{{fnts=6}}",
+      "rect": [
+        128,
+        12,
+        255,
+        46
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Before Decrease:{{fnts=2}}",
+      "rect": [
+        128,
+        87,
+        282,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "{{type=solid,clrs=7}}",
+      "rect": [
+        128,
+        100,
+        282,
+        64
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Quantity:",
+      "rect": [
+        159,
+        108,
+        100,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1764,
+      "class": "STATIC",
+      "text": "<qty1>",
+      "rect": [
+        282,
+        108,
+        74,
+        12
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Average Cost:",
+      "rect": [
+        159,
+        126,
+        100,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1766,
+      "class": "STATIC",
+      "text": "<avgc1>",
+      "rect": [
+        282,
+        126,
+        74,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "{{type=solid,clrs=152}}",
+      "rect": [
+        128,
+        146,
+        282,
+        21
+      ]
+    },
+    {
+      "index": 9,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Total Cost:",
+      "rect": [
+        159,
+        150,
+        100,
+        12
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1767,
+      "class": "STATIC",
+      "text": "<tot1>",
+      "rect": [
+        282,
+        150,
+        74,
+        12
+      ]
+    },
+    {
+      "index": 11,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "After Decrease:{{fnts=2}}",
+      "rect": [
+        128,
+        172,
+        282,
+        12
+      ]
+    },
+    {
+      "index": 12,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "{{type=solid,clrs=7}}",
+      "rect": [
+        128,
+        186,
+        282,
+        64
+      ]
+    },
+    {
+      "index": 13,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Quantity:",
+      "rect": [
+        159,
+        194,
+        100,
+        12
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1765,
+      "class": "STATIC",
+      "text": "<qty2>",
+      "rect": [
+        282,
+        194,
+        74,
+        12
+      ]
+    },
+    {
+      "index": 15,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Average Cost:",
+      "rect": [
+        159,
+        212,
+        100,
+        12
+      ]
+    },
+    {
+      "index": 16,
+      "id": 1768,
+      "class": "STATIC",
+      "text": "<avgc2>",
+      "rect": [
+        282,
+        212,
+        74,
+        12
+      ]
+    },
+    {
+      "index": 17,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "{{type=solid,clrs=152}}",
+      "rect": [
+        128,
+        231,
+        282,
+        21
+      ]
+    },
+    {
+      "index": 18,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Total Cost:",
+      "rect": [
+        159,
+        236,
+        100,
+        12
+      ]
+    },
+    {
+      "index": 19,
+      "id": 1769,
+      "class": "STATIC",
+      "text": "<tot2>",
+      "rect": [
+        282,
+        236,
+        74,
+        12
+      ]
+    },
+    {
+      "index": 20,
+      "id": 1820,
+      "class": "STATIC",
+      "text": "$",
+      "rect": [
+        272,
+        126,
+        12,
+        16
+      ]
+    },
+    {
+      "index": 21,
+      "id": 1821,
+      "class": "STATIC",
+      "text": "$",
+      "rect": [
+        272,
+        150,
+        12,
+        16
+      ]
+    },
+    {
+      "index": 22,
+      "id": 1822,
+      "class": "STATIC",
+      "text": "$",
+      "rect": [
+        272,
+        212,
+        12,
+        16
+      ]
+    },
+    {
+      "index": 23,
+      "id": 1823,
+      "class": "STATIC",
+      "text": "$",
+      "rect": [
+        272,
+        236,
+        12,
+        16
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

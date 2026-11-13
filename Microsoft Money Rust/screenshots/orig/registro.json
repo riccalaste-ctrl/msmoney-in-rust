@@ -25,6 +25,8 @@
     1360,
     768
   ],
+  "driver": "nav v2: DDE MoneyApp/OpenURL + WM_COMMAND + LB_SETCURSEL/BM_CLICK + clic postato, finestra fuori schermo",
+  "offscreen": true,
   "tabs": {
     "Conti": [
       158,
@@ -79,7 +81,7 @@
     "Altro"
   ],
   "page": "registro",
-  "method": "WM_COMMAND 153 + doppio clic sul primo conto (180,104)",
+  "method": "WM_COMMAND 153 + DDE money://account/2",
   "expected_title": "Fineco Corrente",
   "title_seal": "5d7eeee7c8467be7a1229e00e2d577591aa6fb284b2bfc15256e2ea3fe440ea8",
   "tab_strip_seal": "b21aac3dafbf1e5f03435bfd40ff0edd7a64ad6b3da256fb84e00452b4b26025",
@@ -88,5 +90,9 @@
     725
   ],
   "sha256": "7761c30bf351f1176e640e909e35f89a4a09c881216f7957e528a7a71b666296",
-  "captured_at": "2026-11-07T17:08:01+00:00"
+  "captured_at": "2026-11-09T16:41:47+00:00",
+  "status": "exact",
+  "frozen": false,
+  "status_schema": 1,
+  "baseline_sha256": "7761c30bf351f1176e640e909e35f89a4a09c881216f7957e528a7a71b666296"
 }

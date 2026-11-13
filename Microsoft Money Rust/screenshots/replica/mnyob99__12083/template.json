@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12083,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160591040,
+  "ex_style": 0,
+  "x": 77,
+  "y": 34,
+  "w": 208,
+  "h": 90,
+  "title": "Possibile errore",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 101,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 65,
+      "h": 12,
+      "text": "Saldo estratto:"
+    },
+    {
+      "id": 16643,
+      "class": "STATIC",
+      "style": 1342308480,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 75,
+      "y": 8,
+      "w": 75,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 16333,
+      "class": "STATIC",
+      "style": 1342308480,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 22,
+      "w": 135,
+      "h": 60,
+      "text": ""
+    },
+    {
+      "id": 6,
+      "class": "BUTTON",
+      "style": 1342373888,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 160,
+      "y": 8,
+      "w": 40,
+      "h": 12,
+      "text": "&Sì"
+    },
+    {
+      "id": 7,
+      "class": "BUTTON",
+      "style": 1342373889,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 160,
+      "y": 24,
+      "w": 40,
+      "h": 12,
+      "text": "N&o"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342373888,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 160,
+      "y": 40,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

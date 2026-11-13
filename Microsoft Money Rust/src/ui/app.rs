@@ -926,7 +926,7 @@ impl MoneyApp {
             .find(|s| s.id == tx.security_id)
             .ok_or_else(|| anyhow::anyhow!("titolo non trovato"))?;
         if tx.kind.moves_cash() && tx.amount.is_zero() {
-            let gross = tx.price.mul_f64(tx.shares);
+            let gross = tx.price.value(tx.shares);
             tx.amount = match tx.kind {
                 InvestKind::Sell | InvestKind::RemoveShares => gross - tx.fee.abs(),
                 _ => -(gross + tx.fee.abs()),
@@ -971,6 +971,47 @@ impl MoneyApp {
         self.db.delete_investment_tx(id)?;
         self.reload();
         Ok("Movimento di investimento eliminato.".into())
+    }
+
+    /// Vero se l'archivio ha ancora una posizione (apertura o movimento) per
+    /// la coppia conto/titolo. Legge il database, non la copia in memoria: la
+    /// conferma di una finestra aperta prima di una modifica esterna deve
+    /// accorgersi che l'investimento non c'è più.
+    pub fn portfolio_position_exists(&self, account_id: i64, security_id: i64) -> bool {
+        let opening = self
+            .db
+            .holdings()
+            .map(|rows| {
+                rows.iter()
+                    .any(|h| h.account_id == account_id && h.security_id == security_id)
+            })
+            .unwrap_or(false);
+        let movement = self
+            .db
+            .investment_transactions(Some(account_id))
+            .map(|rows| {
+                rows.iter()
+                    .any(|movement| movement.security_id == security_id)
+            })
+            .unwrap_or(false);
+        opening || movement
+    }
+
+    /// Elimina un investimento dal portafoglio: aperture, movimenti e le
+    /// operazioni di registro collegate, in una sola transazione. Il titolo
+    /// resta in anagrafica perché può essere usato da altri conti.
+    pub fn delete_portfolio_position(
+        &mut self,
+        account_id: i64,
+        security_id: i64,
+    ) -> anyhow::Result<(usize, usize)> {
+        if !self.portfolio_position_exists(account_id, security_id) {
+            anyhow::bail!("posizione non trovata");
+        }
+        self.push_undo("eliminazione investimento");
+        let counts = self.db.delete_portfolio_position(account_id, security_id)?;
+        self.reload();
+        Ok(counts)
     }
 
     pub fn save_invoice(&mut self, mut invoice: Invoice) -> anyhow::Result<i64> {
@@ -3168,40 +3209,11 @@ impl MoneyApp {
         statement_balance: Money,
         ids: &[i64],
     ) -> anyhow::Result<Money> {
-        for id in ids {
-            let tx = self
-                .db
-                .transaction(*id)?
-                .ok_or_else(|| anyhow::anyhow!("operazione {id} non trovata"))?;
-            // Un id di un altro conto o successivo all'estratto spunterebbe la
-            // riga sbagliata: meglio rifiutare che corrompere la riconciliazione.
-            anyhow::ensure!(
-                tx.account_id == account_id,
-                "l'operazione {id} appartiene a un altro conto"
-            );
-            anyhow::ensure!(
-                tx.date <= statement_date,
-                "l'operazione {id} è successiva alla data dell'estratto"
-            );
-            self.db.set_cleared(*id, true)?;
-        }
-        self.db.set_setting(
-            &format!("recon_{account_id}"),
-            &format!(
-                "{}|{}",
-                statement_balance.units(),
-                statement_date.format("%d/%m/%Y")
-            ),
+        let difference = self.db.reconcile_transactions(
+            account_id, statement_date, statement_balance, ids,
         )?;
         self.reload();
-        // La differenza si misura sul saldo riconciliato alla data, non sul
-        // saldo corrente: le operazioni future non c'entrano con l'estratto.
-        let cleared = crate::engine::reconcile::cleared_balance(
-            &self.db,
-            account_id,
-            statement_date,
-        );
-        Ok(statement_balance - cleared)
+        Ok(difference)
     }
 
     /// Applica le quote del «Budget automatico» al mese indicato.
@@ -3370,65 +3382,96 @@ impl MoneyApp {
 
     pub fn restore_from(&mut self, src: &std::path::Path) -> anyhow::Result<()> {
         let backup = self.db_path.with_extension("before_restore.mbf");
+        if backup.exists() && std::fs::canonicalize(src)? == std::fs::canonicalize(&backup)? {
+            anyhow::bail!("il backup da ripristinare coincide con la copia di sicurezza automatica");
+        }
         self.db.backup_to(&backup)?;
         let _ = self.db.conn.execute("PRAGMA wal_checkpoint(TRUNCATE);", []);
-        // Apre il backup scelto e ne copia il contenuto nel database attivo.
-        let source = Db::open(src)?;
-        self.db.conn.execute_batch(
-            "DELETE FROM transactions; DELETE FROM holdings; DELETE FROM budgets;
-             DELETE FROM securities; DELETE FROM categories; DELETE FROM accounts;
-             DELETE FROM scheduled_splits; DELETE FROM scheduled; DELETE FROM loan_plan; DELETE FROM loan_terms;
-             DELETE FROM investment_tx; DELETE FROM invoice_lines; DELETE FROM invoices;
-             DELETE FROM parties; DELETE FROM ofx_import;
-             DELETE FROM settings; DELETE FROM archive;",
-        )?;
-        let tables = [
-            "accounts",
-            "categories",
-            "securities",
-            "transactions",
-            "holdings",
-            "budgets",
-            "scheduled",
-            "scheduled_splits",
-            "loan_terms",
-            "loan_plan",
-            "investment_tx",
-            "parties",
-            "invoices",
-            "invoice_lines",
-            "ofx_import",
-            "settings",
-            "archive",
-        ];
-        for table in tables {
-            let mut st = source.conn.prepare(&format!("SELECT * FROM {table}"))?;
-            let cols: Vec<String> = st.column_names().iter().map(|s| s.to_string()).collect();
-            let placeholders = vec!["?"; cols.len()].join(",");
-            let sql = format!(
-                "INSERT OR REPLACE INTO {table} ({}) VALUES ({placeholders})",
-                cols.join(",")
-            );
-            let mut rows = st.query([])?;
-            while let Some(row) = rows.next()? {
-                let mut values: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
-                for i in 0..cols.len() {
-                    let v = row.get_ref(i)?;
-                    values.push(match v {
-                        rusqlite::types::ValueRef::Null => Box::new(Option::<i64>::None),
-                        rusqlite::types::ValueRef::Integer(i) => Box::new(i),
-                        rusqlite::types::ValueRef::Real(f) => Box::new(f),
-                        rusqlite::types::ValueRef::Text(t) => {
-                            Box::new(String::from_utf8_lossy(t).to_string())
-                        }
-                        rusqlite::types::ValueRef::Blob(b) => Box::new(b.to_vec()),
-                    });
-                }
-                let refs: Vec<&dyn rusqlite::ToSql> = values.iter().map(|b| b.as_ref()).collect();
-                self.db.conn.execute(&sql, refs.as_slice())?;
+        // Le migrazioni devono agire sulla copia, non sul backup scelto.
+        static RESTORE_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let parent = self.db_path.parent().filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| std::path::Path::new("."));
+        let staging = loop {
+            let id = RESTORE_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let path = parent.join(format!(".money-restore-{}-{id}", std::process::id()));
+            match std::fs::create_dir(&path) {
+                Ok(()) => break path,
+                Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(err) => return Err(err.into()),
             }
-        }
+        };
+        let result = (|| -> anyhow::Result<()> {
+            let copy = staging.join("source.db");
+            let original = rusqlite::Connection::open_with_flags(src, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+            original.execute("VACUUM INTO ?1", [copy.to_str().ok_or_else(|| anyhow::anyhow!("percorso non valido"))?])?;
+            drop(original);
+            let source = Db::open(&copy)?;
+            let tx = self.db.conn.transaction()?;
+            // I trasferimenti possono dipendere da righe copiate più tardi.
+            tx.execute_batch("PRAGMA defer_foreign_keys = ON;")?;
+            tx.execute_batch(
+                "DELETE FROM investment_tx; DELETE FROM invoice_lines; DELETE FROM invoices;
+                 DELETE FROM scheduled_splits; DELETE FROM scheduled; DELETE FROM loan_plan; DELETE FROM loan_terms;
+                 DELETE FROM tx_split_orphans; DELETE FROM tx_splits; DELETE FROM transactions; DELETE FROM holdings; DELETE FROM budgets;
+                 DELETE FROM securities; DELETE FROM categories; DELETE FROM accounts;
+                 DELETE FROM parties; DELETE FROM ofx_import;
+                 DELETE FROM settings; DELETE FROM archive;",
+            )?;
+            let tables = [
+                "accounts",
+                "categories",
+                "securities",
+                "transactions",
+                "tx_splits",
+                "tx_split_orphans",
+                "holdings",
+                "budgets",
+                "scheduled",
+                "scheduled_splits",
+                "loan_terms",
+                "loan_plan",
+                "investment_tx",
+                "parties",
+                "invoices",
+                "invoice_lines",
+                "ofx_import",
+                "settings",
+                "archive",
+            ];
+            for table in tables {
+                let mut st = source.conn.prepare(&format!("SELECT * FROM {table}"))?;
+                let cols: Vec<String> = st.column_names().iter().map(|s| s.to_string()).collect();
+                let placeholders = vec!["?"; cols.len()].join(",");
+                let sql = format!(
+                    "INSERT OR REPLACE INTO {table} ({}) VALUES ({placeholders})",
+                    cols.join(",")
+                );
+                let mut rows = st.query([])?;
+                while let Some(row) = rows.next()? {
+                    let mut values: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
+                    for i in 0..cols.len() {
+                        let v = row.get_ref(i)?;
+                        values.push(match v {
+                            rusqlite::types::ValueRef::Null => Box::new(Option::<i64>::None),
+                            rusqlite::types::ValueRef::Integer(i) => Box::new(i),
+                            rusqlite::types::ValueRef::Real(f) => Box::new(f),
+                            rusqlite::types::ValueRef::Text(t) => {
+                                Box::new(String::from_utf8_lossy(t).to_string())
+                            }
+                            rusqlite::types::ValueRef::Blob(b) => Box::new(b.to_vec()),
+                        });
+                    }
+                    let refs: Vec<&dyn rusqlite::ToSql> = values.iter().map(|b| b.as_ref()).collect();
+                    tx.execute(&sql, refs.as_slice())?;
+                }
+            }
+            tx.commit()?;
+            Ok(())
+        })();
+        let cleanup = std::fs::remove_dir_all(&staging);
+        result?;
         self.reload();
+        cleanup?;
         Ok(())
     }
 
@@ -3483,6 +3526,7 @@ impl MoneyApp {
             params.method = LoanMethod::parse(&terms.method);
             params.start = terms.start;
             params.extra_payment = terms.extra_payment;
+            params.other_expenses = terms.other_expenses;
             plan = loans::schedule(&params);
             let _ = self.db.save_loan_plan(id, &plan);
         }
@@ -3499,6 +3543,7 @@ impl MoneyApp {
         method: LoanMethod,
         start: chrono::NaiveDate,
         extra: Money,
+        other_expenses: Money,
     ) -> anyhow::Result<()> {
         let mut account = self
             .db
@@ -3516,6 +3561,7 @@ impl MoneyApp {
             method: method.as_str().to_string(),
             start,
             extra_payment: extra,
+            other_expenses,
             paid: 0,
         };
         self.db.save_loan_terms(&terms)?;
@@ -3523,6 +3569,7 @@ impl MoneyApp {
         params.method = method;
         params.start = start;
         params.extra_payment = extra;
+        params.other_expenses = other_expenses;
         let plan = loans::schedule(&params);
         self.db.save_loan_plan(account_id, &plan)?;
         self.load_loan_account(Some(account_id));
@@ -5091,6 +5138,70 @@ mod tests {
     use super::*;
 
     #[test]
+    fn prezzi_movimenti_ripristino_backup_precedente() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".parity")
+            .join(format!("investment-restore-test-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let live = dir.join("live.db");
+        let backup = dir.join("old.db");
+        {
+            let db = Db::open_blank(&backup).unwrap();
+            db.conn.execute("INSERT INTO accounts(id,name,kind) VALUES(1,'Titoli','investment')", []).unwrap();
+            db.conn.execute("INSERT INTO securities(id,symbol,name) VALUES(1,'T','Test')", []).unwrap();
+            db.conn.execute(
+                "INSERT INTO investment_tx(account_id,security_id,date,price,shares,amount)
+                 VALUES(1,1,'2026-01-01',1388,72,99922)", []
+            ).unwrap();
+            db.conn.execute("DELETE FROM settings WHERE key='investment_prices_milli'", []).unwrap();
+        }
+        let before = std::fs::read(&backup).unwrap();
+        let mut app = headless_app_at(&live);
+        app.restore_from(&backup).unwrap();
+        assert_eq!(std::fs::read(&backup).unwrap(), before, "il backup scelto non deve essere modificato");
+        assert_eq!(app.db.investment_transactions(None).unwrap()[0].price.milli(), 13_880);
+        let safety_copy = live.with_extension("before_restore.mbf");
+        let saved = std::fs::read(&safety_copy).unwrap();
+        assert!(app.restore_from(&safety_copy).is_err());
+        assert_eq!(std::fs::read(&safety_copy).unwrap(), saved);
+        assert_eq!(app.db.investment_transactions(None).unwrap()[0].price.milli(), 13_880);
+        drop(app);
+        let db = Db::open(&live).unwrap();
+        assert_eq!(db.investment_transactions(None).unwrap()[0].price.milli(), 13_880);
+        drop(db);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn prezzi_movimenti_salvati_generano_importi_a_precisione_completa() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".parity")
+            .join(format!("investment-app-test-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let path = dir.join("app.db");
+        let mut app = headless_app_at(&path);
+        let mut account = Account::new("Investimenti test", AccountKind::Investment);
+        app.db.save_account(&mut account).unwrap();
+        let mut security = Security {
+            id: 0, symbol: "TEST-PRECISIONE".into(), name: "Test".into(), kind: "fondo".into(),
+            price: Price::ZERO, prev_close: Price::ZERO, prev_year_close: Price::ZERO,
+        };
+        app.db.save_security(&mut security).unwrap();
+        let mut tx = InvestmentTx::new(account.id, security.id, today(), InvestKind::Buy);
+        tx.shares = 72.0;
+        tx.price = Price::from_milli(13_878);
+        tx.fee = Money::from_cents(10);
+        let id = app.save_investment(tx).unwrap();
+        let row = app.db.investment_transactions(Some(account.id)).unwrap()
+            .into_iter().find(|tx| tx.id == id).unwrap();
+        assert_eq!(row.price.milli(), 13_878);
+        assert_eq!(row.amount, Money::from_cents(-99_932));
+        let transactions = app.db.transactions(&TxFilter::default()).unwrap();
+        let linked = transactions.iter().find(|t| Some(t.tx.id) == row.tx_id).unwrap();
+        assert_eq!(linked.tx.amount, row.amount);
+        drop(app);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn fattura_pdf_impaginata() {
         let path = std::env::temp_dir().join(format!(
             "money_rust_invoice_{}_{}.db",
@@ -5472,6 +5583,7 @@ mod tests {
             LoanMethod::French,
             chrono::NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
             Money::ZERO,
+            Money::ZERO,
         )
         .unwrap();
         let terms = app.db.loan_terms(id).unwrap().unwrap();
@@ -5509,6 +5621,93 @@ mod tests {
         assert!(text.contains("Idraulico Bianchi"));
         assert!(text.contains("millecinquecento/00"));
         assert!(text.contains("101"));
+    }
+
+    #[test]
+    fn ripristino_conserva_le_suddivisioni_delle_operazioni() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".parity")
+            .join(format!("restore-splits-test-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let live = dir.join("live.db");
+        let backup = dir.join("backup.db");
+        let mut app = headless_app_at(&live);
+        app.db.conn.execute(
+            "INSERT INTO tx_splits(transaction_id, category_id, amount, memo)
+             SELECT id, NULL, 100, 'quota di prova' FROM transactions LIMIT 1", []
+        ).unwrap();
+        app.db.conn.execute(
+            "INSERT INTO tx_split_orphans(transaction_id, category_id, amount, memo)
+             VALUES(999999, NULL, 200, 'orfana di prova')", []
+        ).unwrap();
+        app.db.backup_to(&backup).unwrap();
+        app.db.conn.execute("DELETE FROM tx_splits", []).unwrap();
+        app.db.conn.execute("DELETE FROM tx_split_orphans", []).unwrap();
+        app.restore_from(&backup).unwrap();
+        let count: i64 = app.db.conn.query_row(
+            "SELECT count(*) FROM tx_splits WHERE memo='quota di prova'", [], |row| row.get(0)
+        ).unwrap();
+        assert_eq!(count, 1);
+        let orphan: i64 = app.db.conn.query_row(
+            "SELECT count(*) FROM tx_split_orphans WHERE memo='orfana di prova'", [], |row| row.get(0)
+        ).unwrap();
+        assert_eq!(orphan, 1, "il backup conserva anche le orfane");
+        drop(app);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn ripristino_copia_tx_split_orphans_senza_perdite_ne_duplicazioni() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".parity")
+            .join(format!("restore-orphans-test-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let live = dir.join("live.db");
+        let backup = dir.join("backup.db");
+        let mut app = headless_app_at(&live);
+        for (id, memo) in [(900_001, "orfana uno"), (900_002, "orfana due")] {
+            app.db.conn.execute(
+                "INSERT INTO tx_split_orphans(id, transaction_id, category_id, amount, memo)
+                 VALUES(?1, 999999, NULL, 100, ?2)",
+                rusqlite::params![id, memo],
+            ).unwrap();
+        }
+        app.db.backup_to(&backup).unwrap();
+        app.db.conn.execute("DELETE FROM tx_split_orphans", []).unwrap();
+        app.restore_from(&backup).unwrap();
+        let count: i64 = app.db.conn.query_row(
+            "SELECT COUNT(*) FROM tx_split_orphans WHERE id IN (900001,900002)", [], |row| row.get(0)
+        ).unwrap();
+        let distinct: i64 = app.db.conn.query_row(
+            "SELECT COUNT(DISTINCT id) FROM tx_split_orphans WHERE id IN (900001,900002)", [], |row| row.get(0)
+        ).unwrap();
+        assert_eq!(count, 2, "entrambe le orfane devono tornare");
+        assert_eq!(distinct, 2, "nessuna duplicazione nel ripristino");
+        drop(app);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn ripristino_fallito_non_cancella_i_dati_correnti() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".parity")
+            .join(format!("restore-test-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let live = dir.join("live.db");
+        let bad = dir.join("bad.db");
+        let bad_db = Db::open_blank(&bad).unwrap();
+        bad_db.conn.execute(
+            "INSERT INTO transactions(id, account_id, date, amount) VALUES(1, 999, '2026-01-01', 100)", []
+        ).unwrap_err();
+        bad_db.conn.execute_batch("PRAGMA foreign_keys=OFF;").unwrap();
+        bad_db.conn.execute(
+            "INSERT INTO transactions(id, account_id, date, amount) VALUES(1, 999, '2026-01-01', 100)", []
+        ).unwrap();
+        drop(bad_db);
+        let mut app = headless_app_at(&live);
+        app.db.set_setting("restore_test", "conservato").unwrap();
+        assert!(app.restore_from(&bad).is_err());
+        assert_eq!(app.db.setting("restore_test").as_deref(), Some("conservato"));
+        assert!(app.db.accounts().unwrap().len() > 0);
+        drop(app);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

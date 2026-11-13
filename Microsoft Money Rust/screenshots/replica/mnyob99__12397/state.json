@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12397",
+  "safe_key": "mnyob99__12397",
+  "index": 296,
+  "module": "mnyob99",
+  "id": 12397,
+  "title": "Ripartisci lotti",
+  "command": "WM_COMMAND 9296",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      456,
+      188
+    ],
+    "size": [
+      447,
+      348
+    ],
+    "crop": [
+      456,
+      188,
+      447,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12397\\shot.png",
+  "shot_sha256": "4222265f174e8deea31a44ecbd99e727c276896ebec5c8bb0db9e81458caa863",
+  "tree": "screenshots\\replica\\mnyob99__12397\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12397\\template.json",
+  "controls": 33,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12397\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      447,
+      348
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 33
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

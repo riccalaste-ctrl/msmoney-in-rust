@@ -1,0 +1,149 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Aggiorna conto pensionistico: %1",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "INVEST",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "La procedura guidata aggiorna i dati degli investimenti presenti sul conto per adeguarli agli estratti conto.",
+      "rect": [
+        140,
+        20,
+        284,
+        36
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Utilizzare la procedura guidata se l'estratto conto non include i prezzi di acquisto dell'investimento.",
+      "rect": [
+        158,
+        68,
+        266,
+        50
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Utilizzare la procedura guidata se l'estratto conto include informazioni dettagliate sulle operazioni di acquisto e vendita, comprese le date e i prezzi.",
+      "rect": [
+        158,
+        128,
+        266,
+        52
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Se gli estratti conto ricevuti riportano informazioni dettagliate, è possibile immettere personalmente le operazioni di acquisto e vendita anziché utilizzare la procedura guidata.",
+      "rect": [
+        158,
+        188,
+        266,
+        50
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 102,
+      "class": "STATIC",
+      "text": "n{{fnts=12}}",
+      "rect": [
+        146,
+        70,
+        4,
+        4
+      ]
+    },
+    {
+      "index": 8,
+      "id": 103,
+      "class": "STATIC",
+      "text": "n{{fnts=12}}",
+      "rect": [
+        146,
+        132,
+        4,
+        4
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1004,
+      "class": "BUTTON",
+      "text": "&< Indietro",
+      "rect": [
+        207,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

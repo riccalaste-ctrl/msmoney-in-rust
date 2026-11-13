@@ -1,0 +1,30 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mpport:25605",
+  "keys": [
+    "mpport:25605"
+  ],
+  "index": 372,
+  "area": "Portafoglio",
+  "module": "mpport",
+  "title": "Ordinamento",
+  "dlu": "282×209",
+  "controls": 8,
+  "matrix_status": "cablate",
+  "command": "Investimenti > Portafoglio > Ordina elenco conti per (dialogo originale 25605, ordinamento applicato e persistito)",
+  "test": "ui::shell::commands::tests::il_dialogo_ordinamento_del_portafoglio_persiste_la_scelta; ui::shell::investimenti::tests::l_ordinamento_del_portafoglio_usa_colonna_e_verso; ui::shell::investimenti::tests::il_portafoglio_mostra_l_ordinamento_scelto",
+  "matrix_capture": "",
+  "recorded_at": "2026-11-08T20:22:56+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "blocked",
+  "reason": "Percorso originale non automatizzato in questa passata: dialogo contestuale da pagina/menu con sequenza di clic non ancora documentata.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  }
+}

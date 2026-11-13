@@ -233,7 +233,8 @@
    "id": 153,
    "name": "Retribuzione lorda",
    "kind": "reddito",
-   "parent_id": 149
+   "parent_id": 149,
+   "vat_rate": 20.0
   },
   {
    "id": 154,
@@ -740,7 +741,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1126,
@@ -753,7 +756,9 @@
    "cleared": false,
    "number": "0           1",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 997,
@@ -766,7 +771,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1197,
@@ -805,7 +812,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 755,
@@ -818,7 +827,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 757,
@@ -831,7 +842,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 857,
@@ -844,7 +857,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 13,
@@ -857,7 +872,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1073,
@@ -870,7 +887,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1127,
@@ -883,7 +902,9 @@
    "cleared": false,
    "number": "0           2",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1201,
@@ -922,7 +943,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 859,
@@ -935,7 +958,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 15,
@@ -948,7 +973,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 267,
@@ -1039,7 +1066,9 @@
    "cleared": false,
    "number": "0           3",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 999,
@@ -1052,7 +1081,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1205,
@@ -1091,7 +1122,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 861,
@@ -1104,7 +1137,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 17,
@@ -1117,7 +1152,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1129,
@@ -1130,7 +1167,9 @@
    "cleared": false,
    "number": "0           4",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1209,
@@ -1169,7 +1208,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 759,
@@ -1182,7 +1223,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 761,
@@ -1195,7 +1238,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 863,
@@ -1208,7 +1253,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 19,
@@ -1221,7 +1268,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 279,
@@ -1312,7 +1361,9 @@
    "cleared": false,
    "number": "0           5",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1001,
@@ -1325,7 +1376,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1213,
@@ -1364,7 +1417,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 865,
@@ -1377,7 +1432,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 21,
@@ -1390,7 +1447,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1131,
@@ -1403,7 +1462,9 @@
    "cleared": false,
    "number": "0           6",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 763,
@@ -1416,7 +1477,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1217,
@@ -1455,7 +1518,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 867,
@@ -1468,7 +1533,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 23,
@@ -1481,7 +1548,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 291,
@@ -1572,7 +1641,9 @@
    "cleared": false,
    "number": "0           7",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1003,
@@ -1585,7 +1656,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1221,
@@ -1624,7 +1697,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 765,
@@ -1637,7 +1712,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 767,
@@ -1650,7 +1727,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 869,
@@ -1663,7 +1742,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 25,
@@ -1676,7 +1757,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1061,
@@ -1689,7 +1772,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1133,
@@ -1702,7 +1787,9 @@
    "cleared": false,
    "number": "0           8",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1225,
@@ -1741,7 +1828,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 871,
@@ -1754,7 +1843,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 27,
@@ -1767,7 +1858,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 303,
@@ -1858,7 +1951,9 @@
    "cleared": false,
    "number": "0           9",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1005,
@@ -1871,7 +1966,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1229,
@@ -1910,7 +2007,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 873,
@@ -1923,7 +2022,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 29,
@@ -1936,7 +2037,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1135,
@@ -1949,7 +2052,9 @@
    "cleared": false,
    "number": "0          10",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1233,
@@ -1988,7 +2093,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 769,
@@ -2001,7 +2108,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 771,
@@ -2014,7 +2123,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 875,
@@ -2027,7 +2138,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 31,
@@ -2040,7 +2153,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 315,
@@ -2131,7 +2246,9 @@
    "cleared": false,
    "number": "0          11",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1007,
@@ -2144,7 +2261,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1237,
@@ -2183,7 +2302,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 877,
@@ -2196,7 +2317,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 33,
@@ -2209,7 +2332,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1137,
@@ -2222,7 +2347,9 @@
    "cleared": false,
    "number": "0          12",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 773,
@@ -2235,7 +2362,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1241,
@@ -2274,7 +2403,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 879,
@@ -2287,7 +2418,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 35,
@@ -2300,7 +2433,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 327,
@@ -2391,7 +2526,9 @@
    "cleared": false,
    "number": "0          13",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 5,
@@ -2417,7 +2554,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1245,
@@ -2456,7 +2595,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 775,
@@ -2469,7 +2610,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 777,
@@ -2482,7 +2625,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 881,
@@ -2495,7 +2640,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 37,
@@ -2508,7 +2655,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1075,
@@ -2521,7 +2670,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1139,
@@ -2534,7 +2685,9 @@
    "cleared": false,
    "number": "0          14",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1249,
@@ -2573,7 +2726,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 883,
@@ -2586,7 +2741,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 39,
@@ -2599,7 +2756,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 339,
@@ -2690,7 +2849,9 @@
    "cleared": false,
    "number": "0          15",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1011,
@@ -2703,7 +2864,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1253,
@@ -2742,7 +2905,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 885,
@@ -2755,7 +2920,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 41,
@@ -2768,7 +2935,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1141,
@@ -2781,7 +2950,9 @@
    "cleared": false,
    "number": "0          16",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1257,
@@ -2820,7 +2991,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 779,
@@ -2833,7 +3006,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 781,
@@ -2846,7 +3021,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 887,
@@ -2859,7 +3036,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 43,
@@ -2872,7 +3051,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 351,
@@ -2963,7 +3144,9 @@
    "cleared": false,
    "number": "0          17",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1013,
@@ -2976,7 +3159,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1261,
@@ -3015,7 +3200,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 889,
@@ -3028,7 +3215,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 45,
@@ -3041,7 +3230,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1143,
@@ -3054,7 +3245,9 @@
    "cleared": false,
    "number": "0          18",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 783,
@@ -3067,7 +3260,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1265,
@@ -3106,7 +3301,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 891,
@@ -3119,7 +3316,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 47,
@@ -3132,7 +3331,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 363,
@@ -3223,7 +3424,9 @@
    "cleared": false,
    "number": "0          19",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1015,
@@ -3236,7 +3439,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1269,
@@ -3275,7 +3480,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 785,
@@ -3288,7 +3495,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 787,
@@ -3301,7 +3510,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 893,
@@ -3314,7 +3525,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 49,
@@ -3327,7 +3540,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1063,
@@ -3340,7 +3555,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1145,
@@ -3353,7 +3570,9 @@
    "cleared": false,
    "number": "0          20",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1273,
@@ -3392,7 +3611,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 895,
@@ -3405,7 +3626,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 51,
@@ -3418,7 +3641,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 375,
@@ -3509,7 +3734,9 @@
    "cleared": false,
    "number": "0          21",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1017,
@@ -3522,7 +3749,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1277,
@@ -3561,7 +3790,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 897,
@@ -3574,7 +3805,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 53,
@@ -3587,7 +3820,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1147,
@@ -3600,7 +3835,9 @@
    "cleared": false,
    "number": "0          22",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1281,
@@ -3639,7 +3876,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 789,
@@ -3652,7 +3891,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 791,
@@ -3665,7 +3906,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 899,
@@ -3678,7 +3921,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 55,
@@ -3691,7 +3936,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 387,
@@ -3782,7 +4029,9 @@
    "cleared": false,
    "number": "0          23",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1019,
@@ -3795,7 +4044,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1285,
@@ -3834,7 +4085,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 901,
@@ -3847,7 +4100,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 57,
@@ -3860,7 +4115,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1149,
@@ -3873,7 +4130,9 @@
    "cleared": false,
    "number": "0          24",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 793,
@@ -3886,7 +4145,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1289,
@@ -3925,7 +4186,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 903,
@@ -3938,7 +4201,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 59,
@@ -3951,7 +4216,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 399,
@@ -4042,7 +4309,9 @@
    "cleared": false,
    "number": "0          25",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1021,
@@ -4055,7 +4324,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1086,
@@ -4068,7 +4339,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1293,
@@ -4107,7 +4380,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 795,
@@ -4120,7 +4395,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 797,
@@ -4133,7 +4410,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 905,
@@ -4146,7 +4425,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 61,
@@ -4159,7 +4440,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1077,
@@ -4172,7 +4455,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1151,
@@ -4185,7 +4470,9 @@
    "cleared": false,
    "number": "0          26",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1297,
@@ -4224,7 +4511,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 907,
@@ -4237,7 +4526,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 63,
@@ -4250,7 +4541,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 411,
@@ -4341,7 +4634,9 @@
    "cleared": false,
    "number": "0          27",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1023,
@@ -4354,7 +4649,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1301,
@@ -4393,7 +4690,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 909,
@@ -4406,7 +4705,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 65,
@@ -4419,7 +4720,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 915,
@@ -4458,7 +4761,9 @@
    "cleared": false,
    "number": "0          28",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1088,
@@ -4471,7 +4776,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1305,
@@ -4510,7 +4817,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 799,
@@ -4523,7 +4832,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 801,
@@ -4536,7 +4847,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 917,
@@ -4549,7 +4862,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 67,
@@ -4562,7 +4877,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 423,
@@ -4653,7 +4970,9 @@
    "cleared": false,
    "number": "0          29",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1025,
@@ -4666,7 +4985,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1094,
@@ -4731,7 +5052,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 919,
@@ -4744,7 +5067,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 69,
@@ -4757,7 +5082,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1155,
@@ -4770,7 +5097,9 @@
    "cleared": false,
    "number": "0          30",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 803,
@@ -4783,7 +5112,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1313,
@@ -4822,7 +5153,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 921,
@@ -4835,7 +5168,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 71,
@@ -4848,7 +5183,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 435,
@@ -4939,7 +5276,9 @@
    "cleared": false,
    "number": "0          31",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1027,
@@ -4952,7 +5291,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1096,
@@ -4965,7 +5306,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1317,
@@ -5004,7 +5347,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 805,
@@ -5017,7 +5362,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 807,
@@ -5030,7 +5377,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 923,
@@ -5043,7 +5392,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 73,
@@ -5056,7 +5407,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1065,
@@ -5069,7 +5422,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1157,
@@ -5082,7 +5437,9 @@
    "cleared": false,
    "number": "0          32",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1321,
@@ -5121,7 +5478,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 925,
@@ -5134,7 +5493,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 75,
@@ -5147,7 +5508,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 447,
@@ -5238,7 +5601,9 @@
    "cleared": false,
    "number": "0          33",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1029,
@@ -5251,7 +5616,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1325,
@@ -5290,7 +5657,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 927,
@@ -5303,7 +5672,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 77,
@@ -5316,7 +5687,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1159,
@@ -5329,7 +5702,9 @@
    "cleared": false,
    "number": "0          34",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1098,
@@ -5342,7 +5717,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1329,
@@ -5381,7 +5758,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 809,
@@ -5394,7 +5773,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 811,
@@ -5407,7 +5788,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 929,
@@ -5420,7 +5803,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 79,
@@ -5433,7 +5818,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 459,
@@ -5524,7 +5911,9 @@
    "cleared": false,
    "number": "0          35",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1031,
@@ -5537,7 +5926,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1333,
@@ -5576,7 +5967,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 931,
@@ -5589,7 +5982,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 81,
@@ -5602,7 +5997,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1161,
@@ -5615,7 +6012,9 @@
    "cleared": false,
    "number": "0          36",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 813,
@@ -5628,7 +6027,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1337,
@@ -5667,7 +6068,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 933,
@@ -5680,7 +6083,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 83,
@@ -5693,7 +6098,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 471,
@@ -5784,7 +6191,9 @@
    "cleared": false,
    "number": "0          37",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1033,
@@ -5797,7 +6206,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1100,
@@ -5810,7 +6221,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1341,
@@ -5849,7 +6262,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 815,
@@ -5862,7 +6277,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 817,
@@ -5875,7 +6292,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 935,
@@ -5888,7 +6307,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 85,
@@ -5901,7 +6322,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1079,
@@ -5914,7 +6337,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1163,
@@ -5927,7 +6352,9 @@
    "cleared": false,
    "number": "0          38",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1164,
@@ -5940,7 +6367,9 @@
    "cleared": false,
    "number": "0          39",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1345,
@@ -5979,7 +6408,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 937,
@@ -5992,7 +6423,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 87,
@@ -6005,7 +6438,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 483,
@@ -6096,7 +6531,9 @@
    "cleared": false,
    "number": "0          40",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1035,
@@ -6109,7 +6546,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1349,
@@ -6148,7 +6587,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 939,
@@ -6161,7 +6602,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 89,
@@ -6174,7 +6617,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1166,
@@ -6187,7 +6632,9 @@
    "cleared": false,
    "number": "0          41",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 949,
@@ -6226,7 +6673,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1353,
@@ -6265,7 +6714,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 819,
@@ -6278,7 +6729,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 821,
@@ -6291,7 +6744,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 941,
@@ -6304,7 +6759,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 91,
@@ -6317,7 +6774,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 495,
@@ -6408,7 +6867,9 @@
    "cleared": false,
    "number": "0          42",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1037,
@@ -6421,7 +6882,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1357,
@@ -6460,7 +6923,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 943,
@@ -6473,7 +6938,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 93,
@@ -6486,7 +6953,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1168,
@@ -6499,7 +6968,9 @@
    "cleared": false,
    "number": "0          43",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 823,
@@ -6512,7 +6983,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1361,
@@ -6551,7 +7024,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 951,
@@ -6564,7 +7039,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 95,
@@ -6577,7 +7054,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 507,
@@ -6668,7 +7147,9 @@
    "cleared": false,
    "number": "0          44",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1039,
@@ -6681,7 +7162,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1104,
@@ -6694,7 +7177,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1365,
@@ -6733,7 +7218,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 825,
@@ -6746,7 +7233,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 827,
@@ -6759,7 +7248,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 953,
@@ -6772,7 +7263,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 97,
@@ -6785,7 +7278,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1067,
@@ -6798,7 +7293,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1170,
@@ -6811,7 +7308,9 @@
    "cleared": false,
    "number": "0          45",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1369,
@@ -6850,7 +7349,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 955,
@@ -6863,7 +7364,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 99,
@@ -6876,7 +7379,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 519,
@@ -6967,7 +7472,9 @@
    "cleared": false,
    "number": "0          46",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1041,
@@ -6980,7 +7487,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1373,
@@ -7019,7 +7528,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 957,
@@ -7032,7 +7543,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 101,
@@ -7045,7 +7558,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1172,
@@ -7058,7 +7573,9 @@
    "cleared": false,
    "number": "0          47",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1106,
@@ -7071,7 +7588,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1377,
@@ -7110,7 +7629,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 829,
@@ -7123,7 +7644,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 831,
@@ -7136,7 +7659,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 959,
@@ -7149,7 +7674,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 103,
@@ -7162,7 +7689,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 531,
@@ -7253,7 +7782,9 @@
    "cleared": false,
    "number": "0          48",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1043,
@@ -7266,7 +7797,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1381,
@@ -7305,7 +7838,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 961,
@@ -7318,7 +7853,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 105,
@@ -7331,7 +7868,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1174,
@@ -7344,7 +7883,9 @@
    "cleared": false,
    "number": "0          49",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 4,
@@ -7370,7 +7911,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 967,
@@ -7435,7 +7978,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 969,
@@ -7448,7 +7993,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 107,
@@ -7461,7 +8008,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 543,
@@ -7552,7 +8101,9 @@
    "cleared": false,
    "number": "0          50",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 3,
@@ -7578,7 +8129,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1108,
@@ -7591,7 +8144,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1389,
@@ -7630,7 +8185,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 835,
@@ -7643,7 +8200,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 837,
@@ -7656,7 +8215,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 971,
@@ -7669,7 +8230,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 109,
@@ -7682,7 +8245,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1081,
@@ -7695,7 +8260,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1176,
@@ -7708,7 +8275,9 @@
    "cleared": false,
    "number": "0          51",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1393,
@@ -7747,7 +8316,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 973,
@@ -7760,7 +8331,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 111,
@@ -7773,7 +8346,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 555,
@@ -7864,7 +8439,9 @@
    "cleared": false,
    "number": "0          52",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1047,
@@ -7877,7 +8454,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1397,
@@ -7916,7 +8495,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 975,
@@ -7929,7 +8510,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 113,
@@ -7942,7 +8525,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1178,
@@ -7955,7 +8540,9 @@
    "cleared": false,
    "number": "0          53",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1110,
@@ -7968,7 +8555,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1401,
@@ -8007,7 +8596,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 839,
@@ -8020,7 +8611,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 841,
@@ -8033,7 +8626,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 977,
@@ -8046,7 +8641,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 115,
@@ -8059,7 +8656,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 567,
@@ -8150,7 +8749,9 @@
    "cleared": false,
    "number": "0          54",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1049,
@@ -8163,7 +8764,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1405,
@@ -8202,7 +8805,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 979,
@@ -8215,7 +8820,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 117,
@@ -8228,7 +8835,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1180,
@@ -8241,7 +8850,9 @@
    "cleared": false,
    "number": "0          55",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 843,
@@ -8254,7 +8865,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1409,
@@ -8293,7 +8906,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 981,
@@ -8306,7 +8921,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 119,
@@ -8319,7 +8936,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 579,
@@ -8410,7 +9029,9 @@
    "cleared": false,
    "number": "0          56",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1051,
@@ -8423,7 +9044,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1112,
@@ -8436,7 +9059,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1413,
@@ -8475,7 +9100,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 845,
@@ -8488,7 +9115,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 847,
@@ -8501,7 +9130,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 983,
@@ -8514,7 +9145,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 121,
@@ -8527,7 +9160,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1069,
@@ -8540,7 +9175,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1182,
@@ -8553,7 +9190,9 @@
    "cleared": false,
    "number": "0          57",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1417,
@@ -8592,7 +9231,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 985,
@@ -8605,7 +9246,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 123,
@@ -8618,7 +9261,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 591,
@@ -8709,7 +9354,9 @@
    "cleared": false,
    "number": "0          63",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1053,
@@ -8722,7 +9369,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1421,
@@ -8761,7 +9410,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 987,
@@ -8774,7 +9425,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 125,
@@ -8787,7 +9440,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1184,
@@ -8800,7 +9455,9 @@
    "cleared": false,
    "number": "0          59",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1114,
@@ -8813,7 +9470,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1425,
@@ -8878,7 +9537,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 849,
@@ -8891,7 +9552,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 851,
@@ -8904,7 +9567,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 989,
@@ -8917,7 +9582,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 127,
@@ -8930,7 +9597,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 603,
@@ -9021,7 +9690,9 @@
    "cleared": false,
    "number": "0          60",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 1055,
@@ -9034,7 +9705,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1429,
@@ -9073,7 +9746,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 991,
@@ -9086,7 +9761,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 129,
@@ -9099,7 +9776,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1186,
@@ -9112,7 +9791,9 @@
    "cleared": false,
    "number": "0          61",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 60000000,
+   "vat_user_cents": 60000000
   },
   {
    "id": 853,
@@ -9125,7 +9806,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1125,
@@ -9177,7 +9860,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 993,
@@ -9190,7 +9875,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1,
@@ -9229,7 +9916,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 615,
@@ -9333,7 +10022,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1122,
@@ -9346,7 +10037,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1437,
@@ -9385,7 +10078,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 748,
@@ -9398,7 +10093,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 749,
@@ -9411,7 +10108,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 751,
@@ -9424,7 +10123,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 850,
@@ -9437,7 +10138,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 852,
@@ -9450,7 +10153,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 855,
@@ -9463,7 +10168,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 994,
@@ -9476,7 +10183,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 6,
@@ -9489,7 +10198,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 132,
@@ -9502,7 +10213,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1071,
@@ -9515,7 +10228,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1082,
@@ -9528,7 +10243,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1189,
@@ -9749,7 +10466,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1058,
@@ -9762,7 +10481,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1083,
@@ -9775,7 +10496,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1123,
@@ -9788,7 +10511,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 753,
@@ -9801,7 +10526,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 854,
@@ -9814,7 +10541,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1059,
@@ -9827,7 +10556,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   },
   {
    "id": 1070,
@@ -9840,7 +10571,9 @@
    "cleared": false,
    "number": "",
    "transfer_account_id": null,
-   "security_id": null
+   "security_id": null,
+   "vat_cents": 0,
+   "vat_user_cents": 0
   }
  ],
  "securities": [

@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Seleziona attività investimento",
+    "rect": [
+      0,
+      0,
+      306,
+      265
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "Evidenziare le attività che si desidera includere nella ricerca. All'apertura della finestra tutte le attività verranno evidenziate.",
+      "rect": [
+        12,
+        12,
+        260,
+        40
+      ]
+    },
+    {
+      "index": 1,
+      "id": 107,
+      "class": "STATIC",
+      "text": "&Elenco attività:",
+      "rect": [
+        12,
+        54,
+        99,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16773,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        74,
+        198,
+        128
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16191,
+      "class": "BUTTON",
+      "text": "Seleziona &tutto",
+      "rect": [
+        51,
+        204,
+        96,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16192,
+      "class": "BUTTON",
+      "text": "&Non selezionare",
+      "rect": [
+        156,
+        204,
+        96,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        222,
+        74,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        222,
+        99,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

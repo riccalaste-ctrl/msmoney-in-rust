@@ -1,0 +1,21 @@
+WINDOW: Nuovo conto prestito rateale
+   0 Pane                   x= 444 y= 234 w= 473 h=276  Nuovo conto prestito rateale
+   1 Pane                   x= 446 y= 234 w= 116 h=276  ACCTWIZ
+   2 Pane                   x= 572 y= 242 w= 279 h= 47  Assegnare un nome al prestito rateale
+   3 Pane                   x= 572 y= 299 w= 279 h= 33  Ad esempio, Automobile o Mutuo casa.
+   4 Pane                   x= 572 y= 340 w= 125 h= 18  Nome prestito:
+   5 Pane                   x= 720 y= 336 w= 131 h= 20  
+   6 Pane                   x= 572 y= 392 w= 279 h= 16  Indicare il beneficiario dei pagamenti.
+   7 Pane                   x= 572 y= 413 w= 128 h= 18  Pagare a:
+   8 Pane                   x= 720 y= 411 w= 131 h= 21  
+   9 Pane                   x= 722 y= 413 w= 110 h= 17  
+  10 Pane                   x= 572 y= 463 w= 125 h= 18  Valuta:
+  11 Pane                   x= 720 y= 460 w= 131 h= 21  Lira italiana
+  12 Pane                   x= 444 y= 234 w= 414 h=  5  
+  13 Pane                   x= 824 y= 235 w=  34 h= 17  
+  14 Pane                   x= 444 y= 522 w= 473 h=  2  
+  15 Pane                   x= 682 y= 536 w=  75 h= 23  < Indietro
+  16 Pane                   x= 757 y= 536 w=  75 h= 23  Avanti >
+  17 Pane                   x= 842 y= 536 w=  75 h= 23  Annulla
+  18 Pane                   x= 448 y= 533 w=  24 h= 26  
+  19 Pane                   x= 448 y= 533 w=  24 h= 26  

@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Unassigned Credits",
+    "rect": [
+      0,
+      0,
+      408,
+      241
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1002,
+      "class": "STATIC",
+      "text": "<CColumnSizer>",
+      "rect": [
+        10,
+        10,
+        387,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1001,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        10,
+        28,
+        387,
+        152
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1000,
+      "class": "BUTTON",
+      "text": "Emetti rim&borso...",
+      "rect": [
+        10,
+        183,
+        90,
+        21
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        322,
+        183,
+        75,
+        21
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

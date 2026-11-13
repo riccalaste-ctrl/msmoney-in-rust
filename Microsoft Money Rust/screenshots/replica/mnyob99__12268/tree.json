@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1,
+      "class": "classbarnpict",
+      "text": "paywiz",
+      "rect": [
+        0,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Billing Information:{{fnts=6}}",
+      "rect": [
+        130,
+        21,
+        255,
+        30
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Tell money what payment terms you want to use for this customer and whether you usually charge them tax",
+      "rect": [
+        130,
+        54,
+        255,
+        39
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Payment terms",
+      "rect": [
+        130,
+        94,
+        75,
+        24
+      ]
+    },
+    {
+      "index": 4,
+      "id": 8,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        225,
+        98,
+        156,
+        136
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Sales &Tax",
+      "rect": [
+        130,
+        123,
+        70,
+        24
+      ]
+    },
+    {
+      "index": 6,
+      "id": 9,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        225,
+        126,
+        60,
+        21
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Ship By",
+      "rect": [
+        130,
+        160,
+        70,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 10,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        225,
+        158,
+        156,
+        120
+      ]
+    },
+    {
+      "index": 9,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "%",
+      "rect": [
+        288,
+        124,
+        12,
+        12
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

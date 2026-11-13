@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12174",
+  "safe_key": "mnyob99__12174",
+  "index": 159,
+  "module": "mnyob99",
+  "id": 12174,
+  "title": "Seleziona investimento destinazione",
+  "command": "WM_COMMAND 9159",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      501,
+      189
+    ],
+    "size": [
+      358,
+      346
+    ],
+    "crop": [
+      501,
+      189,
+      358,
+      346
+    ],
+    "body_top": 189,
+    "footer_y": 515
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12174\\shot.png",
+  "shot_sha256": "241dedd5d37f690bb163742be97bab247c8a4466c42d92798307cc730dea6f5a",
+  "tree": "screenshots\\replica\\mnyob99__12174\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12174\\template.json",
+  "controls": 7,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12174\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      382,
+      391
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 7
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12468,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160591040,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 184,
+  "h": 124,
+  "title": "Guadagni da capitale",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1106,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 4,
+      "y": 8,
+      "w": 176,
+      "h": 24,
+      "text": "&Classifica i guadagni e le perdite da capitale come a lungo termine se l'investimento ha durata superiore a:"
+    },
+    {
+      "id": 17036,
+      "class": "EDIT",
+      "style": 1350639744,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 73,
+      "y": 38,
+      "w": 31,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 17060,
+      "class": "classbarncombo",
+      "style": 1352859667,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 109,
+      "y": 38,
+      "w": 58,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342242817,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 45,
+      "y": 104,
+      "w": 45,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342242816,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 94,
+      "y": 104,
+      "w": 45,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

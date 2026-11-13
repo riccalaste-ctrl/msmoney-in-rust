@@ -1,0 +1,68 @@
+{
+  "module": "mnyob99",
+  "id": 12322,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1221066816,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 274,
+  "h": 170,
+  "title": "d",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 9,
+      "class": "BUTTON",
+      "style": 1342178049,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 157,
+      "y": 146,
+      "w": 113,
+      "h": 12,
+      "text": "&Guida per la creazione di prestiti{{fnts=1}}"
+    },
+    {
+      "id": 1104,
+      "class": "classbarnpict",
+      "style": 1342308356,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 1,
+      "y": 0,
+      "w": 77,
+      "h": 170,
+      "text": "ACCTWIZ"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 85,
+      "y": 5,
+      "w": 185,
+      "h": 30,
+      "text": "Creazione nuovo prestito rateale{{fnts=6}}"
+    },
+    {
+      "id": 13115,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 85,
+      "y": 43,
+      "w": 185,
+      "h": 94,
+      "text": "La procedura guidata facilita la creazione di mutui ipotecari o altri prestiti rateali con pagamento di interessi.\n\nPer immettere le informazioni richieste in modo accurato, consultare il contratto originale del prestito o il più recente estratto conto del prestito.{{fnts=1}}"
+    }
+  ]
+}

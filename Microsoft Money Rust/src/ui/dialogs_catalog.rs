@@ -252,15 +252,24 @@ pub fn visible_text(text: &str) -> String {
                 }
             }
         } else if c == '<' {
-            let mut tag = String::new();
-            while let Some(ch) = chars.next() {
-                if ch == '>' {
-                    break;
+            // `<` è un tag solo se segue un nome HTML (`<b>`, `</b>`, `<br>`).
+            // Nei pulsanti originali il testo è `< Indietro`: senza questo
+            // controllo il `<` mangerebbe l'intera etichetta e il pulsante
+            // resterebbe vuoto.
+            let next = chars.clone().next();
+            if next.map(|ch| ch.is_ascii_alphabetic() || ch == '/' || ch == '!').unwrap_or(false) {
+                let mut tag = String::new();
+                while let Some(ch) = chars.next() {
+                    if ch == '>' {
+                        break;
+                    }
+                    tag.push(ch);
                 }
-                tag.push(ch);
-            }
-            if tag.eq_ignore_ascii_case("br") || tag.eq_ignore_ascii_case("br/") {
-                out.push(' ');
+                if tag.eq_ignore_ascii_case("br") || tag.eq_ignore_ascii_case("br/") {
+                    out.push(' ');
+                }
+            } else {
+                out.push('<');
             }
         } else if c == '&' {
             let rest: String = chars.clone().take(8).collect();

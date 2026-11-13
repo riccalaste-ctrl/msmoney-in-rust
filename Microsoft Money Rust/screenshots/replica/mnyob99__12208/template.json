@@ -1,0 +1,68 @@
+{
+  "module": "mnyob99",
+  "id": 12208,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2429034688,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 204,
+  "h": 143,
+  "title": "Sposta operazione",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 103,
+      "h": 8,
+      "text": "&Spostare operazione sul conto:"
+    },
+    {
+      "id": 2800,
+      "class": "LISTBOX",
+      "style": 1352863761,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 19,
+      "w": 134,
+      "h": 117,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342242817,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 151,
+      "y": 8,
+      "w": 45,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342242816,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 151,
+      "y": 24,
+      "w": 45,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

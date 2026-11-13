@@ -1,0 +1,9 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mpport:25615",
+  "outcome": "blocked",
+  "source": "matrix",
+  "command": "Investimenti > Portafoglio > Cambia quote... (dialogo originale 25615, frazionamento del libro a lotti e persistenza)",
+  "steps": [],
+  "reason": "Percorso originale non automatizzato in questa passata: dialogo contestuale da pagina/menu con sequenza di clic non ancora documentata."
+}

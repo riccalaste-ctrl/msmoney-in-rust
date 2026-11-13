@@ -1,0 +1,161 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Modifica conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Nuovo importo di capitale più interessi del pagamento{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        268,
+        38
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13436,
+      "class": "STATIC",
+      "text": "Pagamento regolare",
+      "rect": [
+        282,
+        57,
+        116,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13437,
+      "class": "STATIC",
+      "text": "Pagamento straordinario aggiuntivo",
+      "rect": [
+        297,
+        54,
+        68,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13117,
+      "class": "STATIC",
+      "text": "Importo di &capitale + interessi{{fnts=1}}",
+      "rect": [
+        128,
+        84,
+        148,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 13146,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        280,
+        81,
+        114,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 13149,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        296,
+        81,
+        114,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 13119,
+      "class": "STATIC",
+      "text": "Importo precedente:{{fnts=1}}",
+      "rect": [
+        128,
+        126,
+        154,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1067,
+      "class": "STATIC",
+      "text": "{{fnts=1}}",
+      "rect": [
+        284,
+        126,
+        112,
+        12
+      ]
+    },
+    {
+      "index": 9,
+      "id": 13450,
+      "class": "STATIC",
+      "text": "{{fnts=1}}",
+      "rect": [
+        320,
+        120,
+        76,
+        12
+      ]
+    },
+    {
+      "index": 10,
+      "id": 13121,
+      "class": "STATIC",
+      "text": "È possibile calcolare sia il nuovo tasso di interesse sia l'importo di capitale più interessi. Se si conosce il nuovo importo della rata (capitale più interessi), immetterlo nella finestra.",
+      "rect": [
+        128,
+        153,
+        272,
+        48
+      ]
+    },
+    {
+      "index": 11,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Per calcolare l'importo, lasciare vuota la casella e scegliere Avanti.",
+      "rect": [
+        128,
+        207,
+        276,
+        28
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

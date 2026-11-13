@@ -21,6 +21,8 @@ const BASE_FOCUS_BOTTOM: i32 = 148;
 /// etichette vengono dalla cattura; questi rettangoli rendono il controllo
 /// vero, come nell'originale.
 const VIEW_HITS: [(i32, i32); 3] = [(229, 246), (248, 265), (268, 285)];
+/// Le quattro sezioni della Panoramica Base, nell'ordine in cui compaiono.
+const HOME_ALL_SECTIONS: u8 = 0x0F;
 
 impl Shell {
     // ---------------------------------------------------------- Panoramica
@@ -37,165 +39,186 @@ impl Shell {
         self.hits
             .add(4, 292, 140, 318, Act::OnlineMissing("MoneyCentral"));
 
-        if self.app.view_mode == 0 {
-            self.paint_home_base(hdc);
-        } else {
-            self.paint_home_completa(hdc);
+        match self.app.view_mode {
+            0 => self.paint_home_base(hdc, HOME_ALL_SECTIONS),
+            2 => {
+                let sections = self.home_sections();
+                self.paint_home_base(hdc, sections);
+                let label = "Personalizza la Panoramica…";
+                text(hdc, self.fonts, 158, 680, label, Style::Body, INK);
+                let end = 158 + measure(hdc, self.fonts, Style::Body, label);
+                self.hits.add(158, 677, end + 4, 692, Act::Options);
+            }
+            _ => self.paint_home_completa(hdc),
         }
     }
 
     /// La Panoramica «Base»: quattro colonne, nessun grafico e nessun riquadro
     /// di riepilogo. Le quote vengono dalla cattura del 26/10/2026, non da
     /// proporzioni: se qualcuno le sposta, il confronto al pixel peggiora.
-    fn paint_home_base(&mut self, hdc: Hdc) {
+    fn paint_home_base(&mut self, hdc: Hdc, sections: u8) {
         let f = self.fonts;
 
-        self.section(
-            hdc,
-            BASE_COLUMNS[0],
-            BASE_SECTION_Y,
-            "Operazioni frequenti",
-            BASE_COLUMNS[0] + BASE_RULE_WIDTH,
-        );
-        text(
-            hdc,
-            f,
-            158,
-            112,
-            "Si è scelto di non visualizzare alcun collegamento su",
-            Style::Body,
-            INK,
-        );
-        text(hdc, f, 158, 125, "questa pagina.", Style::Body, INK);
-        let frequente = "Aggiungere un'operazione all'elenco";
-        // La cattura mostra il collegamento con il rettangolo puntinato del
-        // fuoco (il primo elemento della pagina): testo a 138, bordo in alto a
-        // 136, in basso a 148, lati a 158 e 328. Il grigio del bordo è 112.
-        let end = 158 + measure(hdc, f, Style::Body, frequente);
-        text(hdc, f, 158, BASE_FOCUS_TOP + 2, frequente, Style::Body, INK);
-        self.hits.add_labeled(
-            158 - 3,
-            BASE_FOCUS_TOP - 3,
-            end + 3,
-            BASE_FOCUS_BOTTOM + 1,
-            Act::TxNew,
-            frequente,
-        );
-        dotted_rect(
-            hdc,
-            158,
-            BASE_FOCUS_TOP,
-            end,
-            BASE_FOCUS_BOTTOM,
-            0x0070_7070,
-        );
-
-        self.section(
-            hdc,
-            BASE_COLUMNS[1],
-            BASE_SECTION_Y,
-            "Vai ai centri finanziari di Money",
-            BASE_COLUMNS[1] + BASE_RULE_WIDTH,
-        );
-        let centri: [(&str, i32, Page); 7] = [
-            ("Conti", 102, Page::Accounts),
-            ("Pagamenti e depositi", 122, Page::Scheduled),
-            ("Fatturazione", 142, Page::Billing),
-            ("Investimenti", 162, Page::Investments),
-            ("Pianificazione", 182, Page::Budget),
-            ("Categorie e beneficiari", 202, Page::Categories),
-            ("Rendiconti", 222, Page::Reports),
-        ];
-        for (label, y, page) in centri {
-            self.link(hdc, BASE_COLUMNS[1], y, label, Act::Go(page));
+        if sections & 0x01 != 0 {
+            self.section(
+                hdc,
+                BASE_COLUMNS[0],
+                BASE_SECTION_Y,
+                "Operazioni frequenti",
+                BASE_COLUMNS[0] + BASE_RULE_WIDTH,
+            );
+            text(
+                hdc,
+                f,
+                158,
+                112,
+                "Si è scelto di non visualizzare alcun collegamento su",
+                Style::Body,
+                INK,
+            );
+            text(hdc, f, 158, 125, "questa pagina.", Style::Body, INK);
+            let frequente = "Aggiungere un'operazione all'elenco";
+            // La cattura mostra il collegamento con il rettangolo puntinato del
+            // fuoco (il primo elemento della pagina): testo a 138, bordo in alto a
+            // 136, in basso a 148, lati a 158 e 328. Il grigio del bordo è 112.
+            let end = 158 + measure(hdc, f, Style::Body, frequente);
+            text(hdc, f, 158, BASE_FOCUS_TOP + 2, frequente, Style::Body, INK);
+            self.hits.add_labeled(
+                158 - 3,
+                BASE_FOCUS_TOP - 3,
+                end + 3,
+                BASE_FOCUS_BOTTOM + 1,
+                Act::TxNew,
+                frequente,
+            );
+            dotted_rect(
+                hdc,
+                158,
+                BASE_FOCUS_TOP,
+                end,
+                BASE_FOCUS_BOTTOM,
+                0x0070_7070,
+            );
         }
 
-        self.section(
-            hdc,
-            BASE_COLUMNS[2],
-            BASE_SECTION_Y,
-            "Conti preferiti",
-            BASE_COLUMNS[2] + BASE_RULE_WIDTH,
-        );
-        text(hdc, f, 752, BASE_TABLE_HEADER_Y, "Conto", Style::Bold, INK);
-        text_right(
-            hdc,
-            f,
-            BASE_AMOUNT_RIGHT,
-            BASE_TABLE_HEADER_Y,
-            "Saldo finale",
-            Style::Bold,
-            INK,
-        );
-        let banks: Vec<Account> = self
-            .app
-            .accounts
-            .iter()
-            .filter(|a| a.kind == AccountKind::Bank)
-            .take(3)
-            .cloned()
-            .collect();
-        let mut row = BASE_TABLE_ROW_Y;
-        for account in &banks {
-            let name = ellipsis(&account.name, hdc, f, Style::Body, 240);
-            text(hdc, f, 752, row, &name, Style::Body, INK);
-            let balance = self.app.db.balance(account.id).unwrap_or_default();
+        if sections & 0x02 != 0 {
+            self.section(
+                hdc,
+                BASE_COLUMNS[1],
+                BASE_SECTION_Y,
+                "Vai ai centri finanziari di Money",
+                BASE_COLUMNS[1] + BASE_RULE_WIDTH,
+            );
+            let centri: [(&str, i32, Page); 7] = [
+                ("Conti", 102, Page::Accounts),
+                ("Pagamenti e depositi", 122, Page::Scheduled),
+                ("Fatturazione", 142, Page::Billing),
+                ("Investimenti", 162, Page::Investments),
+                ("Pianificazione", 182, Page::Budget),
+                ("Categorie e beneficiari", 202, Page::Categories),
+                ("Rendiconti", 222, Page::Reports),
+            ];
+            for (label, y, page) in centri {
+                self.link(hdc, BASE_COLUMNS[1], y, label, Act::Go(page));
+            }
+        }
+
+        if sections & 0x04 != 0 {
+            self.section(
+                hdc,
+                BASE_COLUMNS[2],
+                BASE_SECTION_Y,
+                "Conti preferiti",
+                BASE_COLUMNS[2] + BASE_RULE_WIDTH,
+            );
+            text(hdc, f, 752, BASE_TABLE_HEADER_Y, "Conto", Style::Bold, INK);
             text_right(
                 hdc,
                 f,
                 BASE_AMOUNT_RIGHT,
-                row,
-                &saldo(&self.app, balance),
+                BASE_TABLE_HEADER_Y,
+                "Saldo finale",
+                Style::Bold,
+                INK,
+            );
+            let banks = self.home_accounts();
+            let mut row = BASE_TABLE_ROW_Y;
+            for account in &banks {
+                let name = ellipsis(&account.name, hdc, f, Style::Body, 240);
+                text(hdc, f, 752, row, &name, Style::Body, INK);
+                let balance = self.app.db.balance(account.id).unwrap_or_default();
+                text_right(
+                    hdc,
+                    f,
+                    BASE_AMOUNT_RIGHT,
+                    row,
+                    &saldo(&self.app, balance),
+                    Style::Body,
+                    INK,
+                );
+                let id = account.id;
+                self.hits
+                    .add(752, row - 3, 1028, row + 12, Act::OpenAccount(id));
+                row += 18;
+            }
+            self.link(
+                hdc,
+                752,
+                178,
+                "Vai all'elenco conti",
+                Act::Go(Page::Accounts),
+            );
+        }
+
+        if sections & 0x08 != 0 {
+            // Quarta colonna: «Annunci». L'icona è ritagliata dalla cattura (è il
+            // globo con la freccia rossa), non ridisegnata: misurata 20x16 e
+            // identica nelle due posizioni.
+            blit(hdc, 1046, 78, (20, 16), HOME_IE);
+            text(hdc, f, 1069, 82, "Annunci", Style::Bold, HEAD_BLUE);
+            hline(hdc, 1049, 1326, 96, RULE);
+            text(
+                hdc,
+                f,
+                1049,
+                102,
+                "Click below to get the latest on personal finance from",
                 Style::Body,
                 INK,
             );
-            let id = account.id;
-            self.hits.add(752, row - 3, 1028, row + 12, Act::OpenAccount(id));
-            row += 18;
+            text(hdc, f, 1049, 115, "MSN MoneyCentral.", Style::Body, INK);
+            blit(hdc, 1046, 136, (20, 16), HOME_IE);
+            let aggiorna = "Aggiorna informazioni via Internet";
+            // Il collegamento in linea è grigio scuro (42,42,42), non nero: è il
+            // colore che l'originale usa per le voci «via Internet» della pagina.
+            let link_gray = 0x002A_2A2A;
+            text(hdc, f, 1071, 138, aggiorna, Style::Body, link_gray);
+            let end = 1071 + measure(hdc, f, Style::Body, aggiorna);
+            self.hits
+                .add(1068, 135, end + 4, 149, Act::OnlineMissing("MoneyCentral"));
+            hline(hdc, 1071, end, 148, link_gray);
+            text(
+                hdc,
+                f,
+                1071,
+                151,
+                "Nessun aggiornamento recente",
+                Style::Body,
+                GRAY,
+            );
         }
-        self.link(
-            hdc,
-            752,
-            178,
-            "Vai all'elenco conti",
-            Act::Go(Page::Accounts),
-        );
 
-        // Quarta colonna: «Annunci». L'icona è ritagliata dalla cattura (è il
-        // globo con la freccia rossa), non ridisegnata: misurata 20x16 e
-        // identica nelle due posizioni.
-        blit(hdc, 1046, 78, (20, 16), HOME_IE);
-        text(hdc, f, 1069, 82, "Annunci", Style::Bold, HEAD_BLUE);
-        hline(hdc, 1049, 1326, 96, RULE);
-        text(
-            hdc,
-            f,
-            1049,
-            102,
-            "Click below to get the latest on personal finance from",
-            Style::Body,
-            INK,
-        );
-        text(hdc, f, 1049, 115, "MSN MoneyCentral.", Style::Body, INK);
-        blit(hdc, 1046, 136, (20, 16), HOME_IE);
-        let aggiorna = "Aggiorna informazioni via Internet";
-        // Il collegamento in linea è grigio scuro (42,42,42), non nero: è il
-        // colore che l'originale usa per le voci «via Internet» della pagina.
-        let link_gray = 0x002A_2A2A;
-        text(hdc, f, 1071, 138, aggiorna, Style::Body, link_gray);
-        let end = 1071 + measure(hdc, f, Style::Body, aggiorna);
-        self.hits
-            .add(1068, 135, end + 4, 149, Act::OnlineMissing("MoneyCentral"));
-        hline(hdc, 1071, end, 148, link_gray);
-        text(
-            hdc,
-            f,
-            1071,
-            151,
-            "Nessun aggiornamento recente",
-            Style::Body,
-            GRAY,
-        );
+        if sections == 0 {
+            text(
+                hdc,
+                f,
+                158,
+                112,
+                "Nessuna sezione selezionata: aprire Strumenti > Opzioni per sceglierla.",
+                Style::Body,
+                INK,
+            );
+        }
     }
 
     /// La Panoramica «Completa»: cinque colonne, grafici e riepiloghi.
@@ -219,7 +242,15 @@ impl Shell {
         self.section(hdc, 158, 167, "Situazione finanziaria corrente", 375);
         text(hdc, f, 158, 187, "Passività correnti", Style::Body, INK);
         let today = chrono::Local::now().date_naive();
-        text(hdc, f, 158, 202, &format!("In data {}", date_it(today)), Style::Body, INK);
+        text(
+            hdc,
+            f,
+            158,
+            202,
+            &format!("In data {}", date_it(today)),
+            Style::Body,
+            INK,
+        );
         // Gli importi vengono da `net_worth`, la stessa funzione del rendiconto
         // Patrimonio: esclude il conto di investimento, come fa l'originale
         // (RENDICONTI_ORIGINALE.md). Lo `snapshot` somma invece il saldo di
@@ -238,15 +269,49 @@ impl Shell {
             if worth.net.0 < 0 { RED } else { GREEN },
         );
         text(hdc, f, 158, 238, "Attività", Style::Body, INK);
-        text_right(hdc, f, 375, 238, &money(&self.app, worth.assets), Style::Body, INK);
+        text_right(
+            hdc,
+            f,
+            375,
+            238,
+            &money(&self.app, worth.assets),
+            Style::Body,
+            INK,
+        );
         text(hdc, f, 158, 254, "Passività", Style::Body, INK);
-        text_right(hdc, f, 375, 254, &money(&self.app, worth.liabilities), Style::Body, RED);
+        text_right(
+            hdc,
+            f,
+            375,
+            254,
+            &money(&self.app, worth.liabilities),
+            Style::Body,
+            RED,
+        );
         let total = worth.assets.units() + worth.liabilities.units();
         if total > 0.0 {
             let bar_width = 217;
             let assets_width = (bar_width as f64 * worth.assets.units() / total) as i32;
-            fill(hdc, Rect { left: 158, top: 274, right: 158 + assets_width, bottom: 282 }, GREEN);
-            fill(hdc, Rect { left: 158 + assets_width, top: 274, right: 158 + bar_width, bottom: 282 }, RED);
+            fill(
+                hdc,
+                Rect {
+                    left: 158,
+                    top: 274,
+                    right: 158 + assets_width,
+                    bottom: 282,
+                },
+                GREEN,
+            );
+            fill(
+                hdc,
+                Rect {
+                    left: 158 + assets_width,
+                    top: 274,
+                    right: 158 + bar_width,
+                    bottom: 282,
+                },
+                RED,
+            );
         }
 
         // colonna 2 — centri finanziari, riepilogo investimenti
@@ -319,7 +384,15 @@ impl Shell {
 
         // colonna 4 — promemoria e pagamenti
         self.section_icon(hdc, 872, 80, "Promemoria", 1089, Icon::Warning);
-        text(hdc, f, 890, 104, "Analizza gli interessi economici", Style::Body, INK);
+        text(
+            hdc,
+            f,
+            890,
+            104,
+            "Analizza gli interessi economici",
+            Style::Body,
+            INK,
+        );
         self.hits.add(888, 101, 1089, 116, Act::Go(Page::Reports));
         text(hdc, f, 890, 124, "Pagamenti scaduti", Style::Body, INK);
         self.hits.add(888, 121, 1089, 136, Act::Go(Page::Scheduled));
@@ -327,12 +400,22 @@ impl Shell {
         self.section(hdc, 872, 160, "Pagamenti e depositi", 1089);
         text(hdc, f, 872, 180, "Scaduto", Style::Bold, RED);
         let scheduled = self.app.db.scheduled().unwrap_or_default();
-        let mut overdue: Vec<&Scheduled> = scheduled.iter().filter(|s| s.due_date <= today).collect();
+        let mut overdue: Vec<&Scheduled> =
+            scheduled.iter().filter(|s| s.due_date <= today).collect();
         overdue.sort_by_key(|s| s.due_date);
         let mut pay_y = 200;
         for item in overdue.iter().take(4) {
-            text(hdc, f, 872, pay_y, &date_it(item.due_date), Style::Body, INK);
-            self.hits.add(872, pay_y - 3, 1089, pay_y + 12, Act::Go(Page::Scheduled));
+            text(
+                hdc,
+                f,
+                872,
+                pay_y,
+                &date_it(item.due_date),
+                Style::Body,
+                INK,
+            );
+            self.hits
+                .add(872, pay_y - 3, 1089, pay_y + 12, Act::Go(Page::Scheduled));
             let amount = money(&self.app, item.amount);
             let room = 1089 - measure(hdc, f, Style::Body, &amount) - 8 - 937;
             let name = ellipsis(&item.payee, hdc, f, Style::Body, room.max(40));
@@ -341,7 +424,13 @@ impl Shell {
             pay_y += 19;
         }
         let link_y = 368;
-        self.link(hdc, 872, link_y, "Visualizza altri pagamenti e depositi", Act::Go(Page::Scheduled));
+        self.link(
+            hdc,
+            872,
+            link_y,
+            "Visualizza altri pagamenti e depositi",
+            Act::Go(Page::Scheduled),
+        );
 
         text(hdc, f, 872, 395, "Immissione automatica", Style::Bold, INK);
         // La serie che Money inserisce da sola: prima quelle marcate come
@@ -366,18 +455,140 @@ impl Shell {
 
         // colonna 5 — annunci e consigli
         self.section_icon(hdc, 1110, 80, "Annunci", 1327, Icon::Globe);
-        text(hdc, f, 1110, 102, "Click below to get the latest on personal", Style::Body, INK);
-        text(hdc, f, 1110, 115, "finance from MSN MoneyCentral.", Style::Body, INK);
-        text(hdc, f, 1110, 138, "Aggiorna informazioni via Internet", Style::Body, GREEN_DARK);
-        self.hits.add(1108, 135, 1320, 150, Act::OnlineMissing("MoneyCentral"));
-        text(hdc, f, 1132, 152, "Nessun aggiornamento recente", Style::Small, GRAY);
+        text(
+            hdc,
+            f,
+            1110,
+            102,
+            "Click below to get the latest on personal",
+            Style::Body,
+            INK,
+        );
+        text(
+            hdc,
+            f,
+            1110,
+            115,
+            "finance from MSN MoneyCentral.",
+            Style::Body,
+            INK,
+        );
+        text(
+            hdc,
+            f,
+            1110,
+            138,
+            "Aggiorna informazioni via Internet",
+            Style::Body,
+            GREEN_DARK,
+        );
+        self.hits
+            .add(1108, 135, 1320, 150, Act::OnlineMissing("MoneyCentral"));
+        text(
+            hdc,
+            f,
+            1132,
+            152,
+            "Nessun aggiornamento recente",
+            Style::Small,
+            GRAY,
+        );
         self.section_icon(hdc, 1110, 180, "Consigli di Money", 1327, Icon::Tip);
-        text(hdc, f, 1110, 203, "Consigli di Money", Style::Bold, 0x0033_0000);
+        text(
+            hdc,
+            f,
+            1110,
+            203,
+            "Consigli di Money",
+            Style::Bold,
+            0x0033_0000,
+        );
         self.hits.add(1108, 200, 1200, 216, Act::Advice);
         text(hdc, f, 1110, 232, "Personalizza…", Style::Body, INK);
         self.hits.add(1108, 229, 1190, 244, Act::Advice);
-        text(hdc, f, 1110, 258, "Grazie a Money è possibile ricevere consigli", Style::Body, INK);
-        text(hdc, f, 1110, 271, "personalizzati sulla gestione finanziaria.", Style::Body, INK);
+        text(
+            hdc,
+            f,
+            1110,
+            258,
+            "Grazie a Money è possibile ricevere consigli",
+            Style::Body,
+            INK,
+        );
+        text(
+            hdc,
+            f,
+            1110,
+            271,
+            "personalizzati sulla gestione finanziaria.",
+            Style::Body,
+            INK,
+        );
+    }
+
+    /// Sezioni scelte per la Panoramica Personalizzata: bit 0 operazioni,
+    /// bit 1 centri, bit 2 conti preferiti, bit 3 annunci. Il valore 15 è la
+    /// vista Base completa, così un archivio nuovo si apre come l'originale.
+    fn home_sections(&self) -> u8 {
+        self.app
+            .db
+            .setting("home_sections")
+            .and_then(|value| value.parse::<u8>().ok())
+            .unwrap_or(HOME_ALL_SECTIONS)
+            & HOME_ALL_SECTIONS
+    }
+
+    /// Conti della colonna «Conti preferiti»: il conto scelto in Preferiti
+    /// viene per primo; senza scelta restano i primi tre conti correnti, come
+    /// nella cattura certificata.
+    fn home_accounts(&self) -> Vec<Account> {
+        let saved = self.app.db.setting("favorite_accounts").unwrap_or_default();
+        let mut rows: Vec<Account> = saved
+            .split(',')
+            .filter_map(|value| value.trim().parse::<i64>().ok())
+            .filter_map(|id| {
+                self.app
+                    .accounts
+                    .iter()
+                    .find(|account| account.id == id)
+                    .cloned()
+            })
+            .fold(Vec::new(), |mut rows, account| {
+                if rows.len() < 3 && !rows.iter().any(|row| row.id == account.id) {
+                    rows.push(account);
+                }
+                rows
+            });
+        if !rows.is_empty() {
+            return rows;
+        }
+        let favorite = self
+            .app
+            .db
+            .setting("favorite_account")
+            .and_then(|value| value.parse::<i64>().ok())
+            .and_then(|id| self.app.accounts.iter().find(|account| account.id == id));
+        if let Some(account) = favorite {
+            rows.push(account.clone());
+        }
+        for account in self
+            .app
+            .accounts
+            .iter()
+            .filter(|account| account.kind == AccountKind::Bank)
+        {
+            if rows.len() >= 3 {
+                break;
+            }
+            if !rows.iter().any(|row| row.id == account.id) {
+                rows.push(account.clone());
+            }
+        }
+        if rows.is_empty() {
+            rows.extend(self.app.accounts.iter().take(3).cloned());
+        }
+        rows.truncate(3);
+        rows
     }
 }
 
@@ -394,12 +605,22 @@ fn dotted_rect(hdc: Hdc, left: i32, top: i32, right: i32, bottom: i32, color: u3
     while x <= right {
         fill(
             hdc,
-            Rect { left: x, top, right: x + 1, bottom: top + 1 },
+            Rect {
+                left: x,
+                top,
+                right: x + 1,
+                bottom: top + 1,
+            },
             color,
         );
         fill(
             hdc,
-            Rect { left: x, top: bottom, right: x + 1, bottom: bottom + 1 },
+            Rect {
+                left: x,
+                top: bottom,
+                right: x + 1,
+                bottom: bottom + 1,
+            },
             color,
         );
         x += 2;
@@ -408,12 +629,22 @@ fn dotted_rect(hdc: Hdc, left: i32, top: i32, right: i32, bottom: i32, color: u3
     while y <= bottom {
         fill(
             hdc,
-            Rect { left, top: y, right: left + 1, bottom: y + 1 },
+            Rect {
+                left,
+                top: y,
+                right: left + 1,
+                bottom: y + 1,
+            },
             color,
         );
         fill(
             hdc,
-            Rect { left: right, top: y, right: right + 1, bottom: y + 1 },
+            Rect {
+                left: right,
+                top: y,
+                right: right + 1,
+                bottom: y + 1,
+            },
             color,
         );
         y += 2;
@@ -449,11 +680,69 @@ mod tests {
     /// solo estetica, è l'ordine di valuta e numero letto dalla cattura.
     #[test]
     fn i_saldi_della_panoramica_mettono_la_valuta_dopo_il_numero() {
-        assert_eq!(
-            format_money(Money::from_cents(64_928), "EUR"),
-            "649,28 €"
-        );
+        assert_eq!(format_money(Money::from_cents(64_928), "EUR"), "649,28 €");
         assert_eq!(format_money(Money::from_cents(-500), "EUR"), "-5,00 €");
-        assert_eq!(format_money(Money::from_cents(450_000_000), "ITL"), "4.500.000,00 Lit");
+        assert_eq!(
+            format_money(Money::from_cents(450_000_000), "ITL"),
+            "4.500.000,00 Lit"
+        );
+    }
+
+    #[test]
+    fn il_conto_preferito_viene_prima_nella_panoramica() {
+        let app = crate::ui::app::headless_app();
+        let bank = app
+            .accounts
+            .iter()
+            .filter(|account| account.kind == AccountKind::Bank)
+            .nth(1)
+            .or_else(|| {
+                app.accounts
+                    .iter()
+                    .find(|account| account.kind == AccountKind::Bank)
+            })
+            .map(|account| account.id)
+            .expect("archivio headless senza conti correnti");
+        let shell = Shell::new(app);
+        shell
+            .app
+            .db
+            .set_setting("favorite_account", &bank.to_string())
+            .unwrap();
+        let rows = shell.home_accounts();
+        assert_eq!(rows.first().map(|account| account.id), Some(bank));
+    }
+
+    #[test]
+    fn i_tre_conti_preferiti_sono_letti_in_ordine() {
+        let app = crate::ui::app::headless_app();
+        let ids: Vec<i64> = app
+            .accounts
+            .iter()
+            .filter(|account| account.kind == AccountKind::Bank)
+            .take(2)
+            .map(|account| account.id)
+            .collect();
+        assert_eq!(ids.len(), 2, "servono due conti correnti nella fixture");
+        let shell = Shell::new(app);
+        shell
+            .app
+            .db
+            .set_setting("favorite_accounts", &format!("{},{}", ids[1], ids[0]))
+            .unwrap();
+        let rows = shell.home_accounts();
+        assert_eq!(
+            rows.iter().map(|account| account.id).collect::<Vec<_>>(),
+            vec![ids[1], ids[0]]
+        );
+    }
+
+    #[test]
+    fn la_panoramica_personalizzata_legge_le_sezioni_salvate() {
+        let shell = Shell::new(crate::ui::app::headless_app());
+        shell.app.db.set_setting("home_sections", "5").unwrap();
+        assert_eq!(shell.home_sections(), 5);
+        shell.app.db.set_setting("home_sections", "15").unwrap();
+        assert_eq!(shell.home_sections(), HOME_ALL_SECTIONS);
     }
 }

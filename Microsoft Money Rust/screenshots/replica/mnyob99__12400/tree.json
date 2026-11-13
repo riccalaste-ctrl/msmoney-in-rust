@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      487,
+      60
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 2002,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=20, altfill}}",
+      "rect": [
+        0,
+        0,
+        86,
+        33
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2008,
+      "class": "BUTTON",
+      "text": "{{type=gradient, clrs=20, altfill}}",
+      "rect": [
+        86,
+        0,
+        401,
+        33
+      ]
+    },
+    {
+      "index": 2,
+      "id": 2026,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=19}}",
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2022,
+      "class": "BUTTON",
+      "text": "{{nofill, noframe, refusefocus, refusedefpush, hbmp=center, clrs=20}}",
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2003,
+      "class": "ClassMoneyTitle",
+      "text": "{{nofill, noprefix, nomouseover, nodroparrow, nonotify, fnts=0, clrs=20}}",
+      "rect": [
+        10,
+        0,
+        200,
+        33
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2027,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        214,
+        0,
+        124,
+        33
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2004,
+      "class": "BUTTON",
+      "text": "&Gestione{{hbmp=left, refusefocus, refusedefpush, clrs=165}}",
+      "rect": [
+        214,
+        8,
+        124,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 2028,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        346,
+        0,
+        134,
+        33
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2006,
+      "class": "BUTTON",
+      "text": "&Indietro{{hbmp=left, refusefocus, refusedefpush, clrs=165}}",
+      "rect": [
+        346,
+        8,
+        64,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 2007,
+      "class": "BUTTON",
+      "text": "Ava&nti{{refusefocus, refusedefpush, hbmp=right, clrs=165}}",
+      "rect": [
+        416,
+        8,
+        64,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

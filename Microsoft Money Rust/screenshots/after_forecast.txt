@@ -1,0 +1,44 @@
+WINDOW: money_probe34 - Microsoft Money
+   0 Pane                   x=   0 y=  43 w=1360 h= 66  
+   1 Pane                   x=   0 y=  43 w= 144 h= 47  
+   2 Pane                   x=  12 y=  46 w=  24 h= 22  
+   3 Pane                   x=  36 y=  46 w=  10 h= 22  
+   4 Pane                   x=  60 y=  46 w=  24 h= 22  
+   5 Pane                   x=  84 y=  46 w=  10 h= 22  
+   6 Pane                   x= 108 y=  46 w=  24 h= 22  
+   7 Pane                   x=   5 y=  67 w=  38 h= 11  Indietro
+   8 Pane                   x=  56 y=  67 w=  32 h= 11  Avanti
+   9 Pane                   x=  97 y=  67 w=  45 h= 11  Principale
+  10 Pane                   x= 144 y=  43 w=1286 h= 20  
+  11 Pane                   x= 158 y=  43 w=  26 h= 20  Conti
+  12 Pane                   x= 194 y=  43 w=  51 h= 20  Pagamenti
+  13 Pane                   x= 255 y=  43 w=  62 h= 20  Fatturazione
+  14 Pane                   x= 327 y=  43 w=  60 h= 20  Investimenti
+  15 Pane                   x= 397 y=  43 w=  65 h= 20  Pianificazione
+  16 Pane                   x= 472 y=  43 w=  51 h= 20  Rendiconti
+  17 Pane                   x= 533 y=  43 w=  39 h= 20  Altro
+  18 Pane                   x=1312 y=  43 w=  20 h= 20  
+  19 Pane                   x=1312 y=  43 w=  20 h= 20  
+  20 Pane                   x=1336 y=  43 w=  20 h= 20  
+  21 Pane                   x=   0 y=  90 w= 144 h= 20  
+  22 Pane                   x=   0 y=  90 w= 144 h= 20  
+  23 Pane                   x=   8 y=  90 w= 129 h= 20  Pagamenti
+  24 Pane                   x= 144 y=  63 w=1216 h= 47  
+  25 Pane                   x= 144 y=  63 w= 214 h= 47  
+  26 Pane                   x= 358 y=  63 w=1002 h= 47  
+  27 Pane                   x= 144 y=  63 w=  12 h= 12  
+  28 Pane                   x= 144 y=  63 w=  12 h= 12  
+  29 Pane                   x= 155 y=  63 w=1187 h= 47  Verifica pagamenti e depositi recenti
+  30 Pane                   x=   0 y= 109 w=1360 h=659  
+  31 Pane                   x=   0 y= 109 w=1360 h=659  
+  32 Pane                   x= 144 y= 109 w=1216 h=659  {{clrs=43}}
+  33 Pane                   x= 144 y= 109 w=1216 h=659  
+  34 Pane                   x= 158 y= 122 w=1186 h= 33  Sono elencati i pagamenti pianificati effettuati negli ultimi 60 giorni. Se un pagamento che si ritiene eseguito non è riportato, effettuarne la <a href="money://tool/findtrans">ricerca</a>. 
+  35 Pane                   x= 158 y= 122 w=   1 h=  1  
+  36 Pane                   x= 158 y= 168 w=1189 h=510  Breve rendiconto
+  37 Pane                   x= 158 y= 168 w=1189 h= 20  
+  38 Pane                   x= 158 y= 188 w=1189 h=490  
+  39 Pane                   x= 158 y= 690 w= 102 h= 20  Modifica dettagli...
+  40 Pane                   x= 159 y= 729 w=1186 h=  2  <hr size=1 style="margin-top: 0; margin-bottom: 0;">
+  41 Pane                   x= 159 y= 736 w=  68 h= 20  OK
+  42 Pane                   x=   0 y= 109 w= 144 h=659  Altre operazioni

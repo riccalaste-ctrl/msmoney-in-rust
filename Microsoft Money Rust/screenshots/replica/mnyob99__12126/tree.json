@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "%s",
+    "rect": [
+      0,
+      0,
+      432,
+      325
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16735,
+      "class": "STATIC",
+      "text": "<x>",
+      "rect": [
+        51,
+        22,
+        308,
+        14
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16710,
+      "class": "STATIC",
+      "text": "Microsoft Money trasforma il modo di gestire le proprie finanze e consente di effettuare pagamenti diretti e programmare il proprio futuro finanziario.",
+      "rect": [
+        51,
+        93,
+        350,
+        40
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16711,
+      "class": "STATIC",
+      "text": "Questa copia di Money offre le stesse funzionalità della versione completa, ma può essere utilizzata solo per 30 giorni.",
+      "rect": [
+        51,
+        138,
+        350,
+        40
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        184,
+        274,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16713,
+      "class": "STATIC",
+      "text": "Al termine dei 30 giorni di prova, rivolgersi al proprio rivenditore per l'acquisto del prodotto completo. Tutti i dati registrati nella versione di valutazione potranno essere trasferiti facilmente nella versione completa del prodotto.",
+      "rect": [
+        51,
+        184,
+        374,
+        39
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1092,
+      "class": "STATIC",
+      "text": "{{html}}",
+      "rect": [
+        51,
+        232,
+        363,
+        36
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1093,
+      "class": "STATIC",
+      "text": "{{html}}",
+      "rect": [
+        51,
+        63,
+        350,
+        21
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

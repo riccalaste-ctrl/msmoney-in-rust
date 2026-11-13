@@ -3,6 +3,8 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
+use chrono::NaiveDate;
+
 use crate::money::Money;
 
 /// Valuta supportata con cambio fisso verso l'euro (valute dell'eurozona) o
@@ -115,6 +117,51 @@ pub fn fixed_rate(code: &str) -> Option<f64> {
     info(code).and_then(|c| (c.per_eur > 0.0).then_some(c.per_eur))
 }
 
+/// Nota mostrata sotto il convertitore: il tasso irrevocabile e, quando
+/// l'archivio lo contiene, il cambio storico con la sua data.
+///
+/// Il tasso storico arriva da `exchange_rates` tramite il database; questa
+/// funzione resta pura per poter essere usata sia dalla UI egui sia dal guscio.
+pub fn rate_note(code: &str, historical: Option<(f64, NaiveDate)>) -> Option<String> {
+    let fixed = fixed_rate(code);
+    let historical_text = historical.map(|(rate, date)| {
+        format!(
+            "storico del {}: 1 EUR = {} {}",
+            date.format("%d/%m/%Y"),
+            format_rate(rate),
+            code
+        )
+    });
+    match (fixed, historical_text) {
+        (Some(rate), Some(storico)) => Some(format!(
+            "Cambio irrevocabile: 1 EUR = {} {} · {}",
+            format_rate(rate),
+            code,
+            storico
+        )),
+        (Some(rate), None) => Some(format!(
+            "Cambio irrevocabile: 1 EUR = {} {}",
+            format_rate(rate),
+            code
+        )),
+        (None, Some(storico)) => Some(format!("Cambio {storico}")),
+        (None, None) => None,
+    }
+}
+
+/// Tasso con al massimo sei decimali, senza zeri finali e con la virgola
+/// italiana: 1936,27 e 0,787564 restano leggibili come nel resto dell'app.
+fn format_rate(rate: f64) -> String {
+    let mut text = format!("{rate:.6}");
+    while text.ends_with('0') && text.contains('.') {
+        text.pop();
+    }
+    if text.ends_with('.') {
+        text.pop();
+    }
+    text.replace('.', ",")
+}
+
 /// Formattazione con simbolo della valuta.
 pub fn format(amount: Money, code: &str) -> String {
     crate::money::format_money(amount, code)
@@ -155,5 +202,14 @@ mod tests {
         // parallelo e il registro dei cambi è condiviso.
         let eur = convert(Money::from_units(1000), "NZD", "EUR", 10.0);
         assert_eq!(eur, Money::from_units(100));
+    }
+
+    #[test]
+    fn la_nota_unisce_tasso_irrevocabile_e_cambio_storico() {
+        let data = NaiveDate::from_ymd_opt(2000, 1, 16).unwrap();
+        let nota = rate_note("ITL", Some((1936.27, data))).unwrap();
+        assert!(nota.contains("Cambio irrevocabile: 1 EUR = 1936,27 ITL"), "{nota}");
+        assert!(nota.contains("storico del 16/01/2000"), "{nota}");
+        assert_eq!(rate_note("ITL", None).as_deref(), Some("Cambio irrevocabile: 1 EUR = 1936,27 ITL"));
     }
 }

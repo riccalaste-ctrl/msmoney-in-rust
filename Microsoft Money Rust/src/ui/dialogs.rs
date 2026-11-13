@@ -11,7 +11,7 @@ use crate::engine::portfolio_view::{self, Alignment, Grouping, PortfolioView};
 use crate::engine::quotes;
 use crate::mny::ImportReport;
 use crate::model::*;
-use crate::money::{parse_amount, parse_decimal, Money, Price};
+use crate::money::{parse_amount, parse_decimal, parse_price, Money, Price};
 use crate::schedule::{Schedule, Unit};
 
 use super::app::{MoneyApp, Page, ReportTab};
@@ -408,7 +408,7 @@ impl InvestForm {
                 _ => "1".into(),
             },
             price: first
-                .map(|s| format!("{:.2}", s.price.units()).replace('.', ","))
+                .map(|s| format!("{:.3}", s.price.units()).replace('.', ","))
                 .unwrap_or_else(|| "0".into()),
             fee: "0".into(),
             memo: String::new(),
@@ -831,7 +831,7 @@ impl InvestWizardForm {
             date: today().format("%d/%m/%Y").to_string(),
             shares: "1".into(),
             price: first
-                .map(|s| format!("{:.2}", s.price.units()).replace('.', ","))
+                .map(|s| format!("{:.3}", s.price.units()).replace('.', ","))
                 .unwrap_or_else(|| "0".into()),
             fee: "0".into(),
             memo: String::new(),
@@ -2585,6 +2585,7 @@ fn show_loan_setup(ctx: &egui::Context, app: &mut MoneyApp, form: &mut LoanSetup
             LoanMethod::ALL[form.method.min(2)],
             start,
             extra,
+            Money::ZERO,
         ) {
             Ok(()) => {
                 app.notify("Prestito configurato e piano rate generato.");
@@ -3050,7 +3051,7 @@ fn show_new_loan(ctx: &egui::Context, app: &mut MoneyApp, form: &mut NewLoanForm
         };
         let method = LoanMethod::ALL[form.method.min(2)];
         let extra = parse_amount(&form.extra).unwrap_or(Money::ZERO).abs();
-        match app.setup_loan(account_id, principal, rate, months, method, start, extra) {
+        match app.setup_loan(account_id, principal, rate, months, method, start, extra, Money::ZERO) {
             Ok(()) => {
                 app.page = super::app::Page::Loans;
                 app.notify(format!("Prestito '{}' creato con {months} rate.", form.name.trim()));
@@ -3159,11 +3160,11 @@ fn show_invest(ctx: &egui::Context, app: &mut MoneyApp, form: &mut InvestForm) -
             );
         } else if kind != InvestKind::Split {
             let shares = parse_decimal(&form.shares).unwrap_or(0.0);
-            let price = parse_amount(&form.price).unwrap_or(Money::ZERO);
+            let price = parse_price(&form.price).unwrap_or(Price::ZERO);
             let fee = parse_amount(&form.fee).unwrap_or(Money::ZERO);
             let amount = match kind {
-                InvestKind::Sell | InvestKind::RemoveShares => price.mul_f64(shares) - fee.abs(),
-                _ => -(price.mul_f64(shares) + fee.abs()),
+                InvestKind::Sell | InvestKind::RemoveShares => price.value(shares) - fee.abs(),
+                _ => -(price.value(shares) + fee.abs()),
             };
             ui.label(
                 RichText::new(format!(
@@ -3231,7 +3232,7 @@ fn show_invest(ctx: &egui::Context, app: &mut MoneyApp, form: &mut InvestForm) -
         let mut tx = InvestmentTx::new(form.account_id, security_id, date, kind);
         tx.shares = shares;
         if kind != InvestKind::Split {
-            tx.price = parse_amount(&form.price).unwrap_or(Money::ZERO);
+            tx.price = parse_price(&form.price).unwrap_or(Price::ZERO);
             tx.fee = parse_amount(&form.fee).unwrap_or(Money::ZERO);
         }
         tx.memo = form.memo.clone();
@@ -3506,7 +3507,7 @@ fn show_invest_wizard(
             },
         );
         tx.shares = shares;
-        tx.price = parse_amount(&form.price).unwrap_or(Money::ZERO);
+        tx.price = parse_price(&form.price).unwrap_or(Price::ZERO);
         tx.fee = parse_amount(&form.fee).unwrap_or(Money::ZERO);
         tx.memo = form.memo.clone();
         match app.save_investment(tx) {
@@ -3528,9 +3529,9 @@ fn show_invest_wizard(
 /// per il riepilogo e per la registrazione.
 fn wizard_amount(form: &InvestWizardForm) -> (Money, Option<chrono::NaiveDate>) {
     let shares = parse_decimal(&form.shares).unwrap_or(0.0);
-    let price = parse_amount(&form.price).unwrap_or(Money::ZERO);
+    let price = parse_price(&form.price).unwrap_or(Price::ZERO);
     let fee = parse_amount(&form.fee).unwrap_or(Money::ZERO);
-    let gross = price.mul_f64(shares);
+    let gross = price.value(shares);
     let amount = if form.buy {
         -(gross + fee.abs())
     } else {
@@ -6446,6 +6447,22 @@ mod tests {
     use super::*;
     use crate::storage::Db;
     use crate::ui::app::{ReportRow, ReportSection};
+
+    #[test]
+    fn prezzi_movimenti_guidati_mantengono_i_millesimi() {
+        let security = Security {
+            id: 1, symbol: "T".into(), name: "Test".into(), kind: "fondo".into(),
+            price: Price::from_milli(13_878), prev_close: Price::ZERO, prev_year_close: Price::ZERO,
+        };
+        let direct = InvestForm::new(Some(1), &[security.clone()], 0);
+        let mut wizard = InvestWizardForm::new(Some(1), &[security]);
+        assert_eq!(direct.price, "13,878");
+        assert_eq!(wizard.price, "13,878");
+        wizard.shares = "72".into();
+        assert_eq!(wizard_amount(&wizard).0, Money::from_cents(-99_922));
+        wizard.buy = false;
+        assert_eq!(wizard_amount(&wizard).0, Money::from_cents(99_922));
+    }
 
     /// La procedura guidata traduce i campi dei template 134/136 in un
     /// conto completo, compresi situazione fiscale e data di acquisto.

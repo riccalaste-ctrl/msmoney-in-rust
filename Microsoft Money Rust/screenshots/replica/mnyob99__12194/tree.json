@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Seleziona quotazioni da scaricare",
+    "rect": [
+      0,
+      0,
+      316,
+      325
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16722,
+      "class": "STATIC",
+      "text": "&Selezionare gli investimenti di cui si desidera scaricare le quotazioni.",
+      "rect": [
+        10,
+        21,
+        272,
+        30
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16984,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        10,
+        108,
+        300,
+        124
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1322,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        10,
+        56,
+        272,
+        44
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16985,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        158,
+        264,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        242,
+        264,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

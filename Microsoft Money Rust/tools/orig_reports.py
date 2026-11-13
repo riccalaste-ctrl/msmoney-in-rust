@@ -7,7 +7,7 @@ leggerli dall'originale. Questo strumento apre `msmoney.exe` (i binari del
 riferimento congelato) su una **copia usa e getta** dell'archivio, naviga come
 un utente e salva un PNG per ogni passo: prima del clic e dopo.
 
-Non tocca `.parity/reference.mny`: la copia vive in `%TEMP%\\money_orig_live\\`
+Non tocca `.parity/reference.mny`: la copia vive in `.parity/money_orig_live/`
 e viene riscritta dall'originale alla chiusura, come fa sempre.
 
 Uso:
@@ -29,7 +29,6 @@ import json
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -42,7 +41,7 @@ import golden  # noqa: E402  (riuso delle primitive già verificate)
 ROOT = golden.ROOT
 OUT = golden.OUT
 ROOT_ARCHIVE = ROOT / ".parity" / "reference.mny"
-LIVE_DIR = Path(tempfile.gettempdir()) / "money_orig_live"
+LIVE_DIR = ROOT / ".parity" / "money_orig_live"
 LIVE = LIVE_DIR / "rendiconti_live.mny"
 WM_COMMAND = golden.WM_COMMAND
 WM_CLOSE = golden.WM_CLOSE
@@ -115,28 +114,6 @@ def prepare_live(source: Path) -> tuple[Path, str]:
     return LIVE, source_hash
 
 
-def kill_money() -> None:
-    """Chiude ogni istanza e aspetta che sparisca davvero.
-
-    L'originale ha un solo processo per volta: se il precedente è ancora vivo
-    (sta scrivendo l'archivio) il nuovo mostra «Microsoft Money è già in
-    esecuzione.» e resta fermo su quel messaggio, con la finestra che sembra
-    pronta ma non risponde ai comandi.
-    """
-    subprocess.run(["taskkill", "/IM", "msmoney.exe", "/F"], capture_output=True)
-    for _ in range(40):
-        out = subprocess.run(
-            ["tasklist", "/FI", "IMAGENAME eq msmoney.exe", "/FO", "CSV", "/NH"],
-            capture_output=True,
-            text=True,
-            errors="replace",
-        ).stdout.lower()
-        if "msmoney.exe" not in out:
-            return
-        time.sleep(0.5)
-    raise SystemExit("msmoney.exe non si chiude: impossibile aprire una nuova sessione")
-
-
 def binary_hashes() -> dict[str, str]:
     out = {}
     for name in ("msmoney.exe", "mnyob99.dll"):
@@ -167,13 +144,9 @@ class Session:
         self.hwnd = 0
 
     def open(self, wait: float = 6.0) -> None:
-        kill_money()
         self.proc, self.hwnd = golden.open_money(self.archive, wait=wait)
-        # L'originale ricorda la dimensione della finestra: una sessione
-        # precedente può lasciarla a 680x396, e le coordinate misurate sulle
-        # catture a 1360x725 non cadrebbero più sui pulsanti.
-        ctypes.windll.user32.ShowWindow(self.hwnd, 3)  # SW_MAXIMIZE
-        time.sleep(1.0)
+        # Non massimizzare: Windows potrebbe riportare la finestra sullo schermo.
+        # Se la dimensione ricordata non è adatta la sessione viene rifiutata.
         golden.foreground(self.hwnd)
         size = client_size(self.hwnd)
         for _ in range(20):  # la cornice può nascere con area 0x0 per un istante

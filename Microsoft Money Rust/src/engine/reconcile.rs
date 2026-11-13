@@ -79,8 +79,8 @@ pub fn propose(
         .filter(|v| v.tx.cleared && v.tx.date <= statement_date)
         .map(|v| v.tx.amount)
         .sum();
-    let target = statement_balance - opening - cleared;
-    if target.is_zero() {
+    let target = statement_balance.cents() as i128 - opening.cents() as i128 - cleared.cents() as i128;
+    if target == 0 {
         return Vec::new();
     }
 
@@ -90,23 +90,23 @@ pub fn propose(
         .filter(|v| !v.tx.cleared && v.tx.date <= statement_date)
         .map(|v| (v.tx.id, v.tx.amount.cents()))
         .collect();
-    candidates.sort_by_key(|(_, cents)| -cents.abs());
+    candidates.sort_by_key(|(_, cents)| std::cmp::Reverse(cents.unsigned_abs()));
 
-    exact_subset(&candidates, target.cents()).unwrap_or_else(|| greedy(&candidates, target.cents()))
+    exact_subset(&candidates, target).unwrap_or_else(|| greedy(&candidates, target))
 }
 
 /// Sottoinsieme esatto con programmazione dinamica limitata.
-fn exact_subset(items: &[(i64, i64)], target: i64) -> Option<Vec<i64>> {
+fn exact_subset(items: &[(i64, i64)], target: i128) -> Option<Vec<i64>> {
     if items.is_empty() || items.len() > MAX_DP_ITEMS {
         return None;
     }
     // sum -> (somma precedente, indice dell'elemento aggiunto)
-    let mut parent: HashMap<i64, (i64, usize)> = HashMap::new();
-    let mut reachable: Vec<i64> = vec![0];
+    let mut parent: HashMap<i128, (i128, usize)> = HashMap::new();
+    let mut reachable: Vec<i128> = vec![0];
     for (index, (_, value)) in items.iter().enumerate() {
         let mut added = Vec::new();
         for sum in &reachable {
-            let next = sum + value;
+            let next = sum + i128::from(*value);
             if next == target {
                 // Ricostruisce il percorso e aggiunge l'elemento corrente.
                 let mut out = vec![items[index].0];
@@ -133,27 +133,28 @@ fn exact_subset(items: &[(i64, i64)], target: i64) -> Option<Vec<i64>> {
 
 /// Ripiego goloso: prende le operazioni dalla più recente senza superare il
 /// totale, poi tenta di correggere la differenza con una singola operazione.
-fn greedy(items: &[(i64, i64)], target: i64) -> Vec<i64> {
+fn greedy(items: &[(i64, i64)], target: i128) -> Vec<i64> {
     let sign = if target >= 0 { 1 } else { -1 };
     let mut remaining = target;
     let mut chosen = Vec::new();
-    for (id, value) in items {
-        if *value == 0 {
+    for (id, amount) in items {
+        let value = i128::from(*amount);
+        if value == 0 {
             continue;
         }
-        if sign > 0 && *value > 0 && *value <= remaining {
+        if sign > 0 && value > 0 && value <= remaining {
             chosen.push(*id);
-            remaining -= *value;
-        } else if sign < 0 && *value < 0 && *value >= remaining {
+            remaining -= value;
+        } else if sign < 0 && value < 0 && value >= remaining {
             chosen.push(*id);
-            remaining -= *value;
+            remaining -= value;
         }
         if remaining == 0 {
             return chosen;
         }
     }
     if remaining != 0 {
-        if let Some((id, _)) = items.iter().find(|(_, v)| *v == remaining) {
+        if let Some((id, _)) = items.iter().find(|(id, v)| i128::from(*v) == remaining && !chosen.contains(id)) {
             chosen.push(*id);
             return chosen;
         }
@@ -184,6 +185,26 @@ mod tests {
         let mut tx = Transaction::new(account_id, date, Money::from_cents(amount));
         tx.cleared = cleared;
         db.save_transaction(&mut tx).unwrap()
+    }
+
+    #[test]
+    fn ripiego_non_riutilizza_la_stessa_operazione() {
+        let mut items = vec![(1, 5), (2, -1), (3, -2)];
+        items.extend((4..=41).map(|id| (id, 0)));
+        assert!(exact_subset(&items, 10).is_none());
+        assert!(greedy(&items, 10).is_empty());
+        let (db, account) = conto();
+        for (_, amount) in items {
+            add(&db, account, amount, day(2026, 1, 1), false);
+        }
+        assert!(propose(&db, account, Money::from_cents(10), day(2026, 1, 31)).is_empty());
+    }
+
+    #[test]
+    fn importi_estremi_non_producono_overflow_nella_ricerca() {
+        assert_eq!(exact_subset(&[(1, i64::MIN)], i64::MIN as i128), Some(vec![1]));
+        assert_eq!(greedy(&[(1, i64::MAX), (2, i64::MAX)], i64::MAX as i128 * 2), vec![1, 2]);
+        assert_eq!(exact_subset(&[(1, i64::MAX), (2, i64::MAX)], i64::MAX as i128 * 2), Some(vec![2, 1]));
     }
 
     #[test]

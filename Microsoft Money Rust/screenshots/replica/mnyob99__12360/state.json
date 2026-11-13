@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12360",
+  "safe_key": "mnyob99__12360",
+  "index": 267,
+  "module": "mnyob99",
+  "id": 12360,
+  "title": "Aggiorna conto pensionistico: %1",
+  "command": "WM_COMMAND 9267",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12360\\shot.png",
+  "shot_sha256": "9985aed1715d3594a60457c185e46ce543ef4e96a4d73f04dead66e0a08fd910",
+  "tree": "screenshots\\replica\\mnyob99__12360\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12360\\template.json",
+  "controls": 11,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12360\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      435,
+      348
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 11
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:24+00:00"
+}

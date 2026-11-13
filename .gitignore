@@ -1,8 +1,19 @@
 # ---------------------------------------------------------------- build Rust
 Microsoft Money Rust/target/
 Microsoft Money Rust/target-gnu/
+Microsoft Money Rust/target-release/
+Microsoft Money Rust/target-linux-short3/
 **/target/
 Microsoft Money Rust/dist/
+
+# Sessioni e backup locali dell'harness: non sono prodotto né prove versionate.
+Microsoft Money Rust/.parity/*.mny
+Microsoft Money Rust/.parity/*.mbf
+Microsoft Money Rust/.parity/*.bak
+Microsoft Money Rust/.parity/*/
+
+# Ritagli temporanei di diagnosi.
+Microsoft Money Rust/.tmp*
 
 # Eseguibili, librerie e pacchetti generati: mai nel repository.
 *.exe

@@ -1,0 +1,57 @@
+{
+  "key": "mnyob99:12175",
+  "safe_key": "mnyob99__12175",
+  "index": 160,
+  "module": "mnyob99",
+  "id": 12175,
+  "title": "Seleziona conto da esportare",
+  "command": "WM_COMMAND 9160",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      526,
+      227
+    ],
+    "size": [
+      307,
+      270
+    ],
+    "crop": [
+      526,
+      227,
+      307,
+      270
+    ],
+    "body_top": 227,
+    "footer_y": 477
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12175\\shot.png",
+  "shot_sha256": "871f642c3361f88a2ff320d8f7f16f4c34b12836f9ed5c5fbd6188293002762e",
+  "tree": "screenshots\\replica\\mnyob99__12175\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12175\\template.json",
+  "controls": 5,
+  "original": null,
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      328,
+      310
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 5
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

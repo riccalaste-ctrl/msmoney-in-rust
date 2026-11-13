@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Impostazione conto completata{{fnts=6}}",
+      "rect": [
+        140,
+        24,
+        284,
+        34
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Impostazione del primo conto completata. È ora possibile utilizzare Microsoft Money. Per creare altri conti, passare alla schermata Impostare i conti in Money.",
+      "rect": [
+        140,
+        64,
+        284,
+        66
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1189,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        9
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Fine",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

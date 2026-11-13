@@ -9,7 +9,7 @@ direttamente gli archivi `.mny` e salva i dati in un database SQLite incorporato
 > vengono distribuiti. Il progetto nasce dall'analisi REA del prodotto originale
 > per studiare, mantenere e ampliare le funzioni per uso personale.
 
-> **Piano 1:1 in corso.** La matrice di avanzamento è [PIANO_1_1.md](PIANO_1_1.md).
+> **Piano 1:1 chiuso l'8/11/2026: 527 firme, 27 cablate, 13 verificate e 487 fuori scope con motivo.** La matrice e l'elenco delle prove mancanti sono in [PIANO_1_1.md](PIANO_1_1.md).
 > L'app egui è congelata come riferimento e non riceve nuove funzioni: il
 > prodotto di destinazione è il guscio nativo, che la Fase 1 rende l'unico
 > programma installato. I numeri di parità correnti stanno in
@@ -116,8 +116,8 @@ python tools\make_installer.py --setup dist\Setup.exe ^
 ## Test e diagnostica
 
 ```bash
-rustup run stable-x86_64-pc-windows-gnu cargo test   # 377 test di libreria verdi, 1 di rete ignorato; 384 test verdi in totale con integrazione
-MONEY2000RUST_HOME=target/audit-home-windows rustup run stable-x86_64-pc-windows-gnu cargo run --bin shell_native -- --audit-clicks   # 15 pagine, 39 moduli, 483 controlli, 0 morti; menu 60 storici + 676 catalogo
+rustup run stable-x86_64-pc-windows-gnu cargo test   # 421 test di libreria (420 passati, 1 di rete ignorato); 426 verdi in totale con integrazioni, binari e doc-test
+MONEY2000RUST_HOME=target/audit-home-modify-prestito rustup run stable-x86_64-pc-windows-gnu cargo run --bin shell_native -- --audit-clicks   # misurato l'8/11/2026 su fixture pulito: 15 pagine, 39 moduli, 476 controlli, 0 morti; menu 60 storici + 676 catalogo; ogni audit aggiunge una riga «Prova audit»
 ./target/release/microsoft-money-rust.exe --self-check
 ```
 
@@ -169,9 +169,17 @@ Variabili utili per i test automatici della GUI:
 - **Scadenze**: promemoria di bollette/rate, ricorrenze settimanali, mensili,
   trimestrali e annuali; "Registra" crea l'operazione e avanza la scadenza.
 - **Budget**: importi mensili per categoria, effettivo, percentuale, proiezione.
-- **Portafoglio**: quote, prezzo, valore di mercato, costo, guadagno, quotazioni.
+- **Portafoglio**: quote, prezzo, valore di mercato, costo, guadagno, quotazioni, cambio quote (dialogo originale 25615).
+  I prezzi dei movimenti sono conservati ai millesimi e gli importi arrotondati
+  ai centesimi dopo il calcolo. Gli archivi SQLite precedenti vengono migrati
+  all'apertura: conservare una copia di sicurezza prima dell'aggiornamento e
+  non aprire l'archivio migrato con una versione precedente. I decimali già
+  arrotondati nelle vecchie importazioni non si possono ricostruire dalla copia SQLite.
 - **Prestiti**: conto prestito persistente con condizioni, piano rate salvato,
-  registrazione delle rate nel conto, rettifiche e estinzione anticipata.
+  registrazione delle rate nel conto, rettifiche e estinzione anticipata;
+  «Modifica prestito...» apre i dialoghi originali 12345 (scelta), 12348
+  (tasso), 12346 (riepilogo) e 16168 (rinomina), con ricalcolo delle sole
+  rate future e operazioni collegate intatte.
 - **Rendiconti**: conto economico, patrimonio, flusso di cassa, stima IRPEF,
   rendiconti salvati con nome, filtro delle voci, esportazione CSV ed Excel.
 - **Riconciliazione**: saldo estratto conto, selezione operazioni, differenza,

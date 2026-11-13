@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "&Indicare il prestito da rifinanziare{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        279,
+        56
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1081,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        128,
+        93,
+        280,
+        122
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13117,
+      "class": "STATIC",
+      "text": "Per sostituire il prestito che si desidera rifinanziare, impostarne uno nuovo.\n\nIl prestito precedente non verrà eliminato. Il saldo risulterà uguale a zero e il prestito verrà chiuso.{{fnts=1}}",
+      "rect": [
+        128,
+        130,
+        279,
+        93
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

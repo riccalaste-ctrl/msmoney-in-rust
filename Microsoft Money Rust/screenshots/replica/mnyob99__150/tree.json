@@ -1,0 +1,161 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1171,
+      "class": "STATIC",
+      "text": "A che tipo di carta di credito\nsi riferisce il conto?{{fnts=6}}",
+      "rect": [
+        140,
+        24,
+        284,
+        48
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1172,
+      "class": "BUTTON",
+      "text": "&Carta di credito senza addebito mensile",
+      "rect": [
+        150,
+        75,
+        267,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1173,
+      "class": "BUTTON",
+      "text": "Carta di credito con addebito &mensile",
+      "rect": [
+        150,
+        146,
+        201,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1175,
+      "class": "STATIC",
+      "text": "Se non è necessario estinguere l'intero saldo della carta ogni mese, il conto si riferisce a questo tipo di carta di credito. È possibile che venga calcolato il tasso d'interesse.",
+      "rect": [
+        150,
+        92,
+        273,
+        48
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1174,
+      "class": "STATIC",
+      "text": "Se è necessario estinguere l'intero saldo della carta ogni mese, il conto si riferisce a questo tipo di carta di credito. Nessun tasso di interesse è in genere associato a tali carte di credito.",
+      "rect": [
+        150,
+        164,
+        279,
+        50
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1170,
+      "class": "STATIC",
+      "text": "Se il conto è una Linea di credito, selezionare Carta di credito senza addebito mensile.",
+      "rect": [
+        140,
+        220,
+        284,
+        24
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1169,
+      "class": "BUTTON",
+      "text": "E&stingui l'intero saldo ogni mese",
+      "rect": [
+        150,
+        255,
+        273,
+        15
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1189,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        9
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        294,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        294,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        294,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

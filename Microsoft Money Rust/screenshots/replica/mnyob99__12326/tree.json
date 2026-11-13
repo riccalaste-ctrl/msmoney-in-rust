@@ -1,0 +1,161 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Assegnare un nome al prestito rateale{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        279,
+        44
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Ad esempio, Automobile o Mutuo casa.{{fnts=1}}",
+      "rect": [
+        128,
+        60,
+        279,
+        30
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13117,
+      "class": "STATIC",
+      "text": "&Nome prestito:{{fnts=1}}",
+      "rect": [
+        128,
+        98,
+        124,
+        16
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13125,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        276,
+        94,
+        130,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 13152,
+      "class": "STATIC",
+      "text": "Fonetico:{{fnts=1}}",
+      "rect": [
+        128,
+        118,
+        124,
+        16
+      ]
+    },
+    {
+      "index": 6,
+      "id": 13415,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        276,
+        116,
+        130,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 13119,
+      "class": "STATIC",
+      "text": "{{fnts=1}}",
+      "rect": [
+        128,
+        146,
+        279,
+        15
+      ]
+    },
+    {
+      "index": 8,
+      "id": 13121,
+      "class": "STATIC",
+      "text": "{{fnts=1}}",
+      "rect": [
+        128,
+        165,
+        128,
+        16
+      ]
+    },
+    {
+      "index": 9,
+      "id": 13126,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        276,
+        164,
+        130,
+        118
+      ]
+    },
+    {
+      "index": 10,
+      "id": 13153,
+      "class": "STATIC",
+      "text": "&Valuta:{{fnts=1}}",
+      "rect": [
+        128,
+        212,
+        124,
+        16
+      ]
+    },
+    {
+      "index": 11,
+      "id": 13416,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        276,
+        208,
+        130,
+        74
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

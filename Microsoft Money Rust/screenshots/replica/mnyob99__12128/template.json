@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12128,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 19,
+  "y": 38,
+  "w": 205,
+  "h": 61,
+  "title": "Informazioni sulla versione di Microsoft Money 2000",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342177283,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 20,
+      "h": 20,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342242817,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 83,
+      "y": 41,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 11,
+      "class": "STATIC",
+      "style": 1342177408,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 36,
+      "y": 11,
+      "w": 158,
+      "h": 9,
+      "text": "Microsoft Money 2000 - Versione di valutazione"
+    },
+    {
+      "id": 102,
+      "class": "STATIC",
+      "style": 1342177408,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 36,
+      "y": 21,
+      "w": 78,
+      "h": 9,
+      "text": "Questa copia scadrà il:"
+    },
+    {
+      "id": 16720,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 118,
+      "y": 21,
+      "w": 79,
+      "h": 9,
+      "text": ""
+    }
+  ]
+}

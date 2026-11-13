@@ -1,0 +1,41 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Conto",
+    "rect": [
+      0,
+      0,
+      525,
+      145
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1003,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        9,
+        8,
+        210,
+        98
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1004,
+      "class": "BUTTON",
+      "text": "&Visualizza conti chiusi",
+      "rect": [
+        8,
+        102,
+        124,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

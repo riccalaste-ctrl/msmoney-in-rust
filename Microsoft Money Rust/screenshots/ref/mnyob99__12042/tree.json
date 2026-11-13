@@ -1,0 +1,61 @@
+{
+  "source": "uia",
+  "window": "Nuova password",
+  "elements": [
+    {
+      "index": 0,
+      "type": "Pane",
+      "rect": [
+        573,
+        345,
+        128,
+        20
+      ],
+      "name": "Nuova password:"
+    },
+    {
+      "index": 1,
+      "type": "Pane",
+      "rect": [
+        573,
+        371,
+        144,
+        20
+      ],
+      "name": ""
+    },
+    {
+      "index": 2,
+      "type": "Pane",
+      "rect": [
+        728,
+        345,
+        60,
+        20
+      ],
+      "name": "OK"
+    },
+    {
+      "index": 3,
+      "type": "Pane",
+      "rect": [
+        728,
+        371,
+        60,
+        20
+      ],
+      "name": "Annulla"
+    },
+    {
+      "index": 4,
+      "type": "Pane",
+      "rect": [
+        573,
+        404,
+        215,
+        42
+      ],
+      "name": "Per accedere al file di Money, scegliere una password di non più di 14 caratteri, facile da ricordare, ma difficile da scoprire."
+    }
+  ]
+}

@@ -15,6 +15,66 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let _ = std::fs::write(path, text);
     }));
     let args: Vec<String> = std::env::args().collect();
+    if let Some(pos) = args.iter().position(|a| a == "--canon") {
+        // Formato canonico X: originale `.mny` → JSON.
+        let (Some(src), Some(out)) = (args.get(pos + 1), args.get(pos + 2)) else {
+            eprintln!("Uso: Money2000Rust --canon <file.mny> <x.json>");
+            std::process::exit(2);
+        };
+        let canon = microsoft_money_rust::canon::from_mny_file(src)?;
+        std::fs::write(out, microsoft_money_rust::canon::to_json(&canon)?)?;
+        let e = &canon.entities;
+        println!(
+            "X in {out}: {} conti, {} categorie, {} operazioni, {} frazioni, {} titoli, {} quotazioni, {} beneficiari, {} preventivi, {} tabelle grezze",
+            e.accounts.len(),
+            e.categories.len(),
+            e.transactions.len(),
+            e.splits.len(),
+            e.securities.len(),
+            e.prices.len(),
+            e.payees.len(),
+            e.budgets.len(),
+            canon.raw_tables.len()
+        );
+        return Ok(());
+    }
+
+    if let Some(pos) = args.iter().position(|a| a == "--canon-db") {
+        // Formato canonico X: replica SQLite → JSON.
+        let (Some(src), Some(out)) = (args.get(pos + 1), args.get(pos + 2)) else {
+            eprintln!("Uso: Money2000Rust --canon-db <money.db> <x.json>");
+            std::process::exit(2);
+        };
+        let canon = microsoft_money_rust::canon::from_db_file(src)?;
+        std::fs::write(out, microsoft_money_rust::canon::to_json(&canon)?)?;
+        let e = &canon.entities;
+        println!(
+            "X in {out}: {} conti, {} categorie, {} operazioni, {} frazioni, {} titoli, {} quotazioni, {} beneficiari, {} preventivi",
+            e.accounts.len(),
+            e.categories.len(),
+            e.transactions.len(),
+            e.splits.len(),
+            e.securities.len(),
+            e.prices.len(),
+            e.payees.len(),
+            e.budgets.len()
+        );
+        return Ok(());
+    }
+
+    if let Some(pos) = args.iter().position(|a| a == "--canon-diff") {
+        // Confronto semantico: 0 verde, 1 differenza funzionale, 2 bloccato.
+        let (Some(left), Some(right)) = (args.get(pos + 1), args.get(pos + 2)) else {
+            eprintln!("Uso: Money2000Rust --canon-diff <a.json> <b.json>");
+            std::process::exit(2);
+        };
+        let a = microsoft_money_rust::canon::from_json(&std::fs::read_to_string(left)?)?;
+        let b = microsoft_money_rust::canon::from_json(&std::fs::read_to_string(right)?)?;
+        let report = microsoft_money_rust::canon::diff(&a, &b);
+        println!("{}", serde_json::to_string_pretty(&report)?);
+        std::process::exit(report.exit_code());
+    }
+
     if args.iter().any(|a| a == "--self-check") {
         // Diagnostica senza finestra: verifica dati, motori e archivio locale.
         let app = ui::app::headless_app();
@@ -33,6 +93,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             app.db_path.display()
         );
         std::process::exit(if ok { 0 } else { 2 });
+    }
+    if let Some(pos) = args.iter().position(|a| a == "--reset-seed") {
+        // Rigenera un archivio dimostrativo dal seed incorporato, senza aprire
+        // finestre. Il percorso è esplicito per non toccare per errore un
+        // archivio personale; senza percorso usa quello aperto per ultimo.
+        let path = args
+            .get(pos + 1)
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(microsoft_money_rust::storage::default_db_path);
+        let mut db = microsoft_money_rust::storage::Db::open(&path)?;
+        db.reset_to_seed()?;
+        let accounts = db.accounts()?.len();
+        let categories = db.categories()?.len();
+        let transactions = db
+            .transactions(&microsoft_money_rust::model::TxFilter::default())?
+            .len();
+        let vat: i64 = db.conn.query_row(
+            "SELECT COUNT(*) FROM transactions WHERE vat IS NOT NULL",
+            [],
+            |r| r.get(0),
+        )?;
+        println!("Archivio demo rigenerato: {}", path.display());
+        println!(
+            "conti={accounts} categorie={categories} operazioni={transactions} iva={vat}"
+        );
+        return Ok(());
     }
     if let Some(pos) = args.iter().position(|a| a == "--quote") {
         // Stesso percorso della finestra «Aggiorna quotazioni»: scarica il

@@ -1,0 +1,56 @@
+{
+  "module": "mnyob99",
+  "id": 3507,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1342178368,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 268,
+  "h": 70,
+  "title": "",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1119,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 5,
+      "y": 44,
+      "w": 253,
+      "h": 30,
+      "text": ""
+    },
+    {
+      "id": 1072,
+      "class": "BUTTON",
+      "style": 1342177287,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 6,
+      "w": 248,
+      "h": 33,
+      "text": ""
+    },
+    {
+      "id": 1092,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 11,
+      "y": 12,
+      "w": 195,
+      "h": 20,
+      "text": "Scegliere nome file e directory per il file da esportare."
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12037,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 60,
+  "y": 50,
+  "w": 203,
+  "h": 55,
+  "title": "Uscite o entrate",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 16178,
+      "class": "STATIC",
+      "style": 1342177408,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 140,
+      "h": 12,
+      "text": "L'importo è relativo a uscite o entrate?"
+    },
+    {
+      "id": 16415,
+      "class": "BUTTON",
+      "style": 1342308356,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 16,
+      "y": 22,
+      "w": 39,
+      "h": 12,
+      "text": "&Uscita"
+    },
+    {
+      "id": 16416,
+      "class": "BUTTON",
+      "style": 1342177284,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 16,
+      "y": 38,
+      "w": 39,
+      "h": 10,
+      "text": "&Entrata"
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342373889,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 155,
+      "y": 8,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342373888,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 155,
+      "y": 24,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

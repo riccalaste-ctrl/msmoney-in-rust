@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Includi campi",
+      "rect": [
+        12,
+        12,
+        258,
+        82
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16462,
+      "class": "BUTTON",
+      "text": "&Note",
+      "rect": [
+        22,
+        28,
+        96,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16463,
+      "class": "BUTTON",
+      "text": "&Conto",
+      "rect": [
+        22,
+        48,
+        96,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16839,
+      "class": "BUTTON",
+      "text": "C&onto trasferimento",
+      "rect": [
+        22,
+        68,
+        122,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16486,
+      "class": "BUTTON",
+      "text": "Situazione contro&llata",
+      "rect": [
+        142,
+        28,
+        122,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16464,
+      "class": "BUTTON",
+      "text": "Cate&goria",
+      "rect": [
+        142,
+        48,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Raggr&uppa per:",
+      "rect": [
+        12,
+        102,
+        78,
+        14
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16451,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        96,
+        100,
+        174,
+        93
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

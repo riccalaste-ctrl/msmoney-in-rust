@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12457",
+  "safe_key": "mnyob99__12457",
+  "index": 342,
+  "module": "mnyob99",
+  "id": 12457,
+  "title": "Date principali",
+  "command": "WM_COMMAND 9342",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      432,
+      243
+    ],
+    "size": [
+      496,
+      238
+    ],
+    "crop": [
+      432,
+      243,
+      496,
+      238
+    ],
+    "body_top": 243,
+    "footer_y": 461
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12457\\shot.png",
+  "shot_sha256": "df5415bf631e03935daec3db8050849b0a56c9f12013f207fa5c4cbd2e5b73fa",
+  "tree": "screenshots\\replica\\mnyob99__12457\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12457\\template.json",
+  "controls": 9,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12457\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      496,
+      238
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 9
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

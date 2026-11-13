@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12469",
+  "safe_key": "mnyob99__12469",
+  "index": 353,
+  "module": "mnyob99",
+  "id": 12469,
+  "title": "Microsoft Money",
+  "command": "WM_COMMAND 9353",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      387,
+      150
+    ],
+    "size": [
+      585,
+      424
+    ],
+    "crop": [
+      387,
+      150,
+      585,
+      424
+    ],
+    "body_top": 150,
+    "footer_y": 554
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12469\\shot.png",
+  "shot_sha256": "5e2510e43afa22bd335e0f310bc84e4969383088f8cb1c0d48f890bd8ea2497b",
+  "tree": "screenshots\\replica\\mnyob99__12469\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12469\\template.json",
+  "controls": 13,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12469\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      585,
+      424
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 13
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

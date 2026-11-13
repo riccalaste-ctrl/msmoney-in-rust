@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Rig&he:",
+      "rect": [
+        12,
+        14,
+        32,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16451,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        64,
+        12,
+        150,
+        88
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Colonne:",
+      "rect": [
+        12,
+        39,
+        45,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16452,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        64,
+        38,
+        150,
+        84
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16230,
+      "class": "BUTTON",
+      "text": "Ordina per i&mporto",
+      "rect": [
+        12,
+        63,
+        114,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16453,
+      "class": "BUTTON",
+      "text": "Incl&udi abbreviazioni",
+      "rect": [
+        12,
+        87,
+        150,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Unisci &valori inferiori al",
+      "rect": [
+        242,
+        14,
+        106,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16429,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        356,
+        12,
+        42,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "% del totale.",
+      "rect": [
+        404,
+        14,
+        64,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

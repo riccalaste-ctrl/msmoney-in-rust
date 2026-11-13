@@ -1,0 +1,221 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Investimenti",
+    "rect": [
+      0,
+      0,
+      486,
+      333
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Opzioni di investimento{{fnts=2}}",
+      "rect": [
+        14,
+        12,
+        458,
+        58
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16775,
+      "class": "BUTTON",
+      "text": "&Richiedi un conto trasferimento per ogni operazione di investimento",
+      "rect": [
+        22,
+        30,
+        350,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16776,
+      "class": "BUTTON",
+      "text": "Registra gli investimenti secondo il criterio &FIFO (primo entrato)",
+      "rect": [
+        22,
+        50,
+        346,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Gestione portafoglio{{fnts=2}}",
+      "rect": [
+        14,
+        72,
+        458,
+        42
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Specificare la modalità di visualizzazione del portafoglio.",
+      "rect": [
+        26,
+        88,
+        276,
+        20
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1337,
+      "class": "BUTTON",
+      "text": "Gestione &portafoglio...",
+      "rect": [
+        309,
+        88,
+        152,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Categorie di investimento{{fnts=2}}",
+      "rect": [
+        14,
+        118,
+        458,
+        46
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Specificare le categorie alle quali sono assegnati gli investimenti.",
+      "rect": [
+        26,
+        135,
+        242,
+        24
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16914,
+      "class": "BUTTON",
+      "text": "Cat&egorie di investimento...",
+      "rect": [
+        309,
+        138,
+        152,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Diritti d'opzione dei dipendenti{{fnts=2}}",
+      "rect": [
+        14,
+        170,
+        458,
+        72
+      ]
+    },
+    {
+      "index": 10,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Calcolare il patrimonio netto e i saldi del conto investimenti sulla base del:",
+      "rect": [
+        22,
+        184,
+        374,
+        12
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1120,
+      "class": "BUTTON",
+      "text": "Valore di mercato del totale delle a&zioni assegnate",
+      "rect": [
+        22,
+        202,
+        262,
+        15
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1121,
+      "class": "BUTTON",
+      "text": "&Valore di mercato delle sole azioni acquisite",
+      "rect": [
+        22,
+        220,
+        230,
+        15
+      ]
+    },
+    {
+      "index": 13,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Guadagni da capitale{{fnts=2}}",
+      "rect": [
+        14,
+        248,
+        459,
+        50
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1106,
+      "class": "STATIC",
+      "text": "&Classifica i guadagni e le perdite da capitale come a lungo termine se l'investimento ha durata superiore a:",
+      "rect": [
+        26,
+        264,
+        273,
+        24
+      ]
+    },
+    {
+      "index": 15,
+      "id": 17036,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        330,
+        267,
+        42,
+        18
+      ]
+    },
+    {
+      "index": 16,
+      "id": 17060,
+      "class": "classbarncombo",
+      "text": "",
+      "rect": [
+        380,
+        267,
+        82,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

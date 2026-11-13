@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Metodo di importazione file QIF",
+    "rect": [
+      0,
+      0,
+      319,
+      280
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        80,
+        222,
+        75,
+        21
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        164,
+        222,
+        75,
+        21
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1695,
+      "class": "BUTTON",
+      "text": "&Come estratto conto dalla banca",
+      "rect": [
+        14,
+        45,
+        248,
+        14
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1696,
+      "class": "BUTTON",
+      "text": "C&ome conto nuovo o recuperato",
+      "rect": [
+        14,
+        135,
+        252,
+        16
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Selezionare questa opzione per recuperare dei dati andati perduti, ad esempio da un file non recente o da un conto danneggiato.",
+      "rect": [
+        45,
+        158,
+        264,
+        40
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Selezionare questa opzione per riconciliare il conto di Money con le informazioni scaricate dalla banca. Nota: la riconciliazione è valida solo per i file che contengono dati bancari, non dati relativi ad acquisti e vendite di investimenti.",
+      "rect": [
+        45,
+        66,
+        264,
+        62
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Indicare come si desidera importare il file QIF.",
+      "rect": [
+        10,
+        14,
+        260,
+        16
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

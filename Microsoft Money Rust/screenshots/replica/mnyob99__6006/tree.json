@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Microsoft Money",
+    "rect": [
+      0,
+      0,
+      493,
+      144
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "&Sì",
+      "rect": [
+        356,
+        75,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "N&o",
+      "rect": [
+        423,
+        75,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1086,
+      "class": "BUTTON",
+      "text": "&Non mostrare più questo messaggio",
+      "rect": [
+        10,
+        78,
+        266,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1090,
+      "class": "STATIC",
+      "text": "Salvare il prelievo anche se assegnato a una categoria di reddito?{{fnts=2}}",
+      "rect": [
+        10,
+        10,
+        472,
+        16
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1091,
+      "class": "STATIC",
+      "text": "Accertarsi di aver scelto la categoria corretta oppure di aver selezionato la scheda corretta nei moduli di immissione nella parte inferiore della finestra.",
+      "rect": [
+        10,
+        36,
+        472,
+        33
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

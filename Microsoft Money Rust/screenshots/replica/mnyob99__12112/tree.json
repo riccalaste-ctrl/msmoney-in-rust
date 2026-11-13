@@ -1,0 +1,173 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Stampa fattura",
+    "rect": [
+      0,
+      0,
+      361,
+      186
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1093,
+      "class": "STATIC",
+      "text": "Stampante:",
+      "rect": [
+        12,
+        12,
+        57,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1088,
+      "class": "STATIC",
+      "text": "Predefinita di sistema",
+      "rect": [
+        110,
+        12,
+        148,
+        30
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1094,
+      "class": "STATIC",
+      "text": "&Qualità di stampa:",
+      "rect": [
+        12,
+        45,
+        88,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1136,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        110,
+        42,
+        148,
+        54
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1092,
+      "class": "STATIC",
+      "text": "&Copie:",
+      "rect": [
+        12,
+        69,
+        45,
+        14
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1154,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        110,
+        66,
+        38,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1001,
+      "class": "BUTTON",
+      "text": "&Stampa su un'unica riga tutte le voci relative a tempo e servizi assegnati allo stesso servizio",
+      "rect": [
+        12,
+        90,
+        244,
+        33
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1002,
+      "class": "BUTTON",
+      "text": "S&tampa su un'unica riga tutte le spese rimborsabili incluse",
+      "rect": [
+        12,
+        123,
+        237,
+        33
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1025,
+      "class": "BUTTON",
+      "text": "&Proprietà...",
+      "rect": [
+        273,
+        12,
+        76,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1003,
+      "class": "BUTTON",
+      "text": "&Anteprima...",
+      "rect": [
+        273,
+        34,
+        76,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1026,
+      "class": "BUTTON",
+      "text": "&Imposta...",
+      "rect": [
+        273,
+        57,
+        76,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        273,
+        106,
+        76,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        273,
+        129,
+        76,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

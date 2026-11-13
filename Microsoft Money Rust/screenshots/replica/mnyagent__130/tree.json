@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "{{clrs=64}}",
+    "rect": [
+      0,
+      0,
+      511,
+      315
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "{{clrs=199,type=solid}}",
+      "rect": [
+        0,
+        255,
+        511,
+        33
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "&Chiudi{{clrs=1}}",
+      "rect": [
+        70,
+        262,
+        69,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1008,
+      "class": "BUTTON",
+      "text": "&Opzioni{{clrs=1}}",
+      "rect": [
+        146,
+        262,
+        69,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "{{clrs=20,type=solid}}",
+      "rect": [
+        0,
+        0,
+        511,
+        39
+      ]
+    },
+    {
+      "index": 4,
+      "id": 159,
+      "class": "BUTTON",
+      "text": "{{nofill, noframe, hbmp=left, vbmp=top}}",
+      "rect": [
+        6,
+        9,
+        57,
+        30
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "{{clrs=33,type=solid}}",
+      "rect": [
+        63,
+        4,
+        2,
+        30
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1029,
+      "class": "STATIC",
+      "text": "Money Express{{fnts=2, clrs=75}}",
+      "rect": [
+        70,
+        15,
+        129,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Per immettere un'operazione direttamente in Money:{{fnts=1,clrs=75}}",
+      "rect": [
+        236,
+        8,
+        138,
+        30
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1009,
+      "class": "BUTTON",
+      "text": "&Nuova operazione{{clrs=1}}",
+      "rect": [
+        386,
+        10,
+        122,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1010,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        0,
+        39,
+        511,
+        216
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

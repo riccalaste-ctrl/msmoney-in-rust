@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      438,
+      270
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16850,
+      "class": "STATIC",
+      "text": "L'operazione di frazionamento immessa produce un numero non intero di quote di %1 sul conto %2.",
+      "rect": [
+        12,
+        12,
+        310,
+        42
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16721,
+      "class": "STATIC",
+      "text": "Selezionare l'opzione desiderata.",
+      "rect": [
+        12,
+        58,
+        159,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16851,
+      "class": "BUTTON",
+      "text": "&Conserva quote non intere",
+      "rect": [
+        12,
+        81,
+        152,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16852,
+      "class": "BUTTON",
+      "text": "&Sostituisci con contanti le quote non intere",
+      "rect": [
+        12,
+        144,
+        300,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "Selezionare questa opzione se le quote fanno parte di un programma di investimento o pensionistico che consente quote non intere.",
+      "rect": [
+        30,
+        104,
+        390,
+        26
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16283,
+      "class": "STATIC",
+      "text": "Verrà immessa un'operazione di vendita per convertire in contanti le quote non intere. Selezionare questa opzione se le quote sono possedute senza intermediari.",
+      "rect": [
+        30,
+        166,
+        396,
+        27
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16,
+      "class": "STATIC",
+      "text": "&Deposita il contante sul conto:",
+      "rect": [
+        30,
+        208,
+        147,
+        15
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16456,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        194,
+        207,
+        232,
+        63
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        366,
+        12,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

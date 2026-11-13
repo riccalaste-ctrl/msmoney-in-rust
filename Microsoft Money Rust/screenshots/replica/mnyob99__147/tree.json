@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1142,
+      "class": "ClassMoneyStatic",
+      "text": "Si desidera effettuare il saldo automatico relativo a questo conto?",
+      "rect": [
+        140,
+        24,
+        284,
+        33
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1138,
+      "class": "BUTTON",
+      "text": "N&o, non effettuare il saldo automatico del conto",
+      "rect": [
+        140,
+        78,
+        266,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1139,
+      "class": "BUTTON",
+      "text": "&Sì, effettua il saldo automatico del conto",
+      "rect": [
+        140,
+        154,
+        279,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1140,
+      "class": "STATIC",
+      "text": "Selezionare questa opzione, se si desidera tenere traccia dei singoli addebiti relativi al conto.",
+      "rect": [
+        156,
+        98,
+        267,
+        48
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1141,
+      "class": "STATIC",
+      "text": "Selezionare questa opzione, se si è soliti pagare l'intero saldo ogni mese e non si desidera tenere traccia dei singoli addebiti fatti.",
+      "rect": [
+        156,
+        177,
+        267,
+        62
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1189,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

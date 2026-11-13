@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      363,
+      228
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16178,
+      "class": "STATIC",
+      "text": "Selezionare quale tipo di operazioni anteriori a: %s si desidera eliminare dal conto investimenti.",
+      "rect": [
+        12,
+        12,
+        225,
+        36
+      ]
+    },
+    {
+      "index": 1,
+      "id": 108,
+      "class": "STATIC",
+      "text": "Conto investimenti:",
+      "rect": [
+        12,
+        63,
+        98,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16651,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        120,
+        63,
+        178,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16260,
+      "class": "BUTTON",
+      "text": "&Elimina tutte le operazioni",
+      "rect": [
+        12,
+        81,
+        153,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16261,
+      "class": "BUTTON",
+      "text": "E&limina solo le operazioni controllate e riconciliate",
+      "rect": [
+        12,
+        100,
+        338,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16262,
+      "class": "BUTTON",
+      "text": "El&imina solo le operazioni riconciliate",
+      "rect": [
+        12,
+        117,
+        201,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16263,
+      "class": "BUTTON",
+      "text": "&Non eliminare alcuna operazione",
+      "rect": [
+        12,
+        136,
+        182,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        296,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        296,
+        36,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "Le operazioni di acquisto e vendita aperte non verranno comunque eliminate.",
+      "rect": [
+        12,
+        164,
+        298,
+        27
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

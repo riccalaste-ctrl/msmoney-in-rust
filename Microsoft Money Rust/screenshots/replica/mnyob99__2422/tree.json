@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Rinomina beneficiario",
+    "rect": [
+      0,
+      0,
+      309,
+      118
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 102,
+      "class": "STATIC",
+      "text": "Nome precedente:",
+      "rect": [
+        12,
+        8,
+        60,
+        24
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16174,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        82,
+        12,
+        142,
+        14
+      ]
+    },
+    {
+      "index": 2,
+      "id": 104,
+      "class": "STATIC",
+      "text": "Nuovo &nome:",
+      "rect": [
+        12,
+        39,
+        66,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17027,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        82,
+        36,
+        142,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 105,
+      "class": "STATIC",
+      "text": "&Fonetico:",
+      "rect": [
+        12,
+        64,
+        63,
+        14
+      ]
+    },
+    {
+      "index": 5,
+      "id": 17028,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        82,
+        62,
+        142,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        237,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        237,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

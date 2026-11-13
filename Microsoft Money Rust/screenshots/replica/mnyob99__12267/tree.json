@@ -1,0 +1,53 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1,
+      "class": "classbarnpict",
+      "text": "paywiz",
+      "rect": [
+        0,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Shipping Address:{{fnts=6}}",
+      "rect": [
+        130,
+        21,
+        255,
+        30
+      ]
+    },
+    {
+      "index": 2,
+      "id": 4,
+      "class": "BUTTON",
+      "text": "Ship Addr",
+      "rect": [
+        130,
+        80,
+        270,
+        153
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

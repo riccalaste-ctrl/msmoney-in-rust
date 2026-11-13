@@ -1,0 +1,221 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Seleziona beneficiario",
+    "rect": [
+      0,
+      0,
+      439,
+      312
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        375,
+        12,
+        54,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        375,
+        36,
+        54,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16721,
+      "class": "STATIC",
+      "text": "Elenco &beneficiari",
+      "rect": [
+        12,
+        21,
+        88,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16722,
+      "class": "STATIC",
+      "text": "Data precedente",
+      "rect": [
+        123,
+        21,
+        84,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16173,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        45,
+        195,
+        224
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16174,
+      "class": "STATIC",
+      "text": "{{fnts=5}}",
+      "rect": [
+        224,
+        20,
+        142,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16409,
+      "class": "STATIC",
+      "text": "Abbreviazione:",
+      "rect": [
+        224,
+        40,
+        74,
+        14
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16212,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        302,
+        40,
+        64,
+        14
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16410,
+      "class": "STATIC",
+      "text": "Telefono:",
+      "rect": [
+        224,
+        62,
+        50,
+        15
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16213,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        278,
+        62,
+        88,
+        15
+      ]
+    },
+    {
+      "index": 10,
+      "id": 16412,
+      "class": "STATIC",
+      "text": "N. conto:",
+      "rect": [
+        224,
+        82,
+        50,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 16651,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        278,
+        82,
+        88,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 116,
+      "class": "STATIC",
+      "text": "Indirizzo:",
+      "rect": [
+        224,
+        104,
+        142,
+        18
+      ]
+    },
+    {
+      "index": 13,
+      "id": 16215,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        224,
+        123,
+        142,
+        60
+      ]
+    },
+    {
+      "index": 14,
+      "id": 126,
+      "class": "STATIC",
+      "text": "Commento:",
+      "rect": [
+        224,
+        188,
+        142,
+        18
+      ]
+    },
+    {
+      "index": 15,
+      "id": 16216,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        224,
+        204,
+        142,
+        60
+      ]
+    },
+    {
+      "index": 16,
+      "id": 16150,
+      "class": "classbarnBox",
+      "text": "",
+      "rect": [
+        216,
+        12,
+        152,
+        262
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

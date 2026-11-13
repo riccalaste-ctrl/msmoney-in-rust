@@ -1,0 +1,173 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Includi campi",
+      "rect": [
+        12,
+        12,
+        450,
+        88
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16462,
+      "class": "BUTTON",
+      "text": "&Note",
+      "rect": [
+        22,
+        32,
+        69,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16463,
+      "class": "BUTTON",
+      "text": "C&onto",
+      "rect": [
+        22,
+        52,
+        70,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16486,
+      "class": "BUTTON",
+      "text": "Situazione contro&llata",
+      "rect": [
+        22,
+        74,
+        126,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16464,
+      "class": "BUTTON",
+      "text": "&Categoria",
+      "rect": [
+        158,
+        32,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16400,
+      "class": "BUTTON",
+      "text": "&Importi IVA",
+      "rect": [
+        158,
+        52,
+        88,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16465,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        158,
+        74,
+        116,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16466,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        303,
+        32,
+        116,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Su&btotale per:",
+      "rect": [
+        12,
+        110,
+        70,
+        12
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16451,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        86,
+        106,
+        132,
+        88
+      ]
+    },
+    {
+      "index": 10,
+      "id": 16454,
+      "class": "BUTTON",
+      "text": "Vis&ualizza suddivisioni",
+      "rect": [
+        12,
+        132,
+        126,
+        15
+      ]
+    },
+    {
+      "index": 11,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Saldo corrente:",
+      "rect": [
+        225,
+        110,
+        76,
+        12
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1032,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        304,
+        108,
+        158,
+        94
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

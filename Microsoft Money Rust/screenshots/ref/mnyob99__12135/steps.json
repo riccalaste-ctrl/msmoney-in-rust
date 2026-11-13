@@ -1,0 +1,9 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12135",
+  "outcome": "blocked",
+  "source": "matrix",
+  "command": "Registra attività speciale > Nuovo investimento > Titoli obbligazionari (12135)",
+  "steps": [],
+  "reason": "Percorso originale non automatizzato in questa passata: dialogo contestuale da pagina/menu con sequenza di clic non ancora documentata."
+}

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12074",
+  "safe_key": "mnyob99__12074",
+  "index": 95,
+  "module": "mnyob99",
+  "id": 12074,
+  "title": "Seleziona conto destinazione",
+  "command": "WM_COMMAND 9095",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      490,
+      227
+    ],
+    "size": [
+      379,
+      270
+    ],
+    "crop": [
+      490,
+      227,
+      379,
+      270
+    ],
+    "body_top": 227,
+    "footer_y": 477
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12074\\shot.png",
+  "shot_sha256": "0a55b65fc45510731a1a2512cdac7582737bf11fb677af34cee349d7b0d017ad",
+  "tree": "screenshots\\replica\\mnyob99__12074\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12074\\template.json",
+  "controls": 8,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12074\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      404,
+      310
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 8
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

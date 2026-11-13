@@ -1,0 +1,9 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:32664",
+  "outcome": "unreachable",
+  "source": "matrix",
+  "command": "Strumenti > Finestre originali > mnyob99 > Servizi in linea",
+  "steps": [],
+  "reason": "Servizio esterno non disponibile. Prova mancante: Il servizio Microsoft del 2000 non esiste più e il repository non contiene un sostituto né un fixture di risposta."
+}

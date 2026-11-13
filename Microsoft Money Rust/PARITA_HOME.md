@@ -43,10 +43,9 @@ disegnata dal guscio. Il clic sul radio è quello che l'utente fa: il comando
 `Act::ViewMode` salva `view_mode` in `settings` e la scelta resta alla
 riapertura. La prova del ritorno alla Completa e di nuovo alla Base è in
 `13_completa.png` e `14_base_again.png`. Il terzo radio è in
-`15_personalizzata.png`: il pallino si sposta, la pagina usa per ora
-l'impaginazione della Completa. `16_restart.png` è la stessa scelta dopo aver
-chiuso e riaperto il programma, senza altri clic: la preferenza è rimasta
-Personalizzata.
+`15_personalizzata.png`: il pallino si sposta e la pagina mostra le sezioni
+scelte. `16_restart.png` è la stessa scelta dopo aver chiuso e riaperto il
+programma, senza altri clic: la preferenza è rimasta Personalizzata.
 
 ## Dal numero iniziale a quello finale
 
@@ -75,9 +74,10 @@ La mappa `diff_final.png` è quella della cattura finale.
   (`saldo_text`), non cambia il resto del guscio.
 - **Vista.** `Act::ViewMode` collega i tre radio della barra laterale; la
   scelta è persistita in `settings` (`view_mode`). La Completa resta la pagina
-  a cinque colonne che c'era prima. La Personalizzata usa per ora la stessa
-  impaginazione della Completa: il dialogo di scelta delle sezioni non è
-  ancora implementato, e questo è l'unico punto funzionale non coperto.
+  a cinque colonne che c'era prima. La Personalizzata legge il bitmask
+  `home_sections`: le quattro sezioni si accendono in Strumenti > Opzioni e la
+  scelta è persistita; il collegamento «Personalizza la Panoramica…» porta
+  allo stesso selettore.
 - **Barra laterale.** `assets/shell/sidebar.bgra` è ora il ritaglio della
   cattura certificata (x 0..144, y 20..698); le varianti
   `sidebar_completa.bgra` e `sidebar_personalizzata.bgra` spostano solo il
@@ -135,9 +135,12 @@ disegnata:
 - **I tre radio sono un controllo vero.** Base, Completa e Personalizzata
   cambiano pagina al clic e la scelta resta alla riapertura: `15_personalizzata.png`
   e `16_restart.png` sono la stessa schermata prima e dopo un riavvio completo.
-- **Personalizzata non ha ancora il suo dialogo.** Mostra l'impaginazione della
-  Completa; il riquadro di scelta delle sezioni non esiste. È l'unico punto
-  funzionale aperto di questa pagina, dichiarato anche qui sopra.
+- **Personalizzata ha il suo selettore.** Le quattro sezioni (operazioni,
+  centri, conti, annunci) si accendono in Strumenti > Opzioni e vivono nel
+  bitmask `home_sections`; la scelta resta alla riapertura. Il collegamento
+  «Personalizza la Panoramica…» apre lo stesso selettore. La pagina non è
+  ancora stata misurata al pixel contro una cattura originale della
+  Personalizzata.
 
 Il numero pubblicato è stato riverificato con il binario corrente, non fidandosi
 della cattura precedente: `screenshots/shell/home_verify/01_base.png` è
@@ -147,7 +150,7 @@ build, quindi il comando qui sotto non può girare su un binario vecchio.
 
 ## Test
 
-`src/ui/shell/pages/home.rs` contiene due test:
+`src/ui/shell/pages/home.rs` contiene cinque test:
 
 - `la_panoramica_base_ha_le_misure_della_cattura` fissa colonne, passo,
   filetto, quota della sezione, intestazione e righe della tabella, rettangolo
@@ -155,6 +158,11 @@ build, quindi il comando qui sotto non può girare su un binario vecchio.
   quote della vecchia Completa, il test cade prima del confronto al pixel.
 - `i_saldi_della_panoramica_mettono_la_valuta_dopo_il_numero` fissa
   `649,28 €`, `-5,00 €` e il caso lira.
+- `il_conto_preferito_viene_prima_nella_panoramica` e
+  `i_tre_conti_preferiti_sono_letti_in_ordine` verificano la lettura dei
+  preferiti salvati.
+- `la_panoramica_personalizzata_legge_le_sezioni_salvate` verifica il bitmask
+  delle quattro sezioni.
 
 Eseguiti con:
 

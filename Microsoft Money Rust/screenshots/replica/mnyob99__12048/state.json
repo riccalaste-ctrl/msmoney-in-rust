@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12048",
+  "safe_key": "mnyob99__12048",
+  "index": 82,
+  "module": "mnyob99",
+  "id": 12048,
+  "title": "Impostazione fattura",
+  "command": "WM_COMMAND 9082",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      432,
+      182
+    ],
+    "size": [
+      496,
+      361
+    ],
+    "crop": [
+      432,
+      182,
+      496,
+      361
+    ],
+    "body_top": 182,
+    "footer_y": 523
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12048\\shot.png",
+  "shot_sha256": "c946d8cf6a5a534ef1ee2fb97708e321173737e042509058618ab27ad9b16626",
+  "tree": "screenshots\\replica\\mnyob99__12048\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12048\\template.json",
+  "controls": 12,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12048\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      529,
+      407
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 12
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

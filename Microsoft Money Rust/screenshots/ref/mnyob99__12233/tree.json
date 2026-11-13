@@ -1,0 +1,193 @@
+{
+  "source": "uia",
+  "window": "Imposta grafici e rendiconti",
+  "elements": [
+    {
+      "index": 0,
+      "type": "Pane",
+      "rect": [
+        441,
+        308,
+        69,
+        16
+      ],
+      "name": "Impostazione:"
+    },
+    {
+      "index": 1,
+      "type": "Pane",
+      "rect": [
+        516,
+        308,
+        138,
+        16
+      ],
+      "name": "stampa grafico/rendiconto"
+    },
+    {
+      "index": 2,
+      "type": "Pane",
+      "rect": [
+        441,
+        328,
+        393,
+        59
+      ],
+      "name": "Stampante"
+    },
+    {
+      "index": 3,
+      "type": "Pane",
+      "rect": [
+        449,
+        352,
+        374,
+        21
+      ],
+      "name": "Microsoft Print to PDF"
+    },
+    {
+      "index": 4,
+      "type": "Pane",
+      "rect": [
+        441,
+        394,
+        150,
+        75
+      ],
+      "name": "Orientamento"
+    },
+    {
+      "index": 5,
+      "type": "Pane",
+      "rect": [
+        455,
+        419,
+        32,
+        33
+      ],
+      "name": ""
+    },
+    {
+      "index": 6,
+      "type": "Pane",
+      "rect": [
+        503,
+        414,
+        68,
+        20
+      ],
+      "name": "Verticale"
+    },
+    {
+      "index": 7,
+      "type": "Pane",
+      "rect": [
+        503,
+        440,
+        80,
+        20
+      ],
+      "name": "Orizzontale"
+    },
+    {
+      "index": 8,
+      "type": "Pane",
+      "rect": [
+        596,
+        394,
+        239,
+        75
+      ],
+      "name": "Foglio"
+    },
+    {
+      "index": 9,
+      "type": "Pane",
+      "rect": [
+        605,
+        415,
+        63,
+        16
+      ],
+      "name": "Formato:"
+    },
+    {
+      "index": 10,
+      "type": "Pane",
+      "rect": [
+        680,
+        414,
+        147,
+        21
+      ],
+      "name": "A4"
+    },
+    {
+      "index": 11,
+      "type": "Pane",
+      "rect": [
+        605,
+        441,
+        74,
+        15
+      ],
+      "name": "Alimentazione:"
+    },
+    {
+      "index": 12,
+      "type": "Pane",
+      "rect": [
+        680,
+        440,
+        147,
+        21
+      ],
+      "name": ""
+    },
+    {
+      "index": 13,
+      "type": "Pane",
+      "rect": [
+        842,
+        311,
+        68,
+        20
+      ],
+      "name": "OK"
+    },
+    {
+      "index": 14,
+      "type": "Pane",
+      "rect": [
+        842,
+        339,
+        68,
+        20
+      ],
+      "name": "Annulla"
+    },
+    {
+      "index": 15,
+      "type": "Pane",
+      "rect": [
+        842,
+        365,
+        68,
+        20
+      ],
+      "name": "Opzioni..."
+    },
+    {
+      "index": 16,
+      "type": "Pane",
+      "rect": [
+        842,
+        393,
+        68,
+        20
+      ],
+      "name": "Rete..."
+    }
+  ]
+}

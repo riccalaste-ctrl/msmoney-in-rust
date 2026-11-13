@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12095",
+  "safe_key": "mnyob99__12095",
+  "index": 112,
+  "module": "mnyob99",
+  "id": 12095,
+  "title": "Rettifica interessi prestito rateale",
+  "command": "WM_COMMAND 9112",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      502,
+      254
+    ],
+    "size": [
+      355,
+      217
+    ],
+    "crop": [
+      502,
+      254,
+      355,
+      217
+    ],
+    "body_top": 254,
+    "footer_y": 451
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12095\\shot.png",
+  "shot_sha256": "af1a2b8c788455f2d276f7fc5ddc5d9a775b3233a00cb61fcf1cb6e0a33b1acf",
+  "tree": "screenshots\\replica\\mnyob99__12095\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12095\\template.json",
+  "controls": 9,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12095\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      379,
+      254
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 9
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

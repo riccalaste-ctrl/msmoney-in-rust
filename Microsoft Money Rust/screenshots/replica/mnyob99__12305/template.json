@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12305,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1220551744,
+  "ex_style": 65536,
+  "x": 0,
+  "y": 0,
+  "w": 350,
+  "h": 79,
+  "title": "Data",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 0,
+  "font_italic": false,
+  "font_charset": 1,
+  "controls": [
+    {
+      "id": 1065,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 34,
+      "h": 8,
+      "text": "&Intervallo:"
+    },
+    {
+      "id": 1000,
+      "class": "COMBOBOX",
+      "style": 1344471571,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 48,
+      "y": 6,
+      "w": 150,
+      "h": 91,
+      "text": ""
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 30,
+      "w": 25,
+      "h": 8,
+      "text": "&Da:"
+    },
+    {
+      "id": 1001,
+      "class": "classregedit",
+      "style": 1350811776,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 48,
+      "y": 28,
+      "w": 150,
+      "h": 13,
+      "text": ""
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 51,
+      "w": 25,
+      "h": 8,
+      "text": "&A:"
+    },
+    {
+      "id": 1002,
+      "class": "classregedit",
+      "style": 1350811776,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 48,
+      "y": 49,
+      "w": 150,
+      "h": 13,
+      "text": ""
+    }
+  ]
+}

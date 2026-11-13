@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Rinomina valuta",
+    "rect": [
+      0,
+      0,
+      373,
+      151
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 102,
+      "class": "STATIC",
+      "text": "Nome precedente:",
+      "rect": [
+        9,
+        12,
+        93,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16583,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        148,
+        10,
+        150,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 103,
+      "class": "STATIC",
+      "text": "Abbreviazione precedente:",
+      "rect": [
+        9,
+        39,
+        132,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17040,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        148,
+        38,
+        150,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 104,
+      "class": "STATIC",
+      "text": "&Nuovo nome:",
+      "rect": [
+        9,
+        66,
+        69,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 17024,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        148,
+        64,
+        150,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 106,
+      "class": "STATIC",
+      "text": "N&uova abbreviazione:",
+      "rect": [
+        9,
+        94,
+        108,
+        15
+      ]
+    },
+    {
+      "index": 7,
+      "id": 17041,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        148,
+        93,
+        38,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        304,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        304,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

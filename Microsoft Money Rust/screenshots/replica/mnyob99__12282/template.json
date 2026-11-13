@@ -1,0 +1,32 @@
+{
+  "module": "mnyob99",
+  "id": 12282,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1073742912,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 145,
+  "h": 120,
+  "title": "",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 2016,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 0,
+      "w": 145,
+      "h": 120,
+      "text": ""
+    }
+  ]
+}

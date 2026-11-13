@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        254
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Si è già iniziato a effettuare i pagamenti?{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        268,
+        34
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Indicare se sono stati effettuati dei pagamenti relativi a questo prestito rateale, anche se non sono stati immessi nel programma.{{fnts=1}}",
+      "rect": [
+        128,
+        48,
+        278,
+        38
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13127,
+      "class": "BUTTON",
+      "text": "&Sì, pagamenti effettuati{{fnts=1}}",
+      "rect": [
+        138,
+        84,
+        226,
+        24
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13128,
+      "class": "BUTTON",
+      "text": "&No, pagamenti non effettuati{{fnts=1}}",
+      "rect": [
+        138,
+        111,
+        252,
+        24
+      ]
+    },
+    {
+      "index": 5,
+      "id": 13117,
+      "class": "STATIC",
+      "text": "IMPORTANTE: un acconto versato per ottenere il prestito non viene considerato come pagamento del prestito rateale.",
+      "rect": [
+        128,
+        184,
+        278,
+        48
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

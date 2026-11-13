@@ -1,0 +1,197 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Trasferimento proprio",
+    "rect": [
+      0,
+      0,
+      289,
+      318
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Dettagli trasferimento{{fnts=6}}",
+      "rect": [
+        10,
+        10,
+        268,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1000,
+      "class": "BUTTON",
+      "text": "&Preleva dall'attività lavorativa",
+      "rect": [
+        10,
+        38,
+        268,
+        14
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1001,
+      "class": "BUTTON",
+      "text": "&Versa nell'attività lavorativa",
+      "rect": [
+        10,
+        56,
+        268,
+        20
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Trasferisci da:",
+      "rect": [
+        10,
+        111,
+        78,
+        16
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1002,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        102,
+        111,
+        177,
+        128
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "T&rasferisci a:",
+      "rect": [
+        10,
+        136,
+        82,
+        16
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1003,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        102,
+        136,
+        177,
+        128
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "I&mporto:",
+      "rect": [
+        10,
+        162,
+        82,
+        15
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1004,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        102,
+        162,
+        135,
+        20
+      ]
+    },
+    {
+      "index": 9,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Data:",
+      "rect": [
+        10,
+        189,
+        81,
+        16
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1005,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        102,
+        189,
+        102,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Note:",
+      "rect": [
+        10,
+        214,
+        81,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1007,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        102,
+        214,
+        102,
+        20
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        124,
+        260,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        204,
+        260,
+        75,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

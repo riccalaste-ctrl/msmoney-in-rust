@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12194",
+  "safe_key": "mnyob99__12194",
+  "index": 167,
+  "module": "mnyob99",
+  "id": 12194,
+  "title": "Seleziona quotazioni da scaricare",
+  "command": "WM_COMMAND 9167",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      522,
+      200
+    ],
+    "size": [
+      316,
+      325
+    ],
+    "crop": [
+      522,
+      200,
+      316,
+      325
+    ],
+    "body_top": 200,
+    "footer_y": 505
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12194\\shot.png",
+  "shot_sha256": "6636205d6dbc7df4d3473295feafb46946a6c016108f259da139792f2a8b201d",
+  "tree": "screenshots\\replica\\mnyob99__12194\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12194\\template.json",
+  "controls": 5,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12194\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      337,
+      369
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 5
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

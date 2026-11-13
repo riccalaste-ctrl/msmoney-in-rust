@@ -1,0 +1,12 @@
+WINDOW: Nuovo conto
+   0 Pane                   x= 475 y= 235 w= 116 h=276  ACCTWIZ
+   1 Pane                   x= 603 y= 248 w= 281 h= 44  Scegliere il tipo di conto da creare
+   2 Pane                   x= 603 y= 292 w= 135 h=223  
+   3 Pane                   x= 748 y= 292 w= 134 h=224  
+   4 Pane                   x= 756 y= 294 w= 120 h=210  Utilizzare i conti correnti per registrare le operazioni relative ai conti correnti aperti presso una banca.
+   5 Pane                   x= 475 y= 524 w= 411 h=  2  
+   6 Pane                   x= 672 y= 537 w=  68 h= 20  < Indietro
+   7 Pane                   x= 745 y= 537 w=  68 h= 20  Avanti >
+   8 Pane                   x= 819 y= 537 w=  68 h= 20  Annulla
+   9 Pane                   x= 478 y= 534 w=  24 h= 26  
+  10 Pane                   x= 478 y= 534 w=  24 h= 26  

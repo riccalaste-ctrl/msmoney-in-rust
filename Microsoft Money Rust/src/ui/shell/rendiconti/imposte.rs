@@ -414,7 +414,7 @@ mod tests {
     }
 
     fn categoria(id: i64, nome: &str, parent: Option<i64>) -> Category {
-        Category { id, name: nome.into(), kind: CategoryKind::Expense, parent_id: parent }
+        Category { id, name: nome.into(), kind: CategoryKind::Expense, parent_id: parent, vat_rate: 0.0 }
     }
 
     /// Le categorie dell'archivio: il ramo Imposte sotto la radice delle spese,
@@ -587,6 +587,7 @@ mod tests {
                 number: 1,
                 date: giorno(2026, 1, 1),
                 payment: Money::from_cents(100_000),
+                expenses: Money::ZERO,
                 interest: Money::from_cents(5_000),
                 principal: Money::from_cents(95_000),
                 balance: Money::from_cents(905_000),
@@ -595,6 +596,7 @@ mod tests {
                 number: 2,
                 date: giorno(2026, 2, 1),
                 payment: Money::from_cents(100_000),
+                expenses: Money::ZERO,
                 interest: Money::from_cents(4_000),
                 principal: Money::from_cents(96_000),
                 balance: Money::from_cents(809_000),
@@ -603,6 +605,7 @@ mod tests {
                 number: 13,
                 date: giorno(2027, 1, 1),
                 payment: Money::from_cents(100_000),
+                expenses: Money::ZERO,
                 interest: Money::from_cents(9_999),
                 principal: Money::from_cents(90_001),
                 balance: Money::ZERO,

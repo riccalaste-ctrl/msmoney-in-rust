@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Avviso di scadenza",
+    "rect": [
+      0,
+      0,
+      318,
+      204
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16716,
+      "class": "STATIC",
+      "text": "Il periodo di valutazione del prodotto è terminato.",
+      "rect": [
+        12,
+        12,
+        294,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16717,
+      "class": "STATIC",
+      "text": "Se è stata effettuata un'iscrizione ai Servizi in linea ma non si desidera farne uso, contattare il servizio supporto clienti utilizzando il numero indicato nella scheda Informazioni contatto dell'area Servizi finanziari in linea.",
+      "rect": [
+        12,
+        92,
+        290,
+        51
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        64,
+        147,
+        90,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16718,
+      "class": "BUTTON",
+      "text": "&Per l'acquisto...",
+      "rect": [
+        162,
+        147,
+        90,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16721,
+      "class": "STATIC",
+      "text": "Le informazioni immesse nella versione di Microsoft Money utilizzata possono essere trasferite nella versione completa del prodotto. Per procurarsi la versione completa di Microsoft Money 2000, rivolgersi al proprio rivenditore.",
+      "rect": [
+        12,
+        33,
+        294,
+        51
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

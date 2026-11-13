@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Creazione guidata fusione/scissione",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "STOCKOP",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1513,
+      "class": "STATIC",
+      "text": "Data della fusione{{fnts=6}}",
+      "rect": [
+        146,
+        15,
+        282,
+        42
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1515,
+      "class": "STATIC",
+      "text": "Note",
+      "rect": [
+        146,
+        63,
+        285,
+        81
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1514,
+      "class": "STATIC",
+      "text": "&Data in cui è avvenuta la fusione:",
+      "rect": [
+        146,
+        158,
+        159,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1507,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        146,
+        177,
+        138,
+        22
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

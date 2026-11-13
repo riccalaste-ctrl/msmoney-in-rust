@@ -1,0 +1,161 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuova categoria",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1005,
+      "class": "BUTTON",
+      "text": "Crea una &nuova categoria",
+      "rect": [
+        150,
+        136,
+        273,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1006,
+      "class": "BUTTON",
+      "text": "Aggiungi una &sottocategoria a %1",
+      "rect": [
+        150,
+        154,
+        273,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 5,
+      "class": "BUTTON",
+      "text": "&< Indietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1012,
+      "class": "STATIC",
+      "text": "La procedura guidata consente di creare una nuova categoria di reddito o di spesa per la casa o il lavoro.",
+      "rect": [
+        140,
+        74,
+        284,
+        39
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "catwiz",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1013,
+      "class": "STATIC",
+      "text": "Come si desidera procedere?",
+      "rect": [
+        140,
+        118,
+        284,
+        16
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1014,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        136,
+        171,
+        284,
+        51
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1002,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        136,
+        231,
+        284,
+        16
+      ]
+    },
+    {
+      "index": 11,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Nuova categoria o sottocategoria{{fnts=6}}",
+      "rect": [
+        140,
+        18,
+        279,
+        33
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

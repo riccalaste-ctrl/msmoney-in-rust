@@ -1,0 +1,68 @@
+{
+  "module": "mnyob99",
+  "id": 12125,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 55,
+  "y": 32,
+  "w": 233,
+  "h": 133,
+  "title": "Informazioni per l'acquisto",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 16713,
+      "class": "STATIC",
+      "style": 1342308480,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 217,
+      "h": 36,
+      "text": "Per acquistare la versione completa di Microsoft Money 2000 rivolgersi al proprio rivenditore di fiducia. Per informazioni sul rivenditore più vicino, telefonare al Servizio informazioni commerciali Microsoft:"
+    },
+    {
+      "id": 16714,
+      "class": "STATIC",
+      "style": 1342308480,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 48,
+      "w": 217,
+      "h": 18,
+      "text": "02 70.398.398"
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342242817,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 97,
+      "y": 113,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 16721,
+      "class": "STATIC",
+      "style": 1208090752,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 200,
+      "y": 105,
+      "w": 8,
+      "h": 8,
+      "text": "If you would like to buy checks for this trial copy, call:\n\n\t\t1-800-432-1285 in the U.S.\n\t\t1-800-826-3714 in Canada"
+    }
+  ]
+}

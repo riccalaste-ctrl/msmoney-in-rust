@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Subtotale per:",
+      "rect": [
+        12,
+        14,
+        70,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16451,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        94,
+        12,
+        132,
+        88
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Visuali&zza importo in data:",
+      "rect": [
+        12,
+        44,
+        126,
+        14
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16203,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        141,
+        39,
+        86,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16230,
+      "class": "BUTTON",
+      "text": "Ordina per i&mporto",
+      "rect": [
+        12,
+        66,
+        114,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Unisci valori inferiori al",
+      "rect": [
+        244,
+        14,
+        106,
+        12
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16429,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        357,
+        12,
+        42,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "% del totale.",
+      "rect": [
+        405,
+        14,
+        63,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

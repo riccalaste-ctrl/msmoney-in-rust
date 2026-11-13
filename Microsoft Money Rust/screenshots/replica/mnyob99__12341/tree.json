@@ -1,0 +1,149 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Indicare se al prestito rateale sono associate altre spese.{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        267,
+        36
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Se nell'importo dei pagamenti costanti sono incluse altre spese, quali assicurazioni o imposte, impostarle scegliendo il pulsante Altre spese.{{fnts=1}}",
+      "rect": [
+        128,
+        50,
+        278,
+        45
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13164,
+      "class": "BUTTON",
+      "text": "Altre &spese...",
+      "rect": [
+        300,
+        96,
+        81,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13117,
+      "class": "STATIC",
+      "text": "Capitale + interessi:{{fnts=1}}",
+      "rect": [
+        136,
+        136,
+        162,
+        16
+      ]
+    },
+    {
+      "index": 5,
+      "id": 13166,
+      "class": "STATIC",
+      "text": "{{fnts=2}}",
+      "rect": [
+        308,
+        136,
+        98,
+        16
+      ]
+    },
+    {
+      "index": 6,
+      "id": 13119,
+      "class": "STATIC",
+      "text": "+ Altre spese:{{fnts=1}}",
+      "rect": [
+        136,
+        159,
+        162,
+        16
+      ]
+    },
+    {
+      "index": 7,
+      "id": 13168,
+      "class": "STATIC",
+      "text": "{{fnts=2}}",
+      "rect": [
+        308,
+        159,
+        98,
+        16
+      ]
+    },
+    {
+      "index": 8,
+      "id": 13121,
+      "class": "STATIC",
+      "text": "= Pagam. prest. rat.:{{fnts=1}}",
+      "rect": [
+        136,
+        182,
+        162,
+        16
+      ]
+    },
+    {
+      "index": 9,
+      "id": 13170,
+      "class": "STATIC",
+      "text": "{{fnts=2}}",
+      "rect": [
+        308,
+        182,
+        98,
+        16
+      ]
+    },
+    {
+      "index": 10,
+      "id": 13152,
+      "class": "STATIC",
+      "text": "Se nell'importo dei pagamenti non sono comprese altre spese o se la loro impostazione è terminata, scegliere Avanti.",
+      "rect": [
+        128,
+        212,
+        278,
+        42
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

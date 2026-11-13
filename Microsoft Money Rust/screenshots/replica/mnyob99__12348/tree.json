@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Modifica conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Nuovo tasso di interesse del prestito rateale{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        272,
+        58
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13117,
+      "class": "STATIC",
+      "text": "&Tasso di interesse:{{fnts=1}}",
+      "rect": [
+        128,
+        78,
+        146,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1069,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        284,
+        76,
+        114,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13119,
+      "class": "STATIC",
+      "text": "Importo precedente:{{fnts=1}}",
+      "rect": [
+        128,
+        120,
+        154,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 13139,
+      "class": "STATIC",
+      "text": "{{fnts=1}}",
+      "rect": [
+        284,
+        120,
+        112,
+        15
+      ]
+    },
+    {
+      "index": 6,
+      "id": 13121,
+      "class": "STATIC",
+      "text": "Non immettere il TAEG (Tasso Annuale Globale Effettivo). Se al prestito sono associate commissioni o spese finanziarie, il TAEG sarà differente dal tasso utilizzato dal creditore per calcolare gli interessi.",
+      "rect": [
+        128,
+        170,
+        272,
+        51
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

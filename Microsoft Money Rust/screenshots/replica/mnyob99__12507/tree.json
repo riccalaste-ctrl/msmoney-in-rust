@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Converti conto",
+    "rect": [
+      0,
+      0,
+      382,
+      222
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1345,
+      "class": "STATIC",
+      "text": "La valuta del conto verrà convertita da %1 a %2. Come si desidera procedere?",
+      "rect": [
+        15,
+        15,
+        322,
+        38
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1346,
+      "class": "BUTTON",
+      "text": "&Convertire tutte le operazioni da %1 in %2. Tutti gli importi verranno convertiti utilizzando i più recenti tassi di cambio di Money.",
+      "rect": [
+        36,
+        62,
+        334,
+        48
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1347,
+      "class": "BUTTON",
+      "text": "&Mantenere invariati gli importi di tutte le operazioni e modificare la valuta del conto in %1.",
+      "rect": [
+        36,
+        117,
+        321,
+        36
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        230,
+        162,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        303,
+        162,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

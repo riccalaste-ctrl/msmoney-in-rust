@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Aggiorna conto pensionistico: %1",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Indicare se il datore di lavoro versa contributi su questo conto pensionistico{{fnts=6}}",
+      "rect": [
+        140,
+        20,
+        284,
+        57
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1030,
+      "class": "BUTTON",
+      "text": "&Sì",
+      "rect": [
+        140,
+        86,
+        45,
+        21
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1031,
+      "class": "BUTTON",
+      "text": "N&o",
+      "rect": [
+        140,
+        138,
+        42,
+        21
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1004,
+      "class": "BUTTON",
+      "text": "&< Indietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Posticipa",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "STATEMNT",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "I datori di lavoro frequentemente versano i contributi sui conti 401(k) e 403(b).",
+      "rect": [
+        402,
+        75,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Seleziona l'opzione per i programmi IRA e KEOGH. (hidden text)",
+      "rect": [
+        400,
+        126,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 9,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

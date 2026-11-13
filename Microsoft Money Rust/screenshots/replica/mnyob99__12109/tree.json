@@ -1,0 +1,197 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Converti valuta",
+    "rect": [
+      0,
+      0,
+      337,
+      324
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 102,
+      "class": "STATIC",
+      "text": "&Importo operazione:",
+      "rect": [
+        8,
+        45,
+        99,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16325,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        112,
+        45,
+        164,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 104,
+      "class": "STATIC",
+      "text": "Va&luta operazione:",
+      "rect": [
+        8,
+        70,
+        92,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16621,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        112,
+        69,
+        164,
+        90
+      ]
+    },
+    {
+      "index": 4,
+      "id": 107,
+      "class": "BUTTON",
+      "text": "Visualizza il tasso di cambio come",
+      "rect": [
+        8,
+        134,
+        322,
+        90
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16585,
+      "class": "BUTTON",
+      "text": "&Controvalore di valuta locale per unità di valuta estera",
+      "rect": [
+        14,
+        152,
+        310,
+        15
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16586,
+      "class": "BUTTON",
+      "text": "C&ontrovalore di valuta estera per unità di valuta locale",
+      "rect": [
+        14,
+        171,
+        310,
+        15
+      ]
+    },
+    {
+      "index": 7,
+      "id": 103,
+      "class": "STATIC",
+      "text": "&Tasso di cambio:",
+      "rect": [
+        14,
+        198,
+        81,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16588,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        110,
+        195,
+        105,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        285,
+        45,
+        45,
+        21
+      ]
+    },
+    {
+      "index": 10,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        285,
+        69,
+        45,
+        21
+      ]
+    },
+    {
+      "index": 11,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "L'importo dell'operazione sarà convertito nella valuta del conto utilizzando il tasso di cambio visualizzato.",
+      "rect": [
+        8,
+        6,
+        314,
+        38
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1034,
+      "class": "STATIC",
+      "text": "Static",
+      "rect": [
+        120,
+        102,
+        136,
+        12
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1035,
+      "class": "STATIC",
+      "text": "Ammontare in marchi tedeschi:",
+      "rect": [
+        8,
+        96,
+        99,
+        30
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1036,
+      "class": "BUTTON",
+      "text": "&Utilizza il tasso come nuovo tasso di cambio predefinito per la valuta indicata",
+      "rect": [
+        12,
+        236,
+        310,
+        30
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,15 @@
+WINDOW: Nuovo conto prestito rateale
+   0 Pane                   x= 444 y= 234 w= 473 h=276  Nuovo conto prestito rateale
+   1 Pane                   x= 446 y= 234 w= 116 h=276  ACCTWIZ
+   2 Pane                   x= 572 y= 242 w= 278 h= 63  Metodo di calcolo dell'interesse
+   3 Pane                   x= 582 y= 323 w= 323 h= 26  Basato sulla data effettiva di erogazione
+   4 Pane                   x= 582 y= 348 w= 330 h= 26  Basato sulla data in cui il creditore riceve il pagamento
+   5 Pane                   x= 582 y= 374 w= 267 h= 26  A capitalizzazione semestrale
+   6 Pane                   x= 444 y= 234 w= 414 h=  5  
+   7 Pane                   x= 824 y= 235 w=  34 h= 17  
+   8 Pane                   x= 444 y= 522 w= 473 h=  2  
+   9 Pane                   x= 682 y= 536 w=  75 h= 23  < Indietro
+  10 Pane                   x= 757 y= 536 w=  75 h= 23  Avanti >
+  11 Pane                   x= 842 y= 536 w=  75 h= 23  Annulla
+  12 Pane                   x= 448 y= 533 w=  24 h= 26  
+  13 Pane                   x= 448 y= 533 w=  24 h= 26  

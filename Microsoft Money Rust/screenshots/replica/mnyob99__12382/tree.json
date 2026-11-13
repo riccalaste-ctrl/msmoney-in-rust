@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Ripristina destinazione",
+    "rect": [
+      0,
+      0,
+      409,
+      162
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "È s&tata selezionata una posizione predefinita dove verrà ripristinato il file di backup. Per selezionare un'altra posizione, scegliere Sfoglia.",
+      "rect": [
+        12,
+        12,
+        357,
+        27
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1005,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        12,
+        46,
+        304,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1087,
+      "class": "BUTTON",
+      "text": "&Sfoglia...",
+      "rect": [
+        322,
+        46,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 3,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        160,
+        105,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "&Ripristina",
+      "rect": [
+        242,
+        105,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        322,
+        105,
+        75,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12140",
+  "safe_key": "mnyob99__12140",
+  "index": 141,
+  "module": "mnyob99",
+  "id": 12140,
+  "title": "Rinomina conto investimenti",
+  "command": "WM_COMMAND 9141",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      516,
+      302
+    ],
+    "size": [
+      327,
+      121
+    ],
+    "crop": [
+      516,
+      302,
+      327,
+      121
+    ],
+    "body_top": 302,
+    "footer_y": 403
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12140\\shot.png",
+  "shot_sha256": "31c9500d6a25a2c9f8a5ad690b338a0882afb1774ff57595591e435d480dd1dd",
+  "tree": "screenshots\\replica\\mnyob99__12140\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12140\\template.json",
+  "controls": 7,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12140\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      348,
+      151
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 7
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

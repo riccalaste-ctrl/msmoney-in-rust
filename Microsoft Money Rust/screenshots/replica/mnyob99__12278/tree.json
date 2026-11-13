@@ -1,0 +1,413 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      510,
+      309
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 2000,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        10,
+        3,
+        420,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2036,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        10,
+        21,
+        150,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 2001,
+      "class": "STATIC",
+      "text": "Saldo finale:",
+      "rect": [
+        10,
+        76,
+        118,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2044,
+      "class": "STATIC",
+      "text": "{{clrs=4}}",
+      "rect": [
+        138,
+        76,
+        106,
+        12
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2008,
+      "class": "ClassMoneyOverlay",
+      "text": "",
+      "rect": [
+        135,
+        74,
+        112,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2020,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        66,
+        218,
+        180
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2006,
+      "class": "STATIC",
+      "text": "Limite credito:",
+      "rect": [
+        10,
+        99,
+        117,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 2013,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        135,
+        96,
+        112,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2028,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        66,
+        218,
+        180
+      ]
+    },
+    {
+      "index": 9,
+      "id": 2003,
+      "class": "STATIC",
+      "text": "Tasso di interesse:",
+      "rect": [
+        10,
+        122,
+        120,
+        12
+      ]
+    },
+    {
+      "index": 10,
+      "id": 2010,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        135,
+        118,
+        98,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1044,
+      "class": "STATIC",
+      "text": "%",
+      "rect": [
+        236,
+        122,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 12,
+      "id": 2022,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        66,
+        218,
+        180
+      ]
+    },
+    {
+      "index": 13,
+      "id": 2002,
+      "class": "STATIC",
+      "text": "Rata successiva:",
+      "rect": [
+        10,
+        144,
+        110,
+        12
+      ]
+    },
+    {
+      "index": 14,
+      "id": 2009,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        135,
+        141,
+        112,
+        18
+      ]
+    },
+    {
+      "index": 15,
+      "id": 2017,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        66,
+        218,
+        180
+      ]
+    },
+    {
+      "index": 16,
+      "id": 2007,
+      "class": "STATIC",
+      "text": "Frequenza rate:",
+      "rect": [
+        10,
+        166,
+        117,
+        12
+      ]
+    },
+    {
+      "index": 17,
+      "id": 2014,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        135,
+        164,
+        112,
+        135
+      ]
+    },
+    {
+      "index": 18,
+      "id": 2030,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        66,
+        218,
+        180
+      ]
+    },
+    {
+      "index": 19,
+      "id": 2004,
+      "class": "STATIC",
+      "text": "Rata minima:",
+      "rect": [
+        10,
+        189,
+        120,
+        12
+      ]
+    },
+    {
+      "index": 20,
+      "id": 2045,
+      "class": "STATIC",
+      "text": "{{clrs=4}}",
+      "rect": [
+        138,
+        189,
+        106,
+        12
+      ]
+    },
+    {
+      "index": 21,
+      "id": 2011,
+      "class": "ClassMoneyOverlay",
+      "text": "",
+      "rect": [
+        135,
+        186,
+        112,
+        18
+      ]
+    },
+    {
+      "index": 22,
+      "id": 2024,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        66,
+        218,
+        180
+      ]
+    },
+    {
+      "index": 23,
+      "id": 2005,
+      "class": "STATIC",
+      "text": "Spese previste:",
+      "rect": [
+        10,
+        212,
+        116,
+        12
+      ]
+    },
+    {
+      "index": 24,
+      "id": 2012,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        135,
+        208,
+        112,
+        18
+      ]
+    },
+    {
+      "index": 25,
+      "id": 2026,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        66,
+        218,
+        180
+      ]
+    },
+    {
+      "index": 26,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Versa il saldo a ogni periodo",
+      "rect": [
+        9,
+        232,
+        140,
+        12
+      ]
+    },
+    {
+      "index": 27,
+      "id": 2015,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        165,
+        232,
+        24,
+        12
+      ]
+    },
+    {
+      "index": 28,
+      "id": 2032,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        66,
+        218,
+        180
+      ]
+    },
+    {
+      "index": 29,
+      "id": 1054,
+      "class": "ClassBarnBracket",
+      "text": "",
+      "rect": [
+        250,
+        45,
+        33,
+        231
+      ]
+    },
+    {
+      "index": 30,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        9,
+        258,
+        56,
+        18
+      ]
+    },
+    {
+      "index": 31,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        69,
+        258,
+        56,
+        18
+      ]
+    },
+    {
+      "index": 32,
+      "id": 2046,
+      "class": "STATIC",
+      "text": "La modifica di questi dati comporterà delle variazioni nei calcoli del piano di debito.{{clrs=72}}",
+      "rect": [
+        9,
+        44,
+        236,
+        27
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

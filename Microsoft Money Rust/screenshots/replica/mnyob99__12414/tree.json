@@ -1,0 +1,41 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Previsione minima",
+    "rect": [
+      0,
+      0,
+      321,
+      127
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1000,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        0,
+        0,
+        304,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1001,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        0,
+        20,
+        321,
+        82
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

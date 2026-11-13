@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12049",
+  "safe_key": "mnyob99__12049",
+  "index": 83,
+  "module": "mnyob99",
+  "id": 12049,
+  "title": "Stampa assegni",
+  "command": "WM_COMMAND 9083",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12049\\shot.png",
+  "shot_sha256": "9d95e6becd906620f1f42fc49df491389bd5819289b98e15704f22d7eb91064f",
+  "tree": "screenshots\\replica\\mnyob99__12049\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12049\\template.json",
+  "controls": 35,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12049\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      464,
+      393
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 35
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

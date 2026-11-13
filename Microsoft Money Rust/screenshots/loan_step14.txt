@@ -1,0 +1,25 @@
+WINDOW: Nuovo conto prestito rateale
+   0 Pane                   x= 444 y= 234 w= 473 h=276  Nuovo conto prestito rateale
+   1 Pane                   x= 572 y= 242 w= 270 h= 63  Importo originale del prestito rateale
+   2 Pane                   x= 446 y= 234 w= 116 h=276  ACCTWIZ
+   3 Pane                   x= 572 y= 314 w= 135 h= 16  Importo prestito rateale:
+   4 Pane                   x= 714 y= 310 w= 126 h= 20  
+   5 Pane                   x= 821 y= 311 w=  18 h= 18  
+   6 Pane                   x= 572 y= 340 w= 278 h= 41  È possibile calcolare uno solo degli importi sottostanti. Ad esempio, se si desidera calcolare l'importo del prestito, lasciare vuota la relativa casella e scegliere Avanti.
+   7 Pane                   x= 569 y= 384 w= 282 h=125  
+   8 Pane                   x= 576 y= 400 w= 120 h= 13  Importo prestito rateale:
+   9 Pane                   x= 605 y= 421 w=  92 h= 13  Tasso di interesse:
+  10 Pane                   x= 618 y= 442 w=  78 h= 13  Durata prestito:
+  11 Pane                   x= 591 y= 463 w= 105 h= 13  Capitale più interessi:
+  12 Pane                   x= 704 y= 400 w= 125 h= 13  
+  13 Pane                   x= 704 y= 421 w= 125 h= 13  
+  14 Pane                   x= 704 y= 442 w= 125 h= 13  
+  15 Pane                   x= 704 y= 463 w= 125 h= 13  
+  16 Pane                   x= 444 y= 234 w= 414 h=  5  
+  17 Pane                   x= 824 y= 235 w=  34 h= 17  
+  18 Pane                   x= 444 y= 522 w= 473 h=  2  
+  19 Pane                   x= 682 y= 536 w=  75 h= 23  < Indietro
+  20 Pane                   x= 757 y= 536 w=  75 h= 23  Avanti >
+  21 Pane                   x= 842 y= 536 w=  75 h= 23  Annulla
+  22 Pane                   x= 448 y= 533 w=  24 h= 26  
+  23 Pane                   x= 448 y= 533 w=  24 h= 26  

@@ -95,6 +95,7 @@ pub struct NetWorth {
 /// `orig_r_patrimonio-20261231-conti_07_personalizzato.png`).
 pub fn net_worth_at(db: &Db, date: NaiveDate) -> Result<NetWorth> {
     let mut nw = NetWorth::default();
+    let base = db.base_currency();
     for a in db
         .accounts()?
         .iter()
@@ -106,6 +107,13 @@ pub fn net_worth_at(db: &Db, date: NaiveDate) -> Result<NetWorth> {
             |r| r.get(0),
         )?;
         let balance = a.opening_balance + Money::from_cents(sum);
+        // Gli importi dei conti sono nella valuta del conto: per il rendiconto
+        // vanno riportati nella valuta base con i cambi dell'archivio.
+        let balance = if a.currency.is_empty() || a.currency == base {
+            balance
+        } else {
+            db.convert_currency_at(balance, &a.currency, &base, 1.0, date)?
+        };
         if balance.cents() >= 0 {
             nw.assets += balance;
         } else {
@@ -147,6 +155,7 @@ pub struct AccountFlow {
 /// rendiconto e il patrimonio non possono contraddirsi.
 pub fn account_flows(db: &Db, from: NaiveDate, to: NaiveDate) -> Result<Vec<AccountFlow>> {
     let mut out = Vec::new();
+    let base = db.base_currency();
     for a in db.accounts()?.iter().filter(|a| a.kind.enters_net_worth()) {
         let prima: i64 = db.conn.query_row(
             "SELECT COALESCE(SUM(amount),0) FROM transactions WHERE account_id=?1 AND date<?2",
@@ -163,6 +172,15 @@ pub fn account_flows(db: &Db, from: NaiveDate, to: NaiveDate) -> Result<Vec<Acco
         let opening = a.opening_balance + Money::from_cents(prima);
         let inflow = Money::from_cents(entrate);
         let outflow = Money::from_cents(uscite);
+        let (opening, inflow, outflow) = if a.currency.is_empty() || a.currency == base {
+            (opening, inflow, outflow)
+        } else {
+            (
+                db.convert_currency_at(opening, &a.currency, &base, 1.0, to)?,
+                db.convert_currency_at(inflow, &a.currency, &base, 1.0, to)?,
+                db.convert_currency_at(outflow, &a.currency, &base, 1.0, to)?,
+            )
+        };
         out.push(AccountFlow {
             name: a.name.clone(),
             kind: a.kind,
@@ -191,6 +209,7 @@ impl CashFlowMonth {
 /// Flusso di cassa per mese, a partire da `start`.
 pub fn cash_flow(db: &Db, start: NaiveDate, months: usize) -> Result<Vec<CashFlowMonth>> {
     let mut out = Vec::new();
+    let base = db.base_currency();
     let mut from = NaiveDate::from_ymd_opt(start.year(), start.month(), 1).unwrap_or(start);
     for _ in 0..months {
         let month = from.format("%Y-%m").to_string();
@@ -199,20 +218,43 @@ pub fn cash_flow(db: &Db, start: NaiveDate, months: usize) -> Result<Vec<CashFlo
         // non conta i conti di investimento: «Flusso di cassa mensile» 2026,
         // RENDICONTI_ORIGINALE.md. La somma dei segni grezzi dava un altro
         // flusso (entrate lorde invece che reddito netto).
-        let (inflow, outflow): (i64, i64) = db.conn.query_row(
-            "SELECT COALESCE(SUM(CASE WHEN c.kind='reddito' THEN t.amount ELSE 0 END),0),
-                    COALESCE(SUM(CASE WHEN c.kind='reddito' THEN 0 ELSE -t.amount END),0)
+        let mut st = db.conn.prepare(
+            "SELECT c.kind, t.amount, a.currency, t.date
              FROM transactions t
              JOIN categories c ON c.id=t.category_id
              JOIN accounts a ON a.id=t.account_id
              WHERE t.date>=?1 AND t.date<=?2 AND a.kind<>'investment'",
-            rusqlite::params![from.to_string(), to.to_string()],
-            |r| Ok((r.get(0)?, r.get(1)?)),
         )?;
+        let rows = st.query_map(
+            rusqlite::params![from.to_string(), to.to_string()],
+            |r| Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, String>(3)?,
+            )),
+        )?;
+        let mut inflow = Money::ZERO;
+        let mut outflow = Money::ZERO;
+        for row in rows {
+            let (kind, cents, currency, date) = row?;
+            let amount = Money::from_cents(cents);
+            let amount = if currency.is_empty() || currency == base {
+                amount
+            } else {
+                let rate_date = NaiveDate::parse_from_str(&date, "%Y-%m-%d").unwrap_or(to);
+                db.convert_currency_at(amount, &currency, &base, 1.0, rate_date)?
+            };
+            if kind == "reddito" {
+                inflow += amount;
+            } else {
+                outflow += -amount;
+            }
+        }
         out.push(CashFlowMonth {
             month: month.clone(),
-            inflow: Money::from_cents(inflow),
-            outflow: Money::from_cents(outflow),
+            inflow,
+            outflow,
         });
         from = from
             .checked_add_months(chrono::Months::new(1))
@@ -230,6 +272,7 @@ pub struct NetWorthPoint {
 /// Andamento del patrimonio netto: saldo di tutti i conti a fine mese.
 pub fn net_worth_trend(db: &Db, end: NaiveDate, months: usize) -> Result<Vec<NetWorthPoint>> {
     let mut points = Vec::new();
+    let base = db.base_currency();
     let mut start = NaiveDate::from_ymd_opt(end.year(), end.month(), 1).unwrap_or(end);
     for _ in 1..months {
         start = start
@@ -249,7 +292,12 @@ pub fn net_worth_trend(db: &Db, end: NaiveDate, months: usize) -> Result<Vec<Net
                 rusqlite::params![a.id, to.to_string()],
                 |r| r.get(0),
             )?;
-            net += opening + Money::from_cents(sum);
+            let balance = opening + Money::from_cents(sum);
+            net += if a.currency.is_empty() || a.currency == base {
+                balance
+            } else {
+                db.convert_currency_at(balance, &a.currency, &base, 1.0, to)?
+            };
         }
         points.push(NetWorthPoint { month: month.clone(), net });
         d = d
@@ -303,7 +351,10 @@ pub fn tax_summary(db: &Db, year: i32) -> Result<TaxSummary> {
     let income_m = Money::from_cents(income);
     let deductible = Money::from_cents(deductible_cat).min(income_m);
     let taxable = (income_m - deductible).max(Money::ZERO);
-    let (tax, brackets) = italian_irpef(taxable);
+    // Il rendiconto fiscale è espresso in euro: il cambio viene dall'archivio
+    // (ITL irreversibile, oppure cambio storico per un'altra valuta base).
+    let per_eur = db.rate_per_eur(&db.base_currency(), 1.0)?;
+    let (tax, brackets) = italian_irpef_with_rate(taxable, per_eur);
     let mut rows = vec![
         ReportRow { label: "Redditi complessivi".into(), amount: income_m, detail: format!("anno {}", year), category_id: None },
         ReportRow { label: "Oneri deducibili (19%)".into(), amount: -deductible, detail: "stima".into(), category_id: None },
@@ -329,13 +380,21 @@ pub fn tax_summary(db: &Db, year: i32) -> Result<TaxSummary> {
 
 /// IRPEF 2026 a scaglioni (23% / 33% / 43%).
 pub fn italian_irpef(taxable: Money) -> (Money, Vec<(String, Money)>) {
+    italian_irpef_with_rate(taxable, 1936.27)
+}
+
+/// IRPEF calcolata convertendo l'imponibile in euro al tasso indicato
+/// (unità della valuta base per 1 EUR).
+pub fn italian_irpef_with_rate(taxable: Money, per_eur: f64) -> (Money, Vec<(String, Money)>) {
     const BRACKETS: [(f64, f64, &str); 3] = [
         (28_000.0, 23.0, "fino a 28.000 €"),
         (50_000.0, 33.0, "da 28.000 a 50.000 €"),
         (f64::INFINITY, 43.0, "oltre 50.000 €"),
     ];
-    // Il dominio è in lire: si converte in euro per applicare le aliquote.
-    let taxable_eur = taxable.units() / 1936.27;
+    // Il dominio è nella valuta base dell'archivio: si converte in euro per
+    // applicare le aliquote.
+    let per_eur = if per_eur.is_finite() && per_eur > 0.0 { per_eur } else { 1936.27 };
+    let taxable_eur = taxable.units() / per_eur;
     let mut remaining = taxable_eur;
     let mut lower = 0.0;
     let mut tax_eur = 0.0;
@@ -345,14 +404,14 @@ pub fn italian_irpef(taxable: Money) -> (Money, Vec<(String, Money)>) {
         if slice > 0.0 {
             tax_eur += slice * rate / 100.0;
         }
-        detail.push((label.to_string(), Money::from_float(slice * rate / 100.0 * 1936.27)));
+        detail.push((label.to_string(), Money::from_float(slice * rate / 100.0 * per_eur)));
         remaining -= slice;
         lower = upper;
         if remaining <= 0.0 {
             break;
         }
     }
-    (Money::from_float(tax_eur * 1936.27), detail)
+    (Money::from_float(tax_eur * per_eur), detail)
 }
 
 /// Proiezione del saldo a fine mese sulla base delle scadenze pianificate.

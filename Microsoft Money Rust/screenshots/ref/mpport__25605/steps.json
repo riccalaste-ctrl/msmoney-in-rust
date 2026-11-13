@@ -1,0 +1,9 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mpport:25605",
+  "outcome": "blocked",
+  "source": "matrix",
+  "command": "Investimenti > Portafoglio > Ordina elenco conti per (dialogo originale 25605, ordinamento applicato e persistito)",
+  "steps": [],
+  "reason": "Percorso originale non automatizzato in questa passata: dialogo contestuale da pagina/menu con sequenza di clic non ancora documentata."
+}

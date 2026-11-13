@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12443,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1220551744,
+  "ex_style": 65536,
+  "x": 0,
+  "y": 0,
+  "w": 316,
+  "h": 117,
+  "title": "Righe e colonne",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 0,
+  "font_italic": false,
+  "font_charset": 1,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "BUTTON",
+      "style": 1342308359,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 45,
+      "w": 242,
+      "h": 30,
+      "text": "Tipo di spesa per l'auto"
+    },
+    {
+      "id": 16462,
+      "class": "BUTTON",
+      "style": 1342308356,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 20,
+      "y": 56,
+      "w": 92,
+      "h": 12,
+      "text": "&Deduci spese effettive"
+    },
+    {
+      "id": 16463,
+      "class": "BUTTON",
+      "style": 1342177284,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 118,
+      "y": 56,
+      "w": 122,
+      "h": 12,
+      "text": "&Utilizza indennità standard"
+    },
+    {
+      "id": 65535,
+      "class": "BUTTON",
+      "style": 1342308359,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 79,
+      "w": 242,
+      "h": 30,
+      "text": "Tipo di rendiconto"
+    },
+    {
+      "id": 16460,
+      "class": "BUTTON",
+      "style": 1342308356,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 20,
+      "y": 90,
+      "w": 82,
+      "h": 12,
+      "text": "Riepilogo &fiscale"
+    },
+    {
+      "id": 16461,
+      "class": "BUTTON",
+      "style": 1342177284,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 117,
+      "y": 90,
+      "w": 110,
+      "h": 12,
+      "text": "Operazioni inerenti le i&mposte"
+    }
+  ]
+}

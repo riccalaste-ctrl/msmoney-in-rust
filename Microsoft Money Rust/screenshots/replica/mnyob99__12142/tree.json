@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Rinomina investimento",
+    "rect": [
+      0,
+      0,
+      334,
+      102
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 102,
+      "class": "STATIC",
+      "text": "Nome precedente:",
+      "rect": [
+        10,
+        10,
+        93,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16754,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        108,
+        15,
+        142,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 104,
+      "class": "STATIC",
+      "text": "Nuovo &nome:",
+      "rect": [
+        10,
+        42,
+        69,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17019,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        108,
+        36,
+        142,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        266,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        266,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

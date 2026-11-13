@@ -1,0 +1,68 @@
+{
+  "module": "mnyob99",
+  "id": 12311,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2429034688,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 389,
+  "h": 151,
+  "title": "Elenco operazioni",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1000,
+      "class": "LISTBOX",
+      "style": 1352864849,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 373,
+      "h": 124,
+      "text": ""
+    },
+    {
+      "id": 2319,
+      "class": "STATIC",
+      "style": 1073873024,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 128,
+      "w": 245,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 1068,
+      "class": "BUTTON",
+      "style": 1342374656,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 257,
+      "y": 133,
+      "w": 60,
+      "h": 12,
+      "text": "&Rendiconto"
+    },
+    {
+      "id": 8,
+      "class": "BUTTON",
+      "style": 1342243585,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 322,
+      "y": 133,
+      "w": 60,
+      "h": 12,
+      "text": "&Chiudi"
+    }
+  ]
+}

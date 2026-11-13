@@ -246,6 +246,9 @@ impl Shell {
                 Page::Reports => rendiconti::paint(self, &canvas, client),
                 Page::Tools => self.paint_tools(hdc, client),
             }
+            if self.account_sort_menu && self.page == Page::Accounts {
+                self.paint_account_sort_menu(screen);
+            }
             if let Some(dc) = body {
                 BitBlt(screen, 0, 0, client.right, client.bottom, dc, 0, 0, SRCCOPY);
                 paint::header(self, &Canvas::new(screen, self.fonts), client, &title);

@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Schermata principale",
+    "rect": [
+      0,
+      0,
+      481,
+      333
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Opzioni Schermata principale{{fnts=2}}",
+      "rect": [
+        12,
+        12,
+        458,
+        284
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "È &possibile scegliere quali informazioni visualizzare nella Schermata principale.",
+      "rect": [
+        27,
+        36,
+        406,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1122,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        27,
+        58,
+        260,
+        172
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1126,
+      "class": "BUTTON",
+      "text": "&Sposta su",
+      "rect": [
+        300,
+        58,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1127,
+      "class": "BUTTON",
+      "text": "Sp&osta giù",
+      "rect": [
+        300,
+        82,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1317,
+      "class": "BUTTON",
+      "text": "&Non visualizzare il nome dell'utente sulla Schermata principale",
+      "rect": [
+        27,
+        248,
+        333,
+        15
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1123,
+      "class": "BUTTON",
+      "text": "&Consigli di Money...",
+      "rect": [
+        27,
+        268,
+        116,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1124,
+      "class": "BUTTON",
+      "text": "&Editori...",
+      "rect": [
+        153,
+        268,
+        116,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1125,
+      "class": "BUTTON",
+      "text": "Si&tuazione finanziaria corrente...",
+      "rect": [
+        279,
+        268,
+        176,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1128,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        300,
+        108,
+        160,
+        136
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

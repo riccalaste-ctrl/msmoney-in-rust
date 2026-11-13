@@ -1,0 +1,68 @@
+{
+  "module": "mnyob99",
+  "id": 12416,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160591040,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 186,
+  "h": 85,
+  "title": "File di Money",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1000,
+      "class": "BUTTON",
+      "style": 1342373897,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 29,
+      "w": 75,
+      "h": 10,
+      "text": " Utilizza &Money"
+    },
+    {
+      "id": 1001,
+      "class": "BUTTON",
+      "style": 1342242825,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 42,
+      "w": 91,
+      "h": 10,
+      "text": " Converti file di Quic&ken"
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342374657,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 67,
+      "y": 66,
+      "w": 50,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 7,
+      "w": 172,
+      "h": 17,
+      "text": "Come si desidera procedere? {{fnts=6}}"
+    }
+  ]
+}

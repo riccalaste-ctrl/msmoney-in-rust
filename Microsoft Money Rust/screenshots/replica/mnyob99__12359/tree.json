@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Aggiungi investimento al conto pensionistico",
+    "rect": [
+      0,
+      0,
+      336,
+      166
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Nome dell'investimento da aggiungere al conto.",
+      "rect": [
+        12,
+        12,
+        232,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Selezionare un investimento dall'elenco di quelli già creati oppure digitare un nuovo nome.",
+      "rect": [
+        12,
+        42,
+        292,
+        26
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Investimento:",
+      "rect": [
+        12,
+        78,
+        72,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1022,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        100,
+        76,
+        204,
+        90
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        198,
+        110,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        264,
+        110,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

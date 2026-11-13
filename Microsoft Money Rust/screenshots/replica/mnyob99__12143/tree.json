@@ -1,0 +1,257 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Seleziona operazioni",
+    "rect": [
+      0,
+      0,
+      373,
+      309
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 102,
+      "class": "STATIC",
+      "text": "Includere solo le operazioni che soddisfano le seguenti condizioni:",
+      "rect": [
+        12,
+        12,
+        350,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 103,
+      "class": "STATIC",
+      "text": "&Attività:",
+      "rect": [
+        20,
+        45,
+        190,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16771,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        20,
+        64,
+        190,
+        104
+      ]
+    },
+    {
+      "index": 3,
+      "id": 106,
+      "class": "STATIC",
+      "text": "&Investimento:",
+      "rect": [
+        20,
+        90,
+        190,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16772,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        20,
+        110,
+        190,
+        117
+      ]
+    },
+    {
+      "index": 5,
+      "id": 104,
+      "class": "STATIC",
+      "text": "&Situazione di riconciliazione:",
+      "rect": [
+        20,
+        135,
+        190,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16196,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        20,
+        154,
+        190,
+        100
+      ]
+    },
+    {
+      "index": 7,
+      "id": 119,
+      "class": "BUTTON",
+      "text": "&Data",
+      "rect": [
+        218,
+        38,
+        146,
+        72
+      ]
+    },
+    {
+      "index": 8,
+      "id": 120,
+      "class": "STATIC",
+      "text": "Da:",
+      "rect": [
+        228,
+        62,
+        18,
+        12
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16202,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        278,
+        58,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 122,
+      "class": "STATIC",
+      "text": "A:",
+      "rect": [
+        228,
+        86,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 11,
+      "id": 16203,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        278,
+        82,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 124,
+      "class": "BUTTON",
+      "text": "I&mporto",
+      "rect": [
+        218,
+        122,
+        146,
+        72
+      ]
+    },
+    {
+      "index": 13,
+      "id": 125,
+      "class": "STATIC",
+      "text": "Da:",
+      "rect": [
+        228,
+        146,
+        18,
+        12
+      ]
+    },
+    {
+      "index": 14,
+      "id": 16204,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        252,
+        142,
+        105,
+        18
+      ]
+    },
+    {
+      "index": 15,
+      "id": 127,
+      "class": "STATIC",
+      "text": "A:",
+      "rect": [
+        228,
+        170,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 16,
+      "id": 16205,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        252,
+        166,
+        105,
+        18
+      ]
+    },
+    {
+      "index": 17,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        236,
+        252,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 18,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        302,
+        252,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 19,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "Verranno visualizzate solo le operazioni che soddisfano le condizioni impostate. I campi che vengono lasciati vuoti non avranno effetto sulle operazioni visualizzate.",
+      "rect": [
+        12,
+        204,
+        339,
+        45
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

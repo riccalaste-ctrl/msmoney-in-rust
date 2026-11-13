@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12127,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 60,
+  "y": 56,
+  "w": 212,
+  "h": 118,
+  "title": "Avviso di scadenza",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 16716,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 196,
+      "h": 10,
+      "text": "Il periodo di valutazione del prodotto è terminato."
+    },
+    {
+      "id": 16717,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 61,
+      "w": 193,
+      "h": 34,
+      "text": "Se è stata effettuata un'iscrizione ai Servizi in linea ma non si desidera farne uso, contattare il servizio supporto clienti utilizzando il numero indicato nella scheda Informazioni contatto dell'area Servizi finanziari in linea."
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342242817,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 43,
+      "y": 98,
+      "w": 60,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 16718,
+      "class": "BUTTON",
+      "style": 1342242816,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 108,
+      "y": 98,
+      "w": 60,
+      "h": 12,
+      "text": "&Per l'acquisto..."
+    },
+    {
+      "id": 16721,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 22,
+      "w": 196,
+      "h": 34,
+      "text": "Le informazioni immesse nella versione di Microsoft Money utilizzata possono essere trasferite nella versione completa del prodotto. Per procurarsi la versione completa di Microsoft Money 2000, rivolgersi al proprio rivenditore."
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyagent:163",
+  "reachable": false,
+  "source": "none",
+  "reason": "Firma di servizio senza modello dati. Prova mancante: Il modulo è di servizio: il template non ha un modello applicativo né un handler oltre al catalogo."
+}

@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "File di Money",
+    "rect": [
+      0,
+      0,
+      279,
+      154
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1000,
+      "class": "BUTTON",
+      "text": " Utilizza &Money",
+      "rect": [
+        10,
+        44,
+        112,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1001,
+      "class": "BUTTON",
+      "text": " Converti file di Quic&ken",
+      "rect": [
+        10,
+        63,
+        136,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        100,
+        99,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Come si desidera procedere? {{fnts=6}}",
+      "rect": [
+        10,
+        10,
+        258,
+        26
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -47,3 +47,50 @@ jobs:
             grep -aE "^error(\[|:)" "$RUNNER_TEMP/test.log" | head -6
           fi
           exit "$status"
+
+  canon:
+    name: canon-diff (campione)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Microsoft Money Rust
+    env:
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Compila il lettore canonico
+        shell: bash
+        run: cargo build --bin microsoft-money-rust
+
+      - name: Importa il campione e confronta X
+        shell: bash
+        # Solo assets/sample.mny: nessun archivio .parity o personale entra
+        # nel job né negli artefatti.
+        run: |
+          set -euo pipefail
+          rm -rf .ci-home .ci-out
+          mkdir -p .ci-home .ci-out
+          export MONEY2000RUST_HOME="$PWD/.ci-home"
+          BIN="target/debug/microsoft-money-rust.exe"
+
+          "$BIN" --import-mny assets/sample.mny
+          "$BIN" --canon assets/sample.mny .ci-out/sample.canon.json
+          "$BIN" --canon-db .ci-home/money.db .ci-out/db.canon.json
+
+          set +e
+          "$BIN" --canon-diff .ci-out/sample.canon.json .ci-out/db.canon.json \
+            > .ci-out/canon-diff.json
+          status=$?
+          set -e
+
+          python tools/canon_gate.py .ci-out/canon-diff.json "$status"
+
+      - name: Conserva il report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: canon-diff
+          path: Microsoft Money Rust/.ci-out/canon-diff.json
+          if-no-files-found: warn

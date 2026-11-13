@@ -4,7 +4,7 @@
 //! qui; il disegno e i comandi non sanno come è fatta la finestra.
 
 use super::*;
-use super::chrome::ALTRO_MENU;
+use super::chrome::{ACCOUNT_SORT_MENU, ALTRO_MENU};
 use crate::ui::dialogs_data;
 
 unsafe fn item(menu: Hmenu, id: usize, label: &str) {
@@ -94,6 +94,23 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                         }
                     } else {
                         (*ptr).altro_menu = false;
+                    }
+                    InvalidateRect(hwnd, std::ptr::null(), 0);
+                    return 0;
+                }
+                // Il sottomenu dei conti si comporta come un menu vero: un
+                // clic fuori lo chiude senza arrivare alla pagina sotto.
+                if (*ptr).account_sort_menu {
+                    let inside = x >= ACCOUNT_SORT_MENU.left
+                        && x < ACCOUNT_SORT_MENU.right
+                        && y >= ACCOUNT_SORT_MENU.top
+                        && y < ACCOUNT_SORT_MENU.bottom;
+                    if inside {
+                        if let Some(act) = (*ptr).hit(x, y) {
+                            (*ptr).activate(act);
+                        }
+                    } else {
+                        (*ptr).account_sort_menu = false;
                     }
                     InvalidateRect(hwnd, std::ptr::null(), 0);
                     return 0;
@@ -263,6 +280,11 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                 if wparam == 0x1B && (*ptr).altro_menu {
                     // Esc chiude il menu a discesa, come i menu veri.
                     (*ptr).altro_menu = false;
+                    InvalidateRect(hwnd, std::ptr::null(), 0);
+                    return 0;
+                }
+                if wparam == 0x1B && (*ptr).account_sort_menu {
+                    (*ptr).account_sort_menu = false;
                     InvalidateRect(hwnd, std::ptr::null(), 0);
                     return 0;
                 }

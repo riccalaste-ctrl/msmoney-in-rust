@@ -1,0 +1,32 @@
+{
+  "module": "mnyob99",
+  "id": 12320,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2415919168,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 163,
+  "h": 12,
+  "title": "",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1006,
+      "class": "COMBOBOX",
+      "style": 1344340499,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 0,
+      "w": 163,
+      "h": 322,
+      "text": ""
+    }
+  ]
+}

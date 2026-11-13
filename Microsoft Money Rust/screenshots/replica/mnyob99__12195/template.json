@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12195,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 77,
+  "y": 37,
+  "w": 263,
+  "h": 144,
+  "title": "Servizi in linea",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 16721,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 8,
+      "w": 248,
+      "h": 15,
+      "text": "La valuta dei seguenti investimenti è stata cambiata in euro.{{fnts=2}}"
+    },
+    {
+      "id": 16722,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 27,
+      "w": 247,
+      "h": 30,
+      "text": "La valuta di ogni investimento verrà automaticamente convertita. Per tenere traccia della valuta corrente, deselezionare la casella di controllo dell'investimento desiderato."
+    },
+    {
+      "id": 16984,
+      "class": "LISTBOX",
+      "style": 1352869145,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 64,
+      "w": 95,
+      "h": 73,
+      "text": ""
+    },
+    {
+      "id": 16723,
+      "class": "BUTTON",
+      "style": 1342308359,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 107,
+      "y": 61,
+      "w": 144,
+      "h": 41,
+      "text": ""
+    },
+    {
+      "id": 16724,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 116,
+      "y": 72,
+      "w": 125,
+      "h": 30,
+      "text": "AVVISO: deselezionando un investimento potrebbero verificarsi delle inesattezze nel file."
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342243585,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 205,
+      "y": 125,
+      "w": 45,
+      "h": 12,
+      "text": "OK"
+    }
+  ]
+}

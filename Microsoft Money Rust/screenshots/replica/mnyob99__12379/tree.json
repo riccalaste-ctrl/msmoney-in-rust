@@ -1,0 +1,173 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": " Connessione ",
+    "rect": [
+      0,
+      0,
+      523,
+      334
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Download di informazioni via Internet{{fnts=2}}",
+      "rect": [
+        3,
+        12,
+        507,
+        98
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Aggiorna automaticamente queste informazioni a ogni connessione a Internet",
+      "rect": [
+        27,
+        28,
+        429,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1052,
+      "class": "BUTTON",
+      "text": "Quotazioni azionarie, indici, ta&ssi di cambio e notizie di mercato da MoneyZone",
+      "rect": [
+        27,
+        56,
+        448,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1053,
+      "class": "BUTTON",
+      "text": "N&otizie finanziarie e altre informazioni",
+      "rect": [
+        27,
+        82,
+        276,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Connessione a Internet{{fnts=2}}",
+      "rect": [
+        3,
+        122,
+        507,
+        99
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1057,
+      "class": "BUTTON",
+      "text": "Verifica se esistono &nuove informazioni in Internet, una volta al giorno, all'avvio del programma",
+      "rect": [
+        27,
+        141,
+        476,
+        15
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1348,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        458,
+        156,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1055,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        490,
+        164,
+        12,
+        22
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1056,
+      "class": "BUTTON",
+      "text": "&Lascia aperta la connessione a Internet dopo aver ricevuto informazioni via Internet",
+      "rect": [
+        27,
+        168,
+        435,
+        15
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1075,
+      "class": "BUTTON",
+      "text": "&Impostazioni di connessione...",
+      "rect": [
+        296,
+        189,
+        162,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Browser{{fnts=2}}",
+      "rect": [
+        3,
+        226,
+        507,
+        70
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1312,
+      "class": "BUTTON",
+      "text": "&Utilizza il browser di Money per esplorare Internet",
+      "rect": [
+        27,
+        246,
+        369,
+        15
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1313,
+      "class": "BUTTON",
+      "text": "Utilizza il browser pre&definito per esplorare Internet",
+      "rect": [
+        27,
+        266,
+        291,
+        21
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

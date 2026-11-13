@@ -1,0 +1,59 @@
+WINDOW: money_probe34 - Microsoft Money
+   0 Pane                   x=   0 y=  43 w=1360 h= 66  
+   1 Pane                   x=   0 y=  43 w= 144 h= 47  
+   2 Pane                   x=  12 y=  46 w=  24 h= 22  
+   3 Pane                   x=  36 y=  46 w=  10 h= 22  
+   4 Pane                   x=  60 y=  46 w=  24 h= 22  
+   5 Pane                   x=  84 y=  46 w=  10 h= 22  
+   6 Pane                   x= 108 y=  46 w=  24 h= 22  
+   7 Pane                   x=   5 y=  67 w=  38 h= 11  Indietro
+   8 Pane                   x=  56 y=  67 w=  32 h= 11  Avanti
+   9 Pane                   x=  97 y=  67 w=  45 h= 11  Principale
+  10 Pane                   x= 144 y=  43 w=1286 h= 20  
+  11 Pane                   x= 158 y=  43 w=  26 h= 20  Conti
+  12 Pane                   x= 194 y=  43 w=  51 h= 20  Pagamenti
+  13 Pane                   x= 255 y=  43 w=  62 h= 20  Fatturazione
+  14 Pane                   x= 327 y=  43 w=  60 h= 20  Investimenti
+  15 Pane                   x= 397 y=  43 w=  65 h= 20  Pianificazione
+  16 Pane                   x= 472 y=  43 w=  51 h= 20  Rendiconti
+  17 Pane                   x= 533 y=  43 w=  39 h= 20  Altro
+  18 Pane                   x=1312 y=  43 w=  20 h= 20  
+  19 Pane                   x=1312 y=  43 w=  20 h= 20  
+  20 Pane                   x=1336 y=  43 w=  20 h= 20  
+  21 Pane                   x=   0 y=  90 w= 144 h= 20  
+  22 Pane                   x=   0 y=  90 w= 144 h= 20  
+  23 Pane                   x=   8 y=  90 w= 129 h= 20  Conti
+  24 Pane                   x= 144 y=  63 w=1216 h= 47  
+  25 Pane                   x= 144 y=  63 w= 214 h= 47  
+  26 Pane                   x= 358 y=  63 w=1002 h= 47  
+  27 Pane                   x= 144 y=  63 w=  12 h= 12  
+  28 Pane                   x= 144 y=  63 w=  12 h= 12  
+  29 Pane                   x= 155 y=  63 w=1187 h= 47  Selezionare un conto da utilizzare
+  30 Pane                   x=   0 y= 109 w=1360 h=659  
+  31 Pane                   x=   0 y= 109 w=1360 h=659  
+  32 Pane                   x= 144 y= 109 w=1216 h=660  
+  33 Pane                   x= 144 y= 109 w=1216 h=660  
+  34 Pane                   x= 144 y= 112 w= 471 h= 22  <P STYLE="margin-top:4;margin-left:14;width:14;margin-bottom:0"><a linkid=%1!lu!><img src="res://mspfctl0/#105" mask=auto num-phases=6 phase=0 hover-phase=2></a></P><P STYLE="margin-top:previous;margin-left:29;width:420;color:alt3"><B>Conti bancari</B></P><HR STYLE="margin-left:28;width:435;margin-top:4;margin-bottom:0;size:1;color:alt1">
+  35 Pane                   x= 144 y= 112 w=   1 h=  1  
+  36 Pane                   x= 144 y= 134 w= 471 h=106  <P STYLE="margin-left:28;margin-top:3;margin-bottom:0;width:212"><A STYLE="hover-decoration:underline" HREF="money://account/8" TITLE="" LINKID=9996>Banca Nazionale Risparmio</A></P><P STYLE="margin-top:previous;margin-right:14;text-align:right;width:100;color:alt4">-1.146.600.000,00 Lit</P><HR STYLE="margin-left:28;width:435;margin-top:4;margin-bottom:0;size:1;color:alt5"><P STYLE="margin-left:28;margin-top:3;margin-bottom:0;width:212"><A STYLE="hover-decoration:underline" HREF="money://account/2" TITLE="" LINKID=9996>Corrente Davide</A></P><P STYLE="margin-top:previous;margin-right:14;text-align:right;width:100">7.500.000,00 Lit</P><HR STYLE="margin-left:28;width:435;margin-top:4;margin-bottom:0;size:1;color:alt5"><P STYLE="margin-left:28;margin-top:3;margin-bottom:0;width:212"><A STYLE="hover-decoration:underline" HREF="money://account/3" TITLE="" LINKID=9996>Corrente Valeria</A></P><P STYLE="margin-top:previous;margin-right:14;text-align:right;width:100">1.200.100.000,00 Lit</P><HR STYLE="margin-left:28;width:435;margin-top:4;margin-bottom:0;size:1;color:alt1"><P STYLE="text-align:right;margin-right:14;margin-top:4">Subtotale: 61.000.000,00 Lit</P>
+  37 Pane                   x= 144 y= 134 w=   1 h=  1  
+  38 Pane                   x= 144 y= 134 w=   1 h=  1  
+  39 Pane                   x= 144 y= 134 w=   1 h=  1  
+  40 Pane                   x= 144 y= 240 w= 471 h= 22  <P STYLE="margin-top:4;margin-left:14;width:14;margin-bottom:0"><a linkid=2><img src="res://mspfctl0/#105" mask=auto num-phases=6 phase=0 hover-phase=2></a></P><P STYLE="margin-top:previous;margin-left:29;width:420;color:alt3"><B>Conti investimenti</B></P><HR STYLE="margin-left:28;width:435;margin-top:4;margin-bottom:0;size:1;color:alt1">
+  41 Pane                   x= 144 y= 240 w=   1 h=  1  
+  42 Pane                   x= 144 y= 262 w= 471 h=101  <P STYLE="margin-left:28;margin-top:3;margin-bottom:0;width:212"><A STYLE="hover-decoration:underline" HREF="money://account/1" TITLE="" LINKID=9996>Monitoraggio investimenti</A></P><P STYLE="margin-top:previous;margin-right:14;text-align:right;width:100"></P><HR STYLE="margin-left:28;width:435;margin-top:4;margin-bottom:0;size:1;color:alt5"><P STYLE="margin-left:28;margin-top:3;margin-bottom:0;width:212"><A STYLE="hover-decoration:underline" HREF="money://account/4" TITLE="" LINKID=9996>Pensionistico Davide</A></P><P STYLE="margin-top:previous;margin-right:14;text-align:right;width:100">10.000.000,00 Lit</P><HR STYLE="margin-left:28;width:435;margin-top:4;margin-bottom:0;size:1;color:alt5"><P STYLE="margin-left:28;margin-top:3;margin-bottom:0;width:212"><A STYLE="hover-decoration:underline" HREF="money://account/6" TITLE="" LINKID=9996>Pensionistico Valeria</A></P><P STYLE="margin-top:previous;margin-right:14;text-align:right;width:100">10.000.000,00 Lit</P><HR STYLE="margin-left:28;width:435;margin-top:4;margin-bottom:0;size:1;color:alt5"><P STYLE="margin-left:28;margin-top:3;margin-bottom:0;width:212"><A STYLE="hover-decoration:underline" HREF="money://account/9" TITLE="" LINKID=9996>Società Finanziaria Investimento</A></P><P STYLE="margin-top:previous;margin-right:14;text-align:right;width:100">295.000.000,00 Lit</P><HR STYLE="margin-left:28;width:435;margin-top:4;margin-bottom:0;size:1;color:alt1"><P STYLE="text-align:right;margin-right:14;margin-top:4">Subtotale: 315.000.000,00 Lit</P>
+  43 Pane                   x= 144 y= 262 w=   1 h=  1  
+  44 Pane                   x= 144 y= 262 w=   1 h=  1  
+  45 Pane                   x= 144 y= 262 w=   1 h=  1  
+  46 Pane                   x= 144 y= 262 w=   1 h=  1  
+  47 Pane                   x= 144 y= 363 w= 471 h= 22  <P STYLE="margin-top:4;margin-left:14;width:14;margin-bottom:0"><a linkid=4><img src="res://mspfctl0/#105" mask=auto num-phases=6 phase=0 hover-phase=2></a></P><P STYLE="margin-top:previous;margin-left:29;width:420;color:alt3"><B>Conti attività</B></P><HR STYLE="margin-left:28;width:435;margin-top:4;margin-bottom:0;size:1;color:alt1">
+  48 Pane                   x= 144 y= 363 w=   1 h=  1  
+  49 Pane                   x= 144 y= 385 w= 471 h= 38  <P STYLE="margin-left:28;margin-top:3;margin-bottom:0;width:212"><A STYLE="hover-decoration:underline" HREF="money://account/11" TITLE="" LINKID=9996>Registro fatture</A></P><P STYLE="margin-top:previous;margin-right:14;text-align:right;width:100">28.800.000,00 Lit</P><HR STYLE="margin-left:28;width:435;margin-top:4;margin-bottom:0;size:1;color:alt1"><P STYLE="text-align:right;margin-right:14;margin-top:4">Subtotale: 28.800.000,00 Lit</P>
+  50 Pane                   x= 144 y= 385 w=   1 h=  1  
+  51 Pane                   x= 144 y= 423 w= 471 h= 43  <HR STYLE="margin-left:28;width:435;margin-top:23;margin-bottom:0;size:1"><P STYLE="text-align:right;margin-right:14;margin-top:6;margin-bottom:0"><B>Saldo conti totale: 404.800.000,00 Lit</B></P>
+  52 Pane                   x= 144 y= 466 w= 471 h= 71  <FONT STYLE="color:alt2"><B><P STYLE="margin-left:28;width:421;margin-top:14;margin-bottom:0">Istituti finanziari</P></B></FONT><HR STYLE="margin-left:28;width:435;margin-top:4;margin-bottom:0;size:1;color:alt1"><P STYLE="margin-left:28;width:435;margin-top:3;margin-bottom:10;color:alt4">Selezionare una banca o una società di intermediazione per visualizzare le informazioni contatto o modificare le impostazioni dei Servizi in linea.</P>
+  53 Pane                   x= 144 y= 537 w= 471 h= 40  <P STYLE="margin-left:28;margin-top:2;width:435"><A STYLE="hover-decoration:underline" HREF="money://navigate/{9a0fd44c-f223-11d0-9b68-0060b0576655}/Bank/1">Banca Nazionale</A><P STYLE="margin-left:28;margin-top:2;width:435"><A STYLE="hover-decoration:underline" HREF="money://navigate/{9a0fd44c-f223-11d0-9b68-0060b0576655}/Bank/2">Società Finanziaria</A>
+  54 Pane                   x= 144 y= 537 w=   1 h=  1  
+  55 Pane                   x= 144 y= 537 w=   1 h=  1  
+  56 Pane                   x=   0 y= 109 w= 144 h=660  
+  57 Pane                   x=   0 y= 109 w= 144 h=658  Operazioni

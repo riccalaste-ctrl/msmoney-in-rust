@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12194,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 77,
+  "y": 37,
+  "w": 211,
+  "h": 199,
+  "title": "Seleziona quotazioni da scaricare",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 16722,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 14,
+      "w": 181,
+      "h": 20,
+      "text": "&Selezionare gli investimenti di cui si desidera scaricare le quotazioni."
+    },
+    {
+      "id": 16984,
+      "class": "LISTBOX",
+      "style": 1352869145,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 72,
+      "w": 200,
+      "h": 83,
+      "text": ""
+    },
+    {
+      "id": 1322,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 37,
+      "w": 181,
+      "h": 29,
+      "text": ""
+    },
+    {
+      "id": 16985,
+      "class": "BUTTON",
+      "style": 1342242817,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 105,
+      "y": 176,
+      "w": 45,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 161,
+      "y": 176,
+      "w": 45,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

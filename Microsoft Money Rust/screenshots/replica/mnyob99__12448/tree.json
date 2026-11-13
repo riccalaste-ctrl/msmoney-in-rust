@@ -1,0 +1,185 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuova categoria",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "catwiz",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Procedura guidata Nuova categoria{{fnts=6}}",
+      "rect": [
+        140,
+        16,
+        278,
+        34
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1012,
+      "class": "STATIC",
+      "text": "Procedura guidata Nuova categoria. Seguendo i passaggi della procedura guidata sarà possibile impostare nuove categorie in modo da gestire meglio le proprie finanze.",
+      "rect": [
+        140,
+        54,
+        284,
+        39
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1013,
+      "class": "STATIC",
+      "text": "È necessario confermare alcuni dati relativi alla nuova categoria:",
+      "rect": [
+        140,
+        111,
+        284,
+        24
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1014,
+      "class": "STATIC",
+      "text": "N&ome:",
+      "rect": [
+        140,
+        146,
+        48,
+        16
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1001,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        192,
+        146,
+        156,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1015,
+      "class": "STATIC",
+      "text": "&Fonetico:",
+      "rect": [
+        140,
+        178,
+        48,
+        16
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1005,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        192,
+        177,
+        156,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1002,
+      "class": "STATIC",
+      "text": "&Sottocategoria di:",
+      "rect": [
+        140,
+        210,
+        87,
+        12
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1004,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        192,
+        234,
+        156,
+        114
+      ]
+    },
+    {
+      "index": 10,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 11,
+      "id": 5,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 13,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

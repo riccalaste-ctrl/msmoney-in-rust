@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      309,
+      93
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 108,
+      "class": "STATIC",
+      "text": "&Nome:",
+      "rect": [
+        12,
+        15,
+        38,
+        14
+      ]
+    },
+    {
+      "index": 1,
+      "id": 17028,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        54,
+        12,
+        170,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        237,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        237,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

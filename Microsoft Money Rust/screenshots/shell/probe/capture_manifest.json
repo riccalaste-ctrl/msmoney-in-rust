@@ -1,0 +1,31 @@
+{
+  "tool": "shell_pages.py",
+  "started_at": "2026-11-13T19:15:30+00:00",
+  "exe": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\target\\debug\\shell_native.exe",
+  "exe_sha256": "dad76f8e63996aa41b5548229cc851a433ff0e0df20959ba57fd2a461694b0f1",
+  "archive": null,
+  "archive_sha256": "",
+  "home": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\target-gnu\\parity_current_home",
+  "db": "",
+  "args": [],
+  "captures": [
+    {
+      "name": "template130",
+      "png": "screenshots\\shell\\probe\\template130.png",
+      "sha256": "b0dc8d2d8198c658ac90b9ad460ce2fb41ef96225b83988c14bae5520a12fbea",
+      "client": [
+        1360,
+        725
+      ],
+      "window_rect": [
+        0,
+        0,
+        1376,
+        784
+      ],
+      "title": "File personale - Microsoft Money",
+      "class": "MoneyShellNative",
+      "captured_at": "2026-11-13T19:15:34+00:00"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12290,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160074944,
+  "ex_style": 0,
+  "x": 16,
+  "y": 24,
+  "w": 232,
+  "h": 95,
+  "title": "Associa prestiti",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1067,
+      "class": "STATIC",
+      "style": 1342177408,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 162,
+      "h": 26,
+      "text": "Associare un prestito all'attività."
+    },
+    {
+      "id": 1068,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 43,
+      "w": 162,
+      "h": 21,
+      "text": "&Selezionare un prestito dall'elenco o immettere il nome di un nuovo conto."
+    },
+    {
+      "id": 16309,
+      "class": "COMBOBOX",
+      "style": 1344471634,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 73,
+      "w": 156,
+      "h": 85,
+      "text": ""
+    },
+    {
+      "id": 1005,
+      "class": "ClassMoneyImeEdit",
+      "style": 1350762624,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 81,
+      "w": 156,
+      "h": 12,
+      "text": "{{imes=5}}"
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342374657,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 183,
+      "y": 8,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342374656,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 183,
+      "y": 26,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

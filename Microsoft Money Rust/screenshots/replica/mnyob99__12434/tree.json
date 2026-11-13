@@ -1,0 +1,233 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Includi campi",
+      "rect": [
+        12,
+        12,
+        450,
+        84
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16470,
+      "class": "BUTTON",
+      "text": "Numero &versamento",
+      "rect": [
+        22,
+        30,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16510,
+      "class": "BUTTON",
+      "text": "&Beneficiario",
+      "rect": [
+        22,
+        50,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16462,
+      "class": "BUTTON",
+      "text": "&Note",
+      "rect": [
+        22,
+        69,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1033,
+      "class": "BUTTON",
+      "text": "&Importo versamento",
+      "rect": [
+        147,
+        30,
+        126,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1034,
+      "class": "BUTTON",
+      "text": "&Quota capitale",
+      "rect": [
+        147,
+        50,
+        126,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1035,
+      "class": "BUTTON",
+      "text": "Imp&orto interessi",
+      "rect": [
+        147,
+        69,
+        126,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16463,
+      "class": "BUTTON",
+      "text": "&Conto di provenienza",
+      "rect": [
+        285,
+        30,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1036,
+      "class": "BUTTON",
+      "text": "Im&porto altre spese",
+      "rect": [
+        285,
+        50,
+        117,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16465,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        285,
+        69,
+        117,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 16466,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        147,
+        12,
+        126,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "S&ubtotale per:",
+      "rect": [
+        12,
+        105,
+        69,
+        14
+      ]
+    },
+    {
+      "index": 12,
+      "id": 16451,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        87,
+        102,
+        147,
+        93
+      ]
+    },
+    {
+      "index": 13,
+      "id": 16516,
+      "class": "BUTTON",
+      "text": "Visualizza &saldo iniziale",
+      "rect": [
+        12,
+        132,
+        138,
+        15
+      ]
+    },
+    {
+      "index": 14,
+      "id": 16454,
+      "class": "BUTTON",
+      "text": "Visualizza su&ddivisioni",
+      "rect": [
+        12,
+        152,
+        126,
+        15
+      ]
+    },
+    {
+      "index": 15,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Includi operazioni da:",
+      "rect": [
+        273,
+        102,
+        189,
+        62
+      ]
+    },
+    {
+      "index": 16,
+      "id": 1028,
+      "class": "BUTTON",
+      "text": "R&egistro conti",
+      "rect": [
+        285,
+        122,
+        106,
+        15
+      ]
+    },
+    {
+      "index": 17,
+      "id": 1029,
+      "class": "BUTTON",
+      "text": "Piano di ratei&zzazione",
+      "rect": [
+        285,
+        142,
+        130,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

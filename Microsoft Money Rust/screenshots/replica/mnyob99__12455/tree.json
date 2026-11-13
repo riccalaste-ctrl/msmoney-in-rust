@@ -1,0 +1,209 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Saldo conti",
+    "rect": [
+      0,
+      0,
+      481,
+      238
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1040,
+      "class": "STATIC",
+      "text": "&Non esistono conti bancari impostati. Per impostare un conto, passare all'area Conti.",
+      "rect": [
+        10,
+        12,
+        465,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1039,
+      "class": "STATIC",
+      "text": "S&elezionare un conto, quindi specificare quali saldi attiveranno un promemoria.",
+      "rect": [
+        10,
+        12,
+        465,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1002,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        10,
+        34,
+        220,
+        165
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1026,
+      "class": "STATIC",
+      "text": "%s{{fnts=2}}",
+      "rect": [
+        244,
+        34,
+        212,
+        12
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1024,
+      "class": "STATIC",
+      "text": "Saldo finale:",
+      "rect": [
+        244,
+        62,
+        87,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1028,
+      "class": "STATIC",
+      "text": "Importo dovuto:",
+      "rect": [
+        244,
+        62,
+        94,
+        12
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1025,
+      "class": "STATIC",
+      "text": "Saldo minimo:",
+      "rect": [
+        244,
+        82,
+        94,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1029,
+      "class": "STATIC",
+      "text": "Limite credito:",
+      "rect": [
+        244,
+        82,
+        94,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1031,
+      "class": "STATIC",
+      "text": "%s{{noellipses}}",
+      "rect": [
+        338,
+        62,
+        135,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1032,
+      "class": "STATIC",
+      "text": "%s{{noellipses}}",
+      "rect": [
+        338,
+        82,
+        135,
+        12
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1033,
+      "class": "STATIC",
+      "text": "Avvisare quando il saldo è:",
+      "rect": [
+        244,
+        108,
+        230,
+        12
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1034,
+      "class": "STATIC",
+      "text": "Avvisare quando l'importo del debito è:",
+      "rect": [
+        244,
+        108,
+        231,
+        12
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1003,
+      "class": "BUTTON",
+      "text": "&superiore a",
+      "rect": [
+        249,
+        129,
+        76,
+        15
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1035,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        338,
+        128,
+        135,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1004,
+      "class": "BUTTON",
+      "text": "&inferiore a",
+      "rect": [
+        249,
+        153,
+        70,
+        15
+      ]
+    },
+    {
+      "index": 15,
+      "id": 1036,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        338,
+        152,
+        135,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

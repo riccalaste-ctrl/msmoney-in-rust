@@ -19,9 +19,23 @@ use crate::money::{Money, Price};
 /// Impostazione che segna avvenuta la conversione dei prezzi da centesimi a
 /// millesimi (vedi `init_schema`).
 const PRICES_MILLI_KEY: &str = "prices_milli";
+const INVESTMENT_PRICES_MILLI_KEY: &str = "investment_prices_milli";
 
 /// Percorso della cartella dati dell'utente: la regola vive in `paths`.
 pub fn data_dir() -> PathBuf {
+    // I test unitari che aprono o importano archivi non devono cambiare il
+    // `last_archive.txt` dell'utente: senza una HOME esplicita usano una
+    // cartella temporanea. La build di produzione non ha questo ramo.
+    #[cfg(test)]
+    if std::env::var_os("MONEY2000RUST_HOME")
+        .filter(|value| !value.is_empty())
+        .is_none()
+    {
+        return std::env::temp_dir().join(format!(
+            "Money2000Rust-test-{}",
+            std::process::id()
+        ));
+    }
     crate::paths::data_dir()
 }
 
@@ -162,6 +176,8 @@ struct SeedCategory {
     name: String,
     kind: String,
     parent_id: Option<i64>,
+    #[serde(default)]
+    vat_rate: f64,
 }
 
 #[derive(serde::Deserialize)]
@@ -181,6 +197,10 @@ struct SeedTransaction {
     number: String,
     transfer_account_id: Option<i64>,
     security_id: Option<i64>,
+    #[serde(default)]
+    vat_cents: Option<i64>,
+    #[serde(default)]
+    vat_user_cents: Option<i64>,
 }
 
 #[derive(serde::Deserialize)]
@@ -265,6 +285,7 @@ impl Db {
                 kind TEXT NOT NULL DEFAULT 'bank',
                 currency TEXT NOT NULL DEFAULT 'ITL',
                 opening_balance INTEGER NOT NULL DEFAULT 0,
+                opening_balance_x4 INTEGER,
                 number TEXT NOT NULL DEFAULT '',
                 institution TEXT NOT NULL DEFAULT '',
                 note TEXT NOT NULL DEFAULT '',
@@ -272,13 +293,19 @@ impl Db {
                 taxable INTEGER NOT NULL DEFAULT 0,
                 purchased_on TEXT,
                 linked_account_id INTEGER,
-                retirement INTEGER NOT NULL DEFAULT 0
+                retirement INTEGER NOT NULL DEFAULT 0,
+                phonetic TEXT NOT NULL DEFAULT ''
             );
             CREATE TABLE IF NOT EXISTS categories(
                 id INTEGER PRIMARY KEY,
                 name TEXT NOT NULL,
                 kind TEXT NOT NULL DEFAULT 'spesa',
-                parent_id INTEGER REFERENCES categories(id) ON DELETE SET NULL
+                parent_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+                vat_rate REAL NOT NULL DEFAULT 0,
+                l_type INTEGER,
+                hct INTEGER,
+                n_level INTEGER,
+                f_tax INTEGER NOT NULL DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS transactions(
                 id INTEGER PRIMARY KEY,
@@ -292,7 +319,16 @@ impl Db {
                 cleared INTEGER NOT NULL DEFAULT 0,
                 transfer_account_id INTEGER,
                 security_id INTEGER,
-                shares REAL NOT NULL DEFAULT 0
+                shares REAL NOT NULL DEFAULT 0,
+                vat INTEGER,
+                vat_user INTEGER,
+                dt_sent TEXT,
+                dt_cleared TEXT,
+                dt_post TEXT,
+                payee_id INTEGER REFERENCES payees(id) ON DELETE SET NULL,
+                amount_x4 INTEGER,
+                vat_x4 INTEGER,
+                vat_user_x4 INTEGER
             );
             CREATE INDEX IF NOT EXISTS idx_tx_account_date ON transactions(account_id, date);
             CREATE TABLE IF NOT EXISTS tx_splits(
@@ -300,13 +336,28 @@ impl Db {
                 transaction_id INTEGER NOT NULL REFERENCES transactions(id) ON DELETE CASCADE,
                 category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
                 amount INTEGER NOT NULL,
+                amount_x4 INTEGER,
                 memo TEXT NOT NULL DEFAULT ''
             );
             CREATE INDEX IF NOT EXISTS idx_tx_splits ON tx_splits(transaction_id);
+            -- Frazioni il cui padre originale non è una transazione importabile
+            -- (padre sintetico senza conto). Non hanno una FK verso transactions:
+            -- il vincolo resta sulle frazioni normali, mentre qui si conserva il
+            -- dato senza inventare un conto tecnico.
+            CREATE TABLE IF NOT EXISTS tx_split_orphans(
+                id INTEGER PRIMARY KEY,
+                transaction_id INTEGER NOT NULL,
+                category_id INTEGER,
+                amount INTEGER NOT NULL DEFAULT 0,
+                amount_x4 INTEGER,
+                memo TEXT NOT NULL DEFAULT ''
+            );
+            CREATE INDEX IF NOT EXISTS idx_tx_split_orphans
+                ON tx_split_orphans(transaction_id);
             CREATE INDEX IF NOT EXISTS idx_tx_category ON transactions(category_id);
             CREATE TABLE IF NOT EXISTS securities(
                 id INTEGER PRIMARY KEY,
-                symbol TEXT NOT NULL UNIQUE,
+                symbol TEXT NOT NULL DEFAULT '',
                 name TEXT NOT NULL DEFAULT '',
                 kind TEXT NOT NULL DEFAULT 'titolo',
                 price INTEGER NOT NULL DEFAULT 0,
@@ -325,6 +376,34 @@ impl Db {
                 cost_basis INTEGER NOT NULL DEFAULT 0,
                 date TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS lots(
+                id INTEGER PRIMARY KEY,
+                buy_tx INTEGER,
+                sell_tx INTEGER,
+                quantity REAL NOT NULL DEFAULT 0,
+                account_id INTEGER,
+                security_id INTEGER,
+                buy_date TEXT,
+                sell_date TEXT,
+                open_tx INTEGER,
+                close_tx INTEGER,
+                open_date TEXT,
+                close_date TEXT,
+                lot_type INTEGER NOT NULL DEFAULT 0,
+                cost_x4 INTEGER,
+                fee_x4 INTEGER
+            );
+            CREATE INDEX IF NOT EXISTS idx_lots_security ON lots(security_id, buy_date);
+            CREATE TABLE IF NOT EXISTS positions(
+                id INTEGER PRIMARY KEY,
+                security_id INTEGER NOT NULL,
+                account_id INTEGER,
+                quantity REAL NOT NULL DEFAULT 0,
+                mco_id INTEGER,
+                serial_date TEXT,
+                updated INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE INDEX IF NOT EXISTS idx_positions_security ON positions(security_id, account_id);
             CREATE TABLE IF NOT EXISTS budgets(
                 category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
                 month TEXT NOT NULL,
@@ -336,6 +415,7 @@ impl Db {
                 account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
                 due_date TEXT NOT NULL,
                 amount INTEGER NOT NULL DEFAULT 0,
+                amount_x4 INTEGER,
                 payee TEXT NOT NULL DEFAULT '',
                 category_id INTEGER,
                 recurrence TEXT NOT NULL DEFAULT '',
@@ -350,6 +430,19 @@ impl Db {
                 memo TEXT NOT NULL DEFAULT ''
             );
             CREATE INDEX IF NOT EXISTS idx_scheduled_splits ON scheduled_splits(scheduled_id);
+            CREATE TABLE IF NOT EXISTS scheduled_occurrences(
+                id INTEGER PRIMARY KEY,
+                scheduled_id INTEGER REFERENCES scheduled(id) ON DELETE CASCADE,
+                account_id INTEGER REFERENCES accounts(id) ON DELETE CASCADE,
+                date TEXT NOT NULL,
+                amount_x4 INTEGER,
+                payee TEXT NOT NULL DEFAULT '',
+                category_id INTEGER,
+                registered INTEGER NOT NULL DEFAULT 0,
+                memo TEXT NOT NULL DEFAULT ''
+            );
+            CREATE INDEX IF NOT EXISTS idx_scheduled_occurrences
+                ON scheduled_occurrences(scheduled_id, date);
             CREATE TABLE IF NOT EXISTS loan_terms(
                 account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
                 principal INTEGER NOT NULL,
@@ -358,13 +451,21 @@ impl Db {
                 method TEXT NOT NULL,
                 start_date TEXT NOT NULL,
                 extra_payment INTEGER NOT NULL DEFAULT 0,
-                paid INTEGER NOT NULL DEFAULT 0
+                other_expenses INTEGER NOT NULL DEFAULT 0,
+                paid INTEGER NOT NULL DEFAULT 0,
+                rate_user REAL,
+                payment INTEGER,
+                balloon INTEGER,
+                interest_category INTEGER,
+                principal_category INTEGER,
+                service_category INTEGER
             );
             CREATE TABLE IF NOT EXISTS loan_plan(
                 account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
                 position INTEGER NOT NULL,
                 date TEXT NOT NULL,
                 payment INTEGER NOT NULL,
+                expenses INTEGER NOT NULL DEFAULT 0,
                 interest INTEGER NOT NULL,
                 principal INTEGER NOT NULL,
                 balance INTEGER NOT NULL,
@@ -380,6 +481,8 @@ impl Db {
                 price INTEGER NOT NULL DEFAULT 0,
                 fee INTEGER NOT NULL DEFAULT 0,
                 amount INTEGER NOT NULL DEFAULT 0,
+                price_x4 INTEGER,
+                shares_source REAL,
                 memo TEXT NOT NULL DEFAULT '',
                 tx_id INTEGER
             );
@@ -391,7 +494,9 @@ impl Db {
                 tax_code TEXT NOT NULL DEFAULT '',
                 address TEXT NOT NULL DEFAULT '',
                 email TEXT NOT NULL DEFAULT '',
-                supplier INTEGER NOT NULL DEFAULT 0
+                supplier INTEGER NOT NULL DEFAULT 0,
+                code TEXT NOT NULL DEFAULT '',
+                hidden INTEGER NOT NULL DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS invoices(
                 id INTEGER PRIMARY KEY,
@@ -401,7 +506,10 @@ impl Db {
                 date TEXT NOT NULL,
                 due_date TEXT NOT NULL,
                 paid INTEGER NOT NULL DEFAULT 0,
-                notes TEXT NOT NULL DEFAULT ''
+                notes TEXT NOT NULL DEFAULT '',
+                hidden INTEGER NOT NULL DEFAULT 0,
+                total_x4 INTEGER,
+                paid_x4 INTEGER
             );
             CREATE TABLE IF NOT EXISTS invoice_lines(
                 id INTEGER PRIMARY KEY,
@@ -409,14 +517,85 @@ impl Db {
                 description TEXT NOT NULL DEFAULT '',
                 quantity REAL NOT NULL DEFAULT 1,
                 unit_price INTEGER NOT NULL DEFAULT 0,
-                vat_rate REAL NOT NULL DEFAULT 22
+                vat_rate REAL NOT NULL DEFAULT 22,
+                unit_price_x4 INTEGER,
+                line_balance_x4 INTEGER,
+                item_code TEXT NOT NULL DEFAULT '',
+                unit TEXT NOT NULL DEFAULT ''
             );
+            CREATE TABLE IF NOT EXISTS invoice_payments(
+                id INTEGER PRIMARY KEY,
+                invoice_id INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+                date TEXT NOT NULL,
+                amount_x4 INTEGER,
+                account TEXT NOT NULL DEFAULT '',
+                category TEXT NOT NULL DEFAULT '',
+                subcategory TEXT NOT NULL DEFAULT '',
+                tx_id INTEGER,
+                hidden INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE INDEX IF NOT EXISTS idx_invoice_payments ON invoice_payments(invoice_id, date);
             CREATE TABLE IF NOT EXISTS ofx_import(
                 account_id INTEGER NOT NULL,
                 fitid TEXT NOT NULL,
                 tx_id INTEGER,
                 imported TEXT NOT NULL DEFAULT '',
                 PRIMARY KEY(account_id, fitid)
+            );
+            CREATE TABLE IF NOT EXISTS payees(
+                id INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                data TEXT NOT NULL DEFAULT ''
+            );
+            CREATE TABLE IF NOT EXISTS security_prices(
+                id INTEGER PRIMARY KEY,
+                security_id INTEGER NOT NULL REFERENCES securities(id) ON DELETE CASCADE,
+                date TEXT NOT NULL,
+                price_x4 INTEGER,
+                price_milli INTEGER,
+                price_raw REAL
+            );
+            CREATE INDEX IF NOT EXISTS idx_security_prices ON security_prices(security_id, date);
+            CREATE TABLE IF NOT EXISTS budget_years(
+                category_id INTEGER NOT NULL,
+                year INTEGER NOT NULL,
+                monthly_x4 INTEGER,
+                occasional_x4 INTEGER,
+                PRIMARY KEY(category_id, year)
+            );
+            CREATE TABLE IF NOT EXISTS budget_months(
+                category_id INTEGER NOT NULL,
+                year INTEGER NOT NULL,
+                month INTEGER NOT NULL,
+                amount_x4 INTEGER NOT NULL,
+                PRIMARY KEY(category_id, year, month)
+            );
+            -- Catalogo valute e cambi storici di `hcrnc`/`hcrncFrom`. Il
+            -- catalogo non serve solo ai conti: conserva anche le valute che
+            -- l'archivio conosce ma che nessun conto usa. I cambi hanno la
+            -- data della quotazione, quindi non si può tenerne solo l'ultimo.
+            CREATE TABLE IF NOT EXISTS currencies(
+                id INTEGER PRIMARY KEY,
+                iso_code TEXT NOT NULL DEFAULT '',
+                name TEXT NOT NULL DEFAULT '',
+                symbol TEXT NOT NULL DEFAULT '',
+                lcid INTEGER
+            );
+            CREATE TABLE IF NOT EXISTS exchange_rates(
+                from_currency INTEGER NOT NULL,
+                to_currency INTEGER NOT NULL,
+                date TEXT NOT NULL,
+                rate REAL NOT NULL,
+                reversed INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(from_currency, to_currency, date)
+            );
+            CREATE INDEX IF NOT EXISTS idx_exchange_rates_date
+                ON exchange_rates(date);
+            CREATE TABLE IF NOT EXISTS unmapped_rows(
+                id INTEGER PRIMARY KEY,
+                table_name TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                data TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS archive(
@@ -448,6 +627,21 @@ impl Db {
         self.ensure_column("accounts", "purchased_on", "TEXT")?;
         self.ensure_column("accounts", "linked_account_id", "INTEGER")?;
         self.ensure_column("accounts", "retirement", "INTEGER NOT NULL DEFAULT 0")?;
+        // Nome fonetico del conto (dialogo 16169) e spese accessorie del
+        // prestito (riepilogo 12346): gli archivi già creati non hanno le
+        // colonne, che vanno aggiunte senza ricreare le tabelle.
+        self.ensure_column("accounts", "phonetic", "TEXT NOT NULL DEFAULT ''")?;
+        // IVA per operazione: aliquota della categoria e i due campi
+        // dell'originale (`amtVat` calcolato, `amtVATUser` manuale).
+        self.ensure_column("categories", "vat_rate", "REAL NOT NULL DEFAULT 0")?;
+        self.ensure_column("transactions", "vat", "INTEGER")?;
+        self.ensure_column("transactions", "vat_user", "INTEGER")?;
+        self.ensure_column(
+            "loan_terms",
+            "other_expenses",
+            "INTEGER NOT NULL DEFAULT 0",
+        )?;
+        self.ensure_column("loan_plan", "expenses", "INTEGER NOT NULL DEFAULT 0")?;
         // I prezzi passano dai centesimi ai millesimi (tre decimali): la
         // conversione si fa una volta sola, altrimenti 744,87 diventerebbe
         // 74,487 a ogni apertura.
@@ -456,17 +650,125 @@ impl Db {
             "prev_year_close",
             "INTEGER NOT NULL DEFAULT 0",
         )?;
-        if self.setting(PRICES_MILLI_KEY).is_none() {
-            self.conn.execute(
+        // Migrazioni additive del formato X: precisione esatta, date multiple,
+        // identità dei beneficiari, serie storiche e preventivo annuale.
+        self.ensure_column("accounts", "opening_balance_x4", "INTEGER")?;
+        self.ensure_column("categories", "l_type", "INTEGER")?;
+        self.ensure_column("categories", "hct", "INTEGER")?;
+        self.ensure_column("categories", "n_level", "INTEGER")?;
+        self.ensure_column("categories", "f_tax", "INTEGER NOT NULL DEFAULT 0")?;
+        self.ensure_column("transactions", "dt_sent", "TEXT")?;
+        self.ensure_column("transactions", "dt_cleared", "TEXT")?;
+        self.ensure_column("transactions", "dt_post", "TEXT")?;
+        self.ensure_column("transactions", "payee_id", "INTEGER")?;
+        self.ensure_column("transactions", "amount_x4", "INTEGER")?;
+        self.ensure_column("transactions", "vat_x4", "INTEGER")?;
+        self.ensure_column("transactions", "vat_user_x4", "INTEGER")?;
+        self.ensure_column("tx_splits", "amount_x4", "INTEGER")?;
+        self.ensure_column("scheduled", "amount_x4", "INTEGER")?;
+        self.ensure_column("investment_tx", "price_x4", "INTEGER")?;
+        self.ensure_column("investment_tx", "shares_source", "REAL")?;
+        self.ensure_column("loan_terms", "rate_user", "REAL")?;
+        self.ensure_column("loan_terms", "payment", "INTEGER")?;
+        self.ensure_column("loan_terms", "balloon", "INTEGER")?;
+        self.ensure_column("loan_terms", "interest_category", "INTEGER")?;
+        self.ensure_column("loan_terms", "principal_category", "INTEGER")?;
+        self.ensure_column("loan_terms", "service_category", "INTEGER")?;
+        self.ensure_column("parties", "code", "TEXT NOT NULL DEFAULT ''")?;
+        self.ensure_column("parties", "hidden", "INTEGER NOT NULL DEFAULT 0")?;
+        self.ensure_column("invoices", "hidden", "INTEGER NOT NULL DEFAULT 0")?;
+        self.ensure_column("invoices", "total_x4", "INTEGER")?;
+        self.ensure_column("invoices", "paid_x4", "INTEGER")?;
+        self.ensure_column("invoice_lines", "unit_price_x4", "INTEGER")?;
+        self.ensure_column("invoice_lines", "line_balance_x4", "INTEGER")?;
+        self.ensure_column("invoice_lines", "item_code", "TEXT NOT NULL DEFAULT ''")?;
+        self.ensure_column("invoice_lines", "unit", "TEXT NOT NULL DEFAULT ''")?;
+        self.rebuild_securities_symbol()?;
+        // Entrambe le migrazioni e i rispettivi marcatori devono essere atomici.
+        let tx = self.conn.unchecked_transaction()?;
+        let securities_version: Option<String> = tx.query_row(
+            "SELECT value FROM settings WHERE key=?1", params![PRICES_MILLI_KEY], |r| r.get(0),
+        ).optional()?;
+        if securities_version.is_none() {
+            let invalid: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM securities WHERE
+                 typeof(price) != 'integer' OR typeof(prev_close) != 'integer' OR typeof(prev_year_close) != 'integer'
+                 OR price NOT BETWEEN -922337203685477580 AND 922337203685477580
+                 OR prev_close NOT BETWEEN -922337203685477580 AND 922337203685477580
+                 OR prev_year_close NOT BETWEEN -922337203685477580 AND 922337203685477580)",
+                [], |r| r.get(0),
+            )?;
+            if invalid {
+                anyhow::bail!("prezzo titolo non convertibile senza perdita");
+            }
+            tx.execute(
                 "UPDATE securities SET price=price*10, prev_close=prev_close*10,
-                 prev_year_close=prev_year_close*10",
-                [],
+                 prev_year_close=prev_year_close*10", [],
             )?;
-            self.conn.execute(
-                "INSERT OR REPLACE INTO settings(key,value) VALUES(?1,'1')",
-                params![PRICES_MILLI_KEY],
-            )?;
+            tx.execute("INSERT INTO settings(key,value) VALUES(?1,'1')", params![PRICES_MILLI_KEY])?;
         }
+        let version: Option<String> = tx.query_row(
+            "SELECT value FROM settings WHERE key=?1",
+            params![INVESTMENT_PRICES_MILLI_KEY],
+            |r| r.get(0),
+        ).optional()?;
+        match version.as_deref() {
+            Some("1") => {}
+            Some(_) => anyhow::bail!("versione prezzi movimenti di investimento non riconosciuta"),
+            None => {
+                let invalid: bool = tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM investment_tx WHERE typeof(price) != 'integer'
+                     OR price > 922337203685477580 OR price < -922337203685477580)",
+                    [], |r| r.get(0),
+                )?;
+                if invalid {
+                    anyhow::bail!("prezzo movimento di investimento non convertibile senza perdita");
+                }
+                tx.execute("UPDATE investment_tx SET price=price*10", [])?;
+                tx.execute(
+                    "INSERT INTO settings(key,value) VALUES(?1,'1')",
+                    params![INVESTMENT_PRICES_MILLI_KEY],
+                )?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Ricostruisce `securities` se la vecchia definizione imponeva `UNIQUE` sul
+    /// simbolo: nel formato X il simbolo può essere vuoto (GAP-007) e più titoli
+    /// possono condividerlo. La ricostruzione conserva id e valori.
+    fn rebuild_securities_symbol(&self) -> Result<()> {
+        let sql: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='securities'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if !sql.unwrap_or_default().to_uppercase().contains("UNIQUE") {
+            return Ok(());
+        }
+        self.conn.execute_batch(
+            "PRAGMA foreign_keys=OFF;
+             BEGIN IMMEDIATE;
+             CREATE TABLE securities_new(
+                 id INTEGER PRIMARY KEY,
+                 symbol TEXT NOT NULL DEFAULT '',
+                 name TEXT NOT NULL DEFAULT '',
+                 kind TEXT NOT NULL DEFAULT 'titolo',
+                 price INTEGER NOT NULL DEFAULT 0,
+                 prev_close INTEGER NOT NULL DEFAULT 0,
+                 prev_year_close INTEGER NOT NULL DEFAULT 0
+             );
+             INSERT INTO securities_new(id,symbol,name,kind,price,prev_close,prev_year_close)
+                 SELECT id,symbol,name,kind,price,prev_close,prev_year_close FROM securities;
+             DROP TABLE securities;
+             ALTER TABLE securities_new RENAME TO securities;
+             COMMIT;
+             PRAGMA foreign_keys=ON;",
+        )?;
         Ok(())
     }
 
@@ -505,8 +807,8 @@ impl Db {
         }
         for c in &seed.categories {
             tx.execute(
-                "INSERT OR REPLACE INTO categories(id,name,kind,parent_id) VALUES(?1,?2,?3,?4)",
-                params![c.id, c.name, c.kind, c.parent_id],
+                "INSERT OR REPLACE INTO categories(id,name,kind,parent_id,vat_rate) VALUES(?1,?2,?3,?4,?5)",
+                params![c.id, c.name, c.kind, c.parent_id, c.vat_rate],
             )?;
         }
         for s in &seed.securities {
@@ -517,11 +819,12 @@ impl Db {
         }
         for t in &seed.transactions {
             tx.execute(
-                "INSERT OR REPLACE INTO transactions(id,account_id,date,amount,payee,category_id,memo,number,cleared,transfer_account_id,security_id,shares)
-                 VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,0)",
+                "INSERT OR REPLACE INTO transactions(id,account_id,date,amount,payee,category_id,memo,number,cleared,transfer_account_id,security_id,shares,vat,vat_user)
+                 VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,0,?12,?13)",
                 params![
                     t.id, t.account_id, t.date, t.amount_cents, t.payee, t.category_id,
-                    t.memo, t.number, t.cleared as i32, t.transfer_account_id, t.security_id
+                    t.memo, t.number, t.cleared as i32, t.transfer_account_id, t.security_id,
+                    t.vat_cents, t.vat_user_cents
                 ],
             )?;
         }
@@ -557,9 +860,12 @@ impl Db {
     /// Svuota i dati utente e ricarica il seed originale.
     pub fn reset_to_seed(&mut self) -> Result<()> {
         self.conn.execute_batch(
-            "DELETE FROM transactions; DELETE FROM holdings; DELETE FROM budgets;
+            "DELETE FROM tx_split_orphans; DELETE FROM tx_splits; DELETE FROM transactions;
+             DELETE FROM holdings; DELETE FROM budgets;
              DELETE FROM securities; DELETE FROM categories; DELETE FROM accounts;
-             DELETE FROM scheduled_splits; DELETE FROM scheduled; DELETE FROM loan_plan; DELETE FROM loan_terms;
+             DELETE FROM lots; DELETE FROM positions;
+             DELETE FROM scheduled_occurrences; DELETE FROM scheduled_splits; DELETE FROM scheduled;
+             DELETE FROM loan_plan; DELETE FROM loan_terms;
              DELETE FROM investment_tx; DELETE FROM invoice_lines; DELETE FROM invoices;
              DELETE FROM parties; DELETE FROM ofx_import;",
         )?;
@@ -571,7 +877,7 @@ impl Db {
     pub fn accounts(&self) -> Result<Vec<Account>> {
         let mut st = self.conn.prepare(
             "SELECT id,name,kind,currency,opening_balance,number,institution,note,closed,taxable,
-                    purchased_on,linked_account_id,retirement
+                    purchased_on,linked_account_id,retirement,phonetic
              FROM accounts ORDER BY id",
         )?;
         let rows = st.query_map([], |r| {
@@ -591,6 +897,7 @@ impl Db {
                     .and_then(|s| NaiveDate::parse_from_str(&s, "%Y-%m-%d").ok()),
                 linked_account_id: r.get(11)?,
                 retirement: r.get::<_, i32>(12)? != 0,
+                phonetic: r.get(13)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
@@ -603,13 +910,13 @@ impl Db {
     pub fn save_account(&self, a: &mut Account) -> Result<i64> {
         if a.id == 0 {
             self.conn.execute(
-                "INSERT INTO accounts(name,kind,currency,opening_balance,number,institution,note,closed,taxable,purchased_on,linked_account_id,retirement)
-                 VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
+                "INSERT INTO accounts(name,kind,currency,opening_balance,number,institution,note,closed,taxable,purchased_on,linked_account_id,retirement,phonetic)
+                 VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)",
                 params![
                     a.name, a.kind.as_str(), a.currency, a.opening_balance.cents(),
                     a.number, a.institution, a.note, a.closed as i32, a.taxable as i32,
                     a.purchased_on.map(|d| d.format("%Y-%m-%d").to_string()),
-                    a.linked_account_id, a.retirement as i32
+                    a.linked_account_id, a.retirement as i32, a.phonetic
                 ],
             )?;
             a.id = self.conn.last_insert_rowid();
@@ -617,12 +924,12 @@ impl Db {
             self.conn.execute(
                 "UPDATE accounts SET name=?1,kind=?2,currency=?3,opening_balance=?4,number=?5,
                  institution=?6,note=?7,closed=?8,taxable=?9,purchased_on=?10,
-                 linked_account_id=?11,retirement=?12 WHERE id=?13",
+                 linked_account_id=?11,retirement=?12,phonetic=?13 WHERE id=?14",
                 params![
                     a.name, a.kind.as_str(), a.currency, a.opening_balance.cents(),
                     a.number, a.institution, a.note, a.closed as i32, a.taxable as i32,
                     a.purchased_on.map(|d| d.format("%Y-%m-%d").to_string()),
-                    a.linked_account_id, a.retirement as i32, a.id
+                    a.linked_account_id, a.retirement as i32, a.phonetic, a.id
                 ],
             )?;
         }
@@ -702,15 +1009,16 @@ impl Db {
     // ------------------------------------------------------------ categorie
 
     pub fn categories(&self) -> Result<Vec<Category>> {
-        let mut st = self
-            .conn
-            .prepare("SELECT id,name,kind,parent_id FROM categories ORDER BY name COLLATE NOCASE")?;
+        let mut st = self.conn.prepare(
+            "SELECT id,name,kind,parent_id,vat_rate FROM categories ORDER BY name COLLATE NOCASE",
+        )?;
         let rows = st.query_map([], |r| {
             Ok(Category {
                 id: r.get(0)?,
                 name: r.get(1)?,
                 kind: CategoryKind::parse(&r.get::<_, String>(2)?),
                 parent_id: r.get(3)?,
+                vat_rate: r.get(4)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
@@ -723,14 +1031,14 @@ impl Db {
     pub fn save_category(&self, c: &mut Category) -> Result<i64> {
         if c.id == 0 {
             self.conn.execute(
-                "INSERT INTO categories(name,kind,parent_id) VALUES(?1,?2,?3)",
-                params![c.name, c.kind.as_str(), c.parent_id],
+                "INSERT INTO categories(name,kind,parent_id,vat_rate) VALUES(?1,?2,?3,?4)",
+                params![c.name, c.kind.as_str(), c.parent_id, c.vat_rate],
             )?;
             c.id = self.conn.last_insert_rowid();
         } else {
             self.conn.execute(
-                "UPDATE categories SET name=?1,kind=?2,parent_id=?3 WHERE id=?4",
-                params![c.name, c.kind.as_str(), c.parent_id, c.id],
+                "UPDATE categories SET name=?1,kind=?2,parent_id=?3,vat_rate=?4 WHERE id=?5",
+                params![c.name, c.kind.as_str(), c.parent_id, c.vat_rate, c.id],
             )?;
         }
         Ok(c.id)
@@ -746,7 +1054,8 @@ impl Db {
     pub fn transaction(&self, id: i64) -> Result<Option<Transaction>> {
         let mut st = self.conn.prepare(
             "SELECT id,account_id,date,amount,payee,category_id,memo,number,cleared,
-                    transfer_account_id,security_id,shares FROM transactions WHERE id=?1",
+                    transfer_account_id,security_id,shares,vat,vat_user
+             FROM transactions WHERE id=?1",
         )?;
         let row = st
             .query_row(params![id], Self::row_to_tx)
@@ -770,6 +1079,8 @@ impl Db {
             transfer_account_id: r.get(9)?,
             security_id: r.get(10)?,
             shares,
+            vat: r.get::<_, Option<i64>>(12)?.map(Money::from_cents),
+            vat_user: r.get::<_, Option<i64>>(13)?.map(Money::from_cents),
         })
     }
 
@@ -838,24 +1149,24 @@ impl Db {
         if t.id == 0 {
             self.conn.execute(
                 "INSERT INTO transactions(account_id,date,amount,payee,category_id,memo,number,
-                 cleared,transfer_account_id,security_id,shares)
-                 VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
+                 cleared,transfer_account_id,security_id,shares,vat,vat_user)
+                 VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)",
                 params![
                     t.account_id, t.date.to_string(), t.amount.cents(), t.payee, t.category_id,
                     t.memo, t.number, t.cleared as i32, t.transfer_account_id, t.security_id,
-                    t.shares
+                    t.shares, t.vat.map(|v| v.cents()), t.vat_user.map(|v| v.cents())
                 ],
             )?;
             t.id = self.conn.last_insert_rowid();
         } else {
             self.conn.execute(
                 "UPDATE transactions SET account_id=?1,date=?2,amount=?3,payee=?4,category_id=?5,
-                 memo=?6,number=?7,cleared=?8,transfer_account_id=?9,security_id=?10,shares=?11
-                 WHERE id=?12",
+                 memo=?6,number=?7,cleared=?8,transfer_account_id=?9,security_id=?10,shares=?11,
+                 vat=?12,vat_user=?13 WHERE id=?14",
                 params![
                     t.account_id, t.date.to_string(), t.amount.cents(), t.payee, t.category_id,
                     t.memo, t.number, t.cleared as i32, t.transfer_account_id, t.security_id,
-                    t.shares, t.id
+                    t.shares, t.vat.map(|v| v.cents()), t.vat_user.map(|v| v.cents()), t.id
                 ],
             )?;
         }
@@ -876,6 +1187,49 @@ impl Db {
         Ok(())
     }
 
+    /// Applica insieme spunte e dati dell'estratto: nessuna modifica parziale.
+    pub fn reconcile_transactions(
+        &self,
+        account_id: i64,
+        statement_date: NaiveDate,
+        statement_balance: Money,
+        ids: &[i64],
+    ) -> Result<Money> {
+        let tx = self.conn.unchecked_transaction()?;
+        let opening: i64 = tx.query_row(
+            "SELECT opening_balance FROM accounts WHERE id=?1",
+            params![account_id], |row| row.get(0),
+        ).optional()?.ok_or_else(|| anyhow::anyhow!("conto {account_id} non trovato"))?;
+        for id in ids {
+            let (owner, date): (i64, String) = tx.query_row(
+                "SELECT account_id, date FROM transactions WHERE id=?1", params![id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            ).optional()?.ok_or_else(|| anyhow::anyhow!("operazione {id} non trovata"))?;
+            anyhow::ensure!(owner == account_id, "l'operazione {id} appartiene a un altro conto");
+            let date = NaiveDate::parse_from_str(&date, "%Y-%m-%d")
+                .with_context(|| format!("data non valida per l'operazione {id}"))?;
+            anyhow::ensure!(date <= statement_date, "l'operazione {id} è successiva alla data dell'estratto");
+            tx.execute("UPDATE transactions SET cleared=1 WHERE id=?1", params![id])?;
+        }
+        tx.execute(
+            "INSERT INTO settings(key,value) VALUES(?1,?2)
+             ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            params![format!("recon_{account_id}"),
+                format!("{}|{}", statement_balance.units(), statement_date.format("%d/%m/%Y"))],
+        )?;
+        let cleared: i64 = tx.query_row(
+            "SELECT COALESCE(SUM(amount),0) FROM transactions
+             WHERE account_id=?1 AND cleared != 0 AND date <= ?2",
+            params![account_id, statement_date.to_string()], |row| row.get(0),
+        )?;
+        let balance = opening.checked_add(cleared)
+            .ok_or_else(|| anyhow::anyhow!("saldo riconciliato fuori intervallo"))?;
+        let difference = statement_balance.cents().checked_sub(balance)
+            .ok_or_else(|| anyhow::anyhow!("differenza di riconciliazione fuori intervallo"))?;
+        tx.commit()?;
+        Ok(Money::from_cents(difference))
+    }
+
     /// Operazioni filtrate, ordinate per data decrescente, con saldo progressivo
     /// calcolato per conto (solo quando il filtro è su un singolo conto).
     pub fn transactions(&self, filter: &TxFilter) -> Result<Vec<TransactionView>> {
@@ -886,7 +1240,7 @@ impl Db {
 
         let mut sql = String::from(
             "SELECT t.id,t.account_id,t.date,t.amount,t.payee,t.category_id,t.memo,t.number,
-                    t.cleared,t.transfer_account_id,t.security_id,t.shares
+                    t.cleared,t.transfer_account_id,t.security_id,t.shares,t.vat,t.vat_user
              FROM transactions t WHERE 1=1",
         );
         let mut args: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
@@ -1160,6 +1514,36 @@ impl Db {
         Ok(())
     }
 
+    /// Elimina una posizione e tutto ciò che la ricrea: le righe di apertura
+    /// in `holdings`, i movimenti di investimento del conto/titolo e le
+    /// operazioni di registro collegate. Il titolo resta in anagrafica: può
+    /// essere usato da altri conti. Restituisce (movimenti, aperture) tolti.
+    pub fn delete_portfolio_position(&self, account_id: i64, security_id: i64) -> Result<(usize, usize)> {
+        let tx = self.conn.unchecked_transaction()?;
+        let linked: Vec<i64> = {
+            let mut st = tx.prepare(
+                "SELECT tx_id FROM investment_tx WHERE account_id=?1 AND security_id=?2 AND tx_id IS NOT NULL",
+            )?;
+            let rows = st
+                .query_map(params![account_id, security_id], |r| r.get(0))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            rows
+        };
+        let movements = tx.execute(
+            "DELETE FROM investment_tx WHERE account_id=?1 AND security_id=?2",
+            params![account_id, security_id],
+        )?;
+        for id in linked {
+            tx.execute("DELETE FROM transactions WHERE id=?1", params![id])?;
+        }
+        let openings = tx.execute(
+            "DELETE FROM holdings WHERE account_id=?1 AND security_id=?2",
+            params![account_id, security_id],
+        )?;
+        tx.commit()?;
+        Ok((movements, openings))
+    }
+
     pub fn holding_views(&self) -> Result<Vec<HoldingView>> {
         let accounts = self.accounts()?;
         let secs: HashMap<i64, Security> = self.securities()?.into_iter().map(|s| (s.id, s)).collect();
@@ -1274,29 +1658,42 @@ impl Db {
         without_investments: bool,
     ) -> Result<Vec<CategoryTotal>> {
         let cats = self.categories()?;
-        let (join, filter) = if without_investments {
-            ("JOIN accounts a ON a.id=t.account_id", "AND a.kind<>'investment'")
+        let filter = if without_investments {
+            "AND a.kind<>'investment'"
         } else {
-            ("", "")
+            ""
         };
+        let base = self.base_currency();
         let sql = format!(
-            "SELECT category_id, COALESCE(SUM(amount),0), COUNT(*) FROM (
-                 SELECT t.category_id AS category_id, t.amount AS amount
-                 FROM transactions t {join}
+            "SELECT category_id, amount, currency FROM (
+                 SELECT t.category_id AS category_id, t.amount AS amount, a.currency AS currency
+                 FROM transactions t JOIN accounts a ON a.id=t.account_id
                  WHERE t.date>=?1 AND t.date<=?2 AND t.category_id IS NOT NULL
                    AND NOT EXISTS(SELECT 1 FROM tx_splits s WHERE s.transaction_id=t.id) {filter}
                  UNION ALL
-                 SELECT s.category_id AS category_id, s.amount AS amount
-                 FROM tx_splits s JOIN transactions t ON t.id=s.transaction_id {join}
+                 SELECT s.category_id AS category_id, s.amount AS amount, a.currency AS currency
+                 FROM tx_splits s JOIN transactions t ON t.id=s.transaction_id
+                 JOIN accounts a ON a.id=t.account_id
                  WHERE t.date>=?1 AND t.date<=?2 AND s.category_id IS NOT NULL {filter}
-             ) GROUP BY category_id"
+             )"
         );
         let mut st = self.conn.prepare(&sql)?;
-        let map: HashMap<i64, (i64, usize)> = st
-            .query_map(params![from.to_string(), to.to_string()], |r| {
-                Ok((r.get::<_, i64>(0)?, (r.get::<_, i64>(1)?, r.get::<_, i64>(2)? as usize)))
-            })?
-            .collect::<rusqlite::Result<HashMap<_, _>>>()?;
+        let rows = st.query_map(params![from.to_string(), to.to_string()], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, String>(2)?))
+        })?;
+        let mut map: HashMap<i64, (Money, usize)> = HashMap::new();
+        for row in rows {
+            let (category_id, cents, currency) = row?;
+            let amount = Money::from_cents(cents);
+            let amount = if currency.is_empty() || currency == base {
+                amount
+            } else {
+                self.convert_currency(amount, &currency, &base, 1.0)?
+            };
+            let entry = map.entry(category_id).or_insert((Money::ZERO, 0));
+            entry.0 += amount;
+            entry.1 += 1;
+        }
         let mut out = Vec::new();
         for c in cats {
             if let Some((sum, count)) = map.get(&c.id) {
@@ -1305,7 +1702,7 @@ impl Db {
                     name: c.name,
                     kind: c.kind,
                     budget: Money::ZERO,
-                    actual: Money::from_cents(*sum),
+                    actual: *sum,
                     count: *count,
                 });
             }
@@ -1446,7 +1843,7 @@ impl Db {
 
     pub fn loan_terms(&self, account_id: i64) -> Result<Option<LoanTerms>> {
         let mut st = self.conn.prepare(
-            "SELECT account_id,principal,annual_rate,months,method,start_date,extra_payment,paid
+            "SELECT account_id,principal,annual_rate,months,method,start_date,extra_payment,paid,other_expenses
              FROM loan_terms WHERE account_id=?1",
         )?;
         let row = st
@@ -1461,6 +1858,7 @@ impl Db {
                     start: parse_date(&start).unwrap_or_else(today),
                     extra_payment: Money::from_cents(r.get(6)?),
                     paid: r.get::<_, i64>(7)? as u32,
+                    other_expenses: Money::from_cents(r.get(8)?),
                 })
             })
             .optional()?;
@@ -1469,13 +1867,13 @@ impl Db {
 
     pub fn save_loan_terms(&self, t: &LoanTerms) -> Result<()> {
         self.conn.execute(
-            "INSERT INTO loan_terms(account_id,principal,annual_rate,months,method,start_date,extra_payment,paid)
-             VALUES(?1,?2,?3,?4,?5,?6,?7,?8)
+            "INSERT INTO loan_terms(account_id,principal,annual_rate,months,method,start_date,extra_payment,paid,other_expenses)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)
              ON CONFLICT(account_id) DO UPDATE SET principal=?2,annual_rate=?3,months=?4,
-             method=?5,start_date=?6,extra_payment=?7,paid=?8",
+             method=?5,start_date=?6,extra_payment=?7,paid=?8,other_expenses=?9",
             params![
                 t.account_id, t.principal.cents(), t.annual_rate, t.months as i64, t.method,
-                t.start.to_string(), t.extra_payment.cents(), t.paid as i64
+                t.start.to_string(), t.extra_payment.cents(), t.paid as i64, t.other_expenses.cents()
             ],
         )?;
         Ok(())
@@ -1483,7 +1881,7 @@ impl Db {
 
     pub fn loan_plan(&self, account_id: i64) -> Result<Vec<AmortRow>> {
         let mut st = self.conn.prepare(
-            "SELECT position,date,payment,interest,principal,balance FROM loan_plan
+            "SELECT position,date,payment,expenses,interest,principal,balance FROM loan_plan
              WHERE account_id=?1 ORDER BY position",
         )?;
         let rows = st.query_map(params![account_id], |r| {
@@ -1492,9 +1890,10 @@ impl Db {
                 number: r.get::<_, i64>(0)? as u32 + 1,
                 date: parse_date(&date).unwrap_or_else(today),
                 payment: Money::from_cents(r.get(2)?),
-                interest: Money::from_cents(r.get(3)?),
-                principal: Money::from_cents(r.get(4)?),
-                balance: Money::from_cents(r.get(5)?),
+                expenses: Money::from_cents(r.get(3)?),
+                interest: Money::from_cents(r.get(4)?),
+                principal: Money::from_cents(r.get(5)?),
+                balance: Money::from_cents(r.get(6)?),
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
@@ -1505,11 +1904,43 @@ impl Db {
         tx.execute("DELETE FROM loan_plan WHERE account_id=?1", params![account_id])?;
         for (i, row) in rows.iter().enumerate() {
             tx.execute(
-                "INSERT INTO loan_plan(account_id,position,date,payment,interest,principal,balance)
-                 VALUES(?1,?2,?3,?4,?5,?6,?7)",
+                "INSERT INTO loan_plan(account_id,position,date,payment,expenses,interest,principal,balance)
+                 VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
                 params![
                     account_id, i as i64, row.date.to_string(), row.payment.cents(),
-                    row.interest.cents(), row.principal.cents(), row.balance.cents()
+                    row.expenses.cents(), row.interest.cents(), row.principal.cents(),
+                    row.balance.cents()
+                ],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Cambio tasso: condizioni e piano futuro vengono salvati nella stessa
+    /// transazione. Se una delle due scritture fallisce non resta un tasso
+    /// nuovo accanto al vecchio piano.
+    pub fn save_loan_terms_and_plan(&self, t: &LoanTerms, rows: &[AmortRow]) -> Result<()> {
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
+            "INSERT INTO loan_terms(account_id,principal,annual_rate,months,method,start_date,extra_payment,paid,other_expenses)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)
+             ON CONFLICT(account_id) DO UPDATE SET principal=?2,annual_rate=?3,months=?4,
+             method=?5,start_date=?6,extra_payment=?7,paid=?8,other_expenses=?9",
+            params![
+                t.account_id, t.principal.cents(), t.annual_rate, t.months as i64, t.method,
+                t.start.to_string(), t.extra_payment.cents(), t.paid as i64, t.other_expenses.cents()
+            ],
+        )?;
+        tx.execute("DELETE FROM loan_plan WHERE account_id=?1", params![t.account_id])?;
+        for (i, row) in rows.iter().enumerate() {
+            tx.execute(
+                "INSERT INTO loan_plan(account_id,position,date,payment,expenses,interest,principal,balance)
+                 VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
+                params![
+                    t.account_id, i as i64, row.date.to_string(), row.payment.cents(),
+                    row.expenses.cents(), row.interest.cents(), row.principal.cents(),
+                    row.balance.cents()
                 ],
             )?;
         }
@@ -1518,6 +1949,7 @@ impl Db {
     }
 
     pub fn delete_loan_data(&self, account_id: i64) -> Result<()> {
+
         self.conn.execute("DELETE FROM loan_plan WHERE account_id=?1", params![account_id])?;
         self.conn.execute("DELETE FROM loan_terms WHERE account_id=?1", params![account_id])?;
         Ok(())
@@ -1538,7 +1970,7 @@ impl Db {
                 date: parse_date(&date).unwrap_or_else(today),
                 kind: InvestKind::parse(&r.get::<_, String>(4)?),
                 shares: r.get(5)?,
-                price: Money::from_cents(r.get(6)?),
+                price: Price::from_milli(r.get(6)?),
                 fee: Money::from_cents(r.get(7)?),
                 amount: Money::from_cents(r.get(8)?),
                 memo: r.get(9)?,
@@ -1555,7 +1987,7 @@ impl Db {
                  VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
                 params![
                     t.account_id, t.security_id, t.date.to_string(), t.kind.as_str(), t.shares,
-                    t.price.cents(), t.fee.cents(), t.amount.cents(), t.memo, t.tx_id
+                    t.price.milli(), t.fee.cents(), t.amount.cents(), t.memo, t.tx_id
                 ],
             )?;
             t.id = self.conn.last_insert_rowid();
@@ -1565,7 +1997,7 @@ impl Db {
                  price=?6,fee=?7,amount=?8,memo=?9,tx_id=?10 WHERE id=?11",
                 params![
                     t.account_id, t.security_id, t.date.to_string(), t.kind.as_str(), t.shares,
-                    t.price.cents(), t.fee.cents(), t.amount.cents(), t.memo, t.tx_id, t.id
+                    t.price.milli(), t.fee.cents(), t.amount.cents(), t.memo, t.tx_id, t.id
                 ],
             )?;
         }
@@ -1711,6 +2143,7 @@ impl Db {
     }
 
     pub fn delete_invoice(&self, id: i64) -> Result<()> {
+        self.conn.execute("DELETE FROM invoice_payments WHERE invoice_id=?1", params![id])?;
         self.conn.execute("DELETE FROM invoice_lines WHERE invoice_id=?1", params![id])?;
         self.conn.execute("DELETE FROM invoices WHERE id=?1", params![id])?;
         Ok(())
@@ -1788,6 +2221,162 @@ impl Db {
         self.setting("base_currency").unwrap_or_else(|| "ITL".into())
     }
 
+    /// Cambio storico più recente fra l'euro e `code`, letto da
+    /// `exchange_rates` (tabella importata da `hcrncFrom`).
+    ///
+    /// Restituisce unità di `code` per 1 EUR. Il flag `reversed` indica che la
+    /// riga è memorizzata nel verso opposto e va invertita; la ricerca prova
+    /// prima EUR → `code` e poi `code` → EUR.
+    pub fn historical_rate(&self, code: &str) -> Result<Option<(f64, NaiveDate)>> {
+        self.historical_rate_on(code, None)
+    }
+
+    /// Cambio storico valido alla data indicata: l'ultima quotazione non
+    /// successiva a `date`. Serve ai rendiconti datati, che non devono usare
+    /// il cambio di oggi per un saldo del 1999 o del 2024.
+    pub fn historical_rate_at(
+        &self,
+        code: &str,
+        date: NaiveDate,
+    ) -> Result<Option<(f64, NaiveDate)>> {
+        self.historical_rate_on(code, Some(date))
+    }
+
+    fn historical_rate_on(
+        &self,
+        code: &str,
+        cutoff: Option<NaiveDate>,
+    ) -> Result<Option<(f64, NaiveDate)>> {
+        let code = code.trim().to_ascii_uppercase();
+        if code.is_empty() || code == "EUR" {
+            return Ok(None);
+        }
+        let cutoff = cutoff.map(|date| date.to_string());
+        let direct: Option<(f64, String, i64)> = self
+            .conn
+            .query_row(
+                "SELECT er.rate, er.date, COALESCE(er.reversed,0)
+                 FROM exchange_rates er
+                 JOIN currencies cf ON cf.id = er.from_currency
+                 JOIN currencies ct ON ct.id = er.to_currency
+                 WHERE cf.iso_code = 'EUR' AND ct.iso_code = ?1 AND er.rate > 0
+                   AND (?2 IS NULL OR er.date <= ?2)
+                 ORDER BY er.date DESC LIMIT 1",
+                params![code, cutoff],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()?;
+        if let Some((rate, date, reversed)) = direct {
+            let per_eur = if reversed != 0 { 1.0 / rate } else { rate };
+            if let Ok(date) = NaiveDate::parse_from_str(&date, "%Y-%m-%d") {
+                return Ok(Some((per_eur, date)));
+            }
+        }
+        let inverse: Option<(f64, String, i64)> = self
+            .conn
+            .query_row(
+                "SELECT er.rate, er.date, COALESCE(er.reversed,0)
+                 FROM exchange_rates er
+                 JOIN currencies cf ON cf.id = er.from_currency
+                 JOIN currencies ct ON ct.id = er.to_currency
+                 WHERE cf.iso_code = ?1 AND ct.iso_code = 'EUR' AND er.rate > 0
+                   AND (?2 IS NULL OR er.date <= ?2)
+                 ORDER BY er.date DESC LIMIT 1",
+                params![code, cutoff],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()?;
+        if let Some((rate, date, reversed)) = inverse {
+            let per_eur = if reversed != 0 { rate } else { 1.0 / rate };
+            if let Ok(date) = NaiveDate::parse_from_str(&date, "%Y-%m-%d") {
+                return Ok(Some((per_eur, date)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Unità di `code` per 1 EUR: tasso irrevocabile, poi cambio storico
+    /// dell'archivio, poi ultimo cambio live, infine il valore manuale.
+    pub fn rate_per_eur(&self, code: &str, manual: f64) -> Result<f64> {
+        self.rate_per_eur_on(code, manual, None)
+    }
+
+    /// Come [`Db::rate_per_eur`], ma usa il cambio storico valido a `date`.
+    pub fn rate_per_eur_at(
+        &self,
+        code: &str,
+        manual: f64,
+        date: NaiveDate,
+    ) -> Result<f64> {
+        self.rate_per_eur_on(code, manual, Some(date))
+    }
+
+    fn rate_per_eur_on(
+        &self,
+        code: &str,
+        manual: f64,
+        date: Option<NaiveDate>,
+    ) -> Result<f64> {
+        let code = code.trim().to_ascii_uppercase();
+        if code == "EUR" {
+            return Ok(1.0);
+        }
+        if let Some((rate, _)) = self.historical_rate_on(&code, date)? {
+            return Ok(rate);
+        }
+        if let Some(rate) = crate::engine::currency::fixed_rate(&code) {
+            return Ok(rate);
+        }
+        if let Some(rate) = crate::engine::currency::live_rate(&code) {
+            return Ok(rate);
+        }
+        Ok(manual.max(0.0001))
+    }
+
+    /// Converte un importo usando i cambi dell'archivio. È il punto unico
+    /// usato da convertitore e rendiconti: i tassi importati non vengono
+    /// ricopiati altrove e restano quelli del file aperto.
+    pub fn convert_currency(
+        &self,
+        amount: Money,
+        from: &str,
+        to: &str,
+        manual_per_eur: f64,
+    ) -> Result<Money> {
+        self.convert_currency_on(amount, from, to, manual_per_eur, None)
+    }
+
+    /// Converte un importo con il cambio storico valido alla data indicata.
+    pub fn convert_currency_at(
+        &self,
+        amount: Money,
+        from: &str,
+        to: &str,
+        manual_per_eur: f64,
+        date: NaiveDate,
+    ) -> Result<Money> {
+        self.convert_currency_on(amount, from, to, manual_per_eur, Some(date))
+    }
+
+    fn convert_currency_on(
+        &self,
+        amount: Money,
+        from: &str,
+        to: &str,
+        manual_per_eur: f64,
+        date: Option<NaiveDate>,
+    ) -> Result<Money> {
+        if from.eq_ignore_ascii_case(to) {
+            return Ok(amount);
+        }
+        let from_rate = self.rate_per_eur_on(from, manual_per_eur, date)?;
+        let to_rate = self.rate_per_eur_on(to, manual_per_eur, date)?;
+        if from_rate <= 0.0 || to_rate <= 0.0 {
+            return Ok(amount);
+        }
+        Ok(Money::from_float(amount.units() / from_rate * to_rate))
+    }
+
     /// Ripristina gli ultimi cambi salvati (`fx_USD`, `fx_GBP`, …).
     ///
     /// Servono a rendiconti e convertitore quando il servizio non risponde:
@@ -1861,15 +2450,42 @@ impl Db {
 
     // -------------------------------------------------------- backup/export
 
-    /// Copia di sicurezza coerente (SQLite VACUUM INTO).
+    /// Copia coerente: il backup precedente resta intatto se la creazione fallisce.
     pub fn backup_to(&self, path: impl AsRef<Path>) -> Result<()> {
         let path = path.as_ref();
-        if path.exists() {
-            fs::remove_file(path).ok();
+        if self.path.as_os_str() != ":memory:"
+            && path.exists()
+            && fs::canonicalize(path)? == fs::canonicalize(&self.path)?
+        {
+            anyhow::bail!("il backup non può sostituire l'archivio aperto");
         }
-        let p = path.to_string_lossy().replace('\'', "''");
-        self.conn.execute_batch(&format!("VACUUM INTO '{}'", p))?;
-        Ok(())
+        let parent = path.parent().filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        // La cartella riservata con create_dir evita collisioni fra istanze.
+        static BACKUP_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let staging = loop {
+            let id = BACKUP_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let candidate = parent.join(format!(".money-backup-{}-{id}", std::process::id()));
+            match fs::create_dir(&candidate) {
+                Ok(()) => break candidate,
+                Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(err) => return Err(err.into()),
+            }
+        };
+        let copy = staging.join("backup.db");
+        let p = copy.to_string_lossy().replace('\'', "''");
+        let result = (|| -> Result<()> {
+            self.conn.execute_batch(&format!("VACUUM INTO '{}'", p))?;
+            fs::rename(&copy, path).with_context(|| {
+                format!("impossibile sostituire il backup {}", path.display())
+            })?;
+            Ok(())
+        })();
+        if copy.exists() {
+            fs::remove_file(&copy).with_context(|| format!("impossibile rimuovere {}", copy.display()))?;
+        }
+        fs::remove_dir(&staging).with_context(|| format!("impossibile rimuovere {}", staging.display()))?;
+        result
     }
 
     /// Copia dell'archivio com'era in questo istante, **byte per byte**.
@@ -2089,6 +2705,173 @@ fn csv_escape(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn riconciliazione_atomica_rollback_e_ripetizione() {
+        let db = Db::memory(false).unwrap();
+        let mut account = Account::new("Conto", AccountKind::Bank);
+        account.opening_balance = Money::from_cents(500);
+        db.save_account(&mut account).unwrap();
+        let mut other = Account::new("Altro", AccountKind::Bank);
+        db.save_account(&mut other).unwrap();
+        let date = NaiveDate::from_ymd_opt(2026, 1, 31).unwrap();
+        let mut first = Transaction::new(account.id, date, Money::from_cents(100));
+        let mut foreign = Transaction::new(other.id, date, Money::from_cents(50));
+        let mut future = Transaction::new(account.id, date.succ_opt().unwrap(), Money::from_cents(50));
+        for row in [&mut first, &mut foreign, &mut future] { db.save_transaction(row).unwrap(); }
+        let key = format!("recon_{}", account.id);
+        db.set_setting(&key, "precedente").unwrap();
+        for invalid in [foreign.id, future.id, 999999] {
+            assert!(db.reconcile_transactions(account.id, date, Money::from_cents(600), &[first.id, invalid]).is_err());
+            assert!(!db.transaction(first.id).unwrap().unwrap().cleared);
+            assert_eq!(db.setting(&key).as_deref(), Some("precedente"));
+        }
+        db.conn.execute_batch(
+            "CREATE TEMP TRIGGER fail_reconcile BEFORE UPDATE ON settings
+             WHEN NEW.key LIKE 'recon_%' BEGIN SELECT RAISE(ABORT,'test'); END;"
+        ).unwrap();
+        assert!(db.reconcile_transactions(account.id, date, Money::from_cents(600), &[first.id]).is_err());
+        assert!(!db.transaction(first.id).unwrap().unwrap().cleared);
+        assert_eq!(db.setting(&key).as_deref(), Some("precedente"));
+        db.conn.execute_batch("DROP TRIGGER fail_reconcile").unwrap();
+        for _ in 0..2 {
+            assert_eq!(db.reconcile_transactions(account.id, date, Money::from_cents(600), &[first.id]).unwrap(), Money::ZERO);
+            assert!(db.transaction(first.id).unwrap().unwrap().cleared);
+        }
+        assert!(!db.transaction(future.id).unwrap().unwrap().cleared);
+        assert!(db.reconcile_transactions(999999, date, Money::ZERO, &[]).is_err());
+    }
+
+    #[test]
+    fn prezzi_movimenti_migrazione_e_roundtrip() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(".parity")
+            .join(format!("investment-price-test-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("old.db");
+        {
+            let db = Db::open_blank(&path).unwrap();
+            let mut account = Account::new("Titoli", AccountKind::Investment);
+            db.save_account(&mut account).unwrap();
+            let mut security = Security {
+                id: 0, symbol: "TEST".into(), name: "Test".into(), kind: "fondo".into(),
+                price: Price::from_milli(42_123), prev_close: Price::ZERO,
+                prev_year_close: Price::ZERO,
+            };
+            db.save_security(&mut security).unwrap();
+            for (price, memo) in [(1388, "acquisto"), (0, "zero"), (-123, "negativo")] {
+                db.conn.execute(
+                    "INSERT INTO investment_tx(account_id,security_id,date,kind,shares,price,fee,amount,memo)
+                     VALUES(?1,?2,'2026-01-02','buy',72,?3,25,99922,?4)",
+                    params![account.id, security.id, price, memo],
+                ).unwrap();
+            }
+            db.conn.execute("DELETE FROM settings WHERE key=?1", params![INVESTMENT_PRICES_MILLI_KEY]).unwrap();
+        }
+        for _ in 0..2 {
+            let db = Db::open(&path).unwrap();
+            let rows = db.investment_transactions(None).unwrap();
+            assert_eq!(rows.iter().map(|r| r.price.milli()).collect::<Vec<_>>(), vec![13_880, 0, -1_230]);
+            assert_eq!(rows[0].amount, Money::from_cents(99_922));
+            assert_eq!(rows[0].fee, Money::from_cents(25));
+            assert_eq!(rows[0].memo, "acquisto");
+            assert_eq!(db.securities().unwrap()[0].price, Price::from_milli(42_123));
+            assert_eq!(db.setting(INVESTMENT_PRICES_MILLI_KEY).as_deref(), Some("1"));
+        }
+        {
+            let db = Db::open(&path).unwrap();
+            let mut row = db.investment_transactions(None).unwrap().remove(0);
+            row.price = Price::from_milli(13_878);
+            db.save_investment_tx(&mut row).unwrap();
+        }
+        {
+            let db = Db::open(&path).unwrap();
+            let row = db.investment_transactions(None).unwrap().remove(0);
+            assert_eq!(row.price.milli(), 13_878);
+            assert_eq!(row.price.value(row.shares), Money::from_cents(99_922));
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn prezzi_movimenti_migrazione_fallita_non_altera_valori() {
+        let db = Db::memory(false).unwrap();
+        db.conn.execute("INSERT INTO accounts(id,name,kind) VALUES(1,'Test','investment')", []).unwrap();
+        db.conn.execute("INSERT INTO securities(id,symbol,name) VALUES(1,'T','Test')", []).unwrap();
+        db.conn.execute(
+            "INSERT INTO investment_tx(account_id,security_id,date,price) VALUES(1,1,'2026-01-01',1234)", []
+        ).unwrap();
+        db.conn.execute("DELETE FROM settings WHERE key IN (?1,?2)", params![INVESTMENT_PRICES_MILLI_KEY, PRICES_MILLI_KEY]).unwrap();
+        db.conn.execute("UPDATE securities SET price=4321 WHERE id=1", []).unwrap();
+        db.conn.execute_batch(
+            "CREATE TEMP TRIGGER fail_investment_marker BEFORE INSERT ON settings
+             WHEN NEW.key='investment_prices_milli' BEGIN SELECT RAISE(ABORT,'test'); END;"
+        ).unwrap();
+        assert!(db.init_schema().is_err());
+        let price: i64 = db.conn.query_row("SELECT price FROM investment_tx", [], |r| r.get(0)).unwrap();
+        assert_eq!(price, 1234);
+        let security_price: i64 = db.conn.query_row("SELECT price FROM securities", [], |r| r.get(0)).unwrap();
+        assert_eq!(security_price, 4321);
+        assert!(db.setting(PRICES_MILLI_KEY).is_none());
+        assert!(db.setting(INVESTMENT_PRICES_MILLI_KEY).is_none());
+        db.conn.execute_batch("DROP TRIGGER fail_investment_marker").unwrap();
+        db.conn.execute("UPDATE investment_tx SET price=?1", params![i64::MAX]).unwrap();
+        assert!(db.init_schema().is_err());
+        let price: i64 = db.conn.query_row("SELECT price FROM investment_tx", [], |r| r.get(0)).unwrap();
+        assert_eq!(price, i64::MAX);
+        assert!(db.setting(INVESTMENT_PRICES_MILLI_KEY).is_none());
+        db.set_setting(INVESTMENT_PRICES_MILLI_KEY, "future").unwrap();
+        assert!(db.init_schema().is_err());
+        let price: i64 = db.conn.query_row("SELECT price FROM investment_tx", [], |r| r.get(0)).unwrap();
+        assert_eq!(price, i64::MAX);
+    }
+
+    #[test]
+    fn il_backup_non_sostituisce_il_database_aperto_e_aggiorna_la_copia() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(".parity")
+            .join(format!("backup-test-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let live = dir.join("live.db");
+        let backup = dir.join("backup.db");
+        let db = Db::open_blank(&live).unwrap();
+        db.set_setting("prova", "prima").unwrap();
+        assert!(db.backup_to(&live).is_err());
+        assert_eq!(db.setting("prova").as_deref(), Some("prima"));
+        db.backup_to(&backup).unwrap();
+        let occupied = dir.join("occupied");
+        fs::create_dir(&occupied).unwrap();
+        let sentinel = occupied.join("existing.txt");
+        fs::write(&sentinel, b"preservare").unwrap();
+        assert!(db.backup_to(&occupied).is_err());
+        assert_eq!(fs::read(&sentinel).unwrap(), b"preservare");
+        db.set_setting("prova", "dopo").unwrap();
+        db.backup_to(&backup).unwrap();
+        let copy = Connection::open(&backup).unwrap();
+        let value: String = copy.query_row(
+            "SELECT value FROM settings WHERE key='prova'", [], |row| row.get(0)
+        ).unwrap();
+        assert_eq!(value, "dopo");
+        drop(copy);
+        drop(db);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn il_reset_rimuove_anche_le_frazioni_orfane() {
+        let mut db = Db::memory(true).unwrap();
+        db.conn
+            .execute(
+                "INSERT INTO tx_split_orphans(transaction_id, category_id, amount, memo)
+                 VALUES(999999, NULL, 100, 'orfana di prova')",
+                [],
+            )
+            .unwrap();
+        db.reset_to_seed().unwrap();
+        let count: i64 = db
+            .conn
+            .query_row("SELECT COUNT(*) FROM tx_split_orphans", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(count, 0, "il reset non deve lasciare frazioni orfane");
+    }
 
     /// La liquidità delle vendite sul conto investimenti non è patrimonio:
     /// il riepilogo deve escluderla, come il rendiconto Patrimonio.
@@ -2359,6 +3142,130 @@ mod tests {
         assert!(!rows.is_empty());
     }
 
+    #[test]
+    fn cambi_storici_alimentano_conversione_e_nota() {
+        let db = Db::memory(false).unwrap();
+        db.conn
+            .execute_batch(
+                "INSERT INTO currencies(id,iso_code,name) VALUES
+                     (900,'EUR','Euro'), (901,'XTS','Valuta di prova');
+                 INSERT INTO exchange_rates(from_currency,to_currency,date,rate,reversed)
+                     VALUES (900,901,'2000-01-16',7.5,0);",
+            )
+            .unwrap();
+        let (rate, date) = db.historical_rate("XTS").unwrap().expect("cambio importato");
+        assert!((rate - 7.5).abs() < 1e-9);
+        assert_eq!(date, NaiveDate::from_ymd_opt(2000, 1, 16).unwrap());
+        assert_eq!(
+            db.convert_currency(Money::from_units(75), "XTS", "EUR", 1.0)
+                .unwrap(),
+            Money::from_units(10)
+        );
+        let nota = crate::engine::currency::rate_note("XTS", Some((rate, date))).unwrap();
+        assert!(nota.contains("Cambio storico del 16/01/2000"), "{nota}");
+    }
+
+    #[test]
+    fn fixture_originale_con_conto_estero_converte_i_rendiconti() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("fixtures")
+            .join("valuta_estera.mny");
+        if !path.is_file() {
+            eprintln!(
+                "fixture {} assente: test del conto estero saltato",
+                path.display()
+            );
+            return;
+        }
+
+        let mut db = Db::memory(false).unwrap();
+        let report = crate::mny::import_mny(&mut db, &path).expect("import della fixture");
+        assert_eq!(report.accounts, 12, "conti importati");
+        assert_eq!(report.exchange_rates, 11, "cambi hcrncFrom");
+        assert_eq!(db.base_currency(), "ITL");
+
+        let conto = db
+            .accounts()
+            .unwrap()
+            .into_iter()
+            .find(|a| a.name == "Corrente")
+            .expect("conto estero della fixture");
+        assert_eq!(conto.currency, "EUR");
+        assert_eq!(db.balance(conto.id).unwrap(), Money::from_units(-1_000));
+
+        let data = NaiveDate::from_ymd_opt(2026, 11, 12).unwrap();
+        let cambio = db
+            .historical_rate_at("ITL", data)
+            .unwrap()
+            .expect("cambio EUR/ITL della fixture");
+        assert!((cambio.0 - 1936.27).abs() < 0.001, "cambio inatteso: {}", cambio.0);
+        assert_eq!(cambio.1, NaiveDate::from_ymd_opt(2000, 1, 16).unwrap());
+
+        let patrimonio = crate::engine::reports::net_worth_at(&db, data).unwrap();
+        let riga = patrimonio
+            .accounts
+            .iter()
+            .find(|(nome, _, _)| nome == "Corrente")
+            .expect("conto estero nel patrimonio");
+        assert_eq!(riga.2, Money::from_units(-1_936_270));
+
+        let flussi = crate::engine::reports::account_flows(
+            &db,
+            NaiveDate::from_ymd_opt(2026, 11, 1).unwrap(),
+            NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
+        )
+        .unwrap();
+        let flusso = flussi
+            .iter()
+            .find(|f| f.name == "Corrente")
+            .expect("conto estero nei flussi");
+        assert_eq!(flusso.outflow, Money::from_units(1_936_270));
+        assert_eq!(flusso.closing, Money::from_units(-1_936_270));
+        println!(
+            "fixture estero: conto {} EUR, saldo {:?}, patrimonio {:?}",
+            conto.name,
+            db.balance(conto.id).unwrap(),
+            riga.2
+        );
+    }
+
+    #[test]
+    fn il_rendiconto_usa_il_cambio_valido_alla_sua_data() {
+        let db = Db::memory(false).unwrap();
+        db.conn
+            .execute_batch(
+                "INSERT INTO currencies(id,iso_code,name) VALUES
+                     (900,'EUR','Euro'), (901,'XTS','Valuta di prova');
+                 INSERT INTO exchange_rates(from_currency,to_currency,date,rate,reversed)
+                     VALUES (900,901,'2000-01-01',7.5,0),
+                            (900,901,'2000-06-01',8.0,0);",
+            )
+            .unwrap();
+
+        let marzo = NaiveDate::from_ymd_opt(2000, 3, 1).unwrap();
+        let luglio = NaiveDate::from_ymd_opt(2000, 7, 1).unwrap();
+        assert_eq!(
+            db.historical_rate_at("XTS", marzo).unwrap(),
+            Some((7.5, NaiveDate::from_ymd_opt(2000, 1, 1).unwrap()))
+        );
+        assert_eq!(
+            db.historical_rate_at("XTS", luglio).unwrap(),
+            Some((8.0, NaiveDate::from_ymd_opt(2000, 6, 1).unwrap()))
+        );
+        assert_eq!(
+            db.convert_currency_at(Money::from_units(750), "XTS", "EUR", 1.0, marzo)
+                .unwrap(),
+            Money::from_units(100)
+        );
+        assert_eq!(
+            db.convert_currency_at(Money::from_units(800), "XTS", "EUR", 1.0, luglio)
+                .unwrap(),
+            Money::from_units(100)
+        );
+        // Il convertitore non datato continua a usare l'ultimo cambio.
+        assert_eq!(db.historical_rate("XTS").unwrap().unwrap().0, 8.0);
+    }
+
     /// Un budget impostato su una categoria che nel mese non ha movimenti
     /// deve restare visibile nella pagina: prima spariva alla prima riapertura.
     #[test]
@@ -2618,5 +3525,108 @@ mod tests {
         assert!(db.differs_from_snapshot(&snap).unwrap(), "modifica rilevata");
         drop(db);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Un archivio creato prima del lotto prestiti non ha le tre colonne
+    /// nuove: all'apertura vanno aggiunte senza perdere le righe esistenti.
+    #[test]
+    fn migra_le_colonne_dei_prestiti_su_archivio_esistente() {
+        let dir = std::env::temp_dir().join(format!(
+            "money_migra_prestiti_{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("vecchio.db");
+        let _ = std::fs::remove_file(&path);
+        {
+            let db = Db::open_blank(&path).unwrap();
+            db.conn
+                .execute_batch(
+                    "ALTER TABLE accounts DROP COLUMN phonetic;
+                     ALTER TABLE loan_terms DROP COLUMN other_expenses;
+                     ALTER TABLE loan_plan DROP COLUMN expenses;
+                     ALTER TABLE categories DROP COLUMN vat_rate;
+                     ALTER TABLE transactions DROP COLUMN vat;
+                     ALTER TABLE transactions DROP COLUMN vat_user;",
+                )
+                .unwrap();
+        }
+        let db = Db::open(&path).unwrap();
+        let has_column = |table: &str, column: &str| -> bool {
+            db.conn
+                .prepare(&format!("PRAGMA table_info({table})"))
+                .unwrap()
+                .query_map([], |r| r.get::<_, String>(1))
+                .unwrap()
+                .filter_map(Result::ok)
+                .any(|name| name == column)
+        };
+        assert!(has_column("accounts", "phonetic"));
+        assert!(has_column("loan_terms", "other_expenses"));
+        assert!(has_column("loan_plan", "expenses"));
+        assert!(has_column("categories", "vat_rate"));
+        assert!(has_column("transactions", "vat"));
+        assert!(has_column("transactions", "vat_user"));
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Il seed demo non è un archivio senza IVA: porta l'aliquota della
+    /// categoria 153 e i 366 valori IVA del campione (305 a zero, 61 a
+    /// 600.000), così la funzione è visibile anche alla prima apertura.
+    #[test]
+    fn il_seed_demo_porta_l_iva_del_campione() {
+        let db = Db::memory(true).unwrap();
+        let category = db
+            .categories()
+            .unwrap()
+            .into_iter()
+            .find(|c| c.id == 153)
+            .expect("categoria 153");
+        assert_eq!(category.vat_rate, 20.0);
+        let with_vat: i64 = db
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM transactions WHERE vat IS NOT NULL",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(with_vat, 366);
+        let full_rate: i64 = db
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM transactions WHERE category_id = 153
+                 AND vat = ?1 AND vat_user = ?1",
+                params![Money::from_units(600_000).cents()],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(full_rate, 61);
+    }
+
+    /// L'aliquota della categoria e i due campi IVA dell'operazione
+    /// sopravvivono a un salvataggio e rilettura dal database.
+    #[test]
+    fn l_iva_della_categoria_e_dell_operazione_torna_dal_database() {
+        let db = Db::memory(true).unwrap();
+        let mut category = Category::new("Fatture IVA", CategoryKind::Income, None);
+        category.vat_rate = 20.0;
+        db.save_category(&mut category).unwrap();
+        let mut tx = Transaction::new(
+            1,
+            NaiveDate::from_ymd_opt(1995, 1, 2).unwrap(),
+            Money::from_units(1_234_567),
+        );
+        tx.category_id = Some(category.id);
+        tx.set_vat_user(Money::from_units(250_000));
+        db.save_transaction(&mut tx).unwrap();
+
+        let back = db.transaction(tx.id).unwrap().expect("operazione riletta");
+        assert_eq!(back.vat, Some(Money::from_units(250_000)));
+        assert_eq!(back.vat_user, Some(Money::from_units(250_000)));
+        let categories = db.categories().unwrap();
+        let saved = categories.iter().find(|c| c.id == category.id).unwrap();
+        assert_eq!(saved.vat_rate, 20.0);
     }
 }

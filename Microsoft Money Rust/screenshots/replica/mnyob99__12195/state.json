@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12195",
+  "safe_key": "mnyob99__12195",
+  "index": 168,
+  "module": "mnyob99",
+  "id": 12195,
+  "title": "Servizi in linea",
+  "command": "WM_COMMAND 9168",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      483,
+      241
+    ],
+    "size": [
+      394,
+      243
+    ],
+    "crop": [
+      483,
+      241,
+      394,
+      243
+    ],
+    "body_top": 241,
+    "footer_y": 464
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12195\\shot.png",
+  "shot_sha256": "bb21edcea94cb26b7cfe0425b4f88d53e25705536bd135fc5ff0fae6f4abc0f4",
+  "tree": "screenshots\\replica\\mnyob99__12195\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12195\\template.json",
+  "controls": 6,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12195\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      420,
+      281
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 6
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

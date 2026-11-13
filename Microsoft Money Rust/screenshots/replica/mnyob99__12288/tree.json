@@ -1,0 +1,329 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Saldo automatico %1",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16814,
+      "class": "classbarnpict",
+      "text": "BALDLG",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 101,
+      "class": "STATIC",
+      "text": "Immettere le informazioni relative all'estratto conto:",
+      "rect": [
+        134,
+        34,
+        284,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 108,
+      "class": "STATIC",
+      "text": "&Data estratto conto:",
+      "rect": [
+        140,
+        54,
+        154,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16331,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        303,
+        51,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16686,
+      "class": "STATIC",
+      "text": "D&ebito totale mese corrente:",
+      "rect": [
+        140,
+        76,
+        154,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16328,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        303,
+        74,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 103,
+      "class": "STATIC",
+      "text": "Se disponibili, digitare le seguenti informazioni:",
+      "rect": [
+        134,
+        99,
+        254,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16699,
+      "class": "STATIC",
+      "text": "Co&mmissione:",
+      "rect": [
+        140,
+        118,
+        69,
+        15
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16701,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        303,
+        116,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16700,
+      "class": "STATIC",
+      "text": "&Categoria:\r\n\r\nSottocategoria:",
+      "rect": [
+        156,
+        141,
+        81,
+        39
+      ]
+    },
+    {
+      "index": 10,
+      "id": 16702,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        250,
+        138,
+        172,
+        128
+      ]
+    },
+    {
+      "index": 11,
+      "id": 16703,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        250,
+        160,
+        172,
+        128
+      ]
+    },
+    {
+      "index": 12,
+      "id": 16705,
+      "class": "STATIC",
+      "text": "&Interesse attivo:",
+      "rect": [
+        140,
+        188,
+        86,
+        15
+      ]
+    },
+    {
+      "index": 13,
+      "id": 16709,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        303,
+        184,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 16706,
+      "class": "STATIC",
+      "text": "Ca&tegoria:\r\n\r\nSottocategoria:",
+      "rect": [
+        156,
+        210,
+        81,
+        39
+      ]
+    },
+    {
+      "index": 15,
+      "id": 16707,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        250,
+        206,
+        172,
+        128
+      ]
+    },
+    {
+      "index": 16,
+      "id": 16708,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        250,
+        228,
+        172,
+        120
+      ]
+    },
+    {
+      "index": 17,
+      "id": 1064,
+      "class": "STATIC",
+      "text": "Ta&sso d'interesse corrente:",
+      "rect": [
+        140,
+        255,
+        135,
+        15
+      ]
+    },
+    {
+      "index": 18,
+      "id": 1005,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        303,
+        252,
+        50,
+        18
+      ]
+    },
+    {
+      "index": 19,
+      "id": 1066,
+      "class": "STATIC",
+      "text": "%",
+      "rect": [
+        360,
+        255,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 20,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 21,
+      "id": 16178,
+      "class": "STATIC",
+      "text": "Ultimo estratto riconciliato:",
+      "rect": [
+        12,
+        294,
+        132,
+        15
+      ]
+    },
+    {
+      "index": 22,
+      "id": 16330,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        148,
+        296,
+        82,
+        14
+      ]
+    },
+    {
+      "index": 23,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        279,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 24,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 25,
+      "id": 1000,
+      "class": "BUTTON",
+      "text": "Disa&bilita Saldo automatico solo per questa operazione",
+      "rect": [
+        140,
+        12,
+        284,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

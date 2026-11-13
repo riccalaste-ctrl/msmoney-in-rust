@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Seleziona conto destinazione",
+    "rect": [
+      0,
+      0,
+      379,
+      270
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16283,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        12,
+        9,
+        366,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "Selezionare il conto al quale aggiungere le operazioni importate.",
+      "rect": [
+        12,
+        38,
+        360,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 107,
+      "class": "STATIC",
+      "text": "&Elenco conti:",
+      "rect": [
+        12,
+        68,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16182,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        90,
+        208,
+        140
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        234,
+        90,
+        135,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16252,
+      "class": "BUTTON",
+      "text": "&Nuovo conto...",
+      "rect": [
+        234,
+        114,
+        135,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16253,
+      "class": "BUTTON",
+      "text": "Nuovo &conto investimenti",
+      "rect": [
+        234,
+        138,
+        135,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "&Interrompi importazione",
+      "rect": [
+        234,
+        162,
+        135,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

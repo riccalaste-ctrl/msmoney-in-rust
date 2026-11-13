@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12114,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 78,
+  "y": 41,
+  "w": 290,
+  "h": 214,
+  "title": "Stampa assegni",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 16814,
+      "class": "classbarnpict",
+      "style": 1342308356,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 77,
+      "h": 170,
+      "text": "PRINTCK"
+    },
+    {
+      "id": 16282,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 93,
+      "y": 16,
+      "w": 189,
+      "h": 22,
+      "text": "What type of checks will you print?{{fnts=6}}"
+    },
+    {
+      "id": 16626,
+      "class": "COMBOBOX",
+      "style": 1344340227,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 93,
+      "y": 43,
+      "w": 104,
+      "h": 56,
+      "text": ""
+    },
+    {
+      "id": 65535,
+      "class": "classbarnpenline",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 186,
+      "w": 274,
+      "h": 1,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342374145,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 188,
+      "y": 194,
+      "w": 45,
+      "h": 12,
+      "text": "Avanti >"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342374144,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 237,
+      "y": 194,
+      "w": 45,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

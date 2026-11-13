@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12372",
+  "safe_key": "mnyob99__12372",
+  "index": 279,
+  "module": "mnyob99",
+  "id": 12372,
+  "title": "   Modifica   ",
+  "command": "WM_COMMAND 9279",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      439,
+      196
+    ],
+    "size": [
+      481,
+      333
+    ],
+    "crop": [
+      439,
+      196,
+      481,
+      333
+    ],
+    "body_top": 196,
+    "footer_y": 509
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12372\\shot.png",
+  "shot_sha256": "cf053172bbe25911979f1e65ee8653d19b14f5ea18dc86ca9c17754c3d097fd3",
+  "tree": "screenshots\\replica\\mnyob99__12372\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12372\\template.json",
+  "controls": 14,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12372\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      481,
+      333
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 14
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:24+00:00"
+}

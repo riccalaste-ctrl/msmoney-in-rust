@@ -1,0 +1,37 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12324",
+  "outcome": "recorded",
+  "source": "original",
+  "command": "Prestiti > Nuovo prestito (conto, condizioni, piano)",
+  "steps": [
+    {
+      "action": "open",
+      "archive": "assets/sample.mny",
+      "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+    },
+    {
+      "action": "command",
+      "id": 30,
+      "expected_title": "Nuovo conto"
+    },
+    {
+      "action": "choose",
+      "target": "Prestito rateale"
+    },
+    {
+      "action": "click",
+      "target": "Avanti",
+      "note": "prima pagina del wizard prestito"
+    },
+    {
+      "action": "capture",
+      "target": "Nuovo conto prestito rateale (12324)"
+    },
+    {
+      "action": "close",
+      "target": "dialog"
+    }
+  ],
+  "reason": ""
+}

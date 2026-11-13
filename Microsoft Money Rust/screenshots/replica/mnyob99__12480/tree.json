@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Beneficiario",
+    "rect": [
+      0,
+      0,
+      525,
+      160
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1003,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        12,
+        222,
+        99
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1025,
+      "class": "BUTTON",
+      "text": "Seleziona &tutto",
+      "rect": [
+        246,
+        12,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 2315,
+      "class": "BUTTON",
+      "text": "Seleziona &clienti",
+      "rect": [
+        246,
+        36,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2316,
+      "class": "BUTTON",
+      "text": "Seleziona &fornitori",
+      "rect": [
+        246,
+        60,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1026,
+      "class": "BUTTON",
+      "text": "&Deseleziona tutto",
+      "rect": [
+        246,
+        84,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1035,
+      "class": "BUTTON",
+      "text": "&Includi le operazioni per le quali non è indicato alcun beneficiario",
+      "rect": [
+        12,
+        118,
+        326,
+        14
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

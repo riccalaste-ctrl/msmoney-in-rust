@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Associa prestiti",
+    "rect": [
+      0,
+      0,
+      348,
+      169
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1067,
+      "class": "STATIC",
+      "text": "Associare un prestito all'attività.",
+      "rect": [
+        12,
+        12,
+        243,
+        39
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1068,
+      "class": "STATIC",
+      "text": "&Selezionare un prestito dall'elenco o immettere il nome di un nuovo conto.",
+      "rect": [
+        12,
+        64,
+        243,
+        32
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16309,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        12,
+        110,
+        234,
+        59
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1005,
+      "class": "ClassMoneyImeEdit",
+      "text": "{{imes=5}}",
+      "rect": [
+        12,
+        122,
+        234,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        274,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        274,
+        39,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

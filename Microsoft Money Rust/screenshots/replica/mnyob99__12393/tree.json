@@ -1,0 +1,161 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Pagamento ricevuto",
+    "rect": [
+      0,
+      0,
+      447,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Destinare il pagamento a una fattura specifica{{fnts=6}}",
+      "rect": [
+        12,
+        18,
+        411,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1006,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        12,
+        45,
+        411,
+        52
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1010,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        12,
+        98,
+        411,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1005,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        116,
+        411,
+        118
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1015,
+      "class": "BUTTON",
+      "text": "&Modifica importo allocato:",
+      "rect": [
+        12,
+        246,
+        153,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1002,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        164,
+        246,
+        102,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1008,
+      "class": "BUTTON",
+      "text": "Imm&etti",
+      "rect": [
+        272,
+        246,
+        52,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1009,
+      "class": "BUTTON",
+      "text": "&Deseleziona tutto",
+      "rect": [
+        330,
+        246,
+        93,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        423,
+        2
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1019,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        220,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        294,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        368,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

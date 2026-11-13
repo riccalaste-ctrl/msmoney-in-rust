@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Modifica sottocategoria",
+    "rect": [
+      0,
+      0,
+      336,
+      93
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 102,
+      "class": "STATIC",
+      "text": "Nome precedente:",
+      "rect": [
+        10,
+        10,
+        93,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16647,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        108,
+        10,
+        150,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 104,
+      "class": "STATIC",
+      "text": "Nuovo &nome:",
+      "rect": [
+        12,
+        39,
+        69,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17026,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        108,
+        36,
+        150,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        270,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        270,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12087,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 73,
+  "y": 33,
+  "w": 228,
+  "h": 44,
+  "title": "Rinomina rendiconto",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 102,
+      "class": "STATIC",
+      "style": 1342177408,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 7,
+      "w": 62,
+      "h": 12,
+      "text": "Nome precedente:"
+    },
+    {
+      "id": 16178,
+      "class": "STATIC",
+      "style": 1342177420,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 72,
+      "y": 7,
+      "w": 96,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 104,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 25,
+      "w": 44,
+      "h": 8,
+      "text": "Nuovo &nome:"
+    },
+    {
+      "id": 16165,
+      "class": "EDIT",
+      "style": 1350762624,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 72,
+      "y": 23,
+      "w": 96,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342373889,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 178,
+      "y": 8,
+      "w": 45,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342373888,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 178,
+      "y": 24,
+      "w": 45,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mpport:25503",
+  "reachable": false,
+  "source": "none",
+  "reason": "Liste 2103/2115 vuote nel dump. Prova mancante: I due SysListView32 2103 e 2115 esistono in assets/dialogs.json ma non hanno elementi; il guscio espone solo portfolio_columns come booleano Tutte/Sintesi e non ha un handler per Aggiungi/Rimuovi: non esiste l'elenco originale di colonne da mostrare."
+}

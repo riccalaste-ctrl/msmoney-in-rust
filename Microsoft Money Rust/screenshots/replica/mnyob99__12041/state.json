@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12041",
+  "safe_key": "mnyob99__12041",
+  "index": 77,
+  "module": "mnyob99",
+  "id": 12041,
+  "title": "Password",
+  "command": "WM_COMMAND 9077",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      543,
+      302
+    ],
+    "size": [
+      274,
+      120
+    ],
+    "crop": [
+      543,
+      302,
+      274,
+      120
+    ],
+    "body_top": 302,
+    "footer_y": 402
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12041\\shot.png",
+  "shot_sha256": "919b22efcfbafeeee0783bd8729cec9c7502707ebc80fe75ae245d6bd01471e3",
+  "tree": "screenshots\\replica\\mnyob99__12041\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12041\\template.json",
+  "controls": 5,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12041\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      292,
+      150
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 5
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

@@ -1,0 +1,84 @@
+{
+  "source": "original-dialog-template",
+  "window": "Modifica prestito rateale",
+  "template_id": 16168,
+  "rect_units": "dialog_units",
+  "note": "Geometria, id e testi dei controlli dal dump dei template originali; lo screenshot shot.png è la cattura live.",
+  "elements": [
+    {
+      "index": 0,
+      "type": "STATIC",
+      "id": 102,
+      "rect": [
+        8,
+        8,
+        60,
+        8
+      ],
+      "name": "Nome precedente:"
+    },
+    {
+      "index": 1,
+      "type": "STATIC",
+      "id": 16170,
+      "rect": [
+        71,
+        8,
+        100,
+        9
+      ],
+      "name": ""
+    },
+    {
+      "index": 2,
+      "type": "STATIC",
+      "id": 104,
+      "rect": [
+        8,
+        26,
+        44,
+        8
+      ],
+      "name": "Nuovo &nome:"
+    },
+    {
+      "index": 3,
+      "type": "EDIT",
+      "id": 16171,
+      "rect": [
+        71,
+        24,
+        100,
+        12
+      ],
+      "name": ""
+    },
+    {
+      "index": 4,
+      "type": "BUTTON",
+      "id": 1,
+      "rect": [
+        176,
+        8,
+        40,
+        12
+      ],
+      "name": "OK"
+    },
+    {
+      "index": 5,
+      "type": "BUTTON",
+      "id": 2,
+      "rect": [
+        176,
+        24,
+        40,
+        12
+      ],
+      "name": "Annulla"
+    }
+  ],
+  "key": "mnyob99:16168",
+  "schema": "money-p0.3/v1",
+  "reachable": true
+}

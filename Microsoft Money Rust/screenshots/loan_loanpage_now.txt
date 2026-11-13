@@ -1,0 +1,44 @@
+WINDOW: money_probe34 - Microsoft Money
+   0 Pane                   x=   0 y=  43 w=1360 h= 66  
+   1 Pane                   x=   0 y=  43 w= 144 h= 47  
+   2 Pane                   x=  12 y=  46 w=  24 h= 22  
+   3 Pane                   x=  36 y=  46 w=  10 h= 22  
+   4 Pane                   x=  60 y=  46 w=  24 h= 22  
+   5 Pane                   x=  84 y=  46 w=  10 h= 22  
+   6 Pane                   x= 108 y=  46 w=  24 h= 22  
+   7 Pane                   x=   5 y=  67 w=  38 h= 11  Indietro
+   8 Pane                   x=  56 y=  67 w=  32 h= 11  Avanti
+   9 Pane                   x=  97 y=  67 w=  45 h= 11  Principale
+  10 Pane                   x= 144 y=  43 w=1286 h= 20  
+  11 Pane                   x= 158 y=  43 w=  26 h= 20  Conti
+  12 Pane                   x= 194 y=  43 w=  51 h= 20  Pagamenti
+  13 Pane                   x= 255 y=  43 w=  62 h= 20  Fatturazione
+  14 Pane                   x= 327 y=  43 w=  60 h= 20  Investimenti
+  15 Pane                   x= 397 y=  43 w=  65 h= 20  Pianificazione
+  16 Pane                   x= 472 y=  43 w=  51 h= 20  Rendiconti
+  17 Pane                   x= 533 y=  43 w=  39 h= 20  Altro
+  18 Pane                   x=1312 y=  43 w=  20 h= 20  
+  19 Pane                   x=1312 y=  43 w=  20 h= 20  
+  20 Pane                   x=1336 y=  43 w=  20 h= 20  
+  21 Pane                   x=   0 y=  90 w= 144 h= 20  
+  22 Pane                   x=   0 y=  90 w= 144 h= 20  
+  23 Pane                   x=   8 y=  90 w= 129 h= 20  Rendiconti
+  24 Pane                   x= 144 y=  63 w=1216 h= 47  
+  25 Pane                   x= 144 y=  63 w= 214 h= 47  
+  26 Pane                   x= 358 y=  63 w=1002 h= 47  
+  27 Pane                   x= 144 y=  63 w=  12 h= 12  
+  28 Pane                   x= 144 y=  63 w=  12 h= 12  
+  29 Pane                   x= 155 y=  63 w=1062 h= 47  Rateizzazione prestiti
+  30 Pane                   x=1221 y=  63 w= 125 h= 47  
+  31 Pane                   x=1221 y=  76 w= 125 h= 20  Rendiconti e grafici
+  32 Pane                   x=   0 y= 109 w=1360 h=659  
+  33 Pane                   x=   0 y= 109 w=1360 h=659  {{clrs=85}}
+  34 Pane                   x=   0 y= 733 w=1360 h= 36  
+  35 Pane                   x=   0 y= 109 w=1360 h=624  
+  36 Pane                   x=  11 y= 741 w=  21 h= 20  
+  37 Pane                   x=  39 y= 741 w=  21 h= 20  
+  38 Pane                   x=  69 y= 741 w=  21 h= 20  
+  39 Pane                   x=  99 y= 741 w=  21 h= 20  
+  40 Pane                   x= 131 y= 741 w= 107 h= 20  Personalizza...
+  41 Pane                   x= 885 y= 741 w= 465 h= 21  Prestito Test
+  42 Pane                   x= 825 y= 744 w=  54 h= 13  Conti:

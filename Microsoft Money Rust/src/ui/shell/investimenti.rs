@@ -14,6 +14,65 @@
 
 use super::paint::{Align, Canvas, Head, Sidebar, Table};
 use super::*;
+use crate::engine::portfolio_view::{self, Grouping};
+
+/// Conti esclusi dal portafoglio, come identificativi separati da virgola.
+/// L'impostazione assente significa «tutti i conti investimenti inclusi».
+pub(super) const PORTFOLIO_EXCLUDED_SETTING: &str = "portfolio_excluded_accounts";
+/// Ordine dei conti nel portafoglio, come identificativi separati da virgola.
+pub(super) const PORTFOLIO_ORDER_SETTING: &str = "portfolio_account_order";
+
+fn setting_ids(shell: &Shell, key: &str) -> Vec<i64> {
+    shell
+        .app
+        .db
+        .setting(key)
+        .unwrap_or_default()
+        .split(',')
+        .filter_map(|part| part.trim().parse::<i64>().ok())
+        .collect()
+}
+
+/// Conti investimenti nell'ordine scelto in «Conti». I conti nuovi, non ancora
+/// presenti nell'ordine salvato, restano in fondo invece di sparire.
+pub(super) fn portfolio_accounts_ordered(shell: &Shell) -> Vec<Account> {
+    let order = setting_ids(shell, PORTFOLIO_ORDER_SETTING);
+    let mut accounts: Vec<Account> = shell
+        .app
+        .accounts
+        .iter()
+        .filter(|account| account.kind == AccountKind::Investment)
+        .cloned()
+        .collect();
+    accounts.sort_by_key(|account| {
+        order
+            .iter()
+            .position(|id| *id == account.id)
+            .unwrap_or(usize::MAX)
+    });
+    accounts
+}
+
+/// Conti investimenti inclusi, nello stesso ordine del dialogo.
+pub(super) fn portfolio_included_accounts(shell: &Shell) -> Vec<Account> {
+    let excluded = setting_ids(shell, PORTFOLIO_EXCLUDED_SETTING);
+    portfolio_accounts_ordered(shell)
+        .into_iter()
+        .filter(|account| !excluded.contains(&account.id))
+        .collect()
+}
+
+/// Posizioni dei soli conti inclusi: la pagina e la verifica usano la stessa
+/// scelta fatta in «Conti».
+fn portfolio_holdings(shell: &Shell) -> Vec<HoldingView> {
+    let excluded = setting_ids(shell, PORTFOLIO_EXCLUDED_SETTING);
+    shell
+        .holdings
+        .iter()
+        .filter(|holding| !excluded.contains(&holding.holding.account_id))
+        .cloned()
+        .collect()
+}
 
 /// Striscia delle sotto-linguette: comincia dove finisce il disegno della
 /// fascia del titolo.
@@ -270,9 +329,119 @@ const VALUE_RIGHT: i32 = 808;
 const GAIN_RIGHT: i32 = 883;
 const FOOTER_TOP: i32 = 706;
 
+/// Colonne con cui il portafoglio sa ordinarsi. Il dialogo originale 25605
+/// non porta l'elenco nel dump: sono le tre colonne che la pagina calcola.
+pub(super) const PORTFOLIO_SORTS: [&str; 3] = ["Nome", "Valore", "Guadagno"];
+pub(super) const PORTFOLIO_SORT_SETTING: &str = "portfolio_sort";
+pub(super) const PORTFOLIO_DIRECTION_SETTING: &str = "portfolio_sort_desc";
+
+pub(super) fn portfolio_sort(shell: &Shell) -> usize {
+    shell
+        .app
+        .db
+        .setting(PORTFOLIO_SORT_SETTING)
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(0)
+        .min(PORTFOLIO_SORTS.len() - 1)
+}
+
+pub(super) const PORTFOLIO_GROUP_SETTING: &str = "portfolio_group";
+
+/// Raggruppamento scelto nella finestra originale `mpport:25606`. Le chiavi
+/// legacy «0»/«1» restano valide; capitalizzazione e rischio non hanno dati
+/// nel modello importato e non vengono salvati.
+pub(super) fn portfolio_grouping(shell: &Shell) -> Grouping {
+    match shell
+        .app
+        .db
+        .setting(PORTFOLIO_GROUP_SETTING)
+        .unwrap_or_else(|| "account".into())
+        .as_str()
+    {
+        "none" | "0" => Grouping::None,
+        "kind" => Grouping::Kind,
+        "currency" => Grouping::Currency,
+        _ => Grouping::Account,
+    }
+}
+
+pub(super) fn portfolio_grouping_label(grouping: Grouping) -> &'static str {
+    match grouping {
+        Grouping::Account => "conto",
+        Grouping::Kind => "tipo di investimento",
+        Grouping::Currency => "valuta",
+        Grouping::Capitalization => "capitalizzazione",
+        Grouping::Risk => "rischio",
+        Grouping::None => "nessuna intestazione",
+    }
+}
+
+pub(super) fn set_portfolio_grouping(shell: &mut Shell, grouping: Grouping) -> bool {
+    let value = match grouping {
+        Grouping::Account => "account",
+        Grouping::Kind => "kind",
+        Grouping::Currency => "currency",
+        Grouping::None => "none",
+        Grouping::Capitalization | Grouping::Risk => return false,
+    };
+    let _ = shell.app.db.set_setting(PORTFOLIO_GROUP_SETTING, value);
+    true
+}
+
+/// Intestazioni dei gruppi effettivamente disegnate nella tabella. Serve al
+/// test del percorso utente: non basta che la scelta sia salvata, deve
+/// cambiare le righe della pagina.
+pub(super) fn portfolio_group_titles(shell: &Shell) -> Vec<String> {
+    portfolio_lines(shell)
+        .into_iter()
+        .filter(|line| line.kind == Kind::Group)
+        .map(|line| line.name)
+        .collect()
+}
+
+/// Verso dell'ordinamento. Senza la chiave esplicita restano i default della
+/// pagina: nome ascendente, valore e guadagno discendenti.
+pub(super) fn portfolio_descending(shell: &Shell, sort: usize) -> bool {
+    shell
+        .app
+        .db
+        .setting(PORTFOLIO_DIRECTION_SETTING)
+        .map(|v| v == "1")
+        .unwrap_or(sort != 0)
+}
+
+type PortfolioRow = (String, Price, Price, f64, Money, Money, Option<i64>, String);
+
+fn sort_portfolio_rows(rows: &mut [PortfolioRow], sort: usize, descending: bool) {
+    match sort {
+        1 => rows.sort_by(|a, b| {
+            if descending {
+                b.4.cmp(&a.4)
+            } else {
+                a.4.cmp(&b.4)
+            }
+        }),
+        2 => rows.sort_by(|a, b| {
+            if descending {
+                b.5.cmp(&a.5)
+            } else {
+                a.5.cmp(&b.5)
+            }
+        }),
+        _ => rows.sort_by(|a, b| {
+            if descending {
+                b.0.cmp(&a.0)
+            } else {
+                a.0.cmp(&b.0)
+            }
+        }),
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Account,
+    Group,
     Holding,
     Cash,
     Subtotal,
@@ -330,6 +499,15 @@ fn portfolio(shell: &mut Shell, c: &Canvas, client: Rect) {
         .map(|v| v == "1")
         .unwrap_or(false);
     let lines = portfolio_lines(shell);
+    if lines.is_empty() {
+        c.text(
+            158,
+            GRID_TOP + 12,
+            "Nessun conto incluso nel portafoglio. Usare Conti del portafoglio...",
+            Style::Body,
+            INK,
+        );
+    }
     // «Valore di mercato» nella banda in fondo è il totale del portafoglio:
     // posizioni più giacenze, come il «Totale generale» dell'elenco.
     let market = portfolio_total(shell);
@@ -529,6 +707,15 @@ fn draw_line(shell: &mut Shell, c: &Canvas, line: &Line, top: i32, right: i32, c
     }
     let ink = top + 3;
     match line.kind {
+        Kind::Group => {
+            c.text(163, ink, &line.name, Style::Bold, TOTAL_INK);
+            if !line.value.is_empty() {
+                c.text_right(VALUE_RIGHT, ink, &line.value, Style::Bold, TOTAL_INK);
+            }
+            if !line.gain.is_empty() {
+                c.text_right(GAIN_RIGHT, ink, &line.gain, Style::Bold, TOTAL_INK);
+            }
+        }
         Kind::Holding | Kind::Cash => {
             if !line.symbol.is_empty() {
                 let symbol = c.shorten(&line.symbol, Style::Body, 294 - 226, "...");
@@ -581,11 +768,20 @@ fn draw_line(shell: &mut Shell, c: &Canvas, line: &Line, top: i32, right: i32, c
     }
 }
 
+/// Vero se il conto compare ancora nelle righe del portafoglio. Serve ai
+/// test del dialogo per osservare l'effetto senza esporre `Line`.
+#[cfg(test)]
+pub(super) fn portfolio_has_account_line(shell: &Shell, account_id: i64) -> bool {
+    portfolio_lines(shell)
+        .iter()
+        .any(|line| line.account_id == account_id)
+}
+
 /// Totale del portafoglio: per ogni conto investimenti il valore delle
 /// posizioni più la giacenza, come il «Totale generale» dell'elenco.
-fn portfolio_total(shell: &Shell) -> Money {
+pub(super) fn portfolio_total(shell: &Shell) -> Money {
     let mut total = Money::ZERO;
-    for account in shell.app.accounts.iter().filter(|a| a.kind == AccountKind::Investment) {
+    for account in &portfolio_included_accounts(shell) {
         let market: Money = shell
             .holdings
             .iter()
@@ -612,22 +808,18 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
     let mut out: Vec<Line> = Vec::new();
     let currency = currency_label(&shell.app.settings_currency);
     // Scelte di «Visualizza»: ordine delle posizioni e raggruppamento per conto.
-    let sort = shell
-        .app
-        .db
-        .setting("portfolio_sort")
-        .and_then(|v| v.parse::<usize>().ok())
-        .unwrap_or(0)
-        .min(2);
-    let group = shell
-        .app
-        .db
-        .setting("portfolio_group")
-        .map(|v| v != "0")
-        .unwrap_or(true);
+    let sort = portfolio_sort(shell);
+    let descending = portfolio_descending(shell, sort);
+    let grouping = portfolio_grouping(shell);
+    // «Nessuna intestazione» conserva il vecchio elenco senza righe di conto
+    // (e le sue righe di cassa); solo tipo e valuta cambiano il raggruppamento.
+    if matches!(grouping, Grouping::Kind | Grouping::Currency) {
+        return portfolio_lines_grouped(shell, grouping, sort, descending);
+    }
+    let group = grouping == Grouping::Account;
     let mut grand = Money::ZERO;
     let mut grand_gain = Money::ZERO;
-    for account in shell.app.accounts.iter().filter(|a| a.kind == AccountKind::Investment) {
+    for account in &portfolio_included_accounts(shell) {
         let mut holdings: Vec<&HoldingView> = shell
             .holdings
             .iter()
@@ -665,7 +857,7 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
             // Nome, ultimo prezzo, prezzo precedente, quote, valore e
             // guadagno di ogni riga. Il prezzo precedente serve alla colonna
             // «Variazione»: senza quotazione resta una variazione nulla.
-            let mut rows: Vec<(String, Price, Price, f64, Money, Money, Option<i64>, String)> = holdings
+            let mut rows: Vec<PortfolioRow> = holdings
                 .iter()
                 .map(|h| {
                     let prev = shell
@@ -714,11 +906,7 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
                     security.symbol.clone(),
                 ));
             }
-            match sort {
-                1 => rows.sort_by(|a, b| b.4.cmp(&a.4)),
-                2 => rows.sort_by(|a, b| b.5.cmp(&a.5)),
-                _ => rows.sort_by(|a, b| a.0.cmp(&b.0)),
-            }
+            sort_portfolio_rows(&mut rows, sort, descending);
             for (name, price, prev, shares, value, gain, holding_id, symbol) in &rows {
                 let priced = !price.is_zero();
                 out.push(Line {
@@ -801,6 +989,123 @@ fn portfolio_lines(shell: &Shell) -> Vec<Line> {
     out
 }
 
+/// Elenco raggruppato per tipo o valuta: le posizioni sono quelle reali di
+/// `holdings`, i totali sono la somma del gruppo. Non inventa righe di cassa
+/// che il raggruppamento per tipo/valuta non sa attribuire.
+fn portfolio_lines_grouped(
+    shell: &Shell,
+    grouping: Grouping,
+    sort: usize,
+    descending: bool,
+) -> Vec<Line> {
+    let mut out = Vec::new();
+    let mut total = Money::ZERO;
+    let mut total_gain = Money::ZERO;
+    let holdings = portfolio_holdings(shell);
+    for group in portfolio_view::groups(&holdings, grouping) {
+        if grouping != Grouping::None {
+            out.push(Line {
+                kind: Kind::Group,
+                account_id: 0,
+                holding_id: None,
+                name: group.title.clone(),
+                symbol: String::new(),
+                currency: String::new(),
+                price: String::new(),
+                change: String::new(),
+                shares: String::new(),
+                value: plain(&shell.app, group.market_value),
+                gain: if group.gain.is_zero() {
+                    String::new()
+                } else {
+                    plain(&shell.app, group.gain)
+                },
+            });
+        }
+        let mut rows: Vec<&HoldingView> = group
+            .rows
+            .iter()
+            .filter_map(|index| holdings.get(*index))
+            .collect();
+        rows.sort_by(|a, b| match sort {
+            1 => a.market_value.cmp(&b.market_value),
+            2 => a.gain.cmp(&b.gain),
+            _ => a.name.cmp(&b.name),
+        });
+        if descending {
+            rows.reverse();
+        }
+        for holding in rows {
+            let previous = shell
+                .securities
+                .iter()
+                .find(|security| security.id == holding.holding.security_id)
+                .map(|security| security.prev_close)
+                .unwrap_or(Price::ZERO);
+            out.push(Line {
+                kind: Kind::Holding,
+                account_id: holding.holding.account_id,
+                holding_id: (holding.holding.id != 0).then_some(holding.holding.id),
+                name: holding.name.clone(),
+                symbol: holding.symbol.clone(),
+                currency: currency_label(&holding.currency),
+                price: if holding.price.is_zero() {
+                    String::new()
+                } else {
+                    super::price_number(holding.price)
+                },
+                change: change_text(holding.price, previous),
+                shares: shares_text(holding.holding.shares),
+                value: plain(&shell.app, holding.market_value),
+                gain: if holding.gain.is_zero() {
+                    String::new()
+                } else {
+                    plain(&shell.app, holding.gain)
+                },
+            });
+        }
+        if grouping != Grouping::None {
+            out.push(Line {
+                kind: Kind::Subtotal,
+                account_id: 0,
+                holding_id: None,
+                name: format!("Totale {}", group.title),
+                symbol: String::new(),
+                currency: String::new(),
+                price: String::new(),
+                change: String::new(),
+                shares: String::new(),
+                value: plain(&shell.app, group.market_value),
+                gain: if group.gain.is_zero() {
+                    String::new()
+                } else {
+                    plain(&shell.app, group.gain)
+                },
+            });
+        }
+        total += group.market_value;
+        total_gain += group.gain;
+    }
+    out.push(Line {
+        kind: Kind::Total,
+        account_id: 0,
+        holding_id: None,
+        name: "Totale generale".into(),
+        symbol: String::new(),
+        currency: String::new(),
+        price: String::new(),
+        change: String::new(),
+        shares: String::new(),
+        value: plain(&shell.app, total),
+        gain: if total_gain.is_zero() {
+            String::new()
+        } else {
+            plain(&shell.app, total_gain)
+        },
+    });
+    out
+}
+
 /// Conto corrente che alimenta un conto investimenti: l'archivio lo dichiara
 /// con `hacctRel`, non con il nome. Il conto titoli non tiene la liquidità in
 /// sé, la tiene il conto accanto.
@@ -857,7 +1162,8 @@ fn grouped(value: i64) -> String {
 fn portfolio_variation(shell: &Shell) -> (Money, Money) {
     let mut change = Money::ZERO;
     let mut previous = Money::ZERO;
-    for h in &shell.holdings {
+    let holdings = portfolio_holdings(shell);
+    for h in &holdings {
         let Some(sec) = shell.securities.iter().find(|s| s.id == h.holding.security_id) else {
             continue;
         };
@@ -1029,11 +1335,24 @@ fn portfolio_commands(shell: &mut Shell, c: &Canvas) {
     Sidebar::link(c, hits, 8, 139, "Aggiungi investimento", Act::TradeNew, false);
     Sidebar::link(c, hits, 8, 158, "Utilizza investimenti", Act::InvestTab(1), true);
     Sidebar::link(c, hits, 8, 177, "Registra attività", Act::Go(Page::Transactions), true);
-    Sidebar::link(c, hits, 8, 196, "Visualizza", Act::PortfolioView, true);
+    // La voce «Visualizza» apre il raggruppamento originale 25606. Le colonne
+    // restano sul clic dell'intestazione, che apre il modulo 25503.
+    Sidebar::link(c, hits, 8, 196, "Visualizza", Act::PortfolioGrouping, true);
     Sidebar::section(c, 227, "Altre operazioni", false);
     Sidebar::rule(c, 241);
     Sidebar::link(c, hits, 8, 249, "Immetti operazioni", Act::Go(Page::Transactions), true);
     Sidebar::link(c, hits, 8, 268, "Analizza portafoglio", Act::PortfolioAnalysis, true);
+    Sidebar::link(c, hits, 8, 287, "Cambia quote...", Act::PortfolioShares, true);
+    Sidebar::link(c, hits, 8, 306, "Elimina investimento...", Act::PortfolioDelete, true);
+    Sidebar::link(
+        c,
+        hits,
+        8,
+        325,
+        "Conti del portafoglio...",
+        Act::PortfolioAccounts,
+        true,
+    );
     // In fondo l'originale scrive «In linea», più smorto delle altre voci:
     // i Servizi in linea sono chiusi e il clic lo dice.
     // La scritta sta dentro un rettangolo di fondo più scuro (54,54,54):
@@ -1092,7 +1411,7 @@ fn account_commands(shell: &mut Shell, c: &Canvas) {
     Sidebar::section(c, 240, "Modifica", false);
     Sidebar::section(c, 253, "visualizzazione:", false);
     Sidebar::rule(c, 267);
-    Sidebar::link(c, hits, 8, 275, "Ordina elenco conti per", Act::PortfolioView, true);
+    Sidebar::link(c, hits, 8, 275, "Ordina elenco conti per", Act::TemplateOpen(25605), true);
     Sidebar::link(c, hits, 8, 294, "Visualizza tutti gli altri", Act::Go(Page::Accounts), false);
     Sidebar::link(c, hits, 8, 307, "conti", Act::Go(Page::Accounts), false);
 }
@@ -1119,10 +1438,28 @@ fn analysis(shell: &mut Shell, c: &Canvas, client: Rect) {
         .iter()
         .map(|a| (a.id, shell.app.db.balance(a.id).unwrap_or(Money::ZERO)))
         .collect();
-    let txs = shell.app.db.investment_transactions(None).unwrap_or_default();
+    let excluded = setting_ids(shell, PORTFOLIO_EXCLUDED_SETTING);
+    let accounts: Vec<Account> = shell
+        .app
+        .accounts
+        .iter()
+        .filter(|account| {
+            account.kind != AccountKind::Investment || !excluded.contains(&account.id)
+        })
+        .cloned()
+        .collect();
+    let holdings = portfolio_holdings(shell);
+    let txs: Vec<_> = shell
+        .app
+        .db
+        .investment_transactions(None)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|movement| !excluded.contains(&movement.account_id))
+        .collect();
     let report = crate::engine::portfolio_analysis::analyze(
-        &shell.app.accounts,
-        &shell.holdings,
+        &accounts,
+        &holdings,
         &balances,
         &txs,
         today,
@@ -1427,5 +1764,95 @@ mod tests {
         assert_eq!(percent_text(Money::from_units(-150), Money::from_units(17_386)), "-1%");
         // Senza un totale precedente non si inventa una percentuale.
         assert_eq!(percent_text(Money::from_units(150), Money::ZERO), "0%");
+    }
+
+    fn portfolio_row(name: &str, value: i64, gain: i64) -> PortfolioRow {
+        (
+            name.into(),
+            Price::ZERO,
+            Price::ZERO,
+            1.0,
+            Money::from_cents(value),
+            Money::from_cents(gain),
+            None,
+            String::new(),
+        )
+    }
+
+    #[test]
+    fn l_ordinamento_del_portafoglio_usa_colonna_e_verso() {
+        let mut rows = vec![
+            portfolio_row("Alfa", 300, 30),
+            portfolio_row("Beta", 100, 50),
+            portfolio_row("Gamma", 200, 10),
+        ];
+        let names = |rows: &[PortfolioRow]| {
+            rows.iter().map(|row| row.0.clone()).collect::<Vec<_>>()
+        };
+
+        sort_portfolio_rows(&mut rows, 0, false);
+        assert_eq!(names(&rows), ["Alfa", "Beta", "Gamma"]);
+        sort_portfolio_rows(&mut rows, 0, true);
+        assert_eq!(names(&rows), ["Gamma", "Beta", "Alfa"]);
+        sort_portfolio_rows(&mut rows, 1, false);
+        assert_eq!(names(&rows), ["Beta", "Gamma", "Alfa"]);
+        sort_portfolio_rows(&mut rows, 1, true);
+        assert_eq!(names(&rows), ["Alfa", "Gamma", "Beta"]);
+        sort_portfolio_rows(&mut rows, 2, false);
+        assert_eq!(names(&rows), ["Gamma", "Alfa", "Beta"]);
+        sort_portfolio_rows(&mut rows, 2, true);
+        assert_eq!(names(&rows), ["Beta", "Alfa", "Gamma"]);
+    }
+
+    #[test]
+    fn il_portafoglio_mostra_l_ordinamento_scelto() {
+        use crate::ui::app::headless_app;
+
+        let shell = Shell::new(headless_app());
+        let account = shell
+            .app
+            .accounts
+            .iter()
+            .find(|account| account.kind == AccountKind::Investment)
+            .map(|account| account.id)
+            .expect("un conto investimenti nella fixture");
+        let count = shell
+            .holdings
+            .iter()
+            .filter(|holding| holding.holding.account_id == account)
+            .count();
+        assert!(count >= 2, "servono due posizioni, trovate {count}");
+
+        let names = |shell: &Shell| {
+            portfolio_lines(shell)
+                .into_iter()
+                .filter(|line| line.kind == Kind::Holding && line.account_id == account)
+                .map(|line| line.name)
+                .collect::<Vec<_>>()
+        };
+
+        shell
+            .app
+            .db
+            .set_setting(PORTFOLIO_SORT_SETTING, "0")
+            .unwrap();
+        shell
+            .app
+            .db
+            .set_setting(PORTFOLIO_DIRECTION_SETTING, "1")
+            .unwrap();
+        let mut expected = names(&shell);
+        expected.sort();
+        expected.reverse();
+        assert_eq!(names(&shell), expected);
+
+        shell
+            .app
+            .db
+            .set_setting(PORTFOLIO_DIRECTION_SETTING, "0")
+            .unwrap();
+        let mut expected = names(&shell);
+        expected.sort();
+        assert_eq!(names(&shell), expected);
     }
 }

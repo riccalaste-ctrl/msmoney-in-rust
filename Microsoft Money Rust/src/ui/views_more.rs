@@ -2363,7 +2363,10 @@ pub fn tools(app: &mut MoneyApp, ui: &mut Ui) -> Option<Action> {
                 let manual = parse_decimal(&app.converter_rate).unwrap_or(1.0);
                 let from = currency::code_at(app.converter_from);
                 let to = currency::code_at(app.converter_to);
-                let result = currency::convert(amount, from, to, manual);
+                let result = app
+                    .db
+                    .convert_currency(amount, from, to, manual)
+                    .unwrap_or_else(|_| currency::convert(amount, from, to, manual));
                 ui.add_space(4.0);
                 ui.label(
                     RichText::new(format!("{} = {}", currency::format(amount, from), currency::format(result, to)))
@@ -2371,12 +2374,9 @@ pub fn tools(app: &mut MoneyApp, ui: &mut Ui) -> Option<Action> {
                         .strong()
                         .color(NAVY),
                 );
-                if let Some(rate) = currency::fixed_rate(from) {
-                    ui.label(
-                        RichText::new(format!("Cambio irrevocabile: 1 EUR = {rate} {from}"))
-                            .size(10.0)
-                            .color(MUTED),
-                    );
+                let historical = app.db.historical_rate(from).ok().flatten();
+                if let Some(note) = currency::rate_note(from, historical) {
+                    ui.label(RichText::new(note).size(10.0).color(MUTED));
                 }
                 ui.add_space(10.0);
                 theme::separator(ui);

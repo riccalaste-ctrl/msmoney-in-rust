@@ -1,0 +1,281 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Modifica conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Riepilogo risultati{{fnts=6}}",
+      "rect": [
+        128,
+        0,
+        273,
+        38
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Il prestito è stato calcolato come visualizzato nel riepilogo sottostante. Per accettare i valori scegliere Fine.{{fnts=1}}",
+      "rect": [
+        128,
+        39,
+        278,
+        39
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13121,
+      "class": "STATIC",
+      "text": "Per modificare le informazioni immesse, scegliere Indietro.{{fnts=1}}",
+      "rect": [
+        128,
+        99,
+        274,
+        28
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        122,
+        135,
+        284,
+        120
+      ]
+    },
+    {
+      "index": 5,
+      "id": 13154,
+      "class": "STATIC",
+      "text": "Capitale più interessi:",
+      "rect": [
+        138,
+        150,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 6,
+      "id": 13155,
+      "class": "STATIC",
+      "text": "Altre spese:",
+      "rect": [
+        138,
+        166,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 13157,
+      "class": "STATIC",
+      "text": "Totale rata:",
+      "rect": [
+        138,
+        183,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 13159,
+      "class": "STATIC",
+      "text": "Tasso di interesse:",
+      "rect": [
+        138,
+        200,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 9,
+      "id": 13161,
+      "class": "STATIC",
+      "text": "Data efficacia modifiche:",
+      "rect": [
+        138,
+        216,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 10,
+      "id": 13162,
+      "class": "STATIC",
+      "text": "Pagamenti da aggiornare:",
+      "rect": [
+        138,
+        232,
+        128,
+        12
+      ]
+    },
+    {
+      "index": 11,
+      "id": 13141,
+      "class": "STATIC",
+      "text": "{{fnts=2}}",
+      "rect": [
+        282,
+        150,
+        112,
+        12
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1066,
+      "class": "STATIC",
+      "text": "{{fnts=2}}",
+      "rect": [
+        282,
+        166,
+        112,
+        12
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1067,
+      "class": "STATIC",
+      "text": "{{fnts=2}}",
+      "rect": [
+        282,
+        183,
+        112,
+        12
+      ]
+    },
+    {
+      "index": 14,
+      "id": 13139,
+      "class": "STATIC",
+      "text": "{{fnts=2}}",
+      "rect": [
+        282,
+        200,
+        112,
+        12
+      ]
+    },
+    {
+      "index": 15,
+      "id": 1068,
+      "class": "STATIC",
+      "text": "{{fnts=2}}",
+      "rect": [
+        282,
+        216,
+        112,
+        12
+      ]
+    },
+    {
+      "index": 16,
+      "id": 13143,
+      "class": "STATIC",
+      "text": "{{fnts=2}}",
+      "rect": [
+        282,
+        232,
+        112,
+        12
+      ]
+    },
+    {
+      "index": 17,
+      "id": 13436,
+      "class": "STATIC",
+      "text": "Normale",
+      "rect": [
+        292,
+        135,
+        40,
+        12
+      ]
+    },
+    {
+      "index": 18,
+      "id": 13437,
+      "class": "STATIC",
+      "text": "Straordinario",
+      "rect": [
+        342,
+        135,
+        64,
+        12
+      ]
+    },
+    {
+      "index": 19,
+      "id": 13142,
+      "class": "STATIC",
+      "text": "{{fnts=2}}",
+      "rect": [
+        330,
+        156,
+        80,
+        12
+      ]
+    },
+    {
+      "index": 20,
+      "id": 1069,
+      "class": "STATIC",
+      "text": "{{fnts=2}}",
+      "rect": [
+        330,
+        190,
+        80,
+        12
+      ]
+    },
+    {
+      "index": 21,
+      "id": 13144,
+      "class": "STATIC",
+      "text": "{{fnts=2}}",
+      "rect": [
+        333,
+        224,
+        76,
+        12
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

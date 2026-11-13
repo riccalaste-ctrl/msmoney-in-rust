@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 6003,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160591040,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 273,
+  "h": 90,
+  "title": "Esegui backup su floppy",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342243585,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 212,
+      "y": 7,
+      "w": 54,
+      "h": 12,
+      "text": "Esegui &backup"
+    },
+    {
+      "id": 1085,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 212,
+      "y": 23,
+      "w": 54,
+      "h": 12,
+      "text": "&Non eseguire"
+    },
+    {
+      "id": 1007,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 212,
+      "y": 71,
+      "w": 54,
+      "h": 12,
+      "text": "&Opzioni..."
+    },
+    {
+      "id": 1072,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 7,
+      "w": 189,
+      "h": 31,
+      "text": "Indicare se si desidera eseguire il backup del file su disco floppy. L'ultimo backup su disco floppy è stato eseguito %d giorni fa."
+    },
+    {
+      "id": 1073,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 48,
+      "w": 203,
+      "h": 17,
+      "text": "Numero previsto di dischetti necessari:"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 72,
+      "w": 179,
+      "h": 11,
+      "text": "Scegliere Opzioni per cambiare le opzioni di backup."
+    }
+  ]
+}

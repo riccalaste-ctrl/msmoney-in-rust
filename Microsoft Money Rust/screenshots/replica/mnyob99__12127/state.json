@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12127",
+  "safe_key": "mnyob99__12127",
+  "index": 129,
+  "module": "mnyob99",
+  "id": 12127,
+  "title": "Avviso di scadenza",
+  "command": "WM_COMMAND 9129",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      521,
+      260
+    ],
+    "size": [
+      318,
+      204
+    ],
+    "crop": [
+      521,
+      260,
+      318,
+      204
+    ],
+    "body_top": 260,
+    "footer_y": 444
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12127\\shot.png",
+  "shot_sha256": "96e6af96107e5db32dd9a416c8dc95c5d11c663f358b23615f29011c69a2853d",
+  "tree": "screenshots\\replica\\mnyob99__12127\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12127\\template.json",
+  "controls": 5,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12127\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      339,
+      239
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 5
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

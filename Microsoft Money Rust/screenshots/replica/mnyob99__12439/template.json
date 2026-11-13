@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12439,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1220551744,
+  "ex_style": 65536,
+  "x": 0,
+  "y": 0,
+  "w": 316,
+  "h": 117,
+  "title": "Righe e colonne",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 0,
+  "font_italic": false,
+  "font_charset": 1,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342177292,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 9,
+      "w": 47,
+      "h": 8,
+      "text": "Su&btotale per:"
+    },
+    {
+      "id": 16451,
+      "class": "COMBOBOX",
+      "style": 1344340243,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 61,
+      "y": 8,
+      "w": 88,
+      "h": 59,
+      "text": ""
+    },
+    {
+      "id": 16475,
+      "class": "BUTTON",
+      "style": 1342373891,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 30,
+      "w": 108,
+      "h": 12,
+      "text": "Vi&sualizza dettagli calcoli"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 149,
+      "y": 27,
+      "w": 90,
+      "h": 18,
+      "text": "Non visuali&zzare redditività basata su dati inferiori a:"
+    },
+    {
+      "id": 16837,
+      "class": "EDIT",
+      "style": 1350631552,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 242,
+      "y": 30,
+      "w": 37,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 286,
+      "y": 32,
+      "w": 22,
+      "h": 12,
+      "text": "giorni."
+    }
+  ]
+}

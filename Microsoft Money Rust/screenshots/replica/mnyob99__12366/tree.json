@@ -1,0 +1,305 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      631,
+      78
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 2008,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=19}}",
+      "rect": [
+        0,
+        0,
+        144,
+        33
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1014,
+      "class": "BUTTON",
+      "text": "{{nofill, noframe, refusefocus, refusedefpush, hbmp=center, clrs=19}}",
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1016,
+      "class": "BUTTON",
+      "text": "{{nofill, noframe, refusefocus, refusedefpush, hbmp=center, clrs=19}}",
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1015,
+      "class": "BUTTON",
+      "text": "{{nofill, noframe, refusefocus, refusedefpush, hbmp=center, clrs=19}}",
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1017,
+      "class": "BUTTON",
+      "text": "{{nofill, noframe, refusefocus, refusedefpush, hbmp=center, clrs=19}}",
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1000,
+      "class": "BUTTON",
+      "text": "{{nofill, noframe, refusefocus, refusedefpush, hbmp=center, clrs=19}}",
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2023,
+      "class": "BUTTON",
+      "text": "Indietro{{nofill, noframe, refusefocus, refusedefpush, hbmp=center, clrs=32}}",
+      "rect": [
+        0,
+        0,
+        38,
+        10
+      ]
+    },
+    {
+      "index": 7,
+      "id": 2024,
+      "class": "BUTTON",
+      "text": "Avanti{{nofill, noframe, refusefocus, refusedefpush, hbmp=center, clrs=32}}",
+      "rect": [
+        0,
+        0,
+        32,
+        10
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2025,
+      "class": "BUTTON",
+      "text": "Principale{{nofill, noframe, refusefocus, refusedefpush, hbmp=center, clrs=32}}",
+      "rect": [
+        0,
+        0,
+        45,
+        10
+      ]
+    },
+    {
+      "index": 9,
+      "id": 2009,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=19}}",
+      "rect": [
+        144,
+        0,
+        487,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1001,
+      "class": "BUTTON",
+      "text": "Conti{{type=simple, clrs=19}}",
+      "rect": [
+        158,
+        0,
+        45,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1002,
+      "class": "BUTTON",
+      "text": "Pagamenti{{type=simple, clrs=19}}",
+      "rect": [
+        206,
+        0,
+        20,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1003,
+      "class": "BUTTON",
+      "text": "Fatturazione{{type=simple, clrs=19}}",
+      "rect": [
+        228,
+        0,
+        45,
+        18
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1004,
+      "class": "BUTTON",
+      "text": "Investimenti{{type=simple, clrs=19}}",
+      "rect": [
+        276,
+        0,
+        48,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1005,
+      "class": "BUTTON",
+      "text": "Fatturazione{{type=simple, clrs=19}}",
+      "rect": [
+        327,
+        0,
+        40,
+        18
+      ]
+    },
+    {
+      "index": 15,
+      "id": 1008,
+      "class": "BUTTON",
+      "text": "MoneyZone{{type=simple, clrs=19}}",
+      "rect": [
+        370,
+        0,
+        52,
+        18
+      ]
+    },
+    {
+      "index": 16,
+      "id": 1006,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        426,
+        0,
+        33,
+        18
+      ]
+    },
+    {
+      "index": 17,
+      "id": 1007,
+      "class": "BUTTON",
+      "text": "Rendiconti{{type=simple, clrs=19}}",
+      "rect": [
+        462,
+        0,
+        42,
+        18
+      ]
+    },
+    {
+      "index": 18,
+      "id": 1009,
+      "class": "BUTTON",
+      "text": "Categorie{{type=simple, clrs=19}}",
+      "rect": [
+        507,
+        0,
+        63,
+        18
+      ]
+    },
+    {
+      "index": 19,
+      "id": 1010,
+      "class": "BUTTON",
+      "text": "Altro{{nofill, noframe, refusefocus, refusedefpush, clrs=19, hbmp=right}}",
+      "rect": [
+        572,
+        0,
+        42,
+        18
+      ]
+    },
+    {
+      "index": 20,
+      "id": 1012,
+      "class": "BUTTON",
+      "text": "{{nofill, noframe, refusefocus, refusedefpush}}",
+      "rect": [
+        584,
+        0,
+        20,
+        18
+      ]
+    },
+    {
+      "index": 21,
+      "id": 1013,
+      "class": "BUTTON",
+      "text": "{{nofill, noframe, refusefocus, refusedefpush}}",
+      "rect": [
+        608,
+        0,
+        20,
+        18
+      ]
+    },
+    {
+      "index": 22,
+      "id": 2010,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        0,
+        33,
+        144,
+        18
+      ]
+    },
+    {
+      "index": 23,
+      "id": 2021,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        144,
+        18,
+        487,
+        33
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

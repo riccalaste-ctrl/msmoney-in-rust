@@ -1,0 +1,30 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mpport:25615",
+  "keys": [
+    "mpport:25615"
+  ],
+  "index": 367,
+  "area": "Portafoglio",
+  "module": "mpport",
+  "title": "Cambia quote",
+  "dlu": "273×237",
+  "controls": 13,
+  "matrix_status": "cablate",
+  "command": "Investimenti > Portafoglio > Cambia quote... (dialogo originale 25615, frazionamento del libro a lotti e persistenza)",
+  "test": "ui::shell::commands::tests::il_cambio_quote_salva_il_frazionamento_e_si_riapre; ui::shell::commands::tests::il_cambio_quote_rifiuta_una_quantita_non_valida_senza_chiudere",
+  "matrix_capture": "",
+  "recorded_at": "2026-11-08T20:22:56+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "blocked",
+  "reason": "Percorso originale non automatizzato in questa passata: dialogo contestuale da pagina/menu con sequenza di clic non ancora documentata.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  }
+}

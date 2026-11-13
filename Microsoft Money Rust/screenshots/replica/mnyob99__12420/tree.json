@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Caratteri",
+    "rect": [
+      0,
+      0,
+      472,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Tip&o di carattere:",
+      "rect": [
+        12,
+        12,
+        86,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1136,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        12,
+        30,
+        141,
+        134
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Dimensione:",
+      "rect": [
+        159,
+        12,
+        63,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1138,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        159,
+        30,
+        63,
+        134
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Esempio:",
+      "rect": [
+        237,
+        12,
+        46,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1092,
+      "class": "STATIC",
+      "text": "AaBbYyZz",
+      "rect": [
+        237,
+        30,
+        220,
+        92
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Larg&hezza colonne:",
+      "rect": [
+        237,
+        148,
+        96,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1042,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        339,
+        146,
+        122,
+        56
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

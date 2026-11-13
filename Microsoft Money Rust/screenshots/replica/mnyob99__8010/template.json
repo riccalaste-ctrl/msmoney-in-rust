@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 8010,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160591040,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 186,
+  "h": 46,
+  "title": "Rendiconto fiscale",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 7,
+      "w": 133,
+      "h": 18,
+      "text": "Indicare il tipo di operazioni da esportare."
+    },
+    {
+      "id": 1072,
+      "class": "BUTTON",
+      "style": 1342373897,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 14,
+      "y": 28,
+      "w": 38,
+      "h": 10,
+      "text": "&Lavoro"
+    },
+    {
+      "id": 1073,
+      "class": "BUTTON",
+      "style": 1342177289,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 69,
+      "y": 28,
+      "w": 43,
+      "h": 10,
+      "text": "&Personale"
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342373889,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 146,
+      "y": 7,
+      "w": 33,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342242816,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 146,
+      "y": 22,
+      "w": 33,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

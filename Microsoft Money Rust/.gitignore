@@ -1,2 +1,10 @@
 # Stato locale dell'agente: non fa parte del prodotto.
 .superpowers/
+
+# Corpus REA generato (pesante, rigenerabile con tools/build_corpus.py).
+corpus/
+# Toolchain locale per il corpus (Ghidra/JDK).
+.tools/
+
+# Artefatti del formato canonico X (rigenerabili con --canon / --canon-db)
+.parity/canon/

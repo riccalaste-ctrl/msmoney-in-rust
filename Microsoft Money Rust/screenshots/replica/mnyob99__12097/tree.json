@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      363,
+      205
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16178,
+      "class": "STATIC",
+      "text": "Scegliere quale tipo di operazioni in data anteriore a: %s dovranno essere eliminate dal conto.",
+      "rect": [
+        12,
+        12,
+        270,
+        51
+      ]
+    },
+    {
+      "index": 1,
+      "id": 108,
+      "class": "STATIC",
+      "text": "Conto:",
+      "rect": [
+        12,
+        64,
+        34,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16651,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        78,
+        64,
+        268,
+        14
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16260,
+      "class": "BUTTON",
+      "text": "&Elimina tutte le operazioni",
+      "rect": [
+        12,
+        86,
+        276,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16261,
+      "class": "BUTTON",
+      "text": "E&limina solo le operazioni controllate e riconciliate",
+      "rect": [
+        12,
+        106,
+        346,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16262,
+      "class": "BUTTON",
+      "text": "El&imina solo le operazioni riconciliate",
+      "rect": [
+        12,
+        128,
+        276,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16263,
+      "class": "BUTTON",
+      "text": "&Non eliminare alcuna operazione",
+      "rect": [
+        12,
+        148,
+        276,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        294,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        294,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

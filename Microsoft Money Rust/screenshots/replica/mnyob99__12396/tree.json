@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Quote da utilizzare",
+    "rect": [
+      0,
+      0,
+      447,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "LOTWIZ",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1500,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        138,
+        24,
+        284,
+        90
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1017,
+      "class": "BUTTON",
+      "text": "&Specificare le azioni da utilizzare per questa operazione.",
+      "rect": [
+        138,
+        120,
+        270,
+        33
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1016,
+      "class": "BUTTON",
+      "text": "&Utilizzare le prime azioni acquistate (metodo dato per scontato dall'ufficio delle imposte se non avvertito diversamente). Selezionare questa opzione se si desidera chiudere lotti nell'ambito di un fondo comune usando il valore unitario medio.",
+      "rect": [
+        138,
+        154,
+        270,
+        75
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1020,
+      "class": "BUTTON",
+      "text": "Tieni traccia di tutte le operazioni di investimento secondo il criterio &FIFO",
+      "rect": [
+        138,
+        240,
+        284,
+        28
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        423,
+        2
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        220,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        294,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        368,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

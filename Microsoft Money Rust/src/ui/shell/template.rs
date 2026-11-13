@@ -6,11 +6,40 @@
 //! di conferma spento che dice perché: la finestra non è ancora cablata
 //! all'archivio, quindi non finge di salvare.
 
+use crate::ui::dialogs_catalog;
 use crate::ui::dialogs_data::{self, DialogTemplate, TemplateControl};
 
 use super::*;
 
 const BS_TYPEMASK: u32 = 0x0000_000F;
+const WS_VISIBLE: u32 = 0x1000_0000;
+
+/// Testi che il dump lascia come segnaposto simbolico (il runtime Money li
+/// risolve dalla tabella stringhe). Senza questa risoluzione l'utente vede
+/// `IDS_DISCLAIMER` al posto della nota, che è il difetto segnalato.
+const IDS_DISCLAIMER: &str = "<b>Nota</b>: i servizi bancari in linea, l'intermediazione, la domiciliazione e i servizi di pagamenti elettronici a cui si accede attraverso Microsoft Money sono forniti da istituti finanziari indipendenti che devono essere considerati gli unici responsabili dei servizi offerti all'utente. Microsoft declina ogni responsabilità per i servizi offerti e non sostiene o consiglia i servizi offerti da alcun istituto finanziario.";
+const CONTO_NON_TENUTO: &str = "&Conto non tenuto presso una banca, una società finanziaria o un altro istituto finanziario.";
+
+fn display_text(template_id: i64, control: &TemplateControl) -> String {
+    let raw = if template_id == 131 && control.id == 1209 {
+        CONTO_NON_TENUTO
+    } else {
+        control.text.as_str()
+    };
+    // Il dump del copyright ISV contiene un segnaposto di sviluppo, non il
+    // testo localizzato: meglio lasciare vuota la riga che mostrarlo.
+    if raw.starts_with("Copyright ISV riga") {
+        return String::new();
+    }
+    let raw = raw.replace("IDS_DISCLAIMER", IDS_DISCLAIMER);
+    let mut text = dialogs_catalog::visible_text(&raw);
+    // I valori calcolati a runtime non sono nel template: un segnaposto
+    // visibile è meglio di `%1`, ma non finge di essere un dato reale.
+    for slot in ["%1", "%2", "%3", "%4"] {
+        text = text.replace(slot, "…");
+    }
+    text
+}
 const BS_AUTOCHECKBOX: u32 = 0x0000_0003;
 const BS_RADIOBUTTON: u32 = 0x0000_0004;
 const BS_AUTO3STATE: u32 = 0x0000_0006;
@@ -34,10 +63,18 @@ pub(super) struct TemplateDialog {
     template: &'static DialogTemplate,
     values: Vec<String>,
     checked: Vec<bool>,
+    /// Righe vere delle LISTBOX: le popola la procedura che apre la finestra.
+    list_rows: Vec<Vec<String>>,
+    /// Riga scelta in ogni LISTBOX, se c'è.
+    list_selection: Vec<Option<usize>>,
     focus: Option<usize>,
     /// Vero solo per le finestre che hanno una procedura dietro: le altre
     /// restano in sola visualizzazione e spiegano perché la conferma è spenta.
     wired: bool,
+    /// Finestra popolata con dati reali ma senza scrittura (es. previsione).
+    data_view: bool,
+    /// Riga di stato propria della procedura (prestito scelto, tasso).
+    custom_footer: Option<String>,
 }
 
 impl TemplateDialog {
@@ -55,19 +92,42 @@ impl TemplateDialog {
         Self::with_wiring(template, true)
     }
 
+    /// Template popolato con dati calcolati dall'archivio: la conferma resta
+    /// spenta, ma il piè di pagina dice che i valori sono reali e in sola
+    /// lettura, non che la finestra è scollegata.
+    pub(super) fn new_data_view(template: &'static DialogTemplate) -> TemplateDialog {
+        let mut dialog = Self::with_wiring(template, false);
+        dialog.data_view = true;
+        dialog
+    }
+
     fn with_wiring(template: &'static DialogTemplate, wired: bool) -> TemplateDialog {
         let values = template
             .controls
             .iter()
-            .map(|control| dialogs_data::visible_text(&control.text))
+            .map(|control| display_text(template.id, control))
             .collect();
-        let checked = vec![false; template.controls.len()];
+        let mut checked = vec![false; template.controls.len()];
+        // Il passo «Assegnare un istituto finanziario» dell'originale ha già
+        // selezionato «Conto tenuto presso»; il dump non porta lo stato, ma
+        // il primo radio del gruppo è quello scelto nell'originale.
+        if template.id == 131 {
+            if let Some(index) = template.controls.iter().position(|c| c.id == 1208) {
+                checked[index] = true;
+            }
+        }
+        let list_rows = vec![Vec::new(); template.controls.len()];
+        let list_selection = vec![None; template.controls.len()];
         TemplateDialog {
             template,
             values,
             checked,
+            list_rows,
+            list_selection,
             focus: None,
             wired,
+            data_view: false,
+            custom_footer: None,
         }
     }
 
@@ -75,6 +135,24 @@ impl TemplateDialog {
     /// all'ordine dei controlli nel dump.
     pub(super) fn control_index(&self, id: i64) -> Option<usize> {
         self.template.controls.iter().position(|control| control.id == id)
+    }
+
+    /// Identificativo originale del controllo in quella posizione: serve ai
+    /// dialoghi che devono distinguere combo, radio e pulsanti senza legarsi
+    /// all'ordine del dump.
+    pub(super) fn control_id(&self, index: usize) -> Option<i64> {
+        self.template.controls.get(index).map(|control| control.id)
+    }
+
+    /// Azione del controllo: il titolo della 12395 non è un pulsante, ma
+    /// l'interruttore della variante compatta 12417.
+    pub(super) fn control_action(&self, index: usize) -> Act {
+        let control = self.template.controls.get(index);
+        if self.template.id == 12395 && control.map(|control| control.id) == Some(2311) {
+            Act::ForecastToggle
+        } else {
+            Act::TemplateControl(index)
+        }
     }
 
     pub(super) fn value_by_id(&self, id: i64) -> String {
@@ -91,7 +169,7 @@ impl TemplateDialog {
     pub(super) fn radio_index(&self, fragment: &str) -> Option<usize> {
         self.template.controls.iter().enumerate().find_map(|(index, control)| {
             if Self::is_radio(control)
-                && dialogs_data::visible_text(&control.text).contains(fragment)
+                && display_text(self.template.id, control).contains(fragment)
             {
                 Some(index)
             } else {
@@ -122,6 +200,87 @@ impl TemplateDialog {
                 *value = checked;
             }
         }
+    }
+
+    /// Popola una LISTBOX con righe vere. La selezione resta sulla riga già
+    /// scelta, se esiste ancora; altrimenti passa alla prima.
+    pub(super) fn set_list_rows(&mut self, id: i64, rows: &[String]) {
+        if let Some(index) = self.control_index(id) {
+            if let Some(value) = self.values.get_mut(index) {
+                *value = rows.join("\n");
+            }
+            if let Some(slot) = self.list_rows.get_mut(index) {
+                *slot = rows.to_vec();
+            }
+            if let Some(selection) = self.list_selection.get_mut(index) {
+                *selection = if rows.is_empty() {
+                    None
+                } else {
+                    Some(selection.unwrap_or(0).min(rows.len() - 1))
+                };
+            }
+        }
+    }
+
+    pub(super) fn list_len(&self, id: i64) -> usize {
+        self.control_index(id)
+            .and_then(|index| self.list_rows.get(index))
+            .map(|rows| rows.len())
+            .unwrap_or(0)
+    }
+
+    pub(super) fn selected_list_row(&self, id: i64) -> Option<usize> {
+        self.control_index(id)
+            .and_then(|index| self.list_selection.get(index).copied().flatten())
+    }
+
+    pub(super) fn select_list_row(&mut self, id: i64, row: usize) -> bool {
+        let Some(index) = self.control_index(id) else {
+            return false;
+        };
+        let len = self.list_rows.get(index).map(|rows| rows.len()).unwrap_or(0);
+        if row >= len {
+            return false;
+        }
+        if let Some(selection) = self.list_selection.get_mut(index) {
+            *selection = Some(row);
+        }
+        self.focus = Some(index);
+        true
+    }
+
+    /// Sposta la scelta di `delta` righe, senza uscire dall'elenco.
+    pub(super) fn move_list_selection(&mut self, id: i64, delta: i32) -> bool {
+        let len = self.list_len(id);
+        if len == 0 {
+            return false;
+        }
+        let current = self.selected_list_row(id).unwrap_or(0) as i32;
+        let next = (current + delta).clamp(0, len as i32 - 1) as usize;
+        self.select_list_row(id, next)
+    }
+
+    /// Porta il fuoco sul controllo senza cambiarne il valore.
+    pub(super) fn focus_control(&mut self, index: usize) {
+        if index < self.template.controls.len() {
+            self.focus = Some(index);
+        }
+    }
+
+    /// Controllo attualmente in fuoco: Invio lo attiva nelle finestre che non
+    /// hanno un pulsante predefinito (per esempio la scelta 12345).
+    pub(super) fn focus_index(&self) -> Option<usize> {
+        self.focus
+    }
+
+    /// Riga di stato della procedura: nome del prestito e tasso vero, senza
+    /// aggiungere testo dentro i controlli originali (che hanno altezza fissa).
+    pub(super) fn set_footer(&mut self, footer: impl Into<String>) {
+        self.custom_footer = Some(footer.into());
+    }
+
+    pub(super) fn is_wired(&self) -> bool {
+        self.wired
     }
 
     /// Etichetta del radio scelto, senza l'eventuale `&` dell'acceleratore.
@@ -203,7 +362,7 @@ impl TemplateDialog {
         if !Self::is_button(control) || Self::is_check(control) || Self::is_radio(control) {
             return None;
         }
-        let label = dialogs_data::visible_text(&control.text);
+        let label = display_text(self.template.id, control);
         let lower = label.to_lowercase();
         if lower.contains("annulla")
             || lower.contains("chiudi")
@@ -218,6 +377,12 @@ impl TemplateDialog {
         if lower.contains("ok") || lower.contains("avanti") || lower.contains("fine") {
             if self.wired {
                 return Some(Press::Confirm);
+            }
+            if self.data_view {
+                return Some(Press::Message(
+                    "Questa finestra mostra dati reali in sola lettura: usare Chiudi per tornare alla pagina."
+                        .into(),
+                ));
             }
             return Some(Press::Message(
                 "Questa finestra originale mostra i controlli veri ma non è ancora cablata ai dati: la conferma è disattivata."
@@ -281,7 +446,7 @@ impl TemplateDialog {
             if !Self::is_button(control) || Self::is_check(control) || Self::is_radio(control) {
                 continue;
             }
-            let label = dialogs_data::visible_text(&control.text).to_lowercase();
+            let label = display_text(self.template.id, control).to_lowercase();
             if label.contains("ok") || label.contains("avanti") || label.contains("fine") {
                 return Some(index);
             }
@@ -294,7 +459,10 @@ impl TemplateDialog {
                 if Self::is_button(control)
                     && !Self::is_check(control)
                     && !Self::is_radio(control)
-                    && !dialogs_data::visible_text(&control.text).trim().is_empty()
+                    && !display_text(self.template.id, control).trim().is_empty()
+                    && !display_text(self.template.id, control)
+                        .to_lowercase()
+                        .contains("predefinite")
                 {
                     Some(index)
                 } else {
@@ -346,6 +514,20 @@ impl Shell {
         }
     }
 
+    /// Apre un template popolato con dati calcolati (previsione del saldo).
+    pub(super) fn open_data_template_id(&mut self, id: i64) -> bool {
+        match dialogs_data::template(id) {
+            Some(template) => {
+                self.template = Some(TemplateDialog::new_data_view(template));
+                true
+            }
+            None => {
+                self.status = format!("Finestra originale {id} non trovata nel catalogo.");
+                false
+            }
+        }
+    }
+
     /// Apre un template che ha una procedura reale dietro (wizard titoli).
     pub(super) fn open_wired_template_id(&mut self, id: i64) -> bool {
         match dialogs_data::template(id) {
@@ -377,6 +559,18 @@ impl Shell {
         let mut close = false;
         let mut confirm = false;
         let mut back = false;
+        let mut investment_advance = false;
+        let mut portfolio_shares_confirm = false;
+        let mut portfolio_delete_select = false;
+        let mut portfolio_delete_confirm = false;
+        let mut portfolio_accounts_toggle = false;
+        let mut portfolio_accounts_enter = false;
+        let mut loan_choice_button = None;
+        let mut loan_rate_preview = false;
+        let mut loan_payment_preview = false;
+        let mut loan_rate_apply = false;
+        let mut loan_rename_confirm = false;
+        let mut list_moved = false;
         let mut changed = false;
         let mut message = None;
         {
@@ -392,12 +586,56 @@ impl Shell {
                     dialog.next_focus(true);
                     changed = true;
                 }
+                0x26 => {
+                    let list_id = if dialog.template_id() == 25604 { 1005 } else { 2032 };
+                    list_moved = dialog.move_list_selection(list_id, -1);
+                    changed = true;
+                }
+                0x28 => {
+                    let list_id = if dialog.template_id() == 25604 { 1005 } else { 2032 };
+                    list_moved = dialog.move_list_selection(list_id, 1);
+                    changed = true;
+                }
+                0x20 if dialog.template_id() == 25604 => {
+                    portfolio_accounts_toggle = true;
+                    changed = true;
+                }
                 0x08 => {
                     dialog.backspace();
                     changed = true;
                 }
                 0x0D => {
-                    if let Some(index) = dialog.default_button() {
+                    if dialog.template_id() == 12348 {
+                        loan_rate_preview = true;
+                        changed = true;
+                    } else if dialog.template_id() == 12347 && dialog.is_wired() {
+                        loan_payment_preview = true;
+                        changed = true;
+                    } else if dialog.template_id() == 12346 {
+                        loan_rate_apply = true;
+                        changed = true;
+                    } else if matches!(dialog.template_id(), 16168 | 16169) && dialog.is_wired() {
+                        loan_rename_confirm = true;
+                        changed = true;
+                    } else if dialog.template_id() == 12345 && dialog.is_wired() {
+                        loan_choice_button = dialog.focus_index();
+                        changed = true;
+                    } else if dialog.template_id() == 25604 {
+                        portfolio_accounts_enter = true;
+                        changed = true;
+                    } else if dialog.template_id() == 25615 {
+                        portfolio_shares_confirm = true;
+                        changed = true;
+                    } else if dialog.template_id() == 18437 && dialog.is_wired() {
+                        portfolio_delete_select = true;
+                        changed = true;
+                    } else if dialog.template_id() == 25608 && dialog.is_wired() {
+                        portfolio_delete_confirm = true;
+                        changed = true;
+                    } else if dialog.template_id() == 25600 {
+                        investment_advance = true;
+                        changed = true;
+                    } else if let Some(index) = dialog.default_button() {
                         match dialog.press(index) {
                             Some(Press::Close) => {
                                 close = true;
@@ -425,11 +663,39 @@ impl Shell {
         if let Some(text) = message {
             self.status = text;
         }
+        if list_moved {
+            self.refresh_portfolio_delete_summary();
+        }
         if close {
             self.template = None;
             self.security = None;
+            self.loan_pending = None;
         }
-        if back {
+        if let Some(index) = loan_choice_button {
+            self.loan_modify_button(index);
+        } else if loan_rate_preview {
+            self.loan_rate_preview();
+        } else if loan_payment_preview {
+            self.loan_payment_preview();
+        } else if loan_rate_apply {
+            self.loan_rate_apply();
+        } else if loan_rename_confirm {
+            self.loan_rename_confirm();
+        } else if portfolio_accounts_toggle {
+            self.portfolio_accounts_toggle_selected();
+        } else if portfolio_accounts_enter {
+            self.status =
+                "Usare Spazio o il clic per includere/escludere un conto; le modifiche sono immediate."
+                    .into();
+        } else if portfolio_delete_select {
+            self.portfolio_delete_select_confirm();
+        } else if portfolio_delete_confirm {
+            self.portfolio_delete_confirm();
+        } else if portfolio_shares_confirm {
+            self.portfolio_shares_confirm();
+        } else if investment_advance {
+            self.investment_choice_advance();
+        } else if back {
             self.security_back();
         } else if confirm {
             self.security_confirm();
@@ -465,40 +731,39 @@ impl Shell {
             hdc,             Rect { left: origin.left + 5, top: origin.top + 5, right: origin.right + 5, bottom: origin.bottom + 5 },
             0x0020_2020,
         );
-        fill(hdc, origin, CREAM);
+        // Il cliente dei dialoghi originali è grigio-beige (233,229,217),
+        // non il crema delle pagine: con il colore sbagliato ogni pixel del
+        // dialogo risultava diverso anche quando il testo era corretto.
+        fill(hdc, origin, HDR_BAND);
         hline(hdc, origin.left, origin.right, origin.top, 0x0060_6060);
         hline(hdc, origin.left, origin.right, origin.bottom - 1, 0x0060_6060);
         vline(hdc, origin.left, origin.top, origin.bottom, 0x0060_6060);
         vline(hdc, origin.right - 1, origin.top, origin.bottom, 0x0060_6060);
 
-        // Barra del titolo con la X di chiusura, come una finestra vera.
-        fill(
-            hdc,
-            Rect { left: origin.left + 1, top: origin.top + 1, right: origin.right - 1, bottom: origin.top + 24 },
-            HEAD_BLUE,
-        );
-        text(
-            hdc,
-            fonts,
-            origin.left + 8,
-            origin.top + 4,
-            &template.title,
-            Style::Bold,
-            WHITE,
-        );
-        fill(
-            hdc,
-            Rect { left: origin.right - 22, top: origin.top + 3, right: origin.right - 5, bottom: origin.top + 21 },
-            0x00C8_3C3C,
-        );
-        text(hdc, fonts, origin.right - 17, origin.top + 4, "×", Style::Bold, WHITE);
-        hits.add(origin.right - 24, origin.top, origin.right - 1, origin.top + 24, Act::TemplateClose);
-
-        for (index, control) in template.controls.iter().enumerate() {
-            let control_left = origin.left + (control.x as f32 * scale) as i32;
-            let control_top = body_top + (control.y as f32 * scale) as i32;
-            let control_right = control_left + (control.w as f32 * scale) as i32;
-            let control_bottom = control_top + (control.h as f32 * scale) as i32;
+        // I template originali sono catturati nel solo cliente: niente barra
+        // del titolo finta, che sposterebbe ogni controllo rispetto all'originale.
+        let mut order: Vec<usize> = (0..template.controls.len()).collect();
+        order.sort_by_key(|index| {
+            if TemplateDialog::is_group(&template.controls[*index]) { 0 } else { 1 }
+        });
+        for index in order {
+            let control = &template.controls[index];
+            if control.style_bits & WS_VISIBLE == 0 {
+                continue;
+            }
+            let (cx, mut cy, cw, mut ch) = template_control_box(template.id, control);
+            if TemplateDialog::is_combo(control) {
+                // Un COMBOBOX porta l'altezza della lista aperta; chiuso deve
+                // occupare una sola riga, altrimenti copre le etichette sotto.
+                ch = ch.min(14);
+            }
+            if cy < 0 {
+                cy = 0;
+            }
+            let control_left = origin.left + (cx as f32 * scale) as i32;
+            let control_top = body_top + (cy as f32 * scale) as i32;
+            let control_right = control_left + (cw as f32 * scale) as i32;
+            let control_bottom = control_top + (ch as f32 * scale) as i32;
             if control_right <= origin.left || control_bottom <= body_top {
                 continue;
             }
@@ -511,6 +776,13 @@ impl Shell {
                 bottom: control_bottom.min(footer_y - 2),
             };
             if rect.right <= rect.left || rect.bottom <= rect.top {
+                continue;
+            }
+            if class.contains("classbarnpenline") {
+                // Il filetto originale è un controllo del template, non una
+                // riga aggiunta a fondo finestra: disegnarlo alla sua y tiene
+                // i pulsanti sotto la linea come nell'originale.
+                hline(hdc, rect.left, rect.right, rect.top.max(body_top), HDR_EDGE);
                 continue;
             }
             if TemplateDialog::is_group(control) {
@@ -530,32 +802,57 @@ impl Shell {
                     right: rect.left + box_size,
                     bottom: rect.top + (rect.bottom - rect.top - box_size).max(0) / 2 + box_size,
                 };
-                fill(hdc, tick, WHITE);
-                hline(hdc, tick.left, tick.right, tick.top, HDR_EDGE);
-                hline(hdc, tick.left, tick.right, tick.bottom - 1, HDR_EDGE);
-                vline(hdc, tick.left, tick.top, tick.bottom, HDR_EDGE);
-                vline(hdc, tick.right - 1, tick.top, tick.bottom, HDR_EDGE);
-                if dialog.checked[index] {
-                    if TemplateDialog::is_radio(control) {
-                        fill(
+                if TemplateDialog::is_radio(control) {
+                    // I radio originali sono tondi; la casella quadrata è il
+                    // segno più visibile che il dialogo non è quello vero.
+                    circle(hdc, tick, WHITE, HDR_EDGE);
+                    if dialog.checked[index] {
+                        circle(
                             hdc,
                             Rect { left: tick.left + 4, top: tick.top + 4, right: tick.right - 4, bottom: tick.bottom - 4 },
                             INK,
+                            INK,
                         );
-                    } else {
+                    }
+                } else {
+                    fill(hdc, tick, WHITE);
+                    hline(hdc, tick.left, tick.right, tick.top, HDR_EDGE);
+                    hline(hdc, tick.left, tick.right, tick.bottom - 1, HDR_EDGE);
+                    vline(hdc, tick.left, tick.top, tick.bottom, HDR_EDGE);
+                    vline(hdc, tick.right - 1, tick.top, tick.bottom, HDR_EDGE);
+                    if dialog.checked[index] {
                         hline(hdc, tick.left + 3, tick.left + 6, tick.top + 7, INK);
                         hline(hdc, tick.left + 6, tick.left + 10, tick.top + 4, INK);
                     }
                 }
-                text(
-                    hdc,
-                    fonts,
-                    tick.right + 4,
-                    rect.top + 1,
-                    label,
-                    Style::Body,
-                    INK,
-                );
+                let room = (rect.right - tick.right - 6).max(30);
+                let max_lines = (((rect.bottom - rect.top) / 12).max(1) as usize).min(3);
+                if max_lines == 1 {
+                    text(
+                        hdc,
+                        fonts,
+                        tick.right + 4,
+                        rect.top + 1,
+                        &ellipsis(label, hdc, fonts, Style::Small, room),
+                        Style::Small,
+                        INK,
+                    );
+                } else {
+                    for (row, line) in wrap_lines_style(hdc, fonts, label, room, max_lines, Style::Small)
+                        .iter()
+                        .enumerate()
+                    {
+                        text(
+                            hdc,
+                            fonts,
+                            tick.right + 4,
+                            rect.top + 1 + row as i32 * 12,
+                            line,
+                            Style::Small,
+                            INK,
+                        );
+                    }
+                }
                 hits.add_labeled(
                     rect.left,
                     rect.top,
@@ -581,13 +878,14 @@ impl Shell {
                     hline(hdc, rect.left + 1, rect.right - 1, rect.top + 1, HEAD_BLUE);
                 }
                 let ink = if enabled { INK } else { 0x008E_949E };
-                let width = measure(hdc, fonts, Style::Body, label);
+                let label = ellipsis(label, hdc, fonts, Style::Body, (rect.right - rect.left - 8).max(10));
+                let width = measure(hdc, fonts, Style::Body, &label);
                 text(
                     hdc,
                     fonts,
                     rect.left + (rect.right - rect.left - width).max(2) / 2,
                     rect.top + (rect.bottom - rect.top - 14).max(0) / 2 + 1,
-                    label,
+                    &label,
                     Style::Body,
                     ink,
                 );
@@ -601,19 +899,71 @@ impl Shell {
                 );
                 continue;
             }
+            if class.contains("moneytitle") {
+                if !label.trim().is_empty() {
+                    text(
+                        hdc,
+                        fonts,
+                        rect.left + 1,
+                        rect.top,
+                        label,
+                        Style::Bold,
+                        INK,
+                    );
+                }
+                // Il titolo della previsione completa è l'interruttore della
+                // variante compatta originale 12417.
+                let action = dialog.control_action(index);
+                if action == Act::ForecastToggle {
+                    hits.add_labeled(
+                        rect.left,
+                        rect.top,
+                        rect.right,
+                        rect.bottom,
+                        action,
+                        "Visualizza i dettagli della previsione",
+                    );
+                }
+                continue;
+            }
             if class == "static" || class.contains("static") {
                 if !label.trim().is_empty() {
                     let room = (rect.right - rect.left - 4).max(20);
-                    for (row, line) in wrap_lines(hdc, fonts, label, room, 6).iter().enumerate() {
+                    // `{{fnts=6}}` è il titolo del passo della procedura:
+                    // nell'originale è più grande e in grassetto, non una
+                    // normale etichetta da 8 pt.
+                    let heading = control.text.contains("{{fnts=6}}");
+                    let style = if heading { Style::Bold } else { Style::Small };
+                    let line_h = if heading { 15 } else { 12 };
+                    let max_lines = (((rect.bottom - rect.top) / line_h).max(1) as usize).min(12);
+                    if max_lines == 1 {
+                        // Etichetta di una riga: il testo lungo si accorcia
+                        // con i puntini invece di invadere il campo sotto.
                         text(
                             hdc,
                             fonts,
                             rect.left + 1,
-                            rect.top + 1 + row as i32 * 13,
-                            line,
-                            Style::Small,
+                            rect.top + 1,
+                            &ellipsis(label, hdc, fonts, style, room),
+                            style,
                             INK,
                         );
+                    } else {
+                        for (row, line) in wrap_lines_style(hdc, fonts, label, room, max_lines, style)
+                            .iter()
+                            .take(max_lines)
+                            .enumerate()
+                        {
+                            text(
+                                hdc,
+                                fonts,
+                                rect.left + 1,
+                                rect.top + 1 + row as i32 * line_h,
+                                line,
+                                style,
+                                INK,
+                            );
+                        }
                     }
                 }
                 continue;
@@ -655,10 +1005,48 @@ impl Shell {
                 hline(hdc, rect.left, rect.right, rect.bottom - 1, HDR_EDGE);
                 vline(hdc, rect.left, rect.top, rect.bottom, HDR_EDGE);
                 vline(hdc, rect.right - 1, rect.top, rect.bottom, HDR_EDGE);
-                let mut line_y = rect.top + 2;
-                for line in label.lines().take(8) {
-                    text(hdc, fonts, rect.left + 3, line_y, line, Style::Small, INK);
-                    line_y += 13;
+                let rows = &dialog.list_rows[index];
+                if rows.is_empty() {
+                    text(
+                        hdc,
+                        fonts,
+                        rect.left + 3,
+                        rect.top + 2,
+                        "Nessun elemento",
+                        Style::Small,
+                        0x008E_949E,
+                    );
+                    continue;
+                }
+                let row_h = 13;
+                let visible = ((rect.bottom - rect.top - 4) / row_h).max(1) as usize;
+                let selected = dialog.list_selection[index];
+                for (row, line) in rows.iter().enumerate().take(visible) {
+                    let row_top = rect.top + 2 + row as i32 * row_h;
+                    if Some(row) == selected {
+                        fill(
+                            hdc,
+                            Rect { left: rect.left + 2, top: row_top, right: rect.right - 2, bottom: row_top + row_h - 1 },
+                            HEAD_BLUE,
+                        );
+                    }
+                    text(
+                        hdc,
+                        fonts,
+                        rect.left + 4,
+                        row_top + 1,
+                        &ellipsis(line, hdc, fonts, Style::Small, rect.right - rect.left - 8),
+                        Style::Small,
+                        if Some(row) == selected { WHITE } else { INK },
+                    );
+                    hits.add_labeled(
+                        rect.left + 2,
+                        row_top,
+                        rect.right - 2,
+                        row_top + row_h - 1,
+                        Act::TemplateListItem(index, row),
+                        "Voce dell'elenco della finestra",
+                    );
                 }
                 continue;
             }
@@ -666,31 +1054,51 @@ impl Shell {
             // meglio niente che un rettangolo che finge di essere un controllo.
         }
 
-        // La ragione della conferma spenta sta dentro la finestra, in rosso,
-        // dove l'utente cerca il pulsante.
-        hline(hdc, origin.left + 8, origin.right - 8, footer_y - 4, HDR_EDGE);
-        let footer = if dialog.wired {
-            "Procedura originale: i campi vengono salvati nell'archivio."
-        } else {
-            "Finestra originale: controlli veri, conferma spenta (non ancora cablata all'archivio)."
-        };
-        text(
-            hdc,
-            fonts,
-            origin.left + 8,
-            footer_y,
-            footer,
-            Style::Small,
-            if dialog.wired { GREEN } else { RED },
-        );
+        // I quattro passi della modifica prestito non portano i pulsanti nel
+        // RT_DIALOG: nell'originale sono il footer standard della procedura.
+        // Senza di essi la scheda sembra un modulo senza uscita.
+        if matches!(template.id, 12345 | 12346 | 12347 | 12348) {
+            let targets: (Option<i64>, Option<i64>) = match template.id {
+                12345 => (None, Some(12346)),
+                12346 => (Some(12345), Some(12347)),
+                12347 => (Some(12346), Some(12348)),
+                12348 => (Some(12347), None),
+                _ => (None, None),
+            };
+            let by = origin.bottom - 30;
+            hline(hdc, origin.left + 8, origin.right - 8, by - 6, HDR_EDGE);
+            let width = 70;
+            let gap = 5;
+            let cancel_left = origin.right - 10 - width;
+            let next_left = cancel_left - gap - width;
+            let back_left = next_left - gap - width;
+            let mut button = |left: i32, label: &str, action: Option<Act>| {
+                let rect = Rect { left, top: by, right: left + width, bottom: by + 18 };
+                fill(hdc, rect, if action.is_some() { WHITE } else { 0x00E8_E8E8 });
+                hline(hdc, rect.left, rect.right, rect.top, HDR_EDGE);
+                hline(hdc, rect.left, rect.right, rect.bottom - 1, HDR_EDGE);
+                vline(hdc, rect.left, rect.top, rect.bottom, HDR_EDGE);
+                vline(hdc, rect.right - 1, rect.top, rect.bottom, HDR_EDGE);
+                let ink = if action.is_some() { INK } else { 0x008E_949E };
+                let text_width = measure(hdc, fonts, Style::Body, label);
+                text(hdc, fonts, left + (width - text_width).max(2) / 2, by + 2, label, Style::Body, ink);
+                if let Some(action) = action {
+                    hits.add_labeled(left, by, left + width, by + 18, action, "Pulsante della procedura");
+                }
+            };
+            button(back_left, "< Indietro", targets.0.map(Act::TemplateOpen));
+            button(next_left, "Avanti >", targets.1.map(Act::TemplateOpen));
+            button(cancel_left, "Annulla", Some(Act::TemplateClose));
+        }
 
         // Il fuoco si vede: un filetto blu sotto il campo scelto.
         if let Some(index) = dialog.focus {
             if let Some(control) = template.controls.get(index) {
-                let control_left = origin.left + (control.x as f32 * scale) as i32;
-                let control_top = body_top + (control.y as f32 * scale) as i32;
-                let control_right = control_left + (control.w as f32 * scale) as i32;
-                let control_bottom = control_top + (control.h as f32 * scale) as i32;
+                let (cx, cy, cw, ch) = template_control_box(template.id, control);
+                let control_left = origin.left + (cx as f32 * scale) as i32;
+                let control_top = body_top + (cy as f32 * scale) as i32;
+                let control_right = control_left + (cw as f32 * scale) as i32;
+                let control_bottom = control_top + (ch as f32 * scale) as i32;
                 hline(
                     hdc,
                     control_left.max(origin.left + 3),
@@ -713,23 +1121,45 @@ struct TemplateLayout {
     footer_y: i32,
 }
 
+/// Geometria dei controlli. Il dump della 12347 ha due campi e due etichette
+/// nello stesso punto (13146/13149 e 13436/13437): sono varianti alternative
+/// dell'originale, ma il nostro flusso usa entrambi. Qui vengono distanziate
+/// in due righe, senza toccare il resto della finestra.
+fn template_control_box(template_id: i64, control: &TemplateControl) -> (i32, i32, i32, i32) {
+    if template_id == 12347 {
+        return match control.id {
+            13436 => (187, 36, 77, 10),
+            13437 => (85, 68, 99, 8),
+            13146 => (187, 52, 76, 12),
+            13149 => (187, 68, 76, 12),
+            13119 => (85, 84, 103, 8),
+            1067 => (189, 84, 75, 8),
+            13450 => (189, 94, 75, 8),
+            _ => (control.x, control.y, control.w, control.h),
+        };
+    }
+    (control.x, control.y, control.w, control.h)
+}
+
 fn template_layout(template: &DialogTemplate, client: Rect) -> TemplateLayout {
-    const TITLE_H: i32 = 25;
-    const FOOTER_H: i32 = 26;
+    // I dialoghi originali a 96 DPI usano 1,5 px per DLU (Tahoma 8).
+    // La barra del titolo non fa parte del cliente catturato; il footer
+    // originale è di 27 px e contiene i pulsanti del template.
+    const FOOTER_H: i32 = 27;
     let max_w = (client.right - 80).max(200) as f32;
     let max_h = (client.bottom - 100).max(160) as f32;
     let by_w = max_w / template.w.max(1) as f32;
     let by_h = max_h / template.h.max(1) as f32;
-    let scale = 1.6_f32.min(by_w).min(by_h).max(0.7);
+    let scale = 1.5_f32.min(by_w).min(by_h).max(0.7);
     let content_height = (template.h as f32 * scale) as i32;
     let width = (template.w as f32 * scale) as i32;
-    let height = content_height + TITLE_H + FOOTER_H;
+    let height = content_height + FOOTER_H;
     let left = (client.right - width) / 2;
     let top = (client.bottom - height) / 2;
     TemplateLayout {
         scale,
         origin: Rect { left, top, right: left + width, bottom: top + height },
-        body_top: top + TITLE_H,
+        body_top: top,
         footer_y: top + height - 20,
     }
 }

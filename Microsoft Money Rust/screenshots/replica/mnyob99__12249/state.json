@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12249",
+  "safe_key": "mnyob99__12249",
+  "index": 177,
+  "module": "mnyob99",
+  "id": 12249,
+  "title": "Salva con nome",
+  "command": "WM_COMMAND 9177",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      486,
+      218
+    ],
+    "size": [
+      387,
+      289
+    ],
+    "crop": [
+      486,
+      218,
+      387,
+      289
+    ],
+    "body_top": 218,
+    "footer_y": 487
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12249\\shot.png",
+  "shot_sha256": "09d6e67007424c66a8dc81c95bcf8c547d378b5c5a4bb858f96d91d2dce248b5",
+  "tree": "screenshots\\replica\\mnyob99__12249\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12249\\template.json",
+  "controls": 18,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12249\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      412,
+      331
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 18
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Estrae i dati reali da sample.mny (MSISAM/Jet 4) e scrive assets/seed.json.
 
-Uso:  python tools/export_seed.py [percorso_sample.mny]
+Uso:  python tools/export_seed.py [percorso_sample.mny] [seed.json]
 Il file prodotto è il seed embedded dell'applicazione Rust.
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT.parent / "dev_modern" / "app"))
 from mny_reader import MnyDatabase  # noqa: E402
 
 SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "dev_modern" / "assets" / "sample.mny"
-OUT = ROOT / "assets" / "seed.json"
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "assets" / "seed.json"
 
 mny = MnyDatabase(SRC)
 print(f"lette {len(mny.tables)} tabelle da {SRC}")
@@ -66,14 +66,16 @@ for row in raw_categories:
     cid = row.get("hcat")
     if not cid:
         continue
-    categories.append(
-        {
-            "id": int(cid),
-            "name": (row.get("szFull") or f"Categoria {cid}").strip(),
-            "kind": category_kind(int(cid)),
-            "parent_id": int(row["hcatParent"]) if row.get("hcatParent") else None,
-        }
-    )
+    category = {
+        "id": int(cid),
+        "name": (row.get("szFull") or f"Categoria {cid}").strip(),
+        "kind": category_kind(int(cid)),
+        "parent_id": int(row["hcatParent"]) if row.get("hcatParent") else None,
+    }
+    vat = row.get("dVat")
+    if vat is not None and float(vat) > 0:
+        category["vat_rate"] = float(vat)
+    categories.append(category)
 categories.sort(key=lambda c: c["id"])
 
 payees = {r["hpay"]: (r.get("szFull") or "").strip() for r in mny.read_table("hpay") if r.get("hpay")}
@@ -87,21 +89,26 @@ for row in mny.read_table("htrn"):
     if not tid:
         continue
     amount = row.get("amt") or 0.0
-    transactions.append(
-        {
-            "id": int(tid),
-            "account_id": int(row["hacct"]) if row.get("hacct") else 1,
-            "date": row.get("dt") or "1999-01-01",
-            "amount_cents": int(round(amount * 100)),
-            "payee": (payees.get(row.get("hpay")) or "").strip(),
-            "category_id": int(row["hcat"]) if row.get("hcat") and row["hcat"] in cat_names else None,
-            "memo": (row.get("mComment") or "").strip(),
-            "cleared": (row.get("cs") or 0) in (1, 2, 3, True),
-            "number": (row.get("szId") or "").strip(),
-            "transfer_account_id": int(row["hacctLink"]) if row.get("hacctLink") else None,
-            "security_id": int(row["hsec"]) if row.get("hsec") else None,
-        }
-    )
+    transaction = {
+        "id": int(tid),
+        "account_id": int(row["hacct"]) if row.get("hacct") else 1,
+        "date": row.get("dt") or "1999-01-01",
+        "amount_cents": int(round(amount * 100)),
+        "payee": (payees.get(row.get("hpay")) or "").strip(),
+        "category_id": int(row["hcat"]) if row.get("hcat") and row["hcat"] in cat_names else None,
+        "memo": (row.get("mComment") or "").strip(),
+        "cleared": (row.get("cs") or 0) in (1, 2, 3, True),
+        "number": (row.get("szId") or "").strip(),
+        "transfer_account_id": int(row["hacctLink"]) if row.get("hacctLink") else None,
+        "security_id": int(row["hsec"]) if row.get("hsec") else None,
+    }
+    vat = row.get("amtVat")
+    vat_user = row.get("amtVATUser")
+    if vat is not None:
+        transaction["vat_cents"] = int(round(float(vat) * 100))
+    if vat_user is not None:
+        transaction["vat_user_cents"] = int(round(float(vat_user) * 100))
+    transactions.append(transaction)
 transactions.sort(key=lambda t: (t["date"], t["id"]))
 
 securities = []

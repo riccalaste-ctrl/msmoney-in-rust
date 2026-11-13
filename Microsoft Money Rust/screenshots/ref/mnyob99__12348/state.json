@@ -1,0 +1,54 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12348",
+  "keys": [
+    "mnyob99:12348"
+  ],
+  "index": 388,
+  "area": "Prestiti",
+  "module": "mnyob99",
+  "title": "Modifica conto prestito rateale",
+  "dlu": "274×170",
+  "controls": 7,
+  "matrix_status": "verificato",
+  "command": "Prestiti > Modifica prestito... > Tasso di interesse (dialogo originale 12348: tasso corrente e nuovo tasso)",
+  "test": "ui::shell::commands::loan_modify_tests::il_tasso_si_ricalcola_nel_riepilogo_e_si_riapre; ui::shell::commands::loan_modify_tests::il_tasso_rifiuta_valori_non_validi_senza_scrivere",
+  "matrix_capture": "screenshots/shell/fase3_modifica_prestito_tasso.png",
+  "recorded_at": "2026-11-08T22:06:30+00:00",
+  "source": "original",
+  "reachable": true,
+  "capture_status": "captured",
+  "reason": "",
+  "fixture": {
+    "path": "screenshots/loan_fixture.mny",
+    "sha256": "873dc233d7558e91caa8e1ca3988ec9f51e850006369e36bfca06b3cd3566d70"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json",
+    "shot": "shot.png"
+  },
+  "original": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Money2000_Aggiornato\\System\\msmoney.exe",
+    "sha256": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99_sha256": "9ba4efe93dfc182afff3dff68115e243b1b2c9d081491799bae27870775275b8"
+  },
+  "window": {
+    "title": "Modifica conto prestito rateale",
+    "native_title": "Modifica prestito rateale: Prestito Test",
+    "class": "#32770",
+    "client": [
+      494,
+      346
+    ],
+    "expected_title": "Modifica conto prestito rateale",
+    "title_match": false,
+    "content_title_match": true,
+    "title_note": "Il titolo nativo del wizard aggiunge il nome del conto; la pagina e i controlli corrispondono alla firma."
+  },
+  "proof": {
+    "tree_source": "original-dialog-template",
+    "tree_is_live_uia": false,
+    "shot": "screenshots\\ref\\mnyob99__12348\\shot.png"
+  }
+}

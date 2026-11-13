@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Esegui backup",
+    "rect": [
+      0,
+      0,
+      432,
+      177
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16283,
+      "class": "STATIC",
+      "text": "Scegliere Opzioni per cambiare le opzioni di backup.",
+      "rect": [
+        12,
+        122,
+        250,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 102,
+      "class": "STATIC",
+      "text": "Salva copia di &backup in:",
+      "rect": [
+        12,
+        78,
+        124,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16418,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        12,
+        94,
+        302,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1043,
+      "class": "BUTTON",
+      "text": "&Sfoglia...",
+      "rect": [
+        338,
+        94,
+        82,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16995,
+      "class": "BUTTON",
+      "text": "&Opzioni...",
+      "rect": [
+        338,
+        118,
+        82,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "&Esegui backup",
+      "rect": [
+        338,
+        12,
+        82,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16350,
+      "class": "BUTTON",
+      "text": "&Non eseguire",
+      "rect": [
+        338,
+        36,
+        82,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16284,
+      "class": "STATIC",
+      "text": "Quando si esce dal programma o si apre un nuovo file si consiglia di eseguire il backup del file utilizzato.",
+      "rect": [
+        12,
+        12,
+        306,
+        36
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16286,
+      "class": "STATIC",
+      "text": "Il backup consente di conservare una copia del lavoro nell'eventualità che il file venga perduto o danneggiato.",
+      "rect": [
+        12,
+        51,
+        316,
+        27
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

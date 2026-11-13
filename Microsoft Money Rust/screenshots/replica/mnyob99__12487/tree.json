@@ -1,0 +1,149 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Registra trasferimento",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16721,
+      "class": "STATIC",
+      "text": "Destinazione investimenti da trasferire{{fnts=6}}",
+      "rect": [
+        140,
+        24,
+        291,
+        48
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Immettere il nome del conto di destinazione o selezionarlo dall'elenco.",
+      "rect": [
+        140,
+        76,
+        284,
+        36
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Conto:",
+      "rect": [
+        140,
+        118,
+        78,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1505,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        225,
+        118,
+        183,
+        189
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Data del trasferimento{{fnts=6}}",
+      "rect": [
+        140,
+        158,
+        284,
+        24
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16310,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        140,
+        183,
+        102,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "INVEST",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 10,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        9
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

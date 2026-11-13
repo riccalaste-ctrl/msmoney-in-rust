@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Aggiorna conto pensionistico: %1",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Investimenti presenti sul conto al termine del periodo relativo all'estratto{{fnts=6}}",
+      "rect": [
+        140,
+        20,
+        284,
+        56
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1304,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        140,
+        82,
+        284,
+        138
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1018,
+      "class": "BUTTON",
+      "text": "&Aggiungi investimenti...",
+      "rect": [
+        140,
+        230,
+        130,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1004,
+      "class": "BUTTON",
+      "text": "&< Indietro",
+      "rect": [
+        207,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Posticipa",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "STATEMNT",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

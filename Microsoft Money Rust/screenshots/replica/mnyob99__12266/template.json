@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12266,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1221066816,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 274,
+  "h": 170,
+  "title": "",
+  "font": "Tohoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1,
+      "class": "classbarnpict",
+      "style": 1342308356,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 0,
+      "w": 77,
+      "h": 170,
+      "text": "paywiz"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 87,
+      "y": 14,
+      "w": 170,
+      "h": 20,
+      "text": "Payee Description:{{fnts=6}}"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 87,
+      "y": 36,
+      "w": 170,
+      "h": 26,
+      "text": "Check whether this payee is a customer or vendor.\nYou can also check both or leave both blank:"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342242819,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 87,
+      "y": 67,
+      "w": 47,
+      "h": 10,
+      "text": "&Customer"
+    },
+    {
+      "id": 3,
+      "class": "BUTTON",
+      "style": 1342242819,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 87,
+      "y": 82,
+      "w": 39,
+      "h": 10,
+      "text": "&Vendor"
+    }
+  ]
+}

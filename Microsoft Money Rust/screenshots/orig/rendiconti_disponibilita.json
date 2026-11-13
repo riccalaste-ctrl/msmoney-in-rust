@@ -1,5 +1,5 @@
 {
-  "tool": "golden.py v2",
+  "tool": "golden.py v3",
   "archive": {
     "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
     "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
@@ -19,12 +19,14 @@
     1000,
     1720
   ],
-  "money_system": "C:\\Money2000\\System",
+  "money_system": "C:\\Program Files (x86)\\Microsoft Money 2000\\System",
   "dpi": 96,
   "screen": [
     1360,
     768
   ],
+  "driver": "nav v2: DDE MoneyApp/OpenURL + WM_COMMAND + LB_SETCURSEL/BM_CLICK + clic postato, finestra fuori schermo",
+  "offscreen": true,
   "tabs": {
     "Conti": [
       158,
@@ -79,14 +81,16 @@
     "Altro"
   ],
   "page": "rendiconti_disponibilita",
-  "method": "WM_COMMAND 159 + gruppo del selettore (30,107)",
+  "method": "WM_COMMAND 159 + BM_CLICK sul gruppo «Disponibilità»",
   "expected_title": "",
   "title_seal": "460473048a15a3488575095a19b68a23977e938f9be1a6f31fcf7c7712b2a91e",
   "tab_strip_seal": "6e09cd5336d4b24ce4fb384f0ab0d5e68f3affa833f066c29fa061f13b8c05e3",
+  "status": "exact",
+  "frozen": false,
   "client": [
     1360,
     725
   ],
-  "sha256": "1bbc7f2caf584f324728c8f770063fbd5e236313484d9e7c7e2ee58e1d5c4808",
-  "captured_at": "2026-10-29T12:56:28+00:00"
+  "sha256": "6801dc58464c9d53b131f052189f5b0e4050b192ec04c103dd94e6827a4bce85",
+  "captured_at": "2026-11-09T18:05:57+00:00"
 }

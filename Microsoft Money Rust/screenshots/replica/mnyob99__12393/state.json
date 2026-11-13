@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12393",
+  "safe_key": "mnyob99__12393",
+  "index": 292,
+  "module": "mnyob99",
+  "id": 12393,
+  "title": "Pagamento ricevuto",
+  "command": "WM_COMMAND 9292",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      456,
+      188
+    ],
+    "size": [
+      447,
+      348
+    ],
+    "crop": [
+      456,
+      188,
+      447,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12393\\shot.png",
+  "shot_sha256": "745b13b2fdc063242dcd9654f1d5d61bc1fbdd78f2e9961bec2bb812b677e473",
+  "tree": "screenshots\\replica\\mnyob99__12393\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12393\\template.json",
+  "controls": 12,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12393\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      447,
+      348
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 12
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:24+00:00"
+}

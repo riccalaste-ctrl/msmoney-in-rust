@@ -1,0 +1,37 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:24017",
+  "keys": [
+    "mnyob99:24017",
+    "mnyob99:24020",
+    "mnyob99:24023",
+    "mnyob99:24024"
+  ],
+  "index": 107,
+  "area": "Da classificare",
+  "module": "mnyob99",
+  "title": "Dialog",
+  "dlu": "290×214",
+  "controls": 8,
+  "matrix_status": "non disponibile",
+  "command": "Strumenti > Finestre originali > mnyob99 > Dialog",
+  "test": "ui::shell::template::tests::tutte_le_finestre_del_catalogo_hanno_controlli_e_conferma_spenta",
+  "matrix_capture": "—",
+  "recorded_at": "2026-11-08T20:22:53+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "unreachable",
+  "reason": "Firma non cablata. Prova mancante: Nessun override/handler applicativo: il catalogo mostra i controlli e il test è quello generico di conferma spenta.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  },
+  "matrix_reason": {
+    "motivo": "Firma non cablata",
+    "prova": "Nessun override/handler applicativo: il catalogo mostra i controlli e il test è quello generico di conferma spenta."
+  }
+}

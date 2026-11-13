@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12317",
+  "safe_key": "mnyob99__12317",
+  "index": 226,
+  "module": "mnyob99",
+  "id": 12317,
+  "title": "Trova operazioni",
+  "command": "WM_COMMAND 9226",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      402,
+      140
+    ],
+    "size": [
+      555,
+      444
+    ],
+    "crop": [
+      402,
+      140,
+      555,
+      444
+    ],
+    "body_top": 140,
+    "footer_y": 564
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12317\\shot.png",
+  "shot_sha256": "0238ceaacf214ff6077ceb68d5f7cd2f3d94bf1c2aeea2845a983ac1e05ff2af",
+  "tree": "screenshots\\replica\\mnyob99__12317\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12317\\template.json",
+  "controls": 9,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12317\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      592,
+      495
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 9
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:24+00:00"
+}

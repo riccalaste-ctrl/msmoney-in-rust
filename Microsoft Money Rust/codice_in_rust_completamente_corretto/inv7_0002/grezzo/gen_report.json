@@ -1,0 +1,13 @@
+{
+  "program": "inv7.ocx",
+  "language_id": "x86:LE:32:default",
+  "functions": 500,
+  "ops": 108459,
+  "unsupported_ops": 0,
+  "unsupported_by_opcode": {},
+  "tail_calls": 10,
+  "fully_supported_functions": 500,
+  "unsupported_functions": 0,
+  "generated_lines": 122909,
+  "generation_seconds": 2.564
+}

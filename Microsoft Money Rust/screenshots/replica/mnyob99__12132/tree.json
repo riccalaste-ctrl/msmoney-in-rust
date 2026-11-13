@@ -1,0 +1,233 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo fondo di investimento monetario",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Immettere il nome dell'investimento {{fnts=6}}",
+      "rect": [
+        138,
+        24,
+        284,
+        24
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "È possibile immettere l'abbreviazione e le altre informazioni adesso o in seguito.",
+      "rect": [
+        138,
+        52,
+        285,
+        27
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16721,
+      "class": "STATIC",
+      "text": "N&ome:",
+      "rect": [
+        138,
+        93,
+        63,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17019,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        218,
+        92,
+        208,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16722,
+      "class": "STATIC",
+      "text": "A&bbreviazione:",
+      "rect": [
+        138,
+        120,
+        74,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16158,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        218,
+        117,
+        110,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1019,
+      "class": "BUTTON",
+      "text": "T&rova",
+      "rect": [
+        339,
+        117,
+        87,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1442,
+      "class": "STATIC",
+      "text": "&Paese:",
+      "rect": [
+        138,
+        146,
+        56,
+        15
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1443,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        218,
+        142,
+        208,
+        150
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16724,
+      "class": "STATIC",
+      "text": "Euro:",
+      "rect": [
+        140,
+        171,
+        64,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 17111,
+      "class": "BUTTON",
+      "text": "Converti l'investimento in &euro",
+      "rect": [
+        218,
+        168,
+        168,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 16723,
+      "class": "STATIC",
+      "text": "Situazione:",
+      "rect": [
+        138,
+        192,
+        62,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 16743,
+      "class": "BUTTON",
+      "text": "Esente d&a imposte",
+      "rect": [
+        218,
+        190,
+        159,
+        18
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Fine",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 15,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 16,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "INVEST",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 17,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

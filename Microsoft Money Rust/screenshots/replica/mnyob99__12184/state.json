@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12184",
+  "safe_key": "mnyob99__12184",
+  "index": 166,
+  "module": "mnyob99",
+  "id": 12184,
+  "title": "Elimina categoria",
+  "command": "WM_COMMAND 9166",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      463,
+      284
+    ],
+    "size": [
+      433,
+      156
+    ],
+    "crop": [
+      463,
+      284,
+      433,
+      156
+    ],
+    "body_top": 284,
+    "footer_y": 420
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12184\\shot.png",
+  "shot_sha256": "5a224b60cfbe836fc32d264054f68d2a45a1b05d2be710b9b4415fb5f0f3abba",
+  "tree": "screenshots\\replica\\mnyob99__12184\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12184\\template.json",
+  "controls": 8,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12184\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      462,
+      188
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 8
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

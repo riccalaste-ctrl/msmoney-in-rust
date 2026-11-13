@@ -1,0 +1,197 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo titolo obbligazionario",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Controllare le informazioni riportate di seguito.{{fnts=6}}",
+      "rect": [
+        140,
+        24,
+        284,
+        42
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Controllare la correttezza delle informazioni, quindi fare clic su Avanti.",
+      "rect": [
+        140,
+        84,
+        284,
+        27
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16721,
+      "class": "STATIC",
+      "text": "N&ome:",
+      "rect": [
+        140,
+        123,
+        69,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17019,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        208,
+        122,
+        212,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1029,
+      "class": "STATIC",
+      "text": "&Fonetico:",
+      "rect": [
+        140,
+        152,
+        58,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1030,
+      "class": "ClassMoneyImeEdit",
+      "text": "{{imes=5}}",
+      "rect": [
+        208,
+        150,
+        212,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1442,
+      "class": "STATIC",
+      "text": "&Paese:",
+      "rect": [
+        140,
+        177,
+        56,
+        15
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1443,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        208,
+        174,
+        212,
+        150
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16724,
+      "class": "STATIC",
+      "text": "Euro:",
+      "rect": [
+        140,
+        202,
+        64,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 17111,
+      "class": "BUTTON",
+      "text": "Converti l'investimento in &euro",
+      "rect": [
+        208,
+        200,
+        166,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "INVEST",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 14,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        9
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

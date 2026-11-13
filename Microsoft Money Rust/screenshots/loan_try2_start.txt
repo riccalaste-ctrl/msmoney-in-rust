@@ -1,0 +1,93 @@
+WINDOW: loan_try2 - Microsoft Money
+   0 Pane                   x=   0 y=  43 w=1360 h= 66  
+   1 Pane                   x=   0 y=  43 w= 144 h= 47  
+   2 Pane                   x=  12 y=  46 w=  24 h= 22  
+   3 Pane                   x=  36 y=  46 w=  10 h= 22  
+   4 Pane                   x=  60 y=  46 w=  24 h= 22  
+   5 Pane                   x=  84 y=  46 w=  10 h= 22  
+   6 Pane                   x= 108 y=  46 w=  24 h= 22  
+   7 Pane                   x=   5 y=  67 w=  38 h= 11  Indietro
+   8 Pane                   x=  56 y=  67 w=  32 h= 11  Avanti
+   9 Pane                   x=  97 y=  67 w=  45 h= 11  Principale
+  10 Pane                   x= 144 y=  43 w=1286 h= 20  
+  11 Pane                   x= 158 y=  43 w=  26 h= 20  Conti
+  12 Pane                   x= 194 y=  43 w=  51 h= 20  Pagamenti
+  13 Pane                   x= 255 y=  43 w=  62 h= 20  Fatturazione
+  14 Pane                   x= 327 y=  43 w=  60 h= 20  Investimenti
+  15 Pane                   x= 397 y=  43 w=  65 h= 20  Pianificazione
+  16 Pane                   x= 472 y=  43 w=  51 h= 20  Rendiconti
+  17 Pane                   x= 533 y=  43 w=  39 h= 20  Altro
+  18 Pane                   x=1312 y=  43 w=  20 h= 20  
+  19 Pane                   x=1312 y=  43 w=  20 h= 20  
+  20 Pane                   x=1336 y=  43 w=  20 h= 20  
+  21 Pane                   x=   0 y=  90 w= 144 h= 20  
+  22 Pane                   x=   0 y=  90 w= 144 h= 20  
+  23 Pane                   x=   8 y=  90 w= 129 h= 20  
+  24 Pane                   x= 144 y=  63 w=1216 h= 47  
+  25 Pane                   x= 144 y=  63 w= 214 h= 47  
+  26 Pane                   x= 358 y=  63 w=1002 h= 47  
+  27 Pane                   x= 144 y=  63 w=  12 h= 12  
+  28 Pane                   x= 144 y=  63 w=  12 h= 12  
+  29 Pane                   x= 155 y=  63 w=1187 h= 47  Selezionare un'attività
+  30 Pane                   x=   0 y= 109 w=1360 h=659  
+  31 Pane                   x=   0 y= 109 w=1360 h=659  
+  32 Pane                   x=   0 y= 109 w= 144 h= 72  
+  33 Pane                   x=   0 y= 181 w= 144 h=587  
+  34 Pane                   x= 144 y= 109 w=1216 h=659  
+  35 Pane                   x= 144 y= 109 w=1199 h=659  
+  36 Pane                   x= 148 y= 123 w= 238 h= 69  
+  37 Pane                   x= 148 y= 123 w= 238 h= 69  
+  38 Pane                   x= 158 y= 123 w= 218 h= 69  <p color="alt2" ><b>Operazioni frequenti</b></p><hr size=1px style="margin-top: 3px; margin-bottom: 3px" color="alt5" ><p>Si è scelto di non visualizzare alcun collegamento su questa pagina.</p><p  style="margin-top: 0"><a STYLE="text-decoration: none; hover-decoration: underline" href="money://processstart/{9a0fd393-f223-11d0-9b68-0060b0576655}/2/0/1">Aggiungere un'operazione all'elenco</a></p>
+  39 Pane                   x= 158 y= 123 w=   1 h=  1  
+  40 Pane                   x= 386 y= 123 w= 238 h=160  
+  41 Pane                   x= 386 y= 123 w= 238 h=160  
+  42 Pane                   x= 396 y= 123 w= 218 h=160  <p color="alt2" ><b>Vai ai centri finanziari di Money</b></p><hr color="alt5" size=1px style="margin-top: 3px; margin-bottom: 3px"><p style="margin-top:0; padding-bottom:7"><a style="text-decoration: none; hover-decoration: underline" href="money://area/Accounts">Conti</a></p><p style="margin-top: 0; padding-bottom: 7"><a style="text-decoration: none; hover-decoration: underline" href="money://area/Bills">Pagamenti e depositi</a></p><p style="margin-top:0; padding-bottom:7"><a style="text-decoration: none; hover-decoration: underline" href="money://area/Business">Fatturazione</a></p><p style="margin-top:0; padding-bottom:7"><a style="text-decoration: none; hover-decoration: underline" href="money://area/Investments">Investimenti</a></p><p style="margin-top:0; padding-bottom:7"><a style="text-decoration: none; hover-decoration: underline" href="money://area/Planner">Pianificazione</a></p><p style="margin-top:0; padding-bottom: 7"><a style="text-decoration: none; hover-decoration: underline" href="money://area/Lists">Categorie e beneficiari</a></p><p style="margin-top: 0; padding-bottom: 7"><a style="text-decoration: none; hover-decoration: underline" href="money://area/Reports">Rendiconti</a></p>
+  43 Pane                   x= 396 y= 123 w=   1 h=  1  
+  44 Pane                   x= 396 y= 123 w=   1 h=  1  
+  45 Pane                   x= 396 y= 123 w=   1 h=  1  
+  46 Pane                   x= 396 y= 123 w=   1 h=  1  
+  47 Pane                   x= 396 y= 123 w=   1 h=  1  
+  48 Pane                   x= 396 y= 123 w=   1 h=  1  
+  49 Pane                   x= 396 y= 123 w=   1 h=  1  
+  50 Pane                   x= 624 y= 123 w= 238 h= 91  
+  51 Pane                   x= 624 y= 123 w= 238 h= 91  
+  52 Pane                   x= 634 y= 123 w= 218 h= 91  <p color="alt2" ><b>Conti giornalieri</b></p><hr color="alt5" size=1px style="margin-top: 3px; margin-bottom: 3px"><p style="margin-top: 5px"><b>Conto</b></p>
+<p style="margin-top: previous" align=right><b>Saldo finale</b></p><P STYLE="margin-right: 112; margin-top: 5">
+<A STYLE="text-decoration: none; hover-decoration: underline" HREF="money://navigate/{9a0fd39e-f223-11d0-9b68-0060b0576655}/Acct/2" TITLE="">
+Corrente Davide</A></P>
+<P STYLE="margin-top: previous" WIDTH="102" ALIGN="right">
+7.500.000,00 Lit</P><P STYLE="margin-right: 112; margin-top: 5">
+<A STYLE="text-decoration: none; hover-decoration: underline" HREF="money://navigate/{9a0fd39e-f223-11d0-9b68-0060b0576655}/Acct/3" TITLE="">
+Corrente Valeria</A></P>
+<P STYLE="margin-top: previous" WIDTH="102" ALIGN="right">
+1.200.100.000,00 Lit</P><p style="margin-top: 7px"><a STYLE="text-decoration: none; hover-decoration: underline" href="money://navigate/{9a0fd40c-f223-11d0-9b68-0060b0576655}">Vai all'elenco conti</a>
+  53 Pane                   x= 634 y= 123 w=   1 h=  1  
+  54 Pane                   x= 634 y= 123 w=   1 h=  1  
+  55 Pane                   x= 634 y= 123 w=   1 h=  1  
+  56 Pane                   x= 862 y= 123 w= 238 h= 75  
+  57 Pane                   x= 862 y= 123 w= 238 h= 75  
+  58 Pane                   x= 872 y= 123 w= 218 h= 75  <p><img src="res://273678336/#5204" mask="auto"></p>
+<p color="alt2" style="margin-top: previous; padding-top: -2; margin-left: 20">
+<b>Promemoria</b>
+</p>
+<hr color="alt5" size=1px style="margin-top: 3px; margin-bottom: 3px"><p style="margin-top:0; padding-bottom:7"><A STYLE="text-decoration: none; hover-decoration: underline" HREF="money://navigate/{9a0fd3a2-f223-11d0-9b68-0060b0576655}" TITLE="">È possibile visualizzare il rendiconto mensile di ottobre</A></P><p style="margin-top:0; padding-bottom:7"><a STYLE="text-decoration: none; hover-decoration: underline" href="money://processstart/{9a0fd3ee-f223-11d0-9b68-0060b0576655}">Pagamenti scaduti</a></P>
+  59 Pane                   x= 872 y= 123 w=   1 h=  1  
+  60 Pane                   x= 872 y= 123 w=   1 h=  1  
+  61 Pane                   x=1100 y= 123 w= 238 h= 82  
+  62 Pane                   x=1100 y= 123 w= 238 h= 82  
+  63 Pane                   x=1110 y= 123 w= 218 h= 20  <p color="alt2" ><img src="res://541065216/#18438" mask="auto"> Annunci</p><hr size=1px color="alt5" style="margin-top: 3px; margin-bottom: 3px">
+  64 Pane                   x=1110 y= 143 w= 218 h= 26  
+<P>Click below to get the latest on personal finance from MSN MoneyCentral.
+</P>
+  65 Pane                   x=1132 y= 179 w= 196 h= 26  <P><A HREF="money://tool/updateinet"><FONT COLOR="alt3">Aggiorna informazioni via Internet</FONT></A></P>
+<P style="margin-top: 0"><FONT color="alt3">Nessun aggiornamento recente</FONT></P>
+  66 Pane                   x=1132 y= 179 w=   1 h=  1  
+  67 Pane                   x=1110 y= 181 w=  17 h= 11  
+  68 Pane                   x=  11 y= 184 w= 123 h= 60  <b> Davide e Valeria Del Monte - Schermata principale</b>
+  69 Pane                   x=  11 y= 250 w= 123 h= 24  <p><b>Visualizza:</b></p><hr style="margin-top: 3px" size="1px">
+  70 Pane                   x=  11 y= 270 w= 123 h= 16  Base
+  71 Pane                   x=  11 y= 289 w= 123 h= 16  Completa
+  72 Pane                   x=  11 y= 309 w= 123 h= 16  Personalizzata
+  73 Pane                   x=  11 y= 421 w= 123 h= 39  <p style="padding-top: 1px"><img src="res://541065216/#18438" mask="auto"></p>
+<p style="margin-top: previous; margin-left: 20px;"><a style="text-decoration: none; hover-decoration: underline" href="money://tool/updateinet"><b>Aggiorna informazioni via Internet</b></a></p>
+  74 Pane                   x=  11 y= 421 w=   1 h=  1  

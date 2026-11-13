@@ -1,0 +1,57 @@
+{
+  "key": "mnyob99:12254",
+  "safe_key": "mnyob99__12254",
+  "index": 182,
+  "module": "mnyob99",
+  "id": 12254,
+  "title": "Nuova categoria",
+  "command": "WM_COMMAND 9182",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12254\\shot.png",
+  "shot_sha256": "edbf4b7aca49100fc91d23e03f72f2287585b41141e56bc21554f1e58f142ab3",
+  "tree": "screenshots\\replica\\mnyob99__12254\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12254\\template.json",
+  "controls": 12,
+  "original": null,
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      464,
+      393
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 12
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

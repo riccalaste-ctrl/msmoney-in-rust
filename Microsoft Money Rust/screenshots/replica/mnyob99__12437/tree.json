@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Mostra &saldi per:",
+      "rect": [
+        12,
+        14,
+        108,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16452,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        129,
+        12,
+        171,
+        104
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1053,
+      "class": "STATIC",
+      "text": "&Visualizza:",
+      "rect": [
+        12,
+        40,
+        82,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1043,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        129,
+        38,
+        171,
+        88
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Livello di dettaglio",
+      "rect": [
+        12,
+        116,
+        332,
+        48
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16590,
+      "class": "BUTTON",
+      "text": "&Conti",
+      "rect": [
+        24,
+        136,
+        68,
+        14
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16591,
+      "class": "BUTTON",
+      "text": "Ti&pi di conto",
+      "rect": [
+        114,
+        136,
+        84,
+        15
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16592,
+      "class": "BUTTON",
+      "text": "Att&ività e passività",
+      "rect": [
+        220,
+        136,
+        112,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

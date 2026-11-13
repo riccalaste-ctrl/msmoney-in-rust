@@ -1,0 +1,46 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12454",
+  "keys": [
+    "mnyob99:12454"
+  ],
+  "index": 222,
+  "area": "File e strumenti",
+  "module": "mnyob99",
+  "title": "Scegli Consigli di Money",
+  "dlu": "321×141",
+  "controls": 5,
+  "matrix_status": "cablate",
+  "command": "Strumenti > Personalizza i Consigli di Money",
+  "test": "shell_pages: consigli salvati in settings",
+  "matrix_capture": "screenshots/shell/fase1_consigli.png",
+  "recorded_at": "2026-11-08T20:22:54+00:00",
+  "source": "original",
+  "reachable": true,
+  "capture_status": "captured",
+  "reason": "",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json",
+    "shot": "shot.png"
+  },
+  "original": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Money2000_Aggiornato\\System\\msmoney.exe",
+    "sha256": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99_sha256": "9ba4efe93dfc182afff3dff68115e243b1b2c9d081491799bae27870775275b8"
+  },
+  "window": {
+    "title": "Opzioni Consigli di Money",
+    "class": "#32770",
+    "client": [
+      517,
+      298
+    ],
+    "expected_title": "Opzioni Consigli di Money",
+    "title_match": true
+  }
+}

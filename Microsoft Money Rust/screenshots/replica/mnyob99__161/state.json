@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:161",
+  "safe_key": "mnyob99__161",
+  "index": 23,
+  "module": "mnyob99",
+  "id": 161,
+  "title": "Impostazione automatica conti",
+  "command": "WM_COMMAND 9023",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__161\\shot.png",
+  "shot_sha256": "c4e435221574f267f4d96eea45fd8743ef6b1cdfbd1fae3e6195ca69970ec948",
+  "tree": "screenshots\\replica\\mnyob99__161\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__161\\template.json",
+  "controls": 8,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__161\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      464,
+      393
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 8
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:21+00:00"
+}

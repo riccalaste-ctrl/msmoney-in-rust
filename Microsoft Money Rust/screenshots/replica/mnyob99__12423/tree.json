@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Includi",
+      "rect": [
+        12,
+        12,
+        273,
+        69
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16453,
+      "class": "BUTTON",
+      "text": "A&bbreviazione",
+      "rect": [
+        24,
+        32,
+        111,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16471,
+      "class": "BUTTON",
+      "text": "&Informaz. bancarie",
+      "rect": [
+        152,
+        32,
+        117,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17018,
+      "class": "BUTTON",
+      "text": "&Saldo conti",
+      "rect": [
+        24,
+        51,
+        111,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16487,
+      "class": "BUTTON",
+      "text": "&Limite conto",
+      "rect": [
+        152,
+        51,
+        117,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

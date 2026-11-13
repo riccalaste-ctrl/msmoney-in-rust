@@ -93,16 +93,16 @@ impl Shell {
         match step {
             Step::Type => {
                 let choice = self.security_radio().to_lowercase();
-                if choice.contains("azionari") {
-                    if let Some(wizard) = self.security.as_mut() {
-                        wizard.step = Step::Stock;
-                    }
-                    self.open_wired_template_id(12134);
-                } else if choice.contains("obbligazionari") {
+                if choice.contains("obbligazionari") {
                     if let Some(wizard) = self.security.as_mut() {
                         wizard.step = Step::Bond;
                     }
                     self.open_wired_template_id(12135);
+                } else if choice.contains("azionari") {
+                    if let Some(wizard) = self.security.as_mut() {
+                        wizard.step = Step::Stock;
+                    }
+                    self.open_wired_template_id(12134);
                 } else {
                     self.status =
                         "Scegliere «Titoli azionari» o «Titoli obbligazionari».".into();
@@ -311,7 +311,9 @@ mod tests {
     /// ma legge e scrive gli stessi controlli che il wizard usa a video.
     #[test]
     fn il_wizard_azione_salva_titolo_e_dettagli() {
-        let mut shell = Shell::new(crate::ui::app::headless_app());
+        let path = temp_db("wizard-azione");
+        let _ = std::fs::remove_file(&path);
+        let mut shell = Shell::new(crate::ui::app::headless_app_at(&path));
         assert!(shell.start_security_wizard());
         let radio = shell
             .template
@@ -346,6 +348,22 @@ mod tests {
             .expect("dettagli del wizard");
         assert!(details.contains("Italia"), "dettagli: {details}");
         assert!(details.contains("\"tax_exempt\":true"), "dettagli: {details}");
+        drop(shell);
+
+        let app = crate::ui::app::headless_app_at(&path);
+        let reopened = app
+            .securities
+            .iter()
+            .find(|security| security.symbol == "AUDIT2000")
+            .expect("titolo riletto dopo la riapertura");
+        assert_eq!(reopened.kind, "Azione");
+        let details = app
+            .db
+            .security_details(reopened.id)
+            .unwrap()
+            .expect("dettagli riletti");
+        assert!(details.contains("Italia"), "dettagli riletti: {details}");
+        remove_db(&path);
     }
 
     #[test]
@@ -354,5 +372,90 @@ mod tests {
         assert_eq!(unique_symbol(&list, "", "Eni"), "ENI2");
         assert_eq!(unique_symbol(&list, "eni", "Eni"), "ENI2");
         assert_eq!(unique_symbol(&list, "abc 123", "Alpha"), "ABC123");
+    }
+
+    fn temp_db(label: &str) -> std::path::PathBuf {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        std::env::temp_dir().join(format!(
+            "money_security_{label}_{}_{}.db",
+            std::process::id(),
+            unique
+        ))
+    }
+
+    fn remove_db(path: &std::path::Path) {
+        let _ = std::fs::remove_file(path);
+        let _ = std::fs::remove_file(path.with_extension("db-wal"));
+        let _ = std::fs::remove_file(path.with_extension("db-shm"));
+    }
+
+    #[test]
+    fn il_wizard_obbligazione_completa_tutti_i_passi_e_si_riapre() {
+        let path = temp_db("wizard-obbligazione");
+        let _ = std::fs::remove_file(&path);
+        let mut shell = Shell::new(crate::ui::app::headless_app_at(&path));
+        assert!(shell.start_security_wizard());
+        let radio = shell
+            .template
+            .as_ref()
+            .and_then(|dialog| dialog.radio_index("obbligazionari"))
+            .expect("radio Titoli obbligazionari");
+        shell.template.as_mut().unwrap().toggle(radio);
+        assert!(shell.security_confirm());
+        assert_eq!(
+            shell.template.as_ref().map(|dialog| dialog.template_id()),
+            Some(12135)
+        );
+        let dialog = shell.template.as_mut().unwrap();
+        dialog.set_value_by_id(17019, "Obbligazione test 2000");
+        dialog.set_value_by_id(1030, "Obbligazione test");
+        dialog.set_value_by_id(1443, "Italia");
+        assert!(shell.security_confirm());
+        assert_eq!(
+            shell.template.as_ref().map(|dialog| dialog.template_id()),
+            Some(12137)
+        );
+        let dialog = shell.template.as_mut().unwrap();
+        dialog.set_value_by_id(1504, "100");
+        dialog.set_value_by_id(16744, "5");
+        dialog.set_value_by_id(1448, "3");
+        dialog.set_value_by_id(16310, "31/12/2030");
+        dialog.set_value_by_id(1503, "31/12/2029");
+        dialog.set_checked_by_id(16743, true);
+        assert!(shell.security_confirm());
+        assert_eq!(
+            shell.template.as_ref().map(|dialog| dialog.template_id()),
+            Some(12138)
+        );
+        let dialog = shell.template.as_mut().unwrap();
+        dialog.set_value_by_id(1527, "Obbligazioni");
+        assert!(shell.security_confirm());
+        assert!(shell.template.is_none());
+        let security = shell
+            .securities
+            .iter()
+            .find(|security| security.name == "Obbligazione test 2000")
+            .expect("obbligazione salvata");
+        assert_eq!(security.kind, "Obbligazione");
+        let details = shell
+            .app
+            .db
+            .security_details(security.id)
+            .unwrap()
+            .expect("dettagli dell'obbligazione");
+        assert!(details.contains("12138"), "dettagli: {details}");
+        assert!(details.contains("Obbligazioni"), "dettagli: {details}");
+        drop(shell);
+
+        let app = crate::ui::app::headless_app_at(&path);
+        assert!(app
+            .securities
+            .iter()
+            .any(|security| security.name == "Obbligazione test 2000"
+                && security.kind == "Obbligazione"));
+        remove_db(&path);
     }
 }

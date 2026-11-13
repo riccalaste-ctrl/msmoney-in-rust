@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12100",
+  "safe_key": "mnyob99__12100",
+  "index": 115,
+  "module": "mnyob99",
+  "id": 12100,
+  "title": "Modifica pagamenti rate predefiniti",
+  "command": "WM_COMMAND 9115",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      456,
+      243
+    ],
+    "size": [
+      447,
+      238
+    ],
+    "crop": [
+      456,
+      243,
+      447,
+      238
+    ],
+    "body_top": 243,
+    "footer_y": 461
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12100\\shot.png",
+  "shot_sha256": "3dc19be3c41a01240f8932ba5f056f2929b6fdd3e0fd8f62420ef0047ff203c0",
+  "tree": "screenshots\\replica\\mnyob99__12100\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12100\\template.json",
+  "controls": 9,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12100\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      476,
+      276
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 9
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

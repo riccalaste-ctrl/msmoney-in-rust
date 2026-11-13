@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 6008,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160591040,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 337,
+  "h": 222,
+  "title": "Contratto Microsoft con l'utente finale",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1001,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 203,
+      "w": 56,
+      "h": 12,
+      "text": "S&tampa..."
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 214,
+      "y": 203,
+      "w": 56,
+      "h": 12,
+      "text": "&Sì"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 274,
+      "y": 203,
+      "w": 56,
+      "h": 12,
+      "text": "&No"
+    },
+    {
+      "id": 1089,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 29,
+      "w": 323,
+      "h": 166,
+      "text": "Static"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 7,
+      "w": 252,
+      "h": 12,
+      "text": "Contratto Microsoft con l'utente finale{{fnts=6}}"
+    }
+  ]
+}

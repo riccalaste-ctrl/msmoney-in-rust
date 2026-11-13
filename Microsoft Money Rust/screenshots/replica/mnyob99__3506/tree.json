@@ -1,0 +1,53 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      415,
+      151
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1119,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        8,
+        72,
+        390,
+        33
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1072,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        12,
+        9,
+        388,
+        56
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1092,
+      "class": "STATIC",
+      "text": "Scegliere il nome file e la directory per l'estratto conto esportato relativo all'investimento. Il file verrà salvato come testo delimitato da tabulazione e potrà essere aperto in un foglio elettronico o in un altro programma.",
+      "rect": [
+        18,
+        21,
+        344,
+        36
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

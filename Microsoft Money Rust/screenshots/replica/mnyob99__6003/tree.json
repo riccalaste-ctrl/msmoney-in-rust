@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Esegui backup su floppy",
+    "rect": [
+      0,
+      0,
+      409,
+      162
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Esegui &backup",
+      "rect": [
+        318,
+        10,
+        81,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1085,
+      "class": "BUTTON",
+      "text": "&Non eseguire",
+      "rect": [
+        318,
+        34,
+        81,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1007,
+      "class": "BUTTON",
+      "text": "&Opzioni...",
+      "rect": [
+        318,
+        106,
+        81,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1072,
+      "class": "STATIC",
+      "text": "Indicare se si desidera eseguire il backup del file su disco floppy. L'ultimo backup su disco floppy è stato eseguito %d giorni fa.",
+      "rect": [
+        10,
+        10,
+        284,
+        46
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1073,
+      "class": "STATIC",
+      "text": "Numero previsto di dischetti necessari:",
+      "rect": [
+        10,
+        72,
+        304,
+        26
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Scegliere Opzioni per cambiare le opzioni di backup.",
+      "rect": [
+        10,
+        108,
+        268,
+        16
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

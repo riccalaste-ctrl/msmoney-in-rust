@@ -1,0 +1,27 @@
+WINDOW: Modifica prestito rateale: Prestito Test
+   0 Pane                   x= 444 y= 234 w= 473 h=276  Modifica conto prestito rateale
+   1 Pane                   x= 446 y= 234 w= 116 h=276  ACCTWIZ
+   2 Pane                   x= 572 y= 234 w= 273 h= 41  Riepilogo risultati
+   3 Pane                   x= 572 y= 276 w= 278 h= 42  Il prestito è stato calcolato come visualizzato nel riepilogo sottostante. Per accettare i valori scegliere Fine.
+   4 Pane                   x= 572 y= 341 w= 275 h= 31  Per modificare le informazioni immesse, scegliere Indietro.
+   5 Pane                   x= 566 y= 380 w= 284 h=130  
+   6 Pane                   x= 582 y= 397 w= 126 h= 13  Capitale più interessi:
+   7 Pane                   x= 582 y= 414 w= 126 h= 13  Altre spese:
+   8 Pane                   x= 582 y= 432 w= 126 h= 13  Totale rata:
+   9 Pane                   x= 582 y= 450 w= 126 h= 13  Tasso di interesse:
+  10 Pane                   x= 582 y= 468 w= 126 h= 13  Data efficacia modifiche:
+  11 Pane                   x= 582 y= 486 w= 128 h= 13  Pagamenti da aggiornare:
+  12 Pane                   x= 726 y= 397 w= 113 h= 13  188.712,34
+  13 Pane                   x= 726 y= 414 w= 113 h= 13  0,00
+  14 Pane                   x= 726 y= 432 w= 113 h= 13  188.712,34
+  15 Pane                   x= 726 y= 450 w= 113 h= 13  5%
+  16 Pane                   x= 726 y= 468 w= 113 h= 13  08/11/2026
+  17 Pane                   x= 726 y= 486 w= 113 h= 13  0
+  18 Pane                   x= 444 y= 234 w= 414 h=  5  
+  19 Pane                   x= 824 y= 235 w=  34 h= 17  
+  20 Pane                   x= 444 y= 522 w= 473 h=  2  
+  21 Pane                   x= 682 y= 536 w=  75 h= 23  < Indietro
+  22 Pane                   x= 757 y= 536 w=  75 h= 23  Fine
+  23 Pane                   x= 842 y= 536 w=  75 h= 23  Annulla
+  24 Pane                   x= 448 y= 533 w=  24 h= 26  
+  25 Pane                   x= 448 y= 533 w=  24 h= 26  

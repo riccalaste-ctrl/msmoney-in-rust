@@ -1,0 +1,41 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16525,
+      "class": "BUTTON",
+      "text": "In&dica il controvalore di valuta locale per ogni unità di valuta estera",
+      "rect": [
+        12,
+        12,
+        345,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16526,
+      "class": "BUTTON",
+      "text": "&Indica il controvalore di valuta estera per ogni unità di valuta locale",
+      "rect": [
+        12,
+        33,
+        345,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

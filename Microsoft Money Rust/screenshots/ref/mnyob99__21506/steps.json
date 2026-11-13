@@ -1,0 +1,9 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:21506",
+  "outcome": "unreachable",
+  "source": "matrix",
+  "command": "Strumenti > Finestre originali > mnyob99 > Microsoft Money",
+  "steps": [],
+  "reason": "Firma non cablata. Prova mancante: Nessun override/handler applicativo: il catalogo mostra i controlli e il test è quello generico di conferma spenta."
+}

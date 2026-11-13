@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:2422",
+  "safe_key": "mnyob99__2422",
+  "index": 25,
+  "module": "mnyob99",
+  "id": 2422,
+  "title": "Rinomina beneficiario",
+  "command": "WM_COMMAND 9025",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      525,
+      303
+    ],
+    "size": [
+      309,
+      118
+    ],
+    "crop": [
+      525,
+      303,
+      309,
+      118
+    ],
+    "body_top": 303,
+    "footer_y": 401
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__2422\\shot.png",
+  "shot_sha256": "3021079399ebbd0d9b46d50c858a3f0e9760e1eb7684acb27d11d8fb575699ee",
+  "tree": "screenshots\\replica\\mnyob99__2422\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__2422\\template.json",
+  "controls": 8,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__2422\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      329,
+      148
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 8
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:21+00:00"
+}

@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12039,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 63,
+  "y": 32,
+  "w": 279,
+  "h": 85,
+  "title": "Archivia",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 100,
+      "class": "STATIC",
+      "style": 1342177408,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 206,
+      "h": 26,
+      "text": "Verrà creata una copia di archivio del file corrente. Il programma richiederà di confermare il nome della copia di archivio."
+    },
+    {
+      "id": 101,
+      "class": "STATIC",
+      "style": 1342177408,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 39,
+      "w": 202,
+      "h": 20,
+      "text": "Sarà anche possibile definire quale tipo di operazioni rimuovere dal file corrente."
+    },
+    {
+      "id": 102,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 67,
+      "w": 199,
+      "h": 11,
+      "text": "Rimuov&ere dal file corrente le operazioni anteriori alla data:"
+    },
+    {
+      "id": 16420,
+      "class": "classregedit",
+      "style": 1350819968,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 218,
+      "y": 65,
+      "w": 53,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342374657,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 231,
+      "y": 8,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342373888,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 231,
+      "y": 24,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

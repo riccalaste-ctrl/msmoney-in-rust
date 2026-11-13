@@ -19,31 +19,15 @@
     1000,
     1720
   ],
-  "money_system": "C:\\Money2000\\System",
+  "money_system": "C:\\Program Files (x86)\\Microsoft Money 2000\\System",
   "dpi": 96,
   "screen": [
     1360,
     768
   ],
+  "driver": "nav v1: DDE MoneyApp/OpenURL + WM_COMMAND + clic postato, finestra fuori schermo",
+  "offscreen": true,
   "tabs": {
-    "Indietro": [
-      5,
-      24,
-      43,
-      35
-    ],
-    "Avanti": [
-      56,
-      24,
-      88,
-      35
-    ],
-    "Principale": [
-      97,
-      24,
-      142,
-      35
-    ],
     "Conti": [
       158,
       0,
@@ -85,50 +69,30 @@
       0,
       572,
       20
-    ],
-    "&Base": [
-      11,
-      227,
-      134,
-      243
-    ],
-    "&Completa": [
-      11,
-      246,
-      134,
-      262
-    ],
-    "P&ersonalizzata": [
-      11,
-      266,
-      134,
-      282
     ]
   },
   "tabs_order": [
-    "Indietro",
-    "Avanti",
-    "Principale",
     "Conti",
     "Pagamenti",
     "Fatturazione",
     "Investimenti",
     "Pianificazione",
     "Rendiconti",
-    "Altro",
-    "&Base",
-    "&Completa",
-    "P&ersonalizzata"
+    "Altro"
   ],
   "page": "categorie",
   "method": "WM_COMMAND 161",
   "expected_title": "Impostare le categorie",
   "title_seal": "3d789f13fe5e2bc48392664c75964d803fb58289efbe67c58c41bb6ea84d131c",
-  "tab_strip_seal": "fe27aebabc9db992d6c0f442b9956d0c49b887b9347810fe77d608cc754df755",
+  "tab_strip_seal": "b21aac3dafbf1e5f03435bfd40ff0edd7a64ad6b3da256fb84e00452b4b26025",
   "client": [
     1360,
     725
   ],
   "sha256": "6fc9f08e8e31c4df3d865028da44487f101d5af15e1bdd690bbe93bed5561067",
-  "captured_at": "2026-10-25T20:07:16+00:00"
+  "captured_at": "2026-11-09T16:29:40+00:00",
+  "status": "exact",
+  "frozen": false,
+  "status_schema": 1,
+  "baseline_sha256": "6fc9f08e8e31c4df3d865028da44487f101d5af15e1bdd690bbe93bed5561067"
 }

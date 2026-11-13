@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Guadagni da capitale",
+    "rect": [
+      0,
+      0,
+      276,
+      213
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1106,
+      "class": "STATIC",
+      "text": "&Classifica i guadagni e le perdite da capitale come a lungo termine se l'investimento ha durata superiore a:",
+      "rect": [
+        6,
+        12,
+        264,
+        36
+      ]
+    },
+    {
+      "index": 1,
+      "id": 17036,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        110,
+        57,
+        46,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 17060,
+      "class": "classbarncombo",
+      "text": "",
+      "rect": [
+        164,
+        57,
+        87,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        68,
+        156,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        141,
+        156,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

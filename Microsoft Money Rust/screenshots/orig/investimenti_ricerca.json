@@ -90,5 +90,12 @@
     725
   ],
   "sha256": "3c4e689a157ca31ab2b24486a5154d5d3bbb398ba441fbd3bef4faaef66c9e7d",
-  "captured_at": "2026-10-29T16:55:39+00:00"
+  "captured_at": "2026-10-29T16:55:39+00:00",
+  "status": "input-exception",
+  "frozen": true,
+  "status_schema": 1,
+  "baseline_sha256": "3c4e689a157ca31ab2b24486a5154d5d3bbb398ba441fbd3bef4faaef66c9e7d",
+  "frozen_reason": "manifest legacy con clic fisico; non ricatturare",
+  "driver": "legacy: WM_COMMAND 157 + clic fisico; non ricatturata",
+  "offscreen": null
 }

@@ -1,0 +1,57 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12324",
+  "keys": [
+    "mnyob99:12324",
+    "mnyob99:12327",
+    "mnyob99:12330",
+    "mnyob99:12331"
+  ],
+  "index": 393,
+  "area": "Prestiti",
+  "module": "mnyob99",
+  "title": "Nuovo conto prestito rateale",
+  "dlu": "274×170",
+  "controls": 6,
+  "matrix_status": "cablate",
+  "command": "Prestiti > Nuovo prestito (conto, condizioni, piano)",
+  "test": "shell_pages: flows_loan_done; loan_terms account 12, loan_plan 120 righe",
+  "matrix_capture": "screenshots/shell/flows_loan_done.png",
+  "recorded_at": "2026-11-08T22:06:30+00:00",
+  "source": "original",
+  "reachable": true,
+  "capture_status": "captured",
+  "reason": "",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json",
+    "shot": "shot.png"
+  },
+  "original": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Money2000_Aggiornato\\System\\msmoney.exe",
+    "sha256": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99_sha256": "9ba4efe93dfc182afff3dff68115e243b1b2c9d081491799bae27870775275b8"
+  },
+  "window": {
+    "title": "Nuovo conto prestito rateale",
+    "native_title": "Nuovo conto prestito rateale",
+    "class": "#32770",
+    "client": [
+      494,
+      346
+    ],
+    "expected_title": "Nuovo conto prestito rateale",
+    "title_match": true,
+    "content_title_match": true,
+    "title_note": "Titolo nativo e titolo della firma coincidono."
+  },
+  "proof": {
+    "tree_source": "uia-live",
+    "tree_is_live_uia": true,
+    "shot": "screenshots\\ref\\mnyob99__12324\\shot.png"
+  }
+}

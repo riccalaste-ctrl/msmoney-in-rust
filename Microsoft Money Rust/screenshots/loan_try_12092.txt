@@ -1,0 +1,70 @@
+WINDOW: loan_try_12092 - Microsoft Money
+   0 Window                 x= 497 y= 301 w= 366 h=166  Richiedi una categoria
+   1 Pane                   x= 512 y= 340 w= 336 h= 65  <b>Assegnare una categoria?</b><br><br>Si consiglia di assegnare ad ogni operazione la relativa categoria, per generare i rendiconti e tenere traccia delle proprie spese nel modo più corretto.
+   2 Pane                   x= 512 y= 408 w= 210 h= 15  Non mostrare più questo messaggio
+   3 Pane                   x= 656 y= 429 w=  60 h= 20  Sì
+   4 Pane                   x= 722 y= 429 w=  60 h= 20  No
+   5 Pane                   x= 788 y= 429 w=  60 h= 20  ?
+   6 Pane                   x=   0 y=  43 w=1360 h= 66  
+   7 Pane                   x=   0 y=  43 w= 144 h= 47  
+   8 Pane                   x=  12 y=  46 w=  24 h= 22  
+   9 Pane                   x=  36 y=  46 w=  10 h= 22  
+  10 Pane                   x=  60 y=  46 w=  24 h= 22  
+  11 Pane                   x=  84 y=  46 w=  10 h= 22  
+  12 Pane                   x= 108 y=  46 w=  24 h= 22  
+  13 Pane                   x=   5 y=  67 w=  38 h= 11  Indietro
+  14 Pane                   x=  56 y=  67 w=  32 h= 11  Avanti
+  15 Pane                   x=  97 y=  67 w=  45 h= 11  Principale
+  16 Pane                   x= 144 y=  43 w=1286 h= 20  
+  17 Pane                   x= 158 y=  43 w=  26 h= 20  Conti
+  18 Pane                   x= 194 y=  43 w=  51 h= 20  Pagamenti
+  19 Pane                   x= 255 y=  43 w=  62 h= 20  Fatturazione
+  20 Pane                   x= 327 y=  43 w=  60 h= 20  Investimenti
+  21 Pane                   x= 397 y=  43 w=  65 h= 20  Pianificazione
+  22 Pane                   x= 472 y=  43 w=  51 h= 20  Rendiconti
+  23 Pane                   x= 533 y=  43 w=  39 h= 20  Altro
+  24 Pane                   x=1312 y=  43 w=  20 h= 20  
+  25 Pane                   x=1312 y=  43 w=  20 h= 20  
+  26 Pane                   x=1336 y=  43 w=  20 h= 20  
+  27 Pane                   x=   0 y=  90 w= 144 h= 20  
+  28 Pane                   x=   0 y=  90 w= 144 h= 20  
+  29 Pane                   x=   8 y=  90 w= 129 h= 20  Conti
+  30 Pane                   x= 144 y=  63 w=1216 h= 47  
+  31 Pane                   x= 144 y=  63 w= 214 h= 47  
+  32 Pane                   x= 358 y=  63 w=1002 h= 47  
+  33 Pane                   x= 144 y=  63 w=  12 h= 12  
+  34 Pane                   x= 144 y=  63 w=  12 h= 12  
+  35 Pane                   x= 155 y=  63 w=1187 h= 47  Registro fatture
+  36 Pane                   x=   0 y= 109 w=1360 h=659  
+  37 Pane                   x=   0 y= 109 w=1360 h=659  {{clrs=174}}
+  38 Pane                   x= 155 y= 129 w=1195 h=453  
+  39 Pane                   x= 156 y= 146 w=1194 h=403  
+  40 Pane                   x=   0 y= 109 w= 144 h=660  
+  41 Pane                   x=   0 y= 109 w= 144 h=660  
+  42 Pane                   x=   0 y= 112 w= 144 h=627  Operazioni
+  43 Pane                   x= 155 y= 109 w=1195 h= 20  
+  44 Pane                   x= 155 y= 109 w=1028 h= 20  Visualizza: tutte, per data
+  45 Pane                   x=1205 y= 110 w= 144 h= 16  Mostra moduli operazione
+  46 Pane                   x= 149 y= 590 w=1207 h=179  
+  47 Pane                   x= 155 y= 598 w=1195 h=163  
+  48 Pane                   x= 155 y= 614 w=1195 h=147  
+  49 Pane                   x= 155 y= 614 w=1195 h=147  
+  50 Pane                   x=1087 y= 644 w= 239 h= 18  09/11/2026
+  51 Pane                   x=1313 y= 645 w=  12 h= 16  
+  52 Pane                   x= 328 y= 676 w= 616 h= 19  
+  53 Pane                   x= 330 y= 678 w= 601 h= 15  
+  54 Pane                   x=1087 y= 676 w= 239 h= 19  150.000,00
+  55 Pane                   x=1313 y= 677 w=  12 h= 17  
+  56 Pane                   x=1087 y= 676 w=  24 h= 19  Lit
+  57 Pane                   x=1087 y= 696 w= 239 h= 18  
+  58 Pane                   x=1313 y= 697 w=  12 h= 16  
+  59 Pane                   x=1087 y= 696 w=  24 h= 18  Lit
+  60 Pane                   x= 330 y= 718 w= 612 h= 13  
+  61 Pane                   x= 328 y= 696 w= 247 h= 18  
+  62 Pane                   x= 330 y= 698 w= 232 h= 14  
+  63 Pane                   x= 581 y= 696 w= 247 h= 18  
+  64 Pane                   x= 583 y= 698 w= 232 h= 14  
+  65 Pane                   x=1050 y= 735 w= 134 h= 18  Immetti
+  66 Pane                   x=1192 y= 735 w= 134 h= 18  Annulla
+  67 Pane                   x= 836 y= 696 w= 108 h= 18  Suddiv.
+  68 Pane                   x= 481 y= 622 w= 150 h= 18  Opzioni

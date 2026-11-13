@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Decrease Inventory",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1626,
+      "class": "classbarnpict",
+      "text": "prodwiz",
+      "rect": [
+        0,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1667,
+      "class": "STATIC",
+      "text": "How do you want Money to decrease inventory?{{fnts=6}}",
+      "rect": [
+        128,
+        12,
+        255,
+        46
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1661,
+      "class": "BUTTON",
+      "text": "Decrease quantity on hand, and mark it withdrawn for per&sonal use.",
+      "rect": [
+        152,
+        87,
+        244,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1662,
+      "class": "BUTTON",
+      "text": "Decrease quantity on hand, and keep the purchase a business e&xpense.",
+      "rect": [
+        152,
+        106,
+        244,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1663,
+      "class": "BUTTON",
+      "text": "Decrease quantity on hand, and increase the average &unit cost.",
+      "rect": [
+        152,
+        126,
+        244,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1664,
+      "class": "BUTTON",
+      "text": "Decrease value due to a decrease in &market value.",
+      "rect": [
+        152,
+        172,
+        244,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

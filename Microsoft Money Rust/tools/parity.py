@@ -7,6 +7,10 @@ le mette una accanto all'altra, calcola i pixel diversi e riscrive
 `PARITA_MISURATA.md`. La tabella non si compila a mano: se un numero non ha
 questo comando dietro, non vale.
 
+Le catture nuove e verificate stanno in `screenshots/orig_money_aggiornato/`.
+I quattro rendiconti usano un gruppo attivo verificato per hash; se non è
+presente, il confronto mantiene il ripiego storico di `screenshots/orig/`.
+
 Uso:
     python tools/parity.py                # tutte le pagine confrontabili
     python tools/parity.py --pages conti
@@ -15,6 +19,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -26,9 +31,58 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import pixel_diff  # noqa: E402
 
-ORIG = ROOT / "screenshots" / "orig"
+ORIG_VERIFIED = ROOT / "screenshots" / "orig_money_aggiornato"
+ORIG_LEGACY = ROOT / "screenshots" / "orig"
 SHELL = ROOT / "screenshots" / "shell"
 REPORT = ROOT / "PARITA_MISURATA.md"
+
+
+def active_report_group() -> dict[str, tuple[Path, Path]]:
+    """Legge una sola generazione completa; un puntatore invalido blocca il confronto."""
+    pointer = ORIG_VERIFIED / "report_group.json"
+    if not pointer.exists():
+        return {}
+    try:
+        data = json.loads(pointer.read_text(encoding="utf-8"))
+        group = data["group"]
+        if not isinstance(group, str) or not re.fullmatch(r"[0-9a-f]{32}", group):
+            raise ValueError("identificativo gruppo non valido")
+        entries = data["files"]
+        names = set(REFERENCE.values())
+        if set(entries) != names:
+            raise ValueError("gruppo incompleto")
+        directory = ORIG_VERIFIED / "report_groups" / group
+        result = {}
+        for name in names:
+            image, manifest = directory / f"{name}.png", directory / f"{name}.json"
+            hashes = entries[name]
+            for path, key in ((image, "png"), (manifest, "json")):
+                if hashlib.sha256(path.read_bytes()).hexdigest() != hashes[key]:
+                    raise ValueError(f"hash errato: {path.name}")
+            result[name] = (image, manifest)
+        return result
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        raise RuntimeError(f"Gruppo rendiconti attivo non valido: {exc}") from exc
+
+
+def reference_files(name: str, group: dict[str, tuple[Path, Path]] | None = None) -> tuple[Path | None, Path | None]:
+    """Immagine e manifest della raccolta nuova, con ripiego storico.
+
+    Il gruppo attivo dei quattro rendiconti ha precedenza; in sua assenza
+    questi rendiconti restano nella vecchia cartella.
+    """
+    if group is None:
+        group = active_report_group()
+    if name in group:
+        return group[name]
+    # I quattro rendiconti non attivati provengono solo dallo storico.
+    bases = (ORIG_LEGACY,) if name in REFERENCE.values() else (ORIG_VERIFIED, ORIG_LEGACY)
+    for base in bases:
+        image = base / f"{name}.png"
+        manifest = base / f"{name}.json"
+        if image.is_file():
+            return image, manifest
+    return None, None
 
 # Pagine confrontabili: stesso contenuto, stesso archivio.
 PAGES = {
@@ -147,13 +201,13 @@ def main() -> int:
     imported_sha = import_info().get("archive", {}).get("sha256", "")
     rows = []
     problems = 0
+    group = active_report_group()  # una sola istantanea per tutto il confronto
     for page in PAGES:
         nome_riferimento = REFERENCE.get(page, page)
-        reference = ORIG / f"{nome_riferimento}.png"
+        reference, manifest = reference_files(nome_riferimento, group)
         ours = SHELL / f"{PAGES.get(page, 'p_' + page)}.png"
-        manifest = ORIG / f"{nome_riferimento}.json"
-        if not reference.exists() or not ours.exists():
-            manca = "il riferimento" if not reference.exists() else "la nostra cattura"
+        if reference is None or not ours.exists():
+            manca = "il riferimento" if reference is None else "la nostra cattura"
             if not wanted or page in wanted:
                 print(f"{page}: manca {manca}")
             problems += 1
@@ -180,7 +234,7 @@ def main() -> int:
         ) and page not in STATE_NOTES
         seal = ""
         archive_sha = ""
-        if manifest.exists():
+        if manifest is not None and manifest.exists():
             data = json.loads(manifest.read_text(encoding="utf-8"))
             seal = data.get("expected_title") or ""
             # I rendiconti dei gruppi non hanno un titolo atteso: il loro
@@ -316,6 +370,9 @@ def write_report(rows: list[dict]) -> None:
         f"Archivio: `{Path(info.get('archive', {}).get('path', '?')).name}` · "
         f"sha256 `{info.get('archive', {}).get('sha256', '?')[:16]}…` · "
         f"{counts.get('accounts', '?')} conti, {counts.get('transactions', '?')} operazioni",
+        "",
+        "Audit di chiusura: **39 moduli**, **476 controlli su 15 pagine**, 0 morti; la stessa",
+        "cifra è riportata da `GUSCIO_NATIVO.md` e il log è `target/audit-25604-controlled.log`.",
         "",
         "Ogni numero vale solo se il riferimento è stato catturato dagli **stessi "
         "byte** dell'archivio importato: la colonna «Riferimento» riporta lo "

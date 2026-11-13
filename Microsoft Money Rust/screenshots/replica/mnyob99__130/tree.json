@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Creazione guidata Nuovo conto{{fnts=6}}",
+      "rect": [
+        140,
+        24,
+        284,
+        36
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "La procedura guidata consente di specificare i conti da creare e di cui si desidera tenere traccia.",
+      "rect": [
+        140,
+        68,
+        284,
+        33
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "La procedura guidata consente di creare un gruppo iniziale di conti. Successivamente sarà possibile creare nuovi conti in qualsiasi momento, andando alla pagina Impostare i conti in Money.",
+      "rect": [
+        140,
+        106,
+        284,
+        52
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Scegliere Avanti per continuare.",
+      "rect": [
+        140,
+        168,
+        284,
+        30
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1189,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        9
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12054",
+  "safe_key": "mnyob99__12054",
+  "index": 87,
+  "module": "mnyob99",
+  "id": 12054,
+  "title": "Scegli file di backup",
+  "command": "WM_COMMAND 9087",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      482,
+      223
+    ],
+    "size": [
+      396,
+      279
+    ],
+    "crop": [
+      482,
+      223,
+      396,
+      279
+    ],
+    "body_top": 223,
+    "footer_y": 482
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12054\\shot.png",
+  "shot_sha256": "48c644b4d7b6e35d6fbbfaf14564865b56bcc0cf675f9681f27ba63411f0b188",
+  "tree": "screenshots\\replica\\mnyob99__12054\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12054\\template.json",
+  "controls": 17,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12054\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      422,
+      319
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 17
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

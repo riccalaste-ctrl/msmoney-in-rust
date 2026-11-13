@@ -1,0 +1,197 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Riconcilia %1",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16814,
+      "class": "classbarnpict",
+      "text": "BALDLG",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Saldo iniziale?{{fnts=6}}",
+      "rect": [
+        140,
+        24,
+        274,
+        30
+      ]
+    },
+    {
+      "index": 2,
+      "id": 100,
+      "class": "STATIC",
+      "text": "Il saldo iniziale calcolato da Money non coincide ancora con il saldo iniziale ricavato dall'estratto conto.",
+      "rect": [
+        138,
+        57,
+        276,
+        42
+      ]
+    },
+    {
+      "index": 3,
+      "id": 104,
+      "class": "STATIC",
+      "text": "Selezionare una delle seguenti opzioni:",
+      "rect": [
+        138,
+        105,
+        194,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16336,
+      "class": "BUTTON",
+      "text": "T&orna indietro per adeguare il conto",
+      "rect": [
+        148,
+        123,
+        195,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16344,
+      "class": "BUTTON",
+      "text": "&Termina riconciliazione senza rettificare il saldo",
+      "rect": [
+        148,
+        147,
+        248,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16337,
+      "class": "BUTTON",
+      "text": "&Rettifica automaticamente il saldo iniziale del conto",
+      "rect": [
+        148,
+        171,
+        282,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16342,
+      "class": "STATIC",
+      "text": "Rettifica:",
+      "rect": [
+        166,
+        200,
+        74,
+        15
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16341,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        252,
+        200,
+        171,
+        15
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16343,
+      "class": "STATIC",
+      "text": "&Categoria:",
+      "rect": [
+        166,
+        225,
+        52,
+        15
+      ]
+    },
+    {
+      "index": 10,
+      "id": 16339,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        250,
+        222,
+        172,
+        126
+      ]
+    },
+    {
+      "index": 11,
+      "id": 16340,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        250,
+        248,
+        172,
+        100
+      ]
+    },
+    {
+      "index": 12,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

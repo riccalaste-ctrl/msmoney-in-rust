@@ -1,0 +1,50 @@
+{
+  "tool": "orig_reports.py",
+  "shot": "01_registro_prestito",
+  "note": "Registro originale Prestito Test, conto 12",
+  "archive": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.tmp_orig_capture\\final\\loan_fixture_session.mny",
+    "sha256": "57e4dc09afa6e07ee5e3d7958127ac79d2f041edc900c9d186c06d262566df4d"
+  },
+  "source": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\screenshots\\loan_fixture.mny",
+    "sha256": "873dc233d7558e91caa8e1ca3988ec9f51e850006369e36bfca06b3cd3566d70"
+  },
+  "binaries": {
+    "msmoney.exe": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99.dll": "2e20ab92844719f96b76d434793485efcc16130965286ae000f45985581df3c5"
+  },
+  "money_system": "C:\\Program Files (x86)\\Microsoft Money 2000\\System",
+  "features": [
+    400,
+    405,
+    800,
+    845,
+    850,
+    900,
+    920,
+    1000,
+    1720
+  ],
+  "dpi": 96,
+  "screen": [
+    1360,
+    768
+  ],
+  "window": "loan_fixture_session - Microsoft Money",
+  "client": [
+    1360,
+    725
+  ],
+  "steps": [
+    {
+      "action": "open",
+      "archive": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.tmp_orig_capture\\final\\loan_fixture_session.mny",
+      "client": [
+        1360,
+        725
+      ]
+    }
+  ],
+  "captured_at": "2026-11-11T21:30:12+00:00"
+}

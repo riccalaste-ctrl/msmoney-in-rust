@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12383,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160591296,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 300,
+  "h": 92,
+  "title": "Apri file",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 253,
+      "h": 18,
+      "text": "Per avviare il programma, è necessario disporre di un file di Money valido. Come si desidera procedere?"
+    },
+    {
+      "id": 1074,
+      "class": "BUTTON",
+      "style": 1342308361,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 31,
+      "y": 31,
+      "w": 227,
+      "h": 9,
+      "text": "&Apri o utilizza un file di Money esistente"
+    },
+    {
+      "id": 1076,
+      "class": "BUTTON",
+      "style": 1342177289,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 31,
+      "y": 43,
+      "w": 137,
+      "h": 9,
+      "text": "&Crea un nuovo file"
+    },
+    {
+      "id": 1075,
+      "class": "BUTTON",
+      "style": 1342177289,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 31,
+      "y": 55,
+      "w": 137,
+      "h": 9,
+      "text": "&Ripristina il file di backup"
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342374657,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 208,
+      "y": 72,
+      "w": 40,
+      "h": 12,
+      "text": "Avanti >"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 252,
+      "y": 72,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

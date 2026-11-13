@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12259,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1221066816,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 274,
+  "h": 170,
+  "title": "Decrease Inventory",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1626,
+      "class": "classbarnpict",
+      "style": 1342308356,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 0,
+      "w": 77,
+      "h": 170,
+      "text": "prodwiz"
+    },
+    {
+      "id": 1667,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 85,
+      "y": 8,
+      "w": 170,
+      "h": 31,
+      "text": "How do you want Money to decrease inventory?{{fnts=6}}"
+    },
+    {
+      "id": 1661,
+      "class": "BUTTON",
+      "style": 1342316553,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 101,
+      "y": 58,
+      "w": 163,
+      "h": 10,
+      "text": "Decrease quantity on hand, and mark it withdrawn for per&sonal use."
+    },
+    {
+      "id": 1662,
+      "class": "BUTTON",
+      "style": 1342185481,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 101,
+      "y": 71,
+      "w": 163,
+      "h": 10,
+      "text": "Decrease quantity on hand, and keep the purchase a business e&xpense."
+    },
+    {
+      "id": 1663,
+      "class": "BUTTON",
+      "style": 1342185481,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 101,
+      "y": 84,
+      "w": 163,
+      "h": 10,
+      "text": "Decrease quantity on hand, and increase the average &unit cost."
+    },
+    {
+      "id": 1664,
+      "class": "BUTTON",
+      "style": 1342185481,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 101,
+      "y": 115,
+      "w": 163,
+      "h": 10,
+      "text": "Decrease value due to a decrease in &market value."
+    }
+  ]
+}

@@ -145,7 +145,6 @@ impl Shell {
                                     if !matches!(
                                         hit.act,
                                         Act::About
-                                            | Act::Forecast
                                             | Act::OnlineMissing(_)
                                             | Act::OnlineService(_)
                                             | Act::HelpTopic(_)
@@ -427,6 +426,7 @@ enum SidebarExpect {
     Form(FormKind),
     Message,
     Mutate,
+    Forecast,
     Template(i64),
     Any(&'static [SidebarExpect]),
 }
@@ -440,9 +440,13 @@ const SIDEBAR_EXPECT: &[(&str, SidebarExpect)] = &[
     ("Crea fattura", SidebarExpect::Form(FormKind::InvoiceNew)),
     (
         "Ordina elenco conti per",
-        SidebarExpect::Any(&[SidebarExpect::Mutate, SidebarExpect::Form(FormKind::PortfolioView)]),
+        SidebarExpect::Any(&[
+            SidebarExpect::Mutate,
+            SidebarExpect::Form(FormKind::PortfolioView),
+            SidebarExpect::Template(25605),
+        ]),
     ),
-    ("Prevedi saldo conto", SidebarExpect::Message),
+    ("Prevedi saldo conto", SidebarExpect::Forecast),
     ("Verifica effettuazione", SidebarExpect::Message),
     ("Imposta pagamenti e", SidebarExpect::Form(FormKind::ScheduledNew)),
     ("Visualizza dettagli dei", SidebarExpect::Template(12022)),
@@ -456,6 +460,7 @@ fn satisfies(act: Act, expect: SidebarExpect) -> bool {
         SidebarExpect::Form(kind) => act.expected_form() == Some(kind),
         SidebarExpect::Message => act.outcome() == Outcome::Message,
         SidebarExpect::Mutate => act.outcome() == Outcome::Mutate,
+        SidebarExpect::Forecast => act == Act::Forecast,
         SidebarExpect::Template(id) => matches!(act, Act::TemplateOpen(got) if got == id),
         SidebarExpect::Any(options) => options.iter().any(|option| satisfies(act, *option)),
     }
@@ -1200,6 +1205,163 @@ mod tests {
             shell.app.db.setting("report_title").as_deref(),
             Some("Rendiconto di prova")
         );
+    }
+
+    fn loan_test_db(label: &str) -> std::path::PathBuf {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static SEQ: AtomicU64 = AtomicU64::new(0);
+        std::env::temp_dir().join(format!(
+            "money-shell-{label}-{}-{}.db",
+            std::process::id(),
+            SEQ.fetch_add(1, Ordering::Relaxed)
+        ))
+    }
+
+    fn loan_terms(account_id: i64, principal: i64, rate: f64, months: u32) -> LoanTerms {
+        LoanTerms {
+            account_id,
+            principal: Money::from_units(principal),
+            annual_rate: rate,
+            months,
+            method: "francese".into(),
+            start: NaiveDate::from_ymd_opt(2025, 12, 1).unwrap(),
+            extra_payment: Money::ZERO,
+            other_expenses: Money::ZERO,
+            paid: 0,
+        }
+    }
+
+    #[test]
+    fn fixture_importata_prestito_carica_condizioni_nella_shell() {
+        let fixture = std::path::Path::new(".parity/loan_session3.mny");
+        if !fixture.is_file() {
+            eprintln!("fixture .parity/loan_session3.mny assente: verifica non eseguita");
+            return;
+        }
+        let path = std::path::Path::new(".parity").join(
+            loan_test_db("fixture-importata").file_name().unwrap(),
+        );
+        {
+            let mut db = crate::storage::Db::open_blank(&path).unwrap();
+            crate::mny::import_mny(&mut db, fixture).expect("import fixture prestito");
+        }
+        let mut shell = Shell::new(crate::ui::app::headless_app_at(&path));
+        assert_eq!(shell.loan_account, Some(12));
+        let terms = shell.loan_terms.as_ref().expect("condizioni importate");
+        assert_eq!(terms.principal, Money::from_units(10_000_000));
+        assert_eq!(terms.annual_rate, 5.0);
+        assert_eq!(terms.months, 60);
+        assert_eq!(shell.loan_plan.len(), 60);
+        let before: (Option<f64>, Option<i64>, i64) = shell.app.db.conn.query_row(
+            "SELECT rate_user, payment, paid FROM loan_terms WHERE account_id=12",
+            [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        ).unwrap();
+        shell.switch_to(Page::Loans);
+        let client = Rect { left: 0, top: 0, right: 1360, bottom: 725 };
+        shell.client = client;
+        unsafe {
+            let screen = GetDC(0);
+            let back = Back::new(screen, (client.right, client.bottom)).expect("DC memoria");
+            shell.hits.clear();
+            shell.paint_scene(back.dc, client);
+            let action = shell.hits.at(250, 120).expect("campo data cliccabile");
+            assert_eq!(action, Act::LoanEdit);
+            assert!(shell.activate(action));
+            drop(back);
+            ReleaseDC(0, screen);
+        }
+        let form = shell.form.as_ref().expect("modulo condizioni");
+        assert_eq!(form.fields[0].value, "10000000,00");
+        assert_eq!(form.fields[1].value, "5,00");
+        assert_eq!(form.fields[2].value, "60");
+        let after: (Option<f64>, Option<i64>, i64) = shell.app.db.conn.query_row(
+            "SELECT rate_user, payment, paid FROM loan_terms WHERE account_id=12",
+            [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        ).unwrap();
+        assert_eq!(before, after, "la lettura non deve modificare le condizioni importate");
+        drop(shell);
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn prestito_con_condizioni_senza_piano_non_diventa_esempio() {
+        let path = loan_test_db("senza-piano");
+        let _ = std::fs::remove_file(&path);
+        let id = {
+            let app = crate::ui::app::headless_app_at(&path);
+            let mut account = Account::new("Prestito Test", AccountKind::Loan);
+            app.db.save_account(&mut account).unwrap();
+            app.db
+                .save_loan_terms(&loan_terms(account.id, 10_000_000, 5.0, 60))
+                .unwrap();
+            account.id
+        };
+
+        let mut shell = Shell::new(crate::ui::app::headless_app_at(&path));
+        assert_eq!(shell.loan_account, Some(id));
+        assert!(shell.loan_terms.is_some(), "le condizioni non vanno perse");
+        assert_eq!(shell.loan_plan.len(), 60, "il piano va calcolato dalle condizioni");
+        assert!(shell.activate(Act::LoanCalc));
+        assert!(shell.form.is_none(), "non deve aprire la creazione");
+        assert_eq!(shell.app.db.loan_plan(id).unwrap().len(), 60);
+
+        drop(shell);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn condizioni_rilegge_i_valori_correnti_anche_senza_snapshot() {
+        let path = loan_test_db("condizioni-correnti");
+        let _ = std::fs::remove_file(&path);
+        let id = {
+            let app = crate::ui::app::headless_app_at(&path);
+            let mut account = Account::new("Prestito Test", AccountKind::Loan);
+            app.db.save_account(&mut account).unwrap();
+            app.db
+                .save_loan_terms(&loan_terms(account.id, 10_000_000, 5.0, 60))
+                .unwrap();
+            account.id
+        };
+
+        let mut shell = Shell::new(crate::ui::app::headless_app_at(&path));
+        shell.loan_terms = None;
+        assert!(shell.activate(Act::LoanEdit));
+        let form = shell.form.as_ref().unwrap();
+        assert_eq!(form.target, 0, "modifica di un prestito esistente");
+        assert_eq!(form.fields[0].value, "10000000,00");
+        assert_eq!(form.fields[1].value, "5,00");
+        assert_eq!(form.fields[2].value, "60");
+        assert_eq!(form.fields[4].value, "01/12/2025");
+        assert_eq!(form.fields[7].index, 0);
+        assert_eq!(form.fields[7].options[0], "Prestito Test");
+        assert_eq!(form.fields[8].value, "");
+        assert_eq!(shell.loan_account, Some(id));
+
+        drop(shell);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn il_prestito_scelto_resta_stabile_dopo_reload() {
+        let path = loan_test_db("selezione");
+        let _ = std::fs::remove_file(&path);
+        let (first, second) = {
+            let app = crate::ui::app::headless_app_at(&path);
+            let mut first = Account::new("Primo prestito", AccountKind::Loan);
+            app.db.save_account(&mut first).unwrap();
+            let mut second = Account::new("Secondo prestito", AccountKind::Loan);
+            app.db.save_account(&mut second).unwrap();
+            (first.id, second.id)
+        };
+
+        let mut shell = Shell::new(crate::ui::app::headless_app_at(&path));
+        assert_eq!(shell.loan_account, Some(first));
+        shell.loan_account = Some(second);
+        shell.reload();
+        assert_eq!(shell.loan_account, Some(second));
+
+        drop(shell);
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

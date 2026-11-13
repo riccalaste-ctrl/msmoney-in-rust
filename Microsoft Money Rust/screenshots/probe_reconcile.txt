@@ -1,0 +1,4 @@
+WINDOW: Microsoft Money
+   0 Pane                   x= 780 y= 423 w=  75 h= 23  OK
+   1 Pane                   x= 511 y= 360 w=  32 h= 32  
+   2 Pane                   x= 552 y= 363 w= 288 h= 26  Impossibile determinare il percorso dei file. Reinstallare Money.

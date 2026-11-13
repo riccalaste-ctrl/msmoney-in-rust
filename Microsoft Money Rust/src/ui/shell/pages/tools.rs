@@ -1,6 +1,7 @@
 //! tools — una pagina del guscio, con le sue misure e i suoi hit.
 
 use super::super::*;
+use crate::storage::Db;
 
 impl Shell {
     // -------------------------------------------------------------- Strumenti
@@ -108,7 +109,12 @@ impl Shell {
             }
             None => text(hdc, f, 676, 200, "Valore non valido", Style::Body, RED),
         }
-        text(hdc, f, 676, 216, "Cambio irrevocabile: 1 EUR = 1936,27 ITL", Style::Small, MUTED);
+        if let Some(note) = crate::engine::currency::rate_note(
+            from,
+            self.app.db.historical_rate(from).ok().flatten(),
+        ) {
+            text(hdc, f, 676, 216, &note, Style::Small, MUTED);
+        }
         hline(hdc, 676, client.right - 46, 240, RULE);
         text(hdc, f, 676, 254, "Impostazioni", Style::Bold, HEAD_BLUE);
         text(hdc, f, 676, 276, "Valuta di visualizzazione", Style::Body, INK);
@@ -176,6 +182,7 @@ impl Shell {
             crate::engine::currency::code_at(self.converter_from),
             crate::engine::currency::code_at(self.converter_to),
             &self.converter_rate,
+            &self.app.db,
         )
     }
 
@@ -271,10 +278,13 @@ impl Shell {
 
 /// Converte un importo scritto dall'utente. È separata dal guscio per poter
 /// provare i due sensi senza aprire una finestra.
-fn convert_amount(amount: &str, from: &str, to: &str, rate: &str) -> Option<Money> {
+fn convert_amount(amount: &str, from: &str, to: &str, rate: &str, db: &Db) -> Option<Money> {
     let amount = crate::money::parse_amount(amount)?;
     let rate = crate::money::parse_decimal(rate).unwrap_or(1.0).max(0.0001);
-    Some(crate::engine::currency::convert(amount, from, to, rate))
+    Some(
+        db.convert_currency(amount, from, to, rate)
+            .unwrap_or_else(|_| crate::engine::currency::convert(amount, from, to, rate)),
+    )
 }
 
 #[cfg(test)]
@@ -283,9 +293,10 @@ mod tests {
 
     #[test]
     fn il_convertitore_converte_nei_due_sensi() {
-        let eur = convert_amount("1.000.000", "ITL", "EUR", "1,08").unwrap();
+        let db = Db::memory(false).unwrap();
+        let eur = convert_amount("1.000.000", "ITL", "EUR", "1,08", &db).unwrap();
         assert_eq!(crate::money::format_money(eur, "EUR"), "516,46 €");
-        let itl = convert_amount("516,46", "EUR", "ITL", "1,08").unwrap();
+        let itl = convert_amount("516,46", "EUR", "ITL", "1,08", &db).unwrap();
         // Il risultato passa per il centesimo dell'euro: il ritorno a lire
         // può discostarsi di pochi centesimi, non di un importo arbitrario.
         assert!((itl.units() - 1_000_000.0).abs() < 10.0, "{itl:?}");
@@ -293,8 +304,9 @@ mod tests {
 
     #[test]
     fn un_importo_non_valido_non_finge_un_risultato() {
-        assert_eq!(convert_amount("", "EUR", "ITL", "1,08"), None);
-        assert_eq!(convert_amount("abc", "EUR", "ITL", "1,08"), None);
+        let db = Db::memory(false).unwrap();
+        assert_eq!(convert_amount("", "EUR", "ITL", "1,08", &db), None);
+        assert_eq!(convert_amount("abc", "EUR", "ITL", "1,08", &db), None);
     }
 
     #[test]

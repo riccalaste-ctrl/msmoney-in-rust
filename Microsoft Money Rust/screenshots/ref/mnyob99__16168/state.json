@@ -1,0 +1,54 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:16168",
+  "keys": [
+    "mnyob99:16168"
+  ],
+  "index": 390,
+  "area": "Prestiti",
+  "module": "mnyob99",
+  "title": "Modifica prestito rateale",
+  "dlu": "219×45",
+  "controls": 6,
+  "matrix_status": "verificato",
+  "command": "Prestiti > Modifica prestito... > rinomina (dialogo originale 16168: nome precedente e nuovo nome, id invariato)",
+  "test": "ui::shell::commands::loan_modify_tests::il_prestito_si_rinomina_e_le_operazioni_restano",
+  "matrix_capture": "screenshots/shell/fase3_rinomina_prestito.png",
+  "recorded_at": "2026-11-08T22:06:30+00:00",
+  "source": "original",
+  "reachable": true,
+  "capture_status": "captured",
+  "reason": "",
+  "fixture": {
+    "path": "screenshots/loan_fixture.mny",
+    "sha256": "873dc233d7558e91caa8e1ca3988ec9f51e850006369e36bfca06b3cd3566d70"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json",
+    "shot": "shot.png"
+  },
+  "original": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Money2000_Aggiornato\\System\\msmoney.exe",
+    "sha256": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99_sha256": "9ba4efe93dfc182afff3dff68115e243b1b2c9d081491799bae27870775275b8"
+  },
+  "window": {
+    "title": "Modifica prestito rateale",
+    "native_title": "Modifica prestito rateale",
+    "class": "#32770",
+    "client": [
+      329,
+      73
+    ],
+    "expected_title": "Modifica prestito rateale",
+    "title_match": true,
+    "content_title_match": true,
+    "title_note": "Titolo nativo e titolo della firma coincidono."
+  },
+  "proof": {
+    "tree_source": "original-dialog-template",
+    "tree_is_live_uia": false,
+    "shot": "screenshots\\ref\\mnyob99__16168\\shot.png"
+  }
+}

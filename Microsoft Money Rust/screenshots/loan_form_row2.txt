@@ -1,0 +1,64 @@
+WINDOW: loan_try2 - Microsoft Money
+   0 Pane                   x=   0 y=  43 w=1360 h= 66  
+   1 Pane                   x=   0 y=  43 w= 144 h= 47  
+   2 Pane                   x=  12 y=  46 w=  24 h= 22  
+   3 Pane                   x=  36 y=  46 w=  10 h= 22  
+   4 Pane                   x=  60 y=  46 w=  24 h= 22  
+   5 Pane                   x=  84 y=  46 w=  10 h= 22  
+   6 Pane                   x= 108 y=  46 w=  24 h= 22  
+   7 Pane                   x=   5 y=  67 w=  38 h= 11  Indietro
+   8 Pane                   x=  56 y=  67 w=  32 h= 11  Avanti
+   9 Pane                   x=  97 y=  67 w=  45 h= 11  Principale
+  10 Pane                   x= 144 y=  43 w=1286 h= 20  
+  11 Pane                   x= 158 y=  43 w=  26 h= 20  Conti
+  12 Pane                   x= 194 y=  43 w=  51 h= 20  Pagamenti
+  13 Pane                   x= 255 y=  43 w=  62 h= 20  Fatturazione
+  14 Pane                   x= 327 y=  43 w=  60 h= 20  Investimenti
+  15 Pane                   x= 397 y=  43 w=  65 h= 20  Pianificazione
+  16 Pane                   x= 472 y=  43 w=  51 h= 20  Rendiconti
+  17 Pane                   x= 533 y=  43 w=  39 h= 20  Altro
+  18 Pane                   x=1312 y=  43 w=  20 h= 20  
+  19 Pane                   x=1312 y=  43 w=  20 h= 20  
+  20 Pane                   x=1336 y=  43 w=  20 h= 20  
+  21 Pane                   x=   0 y=  90 w= 144 h= 20  
+  22 Pane                   x=   0 y=  90 w= 144 h= 20  
+  23 Pane                   x=   8 y=  90 w= 129 h= 20  Conti
+  24 Pane                   x= 144 y=  63 w=1216 h= 47  
+  25 Pane                   x= 144 y=  63 w= 214 h= 47  
+  26 Pane                   x= 358 y=  63 w=1002 h= 47  
+  27 Pane                   x= 144 y=  63 w=  12 h= 12  
+  28 Pane                   x= 144 y=  63 w=  12 h= 12  
+  29 Pane                   x= 155 y=  63 w=1187 h= 47  Prestito Test
+  30 Pane                   x=   0 y= 109 w=1360 h=659  
+  31 Pane                   x=   0 y= 109 w=1360 h=659  {{clrs=174}}
+  32 Pane                   x= 155 y= 129 w=1195 h=469  
+  33 Pane                   x= 156 y= 146 w=1194 h=419  
+  34 Pane                   x= 155 y= 109 w=1195 h= 20  
+  35 Pane                   x=   0 y= 109 w= 144 h=659  
+  36 Pane                   x= 155 y= 109 w=1028 h= 20  Visualizza: tutte
+  37 Pane                   x=1205 y= 111 w= 144 h= 16  Mostra moduli operazione
+  38 Pane                   x=   0 y= 109 w= 144 h=612  Operazioni
+  39 Pane                   x= 149 y= 606 w=1207 h=163  
+  40 Pane                   x= 155 y= 614 w=1195 h=147  
+  41 Pane                   x= 155 y= 614 w=1195 h=147  
+  42 Pane                   x= 481 y= 619 w= 170 h= 18  Opzioni
+  43 Pane                   x= 322 y= 619 w= 134 h= 18  Modifica
+  44 Pane                   x= 180 y= 619 w= 134 h= 18  Nuovo
+  45 Pane                   x=-32357 y= 614 w=1195 h=147  
+  46 Pane                   x=-31425 y= 641 w= 239 h= 19  01/03/2026
+  47 Pane                   x=-31199 y= 642 w=  12 h= 17  
+  48 Pane                   x=-32184 y= 674 w= 616 h= 18  Banca Test
+  49 Pane                   x=-32182 y= 676 w= 601 h= 14  Banca Test
+  50 Pane                   x=-31425 y= 674 w= 239 h= 18  148.273,61
+  51 Pane                   x=-31199 y= 675 w=  12 h= 16  
+  52 Pane                   x=-31425 y= 674 w=  24 h= 18  Lit
+  53 Pane                   x=-32182 y= 715 w= 612 h= 13  Capitale
+  54 Pane                   x=-32184 y= 693 w= 247 h= 19  Suddivisione/categorie multiple
+  55 Pane                   x=-32182 y= 695 w= 232 h= 15  Suddivisione/categorie multiple
+  56 Pane                   x=-31931 y= 693 w= 247 h= 19  
+  57 Pane                   x=-31929 y= 695 w= 232 h= 15  
+  58 Pane                   x=-31423 y= 624 w= 235 h= 13  3
+  59 Pane                   x=-31462 y= 732 w= 134 h= 19  Immetti
+  60 Pane                   x=-31320 y= 732 w= 134 h= 19  Annulla
+  61 Pane                   x=-31676 y= 693 w= 108 h= 19  Suddiv.
+  62 Pane                   x=-32031 y= 619 w= 170 h= 18  Opzioni

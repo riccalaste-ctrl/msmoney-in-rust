@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Rinomina conto investimenti",
+    "rect": [
+      0,
+      0,
+      340,
+      142
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 102,
+      "class": "STATIC",
+      "text": "Nome precedente:",
+      "rect": [
+        12,
+        15,
+        90,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16752,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        112,
+        15,
+        142,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 104,
+      "class": "STATIC",
+      "text": "Nuovo &nome:",
+      "rect": [
+        12,
+        38,
+        66,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17021,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        112,
+        36,
+        142,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 105,
+      "class": "STATIC",
+      "text": "&Fonetico:",
+      "rect": [
+        12,
+        60,
+        46,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1030,
+      "class": "ClassMoneyImeEdit",
+      "text": "{{imes=5}}",
+      "rect": [
+        112,
+        60,
+        142,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16774,
+      "class": "BUTTON",
+      "text": "&Conto cassa attivato",
+      "rect": [
+        123,
+        81,
+        216,
+        21
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        268,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        268,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,44 @@
+{
+  "module": "mnyob99",
+  "id": 12318,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1220551744,
+  "ex_style": 65536,
+  "x": 0,
+  "y": 0,
+  "w": 350,
+  "h": 79,
+  "title": "Testo",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 0,
+  "font_italic": false,
+  "font_charset": 1,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 177,
+      "h": 9,
+      "text": "Tr&ova le operazioni contenenti il testo seguente:"
+    },
+    {
+      "id": 1000,
+      "class": "EDIT",
+      "style": 1350762624,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 20,
+      "w": 187,
+      "h": 12,
+      "text": ""
+    }
+  ]
+}

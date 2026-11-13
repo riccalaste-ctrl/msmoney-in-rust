@@ -1,0 +1,31 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12413",
+  "keys": [
+    "mnyob99:12413",
+    "mnyob99:12414"
+  ],
+  "index": 150,
+  "area": "Da classificare",
+  "module": "mnyob99",
+  "title": "Previsione minima",
+  "dlu": "214×67",
+  "controls": 2,
+  "matrix_status": "cablate",
+  "command": "Strumenti > Finestre originali > mnyob99 > Previsione minima (proiezione del conto aperto in forma ridotta)",
+  "test": "ui::shell::commands::tests::la_previsione_minima_calcola_i_valori_e_si_riapre; ui::shell::commands::tests::il_catalogo_apre_la_previsione_minima_in_entrambe_le_varianti",
+  "matrix_capture": "",
+  "recorded_at": "2026-11-08T20:22:53+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "blocked",
+  "reason": "Solo catalogo replica: il percorso «Strumenti > Finestre originali» non esiste nell'originale; la firma resta da provare dagli handler.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  }
+}

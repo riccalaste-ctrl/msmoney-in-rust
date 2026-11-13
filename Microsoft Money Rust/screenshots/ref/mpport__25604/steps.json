@@ -1,0 +1,9 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mpport:25604",
+  "outcome": "blocked",
+  "source": "matrix",
+  "command": "Investimenti > Portafoglio > Conti del portafoglio... (dialogo originale 25604: inclusione e ordine dei conti, nuovo conto investimenti; modifiche salvate subito, il dump non ha OK/Cancel)",
+  "steps": [],
+  "reason": "Percorso originale non automatizzato in questa passata: dialogo contestuale da pagina/menu con sequenza di clic non ancora documentata."
+}

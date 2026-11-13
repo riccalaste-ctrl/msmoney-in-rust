@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Su&btotale per:",
+      "rect": [
+        12,
+        14,
+        70,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16451,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        92,
+        12,
+        132,
+        88
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16475,
+      "class": "BUTTON",
+      "text": "Vi&sualizza dettagli calcoli",
+      "rect": [
+        12,
+        45,
+        162,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Non visuali&zzare redditività basata su dati inferiori a:",
+      "rect": [
+        224,
+        40,
+        135,
+        27
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16837,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        363,
+        45,
+        56,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "giorni.",
+      "rect": [
+        429,
+        48,
+        33,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

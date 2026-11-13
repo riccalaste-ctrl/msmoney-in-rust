@@ -1,0 +1,30 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12047",
+  "keys": [
+    "mnyob99:12047"
+  ],
+  "index": 504,
+  "area": "Rendiconti e stampa",
+  "module": "mnyob99",
+  "title": "Stampa rendiconto",
+  "dlu": "220×151",
+  "controls": 19,
+  "matrix_status": "verificato",
+  "command": "File > Stampa (anteprima di stampa)",
+  "test": "binario installato 27/10: PDF 3494 byte con RENDICONTO nell'intestazione; Esc non lascia file",
+  "matrix_capture": "screenshots/shell/flows_print_preview.png",
+  "recorded_at": "2026-11-08T20:22:58+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "blocked",
+  "reason": "Percorso originale non automatizzato in questa passata: dialogo contestuale da pagina/menu con sequenza di clic non ancora documentata.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  }
+}

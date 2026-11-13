@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12499",
+  "safe_key": "mnyob99__12499",
+  "index": 382,
+  "module": "mnyob99",
+  "id": 12499,
+  "title": "Registra trasferimento",
+  "command": "WM_COMMAND 9382",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12499\\shot.png",
+  "shot_sha256": "c2af259542cb0ce0b2146767c13b389b5912cfe125334742bfd921472255d6c6",
+  "tree": "screenshots\\replica\\mnyob99__12499\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12499\\template.json",
+  "controls": 9,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12499\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      435,
+      348
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 9
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:26+00:00"
+}

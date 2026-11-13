@@ -1,0 +1,56 @@
+{
+  "module": "mnyob99",
+  "id": 3503,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1350566976,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 288,
+  "h": 75,
+  "title": "",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1119,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 5,
+      "y": 44,
+      "w": 260,
+      "h": 30,
+      "text": ""
+    },
+    {
+      "id": 1072,
+      "class": "BUTTON",
+      "style": 1342177287,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 6,
+      "w": 273,
+      "h": 33,
+      "text": ""
+    },
+    {
+      "id": 1094,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 13,
+      "y": 16,
+      "w": 250,
+      "h": 19,
+      "text": "Digitare un nome per il file di archivio. Il file di archivio potrà essere aperto direttamente in qualsiasi momento."
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12448",
+  "safe_key": "mnyob99__12448",
+  "index": 334,
+  "module": "mnyob99",
+  "id": 12448,
+  "title": "Nuova categoria",
+  "command": "WM_COMMAND 9334",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12448\\shot.png",
+  "shot_sha256": "4e09c4c6dd81437f7cc4b45c80aec41e488fdfddafec90c9db8c4ac7ff160136",
+  "tree": "screenshots\\replica\\mnyob99__12448\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12448\\template.json",
+  "controls": 14,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12448\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      435,
+      348
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 14
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

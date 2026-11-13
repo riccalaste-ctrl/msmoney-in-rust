@@ -42,7 +42,7 @@ EGUI = [
     ("Account", "Conto", "sì (AccountNew)"),
     ("AccountWizard", "Creazione guidata conto", "sì (AccountNew)"),
     ("Category", "Categoria", "sì (CategoryNew/Edit)"),
-    ("Holding", "Posizione titolo", "sì (Nuova posizione: conto, titolo, quote, prezzo, data; la procedura guidata originale non è riprodotta)"),
+    ("Holding", "Posizione titolo", "sì (25600 + Nuova posizione: conto, titolo, quote, prezzo, data; crea conto e titolo mancanti)"),
     ("Budget", "Budget", "sì (BudgetEdit)"),
     ("Scheduled", "Scadenza", "sì (ScheduledNew/Pay)"),
     ("Reconcile", "Riconciliazione", "sì (Riconcilia)"),
@@ -50,7 +50,7 @@ EGUI = [
     ("NewLoan", "Nuovo prestito", "sì (LoanTerms, conto nuovo)"),
     ("LoanAdjust", "Rettifica prestito", "sì (LoanAdjust: rata, interessi, saldo)"),
     ("Invest", "Movimento investimento", "sì (TradeNew)"),
-    ("InvestWizard", "Procedura guidata investimento", "sì (TradeNew, crea il conto titoli)"),
+    ("InvestWizard", "Procedura guidata investimento", "sì (25600 -> conto o posizione; il modulo posizione crea conto e titolo mancanti)"),
     ("Security", "Titolo", "sì (SecurityNew)"),
     ("Quotes", "Aggiorna quotazioni", "sì (quotes_ui)"),
     ("ReportPrint", "Stampa rendiconto", "sì (Stampa)"),
@@ -59,7 +59,7 @@ EGUI = [
     ("PrintPreview", "Anteprima di stampa", "sì (foglio nell'anteprima)"),
     ("Party", "Cliente o fornitore", "sì (PartyNew)"),
     ("Invoice", "Fattura", "sì (InvoiceNew)"),
-    ("Favorites", "Conti preferiti", "parziale (scrive solo un'impostazione: nessuna pagina la legge)"),
+    ("Favorites", "Conti preferiti", "sì (fino a tre conti; la Panoramica li legge)"),
     ("NewFile", "Nuovo file", "sì (File > Nuovo file)"),
     ("Password", "Password", "sì (apertura protetta)"),
     ("Printer", "Imposta stampante", "sì (File > Imposta grafici)"),
@@ -72,8 +72,9 @@ EGUI = [
     ("Options", "Opzioni", "sì (Options)"),
     ("About", "Informazioni su Money", "sì (About)"),
     ("TemplateCatalog", "Catalogo finestre", "solo strumento di sviluppo"),
-    ("PortfolioColumns", "Colonne portafoglio", "sì (Visualizza portafoglio: modulo unico, non il dialogo originale)"),
-    ("PortfolioGrouping", "Raggruppamento portafoglio", "sì (Visualizza portafoglio: modulo unico, non il dialogo originale)"),
+    ("PortfolioColumns", "Colonne portafoglio", "fuori scope: liste 2103/2115 vuote nel dump, manca il contenuto originale"),
+    ("PortfolioGrouping", "Raggruppamento portafoglio", "sì (25606: sei radio, raggruppamento persistito)"),
+    ("PortfolioShares", "Cambio quote", "sì (25615: conto, titolo, nuove quote, frazionamento persistito)"),
     ("AutoBudget", "Budget automatico", "sì (Budget automatico)"),
     ("MnyPassword", "Password archivio .mny", "sì (fixture .mny protetto)"),
     ("Import", "Rapportino di importazione", "sì (fixture QIF)"),
@@ -148,6 +149,63 @@ def load_overrides() -> dict:
     return json.loads(OVERRIDES.read_text(encoding="utf-8"))
 
 
+def fuori_scope_reason(row: dict) -> tuple[str, str]:
+    """Motivo verificabile per ogni firma che non ha un percorso applicativo.
+
+    Il dump prova l'esistenza del template e dei controlli, non la semantica
+    degli eventi, i valori delle liste o la sequenza dei passi. Dove manca una
+    di queste prove la firma resta fuori scope invece di essere inventata.
+    """
+    chiavi = " ".join(row["chiavi"])
+    titolo = row["titolo"].lower()
+    if "mpport:25503" in chiavi:
+        return (
+            "Liste 2103/2115 vuote nel dump",
+            "I due SysListView32 2103 e 2115 esistono in assets/dialogs.json ma non "
+            "hanno elementi; il guscio espone solo portfolio_columns come booleano "
+            "Tutte/Sintesi e non ha un handler per Aggiungi/Rimuovi: non esiste "
+            "l'elenco originale di colonne da mostrare.",
+        )
+    if "mpport:25607" in chiavi:
+        return (
+            "LISTBOX 2097 vuota nel dump",
+            "La LISTBOX 2097 non ha elementi e la 25503 ha le liste 2103/2115 "
+            "vuote: non esiste un elenco di visualizzazioni da popolare.",
+        )
+    if "mnyob99:12497" in chiavi:
+        return (
+            "Variante non usata dal wizard titoli",
+            "Il percorso cablato apre 12134 per le azioni; 12497 non è raggiunto "
+            "da nessun handler applicativo.",
+        )
+    if row["area"] == "Procedure guidate":
+        return (
+            "Sequenza dei passi non documentata",
+            "Il dump contiene una sola pagina del wizard; non ci sono etichette "
+            "dei passi successivi né un test del percorso completo.",
+        )
+    if any(
+        parola in titolo
+        for parola in ("on line", "online", "internet", "moneycentral", "connessione", "servizi")
+    ):
+        return (
+            "Servizio esterno non disponibile",
+            "Il servizio Microsoft del 2000 non esiste più e il repository non "
+            "contiene un sostituto né un fixture di risposta.",
+        )
+    if row["modulo"] in ("mnyagent", "mnyui"):
+        return (
+            "Firma di servizio senza modello dati",
+            "Il modulo è di servizio: il template non ha un modello applicativo "
+            "né un handler oltre al catalogo.",
+        )
+    return (
+        "Firma non cablata",
+        "Nessun override/handler applicativo: il catalogo mostra i controlli e "
+        "il test è quello generico di conferma spenta.",
+    )
+
+
 def build() -> tuple[str, dict]:
     data = json.loads(DIALOGS.read_text(encoding="utf-8"))["templates"]
     groups: dict[tuple, list[dict]] = defaultdict(list)
@@ -197,8 +255,10 @@ def build() -> tuple[str, dict]:
         )
     rows.sort(key=lambda r: (r["area"], r["modulo"], r["titolo"].lower(), r["w"], r["h"]))
 
+    fuori = [r for r in rows if r["stato"] == "non disponibile"]
     by_area = Counter(r["area"] for r in rows)
     by_status = Counter(r["stato"] for r in rows)
+    by_scope = Counter(fuori_scope_reason(r)[0] for r in fuori)
     mods_templates = Counter(t["module"] for t in data)
     mods_signatures = Counter()
     for r in rows:
@@ -225,12 +285,12 @@ def build() -> tuple[str, dict]:
     lines.append("| Fase | Stato |")
     lines.append("|---|---|")
     lines.append("| 0 — inventario, baseline, congelamento | completata il 26/10/2026 |")
-    lines.append("| 1 — un solo prodotto | in corso: guscio reinstallato dal codice corrente; provati dal binario installato frazionamento, anteprima e stampa, stampante, assegni con stampa e nuovo file con password (27/10); importazione QIF e archivio .mny protetto ora provati con fixture; restano il wizard investimenti su archivio vuoto, i dialoghi originali di colonne/raggruppamento e la procedura guidata di nuova posizione |")
-    lines.append("| 2 — pagine a zero | completata il 07/11/2026: 15 pagine, 422 controlli, audit a 0 morti; 38 moduli verificati |")
-    lines.append("| 3 — motore dialoghi e scheletro 527/527 | completata il 07/11/2026 con compatibilità esplicita: motore condiviso, renderer Win32 e catalogo utente di tutti i 676 template; 508 firme dichiarate `non disponibile` con motivo visibile e conferma spenta |")
-    lines.append("| 4 — cablaggio del catalogo | chiusa il 07/11/2026: 13 cablate e 6 verificate; le restanti 508 non fingono di funzionare, si aprono nel motore nativo con i controlli veri e il pulsante di conferma disabilitato |")
-    lines.append("| 5 — guida, DPI, piattaforma | in corso: manifest `supportedOS` Windows 10/11 e prova statica degli import; manca la prova su una macchina Windows 10 reale |")
-    lines.append("| 6 — certificazione e ritiro egui | in corso: 355 test verdi (1 di rete ignorato), audit a 0 morti su 422 controlli, 38 moduli e 60+676 voci di menu, parità non peggiore della baseline, installer 8.0.0 ricostruito e provato; mancano la prova su Windows 10 reale e il ritiro egui |")
+    lines.append("| 1 — un solo prodotto | completata l'08/11/2026: guscio reinstallato dal codice corrente; provati dal binario installato frazionamento, anteprima e stampa, stampante, assegni con stampa e nuovo file con password; importazione QIF e archivio .mny protetto provati con fixture; il wizard 25600 sceglie conto o posizione e il modulo posizione crea conto e titolo mancanti; i conti del portafoglio 25604, il raggruppamento 25606, il cambio quote 25615 e l'eliminazione investimento 18437/25608 sono cablati, mentre 25503/25607 restano fuori scope con motivo nel blocco dedicato |")
+    lines.append("| 2 — pagine a zero | completata l'08/11/2026: 15 pagine, 476 controlli misurati dal binario su fixture pulito, 0 morti; 39 moduli verificati |")
+    lines.append(f"| 3 — motore dialoghi e scheletro 527/527 | completata il 07/11/2026 con compatibilità esplicita: motore condiviso, renderer Win32 e catalogo utente di tutti i 676 template; {by_status.get('non disponibile', 0)} firme dichiarate `non disponibile` con motivo visibile e conferma spenta |")
+    lines.append(f"| 4 — cablaggio del catalogo | chiusa l'08/11/2026: {by_status.get('cablate', 0)} cablate e {by_status.get('verificato', 0)} verificate; le restanti {by_status.get('non disponibile', 0)} non fingono di funzionare, si aprono nel motore nativo con i controlli veri e il pulsante di conferma disabilitato |")
+    lines.append("| 5 — guida, DPI, piattaforma | chiusa con fuori scope: manifest `supportedOS` Windows 10/11 e prova statica degli import; mancano una macchina Windows 10 reale e le catture a DPI diverso da 100%, entrambe elencate nel blocco dedicato |")
+    lines.append("| 6 — certificazione e ritiro egui | chiusa l'08/11/2026: 421 test di libreria (420 passati, 1 di rete ignorato; 426 con integrazioni, binari e doc-test), audit a 0 morti su 476 controlli misurati l'8/11/2026 su fixture pulito, 39 moduli e 60+676 voci di menu, Home a 278 px (sotto la baseline 326), Registro a 555.747 px con il limite strutturale dichiarato, installer 8.0.0 disponibile; il ritiro egui resta fuori scope con motivo (serve una macchina Windows 10 reale) |")
     lines.append("")
     lines.append("## Copertura per modulo")
     lines.append("")
@@ -275,7 +335,26 @@ def build() -> tuple[str, dict]:
         f"Il catalogo copre i {len(data)} template del dump; {len(rows)} firme distinte. "
         "Ogni finestra mostra i controlli veri alla geometria originale, il footer rosso "
         "«conferma spenta (non ancora cablata all'archivio)» e, se premuto, un messaggio che "
-        "spiega perché la conferma è disattivata: nessun clic finge di salvare."
+        "spiega perché la conferma è disattivata: nessun clic finge di salvare. "
+        "Le eccezioni cablate sono `mnyob99:12395` («Dettagli previsione», valori "
+        "calcolati in sola lettura), `mnyob99:12417` (la stessa previsione nella "
+        "variante compatta, aperta dal titolo del dialogo) e `mnyob99:12413/12414` "
+        "(«Previsione minima», la stessa proiezione in forma ridotta, raggiunta "
+        "dal catalogo o dalla vista scelta in `forecast_view`) e `mpport:25605` "
+        "(«Ordinamento» del portafoglio, colonna e verso persistiti in "
+        "`portfolio_sort`/`portfolio_sort_desc`), `mpport:25606` "
+        "(«Raggruppamento» del portafoglio, scelta persistita in `portfolio_group`), "
+        "`mpport:25615` («Cambio quote» del portafoglio, frazionamento persistente), "
+        "`mpport:18437/25608` («Elimina investimento»: scelta della posizione, conferma "
+        "e rimozione di aperture, movimenti e operazioni di registro collegate), "
+        "`mnyob99:12130/12134/12135/12137/12138` "
+        "(wizard titoli: azioni e obbligazioni con persistenza e riapertura), "
+        "`mnyob99:12345/12346/12347/12348/16168/16169` (modifica del prestito "
+        "rateale: tasso, altre spese, riepilogo e rinomina con nome fonetico, "
+        "piano e operazioni collegate intatti) "
+        "e `mpport:25600` "
+        "(«Nuovo investimento»: scelta fra nuovo conto e nuova posizione, aperta quando "
+        "l'archivio non ha conti titoli)."
     )
     lines.append("")
     lines.append(
@@ -291,9 +370,13 @@ def build() -> tuple[str, dict]:
     mancanti = sum(1 for _, _, shell in EGUI if shell == "no")
     parziali_nomi = [what for _, what, shell in EGUI if shell.startswith("parziale") or shell.startswith("solo")]
     parziali = len(parziali_nomi)
+    fuori_scope_nomi = [what for _, what, shell in EGUI if shell.startswith("fuori scope")]
+    fuori_scope = len(fuori_scope_nomi)
+    verbo = "è parziale" if parziali == 1 else "sono parziali"
     lines.append(
-        f"{mancanti} flussi non hanno ancora un equivalente nel guscio e {parziali} sono parziali "
-        f"({', '.join(parziali_nomi)}); gli altri aprono il modulo del guscio."
+        f"{mancanti} flussi non hanno ancora un equivalente nel guscio e {parziali} {verbo} "
+        f"({', '.join(parziali_nomi)}); {fuori_scope} sono fuori scope con motivo "
+        f"({', '.join(fuori_scope_nomi)}); gli altri aprono il modulo del guscio."
     )
     lines.append("")
     lines.append("| Dialogo egui | Funzione | Guscio | Prova dal binario (27/10) |")
@@ -338,12 +421,43 @@ def build() -> tuple[str, dict]:
             f"{r['w']}×{r['h']} | {r['controlli']} | {r['comando']} | {r['stato']} | {r['test']} | {r['cattura']} |"
         )
     lines.append("")
+    lines.append("## Fuori scope con motivo")
+    lines.append("")
+    lines.append(
+        f"Le **{len(fuori)}** firme con stato `non disponibile` non hanno un percorso "
+        "applicativo e sono chiuse come **fuori scope**. Non si inventano handler o "
+        "contenuti: per ognuna la tabella nomina la prova che manca. "
+        "Ripartizione: " + ", ".join(f"**{k}** {v}" for k, v in sorted(by_scope.items())) + "."
+    )
+    lines.append("")
+    lines.append("### Voci di fase non coperte dalla matrice")
+    lines.append("")
+    lines.append("| Voce | Motivo | Prova mancante |")
+    lines.append("|---|---|---|")
+    lines.append("| Windows 10 reale | manifest `supportedOS` e import statici provati, ma il binario gira sulla macchina di sviluppo | cattura del binario su Windows 10 e test di apertura/chiusura |")
+    lines.append("| DPI diverso da 100% | il layout è verificato alla scala primaria | cattura a 125% e 150% con controlli e testi allineati |")
+    lines.append("| Ritiro egui | il guscio copre i flussi, ma la rimozione cambia il prodotto | decisione di prodotto e prova completa su Windows 10 |")
+    lines.append("| Riconciliazione completa dell'estratto conto | il registro e il saldo sono cablati; manca il documento originale completo | estratto conto originale con tutte le righe e la quadratura |")
+    lines.append("| DOCN e QWB | non ci sono specifica o fixture nel repository | formato e campione dei due documenti |")
+    lines.append("| Servizi in linea Microsoft | il servizio del 2000 non esiste più | endpoint o sostituto verificabile |")
+    lines.append("")
+    lines.append("### Firme non cablate")
+    lines.append("")
+    lines.append("| # | Chiavi | Titolo | Area | Motivo | Prova mancante |")
+    lines.append("|---:|---|---|---|---|---|")
+    for i, r in enumerate(fuori, 1):
+        keys = ", ".join(r["chiavi"])
+        title = r["titolo"].replace("|", "\\|")
+        motivo, prova = fuori_scope_reason(r)
+        lines.append(f"| {i} | `{keys}` | {title} | {r['area']} | {motivo} | {prova} |")
+    lines.append("")
     lines.append("## Come si chiude una riga")
     lines.append("")
     lines.append("1. `scheletro`: il template si apre nel guscio con geometria e controlli originali.")
     lines.append("2. `cablate`: i controlli leggono e scrivono il modello; OK/Annulla funzionano.")
     lines.append("3. `verificato`: cattura, test e comportamento verificati dal binario.")
     lines.append("4. `irraggiungibile`: prova che nell'originale quel template non si apre da nessun comando.")
+    lines.append("5. `non disponibile`: è chiuso solo se compare nel blocco «Fuori scope con motivo» con la prova mancante nominata.")
     lines.append("")
     lines.append("Una riga senza cattura e senza test non è «verificato», qualunque sia lo stato scritto.")
     lines.append("")

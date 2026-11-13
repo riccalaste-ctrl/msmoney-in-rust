@@ -1,0 +1,56 @@
+{
+  "module": "mnyob99",
+  "id": 6009,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1073742912,
+  "ex_style": 65536,
+  "x": 0,
+  "y": 0,
+  "w": 186,
+  "h": 213,
+  "title": "",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 0,
+  "font_italic": false,
+  "font_charset": 1,
+  "controls": [
+    {
+      "id": 1035,
+      "class": "BUTTON",
+      "style": 1342177287,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 39,
+      "y": 78,
+      "w": 48,
+      "h": 40,
+      "text": "{{clrs=174, type=solid}}"
+    },
+    {
+      "id": 1029,
+      "class": "BUTTON",
+      "style": 1476395008,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 16,
+      "y": 7,
+      "w": 50,
+      "h": 14,
+      "text": "{{clrs=174, hbmp=center, vbmp=center, noframe}}"
+    },
+    {
+      "id": 1030,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 19,
+      "y": 39,
+      "w": 51,
+      "h": 8,
+      "text": "{{clrs=174, html}}"
+    }
+  ]
+}

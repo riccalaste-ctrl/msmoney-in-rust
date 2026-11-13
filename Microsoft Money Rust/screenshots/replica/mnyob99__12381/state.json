@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12381",
+  "safe_key": "mnyob99__12381",
+  "index": 287,
+  "module": "mnyob99",
+  "id": 12381,
+  "title": "Pianificazione",
+  "command": "WM_COMMAND 9287",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      437,
+      196
+    ],
+    "size": [
+      486,
+      333
+    ],
+    "crop": [
+      437,
+      196,
+      486,
+      333
+    ],
+    "body_top": 196,
+    "footer_y": 509
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12381\\shot.png",
+  "shot_sha256": "6188473ca3cec5a1e484ab22b172340bc469a5e66ab5203755d8ced3a4b0075b",
+  "tree": "screenshots\\replica\\mnyob99__12381\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12381\\template.json",
+  "controls": 17,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12381\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      486,
+      333
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 17
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:24+00:00"
+}

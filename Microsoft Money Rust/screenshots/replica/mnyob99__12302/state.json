@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12302",
+  "safe_key": "mnyob99__12302",
+  "index": 214,
+  "module": "mnyob99",
+  "id": 12302,
+  "title": "Conversione file",
+  "command": "WM_COMMAND 9214",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      473,
+      314
+    ],
+    "size": [
+      414,
+      97
+    ],
+    "crop": [
+      473,
+      314,
+      414,
+      97
+    ],
+    "body_top": 314,
+    "footer_y": 391
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12302\\shot.png",
+  "shot_sha256": "e10604a22cf12ee5f8538a06c5a6778fa69a6eefa6ba5faf8b3e7df583479830",
+  "tree": "screenshots\\replica\\mnyob99__12302\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12302\\template.json",
+  "controls": 2,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12302\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      441,
+      126
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 2
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

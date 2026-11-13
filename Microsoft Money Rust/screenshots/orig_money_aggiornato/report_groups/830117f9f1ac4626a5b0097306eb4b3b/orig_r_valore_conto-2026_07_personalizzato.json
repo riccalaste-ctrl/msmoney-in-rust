@@ -1,0 +1,165 @@
+{
+  "tool": "report_capture.py",
+  "shot": "orig_r_valore_conto-2026_07_personalizzato",
+  "note": "Valore portafoglio per conto investimenti al 31/12/2026",
+  "archive": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\money_report_session_qfvfbbjy\\session.mny",
+    "sha256": "35abe5980554e402b36fb94d6b00faed122ad9785f5fae65a259c2758f3e4547"
+  },
+  "source": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference_aggiornato.mny",
+    "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
+  },
+  "binaries": {
+    "msmoney.exe": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99.dll": "2e20ab92844719f96b76d434793485efcc16130965286ae000f45985581df3c5"
+  },
+  "window": "session - Microsoft Money",
+  "client": [
+    1360,
+    725
+  ],
+  "steps": [
+    {
+      "action": "open",
+      "archive": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\money_report_session_qfvfbbjy\\session.mny",
+      "client": [
+        1360,
+        725
+      ]
+    },
+    {
+      "action": "command",
+      "id": 159
+    },
+    {
+      "action": "command",
+      "id": 159
+    },
+    {
+      "action": "command",
+      "id": 159
+    },
+    {
+      "action": "select_tab",
+      "label": "Data",
+      "x": 104,
+      "y": 57
+    },
+    {
+      "action": "command",
+      "id": 159
+    },
+    {
+      "action": "validated_capture",
+      "page": "orig_r_valore_conto-2026_07_personalizzato"
+    }
+  ],
+  "controls": [
+    {
+      "control": {
+        "label": "Visuali&zza importo in data:",
+        "hwnd": 1639938,
+        "class": "Edit",
+        "rect": [
+          157,
+          110,
+          243,
+          130
+        ],
+        "value": ""
+      },
+      "target": "31/12/2026",
+      "method": "keyboard_sendinput"
+    }
+  ],
+  "validation": {
+    "page": "valore_conto-2026_07_personalizzato",
+    "ok": true,
+    "failures": [],
+    "full_diff_pixels": 0,
+    "full_diff_pct": 0.0,
+    "regions": {
+      "title": {
+        "kind": "exact",
+        "bbox": [
+          150,
+          22,
+          800,
+          59
+        ],
+        "description": "titolo del rendiconto",
+        "diff_pixels": 0,
+        "ink_pixels": 16383,
+        "reference_ink_pixels": 16383
+      },
+      "date": {
+        "kind": "exact",
+        "bbox": [
+          40,
+          100,
+          400,
+          138
+        ],
+        "description": "data o periodo effettivo",
+        "diff_pixels": 0,
+        "ink_pixels": 838,
+        "reference_ink_pixels": 838
+      },
+      "headers": {
+        "kind": "exact",
+        "bbox": [
+          0,
+          140,
+          1100,
+          164
+        ],
+        "description": "intestazioni delle colonne",
+        "diff_pixels": 0,
+        "ink_pixels": 24,
+        "reference_ink_pixels": 24
+      },
+      "content": {
+        "kind": "exact",
+        "bbox": [
+          1,
+          140,
+          1359,
+          689
+        ],
+        "description": "tabella investimenti e totale",
+        "diff_pixels": 0,
+        "ink_pixels": 6591,
+        "reference_ink_pixels": 6591
+      },
+      "totals": {
+        "kind": "exact",
+        "bbox": [
+          10,
+          200,
+          850,
+          225
+        ],
+        "description": "totale generale",
+        "diff_pixels": 0,
+        "ink_pixels": 1667,
+        "reference_ink_pixels": 1667
+      }
+    },
+    "size": [
+      1360,
+      725
+    ]
+  },
+  "expected": [
+    "31/12/2026",
+    "Valore portaf. per conto investimenti",
+    "Totale generale",
+    "0,00"
+  ],
+  "reference": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\screenshots\\orig\\orig_r_valore_conto-2026_07_personalizzato.png",
+    "sha256": "c19d4b598d925e9dd40517f8e457c2b8feb996ba193b446a0dfcc5ed5e7c0775"
+  },
+  "captured_at": "2026-11-11T22:39:19+00:00"
+}

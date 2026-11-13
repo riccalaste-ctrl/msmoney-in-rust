@@ -1,0 +1,149 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Prezzi degli investimenti",
+    "rect": [
+      0,
+      0,
+      481,
+      238
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1040,
+      "class": "STATIC",
+      "text": "&Non è ancora stato creato alcun investimento. Per aggiungere un investimento, passare all'area Investimenti.",
+      "rect": [
+        10,
+        12,
+        450,
+        27
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1039,
+      "class": "STATIC",
+      "text": "&Selezionare un investimento, quindi impostare il prezzo massimo e minimo. Quando verranno raggiunti questi limiti, verrà visualizzato un avviso.",
+      "rect": [
+        10,
+        12,
+        450,
+        27
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1016,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        10,
+        46,
+        220,
+        153
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1017,
+      "class": "STATIC",
+      "text": "%s{{fnts=2}}",
+      "rect": [
+        244,
+        46,
+        212,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1037,
+      "class": "STATIC",
+      "text": "Prezzo più recente:",
+      "rect": [
+        244,
+        74,
+        93,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1018,
+      "class": "STATIC",
+      "text": "%s{{noellipses}}",
+      "rect": [
+        346,
+        74,
+        128,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1038,
+      "class": "STATIC",
+      "text": "Avvisare quando il prezzo dell'investimento raggiunge:",
+      "rect": [
+        244,
+        96,
+        212,
+        24
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1009,
+      "class": "BUTTON",
+      "text": "&un massimo di",
+      "rect": [
+        244,
+        130,
+        90,
+        15
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1021,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        346,
+        129,
+        128,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1020,
+      "class": "BUTTON",
+      "text": "un &minimo di",
+      "rect": [
+        244,
+        156,
+        82,
+        15
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1022,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        346,
+        154,
+        128,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12135",
+  "safe_key": "mnyob99__12135",
+  "index": 136,
+  "module": "mnyob99",
+  "id": 12135,
+  "title": "Nuovo titolo obbligazionario",
+  "command": "WM_COMMAND 9136",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12135\\shot.png",
+  "shot_sha256": "0dc7d613d0580d4e0d06119901bcccc2c0bb385475bb828c66a2db222fb3813f",
+  "tree": "screenshots\\replica\\mnyob99__12135\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12135\\template.json",
+  "controls": 15,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12135\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      464,
+      393
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 15
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

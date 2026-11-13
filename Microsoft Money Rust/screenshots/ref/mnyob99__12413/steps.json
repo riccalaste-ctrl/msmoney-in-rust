@@ -1,0 +1,9 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12413",
+  "outcome": "blocked",
+  "source": "matrix",
+  "command": "Strumenti > Finestre originali > mnyob99 > Previsione minima (proiezione del conto aperto in forma ridotta)",
+  "steps": [],
+  "reason": "Solo catalogo replica: il percorso «Strumenti > Finestre originali» non esiste nell'originale; la firma resta da provare dagli handler."
+}

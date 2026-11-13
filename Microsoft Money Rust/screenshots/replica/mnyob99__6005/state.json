@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:6005",
+  "safe_key": "mnyob99__6005",
+  "index": 44,
+  "module": "mnyob99",
+  "id": 6005,
+  "title": "File di backup disponibili",
+  "command": "WM_COMMAND 9044",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      475,
+      257
+    ],
+    "size": [
+      409,
+      210
+    ],
+    "crop": [
+      475,
+      257,
+      409,
+      210
+    ],
+    "body_top": 257,
+    "footer_y": 447
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__6005\\shot.png",
+  "shot_sha256": "98da7dfa4b4454ef0096f2370802bdff9d875ec02edb2700bc31196c3550953c",
+  "tree": "screenshots\\replica\\mnyob99__6005\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__6005\\template.json",
+  "controls": 7,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__6005\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      436,
+      246
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 7
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:21+00:00"
+}

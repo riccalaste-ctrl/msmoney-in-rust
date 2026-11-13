@@ -388,7 +388,7 @@ fn operazioni(txs: &[InvestmentTx], securities: &[Security]) -> Foglio<'static> 
             t.kind.label().to_string(),
             simbolo,
             quote_text(t.shares),
-            amount_text(t.price),
+            prezzo_text(t.price),
             amount_text(t.amount),
         ]));
         totale += t.amount;
@@ -620,7 +620,7 @@ mod tests {
     /// Le operazioni hanno il simbolo risolto, sono in ordine di data anche se
     /// l'archivio le dà sparse, e il totale è la somma degli importi.
     #[test]
-    fn le_operazioni_sono_ordinate_e_sommate() {
+    fn prezzi_movimenti_report_ordinati_e_sommati() {
         let titoli = vec![Security {
             id: 9,
             symbol: "MSFT".into(),
@@ -633,12 +633,12 @@ mod tests {
         let mut dopo = InvestmentTx::new(1, 9, giorno(2026, 3, 1), InvestKind::Sell);
         dopo.id = 2;
         dopo.shares = 5.0;
-        dopo.price = Money::from_cents(74_000);
+        dopo.price = Price::from_money(Money::from_cents(74_000));
         dopo.amount = Money::from_cents(370_000);
         let mut prima = InvestmentTx::new(1, 9, giorno(2026, 1, 10), InvestKind::Buy);
         prima.id = 1;
         prima.shares = 10.0;
-        prima.price = Money::from_cents(70_000);
+        prima.price = Price::from_milli(700_123);
         prima.amount = Money::from_cents(-700_000);
         let foglio = operazioni(&[dopo, prima], &titoli);
         match &foglio.righe[0] {
@@ -647,6 +647,7 @@ mod tests {
                 assert_eq!(celle[1], "Acquisto");
                 assert_eq!(celle[2], "MSFT");
                 assert_eq!(celle[3], "10");
+                assert_eq!(celle[4], "700,123");
                 assert_eq!(celle[5], "-7.000,00");
             }
             _ => panic!("la prima riga non è di dati"),

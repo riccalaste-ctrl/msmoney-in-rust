@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12474",
+  "safe_key": "mnyob99__12474",
+  "index": 357,
+  "module": "mnyob99",
+  "id": 12474,
+  "title": "Elenco operazioni",
+  "command": "WM_COMMAND 9357",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      433,
+      233
+    ],
+    "size": [
+      493,
+      258
+    ],
+    "crop": [
+      433,
+      233,
+      493,
+      258
+    ],
+    "body_top": 233,
+    "footer_y": 471
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12474\\shot.png",
+  "shot_sha256": "ea12b504e6bb14a6904682fbca3ffc37036e89c6a55894bc73c19d6c96c196c3",
+  "tree": "screenshots\\replica\\mnyob99__12474\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12474\\template.json",
+  "controls": 2,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12474\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      493,
+      258
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 2
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

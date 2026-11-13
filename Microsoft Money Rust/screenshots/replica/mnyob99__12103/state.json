@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12103",
+  "safe_key": "mnyob99__12103",
+  "index": 116,
+  "module": "mnyob99",
+  "id": 12103,
+  "title": "Nuova valuta",
+  "command": "WM_COMMAND 9116",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      512,
+      315
+    ],
+    "size": [
+      336,
+      94
+    ],
+    "crop": [
+      512,
+      315,
+      336,
+      94
+    ],
+    "body_top": 315,
+    "footer_y": 389
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12103\\shot.png",
+  "shot_sha256": "e771e076408bcf55c5a32d5a1333721216fb6e5b21636f79bfc1b2e92d161f4a",
+  "tree": "screenshots\\replica\\mnyob99__12103\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12103\\template.json",
+  "controls": 6,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12103\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      358,
+      123
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 6
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12495",
+  "safe_key": "mnyob99__12495",
+  "index": 378,
+  "module": "mnyob99",
+  "id": 12495,
+  "title": "Nuovo fondo di investimento monetario",
+  "command": "WM_COMMAND 9378",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12495\\shot.png",
+  "shot_sha256": "28bc41c6bc3c56dec71e2c0d72846657ce195b45ef67ace0a391ec50828bf020",
+  "tree": "screenshots\\replica\\mnyob99__12495\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12495\\template.json",
+  "controls": 20,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12495\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      435,
+      348
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 20
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:26+00:00"
+}

@@ -19,12 +19,14 @@
     1000,
     1720
   ],
-  "money_system": "C:\\Money2000\\System",
+  "money_system": "C:\\Program Files (x86)\\Microsoft Money 2000\\System",
   "dpi": 96,
   "screen": [
     1360,
     768
   ],
+  "driver": "nav v1: DDE MoneyApp/OpenURL + WM_COMMAND + clic postato, finestra fuori schermo",
+  "offscreen": true,
   "tabs": {
     "Conti": [
       158,
@@ -79,7 +81,7 @@
     "Altro"
   ],
   "page": "investimenti_conti",
-  "method": "WM_COMMAND 157 + clic sulla linguetta «Conti» (242,80)",
+  "method": "WM_COMMAND 157 + DDE money://navigate/AcctManager/AST/1",
   "expected_title": "Conti",
   "title_seal": "dcac0c4c5097168c8b61d143c25c4433a4e6f82eaf9c49fbfa07c3c8207e05d1",
   "tab_strip_seal": "64867005ba46da5cab6eb543377d1fe387748d37cc575826eba8912690036022",
@@ -90,5 +92,9 @@
     725
   ],
   "sha256": "520f86df192408df435ff0252b226da1938a445b34337119404e5ed850504ed0",
-  "captured_at": "2026-10-29T16:55:22+00:00"
+  "captured_at": "2026-11-09T16:23:53+00:00",
+  "status": "exact",
+  "frozen": false,
+  "status_schema": 1,
+  "baseline_sha256": "520f86df192408df435ff0252b226da1938a445b34337119404e5ed850504ed0"
 }

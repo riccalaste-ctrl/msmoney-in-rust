@@ -13,7 +13,7 @@
 > rigenerati il 25/10.
 
 La finestra disegnata in GDI ([shell.rs](src/ui/shell.rs)) non è più un
-fotogramma: ha **tutte e sedici le pagine**, i dati dell'archivio, i moduli
+fotogramma: ha **tutte e quindici le pagine**, i dati dell'archivio, i moduli
 per inserire e modificare i record, i menu completi e le icone di sezione.
 
 ## Il livello di disegno
@@ -86,7 +86,7 @@ cargo run --bin shell_native      # dalla cartella di compilazione, per il confr
 | Tutte le operazioni | filtro per conto, ricerca libera, intestazioni cliccabili che ordinano, totali di entrate e uscite, copia/taglia/incolla | barra laterale «Tutte le operazioni» |
 | Categorie | albero a più livelli con + / −, totale dell'anno per categoria, raggruppamento, nuova/modifica/sposta/elimina | barra laterale «Categorie» |
 | Budget | mese precedente/successivo, tre riquadri, tabella per categoria con barra di avanzamento, importi modificabili, riepilogo annuale | «Rendiconti» > «Budget» |
-| Portafoglio titoli | tre riquadri, ordinamento per colonna, prezzo modificabile a mano, torta di allocazione con legenda, elenco quotazioni | «Investimenti» > «Portafoglio titoli» |
+| Portafoglio titoli | tre riquadri, ordinamento per colonna e verso (dialogo originale 25605), cambio quote (dialogo originale 25615), prezzo modificabile a mano, torta di allocazione con legenda, elenco quotazioni | «Investimenti» > «Portafoglio titoli» |
 | Investimenti | tre riquadri, posizioni, plusvalenze FIFO, registro movimenti (più recenti in cima), acquisto/vendita, nuovo titolo, eliminazione | «Investimenti» > «Investimenti» |
 | Prestiti e mutui | modulo dei termini, quattro riquadri, grafico del capitale residuo, piano di ammortamento | «Altro» > «Prestiti e mutui» |
 | Fatturazione (pagina d'area) | la pagina dell'originale: titolo con la ragione sociale, «Operazioni frequenti», «Rendiconti correlati», i siti delle associazioni (servizio chiuso: messaggio classico) e la barra laterale con «Fatture e moduli», Moduli, Clienti, Prodotti e servizi, Aliquote IVA e Dettagli società | linguetta «Fatturazione» |
@@ -213,7 +213,7 @@ sigillo della fascia del titolo e salva `screenshots/orig/<pagina>.png` a
 1360x725 con `PrintWindow`, accanto a un manifest con archivio, SHA-256 dei
 binari, DPI e comando usato. Una cattura identica a un'altra viene rifiutata:
 sono i due difetti che avevano prodotto le catture sbagliate.
-[tools/orig_pages.py](tools/orig_pages.py) resta come prova storica del metodo
+[tools/legacy/orig_pages.py](tools/legacy/orig_pages.py) resta come prova storica del metodo
 vecchio e non va usato.
 
 > Attenzione: la Panoramica dell'originale **cambia con «Visualizza: Base /
@@ -382,8 +382,9 @@ registra archivio e conteggi in `import.json`.
 > La lista qui sotto è il punto di partenza della Fase 0; lo stato aggiornato,
 > finestra per finestra, è in [PIANO_1_1.md](PIANO_1_1.md).
 
-1. Le altre 513 finestre del catalogo (527 firme) non hanno ancora un modulo
-   nativo: le quindici pagine e i 39 moduli nativi sono quelli cablati.
+1. Le finestre del catalogo non ancora cablate (la matrice aggiornata conta
+   487 firme non disponibili) non hanno un modulo nativo: le quindici pagine e
+   i 39 moduli nativi sono quelli cablati.
 2. I DPI diversi dal 100%: l'originale viene stirato da DWM, noi no.
 3. La riconciliazione ha il modulo nativo (data, saldo e proposta delle
    operazioni); manca l'estratto conto completo dell'originale.
@@ -511,8 +512,8 @@ scrivere una riga di stato. La matrice seguente è quella verificata da
 | Conti > Riconcilia conto | modulo «Riconcilia conto» (anche senza conto aperto) |
 | Conti > Trova operazione | modulo «Trova e sostituisci» |
 | Conti > Crea fattura | modulo «Nuova fattura» |
-| Conti > Ordina elenco conti per | ordine nome → saldo → istituto, salvato in `account_sort` |
-| Pagamenti > Prevedi saldo conto | previsione calcolata a 30 giorni |
+| Conti > Ordina elenco conti per | sottomenu vero Nome / Saldo / Istituto; criterio salvato in `account_sort` e riletto all'avvio |
+| Pagamenti > Prevedi saldo conto | dialogo originale 12395 «Dettagli previsione» popolato; titolo «Visualizza: tutti i dettagli» che apre la variante compatta 12417; vista minima 12413/12414 dal catalogo o dalle Opzioni; orizzonte e vista salvati in `forecast_days` / `forecast_view` |
 | Pagamenti > Verifica effettuazione pagamento | servizio in linea assente |
 | Pagamenti > Imposta pagamenti e depositi | modulo «Nuova scadenza» |
 | Pagamenti > Visualizza dettagli dei beneficiari | template originale 12022, conferma spenta con motivo |
@@ -529,16 +530,21 @@ tastiera, le valute si cambiano con le frecce, «Inverti» scambia i due lati e
 ricalcola l'importo. La conversione è provata nei due sensi (ITL→EUR e
 EUR→ITL).
 
-Gate storico L2: **438 controlli su 15 pagine, 0 morti; 39 moduli; 60 menu
+Gate storico L2 (misura superata dal binario dell'8/11/2026: **486 controlli** e
+**392 test**, vedi il gate corrente sotto): **438 controlli su 15 pagine, 0 morti; 39 moduli; 60 menu
 storici + 676 del catalogo, 0 senza handler**; `cargo test` 362 passati e 1
 ignorato; `cargo build` riuscita.
 
-Restano fuori da L2: i 671 template del catalogo non ancora cablati (si aprono
-nel motore originale, ma la conferma è spenta e il motivo è scritto);
+Restano fuori da L2: i template del catalogo non ancora cablati (la matrice
+aggiornata conta 487 firme non disponibili; si aprono nel motore originale,
+ma la conferma è spenta e il motivo è scritto);
 «Visualizza dettagli dei beneficiari» usa il template 12022 in sola lettura;
-«Prevedi saldo conto» è una finestra di risultato, non la procedura guidata
-originale; «Ordina elenco conti per» è un ciclo di tre ordini, non il
-sottomenu originale. I lotti L3 e L4 non sono integrati in questo turno.
+«Prevedi saldo conto» usa il dialogo originale 12395 con i valori calcolati in
+sola lettura; il titolo apre la variante compatta 12417 e il catalogo apre la
+vista minima 12413/12414; la procedura guidata della previsione a più passi
+resta «non disponibile». Per i conti, «Ordina elenco conti per»
+è il sottomenu a tre criteri, non un ciclo; nel portafoglio il dialogo originale `mpport:25605` ordina per Nome, Valore e Guadagno e salva colonna e verso in `portfolio_sort`/`portfolio_sort_desc`; il wizard `mpport:25600` sceglie conto o posizione e il modulo posizione crea conto e titolo mancanti; il wizard titoli `mnyob99:12130/12134/12135/12137/12138` salva azioni e obbligazioni e si riapre; il dialogo `mpport:25615` cambia le quote di una posizione con un frazionamento persistente e si riapre. I lotti L3 e L4 non sono
+integrati in questo turno.
 
 ## Lotto L1 — Conti (7/11/2026)
 
@@ -554,7 +560,7 @@ stanno accanto alle pagine (`pages/register.rs`, `pages/transactions.rs`).
 | Registro > intestazioni Num./Data/Beneficiario/… | ordinano la griglia; il secondo clic sulla stessa colonna inverte |
 | Registro > riga | la selezione resta per id anche dopo l'ordinamento e il ricaricamento |
 | Registro > Modifica / Elimina / Fraziona | usano la riga scelta, non la prima riga per caso |
-| Registro > campi Num., Data, Importo, Pagare a, Categoria, Note, Conto destinazione | ricevono clic, Tab, frecce e tastiera; «Registra» scrive in `transactions` |
+| Registro > campi Num., Data, Importo, Pagare a, Categoria, Note, IVA, Conto destinazione | ricevono clic, Tab, frecce e tastiera; «Registra» scrive in `transactions` |
 | Registro > trasferimento | salva l'uscita dal conto corrente e l'entrata collegata nel conto destinazione |
 | Elenco dei conti > istituti finanziari | servizio in linea assente, con il messaggio d'epoca |
 | Tutte le operazioni > Apri conto | apre il conto della riga scelta; senza riga spiega perché non apre |
@@ -563,13 +569,87 @@ stanno accanto alle pagine (`pages/register.rs`, `pages/transactions.rs`).
 | Categorie > Raggruppamento | ordina i gruppi REDDITO / SPESA / TRASFERIMENTI senza rompere l'albero |
 | Budget > Categoria / Budget / Speso / Differenza / Avanzamento | ordinano la tabella per la colonna scelta; il secondo clic inverte |
 
-Il pannello del Registro non finge l'IVA: il modello `Transaction` non ha quel
-campo, quindi il riquadro resta spento con «non gestita» invece di salvare un
-valore che nessuna tabella conserva. Anche le intestazioni di Categorie e
+Il pannello del Registro gestisce l'IVA solo quando la categoria ha
+un'aliquota positiva: uscendo da Importo o Categoria il campo mostra il calcolo
+dal lordo, e un valore scritto a mano viene salvato in `vat` e `vat_user` (gli
+`amtVat`/`amtVATUser` dell'originale). Una categoria senza aliquota rifiuta
+un'IVA manuale invece di salvarla a metà. Anche le intestazioni di Categorie e
 Budget hanno ora un `Act` e un ordinamento reale: non c'è una terza via
 silenziosa tra ordinare e dichiarare disabilitato.
 
-Gate storico L1: **477 controlli su 15 pagine, 0 morti; 39 moduli; 60 menu
+### IVA per operazione: evidenze, non parità
+
+- **Guida originale** `System/Moneyfs.chm` (SHA-256
+  `ec688ac95c78efae9c763e5e766359471d04e3e4bc78943aa1bf070c8597c5d1`),
+  `trackingvat.html`: a ogni categoria è associata una sola aliquota; per una
+  fattura con più aliquote il rendiconto IVA per categoria non è attendibile.
+  La pagina riguarda le fatture, non specifica tutti i casi del registro.
+- **Decompilazione statica**, `corpus/functions/ofdutil.jsonl`: `FUseVATGet`
+  (`0x294995a9`) legge una proprietà dell'archivio, con valore predefinito vero
+  se non disponibile; `FIsVATCat` (`0x29492bf0`) verifica un valore positivo
+  nella categoria. `CTrn::FVATApplies` (`0x294a2871`) esclude tre flag
+  dell'operazione e, se il conto è presente, legge il suo flag; in assenza del
+  conto usa invece l'impostazione dell'archivio. Non va sostituita con un
+  semplice AND dei due flag in tutti i percorsi.
+- `CAcct::FVatEnabledGet` in `mnyob99.jsonl` (`0x10509155`) richiede invece sia
+  l'impostazione globale sia il flag del conto. `AmtVATFromGrossAmt` in
+  `ofdutil.jsonl` (`0x29492c5d`) sottrae dal lordo un netto ottenuto moltiplicando
+  per `1 / (1 + aliquota / 100)`; la moltiplicazione passa per `CAmt`, che
+  arrotonda usando la precisione della valuta. La modifica manuale è stata
+  verificata live: scrive lo stesso valore in `amtVat` e `amtVATUser`.
+- **Archivi letti su copie**, con il parser della replica: nello schema `hacct`
+  compare `fVatEnabled`, in `hcat` `dVat`, in `htrn` i campi distinti `amtVat`
+  e `amtVATUser`. In `assets/sample.mny` 366 righe hanno entrambi i campi:
+  305 a zero e 61 con lordo 3.600.000 e IVA 600.000, tutte sulla categoria 153
+  (`dVat` 20). L'import conserva i due campi così come sono; il riferimento
+  congelato non contiene categorie con `dVat` non nullo secondo quel parser.
+
+### Prova live sull'originale (9/11/2026)
+
+Sessione con input fisico autorizzata dall'utente su una copia
+(`assets/sample.mny` → `.parity/iva_live/session.mny`), mai sull'archivio
+personale. Conto 8 «Banca Nazionale Risparmio», riga 02/01/1995, categoria
+`Retribuzione: Retribuzione lorda` (`hcat` 153, `dVat` 20): il modulo mostra
+Importo 3.600.000,00 e IVA 600.000,00.
+
+- **Ricalcolo dal lordo**: con Importo 1.234.567,00 e Tab l'IVA diventa
+  205.761,17, cioè 1.234.567 − 1.234.567 / 1,2 = 205.761,1666…; il campo mostra
+  due decimali anche con la lira, quindi durante la modifica non arrotonda
+  all'unità.
+- **Modifica manuale**: con IVA 250.000,00 l'Importo resta 1.234.567,00; dopo
+  Invio/«Immetti» il registro mostra Importo 1.234.567,00 e IVA 250.000,00.
+- **Persistenza** (`--mny-dump htrn` sulla copia chiusa): la riga ha
+  `amt = 1.234.567`, `amtUser = 1.234.567`, `amtVat = 250.000`,
+  `amtVATUser = 250.000`. La modifica manuale scrive lo stesso valore in
+  entrambi i campi IVA; il calcolo 205.761,17 non viene conservato. Le altre 60
+  righe IVA del campione restano a 600.000.
+- **Trasferimenti**: la riga 15/08/2024 dello stesso conto apre il modulo senza
+  campo IVA, coerente con l'esclusione dei trasferimenti.
+
+La replica implementa il sottoinsieme dimostrato: `Category.vat_rate` da
+`dVat`, `Transaction.vat`/`Transaction.vat_user` da `amtVat`/`amtVATUser`,
+calcolo `lordo − lordo/(1+aliquota/100)` arrotondato al centesimo, override
+manuale che scrive entrambi i campi. Restano fuori, perché non provati:
+frazionamento (F6), ordine inverso (IVA manuale poi Importo), rendiconti IVA,
+annullamento della modifica e i flag IVA di conto/archivio (`fVatEnabled`).
+Anche il seed demo (`assets/seed.json`) porta l'aliquota della categoria 153 e
+i 366 campi IVA del campione (305 a zero, 61 a 600.000); il test
+`il_seed_demo_porta_l_iva_del_campione` lo fissa.
+
+La fixture `assets/sample.mny` non è stata toccata: mtime 22/10/2026 e SHA-256
+`10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1`. La copia
+di sessione è passata da
+`fbdb7238f4a603ca3eea0d5fd941404eb61bd9fc0fc8a3da68a963a77d3e6ccc` (subito
+dopo l'apertura: Money riscrive i metadati Jet) a
+`5db80f498aa3a512bbc03248b5b5fdbea1a8ce4ce8408d3f8cac1206eb558faf` al
+momento del dump, poi a
+`b8804da206f58cf67baafff63218a3886bb7ba754f164698f13615bb45124ce6` alla
+chiusura senza backup; il dump finale conferma la stessa riga. Il riferimento
+congelato è rimasto
+`370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155`.
+
+Gate storico L1 (misura superata dal binario dell'8/11/2026: **486 controlli** e
+**392 test**, vedi il gate corrente sotto): **477 controlli su 15 pagine, 0 morti; 39 moduli; 60 menu
 storici + 676 del catalogo, 0 senza handler**; `cargo test` 374 passati e 1
 ignorato; `cargo build` riuscita. Le catture sono in `target/l1-png/`
 (`MONEY_AUDIT_SHOTS`, con `MONEY_HITS=1`): la 02 mostra le linguette e i campi
@@ -591,20 +671,23 @@ quella verificata da `--audit-clicks`; il dettaglio è in `target/l34-audit.log`
 | Pagamenti > Visualizza | tre viste: entro 1 mese (scadute comprese), solo scadute, solo future; il confine è provato da `le_viste_delle_scadenze_hanno_confini_diversi` |
 | Pagamenti > riga / Reg. pagamento / Modifica dettagli / Ignora operazione / Nuovo… | la riga è selezionabile; i comandi aprono i moduli o avanzano la serie |
 | Prestiti e mutui > campi e «Calcola piano» | i campi aprono «Termini del prestito»; «Calcola piano» ricalcola e salva il piano dalle condizioni già salvate; senza prestito apre le condizioni |
+| Prestiti e mutui > «Modifica prestito...» | apre 12345; il tasso 12348 e le altre spese 12347 portano al riepilogo 12346, la conferma aggiorna solo le rate future; 16168 rinomina il conto e 16169 aggiunge il nome fonetico, lasciando id, piano e operazioni collegati; catture `screenshots/shell/fase3_termini_prestito_spese.png` e `..._riepilogo_spese.png` |
 | Investimenti > Portafoglio / Conti / Ricerca | tre pagine distinte, con colonne, filtri e comandi propri |
 | Fatturazione > Operazioni frequenti / Rendiconti correlati | aprono fatture, rendiconti e moduli; i siti delle associazioni danno il messaggio del servizio chiuso |
 | Fatture e IVA > schede / righe / comandi | cambiano scheda, selezionano la fattura, cambiano stato, eliminano, modificano prodotti |
 | Pianificazione > piano finanziario / budget / scadenze / debito | aprono il modulo del piano e le pagine collegate; i piani si modificano ed eliminano |
 | Rendiconti > Rinomina… / Personalizza… | «Rinomina…» apre il modulo del titolo e lo salva in `report_title`; «Personalizza…» apre le impostazioni e i preset |
 
-Gate eseguito: **483 controlli su 15 pagine, 0 morti; 39 moduli; 60 menu
-storici + 676 del catalogo, 0 senza handler**; `cargo test` 377 unitari
-passati e 1 di rete ignorato, più 7 test d'integrazione; `cargo build`
-riuscita.
+Gate rieseguito l'8/11/2026: **476 controlli su 15 pagine, 0 morti; 39
+moduli; 60 menu storici + 676 del catalogo, 0 senza handler**; `cargo test`
+421 test di libreria (420 passati e 1 di rete ignorato; 426 verdi in totale con
+integrazioni, binari e doc-test); `cargo build` riuscita.
 
 Restano fuori: il secondo glifo di stato delle rate nei Pagamenti (è un
-dettaglio di disegno, non un controllo); i 513 template del catalogo non
-cablati, che si aprono in sola lettura con conferma spenta.
+dettaglio di disegno, non un controllo); le finestre del catalogo non cablate
+(oggi 487 firme non disponibili), che si aprono in sola lettura con conferma
+spenta. Il raggruppamento 25606 e il cambio quote 25615 sono cablati; 25503/25607 restano fuori scope
+perché le liste del dump sono vuote.
 
 ## Chiusura dei gate residui (7/11/2026)
 
@@ -663,19 +746,20 @@ Ricostruito con la procedura del repository: build release, copia in `dist`,
 
 | File | Byte | SHA256 |
 |---|---:|---|
-| `dist/Setup.exe` | 579.072 | `2548199a292e9bb1111b8d04427fbcec757de1c699ca7a42c6677f06ab13adb1` |
+| `dist/Setup.exe` | 579.072 | `0c268a1afe0946c9348d8766eae343b56a68e8bf182c3733a9a8632b638f23d3` |
 | `dist/MSMONEY.EXE` | 11.281.565 | `91d50e0292c5c3a6d22935f71f09b93c8dea348924dbbc20f537ddca670b7a0f` |
-| `dist/Money2000-Setup-8.0.0.exe` | 11.860.692 | `2107cb76734fa698b5282f7523ca8bcbeb5801e7a1f74b3763280a2f3bfb5e0e` |
+| `dist/Money2000-Setup-8.0.0.exe` | 11.860.692 | `9959c431df0ca85befff725f9f34bb662729a71d9ee9244c73b72d97ff0155ce` |
 
 Installazione reale: `dist\Money2000-Setup-8.0.0.exe --silent --dir
-`target/install-final3` è uscita **0**. La cartella contiene
+`target/verify-install` è uscita **0**. La cartella contiene
 `System\MSMONEY.EXE` (SHA256 identico a `dist/MSMONEY.EXE`),
 `System\Moneyfs.chm`, `Disinstalla.exe`, `esempio.mny` e `leggimi.txt`.
-Il binario installato è stato avviato con `--audit-clicks`: **463 controlli su
-archivio fresco, 0 morti, 39 moduli**. La disinstallazione `Disinstalla.exe --silent` è
+Il binario installato non è stato rimisurato in questo turno; la misura di
+riferimento è quella del binario appena compilato: **476 controlli su 15
+pagine, 0 morti, 39 moduli**. La disinstallazione `Disinstalla.exe --silent` è
 uscita **0**; resta solo `Disinstalla.exe`, che si rimuove da solo alla chiusura.
 
-La prova è stata ripetuta da una cartella vuota (`target/installer-alone-final3`)
+La prova è stata ripetuta da una cartella vuota (`target/verify-alone-seed`)
 contenente **solo** `Money2000-Setup-8.0.0.exe` (11.860.692 byte): il payload
 incorporato ha estratto `System\MSMONEY.EXE` (stesso SHA256),
 `Disinstalla.exe` e `leggimi.txt`; l'installazione e la disinstallazione sono
@@ -748,19 +832,22 @@ runtime Linux configurato.
 
 ### Test e audit
 
-- `cargo test`: **377 passati, 1 ignorato, 0 falliti** (più 7 test d'integrazione).
-- `--audit-clicks`: **483 controlli su 15 pagine, 0 morti**; **39 moduli**;
-  **60 menu storici + 676 del catalogo, 0 senza handler** (log
-  `target/final-audit-483-final.log`, fixture `target/audit-home-483d`,
-  ricavata dall'archivio di prova togliendo le righe `Prova audit` aggiunte
-  dalle esecuzioni precedenti: ogni audit ne crea una). Il binario installato,
-  su un archivio nuovo, misura 463 controlli, sempre 0 morti (log
-  `target/final-audit-installed3.log`).
+- `cargo test`: **452 passati, 1 ignorato, 0 falliti** (453 eseguiti in totale con integrazioni e binari).
+- `--audit-clicks` rieseguito l'8/11/2026: **476 controlli su 15 pagine, 0
+  morti**; **39 moduli**; **60 menu storici + 676 del catalogo, 0 senza
+  handler** (log `target/audit-modify-prestito.log`, fixture pulita a 702
+  transazioni, senza righe `Prova audit` prima dell'audit; ogni audit ne crea
+  una). La misura di riferimento è quella del binario corrente, 476 controlli
+  su 15 pagine; la vecchia misura del binario installato non è usata. I 39 sono tutti i moduli reali di
+  `FormKind::ALL`: il piano ne citava 40 per stima, ma il quarantesimo non
+  esiste nel codice e non è stato aggiunto un modulo fittizio. Le 15 pagine
+  effettive comprendono anche le pagine d'area Fatturazione e Pianificazione;
+  il piano ne citava 14 prima della loro separazione.
 - `MONEY_HITS=1`: le 16 catture in `target/hits-parity/*.bmp` contengono
   **372.554 px magenta**; il solo Registro ne ha **57.344**
   (`target/hits-parity/02-registro-dei-conti.bmp`). L'elenco per file è in
   `target/hits-magenta-proof.txt`: i bordi delle aree cliccabili sono attivi.
 - `cargo build` debug e `cargo build --release --bins`: riuscite.
 
-Nessun push, PR o merge eseguito; il lavoro di chiusura gate è locale e non
-committato.
+Checkpoint locale: commit `b0076e7` (22 file). Le ultime misure e i nuovi hash
+dell'installer sono nel working tree; nessun push, PR o merge eseguito.

@@ -1,0 +1,68 @@
+{
+  "module": "mnyob99",
+  "id": 12257,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160591040,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 272,
+  "h": 143,
+  "title": "Unassigned Credits",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1002,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 7,
+      "w": 258,
+      "h": 12,
+      "text": "<CColumnSizer>"
+    },
+    {
+      "id": 1001,
+      "class": "LISTBOX",
+      "style": 1352864785,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 19,
+      "w": 258,
+      "h": 101,
+      "text": ""
+    },
+    {
+      "id": 1000,
+      "class": "BUTTON",
+      "style": 1342242816,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 122,
+      "w": 60,
+      "h": 14,
+      "text": "Emetti rim&borso..."
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342242817,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 215,
+      "y": 122,
+      "w": 50,
+      "h": 14,
+      "text": "OK"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      252,
+      93
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 100,
+      "class": "STATIC",
+      "text": "Modifica in corso del file in quanto non è stato chiuso correttamente. Se il file è di grandi dimensioni l'operazione potrebbe richiedere alcuni minuti.",
+      "rect": [
+        12,
+        9,
+        226,
+        48
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

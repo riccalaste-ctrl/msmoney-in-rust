@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16506,
+      "class": "STATIC",
+      "text": "Rig&he:",
+      "rect": [
+        12,
+        14,
+        69,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16507,
+      "class": "STATIC",
+      "text": "Su&btotale per:",
+      "rect": [
+        12,
+        14,
+        69,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16451,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        80,
+        12,
+        150,
+        96
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16502,
+      "class": "STATIC",
+      "text": "&Colonne:",
+      "rect": [
+        12,
+        39,
+        69,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16452,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        80,
+        39,
+        150,
+        102
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16453,
+      "class": "BUTTON",
+      "text": "Incl&udi abbreviazioni",
+      "rect": [
+        12,
+        66,
+        123,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Tipo di rendiconto",
+      "rect": [
+        12,
+        118,
+        363,
+        45
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16460,
+      "class": "BUTTON",
+      "text": "Riepilogo &fiscale",
+      "rect": [
+        30,
+        135,
+        123,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16461,
+      "class": "BUTTON",
+      "text": "Operazioni inerenti le i&mposte",
+      "rect": [
+        176,
+        135,
+        165,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

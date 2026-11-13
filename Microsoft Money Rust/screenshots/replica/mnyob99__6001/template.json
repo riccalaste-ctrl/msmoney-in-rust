@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 6001,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160591040,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 288,
+  "h": 86,
+  "title": "Inizio backup",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342243585,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 226,
+      "y": 7,
+      "w": 54,
+      "h": 12,
+      "text": "Esegui &backup"
+    },
+    {
+      "id": 16350,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 226,
+      "y": 23,
+      "w": 54,
+      "h": 12,
+      "text": "&Non eseguire"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 7,
+      "w": 210,
+      "h": 25,
+      "text": "È possibile creare automaticamente una copia di backup del file alla chiusura del programma, per conservare una copia del lavoro, anche nel caso in cui il file venga perduto o danneggiato."
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 39,
+      "w": 210,
+      "h": 26,
+      "text": "Si consiglia di salvare il file di backup in una diversa posizione del disco rigido alla fine di ogni sessione e di salvarlo su un disco floppy ogni due settimane."
+    },
+    {
+      "id": 1007,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 226,
+      "y": 67,
+      "w": 54,
+      "h": 12,
+      "text": "&Opzioni..."
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 70,
+      "w": 211,
+      "h": 9,
+      "text": "Scegliere Opzioni per cambiare le opzioni di backup."
+    }
+  ]
+}

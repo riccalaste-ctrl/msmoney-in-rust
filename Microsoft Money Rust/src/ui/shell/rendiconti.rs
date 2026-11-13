@@ -2529,7 +2529,7 @@ mod tests {
     use crate::storage::Db;
 
     fn categoria(id: i64, name: &str, kind: CategoryKind, parent: Option<i64>) -> Category {
-        Category { id, name: name.into(), kind, parent_id: parent }
+        Category { id, name: name.into(), kind, parent_id: parent, vat_rate: 0.0 }
     }
 
     /// Le categorie dell'archivio di riferimento, ridotte a quelle che

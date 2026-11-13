@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Quali pagamenti si desidera registrare?{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        268,
+        33
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Indicare se si desidera registrare tutti i pagamenti programmati effettuati a partire dalla data originale del prestito rateale{{fnts=1}}",
+      "rect": [
+        128,
+        50,
+        279,
+        46
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13130,
+      "class": "BUTTON",
+      "text": "&Registra tutti i pagamenti{{fnts=1}}",
+      "rect": [
+        138,
+        98,
+        268,
+        22
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13131,
+      "class": "BUTTON",
+      "text": "R&egistra i pagamenti dell'anno in corso{{fnts=1}}",
+      "rect": [
+        138,
+        122,
+        268,
+        22
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 6006,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160591040,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 329,
+  "h": 78,
+  "title": "Microsoft Money",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342243585,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 237,
+      "y": 50,
+      "w": 40,
+      "h": 12,
+      "text": "&Sì"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 282,
+      "y": 50,
+      "w": 40,
+      "h": 12,
+      "text": "N&o"
+    },
+    {
+      "id": 1086,
+      "class": "BUTTON",
+      "style": 1342242819,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 52,
+      "w": 177,
+      "h": 10,
+      "text": "&Non mostrare più questo messaggio"
+    },
+    {
+      "id": 1090,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 7,
+      "w": 315,
+      "h": 11,
+      "text": "Salvare il prelievo anche se assegnato a una categoria di reddito?{{fnts=2}}"
+    },
+    {
+      "id": 1091,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 24,
+      "w": 315,
+      "h": 22,
+      "text": "Accertarsi di aver scelto la categoria corretta oppure di aver selezionato la scheda corretta nei moduli di immissione nella parte inferiore della finestra."
+    }
+  ]
+}

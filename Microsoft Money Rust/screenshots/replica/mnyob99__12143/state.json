@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12143",
+  "safe_key": "mnyob99__12143",
+  "index": 144,
+  "module": "mnyob99",
+  "id": 12143,
+  "title": "Seleziona operazioni",
+  "command": "WM_COMMAND 9144",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      493,
+      208
+    ],
+    "size": [
+      373,
+      309
+    ],
+    "crop": [
+      493,
+      208,
+      373,
+      309
+    ],
+    "body_top": 208,
+    "footer_y": 497
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12143\\shot.png",
+  "shot_sha256": "95b6ae2b25d86540d244b0d1282cbf79a37eb65aaff979eb4efb1816e53e407d",
+  "tree": "screenshots\\replica\\mnyob99__12143\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12143\\template.json",
+  "controls": 20,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12143\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      398,
+      351
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 20
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

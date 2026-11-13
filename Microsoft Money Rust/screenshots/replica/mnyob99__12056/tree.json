@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Stampa assegni",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16814,
+      "class": "classbarnpict",
+      "text": "PRINTCK",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16439,
+      "class": "STATIC",
+      "text": "Checks %s through %s should have printed correctly.{{fnts=6}}",
+      "rect": [
+        138,
+        27,
+        285,
+        32
+      ]
+    },
+    {
+      "index": 2,
+      "id": 103,
+      "class": "STATIC",
+      "text": "n{{fnts=12}}",
+      "rect": [
+        141,
+        74,
+        4,
+        4
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "If printing was satisfactory, click the Finish button.",
+      "rect": [
+        153,
+        69,
+        266,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 104,
+      "class": "STATIC",
+      "text": "n{{fnts=12}}",
+      "rect": [
+        141,
+        93,
+        4,
+        4
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16283,
+      "class": "STATIC",
+      "text": "If you need to reprint any checks, click the Reprint button.",
+      "rect": [
+        153,
+        88,
+        266,
+        27
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 7,
+      "id": 4020,
+      "class": "BUTTON",
+      "text": "Fine",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 4021,
+      "class": "BUTTON",
+      "text": "&Reprint",
+      "rect": [
+        357,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

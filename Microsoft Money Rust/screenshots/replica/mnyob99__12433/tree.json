@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Includi",
+      "rect": [
+        12,
+        12,
+        450,
+        87
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1037,
+      "class": "BUTTON",
+      "text": "&Condizioni prestiti",
+      "rect": [
+        27,
+        30,
+        129,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1033,
+      "class": "BUTTON",
+      "text": "&Dettagli versamento",
+      "rect": [
+        27,
+        50,
+        129,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16464,
+      "class": "BUTTON",
+      "text": "Cat&egorie",
+      "rect": [
+        27,
+        69,
+        129,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16453,
+      "class": "BUTTON",
+      "text": "A&bbreviazione",
+      "rect": [
+        170,
+        30,
+        99,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16454,
+      "class": "BUTTON",
+      "text": "&Quote rate",
+      "rect": [
+        170,
+        50,
+        99,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1038,
+      "class": "BUTTON",
+      "text": "&Saldo prestito",
+      "rect": [
+        170,
+        69,
+        99,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16470,
+      "class": "BUTTON",
+      "text": "&Numero prestito",
+      "rect": [
+        303,
+        30,
+        129,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1039,
+      "class": "BUTTON",
+      "text": "Ti&po prestito",
+      "rect": [
+        303,
+        50,
+        99,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

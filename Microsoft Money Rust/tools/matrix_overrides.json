@@ -112,5 +112,131 @@
     "comando": "? > Informazioni su Microsoft Money (motore template nativo)",
     "test": "ui::shell::template::tests::il_dialogo_informazioni_ha_i_controlli_veri_e_la_conferma_spenta",
     "cattura": "screenshots/shell/fase3_informazioni.png"
+  },
+  "mnyob99:12395": {
+    "stato": "cablate",
+    "comando": "Pagamenti > Prevedi saldo conto (dialogo originale 12395, sola lettura)",
+    "test": "ui::shell::commands::tests::la_previsione_somma_solo_il_conto_e_l_orizzonte_scelti",
+    "cattura": ""
+  },
+  "mnyob99:12417": {
+    "stato": "cablate",
+    "comando": "Pagamenti > Prevedi saldo conto > Visualizza: tutti i dettagli (variante compatta 12417, sola lettura)",
+    "test": "ui::shell::commands::tests::la_vista_compatta_della_previsione_si_apre_e_si_rilegga",
+    "cattura": ""
+  },
+  "mnyob99:12413": {
+    "stato": "cablate",
+    "comando": "Strumenti > Finestre originali > mnyob99 > Previsione minima (proiezione del conto aperto in forma ridotta)",
+    "test": "ui::shell::commands::tests::la_previsione_minima_calcola_i_valori_e_si_riapre; ui::shell::commands::tests::il_catalogo_apre_la_previsione_minima_in_entrambe_le_varianti",
+    "cattura": ""
+  },
+  "mpport:25605": {
+    "stato": "cablate",
+    "comando": "Investimenti > Portafoglio > Ordina elenco conti per (dialogo originale 25605, ordinamento applicato e persistito)",
+    "test": "ui::shell::commands::tests::il_dialogo_ordinamento_del_portafoglio_persiste_la_scelta; ui::shell::investimenti::tests::l_ordinamento_del_portafoglio_usa_colonna_e_verso; ui::shell::investimenti::tests::il_portafoglio_mostra_l_ordinamento_scelto",
+    "cattura": ""
+  },
+  "mpport:25606": {
+    "stato": "cablate",
+    "comando": "Investimenti > Portafoglio > Visualizza (dialogo originale 25606, raggruppamento applicato e persistito)",
+    "test": "ui::shell::commands::tests::il_raggruppamento_del_portafoglio_persiste_la_scelta",
+    "cattura": ""
+  },
+  "mpport:25604": {
+    "stato": "verificato",
+    "comando": "Investimenti > Portafoglio > Conti del portafoglio... (dialogo originale 25604: inclusione e ordine dei conti, nuovo conto investimenti; modifiche salvate subito, il dump non ha OK/Cancel)",
+    "test": "ui::shell::commands::tests::i_conti_del_portafoglio_escludono_un_conto_e_si_riaprono; ui::shell::commands::tests::i_conti_del_portafoglio_spostano_e_ordinano_per_nome; ui::shell::commands::tests::il_nuovo_conto_dai_conti_apre_il_modulo_e_riapre_il_dialogo; ui::shell::commands::tests::i_conti_senza_conti_non_scrivono; ui::shell::commands::tests::i_conti_rifiutano_un_conto_sparito_senza_scrivere; ui::shell::commands::tests::il_catalogo_apre_i_conti_del_portafoglio_in_sola_lettura",
+    "cattura": "screenshots/shell/fase3_conti_portafoglio.png"
+  },
+  "mpport:25615": {
+    "stato": "cablate",
+    "comando": "Investimenti > Portafoglio > Cambia quote... (dialogo originale 25615, frazionamento del libro a lotti e persistenza)",
+    "test": "ui::shell::commands::tests::il_cambio_quote_salva_il_frazionamento_e_si_riapre; ui::shell::commands::tests::il_cambio_quote_rifiuta_una_quantita_non_valida_senza_chiudere",
+    "cattura": ""
+  },
+  "mpport:18437": {
+    "stato": "cablate",
+    "comando": "Investimenti > Portafoglio > Elimina investimento... (dialogo originale 18437: elenco delle posizioni reali con conto, titolo e quote)",
+    "test": "ui::shell::commands::tests::l_elimina_investimento_toglie_la_posizione_e_si_riapre; ui::shell::commands::tests::l_elimina_investimento_rifiuta_la_conferma_senza_selezione",
+    "cattura": ""
+  },
+  "mpport:25608": {
+    "stato": "cablate",
+    "comando": "Investimenti > Portafoglio > Elimina investimento... (conferma nel dialogo originale 25608: aperture, movimenti e operazioni di registro collegate rimossi in una transazione; il titolo resta in anagrafica)",
+    "test": "ui::shell::commands::tests::l_elimina_investimento_toglie_la_posizione_e_si_riapre; ui::shell::commands::tests::l_elimina_investimento_rifiuta_una_posizione_sparita_senza_scrivere",
+    "cattura": ""
+  },
+  "mpport:25600": {
+    "stato": "cablate",
+    "comando": "Investimenti > Aggiungi investimento (archivio senza conti titoli) > 25600, scelta conto o posizione",
+    "test": "ui::shell::commands::tests::il_wizard_investimenti_crea_conto_e_posizione_senza_conti_titoli; ui::shell::commands::tests::il_wizard_investimenti_apre_il_nuovo_conto_e_invio_avanza",
+    "cattura": ""
+  },
+  "mnyob99:12130": {
+    "stato": "cablate",
+    "comando": "Registra attività speciale > Nuovo investimento (12130 -> 12134/12135)",
+    "test": "ui::shell::security::tests::il_wizard_azione_salva_titolo_e_dettagli; ui::shell::security::tests::il_wizard_obbligazione_completa_tutti_i_passi_e_si_riapre",
+    "cattura": ""
+  },
+  "mnyob99:12134": {
+    "stato": "cablate",
+    "comando": "Registra attività speciale > Nuovo investimento > Titoli azionari (12134)",
+    "test": "ui::shell::security::tests::il_wizard_azione_salva_titolo_e_dettagli",
+    "cattura": ""
+  },
+  "mnyob99:12135": {
+    "stato": "cablate",
+    "comando": "Registra attività speciale > Nuovo investimento > Titoli obbligazionari (12135)",
+    "test": "ui::shell::security::tests::il_wizard_obbligazione_completa_tutti_i_passi_e_si_riapre",
+    "cattura": ""
+  },
+  "mnyob99:12137": {
+    "stato": "cablate",
+    "comando": "Registra attività speciale > Nuovo investimento > Dettagli obbligazione (12137)",
+    "test": "ui::shell::security::tests::il_wizard_obbligazione_completa_tutti_i_passi_e_si_riapre",
+    "cattura": ""
+  },
+  "mnyob99:12138": {
+    "stato": "cablate",
+    "comando": "Registra attività speciale > Nuovo investimento > Classe di attività (12138)",
+    "test": "ui::shell::security::tests::il_wizard_obbligazione_completa_tutti_i_passi_e_si_riapre",
+    "cattura": ""
+  },
+  "mnyob99:12345": {
+    "stato": "verificato",
+    "comando": "Prestiti > Modifica prestito... (dialogo originale 12345: scelta della parte da modificare)",
+    "test": "ui::shell::commands::loan_modify_tests::il_tasso_si_ricalcola_nel_riepilogo_e_si_riapre; ui::shell::commands::loan_modify_tests::il_tasso_rifiuta_valori_non_validi_senza_scrivere; ui::shell::commands::loan_modify_tests::il_pagamento_ricalcola_il_tasso_e_il_riepilogo_mostra_le_spese; ui::shell::commands::loan_modify_tests::la_rata_straordinaria_si_salva_e_ricalcola_solo_il_futuro",
+    "cattura": "screenshots/shell/fase3_modifica_prestito_scelta.png"
+  },
+  "mnyob99:12347": {
+    "stato": "verificato",
+    "comando": "Prestiti > Modifica prestito... > Altre spese (dialogo originale 12347: nuovo importo di capitale più interessi, pagamento straordinario e altre spese)",
+    "test": "ui::shell::commands::loan_modify_tests::il_pagamento_ricalcola_il_tasso_e_il_riepilogo_mostra_le_spese; ui::shell::commands::loan_modify_tests::la_rata_straordinaria_si_salva_e_ricalcola_solo_il_futuro; ui::shell::commands::loan_modify_tests::il_pagamento_vuoto_calcola_l_importo_senza_scrivere; ui::shell::commands::loan_modify_tests::il_pagamento_rifiuta_importi_non_validi_senza_scrivere",
+    "cattura": "screenshots/shell/fase3_modifica_prestito_altre_spese.png"
+  },
+  "mnyob99:12348": {
+    "stato": "verificato",
+    "comando": "Prestiti > Modifica prestito... > Tasso di interesse (dialogo originale 12348: tasso corrente e nuovo tasso)",
+    "test": "ui::shell::commands::loan_modify_tests::il_tasso_si_ricalcola_nel_riepilogo_e_si_riapre; ui::shell::commands::loan_modify_tests::il_tasso_rifiuta_valori_non_validi_senza_scrivere",
+    "cattura": "screenshots/shell/fase3_modifica_prestito_tasso.png"
+  },
+  "mnyob99:12346": {
+    "stato": "verificato",
+    "comando": "Prestiti > Modifica prestito... > Tasso di interesse o Altre spese > riepilogo (dialogo originale 12346: nuova rata, interessi, data e rate da aggiornare; Invio applica, Esc annulla)",
+    "test": "ui::shell::commands::loan_modify_tests::il_tasso_si_ricalcola_nel_riepilogo_e_si_riapre; ui::shell::commands::loan_modify_tests::la_conferma_rifiuta_un_prestito_sparito_senza_scrivere; ui::shell::commands::loan_modify_tests::il_pagamento_ricalcola_il_tasso_e_il_riepilogo_mostra_le_spese; ui::shell::commands::loan_modify_tests::la_rata_straordinaria_si_salva_e_ricalcola_solo_il_futuro",
+    "cattura": "screenshots/shell/fase3_modifica_prestito_riepilogo_spese.png"
+  },
+  "mnyob99:16168": {
+    "stato": "verificato",
+    "comando": "Prestiti > Modifica prestito... > rinomina (dialogo originale 16168: nome precedente e nuovo nome, id invariato)",
+    "test": "ui::shell::commands::loan_modify_tests::il_prestito_si_rinomina_e_le_operazioni_restano",
+    "cattura": "screenshots/shell/fase3_rinomina_prestito.png"
+  },
+  "mnyob99:16169": {
+    "stato": "verificato",
+    "comando": "Prestiti > Modifica prestito... > rinomina con nome fonetico (dialogo originale 16169: nome precedente, nuovo nome e fonetico, id invariato)",
+    "test": "ui::shell::commands::loan_modify_tests::il_prestito_si_rinomina_e_le_operazioni_restano",
+    "cattura": "screenshots/shell/fase3_rinomina_fonetica.png"
   }
 }

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12051",
+  "safe_key": "mnyob99__12051",
+  "index": 85,
+  "module": "mnyob99",
+  "id": 12051,
+  "title": "Seleziona assegni",
+  "command": "WM_COMMAND 9085",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      448,
+      222
+    ],
+    "size": [
+      463,
+      280
+    ],
+    "crop": [
+      448,
+      222,
+      463,
+      280
+    ],
+    "body_top": 222,
+    "footer_y": 482
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12051\\shot.png",
+  "shot_sha256": "cb9b9c7e926683cb7f6027984889dd0a4c723d0a47d617c4781bdbb10478c725",
+  "tree": "screenshots\\replica\\mnyob99__12051\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12051\\template.json",
+  "controls": 18,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12051\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      494,
+      321
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 18
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

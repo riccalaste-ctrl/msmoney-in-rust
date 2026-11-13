@@ -1,0 +1,7 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:3503",
+  "reachable": false,
+  "source": "none",
+  "reason": "Sequenza dei passi non documentata. Prova mancante: Il dump contiene una sola pagina del wizard; non ci sono etichette dei passi successivi né un test del percorso completo."
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mpport:25606",
+  "outcome": "blocked",
+  "source": "matrix",
+  "command": "Investimenti > Portafoglio > Visualizza (dialogo originale 25606, raggruppamento applicato e persistito)",
+  "steps": [],
+  "reason": "Percorso originale non automatizzato in questa passata: dialogo contestuale da pagina/menu con sequenza di clic non ancora documentata."
+}

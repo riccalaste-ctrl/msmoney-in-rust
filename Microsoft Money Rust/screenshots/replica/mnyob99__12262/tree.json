@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo prodotto o servizio",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1626,
+      "class": "classbarnpict",
+      "text": "prodwiz",
+      "rect": [
+        0,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1627,
+      "class": "STATIC",
+      "text": "What do you want to add?{{fnts=6}}",
+      "rect": [
+        128,
+        12,
+        255,
+        46
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1630,
+      "class": "BUTTON",
+      "text": "A &service{{fnts=2}}",
+      "rect": [
+        128,
+        62,
+        234,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1629,
+      "class": "BUTTON",
+      "text": "A &non-inventory product{{fnts=2}}",
+      "rect": [
+        128,
+        112,
+        234,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1628,
+      "class": "BUTTON",
+      "text": "An &inventory product{{fnts=2}}",
+      "rect": [
+        128,
+        174,
+        234,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Any service you charge for, such as professional fees or labor.",
+      "rect": [
+        146,
+        80,
+        264,
+        26
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Any tangible item you make, assemble, or modify from raw materials for which you don't bill the customer directly.",
+      "rect": [
+        146,
+        130,
+        264,
+        38
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Products you intend to sell in ordinary course of business. These can be purchased ready to sell to your customers or used to produce your final product.",
+      "rect": [
+        146,
+        192,
+        261,
+        39
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

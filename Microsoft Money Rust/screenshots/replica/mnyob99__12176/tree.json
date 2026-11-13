@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Esporta",
+    "rect": [
+      0,
+      0,
+      282,
+      169
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1090,
+      "class": "STATIC",
+      "text": "Selezionare il tipo di conto da esportare.",
+      "rect": [
+        12,
+        12,
+        258,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16936,
+      "class": "BUTTON",
+      "text": "&Normale",
+      "rect": [
+        12,
+        27,
+        258,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16937,
+      "class": "BUTTON",
+      "text": "&Investimenti",
+      "rect": [
+        12,
+        72,
+        82,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "Conti di tipo bancario, carta di credito, cassa, attività e passività.",
+      "rect": [
+        32,
+        45,
+        225,
+        24
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16283,
+      "class": "STATIC",
+      "text": "Solo conti investimenti.",
+      "rect": [
+        32,
+        90,
+        225,
+        24
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        146,
+        116,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        212,
+        116,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12073",
+  "safe_key": "mnyob99__12073",
+  "index": 94,
+  "module": "mnyob99",
+  "id": 12073,
+  "title": "Riconcilia %1",
+  "command": "WM_COMMAND 9094",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12073\\shot.png",
+  "shot_sha256": "cd09d1ec8814947507a47ee4b86c245059b6dab25799244ab1a5d74a771ef34c",
+  "tree": "screenshots\\replica\\mnyob99__12073\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12073\\template.json",
+  "controls": 12,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12073\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      464,
+      393
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 12
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

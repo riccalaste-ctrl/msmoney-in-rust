@@ -1,0 +1,53 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Attività",
+    "rect": [
+      0,
+      0,
+      525,
+      160
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1061,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        12,
+        309,
+        87
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1025,
+      "class": "BUTTON",
+      "text": "&Seleziona tutto",
+      "rect": [
+        330,
+        12,
+        96,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1026,
+      "class": "BUTTON",
+      "text": "&Deseleziona tutto",
+      "rect": [
+        330,
+        36,
+        96,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

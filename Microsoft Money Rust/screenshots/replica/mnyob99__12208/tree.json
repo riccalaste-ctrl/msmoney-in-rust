@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Sposta operazione",
+    "rect": [
+      0,
+      0,
+      306,
+      241
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Spostare operazione sul conto:",
+      "rect": [
+        12,
+        12,
+        154,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2800,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        28,
+        201,
+        176
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        226,
+        12,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        226,
+        36,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,174 @@
+{
+  "source": "uia-live",
+  "window": "Nuovo conto prestito rateale",
+  "elements": [
+    {
+      "index": 0,
+      "type": "Pane",
+      "rect": [
+        444,
+        234,
+        473,
+        276
+      ],
+      "name": "Nuovo conto prestito rateale"
+    },
+    {
+      "index": 1,
+      "type": "Pane",
+      "rect": [
+        446,
+        234,
+        116,
+        276
+      ],
+      "name": "ACCTWIZ"
+    },
+    {
+      "index": 2,
+      "type": "Pane",
+      "rect": [
+        572,
+        296,
+        278,
+        46
+      ],
+      "name": "Verranno richieste inizialmente alcune informazioni sul prestito rateale."
+    },
+    {
+      "index": 3,
+      "type": "Pane",
+      "rect": [
+        582,
+        358,
+        167,
+        21
+      ],
+      "name": "1. Informazioni generali"
+    },
+    {
+      "index": 4,
+      "type": "Pane",
+      "rect": [
+        582,
+        382,
+        167,
+        21
+      ],
+      "name": "2. Calcolo prestito"
+    },
+    {
+      "index": 5,
+      "type": "Pane",
+      "rect": [
+        582,
+        406,
+        167,
+        21
+      ],
+      "name": "3. Gestione pagamenti"
+    },
+    {
+      "index": 6,
+      "type": "Pane",
+      "rect": [
+        572,
+        242,
+        278,
+        42
+      ],
+      "name": "Informazioni sul prestito rateale"
+    },
+    {
+      "index": 7,
+      "type": "Pane",
+      "rect": [
+        444,
+        234,
+        414,
+        5
+      ],
+      "name": ""
+    },
+    {
+      "index": 8,
+      "type": "Pane",
+      "rect": [
+        824,
+        235,
+        34,
+        17
+      ],
+      "name": ""
+    },
+    {
+      "index": 9,
+      "type": "Pane",
+      "rect": [
+        444,
+        522,
+        473,
+        2
+      ],
+      "name": ""
+    },
+    {
+      "index": 10,
+      "type": "Pane",
+      "rect": [
+        682,
+        536,
+        75,
+        23
+      ],
+      "name": "< Indietro"
+    },
+    {
+      "index": 11,
+      "type": "Pane",
+      "rect": [
+        757,
+        536,
+        75,
+        23
+      ],
+      "name": "Avanti >"
+    },
+    {
+      "index": 12,
+      "type": "Pane",
+      "rect": [
+        842,
+        536,
+        75,
+        23
+      ],
+      "name": "Annulla"
+    },
+    {
+      "index": 13,
+      "type": "Pane",
+      "rect": [
+        448,
+        533,
+        24,
+        26
+      ],
+      "name": ""
+    },
+    {
+      "index": 14,
+      "type": "Pane",
+      "rect": [
+        448,
+        533,
+        24,
+        26
+      ],
+      "name": ""
+    }
+  ],
+  "key": "mnyob99:12324",
+  "schema": "money-p0.3/v1",
+  "reachable": true
+}

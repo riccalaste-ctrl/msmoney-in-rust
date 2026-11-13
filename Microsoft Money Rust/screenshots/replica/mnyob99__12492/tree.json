@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Visualizzazione",
+    "rect": [
+      0,
+      0,
+      481,
+      276
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Impostazioni generali{{fnts=2}}",
+      "rect": [
+        12,
+        12,
+        458,
+        138
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1326,
+      "class": "BUTTON",
+      "text": "&Mostra subtotali portafoglio",
+      "rect": [
+        32,
+        27,
+        362,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1324,
+      "class": "BUTTON",
+      "text": "M&ostra totale generale portafoglio",
+      "rect": [
+        32,
+        56,
+        362,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1325,
+      "class": "BUTTON",
+      "text": "Mo&stra posizioni chiuse, quali investimenti venduti o trasferiti ",
+      "rect": [
+        32,
+        81,
+        362,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1342,
+      "class": "BUTTON",
+      "text": "Mos&tra conti di monitoraggio e includili nei calcoli del valore totale del portafoglio",
+      "rect": [
+        32,
+        106,
+        414,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Visualizza il prezzo dei titoli come{{fnts=2}}",
+      "rect": [
+        10,
+        154,
+        458,
+        82
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1332,
+      "class": "BUTTON",
+      "text": "&Numeri frazionari",
+      "rect": [
+        32,
+        172,
+        284,
+        28
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1333,
+      "class": "BUTTON",
+      "text": "N&umeri decimali",
+      "rect": [
+        32,
+        200,
+        284,
+        28
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

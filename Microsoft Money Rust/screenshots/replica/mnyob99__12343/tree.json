@@ -1,0 +1,497 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      450,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Riepilogo delle informazioni. Per apportare modifiche, fare clic su Indietro.{{fnts=6}}",
+      "rect": [
+        12,
+        8,
+        432,
+        38
+      ]
+    },
+    {
+      "index": 1,
+      "id": 13117,
+      "class": "STATIC",
+      "text": "1. Informazioni generali{{fnts=2}}",
+      "rect": [
+        8,
+        52,
+        170,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13152,
+      "class": "STATIC",
+      "text": "Prestito:",
+      "rect": [
+        15,
+        70,
+        112,
+        14
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13443,
+      "class": "STATIC",
+      "text": "Tipo prestito:",
+      "rect": [
+        52,
+        80,
+        75,
+        14
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13158,
+      "class": "STATIC",
+      "text": "Data prima rata:",
+      "rect": [
+        15,
+        87,
+        112,
+        14
+      ]
+    },
+    {
+      "index": 5,
+      "id": 13162,
+      "class": "STATIC",
+      "text": "Beneficiario:",
+      "rect": [
+        15,
+        98,
+        112,
+        14
+      ]
+    },
+    {
+      "index": 6,
+      "id": 13119,
+      "class": "STATIC",
+      "text": "2. Calcolo prestito{{fnts=2}}",
+      "rect": [
+        8,
+        123,
+        166,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 13153,
+      "class": "STATIC",
+      "text": "Metodo calcolo interesse:",
+      "rect": [
+        2,
+        148,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 13165,
+      "class": "STATIC",
+      "text": "Frequenza pagamenti:",
+      "rect": [
+        2,
+        162,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 9,
+      "id": 13118,
+      "class": "STATIC",
+      "text": "Mensilità straordinarie:",
+      "rect": [
+        16,
+        177,
+        110,
+        14
+      ]
+    },
+    {
+      "index": 10,
+      "id": 13167,
+      "class": "STATIC",
+      "text": "Importo prestito rateale:",
+      "rect": [
+        2,
+        177,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 11,
+      "id": 13169,
+      "class": "STATIC",
+      "text": "Tasso di interesse:",
+      "rect": [
+        2,
+        189,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 12,
+      "id": 13171,
+      "class": "STATIC",
+      "text": "Durata prestito:",
+      "rect": [
+        2,
+        202,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 13,
+      "id": 13174,
+      "class": "STATIC",
+      "text": "Capitale più interessi:",
+      "rect": [
+        2,
+        216,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 14,
+      "id": 13175,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        2,
+        230,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 15,
+      "id": 13121,
+      "class": "STATIC",
+      "text": "3. Gestione pagamenti{{fnts=2}}",
+      "rect": [
+        234,
+        52,
+        166,
+        12
+      ]
+    },
+    {
+      "index": 16,
+      "id": 13183,
+      "class": "STATIC",
+      "text": "Categ. interessi:",
+      "rect": [
+        234,
+        70,
+        98,
+        14
+      ]
+    },
+    {
+      "index": 17,
+      "id": 13184,
+      "class": "STATIC",
+      "text": "Sottocategoria:",
+      "rect": [
+        249,
+        98,
+        82,
+        14
+      ]
+    },
+    {
+      "index": 18,
+      "id": 13185,
+      "class": "STATIC",
+      "text": "Altre spese:",
+      "rect": [
+        226,
+        164,
+        108,
+        12
+      ]
+    },
+    {
+      "index": 19,
+      "id": 13186,
+      "class": "STATIC",
+      "text": "Totale rata:",
+      "rect": [
+        226,
+        177,
+        108,
+        12
+      ]
+    },
+    {
+      "index": 20,
+      "id": 13187,
+      "class": "STATIC",
+      "text": "Scadenza successiva:",
+      "rect": [
+        226,
+        190,
+        108,
+        12
+      ]
+    },
+    {
+      "index": 21,
+      "id": 13188,
+      "class": "STATIC",
+      "text": "Preleva dal conto:",
+      "rect": [
+        226,
+        204,
+        108,
+        12
+      ]
+    },
+    {
+      "index": 22,
+      "id": 13156,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        135,
+        70,
+        99,
+        14
+      ]
+    },
+    {
+      "index": 23,
+      "id": 13448,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        135,
+        80,
+        86,
+        14
+      ]
+    },
+    {
+      "index": 24,
+      "id": 13160,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        135,
+        87,
+        99,
+        14
+      ]
+    },
+    {
+      "index": 25,
+      "id": 13163,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        135,
+        98,
+        114,
+        30
+      ]
+    },
+    {
+      "index": 26,
+      "id": 13180,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        135,
+        148,
+        304,
+        14
+      ]
+    },
+    {
+      "index": 27,
+      "id": 13189,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        135,
+        162,
+        99,
+        14
+      ]
+    },
+    {
+      "index": 28,
+      "id": 13449,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        135,
+        177,
+        99,
+        14
+      ]
+    },
+    {
+      "index": 29,
+      "id": 13190,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        135,
+        177,
+        99,
+        14
+      ]
+    },
+    {
+      "index": 30,
+      "id": 13178,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        135,
+        189,
+        88,
+        14
+      ]
+    },
+    {
+      "index": 31,
+      "id": 13177,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        135,
+        202,
+        99,
+        14
+      ]
+    },
+    {
+      "index": 32,
+      "id": 13191,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        135,
+        216,
+        99,
+        14
+      ]
+    },
+    {
+      "index": 33,
+      "id": 13192,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        135,
+        230,
+        99,
+        14
+      ]
+    },
+    {
+      "index": 34,
+      "id": 13195,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        339,
+        70,
+        110,
+        24
+      ]
+    },
+    {
+      "index": 35,
+      "id": 13196,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        339,
+        98,
+        110,
+        26
+      ]
+    },
+    {
+      "index": 36,
+      "id": 13197,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        339,
+        164,
+        110,
+        14
+      ]
+    },
+    {
+      "index": 37,
+      "id": 13198,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        339,
+        177,
+        110,
+        14
+      ]
+    },
+    {
+      "index": 38,
+      "id": 13199,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        339,
+        190,
+        110,
+        14
+      ]
+    },
+    {
+      "index": 39,
+      "id": 13200,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        339,
+        204,
+        110,
+        44
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

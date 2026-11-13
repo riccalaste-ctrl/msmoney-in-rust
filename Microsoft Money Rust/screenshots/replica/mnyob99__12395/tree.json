@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Dettagli previsione",
+    "rect": [
+      0,
+      0,
+      616,
+      364
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1005,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=137}}",
+      "rect": [
+        8,
+        8,
+        600,
+        72
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1004,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        8,
+        26,
+        598,
+        286
+      ]
+    },
+    {
+      "index": 2,
+      "id": 2312,
+      "class": "BUTTON",
+      "text": "&?",
+      "rect": [
+        474,
+        312,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "&Chiudi",
+      "rect": [
+        544,
+        312,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2311,
+      "class": "ClassMoneyTitle",
+      "text": "&Visualizza: tutti i dettagli{{clrs=74}}",
+      "rect": [
+        8,
+        8,
+        598,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

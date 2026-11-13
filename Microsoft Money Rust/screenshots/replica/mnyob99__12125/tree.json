@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Informazioni per l'acquisto",
+    "rect": [
+      0,
+      0,
+      349,
+      226
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16713,
+      "class": "STATIC",
+      "text": "Per acquistare la versione completa di Microsoft Money 2000 rivolgersi al proprio rivenditore di fiducia. Per informazioni sul rivenditore più vicino, telefonare al Servizio informazioni commerciali Microsoft:",
+      "rect": [
+        12,
+        12,
+        326,
+        54
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16714,
+      "class": "STATIC",
+      "text": "02 70.398.398",
+      "rect": [
+        12,
+        72,
+        326,
+        27
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        146,
+        170,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16721,
+      "class": "STATIC",
+      "text": "If you would like to buy checks for this trial copy, call:\n\n\t\t1-800-432-1285 in the U.S.\n\t\t1-800-826-3714 in Canada",
+      "rect": [
+        300,
+        158,
+        12,
+        12
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Synchronize Online Data?",
+    "rect": [
+      0,
+      0,
+      366,
+      180
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "&Sì",
+      "rect": [
+        196,
+        122,
+        75,
+        21
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "&No",
+      "rect": [
+        280,
+        122,
+        75,
+        21
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "To take advantage of the MoneyWeb Express features that you've signed up for, it's a good idea to synchronize your data with MoneyCentral after you've finished using Money.  Would you like to do this now?",
+      "rect": [
+        10,
+        10,
+        345,
+        60
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1000,
+      "class": "BUTTON",
+      "text": "&Don't connect on shutdown and don't show me this again",
+      "rect": [
+        10,
+        88,
+        296,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

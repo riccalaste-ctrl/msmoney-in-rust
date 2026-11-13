@@ -1,0 +1,68 @@
+{
+  "module": "mnyob99",
+  "id": 12445,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1220551744,
+  "ex_style": 65536,
+  "x": 0,
+  "y": 0,
+  "w": 316,
+  "h": 117,
+  "title": "Righe e colonne",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 0,
+  "font_italic": false,
+  "font_charset": 1,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342177292,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 9,
+      "w": 21,
+      "h": 8,
+      "text": "Rig&he:"
+    },
+    {
+      "id": 16451,
+      "class": "COMBOBOX",
+      "style": 1344340243,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 43,
+      "y": 8,
+      "w": 140,
+      "h": 59,
+      "text": ""
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342177292,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 26,
+      "w": 30,
+      "h": 8,
+      "text": "&Colonne:"
+    },
+    {
+      "id": 16452,
+      "class": "COMBOBOX",
+      "style": 1344340243,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 43,
+      "y": 25,
+      "w": 140,
+      "h": 56,
+      "text": ""
+    }
+  ]
+}

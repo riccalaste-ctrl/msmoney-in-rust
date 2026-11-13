@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo investimento",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "STOCKOP",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1510,
+      "class": "STATIC",
+      "text": "Aggiungere un altro investimento a questo conto?{{fnts=6}}",
+      "rect": [
+        140,
+        14,
+        273,
+        38
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1547,
+      "class": "BUTTON",
+      "text": "&Sì",
+      "rect": [
+        172,
+        99,
+        224,
+        20
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1548,
+      "class": "BUTTON",
+      "text": "N&o",
+      "rect": [
+        172,
+        129,
+        224,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

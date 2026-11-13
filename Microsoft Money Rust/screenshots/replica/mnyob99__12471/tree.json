@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Seleziona Situazione finanziaria corrente",
+    "rect": [
+      0,
+      0,
+      327,
+      234
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Selezionare i grafici che si desidera visualizzare nella Schermata principale.",
+      "rect": [
+        12,
+        12,
+        303,
+        27
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Grafici:",
+      "rect": [
+        12,
+        40,
+        82,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1133,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        60,
+        220,
+        136
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        240,
+        60,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        240,
+        84,
+        75,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

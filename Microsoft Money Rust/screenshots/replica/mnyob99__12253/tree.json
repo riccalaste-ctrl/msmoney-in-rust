@@ -1,0 +1,161 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuova categoria",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "catwiz",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Definire la sottocategoria.{{fnts=6}}",
+      "rect": [
+        140,
+        18,
+        276,
+        30
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1012,
+      "class": "STATIC",
+      "text": "Assegnare alla nuova sottocategoria un nome che ne descriva il contenuto, in modo da poterla facilmente identificare in seguito.",
+      "rect": [
+        140,
+        52,
+        284,
+        39
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1013,
+      "class": "STATIC",
+      "text": "Quindi scegliere la categoria di cui la sottocategoria fa parte.",
+      "rect": [
+        140,
+        90,
+        284,
+        24
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1014,
+      "class": "STATIC",
+      "text": "&Nome:",
+      "rect": [
+        140,
+        144,
+        38,
+        16
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1001,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        250,
+        141,
+        172,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1002,
+      "class": "STATIC",
+      "text": "&Sottocategoria di:",
+      "rect": [
+        140,
+        171,
+        90,
+        15
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1004,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        250,
+        168,
+        172,
+        140
+      ]
+    },
+    {
+      "index": 8,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 9,
+      "id": 5,
+      "class": "BUTTON",
+      "text": "&< Indietro",
+      "rect": [
+        202,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        279,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

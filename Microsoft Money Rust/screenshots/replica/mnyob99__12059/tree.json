@@ -1,0 +1,53 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      420,
+      322
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1119,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        0,
+        75,
+        418,
+        219
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1072,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        4,
+        0,
+        408,
+        57
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1092,
+      "class": "STATIC",
+      "text": "Immettere il percorso per il ripristino del file.",
+      "rect": [
+        15,
+        15,
+        360,
+        27
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

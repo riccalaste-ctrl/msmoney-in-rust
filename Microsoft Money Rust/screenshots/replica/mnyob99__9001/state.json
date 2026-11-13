@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:9001",
+  "safe_key": "mnyob99__9001",
+  "index": 57,
+  "module": "mnyob99",
+  "id": 9001,
+  "title": "Metodo di importazione file QIF",
+  "command": "WM_COMMAND 9057",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      520,
+      222
+    ],
+    "size": [
+      319,
+      280
+    ],
+    "crop": [
+      520,
+      222,
+      319,
+      280
+    ],
+    "body_top": 222,
+    "footer_y": 482
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__9001\\shot.png",
+  "shot_sha256": "6c436ca7f61f7ac060017a7a89903ab22f3a9244bf01fe69c05a97e9863b7d3e",
+  "tree": "screenshots\\replica\\mnyob99__9001\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__9001\\template.json",
+  "controls": 7,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__9001\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      340,
+      321
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 7
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:21+00:00"
+}

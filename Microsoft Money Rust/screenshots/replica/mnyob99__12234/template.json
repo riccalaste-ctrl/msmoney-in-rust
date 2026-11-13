@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12234,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 14,
+  "y": 14,
+  "w": 184,
+  "h": 95,
+  "title": "Microsoft Money",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 171,
+      "h": 19,
+      "text": "L'importo dell'operazione immessa è pari a zero. Selezionare l'opzione desiderata."
+    },
+    {
+      "id": 4028,
+      "class": "BUTTON",
+      "style": 1342308356,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 15,
+      "y": 30,
+      "w": 156,
+      "h": 10,
+      "text": "&Conferma importo zero"
+    },
+    {
+      "id": 4029,
+      "class": "BUTTON",
+      "style": 1342177284,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 15,
+      "y": 45,
+      "w": 164,
+      "h": 10,
+      "text": "&Modifica l'importo"
+    },
+    {
+      "id": 4030,
+      "class": "BUTTON",
+      "style": 1342177284,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 15,
+      "y": 60,
+      "w": 136,
+      "h": 10,
+      "text": "C&ontrassegna l'operazione come nulla"
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342243585,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 95,
+      "y": 76,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342242816,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 139,
+      "y": 76,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

@@ -106,14 +106,12 @@ python tools/parity.py                                          # tabella aggior
 
 ## Nota sull'archivio
 
-Il manifest certificato dichiara `reference.mny` con sha256 `370e2284…`, che è
-oggi il contenuto di `.parity/reference_aggiornato.mny`. `.parity/reference.mny`
-invece ha sha256 `2923558a…` (55 titoli invece di 59). Le righe delle operazioni
-dei due archivi sono identiche (stesso hash delle 1.063 righe, stesso totale
-`-1186333` centesimi) e la cattura finale fatta dai due archivi è identica
-pixel per pixel (0 px di differenza). La cattura di parità pubblicata è stata
-rifatta dai byte certificati `370e…` (`reference_aggiornato.mny`), senza
-toccare `.parity/reference.mny`.
+Il manifest certificato dichiara `reference.mny` con sha256 `370e2284…`.
+Dal 9/11/2026 anche `.parity/reference.mny` è riallineato a quei byte; la copia
+precedente `8cb26f59…` è conservata in `.parity/reference.mny.8cb26f59.bak` e
+non viene usata dalle catture. La cattura di parità pubblicata è stata rifatta
+dai byte certificati `370e…`; ora anche lo specchio operativo è riallineato a
+quegli stessi byte.
 
 `tools/parity.py` verifica lo sha dell'archivio dal marcatore `import.json`,
 non dai byte del file: per questo non ha segnalato la divergenza. È un difetto

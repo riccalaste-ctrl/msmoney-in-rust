@@ -1,0 +1,281 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovi diritti d'opzione dei dipendenti",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Programma di maturazione dei diritti d'opzione dei dipendenti{{fnts=6}}",
+      "rect": [
+        134,
+        12,
+        280,
+        34
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Maturazione iniziale:",
+      "rect": [
+        141,
+        57,
+        99,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1038,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        264,
+        54,
+        40,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "% &dopo",
+      "rect": [
+        314,
+        58,
+        39,
+        12
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1036,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        362,
+        54,
+        40,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "mesi",
+      "rect": [
+        408,
+        58,
+        22,
+        12
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Ulteriore maturazione:",
+      "rect": [
+        141,
+        87,
+        112,
+        14
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1039,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        264,
+        86,
+        40,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "% &ogni ",
+      "rect": [
+        315,
+        88,
+        39,
+        12
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1037,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        362,
+        86,
+        40,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "mesi",
+      "rect": [
+        408,
+        90,
+        22,
+        12
+      ]
+    },
+    {
+      "index": 11,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Scadenza entro:",
+      "rect": [
+        141,
+        117,
+        80,
+        12
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1040,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        264,
+        114,
+        40,
+        18
+      ]
+    },
+    {
+      "index": 13,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "anni dall'assegnazione",
+      "rect": [
+        315,
+        118,
+        116,
+        12
+      ]
+    },
+    {
+      "index": 14,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "La maggior parte dei diritti d'opzione dei dipendenti conferisce a intervalli regolari una percentuale delle azioni assegnate. ",
+      "rect": [
+        141,
+        135,
+        279,
+        36
+      ]
+    },
+    {
+      "index": 15,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Se, ad esempio, la Società ABC ha assegnato oggi un diritto d'opzione che conferisce inizialmente una percentuale del 25% dopo 18 mesi e una percentuale del 12,5% aggiuntivo ogni 6 mesi con un termine di 10 anni dalla data di assegnazione, immettere i seguenti valori:",
+      "rect": [
+        141,
+        171,
+        280,
+        63
+      ]
+    },
+    {
+      "index": 16,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Maturazione iniziale = 25% dopo 18 mesi\nUlteriore maturazione: 12,5% ogni 6 mesi\nScadenza: 10 anni dalla data di assegnazione.",
+      "rect": [
+        141,
+        236,
+        280,
+        38
+      ]
+    },
+    {
+      "index": 17,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 18,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 19,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 20,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "STOCKOP",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 21,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

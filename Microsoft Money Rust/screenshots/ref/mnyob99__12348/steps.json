@@ -1,0 +1,31 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12348",
+  "outcome": "recorded",
+  "source": "original",
+  "command": "Prestiti > Modifica prestito... > Tasso di interesse (dialogo originale 12348: tasso corrente e nuovo tasso)",
+  "steps": [
+    {
+      "action": "open",
+      "archive": "screenshots/loan_fixture.mny",
+      "sha256": "873dc233d7558e91caa8e1ca3988ec9f51e850006369e36bfca06b3cd3566d70"
+    },
+    {
+      "action": "navigate",
+      "target": "Prestito Test > Visualizza Dettagli conto > Modifica condizioni prestito..."
+    },
+    {
+      "action": "navigate",
+      "target": "Tasso di interesse > data efficacia > tasso fisso"
+    },
+    {
+      "action": "capture",
+      "target": "Nuovo tasso di interesse del prestito rateale (12348)"
+    },
+    {
+      "action": "close",
+      "target": "dialog"
+    }
+  ],
+  "reason": ""
+}

@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      309,
+      157
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 108,
+      "class": "STATIC",
+      "text": "&Nome:",
+      "rect": [
+        4,
+        15,
+        34,
+        14
+      ]
+    },
+    {
+      "index": 1,
+      "id": 17026,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        54,
+        12,
+        170,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 109,
+      "class": "STATIC",
+      "text": "&Fonetico:",
+      "rect": [
+        4,
+        39,
+        46,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17027,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        54,
+        36,
+        170,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16436,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        12,
+        60,
+        183,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16166,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        54,
+        80,
+        170,
+        77
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16157,
+      "class": "BUTTON",
+      "text": "Includi n&ei rendiconti fiscali",
+      "rect": [
+        12,
+        105,
+        156,
+        14
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        237,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        237,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

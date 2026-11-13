@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12370",
+  "safe_key": "mnyob99__12370",
+  "index": 277,
+  "module": "mnyob99",
+  "id": 12370,
+  "title": "   Generale   ",
+  "command": "WM_COMMAND 9277",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      439,
+      196
+    ],
+    "size": [
+      481,
+      333
+    ],
+    "crop": [
+      439,
+      196,
+      481,
+      333
+    ],
+    "body_top": 196,
+    "footer_y": 509
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12370\\shot.png",
+  "shot_sha256": "7ed46f44ba659a160a16eef68ac4088e68f005f822d3728b5ce39ff861bd984a",
+  "tree": "screenshots\\replica\\mnyob99__12370\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12370\\template.json",
+  "controls": 16,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12370\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      481,
+      333
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 16
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:24+00:00"
+}

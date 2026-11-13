@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Scegli file di backup",
+    "rect": [
+      0,
+      0,
+      409,
+      162
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Verrà ora eseguito il backup del file.",
+      "rect": [
+        12,
+        12,
+        270,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1069,
+      "class": "BUTTON",
+      "text": "Esegui il backup su disco &floppy",
+      "rect": [
+        12,
+        34,
+        232,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1070,
+      "class": "BUTTON",
+      "text": "Esegui il bac&kup su disco rigido:",
+      "rect": [
+        12,
+        84,
+        201,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1071,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        30,
+        54,
+        258,
+        60
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16418,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        30,
+        106,
+        256,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1043,
+      "class": "BUTTON",
+      "text": "&Sfoglia...",
+      "rect": [
+        324,
+        106,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        324,
+        12,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        324,
+        36,
+        75,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

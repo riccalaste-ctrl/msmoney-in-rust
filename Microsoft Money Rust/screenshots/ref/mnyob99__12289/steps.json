@@ -1,0 +1,36 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12289",
+  "outcome": "recorded",
+  "source": "original",
+  "command": "Prestiti > Rettifica saldo (modulo nativo)",
+  "steps": [
+    {
+      "action": "open",
+      "archive": "screenshots/loan_fixture.mny",
+      "sha256": "873dc233d7558e91caa8e1ca3988ec9f51e850006369e36bfca06b3cd3566d70"
+    },
+    {
+      "action": "navigate",
+      "target": "registro Prestito Test"
+    },
+    {
+      "action": "click",
+      "target": "Aggiorna importo dovuto",
+      "point": [
+        75,
+        143
+      ]
+    },
+    {
+      "action": "capture",
+      "target": "Rettifica saldi prestito 12289"
+    },
+    {
+      "action": "close",
+      "target": "dialog",
+      "note": "Annulla"
+    }
+  ],
+  "reason": ""
+}

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12036",
+  "safe_key": "mnyob99__12036",
+  "index": 72,
+  "module": "mnyob99",
+  "id": 12036,
+  "title": "",
+  "command": "WM_COMMAND 9072",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      489,
+      239
+    ],
+    "size": [
+      381,
+      246
+    ],
+    "crop": [
+      489,
+      239,
+      381,
+      246
+    ],
+    "body_top": 239,
+    "footer_y": 465
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12036\\shot.png",
+  "shot_sha256": "c3b7f6f65e51bec216a00e747aed568dc4948cf0ad38554f772e4f43e4aad04c",
+  "tree": "screenshots\\replica\\mnyob99__12036\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12036\\template.json",
+  "controls": 17,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12036\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      406,
+      284
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 17
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

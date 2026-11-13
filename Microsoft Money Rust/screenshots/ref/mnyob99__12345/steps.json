@@ -1,0 +1,50 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12345",
+  "outcome": "recorded",
+  "source": "original",
+  "command": "Prestiti > Modifica prestito... (dialogo originale 12345: scelta della parte da modificare)",
+  "steps": [
+    {
+      "action": "open",
+      "archive": "screenshots/loan_fixture.mny",
+      "sha256": "873dc233d7558e91caa8e1ca3988ec9f51e850006369e36bfca06b3cd3566d70"
+    },
+    {
+      "action": "click",
+      "target": "Prestito Test",
+      "point": [
+        173,
+        398
+      ]
+    },
+    {
+      "action": "context_menu",
+      "target": "Prestito Test",
+      "item": "Visualizza Dettagli conto"
+    },
+    {
+      "action": "click",
+      "target": "Modifica condizioni prestito...",
+      "point": [
+        530,
+        547
+      ]
+    },
+    {
+      "action": "click",
+      "target": "Avanti",
+      "control": 12324,
+      "note": "introduzione modifica"
+    },
+    {
+      "action": "capture",
+      "target": "scelta 12345"
+    },
+    {
+      "action": "close",
+      "target": "dialog"
+    }
+  ],
+  "reason": ""
+}

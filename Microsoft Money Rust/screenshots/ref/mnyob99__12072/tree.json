@@ -1,0 +1,204 @@
+{
+  "source": "uia",
+  "window": "Importa",
+  "elements": [
+    {
+      "index": 0,
+      "type": "Pane",
+      "rect": [
+        468,
+        350,
+        44,
+        15
+      ],
+      "name": "Cerca in:"
+    },
+    {
+      "index": 1,
+      "type": "Pane",
+      "rect": [
+        519,
+        345,
+        212,
+        22
+      ],
+      "name": "money_p03"
+    },
+    {
+      "index": 2,
+      "type": "Pane",
+      "rect": [
+        736,
+        345,
+        155,
+        26
+      ],
+      "name": ""
+    },
+    {
+      "index": 3,
+      "type": "Pane",
+      "rect": [
+        463,
+        373,
+        431,
+        138
+      ],
+      "name": ""
+    },
+    {
+      "index": 4,
+      "type": "Pane",
+      "rect": [
+        463,
+        373,
+        431,
+        138
+      ],
+      "name": "FolderView"
+    },
+    {
+      "index": 5,
+      "type": "Pane",
+      "rect": [
+        463,
+        373,
+        431,
+        24
+      ],
+      "name": ""
+    },
+    {
+      "index": 6,
+      "type": "Pane",
+      "rect": [
+        465,
+        522,
+        60,
+        13
+      ],
+      "name": "Nome file:"
+    },
+    {
+      "index": 7,
+      "type": "Pane",
+      "rect": [
+        531,
+        520,
+        290,
+        20
+      ],
+      "name": ""
+    },
+    {
+      "index": 8,
+      "type": "Pane",
+      "rect": [
+        465,
+        553,
+        62,
+        18
+      ],
+      "name": "Tipo file:"
+    },
+    {
+      "index": 9,
+      "type": "Pane",
+      "rect": [
+        531,
+        550,
+        290,
+        21
+      ],
+      "name": "File di dati (*.qif)"
+    },
+    {
+      "index": 10,
+      "type": "Pane",
+      "rect": [
+        826,
+        519,
+        68,
+        23
+      ],
+      "name": "Importa"
+    },
+    {
+      "index": 11,
+      "type": "Pane",
+      "rect": [
+        826,
+        548,
+        68,
+        23
+      ],
+      "name": "Annulla"
+    },
+    {
+      "index": 12,
+      "type": "Pane",
+      "rect": [
+        457,
+        203,
+        446,
+        385
+      ],
+      "name": ""
+    },
+    {
+      "index": 13,
+      "type": "Pane",
+      "rect": [
+        457,
+        340,
+        443,
+        240
+      ],
+      "name": ""
+    },
+    {
+      "index": 14,
+      "type": "Pane",
+      "rect": [
+        468,
+        218,
+        407,
+        109
+      ],
+      "name": ""
+    },
+    {
+      "index": 15,
+      "type": "Pane",
+      "rect": [
+        477,
+        232,
+        12,
+        13
+      ],
+      "name": ""
+    },
+    {
+      "index": 16,
+      "type": "Pane",
+      "rect": [
+        477,
+        255,
+        377,
+        18
+      ],
+      "name": "Per importare un file OFC o OFX, selezionarlo, quindi fare clic su Importa."
+    },
+    {
+      "index": 17,
+      "type": "Pane",
+      "rect": [
+        477,
+        291,
+        395,
+        26
+      ],
+      "name": "Per importare file in formato QIF (*.QIF), selezionare i file da importare tenendo premuto CTRL mentre si fa clic sui file dell'elenco, quindi scegliere Importa."
+    }
+  ]
+}

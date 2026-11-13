@@ -1,0 +1,68 @@
+{
+  "module": "mnyob99",
+  "id": 12306,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1220551744,
+  "ex_style": 65536,
+  "x": 0,
+  "y": 0,
+  "w": 350,
+  "h": 95,
+  "title": "Beneficiario",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 0,
+  "font_italic": false,
+  "font_charset": 1,
+  "controls": [
+    {
+      "id": 1003,
+      "class": "LISTBOX",
+      "style": 1352864793,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 140,
+      "h": 67,
+      "text": ""
+    },
+    {
+      "id": 1025,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 156,
+      "y": 8,
+      "w": 64,
+      "h": 12,
+      "text": "&Seleziona tutto"
+    },
+    {
+      "id": 1026,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 156,
+      "y": 24,
+      "w": 64,
+      "h": 12,
+      "text": "&Deseleziona tutto"
+    },
+    {
+      "id": 1035,
+      "class": "BUTTON",
+      "style": 1342242819,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 81,
+      "w": 221,
+      "h": 10,
+      "text": "&Includi le operazioni per le quali non è indicato alcun beneficiario"
+    }
+  ]
+}

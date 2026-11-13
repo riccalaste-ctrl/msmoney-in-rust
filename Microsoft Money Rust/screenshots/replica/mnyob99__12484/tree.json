@@ -1,0 +1,197 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Creazione guidata fusione/scissione",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "STOCKOP",
+      "rect": [
+        8,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1521,
+      "class": "STATIC",
+      "text": "Titolo{{fnts=6}}",
+      "rect": [
+        134,
+        10,
+        294,
+        30
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1544,
+      "class": "STATIC",
+      "text": "&Per ogni quota di %1 si riceverà",
+      "rect": [
+        134,
+        44,
+        294,
+        27
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1545,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        134,
+        75,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1541,
+      "class": "STATIC",
+      "text": "Static",
+      "rect": [
+        206,
+        75,
+        214,
+        27
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1556,
+      "class": "STATIC",
+      "text": "{{html}}",
+      "rect": [
+        134,
+        105,
+        291,
+        44
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1516,
+      "class": "BUTTON",
+      "text": "Impostare automaticamente su 0,00 il valore unitario del nuovo titolo azionario",
+      "rect": [
+        134,
+        156,
+        297,
+        54
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1517,
+      "class": "BUTTON",
+      "text": "Percentuale del valore medio del nuovo titolo azionario",
+      "rect": [
+        134,
+        216,
+        300,
+        39
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1555,
+      "class": "STATIC",
+      "text": "P&ercentuale:",
+      "rect": [
+        150,
+        260,
+        64,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1518,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        222,
+        256,
+        87,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1522,
+      "class": "STATIC",
+      "text": "%",
+      "rect": [
+        318,
+        256,
+        22,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

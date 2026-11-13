@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12256",
+  "safe_key": "mnyob99__12256",
+  "index": 184,
+  "module": "mnyob99",
+  "id": 12256,
+  "title": "Modifica conto",
+  "command": "WM_COMMAND 9184",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      524,
+      215
+    ],
+    "size": [
+      312,
+      294
+    ],
+    "crop": [
+      524,
+      215,
+      312,
+      294
+    ],
+    "body_top": 215,
+    "footer_y": 489
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12256\\shot.png",
+  "shot_sha256": "30c2a6751496b49070891e20ba03392ab0b91ebdd38957407c74276bf253e28a",
+  "tree": "screenshots\\replica\\mnyob99__12256\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12256\\template.json",
+  "controls": 15,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12256\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      332,
+      335
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 15
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

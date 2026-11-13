@@ -284,6 +284,17 @@ impl MnyDatabase {
 
     /// Legge tutte le righe valide di una tabella.
     pub fn read_table(&self, name: &str) -> Result<Vec<Row>> {
+        self.walk(name, decode_row)
+    }
+
+    /// Come [`MnyDatabase::read_table`], ma senza arrotondare: la valuta resta
+    /// un intero scalato 1/10000, la data resta il seriale OLE con la frazione,
+    /// i binari restano byte. È la sorgente del formato canonico X.
+    pub fn read_table_exact(&self, name: &str) -> Result<Vec<ExactRow>> {
+        self.walk(name, decode_row_exact)
+    }
+
+    fn walk<T>(&self, name: &str, decode: fn(&[u8], &MnyTable) -> Option<T>) -> Result<Vec<T>> {
         let tbl = self.table(name).ok_or_else(|| anyhow!("tabella '{}' non trovata", name))?;
         let Some(pages) = self.data_pages.get(&tbl.tdef_page) else {
             return Ok(Vec::new());
@@ -320,7 +331,7 @@ impl MnyDatabase {
                 if end <= start || end > PAGE_SIZE {
                     continue;
                 }
-                if let Some(row) = decode_row(&p[start..end], tbl) {
+                if let Some(row) = decode(&p[start..end], tbl) {
                     out.push(row);
                 }
             }
@@ -366,7 +377,15 @@ fn decode_row(bytes: &[u8], tbl: &MnyTable) -> Option<Row> {
             if e <= s || s >= bytes.len() {
                 Value::Null
             } else {
-                decode_value(&bytes[s..e.min(bytes.len())], col.col_type)
+                let chunk = &bytes[s..e.min(bytes.len())];
+                if tbl.name.eq_ignore_ascii_case("htrn") && col.name.eq_ignore_ascii_case("ps")
+                    && col.col_type == JET_MONEY && chunk.len() >= 8
+                {
+                    let raw = i64::from_le_bytes(chunk[..8].try_into().unwrap());
+                    Value::Float(raw as f64 / 10_000.0)
+                } else {
+                    decode_value(chunk, col.col_type)
+                }
             }
         };
         row.insert(col.name.clone(), value);
@@ -450,6 +469,146 @@ fn decode_value(chunk: &[u8], col_type: u8) -> Value {
     }
 }
 
+/// Valore grezzo di una cella: nessun arrotondamento.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ExactValue {
+    Null,
+    Int(i64),
+    Real(f64),
+    Text(String),
+    /// Data OLE: giorni dalla base 1899-12-30, frazione compresa.
+    Ole(f64),
+    /// Valuta Jet: intero scalato 1/10000.
+    Money(i64),
+    Bytes(Vec<u8>),
+}
+
+/// Riga grezza: colonna → valore esatto.
+pub type ExactRow = std::collections::BTreeMap<String, ExactValue>;
+
+/// Gemello di `decode_row` che conserva i valori senza arrotondarli.
+fn decode_row_exact(bytes: &[u8], tbl: &MnyTable) -> Option<ExactRow> {
+    if bytes.len() < 6 {
+        return None;
+    }
+    let num_cols = u16::from_le_bytes([bytes[0], bytes[1]]) as usize;
+    let null_len = (num_cols + 7) / 8;
+    if bytes.len() <= null_len + 2 {
+        return None;
+    }
+    let var_end = bytes.len() - null_len - 2;
+    let var_len = u16::from_le_bytes([bytes[var_end], bytes[var_end + 1]]) as usize;
+    let var_start = var_end as isize - ((var_len + 1) * 2) as isize;
+    if var_start < 2 {
+        return None;
+    }
+    let var_start = var_start as usize;
+    let mut raw = Vec::with_capacity(var_len + 1);
+    for i in 0..=var_len {
+        let at = var_start + i * 2;
+        if at + 2 > bytes.len() {
+            return None;
+        }
+        raw.push(u16::from_le_bytes([bytes[at], bytes[at + 1]]) as usize);
+    }
+    raw.reverse();
+
+    let mut row = ExactRow::new();
+    for col in &tbl.cols {
+        let ov = col.off_v as usize;
+        let value = if ov + 1 >= raw.len() {
+            ExactValue::Null
+        } else {
+            let s = raw[ov];
+            let e = raw[ov + 1];
+            if e <= s || s >= bytes.len() {
+                ExactValue::Null
+            } else {
+                decode_value_exact(&bytes[s..e.min(bytes.len())], col.col_type)
+            }
+        };
+        row.insert(col.name.clone(), value);
+    }
+    Some(row)
+}
+
+fn decode_value_exact(chunk: &[u8], col_type: u8) -> ExactValue {
+    if chunk.is_empty() {
+        return ExactValue::Null;
+    }
+    match column_kind(col_type) {
+        ColumnKind::Bool => ExactValue::Int((chunk[0] != 0) as i64),
+        ColumnKind::Byte => ExactValue::Int(chunk[0] as i64),
+        ColumnKind::Int => {
+            if chunk.len() >= 2 {
+                ExactValue::Int(i16::from_le_bytes([chunk[0], chunk[1]]) as i64)
+            } else {
+                ExactValue::Null
+            }
+        }
+        ColumnKind::Long => {
+            if chunk.len() >= 4 {
+                let v = i32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]) as i64;
+                if v == -1 {
+                    ExactValue::Null
+                } else {
+                    ExactValue::Int(v)
+                }
+            } else {
+                ExactValue::Null
+            }
+        }
+        ColumnKind::Money => {
+            if chunk.len() >= 8 {
+                ExactValue::Money(i64::from_le_bytes([
+                    chunk[0], chunk[1], chunk[2], chunk[3], chunk[4], chunk[5], chunk[6], chunk[7],
+                ]))
+            } else {
+                ExactValue::Null
+            }
+        }
+        ColumnKind::Float => {
+            if chunk.len() >= 4 {
+                ExactValue::Real(f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]) as f64)
+            } else {
+                ExactValue::Null
+            }
+        }
+        ColumnKind::Double => {
+            if chunk.len() >= 8 {
+                ExactValue::Real(f64::from_le_bytes([
+                    chunk[0], chunk[1], chunk[2], chunk[3], chunk[4], chunk[5], chunk[6], chunk[7],
+                ]))
+            } else {
+                ExactValue::Null
+            }
+        }
+        ColumnKind::DateTime => {
+            if chunk.len() >= 8 {
+                let days = f64::from_le_bytes([
+                    chunk[0], chunk[1], chunk[2], chunk[3], chunk[4], chunk[5], chunk[6], chunk[7],
+                ]);
+                if days > 0.0 && days < 100000.0 {
+                    ExactValue::Ole(days)
+                } else {
+                    ExactValue::Null
+                }
+            } else {
+                ExactValue::Null
+            }
+        }
+        ColumnKind::Binary => ExactValue::Bytes(chunk.to_vec()),
+        ColumnKind::Text => {
+            let s = utf16le(chunk);
+            if s.is_empty() {
+                ExactValue::Null
+            } else {
+                ExactValue::Text(s)
+            }
+        }
+    }
+}
+
 fn utf16le(bytes: &[u8]) -> String {
     let units: Vec<u16> = bytes
         .chunks_exact(2)
@@ -471,10 +630,22 @@ pub struct ImportReport {
     pub transactions: usize,
     /// Serie ricorrenti di `htrn` (`frq` impostato) importate come scadenze.
     pub scheduled: usize,
+    /// Occorrenze `grftt & 0x1000`, collegate alla serie da `htrnSrc`.
+    pub scheduled_occurrences: usize,
     pub securities: usize,
     pub holdings: usize,
     pub investments: usize,
     pub budgets: usize,
+    pub invoices: usize,
+    pub invoice_lines: usize,
+    pub invoice_payments: usize,
+    pub lots: usize,
+    pub positions: usize,
+    pub loans: usize,
+    /// Valute lette da `hcrnc` (catalogo completo, anche se nessun conto le usa).
+    pub currencies: usize,
+    /// Cambi storici letti da `hcrncFrom`, con data e verso.
+    pub exchange_rates: usize,
     pub source: String,
 }
 
@@ -488,6 +659,65 @@ fn i(row: &Row, key: &str) -> Option<i64> {
 
 fn f(row: &Row, key: &str) -> Option<f64> {
     row.get(key).and_then(|v| v.as_f64())
+}
+
+// ------------------------- fatture: lettura esatta delle tabelle hUKInv*
+fn ex_int(row: &ExactRow, key: &str) -> Option<i64> {
+    match row.get(key) {
+        Some(ExactValue::Int(v)) => Some(*v),
+        _ => None,
+    }
+}
+
+fn ex_real(row: &ExactRow, key: &str) -> Option<f64> {
+    match row.get(key) {
+        Some(ExactValue::Real(v)) => Some(*v),
+        Some(ExactValue::Int(v)) => Some(*v as f64),
+        _ => None,
+    }
+}
+
+fn ex_text(row: &ExactRow, key: &str) -> String {
+    match row.get(key) {
+        Some(ExactValue::Text(s)) => s.trim_matches('\0').trim().to_string(),
+        _ => String::new(),
+    }
+}
+
+fn ex_money_x4(row: &ExactRow, key: &str) -> Option<i64> {
+    match row.get(key) {
+        Some(ExactValue::Money(v)) => Some(*v),
+        Some(ExactValue::Real(v)) => Some((v * 10_000.0).round() as i64),
+        Some(ExactValue::Int(v)) => Some(v * 10_000),
+        _ => None,
+    }
+}
+
+fn ex_date(row: &ExactRow, key: &str) -> Option<NaiveDate> {
+    match row.get(key) {
+        Some(ExactValue::Ole(days)) => NaiveDate::from_ymd_opt(1899, 12, 30)
+            .and_then(|base| base.checked_add_signed(Duration::days(days.floor() as i64))),
+        Some(ExactValue::Text(s)) => NaiveDate::parse_from_str(s, "%Y-%m-%d").ok(),
+        _ => None,
+    }
+}
+
+fn x4_to_cents(v: i64) -> i64 {
+    if v >= 0 {
+        (v + 50) / 100
+    } else {
+        (v - 50) / 100
+    }
+}
+
+fn investment_price(unit_price: f64, shares: f64, amount: f64, latest: Price) -> Price {
+    if unit_price.abs() > 1e-9 {
+        Price::from_float(unit_price)
+    } else if shares.abs() > 1e-9 && amount.abs() > 1e-9 {
+        Price::from_float(amount.abs() / shares)
+    } else {
+        latest
+    }
 }
 
 /// Testo realmente leggibile: i campi memo possono contenere dati binari e
@@ -640,18 +870,35 @@ pub fn import_mny_with_password(
     let mny = MnyDatabase::open_with_password(path, password)?;
     let mut report = ImportReport { source: path.display().to_string(), ..Default::default() };
 
+    // FASE 2: il mappatore Canon è costruito una sola volta ed è la fonte
+    // unica anche dei beneficiari. L'import legacy non legge più `hpay`.
+    let canon = crate::canon::from_mny::from_database(
+        &mny,
+        crate::canon::model::Source {
+            kind: "mny".into(),
+            path: path.display().to_string(),
+            sha256: String::new(),
+            bytes: 0,
+        },
+    )?;
+    let payee_names: HashMap<i64, String> = canon
+        .entities
+        .payees
+        .iter()
+        .filter_map(|p| p.id.source.map(|id| (id, p.name.clone())))
+        .collect();
+
     let accounts_rows = mny.read_table("hacct")?;
     let categories_rows = mny.read_table("hcat")?;
     let securities_rows = mny.read_table("hsec")?;
     let tx_rows = mny.read_table("htrn")?;
-    let payees_rows = mny.read_table("hpay")?;
     let lot_rows = mny.read_table("hlot").unwrap_or_default();
     let price_rows = mny.read_table("hsp").unwrap_or_default();
-    let budget_rows = mny.read_table("hbgtitm").unwrap_or_default();
     // Tabelle necessarie ai conti di investimento. Sono opzionali: un file
     // senza portafoglio deve comunque importare conti e operazioni.
     let quote_rows = mny.read_table("hsoq").unwrap_or_default();
     let currency_rows = mny.read_table("hcrnc").unwrap_or_default();
+    let rate_rows = mny.read_table("hcrncFrom").unwrap_or_default();
     let institution_rows = mny.read_table("hfi").unwrap_or_default();
     // Ragione sociale del modulo fatture: è il titolo della pagina Fatturazione
     // dell'originale («riccardo lastella» sull'archivio di riferimento).
@@ -662,10 +909,13 @@ pub fn import_mny_with_password(
         .map(|r| first_s(r, &["szCompanyName"]))
         .unwrap_or_default();
 
-    let payees: HashMap<i64, String> = payees_rows
-        .iter()
-        .filter_map(|r| i(r, "hpay").map(|id| (id, s(r, "szFull"))))
-        .collect();
+    // Fatture: lettura esatta delle sei tabelle `hUKInv*`. L'import legacy non
+    // le toccava; qui si conservano testata, riga, cliente e pagamento.
+    let invoice_forms = mny.read_table_exact("hUKInvForm").unwrap_or_default();
+    let invoice_line_rows = mny.read_table_exact("hUKInvOrderLine").unwrap_or_default();
+    let invoice_payment_rows = mny.read_table_exact("hUKInvPayments").unwrap_or_default();
+    let invoice_customer_rows = mny.read_table_exact("hUKInvCustomer").unwrap_or_default();
+
     let cat_names: HashMap<i64, String> = categories_rows
         .iter()
         .filter_map(|r| i(r, "hcat").map(|id| (id, s(r, "szFull"))))
@@ -674,17 +924,38 @@ pub fn import_mny_with_password(
         .iter()
         .filter_map(|r| i(r, "hcat").map(|id| (id, i(r, "hcatParent"))))
         .collect();
-    let currencies: HashMap<i64, String> = currency_rows
+    // Il catalogo conserva tutte le valute dell'archivio, comprese quelle non
+    // usate da un conto. `currencies` resta la mappa id → codice ISO usata dal
+    // fallback dei conti; il catalogo completo viene scritto in SQLite.
+    let currency_catalog: Vec<(i64, String, String, String, Option<i64>)> = currency_rows
         .iter()
         .filter_map(|r| {
             let id = i(r, "hcrnc")?;
-            let iso = first_s(r, &["szIsoCode", "szSymbol", "szName"]);
-            if iso.is_empty() {
-                None
-            } else {
-                Some((id, iso))
-            }
+            Some((
+                id,
+                first_s(r, &["szIsoCode", "szSymbol", "szName"]),
+                first_s(r, &["szName"]),
+                first_s(r, &["szSymbol"]),
+                i(r, "lcid"),
+            ))
         })
+        .collect();
+    let currencies: HashMap<i64, String> = currency_catalog
+        .iter()
+        .filter_map(|(id, iso, _, _, _)| (!iso.is_empty()).then_some((*id, iso.clone())))
+        .collect();
+    let exchange_rates: Vec<(i64, i64, String, f64, i64)> = rate_rows
+        .iter()
+        .filter_map(|r| {
+            Some((
+                i(r, "hcrncFrom")?,
+                i(r, "hcrncTo")?,
+                d(r, "dt")?.to_string(),
+                f(r, "rate")?,
+                i(r, "fReversed").unwrap_or(0) != 0,
+            ))
+        })
+        .map(|(from, to, date, rate, reversed)| (from, to, date, rate, reversed as i64))
         .collect();
     let institutions: HashMap<i64, String> = institution_rows
         .iter()
@@ -743,6 +1014,7 @@ pub fn import_mny_with_password(
             name: cat_names.get(&id).cloned().unwrap_or_else(|| format!("Categoria {}", id)),
             kind: CategoryKind::Expense,
             parent_id: parent,
+            vat_rate: first_f(r, &["dVat"]).filter(|v| *v > 0.0).unwrap_or(0.0),
         });
     }
     // Classifica reddito/spesa risalendo la gerarchia (radice 130 = REDDITO).
@@ -799,22 +1071,13 @@ pub fn import_mny_with_password(
             }
         }
     }
-    // Il simbolo è UNIQUE nello schema: i titoli senza simbolo ricevono
-    // `SEC<id>` e gli eventuali duplicati un suffisso, così nessun titolo va perso.
-    let mut used_symbols: HashSet<String> = HashSet::new();
+    // Il simbolo è quello reale: può essere vuoto e più titoli possono
+    // condividerlo. Nessun `SEC<id>` inventato (GAP-007).
     for r in &securities_rows {
         let Some(id) = i(r, "hsec") else { continue };
-        let mut symbol = s(r, "szSymbol");
-        if symbol.is_empty() {
-            symbol = format!("SEC{}", id);
-        }
-        if !used_symbols.insert(symbol.clone()) {
-            symbol = format!("{}-{}", symbol, id);
-            used_symbols.insert(symbol.clone());
-        }
         securities.push(Security {
             id,
-            symbol,
+            symbol: s(r, "szSymbol"),
             name: s(r, "szFull"),
             kind: security_kind(r).into(),
             price: latest_price.get(&id).copied().unwrap_or(Price::ZERO),
@@ -822,9 +1085,6 @@ pub fn import_mny_with_password(
             prev_year_close: prev_year_price.get(&id).copied().unwrap_or(Price::ZERO),
         });
     }
-    let symbols: HashMap<i64, String> =
-        securities.iter().map(|s| (s.id, s.symbol.clone())).collect();
-
     // ----------------------------------------------------------------
     // Movimenti di investimento (`htrn` con `hsec`): acquisti, vendite,
     // reinvestimenti, frazionamenti e aggiunte/prelievi di quote.
@@ -871,6 +1131,7 @@ pub fn import_mny_with_password(
     }
 
     let mut invest_txs: Vec<InvestmentTx> = Vec::new();
+    let mut source_investment: HashMap<i64, (i64, f64)> = HashMap::new();
     let mut shares_by_htrn: HashMap<i64, f64> = HashMap::new();
     for r in &tx_rows {
         let Some(id) = i(r, "htrn") else { continue };
@@ -880,7 +1141,8 @@ pub fn import_mny_with_password(
         let Some(date) = d(r, "dt") else { continue };
         let amount = f(r, "amt").unwrap_or(0.0);
         let unit_price = f(r, "ps").unwrap_or(0.0);
-        let mut shares = lot_qty_by_tx.get(&id).copied().unwrap_or(0.0);
+        let source_shares = lot_qty_by_tx.get(&id).copied().unwrap_or(0.0);
+        let mut shares = source_shares;
         if shares.abs() <= 1e-9
             && pair_tx_count.get(&(account_id, security_id)).copied().unwrap_or(0) == 1
         {
@@ -890,17 +1152,14 @@ pub fn import_mny_with_password(
             shares = amount.abs() / unit_price.abs();
         }
         let kind = invest_kind(r, amount);
-        let price = if unit_price.abs() > 1e-9 {
-            Money::from_cents((unit_price * 100.0).round() as i64)
-        } else if shares.abs() > 1e-9 && amount.abs() > 1e-9 {
-            Money::from_cents((amount.abs() / shares * 100.0).round() as i64)
-        } else {
-            latest_price
-                .get(&security_id)
-                .map(|p| p.money())
-                .unwrap_or(Money::ZERO)
-        };
+        // Il prezzo UI resta quello storico (con fallback su importo/quote);
+        // il valore esatto `ps` vive in `price_x4` per il confronto X.
+        let price = investment_price(
+            unit_price, shares, amount, latest_price.get(&security_id).copied().unwrap_or(Price::ZERO),
+        );
+        let source_price_x4 = (unit_price * 10_000.0).round() as i64;
         shares_by_htrn.insert(id, shares);
+        source_investment.insert(id, (source_price_x4, source_shares));
         invest_txs.push(InvestmentTx {
             id: 0,
             account_id,
@@ -928,7 +1187,7 @@ pub fn import_mny_with_password(
         let amount = f(r, "amt").unwrap_or(0.0);
         if let Some(frq) = i(r, "frq") {
             let payee = i(r, "hpay")
-                .and_then(|p| payees.get(&p).cloned())
+                .and_then(|p| payee_names.get(&p).cloned())
                 .unwrap_or_default();
             let (recurrence, every) = recurrence_of(frq, f(r, "cFrqInst"));
             scheduled.push(Scheduled {
@@ -964,13 +1223,11 @@ pub fn import_mny_with_password(
             continue;
         }
         let security_id = i(r, "hsec");
-        let mut payee = i(r, "hpay").and_then(|p| payees.get(&p).cloned()).unwrap_or_default();
-        if payee.is_empty() {
-            if let Some(sec) = security_id {
-                let symbol = symbols.get(&sec).cloned().unwrap_or_else(|| format!("SEC{}", sec));
-                payee = format!("{} {}", invest_kind(r, amount).label(), symbol);
-            }
-        }
+        // Nessun beneficiario sintetico: se `hpay` è nullo il campo resta
+        // vuoto e l'identità vera arriva dalla sovrapposizione Canon.
+        let payee = i(r, "hpay")
+            .and_then(|p| payee_names.get(&p).cloned())
+            .unwrap_or_default();
         transactions.push(Transaction {
             id,
             account_id,
@@ -984,6 +1241,10 @@ pub fn import_mny_with_password(
             transfer_account_id: i(r, "hacctLink"),
             security_id,
             shares: shares_by_htrn.get(&id).copied().unwrap_or(0.0),
+            vat: f(r, "amtVat")
+                .map(|v| Money::from_cents((v * 100.0).round() as i64)),
+            vat_user: f(r, "amtVATUser")
+                .map(|v| Money::from_cents((v * 100.0).round() as i64)),
         });
     }
     transactions.sort_by_key(|t| (t.date, t.id));
@@ -1085,13 +1346,31 @@ pub fn import_mny_with_password(
     // tabelle collegate (fatture, scadenze, prestiti, estratti) perché i loro
     // riferimenti ai conti cancellati resterebbero appesi.
     tx.execute_batch(
-        "DELETE FROM investment_tx; DELETE FROM tx_splits; DELETE FROM transactions;
-         DELETE FROM holdings; DELETE FROM budgets; DELETE FROM securities;
-         DELETE FROM categories; DELETE FROM invoice_lines; DELETE FROM invoices;
-         DELETE FROM parties; DELETE FROM scheduled_splits; DELETE FROM scheduled;
+        "DELETE FROM investment_tx; DELETE FROM tx_split_orphans; DELETE FROM tx_splits; DELETE FROM transactions;
+         DELETE FROM holdings; DELETE FROM budgets; DELETE FROM security_prices;         DELETE FROM payees; DELETE FROM budget_years; DELETE FROM budget_months;
+         DELETE FROM securities; DELETE FROM categories; DELETE FROM invoice_payments;
+         DELETE FROM invoice_lines; DELETE FROM invoices;
+         DELETE FROM parties; DELETE FROM lots; DELETE FROM positions;
+         DELETE FROM scheduled_occurrences;
+         DELETE FROM scheduled_splits; DELETE FROM scheduled;
          DELETE FROM loan_plan; DELETE FROM loan_terms; DELETE FROM ofx_import;
+         DELETE FROM exchange_rates; DELETE FROM currencies;
          DELETE FROM accounts;",
     )?;
+    for (id, iso, name, symbol, lcid) in &currency_catalog {
+        tx.execute(
+            "INSERT OR REPLACE INTO currencies(id,iso_code,name,symbol,lcid)
+             VALUES(?1,?2,?3,?4,?5)",
+            rusqlite::params![id, iso, name, symbol, lcid],
+        )?;
+    }
+    for (from, to, date, rate, reversed) in &exchange_rates {
+        tx.execute(
+            "INSERT OR REPLACE INTO exchange_rates(from_currency,to_currency,date,rate,reversed)
+             VALUES(?1,?2,?3,?4,?5)",
+            rusqlite::params![from, to, date, rate, reversed],
+        )?;
+    }
     for a in &accounts {
         tx.execute(
             "INSERT INTO accounts(id,name,kind,currency,opening_balance,number,institution,note,closed,
@@ -1114,8 +1393,8 @@ pub fn import_mny_with_password(
     }
     for c in &categories {
         tx.execute(
-            "INSERT INTO categories(id,name,kind,parent_id) VALUES(?1,?2,?3,?4)",
-            rusqlite::params![c.id, c.name, c.kind.as_str(), c.parent_id],
+            "INSERT INTO categories(id,name,kind,parent_id,vat_rate) VALUES(?1,?2,?3,?4,?5)",
+            rusqlite::params![c.id, c.name, c.kind.as_str(), c.parent_id, c.vat_rate],
         )?;
     }
     for sec in &securities {
@@ -1136,8 +1415,8 @@ pub fn import_mny_with_password(
     for t in &transactions {
         tx.execute(
             "INSERT INTO transactions(id,account_id,date,amount,payee,category_id,memo,number,
-             cleared,transfer_account_id,security_id,shares)
-             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
+             cleared,transfer_account_id,security_id,shares,vat,vat_user)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)",
             rusqlite::params![
                 t.id,
                 t.account_id,
@@ -1150,7 +1429,9 @@ pub fn import_mny_with_password(
                 t.cleared as i32,
                 t.transfer_account_id,
                 t.security_id,
-                t.shares
+                t.shares,
+                t.vat.map(|v| v.cents()),
+                t.vat_user.map(|v| v.cents())
             ],
         )?;
     }
@@ -1186,53 +1467,388 @@ pub fn import_mny_with_password(
         )?;
     }
     for m in &invest_txs {
+        let (source_price_x4, source_shares) = m
+            .tx_id
+            .and_then(|id| source_investment.get(&id).copied())
+            .unwrap_or((m.price.milli().saturating_mul(10), m.shares));
         tx.execute(
-            "INSERT INTO investment_tx(account_id,security_id,date,kind,shares,price,fee,amount,memo,tx_id)
-             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
+            "INSERT INTO investment_tx(account_id,security_id,date,kind,shares,price,fee,amount,memo,tx_id,price_x4,shares_source)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
             rusqlite::params![
                 m.account_id,
                 m.security_id,
                 m.date.to_string(),
                 m.kind.as_str(),
                 m.shares,
-                m.price.cents(),
+                m.price.milli(),
                 m.fee.cents(),
                 m.amount.cents(),
                 m.memo,
-                m.tx_id
+                m.tx_id,
+                source_price_x4,
+                source_shares
             ],
         )?;
     }
-    let mut budgets = 0usize;
-    for r in &budget_rows {
-        let Some(cat) = first_i(r, &["hcat", "hcatBudget", "category"]) else {
+
+    // Fatture: clienti, testate, righe e pagamenti dalle sei tabelle hUKInv*.
+    let mut party_by_code: HashMap<String, i64> = HashMap::new();
+    for r in &invoice_customer_rows {
+        let Some(id) = ex_int(r, "hUKInvCustomer") else { continue };
+        let code = ex_text(r, "szCustomerCode2");
+        let name = ex_text(r, "szCustomerName");
+        party_by_code.insert(code.clone(), id);
+        tx.execute(
+            "INSERT OR REPLACE INTO parties(id,name,vat_number,tax_code,address,email,supplier,code,hidden)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+            rusqlite::params![
+                id,
+                name,
+                ex_text(r, "szVATNumber"),
+                ex_text(r, "szSiret"),
+                ex_text(r, "szAddress"),
+                ex_text(r, "szEmail"),
+                0,
+                code,
+                (ex_int(r, "fHidden").unwrap_or(0) != 0) as i32
+            ],
+        )?;
+    }
+    let mut form_id_by_number: HashMap<String, i64> = HashMap::new();
+    let mut invoice_count = 0usize;
+    for r in &invoice_forms {
+        let Some(id) = ex_int(r, "hUKInvForm") else { continue };
+        let number = ex_text(r, "szFormNumber");
+        let date = ex_date(r, "FormDate")
+            .unwrap_or_else(|| NaiveDate::from_ymd_opt(2000, 1, 1).unwrap());
+        let terms = ex_int(r, "szTerms").unwrap_or(0).max(0);
+        let due_date = date
+            .checked_add_signed(Duration::days(terms))
+            .unwrap_or(date);
+        let form_type = ex_text(r, "szFormType");
+        let kind = match form_type.as_str() {
+            "C" => "sale_credit",
+            "P" => "purchase",
+            _ => "sale",
+        };
+        let customer_code = ex_text(r, "szCustomerCode2");
+        let party_id = party_by_code.get(&customer_code).copied();
+        let memo = ex_text(r, "szMemo");
+        let notes = if memo.is_empty() {
+            ex_text(r, "szGroup")
+        } else {
+            memo
+        };
+        let paid = ex_int(r, "lStatus").unwrap_or(0) == 2;
+        tx.execute(
+            "INSERT OR REPLACE INTO invoices(id,kind,party_id,number,date,due_date,paid,notes,hidden,total_x4,paid_x4)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
+            rusqlite::params![
+                id,
+                kind,
+                party_id,
+                number,
+                date.to_string(),
+                due_date.to_string(),
+                paid as i32,
+                notes,
+                (ex_int(r, "fHidden").unwrap_or(0) != 0) as i32,
+                ex_money_x4(r, "crcEndBalance"),
+                ex_money_x4(r, "crcPaid")
+            ],
+        )?;
+        form_id_by_number.insert(number, id);
+        invoice_count += 1;
+    }
+    let mut invoice_line_count = 0usize;
+    for r in &invoice_line_rows {
+        let Some(id) = ex_int(r, "hUKInvOrderLine") else { continue };
+        let number = ex_text(r, "szFormNumber");
+        let Some(invoice_id) = form_id_by_number.get(&number).copied() else {
             continue;
         };
-        let monthly = first_f(r, &["amtMonthly", "amtBudget", "amt", "dAmount"]).unwrap_or(0.0);
-        if monthly <= 0.0 {
-            continue;
-        }
-        let month = if let Some(date) = first_d(r, &["dt", "dtMonth", "date"]) {
-            date.format("%Y-%m").to_string()
-        } else if let (Some(year), Some(month)) = (first_i(r, &["year", "nYear"]), first_i(r, &["month", "nMonth"])) {
-            format!("{:04}-{:02}", year, month.clamp(1, 12))
-        } else {
-            "2000-01".to_string()
+        let unit_x4 = ex_money_x4(r, "crcUnitPrice");
+        let description = {
+            let d = ex_text(r, "strDescription");
+            if d.is_empty() { ex_text(r, "szItemCode") } else { d }
         };
         tx.execute(
-            "INSERT OR REPLACE INTO budgets(category_id,month,amount) VALUES(?1,?2,?3)",
-            rusqlite::params![cat, month, (monthly * 100.0).round() as i64],
+            "INSERT OR REPLACE INTO invoice_lines(id,invoice_id,description,quantity,unit_price,vat_rate,unit_price_x4,line_balance_x4,item_code,unit)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
+            rusqlite::params![
+                id,
+                invoice_id,
+                description,
+                ex_real(r, "dQuantity").unwrap_or(1.0),
+                unit_x4.map(x4_to_cents).unwrap_or(0),
+                ex_real(r, "lVATRate").unwrap_or(0.0),
+                unit_x4,
+                ex_money_x4(r, "crcLineBalance"),
+                ex_text(r, "szItemCode"),
+                ex_text(r, "szUnitDescription")
+            ],
         )?;
-        budgets += 1;
+        invoice_line_count += 1;
     }
-    tx.execute(
-        "INSERT OR REPLACE INTO settings(key,value) VALUES('last_mny_import',?1)",
-        rusqlite::params![path.display().to_string()],
-    )?;
-    // La valuta dell'archivio è quella dei suoi conti: Money tiene conti e
-    // operazioni nella valuta base, salvo quelli aperti in valuta estera.
-    // Senza questa riga un archivio in euro si apriva con «Lit» addosso,
-    // perché il guscio ripiegava sul valore predefinito.
+    let mut invoice_payment_count = 0usize;
+    for r in &invoice_payment_rows {
+        let Some(id) = ex_int(r, "hUKInvPayments") else { continue };
+        let number = ex_text(r, "szFormNumber");
+        let Some(invoice_id) = form_id_by_number.get(&number).copied() else {
+            continue;
+        };
+        let Some(date) = ex_date(r, "dtDate") else { continue };
+        tx.execute(
+            "INSERT OR REPLACE INTO invoice_payments(id,invoice_id,date,amount_x4,account,category,subcategory,tx_id,hidden)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+            rusqlite::params![
+                id,
+                invoice_id,
+                date.to_string(),
+                ex_money_x4(r, "crcAmount"),
+                ex_text(r, "szAccount"),
+                ex_text(r, "szCategory"),
+                ex_text(r, "szSubCategory"),
+                ex_int(r, "hobjTrn"),
+                (ex_int(r, "fHidden").unwrap_or(0) != 0) as i32
+            ],
+        )?;
+        invoice_payment_count += 1;
+    }
+
+    // Sovrapposizione X: il Canon è già stato costruito ed è la fonte unica
+    // di beneficiari, categorie, operazioni, titoli, quotazioni e conti.
+    // L'import legacy resta per le strutture non ancora modellate (lotti,
+    // investimenti, scadenze, fatture).
+    for a in &canon.entities.accounts {
+        let Some(id) = a.id.source else { continue };
+        tx.execute(
+            "UPDATE accounts SET opening_balance_x4=?1 WHERE id=?2",
+            rusqlite::params![a.opening_balance.as_ref().and_then(|m| m.x4()), id],
+        )?;
+    }
+    for c in &canon.entities.categories {
+        let Some(id) = c.id.source else { continue };
+        // Si persistono i fatti di `hcat`; `kind` resta quello gerarchico
+        // esistente, perché la UI e i rendiconti lo usano già e `lType` non
+        // è una conversione univoca in reddito/spesa per ogni archivio.
+        tx.execute(
+            "UPDATE categories SET l_type=?1,hct=?2,n_level=?3,f_tax=?4 WHERE id=?5",
+            rusqlite::params![c.l_type, c.hct, c.n_level, c.tax as i32, id],
+        )?;
+    }
+    for p in &canon.entities.payees {
+        let Some(id) = p.id.source else { continue };
+        tx.execute(
+            "INSERT OR REPLACE INTO payees(id,name,data) VALUES(?1,?2,?3)",
+            rusqlite::params![
+                id,
+                p.name,
+                serde_json::to_string(&p.extra).unwrap_or_default()
+            ],
+        )?;
+    }
+    for s in &canon.entities.splits {
+        let (Some(id), Some(transaction)) = (s.id.source, s.transaction_id.source) else {
+            continue;
+        };
+        // Il padre di una frazione può essere una riga di raccordo senza
+        // conto (per esempio il pagamento sintetico di un prestito): in quel
+        // caso la transazione non è in `transactions` e la FK non consente di
+        // inserire la frazione. Si trasporta in X, ma non si forza il DB.
+        let parent_exists: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM transactions WHERE id=?1)",
+            rusqlite::params![transaction],
+            |r| r.get(0),
+        )?;
+        let table = if parent_exists {
+            "tx_splits"
+        } else {
+            "tx_split_orphans"
+        };
+        tx.execute(
+            &format!(
+                "INSERT OR REPLACE INTO {table}(id,transaction_id,category_id,amount,amount_x4,memo)
+                 VALUES(?1,?2,?3,?4,?5,?6)"
+            ),
+            rusqlite::params![
+                id,
+                transaction,
+                s.category_id.as_ref().and_then(|c| c.source),
+                s.amount.as_ref().map(|m| m.cents()).unwrap_or(0),
+                s.amount.as_ref().and_then(|m| m.x4()),
+                s.memo
+            ],
+        )?;
+    }
+    let mut scheduled_occurrence_count = 0usize;
+    for o in &canon.entities.scheduled_occurrences {
+        let (Some(id), Some(series), Some(account), Some(date)) = (
+            o.id.source,
+            o.series_id.as_ref().and_then(|s| s.source),
+            o.account_id.as_ref().and_then(|a| a.source),
+            o.date.as_ref().map(|d| d.iso.clone()),
+        ) else {
+            continue;
+        };
+        let series_exists: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM scheduled WHERE id=?1)",
+            rusqlite::params![series],
+            |r| r.get(0),
+        )?;
+        if !series_exists {
+            continue;
+        }
+        let payee = o
+            .payee
+            .as_ref()
+            .map(|p| p.key.strip_prefix("name:").unwrap_or(&p.key))
+            .unwrap_or("");
+        tx.execute(
+            "INSERT OR REPLACE INTO scheduled_occurrences(id,scheduled_id,account_id,date,amount_x4,payee,category_id,registered,memo)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+            rusqlite::params![
+                id,
+                series,
+                account,
+                date,
+                o.amount.as_ref().and_then(|m| m.x4()),
+                payee,
+                o.category_id.as_ref().and_then(|c| c.source),
+                o.registered as i32,
+                o.memo
+            ],
+        )?;
+        scheduled_occurrence_count += 1;
+    }
+    report.scheduled_occurrences = scheduled_occurrence_count;
+    let mut lot_count = 0usize;
+    for l in &canon.entities.lots {
+        let Some(id) = l.id.source else { continue };
+        tx.execute(
+            "INSERT OR REPLACE INTO lots(id,buy_tx,sell_tx,quantity,account_id,security_id,buy_date,sell_date,open_tx,close_tx,open_date,close_date,lot_type,cost_x4,fee_x4)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)",
+            rusqlite::params![
+                id,
+                l.buy_tx.as_ref().and_then(|x| x.source),
+                l.sell_tx.as_ref().and_then(|x| x.source),
+                l.quantity,
+                l.account_id.as_ref().and_then(|x| x.source),
+                l.security_id.as_ref().and_then(|x| x.source),
+                l.buy_date.as_ref().map(|d| d.iso.clone()),
+                l.sell_date.as_ref().map(|d| d.iso.clone()),
+                l.open_tx.as_ref().and_then(|x| x.source),
+                l.close_tx.as_ref().and_then(|x| x.source),
+                l.open_date.as_ref().map(|d| d.iso.clone()),
+                l.close_date.as_ref().map(|d| d.iso.clone()),
+                l.lot_type,
+                l.cost.as_ref().and_then(|m| m.x4()),
+                l.fee.as_ref().and_then(|m| m.x4())
+            ],
+        )?;
+        lot_count += 1;
+    }
+    report.lots = lot_count;
+    let mut position_count = 0usize;
+    for p in &canon.entities.positions {
+        let Some(id) = p.id.source else { continue };
+        let Some(security) = p.security_id.source else { continue };
+        tx.execute(
+            "INSERT OR REPLACE INTO positions(id,security_id,account_id,quantity,mco_id,serial_date,updated)
+             VALUES(?1,?2,?3,?4,?5,?6,?7)",
+            rusqlite::params![
+                id,
+                security,
+                p.account_id.as_ref().and_then(|x| x.source),
+                p.quantity,
+                p.mco_id,
+                p.serial_date.as_ref().map(|d| d.iso.clone()),
+                p.updated as i32
+            ],
+        )?;
+        position_count += 1;
+    }
+    report.positions = position_count;
+    let mut loan_count = 0usize;
+    for l in &canon.entities.loans {
+        let Some(account) = l.account_id.source else { continue };
+        tx.execute(
+            "INSERT OR REPLACE INTO loan_terms(account_id,principal,annual_rate,months,method,start_date,extra_payment,other_expenses,paid,rate_user,payment,balloon,interest_category,principal_category,service_category)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)",
+            rusqlite::params![
+                account,
+                l.principal.as_ref().map(|m| m.cents()).unwrap_or(0),
+                l.annual_rate,
+                l.months as i64,
+                l.method,
+                l.start_date.as_ref().map(|d| d.iso.clone()).unwrap_or_default(),
+                0,
+                l.other_expenses.as_ref().map(|m| m.cents()).unwrap_or(0),
+                l.paid as i64,
+                l.rate_user,
+                l.payment.as_ref().map(|m| m.cents()),
+                l.balloon.as_ref().map(|m| m.cents()),
+                l.interest_category.as_ref().and_then(|c| c.source),
+                l.principal_category.as_ref().and_then(|c| c.source),
+                l.service_category.as_ref().and_then(|c| c.source)
+            ],
+        )?;
+        loan_count += 1;
+    }
+    report.loans = loan_count;
+    for t in &canon.entities.transactions {
+        let Some(id) = t.id.source else { continue };
+        let (payee_id, payee) = match &t.payee {
+            Some(p) => match p.source {
+                Some(pid) => (Some(pid), payee_names.get(&pid).cloned().unwrap_or_default()),
+                None => (
+                    None,
+                    p.key.strip_prefix("name:").unwrap_or(&p.key).to_string(),
+                ),
+            },
+            None => (None, String::new()),
+        };
+        tx.execute(
+            "UPDATE transactions SET payee_id=?1,payee=?2,amount_x4=?3,vat_x4=?4,
+             vat_user_x4=?5,dt_sent=?6,dt_cleared=?7,dt_post=?8 WHERE id=?9",
+            rusqlite::params![
+                payee_id,
+                payee,
+                t.amount.as_ref().and_then(|m| m.x4()),
+                t.vat.as_ref().and_then(|m| m.x4()),
+                t.vat_user.as_ref().and_then(|m| m.x4()),
+                t.dt_sent.as_ref().map(|d| d.iso.clone()),
+                t.dt_cleared.as_ref().map(|d| d.iso.clone()),
+                t.dt_post.as_ref().map(|d| d.iso.clone()),
+                id
+            ],
+        )?;
+    }
+    for s in &canon.entities.securities {
+        let Some(id) = s.id.source else { continue };
+        tx.execute(
+            "UPDATE securities SET symbol=?1 WHERE id=?2",
+            rusqlite::params![s.symbol, id],
+        )?;
+    }
+    for p in &canon.entities.prices {
+        let Some(security) = p.security_id.source else { continue };
+        let Some(date) = p.date.as_ref().map(|d| d.iso.clone()) else { continue };
+        let x4 = p.value.as_ref().and_then(|m| m.x4());
+        let raw = p
+            .extra
+            .iter()
+            .find(|e| e.column == "dPrice_raw")
+            .and_then(|e| e.value.as_f64());
+        tx.execute(
+            "INSERT INTO security_prices(security_id,date,price_x4,price_milli,price_raw)
+             VALUES(?1,?2,?3,?4,?5)",
+            rusqlite::params![security, date, x4, x4.map(|v| v / 10), raw],
+        )?;
+    }
+
+    // La valuta base serve anche ai preventivi: la stessa mappa di Canon X
+    // (`map_budgets`) produce anno e dodici rate, senza passare da `f64`.
     let base_currency = {
         let mut conta: HashMap<String, usize> = HashMap::new();
         for a in &accounts {
@@ -1244,6 +1860,64 @@ pub fn import_mny_with_password(
             .map(|(codice, _)| codice)
             .unwrap_or_else(|| "ITL".into())
     };
+    let (mapped_budgets, _) = crate::canon::from_mny::map_budgets(&mny, &base_currency);
+    let mut budgets = 0usize;
+    for b in &mapped_budgets {
+        let Some(cat) = b.category_id.source else {
+            continue;
+        };
+        tx.execute(
+            "INSERT OR REPLACE INTO budget_years(category_id,year,monthly_x4,occasional_x4) \
+             VALUES(?1,?2,?3,?4)",
+            rusqlite::params![
+                cat,
+                b.year,
+                b.monthly.as_ref().and_then(|m| m.x4()),
+                b.occasional.as_ref().and_then(|m| m.x4())
+            ],
+        )?;
+        let mut explicit_months = false;
+        for (i, m) in b.months.iter().enumerate() {
+            let Some(m) = m else { continue };
+            explicit_months = true;
+            let amount_x4 = m.x4().unwrap_or(0);
+            tx.execute(
+                "INSERT OR REPLACE INTO budget_months(category_id,year,month,amount_x4) \
+                 VALUES(?1,?2,?3,?4)",
+                rusqlite::params![cat, b.year, (i + 1) as i64, amount_x4],
+            )?;
+            // La tabella storica resta in centesimi per la UI; l'esattezza
+            // vive in `budget_months.amount_x4`.
+            tx.execute(
+                "INSERT OR REPLACE INTO budgets(category_id,month,amount) VALUES(?1,?2,?3)",
+                rusqlite::params![cat, format!("{:04}-{:02}", b.year, i + 1), m.cents()],
+            )?;
+        }
+        // Gli archivi che non hanno le dodici rate esplicite conservano solo
+        // `amtMonthly`: la UI continua a vedere il budget in ogni mese, invece
+        // di perderlo o di mostrarlo soltanto a gennaio.
+        if !explicit_months {
+            if let Some(monthly) = &b.monthly {
+                for month in 1..=12 {
+                    tx.execute(
+                        "INSERT OR REPLACE INTO budgets(category_id,month,amount) VALUES(?1,?2,?3)",
+                        rusqlite::params![
+                            cat,
+                            format!("{:04}-{:02}", b.year, month),
+                            monthly.cents()
+                        ],
+                    )?;
+                }
+            }
+        }
+        budgets += 1;
+    }
+    tx.execute(
+        "INSERT OR REPLACE INTO settings(key,value) VALUES('last_mny_import',?1)",
+        rusqlite::params![path.display().to_string()],
+    )?;
+    // `base_currency` è già stata calcolata prima dei preventivi: la valuta
+    // dell'archivio è quella dei suoi conti, non un valore predefinito.
     tx.execute(
         "INSERT OR REPLACE INTO settings(key,value) VALUES('base_currency',?1)",
         rusqlite::params![base_currency],
@@ -1262,6 +1936,11 @@ pub fn import_mny_with_password(
     report.transactions = transactions.len();
     report.securities = securities.len();
     report.budgets = budgets;
+    report.invoices = invoice_count;
+    report.invoice_lines = invoice_line_count;
+    report.invoice_payments = invoice_payment_count;
+    report.currencies = currency_catalog.len();
+    report.exchange_rates = exchange_rates.len();
     Ok(report)
 }
 
@@ -1294,6 +1973,49 @@ mod tests {
         assert_eq!(db.read_table("hpay").unwrap().len(), 9);
     }
 
+    /// `hcrnc` e `hcrncFrom` non sono solo un dettaglio dei conti: contengono
+    /// il catalogo delle valute e i cambi con la loro data. L'import deve
+    /// conservarli anche quando nessun conto usa quella valuta (GAP-009).
+    #[test]
+    fn import_conserva_catalogo_valute_e_cambi_storici() {
+        let path = sample();
+        if !path.exists() {
+            return;
+        }
+        let mut db = Db::memory(false).unwrap();
+        let report = import_mny(&mut db, &path).unwrap();
+        assert_eq!(report.currencies, 44, "catalogo hcrnc");
+        assert_eq!(report.exchange_rates, 11, "cambi hcrncFrom");
+        let (currencies, rates): (i64, i64) = db
+            .conn
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM currencies),
+                        (SELECT COUNT(*) FROM exchange_rates)",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!((currencies, rates), (44, 11));
+        let rate: f64 = db
+            .conn
+            .query_row(
+                "SELECT rate FROM exchange_rates
+                 WHERE from_currency = 43 AND to_currency = 24 AND date = '2000-01-16'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!((rate - 1936.27).abs() < 0.001, "cambio ITL inatteso: {rate}");
+        let (historical, date) = db.historical_rate("ITL").unwrap().expect("cambio ITL");
+        assert!((historical - 1936.27).abs() < 0.001);
+        assert_eq!(date, NaiveDate::from_ymd_opt(2000, 1, 16).unwrap());
+        assert_eq!(
+            db.convert_currency(Money::from_units(1_000_000), "ITL", "EUR", 1.0)
+                .unwrap(),
+            Money::from_cents(51_646)
+        );
+    }
+
     /// L'import sostituisce il file personale: i dati di lavoro precedenti
     /// (fatture, scadenze, prestiti) non devono sopravvivere con riferimenti
     /// a conti che non esistono più.
@@ -1322,13 +2044,31 @@ mod tests {
             )
             .unwrap();
         let report = import_mny(&mut app, &path).unwrap();
-        for table in ["invoice_lines", "invoices", "parties"] {
-            let count: i64 = app
-                .conn
-                .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
-                .unwrap();
-            assert_eq!(count, 0, "tabella {table} non svuotata");
-        }
+        let invoices: i64 = app
+            .conn
+            .query_row("SELECT COUNT(*) FROM invoices", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(invoices as usize, report.invoices, "fatture del file importato");
+        assert_eq!(report.invoices, 69);
+        let stale_invoice: i64 = app
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM invoices WHERE number = '1/2026'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(stale_invoice, 0, "la fattura di prova è sopravvissuta");
+        let lines: i64 = app
+            .conn
+            .query_row("SELECT COUNT(*) FROM invoice_lines", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(lines as usize, report.invoice_lines);
+        let parties: i64 = app
+            .conn
+            .query_row("SELECT COUNT(*) FROM parties", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(parties, 2, "clienti del file importato");
         // Le scadenze sono sostituite, non accumulate: restano solo quelle del
         // file importato (le serie di `htrn`), non quella di prova.
         let stale: i64 = app
@@ -1342,6 +2082,15 @@ mod tests {
             .unwrap();
         assert_eq!(scheduled as usize, report.scheduled);
         assert!(report.scheduled > 0, "il file di esempio ha serie ricorrenti");
+        let occurrences: i64 = app
+            .conn
+            .query_row("SELECT COUNT(*) FROM scheduled_occurrences", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(occurrences as usize, report.scheduled_occurrences);
+        assert_eq!(
+            report.scheduled_occurrences, 18,
+            "occorrenze collegate alle serie"
+        );
         assert_eq!(app.accounts().unwrap().len(), 11);
     }
 
@@ -1477,6 +2226,63 @@ mod tests {
         assert_eq!(rendita.round() as i64, 24);
     }
 
+    /// L'archivio di esempio ha 61 operazioni IVA al 20% (600.000 su un
+    /// lordo di 3.600.000) e la categoria 153 porta `dVat=20`. Entrambi i
+    /// campi IVA sono presenti nel file, quindi l'import li conserva.
+    #[test]
+    fn importa_aliquota_e_campi_iva_dell_originale() {
+        let path = sample();
+        if !path.exists() {
+            return;
+        }
+        let mut app = Db::memory(false).unwrap();
+        import_mny(&mut app, &path).unwrap();
+        let category = app
+            .categories()
+            .unwrap()
+            .into_iter()
+            .find(|c| c.id == 153)
+            .expect("categoria 153");
+        assert_eq!(category.vat_rate, 20.0, "dVat della categoria 153");
+        let vat = Money::from_units(600_000).cents();
+        let (count, with_user): (i64, i64) = app
+            .conn
+            .query_row(
+                "SELECT COUNT(*), SUM(vat_user = ?1) FROM transactions
+                 WHERE vat = ?1 AND category_id = 153",
+                rusqlite::params![vat],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(count, 61, "operazioni IVA al 20% importate");
+        assert_eq!(with_user, 61, "amtVATUser conservato accanto ad amtVat");
+    }
+
+    /// La copia della prova live contiene l'override manuale dimostrato:
+    /// lordo 1.234.567,00 con IVA 250.000,00 scritta in entrambi i campi.
+    #[test]
+    fn importa_l_override_manuale_dimostrato() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(".parity/iva_live/session.mny");
+        if !path.exists() {
+            return;
+        }
+        let mut app = Db::memory(false).unwrap();
+        import_mny(&mut app, &path).unwrap();
+        let (amount, vat, user): (i64, i64, i64) = app
+            .conn
+            .query_row(
+                "SELECT amount, vat, vat_user FROM transactions
+                 WHERE vat = ?1 AND vat_user = ?1",
+                rusqlite::params![Money::from_units(250_000).cents()],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(amount, Money::from_units(1_234_567).cents());
+        assert_eq!(vat, Money::from_units(250_000).cents());
+        assert_eq!(user, Money::from_units(250_000).cents());
+    }
+
     #[test]
     fn importa_campione_se_presente() {
         let path = sample();
@@ -1570,6 +2376,50 @@ mod tests {
     }
 
     #[test]
+    fn prezzi_movimenti_decode_jet_money_non_perde_i_decimali() {
+        let table = MnyTable {
+            name: "htrn".into(), tdef_page: 0, num_rows: 1,
+            cols: vec![MnyColumn { name: "ps".into(), col_type: JET_MONEY, num: 0, off_v: 0 }],
+        };
+        // Una riga con un solo campo variabile JET_MONEY, offset inversi e null bitmap.
+        let mut bytes = vec![1, 0];
+        bytes.extend_from_slice(&138_780_i64.to_le_bytes());
+        bytes.extend_from_slice(&10_u16.to_le_bytes());
+        bytes.extend_from_slice(&2_u16.to_le_bytes());
+        bytes.extend_from_slice(&1_u16.to_le_bytes());
+        bytes.push(1);
+        let row = decode_row(&bytes, &table).unwrap();
+        assert_eq!(f(&row, "ps"), Some(13.878));
+    }
+
+    #[test]
+    fn prezzi_movimenti_importati_rispecchiano_htrn() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(".parity/reference_aggiornato.mny");
+        let original = MnyDatabase::open(&path).unwrap();
+        let source = original.read_table("htrn").unwrap();
+        let mut app = Db::memory(false).unwrap();
+        import_mny(&mut app, &path).unwrap();
+        let movements = app.investment_transactions(None).unwrap();
+        let mut fractional = 0;
+        for movement in &movements {
+            let row = source.iter().find(|row| i(row, "htrn") == movement.tx_id).unwrap();
+            let unit_price = f(row, "ps").unwrap_or(0.0);
+            let amount = f(row, "amt").unwrap_or(0.0);
+            if unit_price.abs() > 1e-9 || (movement.shares.abs() > 1e-9 && amount.abs() > 1e-9) {
+                let raw = if unit_price.abs() > 1e-9 { unit_price } else { amount.abs() / movement.shares };
+                let expected = Price::from_float(raw);
+                assert_eq!(movement.price, expected, "htrn {:?}", movement.tx_id);
+                if expected.milli() % 10 != 0 { fractional += 1; }
+            }
+        }
+        assert!(fractional > 0, "la fixture deve esercitare un prezzo oltre i centesimi");
+        assert_eq!(investment_price(13.878, 72.0, 999.22, Price::ZERO), Price::from_milli(13_878));
+        assert_eq!(investment_price(0.0, 72.0, 999.216, Price::ZERO), Price::from_milli(13_878));
+        assert_eq!(investment_price(0.0, 0.0, 0.0, Price::from_milli(13_878)), Price::from_milli(13_878));
+    }
+
+    #[test]
     fn importa_conti_investimento_titoli_e_movimenti() {
         let mut app = Db::memory(false).unwrap();
         let report = import_mny(&mut app, sample()).unwrap();
@@ -1615,5 +2465,130 @@ mod tests {
             vec![(58, 2000.0), (59, 1000.0), (60, 1.0), (61, 1500.0), (62, 2000.0)]
         );
         assert!(app.holdings().unwrap().is_empty());
+    }
+
+    #[test]
+    fn beneficiari_canon_fonte_unica_e_riferimenti_coerenti() {
+        let path = sample();
+        let mny = MnyDatabase::open(&path).unwrap();
+        let rows = mny.read_table_exact("hpay").unwrap();
+        // Ricostruzione esplicita del vecchio percorso: hpay → id + szFull.
+        let legacy: std::collections::BTreeMap<i64, String> = rows
+            .iter()
+            .filter_map(|r| match (r.get("hpay"), r.get("szFull")) {
+                (Some(ExactValue::Int(id)), Some(ExactValue::Text(name))) => {
+                    Some((*id, name.clone()))
+                }
+                _ => None,
+            })
+            .collect();
+        let canon = crate::canon::from_mny_file(&path).expect("canon sample");
+        let canon_map: std::collections::BTreeMap<i64, String> = canon
+            .entities
+            .payees
+            .iter()
+            .filter_map(|p| p.id.source.map(|id| (id, p.name.clone())))
+            .collect();
+        assert_eq!(legacy, canon_map, "legacy e Canon devono coincidere");
+        assert_eq!(canon.entities.payees.len(), 9);
+
+        // L'anagrafica trasportata non perde nessuna colonna di hpay.
+        let table = mny.table("hpay").unwrap();
+        for p in &canon.entities.payees {
+            let id = p.id.source.expect("id beneficiario");
+            let row = rows
+                .iter()
+                .find(|r| matches!(r.get("hpay"), Some(ExactValue::Int(v)) if *v == id))
+                .expect("riga hpay");
+            let expected: std::collections::BTreeSet<String> = table
+                .cols
+                .iter()
+                .map(|c| c.name.clone())
+                .filter(|n| n != "hpay" && n != "szFull")
+                .collect();
+            let actual: std::collections::BTreeSet<String> =
+                p.extra.iter().map(|e| e.column.clone()).collect();
+            assert_eq!(actual, expected, "campi anagrafici del beneficiario {id}");
+            if let Some(ExactValue::Text(name)) = row.get("szFull") {
+                assert_eq!(&p.name, name);
+            }
+        }
+
+        // Ogni riferimento nel Canon punta a un beneficiario della stessa mappa.
+        for t in &canon.entities.transactions {
+            if let Some(p) = &t.payee {
+                if let Some(id) = p.source {
+                    assert_eq!(
+                        canon_map.get(&id).map(String::as_str),
+                        p.key.strip_prefix("name:"),
+                        "riferimento beneficiario della transazione {}",
+                        t.id.key
+                    );
+                }
+            }
+        }
+
+        // Il percorso legacy e il Canon producono gli stessi riferimenti in SQLite.
+        let mut db = Db::memory(false).unwrap();
+        import_mny(&mut db, &path).unwrap();
+
+        // Anche le serie ricorrenti usano la stessa mappa, non solo il registro.
+        let scheduled_rows: std::collections::HashMap<i64, String> = {
+            let mut stmt = db
+                .conn
+                .prepare("SELECT id, payee FROM scheduled")
+                .unwrap();
+            stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+                .unwrap()
+                .map(|r| r.unwrap())
+                .collect()
+        };
+        for s in &canon.entities.scheduled {
+            let Some(id) = s.id.source else { continue };
+            let expected = s
+                .payee
+                .as_ref()
+                .map(|p| p.key.strip_prefix("name:").unwrap_or(&p.key))
+                .unwrap_or("");
+            assert_eq!(
+                scheduled_rows.get(&id).map(String::as_str),
+                Some(expected),
+                "beneficiario della serie {id}"
+            );
+        }
+        let payees: i64 = db
+            .conn
+            .query_row("SELECT COUNT(*) FROM payees", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(payees, 9);
+        let dangling: i64 = db
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM transactions t LEFT JOIN payees p ON p.id=t.payee_id \
+                 WHERE t.payee_id IS NOT NULL AND p.id IS NULL",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(dangling, 0, "nessun riferimento a beneficiario inesistente");
+        let mismatched: i64 = db
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM transactions t JOIN payees p ON p.id=t.payee_id \
+                 WHERE t.payee <> p.name",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(mismatched, 0, "il testo viene dalla stessa fonte");
+        let synthetic: i64 = db
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM transactions WHERE payee_id IS NULL AND payee <> ''",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(synthetic, 0, "nessun nome sintetico per hpay nullo");
     }
 }

@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Informazioni sulla versione di Microsoft Money 2000",
+    "rect": [
+      0,
+      0,
+      307,
+      118
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        12,
+        12,
+        30,
+        30
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        124,
+        62,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 11,
+      "class": "STATIC",
+      "text": "Microsoft Money 2000 - Versione di valutazione",
+      "rect": [
+        54,
+        16,
+        237,
+        14
+      ]
+    },
+    {
+      "index": 3,
+      "id": 102,
+      "class": "STATIC",
+      "text": "Questa copia scadrà il:",
+      "rect": [
+        54,
+        32,
+        117,
+        14
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16720,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        177,
+        32,
+        118,
+        14
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

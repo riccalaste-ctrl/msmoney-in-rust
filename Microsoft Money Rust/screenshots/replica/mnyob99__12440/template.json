@@ -1,0 +1,44 @@
+{
+  "module": "mnyob99",
+  "id": 12440,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1220551744,
+  "ex_style": 65536,
+  "x": 0,
+  "y": 0,
+  "w": 316,
+  "h": 117,
+  "title": "Righe e colonne",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 0,
+  "font_italic": false,
+  "font_charset": 1,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "BUTTON",
+      "style": 1342308359,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 121,
+      "h": 29,
+      "text": "Includi campi"
+    },
+    {
+      "id": 16838,
+      "class": "BUTTON",
+      "style": 1342373891,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 18,
+      "y": 18,
+      "w": 73,
+      "h": 12,
+      "text": "Origin&e"
+    }
+  ]
+}

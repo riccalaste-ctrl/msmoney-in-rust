@@ -1,0 +1,34 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:32669",
+  "keys": [
+    "mnyob99:32669"
+  ],
+  "index": 454,
+  "area": "Procedure guidate",
+  "module": "mnyob99",
+  "title": "(senza titolo)",
+  "dlu": "290×214",
+  "controls": 12,
+  "matrix_status": "non disponibile",
+  "command": "Strumenti > Finestre originali > mnyob99 > (senza titolo)",
+  "test": "ui::shell::template::tests::tutte_le_finestre_del_catalogo_hanno_controlli_e_conferma_spenta",
+  "matrix_capture": "—",
+  "recorded_at": "2026-11-08T20:22:57+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "unreachable",
+  "reason": "Sequenza dei passi non documentata. Prova mancante: Il dump contiene una sola pagina del wizard; non ci sono etichette dei passi successivi né un test del percorso completo.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  },
+  "matrix_reason": {
+    "motivo": "Sequenza dei passi non documentata",
+    "prova": "Il dump contiene una sola pagina del wizard; non ci sono etichette dei passi successivi né un test del percorso completo."
+  }
+}

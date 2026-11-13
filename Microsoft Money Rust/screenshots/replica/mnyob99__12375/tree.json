@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Servizi in linea",
+    "rect": [
+      0,
+      0,
+      481,
+      333
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Download degli estratti conto{{fnts=2}}",
+      "rect": [
+        12,
+        12,
+        458,
+        116
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1014,
+      "class": "BUTTON",
+      "text": "&Aggiungi una descrizione al campo Note relativa alle operazioni descritte dall'istituto finanziario",
+      "rect": [
+        27,
+        33,
+        364,
+        27
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1133,
+      "class": "BUTTON",
+      "text": "&Cerca nel Registro conti se esistono operazioni corrispondenti quando vengono riconciliate le operazioni scaricate",
+      "rect": [
+        27,
+        69,
+        406,
+        27
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1087,
+      "class": "STATIC",
+      "text": "C&erca corrispondenza tra le operazioni effettuate nell'arco di",
+      "rect": [
+        45,
+        99,
+        291,
+        12
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1015,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        345,
+        96,
+        38,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1088,
+      "class": "STATIC",
+      "text": "giorni.",
+      "rect": [
+        392,
+        99,
+        32,
+        12
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1344,
+      "class": "BUTTON",
+      "text": "Registrazione in linea{{fnts=2}}",
+      "rect": [
+        12,
+        134,
+        458,
+        45
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1016,
+      "class": "BUTTON",
+      "text": "All'avvio di Money &visualizza richiesta di registrazione",
+      "rect": [
+        27,
+        159,
+        429,
+        27
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

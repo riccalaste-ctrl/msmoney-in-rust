@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Seleziona editori",
+    "rect": [
+      0,
+      0,
+      327,
+      226
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Selezionare l'editore di cui si desidera visualizzare gli articoli nella Schermata principale.",
+      "rect": [
+        12,
+        12,
+        303,
+        28
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1129,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        48,
+        220,
+        140
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        240,
+        146,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        240,
+        170,
+        75,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

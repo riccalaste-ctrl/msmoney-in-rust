@@ -417,6 +417,7 @@ mod tests {
             method: "francese".into(),
             start: giorno(2026, 1, 1),
             extra_payment: Money::ZERO,
+            other_expenses: Money::ZERO,
             paid: 0,
         };
         let prestiti = vec![(conto(4, "Auto", AccountKind::Loan), termini.clone())];
@@ -443,6 +444,7 @@ mod tests {
             method: loans::LoanMethod::French,
             start: giorno(2026, 1, 1),
             extra_payment: Money::ZERO,
+            other_expenses: Money::ZERO,
         });
         let foglio = rateizzazione(&[(conto(4, "Auto", AccountKind::Loan), piano.clone())], giorno(2026, 11, 3));
         assert_eq!(foglio.righe.len(), piano.len() + 1, "intestazione e rate");

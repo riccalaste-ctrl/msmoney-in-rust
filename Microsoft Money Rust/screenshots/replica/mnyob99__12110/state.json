@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12110",
+  "safe_key": "mnyob99__12110",
+  "index": 120,
+  "module": "mnyob99",
+  "id": 12110,
+  "title": "Stampa grafico",
+  "command": "WM_COMMAND 9120",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      522,
+      277
+    ],
+    "size": [
+      315,
+      171
+    ],
+    "crop": [
+      522,
+      277,
+      315,
+      171
+    ],
+    "body_top": 277,
+    "footer_y": 428
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12110\\shot.png",
+  "shot_sha256": "7e41d83290339238753199a3c67097eeb9adb475e5c48fbb7251ed2149114891",
+  "tree": "screenshots\\replica\\mnyob99__12110\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12110\\template.json",
+  "controls": 19,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12110\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      336,
+      204
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 19
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

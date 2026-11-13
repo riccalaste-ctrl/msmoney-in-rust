@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12471,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160591040,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 218,
+  "h": 138,
+  "title": "Seleziona Situazione finanziaria corrente",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 202,
+      "h": 18,
+      "text": "Selezionare i grafici che si desidera visualizzare nella Schermata principale."
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 27,
+      "w": 55,
+      "h": 8,
+      "text": "&Grafici:"
+    },
+    {
+      "id": 1133,
+      "class": "LISTBOX",
+      "style": 1352728665,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 40,
+      "w": 147,
+      "h": 91,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 160,
+      "y": 40,
+      "w": 50,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 160,
+      "y": 56,
+      "w": 50,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

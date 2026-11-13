@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Stampa assegni",
+    "rect": [
+      0,
+      0,
+      435,
+      300
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16438,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        140,
+        12,
+        284,
+        57
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        350,
+        244,
+        75,
+        21
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1001,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        268,
+        244,
+        75,
+        21
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16814,
+      "class": "classbarnpict",
+      "text": "PRINTCK",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

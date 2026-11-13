@@ -1,0 +1,44 @@
+{
+  "module": "mnyob99",
+  "id": 12313,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1220551744,
+  "ex_style": 65536,
+  "x": 0,
+  "y": 0,
+  "w": 350,
+  "h": 79,
+  "title": "Conto",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 0,
+  "font_italic": false,
+  "font_charset": 1,
+  "controls": [
+    {
+      "id": 1003,
+      "class": "LISTBOX",
+      "style": 1352864785,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 6,
+      "y": 5,
+      "w": 140,
+      "h": 65,
+      "text": ""
+    },
+    {
+      "id": 1004,
+      "class": "BUTTON",
+      "style": 1342373891,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 5,
+      "y": 68,
+      "w": 83,
+      "h": 10,
+      "text": "&Visualizza conti chiusi"
+    }
+  ]
+}

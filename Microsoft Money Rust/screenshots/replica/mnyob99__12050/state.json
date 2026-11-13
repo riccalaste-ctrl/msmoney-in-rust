@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12050",
+  "safe_key": "mnyob99__12050",
+  "index": 84,
+  "module": "mnyob99",
+  "id": 12050,
+  "title": "Impostazione assegni",
+  "command": "WM_COMMAND 9084",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      432,
+      245
+    ],
+    "size": [
+      496,
+      234
+    ],
+    "crop": [
+      432,
+      245,
+      496,
+      234
+    ],
+    "body_top": 245,
+    "footer_y": 459
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12050\\shot.png",
+  "shot_sha256": "76106e074d68ef559fc47ec9f70f8146d1a9fd8b55294f16266851153e199c03",
+  "tree": "screenshots\\replica\\mnyob99__12050\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12050\\template.json",
+  "controls": 16,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12050\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      529,
+      271
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 16
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

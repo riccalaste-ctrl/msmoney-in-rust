@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12313",
+  "safe_key": "mnyob99__12313",
+  "index": 223,
+  "module": "mnyob99",
+  "id": 12313,
+  "title": "Conto",
+  "command": "WM_COMMAND 9223",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      417,
+      290
+    ],
+    "size": [
+      525,
+      145
+    ],
+    "crop": [
+      417,
+      290,
+      525,
+      145
+    ],
+    "body_top": 290,
+    "footer_y": 415
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12313\\shot.png",
+  "shot_sha256": "e8d80007a261242fe7b6e036992aab2fc4a7e851671f5572af6f3bec15092fbd",
+  "tree": "screenshots\\replica\\mnyob99__12313\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12313\\template.json",
+  "controls": 2,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12313\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      560,
+      177
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 2
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

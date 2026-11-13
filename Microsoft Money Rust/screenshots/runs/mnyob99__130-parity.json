@@ -1,0 +1,32 @@
+{
+  "schema": "money-p0.3/parity-v1",
+  "key": "mnyob99:130",
+  "checked_at": "2026-11-08T20:23:38+00:00",
+  "threshold": 0.5,
+  "original": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\screenshots\\ref\\mnyob99__130\\shot.png",
+  "replica_shot": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\screenshots\\shell\\fase1_conto.png",
+  "layers": {
+    "L1": {
+      "status": "blocked",
+      "reason": "nessun albero UI replica",
+      "pass": false
+    },
+    "L2": {
+      "status": "blocked",
+      "reason": "nessuno snapshot di stato replica"
+    },
+    "L3": {
+      "status": "fail",
+      "percent": 99.981503501123,
+      "differing": 151352,
+      "total": 151380,
+      "size": [
+        435,
+        348
+      ],
+      "note": "dimensioni diverse (435, 348) vs (1360, 729): confronto su 435x348",
+      "pass": false
+    }
+  },
+  "pass": false
+}

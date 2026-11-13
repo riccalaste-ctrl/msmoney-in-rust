@@ -1,0 +1,245 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      390,
+      330
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1072,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        9,
+        4,
+        292,
+        123
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1092,
+      "class": "STATIC",
+      "text": "Creare un nuovo file solo se si desidera gestire in modo indipendente diversi insiemi di conti, ad esempio per due diverse attività professionali. Per aggiungere nuovi conti, non è necessario creare nuovi file. I conti tenuti su file distinti non possono essere utilizzati per rendiconti o grafici combinati.",
+      "rect": [
+        15,
+        12,
+        278,
+        74
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1094,
+      "class": "STATIC",
+      "text": "Per creare un nuovo conto anziché generare un nuovo file, scegliere Annulla, quindi fare clic su Conti nella parte superiore dello schermo e infine scegliere Impostare conti.",
+      "rect": [
+        15,
+        86,
+        278,
+        36
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1090,
+      "class": "STATIC",
+      "text": "&Nome file:",
+      "rect": [
+        12,
+        130,
+        46,
+        12
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1152,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        12,
+        147,
+        135,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1120,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        171,
+        135,
+        122
+      ]
+    },
+    {
+      "index": 6,
+      "id": 100,
+      "class": "STATIC",
+      "text": "&Directory:",
+      "rect": [
+        159,
+        130,
+        46,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1088,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        165,
+        147,
+        138,
+        14
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1121,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        159,
+        171,
+        138,
+        75
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1089,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        -1500,
+        -1492,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1093,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        -1500,
+        -1492,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1136,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        -1500,
+        -1492,
+        24,
+        1
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1091,
+      "class": "STATIC",
+      "text": "&Unità:",
+      "rect": [
+        159,
+        249,
+        27,
+        12
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1137,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        159,
+        270,
+        138,
+        60
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        318,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 15,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        318,
+        36,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 16,
+      "id": 1038,
+      "class": "BUTTON",
+      "text": "?",
+      "rect": [
+        318,
+        74,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 17,
+      "id": 1040,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        -1500,
+        -1492,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 18,
+      "id": 1037,
+      "class": "BUTTON",
+      "text": "R&ete...",
+      "rect": [
+        318,
+        99,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

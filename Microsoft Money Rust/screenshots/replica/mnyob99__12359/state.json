@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12359",
+  "safe_key": "mnyob99__12359",
+  "index": 266,
+  "module": "mnyob99",
+  "id": 12359,
+  "title": "Aggiungi investimento al conto pensionistico",
+  "command": "WM_COMMAND 9266",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      512,
+      279
+    ],
+    "size": [
+      336,
+      166
+    ],
+    "crop": [
+      512,
+      279,
+      336,
+      166
+    ],
+    "body_top": 279,
+    "footer_y": 425
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12359\\shot.png",
+  "shot_sha256": "1058c637ffb40225d6fda40c9b4e0c2d95e21424e28bfff14e2492184a0d3960",
+  "tree": "screenshots\\replica\\mnyob99__12359\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12359\\template.json",
+  "controls": 6,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12359\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      336,
+      166
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 6
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:24+00:00"
+}

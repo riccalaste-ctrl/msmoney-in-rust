@@ -1,0 +1,9 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12092",
+  "outcome": "blocked",
+  "source": "matrix",
+  "command": "Prestiti > Rettifica rata (modulo nativo)",
+  "steps": [],
+  "reason": "La pagina originale «Prestiti e mutui» con «Rettifica rata» non è raggiungibile dal menu Altro né dopo il riavvio; il registro non espone il comando e «Aggiorna importo dovuto» apre 12289. Non è stato possibile creare la condizione di rata incoerente senza inventare la prova."
+}

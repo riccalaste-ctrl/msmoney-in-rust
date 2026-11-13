@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Saldo iniziale conto cassa",
+    "rect": [
+      0,
+      0,
+      351,
+      169
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16752,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        12,
+        12,
+        254,
+        46
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16721,
+      "class": "STATIC",
+      "text": "&Saldo iniziale:",
+      "rect": [
+        12,
+        66,
+        69,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16190,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        92,
+        64,
+        150,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16297,
+      "class": "STATIC",
+      "text": "Saldo iniziale ricavato dal saldo di chiusura cassa presente sull'ultimo estratto ricevuto, relativo al conto.",
+      "rect": [
+        12,
+        88,
+        254,
+        39
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        279,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        279,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

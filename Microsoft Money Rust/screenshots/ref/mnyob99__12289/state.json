@@ -1,0 +1,54 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12289",
+  "keys": [
+    "mnyob99:12289"
+  ],
+  "index": 410,
+  "area": "Prestiti",
+  "module": "mnyob99",
+  "title": "Rettifica saldi prestito",
+  "dlu": "262×122",
+  "controls": 11,
+  "matrix_status": "cablate",
+  "command": "Prestiti > Rettifica saldo (modulo nativo)",
+  "test": "stesso modulo, ramo adjust_balance",
+  "matrix_capture": "screenshots/shell/flows_loan_adjust.png",
+  "recorded_at": "2026-11-08T22:06:30+00:00",
+  "source": "original",
+  "reachable": true,
+  "capture_status": "captured",
+  "reason": "",
+  "fixture": {
+    "path": "screenshots/loan_fixture.mny",
+    "sha256": "873dc233d7558e91caa8e1ca3988ec9f51e850006369e36bfca06b3cd3566d70"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json",
+    "shot": "shot.png"
+  },
+  "original": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Money2000_Aggiornato\\System\\msmoney.exe",
+    "sha256": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99_sha256": "9ba4efe93dfc182afff3dff68115e243b1b2c9d081491799bae27870775275b8"
+  },
+  "window": {
+    "title": "Rettifica saldi prestito",
+    "native_title": "Rettifica saldi prestito",
+    "class": "#32770",
+    "client": [
+      393,
+      198
+    ],
+    "expected_title": "Rettifica saldi prestito",
+    "title_match": true,
+    "content_title_match": true,
+    "title_note": "Titolo nativo e titolo della firma coincidono."
+  },
+  "proof": {
+    "tree_source": "uia-live",
+    "tree_is_live_uia": true,
+    "shot": "screenshots\\ref\\mnyob99__12289\\shot.png"
+  }
+}

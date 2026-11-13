@@ -1,0 +1,62 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12346",
+  "outcome": "recorded",
+  "source": "original",
+  "command": "Prestiti > Modifica prestito... > Tasso di interesse o Altre spese > riepilogo (dialogo originale 12346: nuova rata, interessi, data e rate da aggiornare; Invio applica, Esc annulla)",
+  "steps": [
+    {
+      "action": "open",
+      "archive": "screenshots/loan_fixture.mny",
+      "sha256": "873dc233d7558e91caa8e1ca3988ec9f51e850006369e36bfca06b3cd3566d70"
+    },
+    {
+      "action": "navigate",
+      "target": "Prestito Test > Visualizza Dettagli conto > Modifica condizioni prestito..."
+    },
+    {
+      "action": "click",
+      "target": "Avanti",
+      "control": 12324
+    },
+    {
+      "action": "choose",
+      "target": "Altre spese",
+      "control": 1063
+    },
+    {
+      "action": "click",
+      "target": "Avanti",
+      "control": 12324,
+      "note": "data efficacia"
+    },
+    {
+      "action": "click",
+      "target": "Avanti",
+      "control": 12324,
+      "note": "nuovo importo, lasciato vuoto"
+    },
+    {
+      "action": "click",
+      "target": "Avanti",
+      "control": 12324,
+      "note": "pagina altre spese"
+    },
+    {
+      "action": "click",
+      "target": "Avanti",
+      "control": 12324,
+      "note": "riepilogo"
+    },
+    {
+      "action": "capture",
+      "target": "Riepilogo risultati 12346"
+    },
+    {
+      "action": "close",
+      "target": "dialog",
+      "note": "Annulla, nessuna modifica applicata"
+    }
+  ],
+  "reason": ""
+}

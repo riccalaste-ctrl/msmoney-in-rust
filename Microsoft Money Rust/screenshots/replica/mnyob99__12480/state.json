@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12480",
+  "safe_key": "mnyob99__12480",
+  "index": 363,
+  "module": "mnyob99",
+  "id": 12480,
+  "title": "Beneficiario",
+  "command": "WM_COMMAND 9363",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      417,
+      282
+    ],
+    "size": [
+      525,
+      160
+    ],
+    "crop": [
+      417,
+      282,
+      525,
+      160
+    ],
+    "body_top": 282,
+    "footer_y": 422
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12480\\shot.png",
+  "shot_sha256": "d61ddbdcd4ed37a4a1617f856862d038e695e6d7eb96862f7df08cb1d8229ca2",
+  "tree": "screenshots\\replica\\mnyob99__12480\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12480\\template.json",
+  "controls": 6,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12480\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      525,
+      160
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 6
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

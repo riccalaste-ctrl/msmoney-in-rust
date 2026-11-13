@@ -58,6 +58,7 @@ impl Shell {
         text(hdc, f, 486, 116, &money(&self.app, extra), Style::Body, INK);
         self.hits.add(482, 112, 612, 132, Act::LoanEdit);
         self.action_button(hdc, 630, 112, 110, "Calcola piano", Act::LoanCalc);
+        self.action_button(hdc, 760, 112, 170, "Modifica prestito...", Act::LoanModify);
 
         let first = plan.first().map(|r| r.payment).unwrap_or(Money::ZERO);
         let interest = loans::total_interest(&plan);
@@ -80,7 +81,12 @@ impl Shell {
             let status = ellipsis(&self.status, hdc, f, Style::Small, 700);
             text(hdc, f, 520, 218, &status, Style::Small, MUTED);
         } else if terms.is_none() {
-            text(hdc, f, 640, 218, "Nessun prestito registrato: il piano mostrato è un esempio.", Style::Small, MUTED);
+            let message = if self.loan_account.is_some() {
+                "Condizioni del prestito non disponibili: aprire le condizioni."
+            } else {
+                "Nessun prestito registrato: il piano mostrato è un esempio."
+            };
+            text(hdc, f, 640, 218, message, Style::Small, MUTED);
         }
 
         // grafico del capitale residuo

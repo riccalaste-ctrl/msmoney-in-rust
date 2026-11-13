@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12378",
+  "safe_key": "mnyob99__12378",
+  "index": 285,
+  "module": "mnyob99",
+  "id": 12378,
+  "title": "Valute",
+  "command": "WM_COMMAND 9285",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      439,
+      196
+    ],
+    "size": [
+      481,
+      333
+    ],
+    "crop": [
+      439,
+      196,
+      481,
+      333
+    ],
+    "body_top": 196,
+    "footer_y": 509
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12378\\shot.png",
+  "shot_sha256": "65c400f60dfb09bb2dd7a8e72b4d6e6a843f8b778294f82e1bf563ef0067fad7",
+  "tree": "screenshots\\replica\\mnyob99__12378\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12378\\template.json",
+  "controls": 20,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12378\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      481,
+      333
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 20
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:24+00:00"
+}

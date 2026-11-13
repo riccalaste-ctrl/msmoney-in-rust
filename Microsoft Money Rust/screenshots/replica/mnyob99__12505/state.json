@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12505",
+  "safe_key": "mnyob99__12505",
+  "index": 388,
+  "module": "mnyob99",
+  "id": 12505,
+  "title": "Seleziona conto trasferimento",
+  "command": "WM_COMMAND 9388",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      480,
+      224
+    ],
+    "size": [
+      399,
+      276
+    ],
+    "crop": [
+      480,
+      224,
+      399,
+      276
+    ],
+    "body_top": 224,
+    "footer_y": 480
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12505\\shot.png",
+  "shot_sha256": "f429ac0fb42d91866bf8c9f403b40d5c65bf9f306816ca420f2ff2ea91763c08",
+  "tree": "screenshots\\replica\\mnyob99__12505\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12505\\template.json",
+  "controls": 5,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12505\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      399,
+      276
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 5
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:26+00:00"
+}

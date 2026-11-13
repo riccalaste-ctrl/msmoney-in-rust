@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12359,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160074944,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 224,
+  "h": 93,
+  "title": "Aggiungi investimento al conto pensionistico",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 155,
+      "h": 10,
+      "text": "Nome dell'investimento da aggiungere al conto."
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 28,
+      "w": 195,
+      "h": 17,
+      "text": "Selezionare un investimento dall'elenco di quelli già creati oppure digitare un nuovo nome."
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 52,
+      "w": 48,
+      "h": 10,
+      "text": "&Investimento:"
+    },
+    {
+      "id": 1022,
+      "class": "COMBOBOX",
+      "style": 1344471634,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 67,
+      "y": 51,
+      "w": 136,
+      "h": 78,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342374657,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 132,
+      "y": 73,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342374656,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 176,
+      "y": 73,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

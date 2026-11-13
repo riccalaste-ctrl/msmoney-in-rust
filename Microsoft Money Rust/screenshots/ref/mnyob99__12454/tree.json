@@ -1,0 +1,105 @@
+{
+  "source": "uia",
+  "window": "Opzioni Consigli di Money",
+  "elements": [
+    {
+      "index": 0,
+      "type": "Pane",
+      "rect": [
+        432,
+        276,
+        497,
+        229
+      ],
+      "name": "Scegli Consigli di Money"
+    },
+    {
+      "index": 1,
+      "type": "Pane",
+      "rect": [
+        443,
+        289,
+        468,
+        13
+      ],
+      "name": "Per visualizzare i Consigli di Money relativi a un argomento, selezionare la casella corrispondente."
+    },
+    {
+      "index": 2,
+      "type": "Pane",
+      "rect": [
+        443,
+        313,
+        210,
+        146
+      ],
+      "name": ""
+    },
+    {
+      "index": 3,
+      "type": "Pane",
+      "rect": [
+        443,
+        482,
+        287,
+        16
+      ],
+      "name": "Visualizza i Consigli di Money nella Schermata principale"
+    },
+    {
+      "index": 4,
+      "type": "Pane",
+      "rect": [
+        692,
+        313,
+        210,
+        20
+      ],
+      "name": "Limiti di saldo del conto"
+    },
+    {
+      "index": 5,
+      "type": "Pane",
+      "rect": [
+        692,
+        341,
+        210,
+        137
+      ],
+      "name": "Permette di sapere se i saldi dei conti sono troppo bassi o troppo alti. Per impostare i limiti di saldo del conto, fare clic sulla scheda Saldo conti."
+    },
+    {
+      "index": 6,
+      "type": "Pane",
+      "rect": [
+        777,
+        515,
+        75,
+        23
+      ],
+      "name": "OK"
+    },
+    {
+      "index": 7,
+      "type": "Pane",
+      "rect": [
+        858,
+        515,
+        75,
+        23
+      ],
+      "name": "Annulla"
+    },
+    {
+      "index": 8,
+      "type": "Pane",
+      "rect": [
+        428,
+        254,
+        505,
+        255
+      ],
+      "name": ""
+    }
+  ]
+}

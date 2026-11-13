@@ -1,0 +1,53 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      415,
+      148
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1119,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        9,
+        68,
+        390,
+        45
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1072,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        9,
+        9,
+        388,
+        58
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1092,
+      "class": "STATIC",
+      "text": "Scegliere il nome file e il percorso per il rendiconto. Dalla casella di riepilogo a discesa Tipo file selezionare Testo delimitato da tabulazione per poter aprire il file con altre applicazioni.",
+      "rect": [
+        15,
+        21,
+        375,
+        38
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

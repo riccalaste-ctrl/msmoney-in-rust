@@ -1,0 +1,95 @@
+WINDOW: money_probe34 - Microsoft Money
+   0 Pane                   x=   0 y=  43 w=1360 h= 66  
+   1 Pane                   x=   0 y=  43 w= 144 h= 47  
+   2 Pane                   x=  12 y=  46 w=  24 h= 22  
+   3 Pane                   x=  36 y=  46 w=  10 h= 22  
+   4 Pane                   x=  60 y=  46 w=  24 h= 22  
+   5 Pane                   x=  84 y=  46 w=  10 h= 22  
+   6 Pane                   x= 108 y=  46 w=  24 h= 22  
+   7 Pane                   x=   5 y=  67 w=  38 h= 11  Indietro
+   8 Pane                   x=  56 y=  67 w=  32 h= 11  Avanti
+   9 Pane                   x=  97 y=  67 w=  45 h= 11  Principale
+  10 Pane                   x= 144 y=  43 w=1286 h= 20  
+  11 Pane                   x= 158 y=  43 w=  26 h= 20  Conti
+  12 Pane                   x= 194 y=  43 w=  51 h= 20  Pagamenti
+  13 Pane                   x= 255 y=  43 w=  62 h= 20  Fatturazione
+  14 Pane                   x= 327 y=  43 w=  60 h= 20  Investimenti
+  15 Pane                   x= 397 y=  43 w=  65 h= 20  Pianificazione
+  16 Pane                   x= 472 y=  43 w=  51 h= 20  Rendiconti
+  17 Pane                   x= 533 y=  43 w=  39 h= 20  Altro
+  18 Pane                   x=1312 y=  43 w=  20 h= 20  
+  19 Pane                   x=1312 y=  43 w=  20 h= 20  
+  20 Pane                   x=1336 y=  43 w=  20 h= 20  
+  21 Pane                   x=   0 y=  90 w= 144 h= 20  
+  22 Pane                   x=   0 y=  90 w= 144 h= 20  
+  23 Pane                   x=   8 y=  90 w= 129 h= 20  Conti
+  24 Pane                   x= 144 y=  63 w=1216 h= 47  
+  25 Pane                   x= 144 y=  63 w= 214 h= 47  
+  26 Pane                   x= 358 y=  63 w=1002 h= 47  
+  27 Pane                   x= 144 y=  63 w=  12 h= 12  
+  28 Pane                   x= 144 y=  63 w=  12 h= 12  
+  29 Pane                   x= 155 y=  63 w=1187 h= 47  Imposta Prestito Test
+  30 Pane                   x=   0 y= 109 w=1360 h=659  
+  31 Pane                   x=   0 y= 109 w=1360 h=659  {{clrs=18}}
+  32 Pane                   x= 144 y= 109 w=1216 h=659  
+  33 Pane                   x= 144 y= 109 w=1216 h=659  
+  34 Pane                   x= 144 y= 109 w=1216 h=946  
+  35 Pane                   x= 158 y= 119 w= 461 h= 16  Informazioni generali
+  36 Pane                   x= 158 y= 135 w= 449 h=  1  line
+  37 Pane                   x= 168 y= 145 w= 125 h= 13  Nome conto
+  38 Pane                   x= 300 y= 145 w= 156 h= 13  Prestito Test
+  39 Pane                   x= 492 y= 142 w=  71 h= 20  Rinomina...
+  40 Pane                   x= 168 y= 172 w= 125 h= 13  Istituto finanziario:
+  41 Pane                   x= 300 y= 168 w= 186 h= 21  
+  42 Pane                   x= 302 y= 170 w= 165 h= 17  
+  43 Pane                   x= 168 y= 196 w= 125 h= 13  Numero di conto:
+  44 Pane                   x= 300 y= 194 w= 186 h= 20  
+  45 Pane                   x= 168 y= 266 w= 125 h= 13  Commento:
+  46 Pane                   x= 300 y= 259 w= 186 h= 73  
+  47 Pane                   x= 168 y= 341 w= 125 h= 13  Abbreviazione:
+  48 Pane                   x= 300 y= 337 w=  57 h= 20  
+  49 Pane                   x= 168 y= 365 w= 125 h= 13  Valuta:
+  50 Pane                   x= 300 y= 362 w= 113 h= 21  Lira italiana
+  51 Pane                   x= 300 y= 391 w= 303 h= 16  Mostra saldo corrente in Lit
+  52 Pane                   x= 300 y= 414 w= 165 h= 16  Mostra saldo corrente in euro
+  53 Pane                   x= 168 y= 440 w= 423 h=  1  line
+  54 Pane                   x= 300 y= 447 w= 117 h= 16  Conto preferito
+  55 Pane                   x= 420 y= 447 w= 191 h= 16  <a linkid=1>Visualizza tutti i preferiti</a>
+  56 Pane                   x= 420 y= 447 w=   1 h=  1  
+  57 Pane                   x= 300 y= 470 w= 117 h= 16  Conto chiuso
+  58 Pane                   x= 158 y= 513 w= 464 h= 16  Condizioni prestiti
+  59 Pane                   x= 158 y= 528 w= 449 h=  1  line
+  60 Pane                   x= 168 y= 542 w= 222 h= 16  Prestito rateale detraibile
+  61 Pane                   x= 456 y= 537 w= 156 h= 20  Modifica condizioni prestito...
+  62 Pane                   x= 168 y= 581 w= 125 h= 13  Importo prestito rateale:
+  63 Pane                   x= 300 y= 581 w= 153 h= 13  10.000.000,00 Lit
+  64 Pane                   x= 456 y= 563 w= 156 h= 20  Aggiorna tasso di interesse...
+  65 Pane                   x= 168 y= 607 w= 125 h= 13  Saldo residuo:
+  66 Pane                   x= 300 y= 607 w= 138 h= 13  8.348.374,88 Lit
+  67 Pane                   x= 168 y= 631 w= 125 h= 13  Durata prestito:
+  68 Pane                   x= 300 y= 631 w= 138 h= 13  49 mesi
+  69 Pane                   x= 168 y= 657 w= 125 h= 13  Frequenza pagamenti:
+  70 Pane                   x= 300 y= 657 w= 138 h= 13  Mensile
+  71 Pane                   x= 168 y= 683 w= 125 h= 13  Tasso di interesse:
+  72 Pane                   x= 300 y= 683 w= 138 h= 13  5,00 %
+  73 Pane                   x= 168 y= 709 w= 125 h= 13  Metodo calcolo interesse:
+  74 Pane                   x= 300 y= 709 w= 252 h= 13  Data scadenza pagamento
+  75 Pane                   x= 168 y= 735 w= 125 h= 13  Capitale più interessi:
+  76 Pane                   x= 300 y= 735 w= 138 h= 13  188.712,34 Lit
+  77 Pane                   x= 168 y= 761 w= 125 h= 13  Ammontare saldo finale:
+  78 Pane                   x= 300 y= 761 w= 138 h= 13  0,00 Lit
+  79 Pane                   x= 168 y= 787 w= 125 h= 13  Categoria interessi
+  80 Pane                   x= 300 y= 787 w= 249 h= 13  Prestito rateale
+  81 Pane                   x= 168 y= 815 w= 339 h= 13  <a linkid=3>Considera rifinanziamento del prestito rateale</a>
+  82 Pane                   x= 168 y= 815 w=   1 h=  1  
+  83 Pane                   x= 158 y= 865 w= 462 h= 16  Dettagli pagamento
+  84 Pane                   x= 158 y= 880 w= 449 h=  1  line
+  85 Pane                   x= 168 y= 895 w= 125 h= 13  Scadenza:
+  86 Pane                   x= 300 y= 895 w= 248 h= 13  01/12/2026
+  87 Pane                   x= 168 y= 919 w= 125 h= 13  Immettere nel conto:
+  88 Pane                   x= 300 y= 919 w= 248 h= 13  
+  89 Pane                   x= 168 y= 944 w= 125 h= 13  Beneficiario:
+  90 Pane                   x= 300 y= 944 w= 248 h= 13  Banca Test
+  91 Pane                   x= 158 y= 992 w= 449 h=  1  line
+  92 Pane                   x= 158 y=1000 w=  68 h= 20  OK
+  93 Pane                   x=   0 y= 109 w= 144 h=659  Operazioni

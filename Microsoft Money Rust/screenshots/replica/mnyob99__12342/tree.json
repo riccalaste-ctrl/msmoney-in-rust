@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Programmazione pagamenti{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        273,
+        34
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Indicare se si desidera creare dei pagamenti programmati, in modo da utilizzare il promemoria automatico per la scadenza dei pagamenti.{{fnts=1}}",
+      "rect": [
+        128,
+        50,
+        276,
+        44
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13172,
+      "class": "BUTTON",
+      "text": "&Sì, utilizza il promemoria{{fnts=1}}",
+      "rect": [
+        138,
+        99,
+        184,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13173,
+      "class": "BUTTON",
+      "text": "&No, non utilizzare il promemoria{{fnts=1}}",
+      "rect": [
+        138,
+        216,
+        206,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 13117,
+      "class": "STATIC",
+      "text": "Scadenza &pagamento successivo:{{fnts=1}}",
+      "rect": [
+        156,
+        124,
+        248,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 13176,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        156,
+        146,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 13119,
+      "class": "STATIC",
+      "text": "{{fnts=1}}",
+      "rect": [
+        156,
+        172,
+        248,
+        15
+      ]
+    },
+    {
+      "index": 8,
+      "id": 13179,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        156,
+        190,
+        248,
+        92
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

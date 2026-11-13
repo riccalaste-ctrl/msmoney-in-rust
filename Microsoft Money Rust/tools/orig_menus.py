@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import ctypes
 import ctypes.wintypes as wt
-import os
-import subprocess
+import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
+
+import golden
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -80,37 +82,34 @@ def main():
         APP = Path(args[args.index("--app") + 1])
         EXE = APP / "System" / "msmoney.exe" if (APP / "System" / "msmoney.exe").is_file() else APP / "msmoney.exe"
         del args[args.index("--app") : args.index("--app") + 2]
-    archive = Path(args[0]) if args else DATA
-    subprocess.run(["taskkill", "/IM", "msmoney.exe", "/F"], capture_output=True)
-    time.sleep(1)
-    p = subprocess.Popen([str(EXE), str(archive)], cwd=str(APP))
-    h = 0
-    for _ in range(90):
-        h = frame_of(p.pid)
-        if h:
-            break
-        time.sleep(1)
-    if not h:
-        print("frame non trovato (l'app è partita?)")
-        return 1
-    # I menu completi arrivano quando l'archivio è aperto: si aspetta che
-    # compaia più di una voce di primo livello, non un tempo fisso.
-    menu = 0
-    for _ in range(60):
-        menu = u.GetMenu(h)
-        if menu and u.GetMenuItemCount(menu) > 1:
-            break
-        time.sleep(1)
-    if not menu:
-        print("menu assente")
-        return 1
-    print(f"voci di primo livello: {u.GetMenuItemCount(menu)}")
-    lines: list[str] = []
-    dump(menu, lines)
-    OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("\n".join(lines))
-    print(f"\nscritto {OUT} ({len(lines)} voci)")
-    return 0
+    archive = (Path(args[0]) if args else DATA).resolve()
+    golden.ensure_no_money()
+    golden.APP, golden.EXE_DIR = APP, EXE.parent
+    DATA.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="money_menus_", dir=DATA.parent) as directory:
+        copy = Path(directory) / "menu.mny"
+        shutil.copy2(archive, copy)
+        proc, frame = golden.open_money(copy)
+        try:
+            # Il menu è completo solo dopo il caricamento dell'archivio.
+            menu = 0
+            for _ in range(60):
+                menu = u.GetMenu(frame)
+                if menu and u.GetMenuItemCount(menu) > 1:
+                    break
+                time.sleep(1)
+            if not menu:
+                print("menu assente")
+                return 1
+            print(f"voci di primo livello: {u.GetMenuItemCount(menu)}")
+            lines: list[str] = []
+            dump(menu, lines)
+            OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            print("\n".join(lines))
+            print(f"\nscritto {OUT} ({len(lines)} voci)")
+            return 0
+        finally:
+            golden.cleanup(proc, frame)
 
 
 if __name__ == "__main__":

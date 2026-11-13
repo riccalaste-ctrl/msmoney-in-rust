@@ -1,0 +1,161 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Impostazione fattura",
+    "rect": [
+      0,
+      0,
+      496,
+      361
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16178,
+      "class": "STATIC",
+      "text": "Impostazione:",
+      "rect": [
+        12,
+        10,
+        72,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1011,
+      "class": "STATIC",
+      "text": "Stampa fattura",
+      "rect": [
+        96,
+        10,
+        180,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 4007,
+      "class": "BUTTON",
+      "text": "&Stampante",
+      "rect": [
+        12,
+        28,
+        382,
+        54
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1136,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        30,
+        51,
+        340,
+        60
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1012,
+      "class": "BUTTON",
+      "text": "&Modello fattura",
+      "rect": [
+        12,
+        88,
+        384,
+        236
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1000,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        30,
+        110,
+        165,
+        171
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1014,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        202,
+        112,
+        171,
+        168
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1015,
+      "class": "BUTTON",
+      "text": "&Usa logo della società",
+      "rect": [
+        30,
+        292,
+        150,
+        16
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1016,
+      "class": "BUTTON",
+      "text": "S&cegli logo...",
+      "rect": [
+        182,
+        292,
+        81,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        424,
+        10,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        424,
+        34,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1038,
+      "class": "BUTTON",
+      "text": "?",
+      "rect": [
+        424,
+        58,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

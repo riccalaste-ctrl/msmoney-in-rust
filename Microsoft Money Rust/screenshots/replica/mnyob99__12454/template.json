@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12454,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1488986176,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 321,
+  "h": 141,
+  "title": "Scegli Consigli di Money",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 8,
+      "w": 312,
+      "h": 8,
+      "text": "&Per visualizzare i Consigli di Money relativi a un argomento, selezionare la casella corrispondente."
+    },
+    {
+      "id": 1019,
+      "class": "LISTBOX",
+      "style": 1352859737,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 23,
+      "w": 140,
+      "h": 97,
+      "text": ""
+    },
+    {
+      "id": 1000,
+      "class": "BUTTON",
+      "style": 1342242819,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 127,
+      "w": 191,
+      "h": 10,
+      "text": "Vi&sualizza i Consigli di Money nella Schermata principale"
+    },
+    {
+      "id": 1030,
+      "class": "STATIC",
+      "style": 1342308480,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 173,
+      "y": 23,
+      "w": 140,
+      "h": 12,
+      "text": "%s{{fnts=2}}"
+    },
+    {
+      "id": 1023,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 173,
+      "y": 40,
+      "w": 140,
+      "h": 84,
+      "text": ""
+    }
+  ]
+}

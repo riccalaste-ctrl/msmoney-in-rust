@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:6003",
+  "safe_key": "mnyob99__6003",
+  "index": 42,
+  "module": "mnyob99",
+  "id": 6003,
+  "title": "Esegui backup su floppy",
+  "command": "WM_COMMAND 9042",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      475,
+      281
+    ],
+    "size": [
+      409,
+      162
+    ],
+    "crop": [
+      475,
+      281,
+      409,
+      162
+    ],
+    "body_top": 281,
+    "footer_y": 423
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__6003\\shot.png",
+  "shot_sha256": "1ec66bec0e36a7d828fbf963d5303df952df99a97a3e7da3a85e726a22a1c6ac",
+  "tree": "screenshots\\replica\\mnyob99__6003\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__6003\\template.json",
+  "controls": 6,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__6003\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      436,
+      195
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 6
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:21+00:00"
+}

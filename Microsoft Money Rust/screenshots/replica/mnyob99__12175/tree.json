@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Seleziona conto da esportare",
+    "rect": [
+      0,
+      0,
+      307,
+      270
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 107,
+      "class": "STATIC",
+      "text": "&Elenco conti investimenti:",
+      "rect": [
+        12,
+        50,
+        126,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16751,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        70,
+        200,
+        160
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Continua",
+      "rect": [
+        228,
+        70,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        228,
+        94,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "Selezionare il conto investimenti di Money da esportare.",
+      "rect": [
+        12,
+        9,
+        284,
+        36
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

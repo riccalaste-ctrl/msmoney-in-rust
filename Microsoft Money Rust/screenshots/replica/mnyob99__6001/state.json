@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:6001",
+  "safe_key": "mnyob99__6001",
+  "index": 40,
+  "module": "mnyob99",
+  "id": 6001,
+  "title": "Inizio backup",
+  "command": "WM_COMMAND 9040",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      464,
+      284
+    ],
+    "size": [
+      432,
+      156
+    ],
+    "crop": [
+      464,
+      284,
+      432,
+      156
+    ],
+    "body_top": 284,
+    "footer_y": 420
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__6001\\shot.png",
+  "shot_sha256": "6340f1f359ec06ca184f538bd74b198a758590f1e5efbde4c0a86248270f0cfc",
+  "tree": "screenshots\\replica\\mnyob99__6001\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__6001\\template.json",
+  "controls": 6,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__6001\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      460,
+      188
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 6
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:21+00:00"
+}

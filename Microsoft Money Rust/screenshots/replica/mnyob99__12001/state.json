@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12001",
+  "safe_key": "mnyob99__12001",
+  "index": 59,
+  "module": "mnyob99",
+  "id": 12001,
+  "title": "Modifica categoria",
+  "command": "WM_COMMAND 9059",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      510,
+      285
+    ],
+    "size": [
+      340,
+      154
+    ],
+    "crop": [
+      510,
+      285,
+      340,
+      154
+    ],
+    "body_top": 285,
+    "footer_y": 419
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12001\\shot.png",
+  "shot_sha256": "ad5269c746c7975a3fed1d617c7bf7bd29c0476e8d0c2da2b028cfd01ecb177f",
+  "tree": "screenshots\\replica\\mnyob99__12001\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12001\\template.json",
+  "controls": 9,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12001\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      363,
+      187
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 9
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:21+00:00"
+}

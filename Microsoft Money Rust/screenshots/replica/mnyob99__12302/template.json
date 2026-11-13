@@ -1,0 +1,44 @@
+{
+  "module": "mnyob99",
+  "id": 12302,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2428502208,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 276,
+  "h": 47,
+  "title": "Conversione file",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 4035,
+      "class": "msctls_progress32",
+      "style": 1350565888,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 28,
+      "w": 262,
+      "h": 12,
+      "text": "Progress1"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 7,
+      "y": 6,
+      "w": 262,
+      "h": 22,
+      "text": "Conversione del file in corso.\r\nL'operazione potrebbe richiedere alcuni minuti."
+    }
+  ]
+}

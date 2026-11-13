@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Seleziona investimento destinazione",
+    "rect": [
+      0,
+      0,
+      358,
+      346
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 107,
+      "class": "STATIC",
+      "text": "&Elenco investimenti:",
+      "rect": [
+        14,
+        124,
+        126,
+        14
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16753,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        14,
+        144,
+        200,
+        160
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        222,
+        142,
+        130,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17038,
+      "class": "BUTTON",
+      "text": "&Nuovo investimento...",
+      "rect": [
+        222,
+        166,
+        130,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "&Interrompi importazione",
+      "rect": [
+        222,
+        190,
+        130,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        12,
+        12,
+        332,
+        66
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16283,
+      "class": "STATIC",
+      "text": "Scegliere l'investimento di Money da utilizzare per l'investimento importato oppure scegliere Nuovo per creare un nuovo investimento.",
+      "rect": [
+        12,
+        78,
+        332,
+        36
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

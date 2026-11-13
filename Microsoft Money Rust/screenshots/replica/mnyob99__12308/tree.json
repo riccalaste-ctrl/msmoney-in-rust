@@ -1,0 +1,149 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Dettagli",
+    "rect": [
+      0,
+      0,
+      525,
+      166
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1066,
+      "class": "STATIC",
+      "text": "Tip&o:",
+      "rect": [
+        9,
+        12,
+        69,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1000,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        98,
+        9,
+        200,
+        144
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1067,
+      "class": "STATIC",
+      "text": "&Situazione:",
+      "rect": [
+        9,
+        40,
+        56,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1001,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        98,
+        36,
+        200,
+        130
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1028,
+      "class": "BUTTON",
+      "text": "Trova il n&umero di operazione:",
+      "rect": [
+        9,
+        64,
+        170,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1029,
+      "class": "BUTTON",
+      "text": "Tro&va l'intervallo:",
+      "rect": [
+        9,
+        88,
+        100,
+        15
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1004,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        225,
+        63,
+        72,
+        20
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1064,
+      "class": "STATIC",
+      "text": "&Da:",
+      "rect": [
+        178,
+        90,
+        33,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1030,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        225,
+        87,
+        72,
+        20
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1063,
+      "class": "STATIC",
+      "text": "&A:",
+      "rect": [
+        178,
+        114,
+        18,
+        12
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1031,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        225,
+        111,
+        72,
+        20
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

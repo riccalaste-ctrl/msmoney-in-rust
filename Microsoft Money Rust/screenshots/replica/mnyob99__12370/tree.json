@@ -1,0 +1,209 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "   Generale   ",
+    "rect": [
+      0,
+      0,
+      481,
+      333
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Visualizzazione{{fnts=2}}",
+      "rect": [
+        12,
+        9,
+        458,
+        100
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Selezionare la pagina iniziale di Money:",
+      "rect": [
+        27,
+        28,
+        186,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1001,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        228,
+        27,
+        178,
+        114
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16598,
+      "class": "BUTTON",
+      "text": "&Visualizza grafici utilizzando i motivi",
+      "rect": [
+        27,
+        54,
+        256,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16599,
+      "class": "BUTTON",
+      "text": "S&tampa grafici utilizzando motivi in bianco e nero",
+      "rect": [
+        27,
+        87,
+        315,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16600,
+      "class": "BUTTON",
+      "text": "&Disattiva i collegamenti a istituti finanziari e siti commerciali",
+      "rect": [
+        27,
+        70,
+        366,
+        15
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Combinazioni di colori{{fnts=2}}",
+      "rect": [
+        12,
+        117,
+        458,
+        70
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "È p&ossibile selezionare combinazioni di colori per l'intero prodotto.",
+      "rect": [
+        27,
+        138,
+        327,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1119,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        228,
+        159,
+        178,
+        111
+      ]
+    },
+    {
+      "index": 9,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Calendario{{fnts=2}}",
+      "rect": [
+        12,
+        194,
+        458,
+        45
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1089,
+      "class": "STATIC",
+      "text": "P&rimo giorno della settimana:",
+      "rect": [
+        27,
+        214,
+        146,
+        12
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1010,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        228,
+        212,
+        128,
+        116
+      ]
+    },
+    {
+      "index": 12,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Suoni{{fnts=2}}",
+      "rect": [
+        12,
+        242,
+        458,
+        50
+      ]
+    },
+    {
+      "index": 13,
+      "id": 16417,
+      "class": "BUTTON",
+      "text": "R&iproduci i suoni",
+      "rect": [
+        27,
+        262,
+        122,
+        15
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1130,
+      "class": "BUTTON",
+      "text": "Ca&mbia suoni...",
+      "rect": [
+        210,
+        261,
+        110,
+        18
+      ]
+    },
+    {
+      "index": 15,
+      "id": 1129,
+      "class": "BUTTON",
+      "text": "R&eimposta guida audio",
+      "rect": [
+        327,
+        261,
+        128,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

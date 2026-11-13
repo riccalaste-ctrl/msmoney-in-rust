@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Rendiconto fiscale",
+    "rect": [
+      0,
+      0,
+      279,
+      96
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Indicare il tipo di operazioni da esportare.",
+      "rect": [
+        10,
+        10,
+        200,
+        27
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1072,
+      "class": "BUTTON",
+      "text": "&Lavoro",
+      "rect": [
+        21,
+        42,
+        57,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1073,
+      "class": "BUTTON",
+      "text": "&Personale",
+      "rect": [
+        104,
+        42,
+        64,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        219,
+        10,
+        50,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        219,
+        33,
+        50,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

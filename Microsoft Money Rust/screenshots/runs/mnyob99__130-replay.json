@@ -1,0 +1,167 @@
+{
+  "schema": "money-p0.3/replay-v1",
+  "key": "mnyob99:130",
+  "checked_at": "2026-11-08T20:23:36+00:00",
+  "recorded": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\screenshots\\ref\\mnyob99__130\\shot.png",
+  "replay": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\screenshots\\runs\\mnyob99__130-replay.png",
+  "pixel": {
+    "size": [
+      435,
+      348
+    ],
+    "total": 151380,
+    "differing": 0,
+    "percent": 0.0,
+    "bbox": null,
+    "note": ""
+  },
+  "tree": {
+    "source": "uia",
+    "window": "Nuovo conto",
+    "elements": [
+      {
+        "index": 0,
+        "type": "Pane",
+        "rect": [
+          475,
+          235,
+          116,
+          276
+        ],
+        "name": "XBANK"
+      },
+      {
+        "index": 1,
+        "type": "Pane",
+        "rect": [
+          603,
+          248,
+          284,
+          39
+        ],
+        "name": "Assegnare un istituto finanziario"
+      },
+      {
+        "index": 2,
+        "type": "Pane",
+        "rect": [
+          604,
+          290,
+          128,
+          16
+        ],
+        "name": "Conto tenuto presso:"
+      },
+      {
+        "index": 3,
+        "type": "Pane",
+        "rect": [
+          603,
+          341,
+          281,
+          31
+        ],
+        "name": "Conto non tenuto presso una banca, una società finanziaria o un altro istituto finanziario."
+      },
+      {
+        "index": 4,
+        "type": "Pane",
+        "rect": [
+          661,
+          310,
+          224,
+          21
+        ],
+        "name": ""
+      },
+      {
+        "index": 5,
+        "type": "Pane",
+        "rect": [
+          663,
+          312,
+          203,
+          17
+        ],
+        "name": ""
+      },
+      {
+        "index": 6,
+        "type": "Pane",
+        "rect": [
+          604,
+          385,
+          278,
+          120
+        ],
+        "name": "<b>Nota</b>: i servizi bancari in linea, l'intermediazione, la domiciliazione e i servizi di pagamenti elettronici a cui si accede attraverso Microsoft Money sono forniti da istituti finanziari indipendenti che devono essere considerati gli unici responsabili dei servizi offerti all'utente. Microsoft declina ogni responsabilità per i servizi offerti e non sostiene o consiglia i servizi offerti da alcun istituto finanziario."
+      },
+      {
+        "index": 7,
+        "type": "Pane",
+        "rect": [
+          475,
+          524,
+          411,
+          10
+        ],
+        "name": ""
+      },
+      {
+        "index": 8,
+        "type": "Pane",
+        "rect": [
+          672,
+          537,
+          66,
+          20
+        ],
+        "name": "< Indietro"
+      },
+      {
+        "index": 9,
+        "type": "Pane",
+        "rect": [
+          745,
+          537,
+          68,
+          20
+        ],
+        "name": "Avanti >"
+      },
+      {
+        "index": 10,
+        "type": "Pane",
+        "rect": [
+          819,
+          537,
+          68,
+          20
+        ],
+        "name": "Annulla"
+      },
+      {
+        "index": 11,
+        "type": "Pane",
+        "rect": [
+          478,
+          534,
+          24,
+          26
+        ],
+        "name": ""
+      },
+      {
+        "index": 12,
+        "type": "Pane",
+        "rect": [
+          478,
+          534,
+          24,
+          26
+        ],
+        "name": ""
+      }
+    ]
+  }
+}

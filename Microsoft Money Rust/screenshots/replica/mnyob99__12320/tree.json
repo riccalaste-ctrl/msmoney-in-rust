@@ -1,0 +1,29 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      244,
+      45
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1006,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        0,
+        0,
+        244,
+        45
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

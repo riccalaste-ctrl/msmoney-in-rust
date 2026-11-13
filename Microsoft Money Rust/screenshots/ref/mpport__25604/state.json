@@ -1,0 +1,30 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mpport:25604",
+  "keys": [
+    "mpport:25604"
+  ],
+  "index": 369,
+  "area": "Portafoglio",
+  "module": "mpport",
+  "title": "Conti",
+  "dlu": "326×189",
+  "controls": 7,
+  "matrix_status": "verificato",
+  "command": "Investimenti > Portafoglio > Conti del portafoglio... (dialogo originale 25604: inclusione e ordine dei conti, nuovo conto investimenti; modifiche salvate subito, il dump non ha OK/Cancel)",
+  "test": "ui::shell::commands::tests::i_conti_del_portafoglio_escludono_un_conto_e_si_riaprono; ui::shell::commands::tests::i_conti_del_portafoglio_spostano_e_ordinano_per_nome; ui::shell::commands::tests::il_nuovo_conto_dai_conti_apre_il_modulo_e_riapre_il_dialogo; ui::shell::commands::tests::i_conti_senza_conti_non_scrivono; ui::shell::commands::tests::i_conti_rifiutano_un_conto_sparito_senza_scrivere; ui::shell::commands::tests::il_catalogo_apre_i_conti_del_portafoglio_in_sola_lettura",
+  "matrix_capture": "screenshots/shell/fase3_conti_portafoglio.png",
+  "recorded_at": "2026-11-08T20:22:56+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "blocked",
+  "reason": "Percorso originale non automatizzato in questa passata: dialogo contestuale da pagina/menu con sequenza di clic non ancora documentata.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  }
+}

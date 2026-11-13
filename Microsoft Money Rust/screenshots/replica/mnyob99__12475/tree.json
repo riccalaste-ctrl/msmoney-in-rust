@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovi diritti d'opzione dei dipendenti",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Si è verificato recentemente un frazionamento delle quote della società?{{fnts=6}}",
+      "rect": [
+        140,
+        24,
+        284,
+        64
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Se si è verificato un frazionamento delle quote della società negli ultimi sei mesi e si utilizzano le quotazioni in linea, è importante avere a disposizione l'andamento dei prezzi.\nSelezionare Quotazioni in linea per collegarsi a Internet e ricevere informazioni sul frazionamento. ",
+      "rect": [
+        140,
+        102,
+        284,
+        68
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1041,
+      "class": "BUTTON",
+      "text": "&Quotazioni in linea",
+      "rect": [
+        320,
+        180,
+        102,
+        21
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "<&Indietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "STOCKOP",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

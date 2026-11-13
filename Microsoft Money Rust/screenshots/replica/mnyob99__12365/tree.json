@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Aggiorna conto pensionistico: %1",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1036,
+      "class": "BUTTON",
+      "text": "&Adegua all'estratto i contributi riportati in Money",
+      "rect": [
+        140,
+        78,
+        279,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1037,
+      "class": "BUTTON",
+      "text": "&Ulteriori contributi verranno immessi successivamente",
+      "rect": [
+        140,
+        138,
+        284,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1004,
+      "class": "BUTTON",
+      "text": "&< Indietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Posticipa",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "BALDLG",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1053,
+      "class": "STATIC",
+      "text": "I contributi immessi ammontano a %1, ma al %2 risultano depositati sul conto solo contributi per %3.",
+      "rect": [
+        140,
+        20,
+        284,
+        54
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Scegliere questa opzione se si inizia a tenere traccia dei contributi su questo conto a metà del periodo coperto da un estratto.",
+      "rect": [
+        158,
+        99,
+        264,
+        27
+      ]
+    },
+    {
+      "index": 8,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Scegliere questa opzione se non sono stati ancora immessi tutti i contributi per il periodo.",
+      "rect": [
+        158,
+        159,
+        264,
+        48
+      ]
+    },
+    {
+      "index": 9,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

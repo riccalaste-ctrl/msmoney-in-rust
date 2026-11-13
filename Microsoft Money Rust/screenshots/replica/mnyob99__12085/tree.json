@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      336,
+      121
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 11,
+      "class": "STATIC",
+      "text": "Digitare un nome per il rendiconto o il grafico. La personalizzazione effettuata verrà memorizzata.",
+      "rect": [
+        12,
+        12,
+        240,
+        33
+      ]
+    },
+    {
+      "index": 1,
+      "id": 10,
+      "class": "STATIC",
+      "text": "&Nome rendiconto o grafico:",
+      "rect": [
+        12,
+        48,
+        140,
+        14
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16523,
+      "class": "classbarncombo",
+      "text": "",
+      "rect": [
+        12,
+        64,
+        192,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        266,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        266,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

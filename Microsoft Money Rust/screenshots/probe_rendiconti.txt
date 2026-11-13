@@ -1,0 +1,52 @@
+WINDOW: money_probe34 - Microsoft Money
+   0 Pane                   x=   0 y=  43 w=1360 h= 66  
+   1 Pane                   x=   0 y=  43 w= 144 h= 47  
+   2 Pane                   x=  12 y=  46 w=  24 h= 22  
+   3 Pane                   x=  36 y=  46 w=  10 h= 22  
+   4 Pane                   x=  60 y=  46 w=  24 h= 22  
+   5 Pane                   x=  84 y=  46 w=  10 h= 22  
+   6 Pane                   x= 108 y=  46 w=  24 h= 22  
+   7 Pane                   x=   5 y=  67 w=  38 h= 11  Indietro
+   8 Pane                   x=  56 y=  67 w=  32 h= 11  Avanti
+   9 Pane                   x=  97 y=  67 w=  45 h= 11  Principale
+  10 Pane                   x= 144 y=  43 w=1286 h= 20  
+  11 Pane                   x= 158 y=  43 w=  26 h= 20  Conti
+  12 Pane                   x= 194 y=  43 w=  51 h= 20  Pagamenti
+  13 Pane                   x= 255 y=  43 w=  62 h= 20  Fatturazione
+  14 Pane                   x= 327 y=  43 w=  60 h= 20  Investimenti
+  15 Pane                   x= 397 y=  43 w=  65 h= 20  Pianificazione
+  16 Pane                   x= 472 y=  43 w=  51 h= 20  Rendiconti
+  17 Pane                   x= 533 y=  43 w=  39 h= 20  Altro
+  18 Pane                   x=1312 y=  43 w=  20 h= 20  
+  19 Pane                   x=1312 y=  43 w=  20 h= 20  
+  20 Pane                   x=1336 y=  43 w=  20 h= 20  
+  21 Pane                   x=   0 y=  90 w= 144 h= 20  
+  22 Pane                   x=   0 y=  90 w= 144 h= 20  
+  23 Pane                   x=   8 y=  90 w= 129 h= 20  Rendiconti
+  24 Pane                   x= 144 y=  63 w=1216 h= 47  
+  25 Pane                   x= 144 y=  63 w= 214 h= 47  
+  26 Pane                   x= 358 y=  63 w=1002 h= 47  
+  27 Pane                   x= 144 y=  63 w=  12 h= 12  
+  28 Pane                   x= 144 y=  63 w=  12 h= 12  
+  29 Pane                   x= 155 y=  63 w=1187 h= 47  Selezionare un rendiconto o un grafico
+  30 Pane                   x=   0 y= 109 w=1360 h=659  
+  31 Pane                   x=   0 y= 109 w=1360 h=659  {{clrs=38}}
+  32 Pane                   x=   0 y= 109 w= 144 h=659  
+  33 Pane                   x=   7 y= 119 w= 130 h= 21  Spese personali
+  34 Pane                   x=   7 y= 140 w= 130 h= 21  Disponibilità
+  35 Pane                   x=   7 y= 161 w= 130 h= 21  Impegni di spesa
+  36 Pane                   x=   7 y= 182 w= 130 h= 21  Investimenti
+  37 Pane                   x=   7 y= 203 w= 130 h= 21  Imposte
+  38 Pane                   x=   7 y= 224 w= 130 h= 21  Rendiconti mensili
+  39 Pane                   x=   7 y= 245 w= 130 h= 21  Preferiti
+  40 Pane                   x= 144 y= 109 w=1216 h= 20  
+  41 Pane                   x= 156 y= 112 w= 245 h= 13  Spese personali
+  42 Pane                   x= 144 y= 304 w=1216 h=429  
+  43 Pane                   x= 144 y= 129 w=1216 h=567  
+  44 Pane                   x= 155 y= 708 w=  71 h= 13  Intervallo:
+  45 Pane                   x= 231 y= 705 w= 517 h= 21  Tutte le date
+  46 Pane                   x= 144 y= 733 w=1216 h= 36  
+  47 Pane                   x= 152 y= 741 w= 113 h= 20  Vai a rendic./grafico
+  48 Pane                   x= 272 y= 741 w= 113 h= 20  Rinomina...
+  49 Pane                   x= 392 y= 741 w= 114 h= 20  Reimposta
+  50 Pane                   x= 512 y= 741 w= 113 h= 20  Personalizza

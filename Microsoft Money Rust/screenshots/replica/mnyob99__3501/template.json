@@ -1,0 +1,32 @@
+{
+  "module": "mnyob99",
+  "id": 3501,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1342243904,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 280,
+  "h": 21,
+  "title": "",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 4010,
+      "class": "BUTTON",
+      "style": 1342242816,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 222,
+      "y": 0,
+      "w": 50,
+      "h": 12,
+      "text": "N&uovo..."
+    }
+  ]
+}

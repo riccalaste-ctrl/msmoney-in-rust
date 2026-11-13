@@ -1,0 +1,19 @@
+WINDOW: Modifica prestito rateale: Prestito Test
+   0 Pane                   x= 444 y= 234 w= 473 h=276  Modifica conto prestito rateale
+   1 Pane                   x= 446 y= 234 w= 116 h=276  ACCTWIZ
+   2 Pane                   x= 572 y= 242 w= 269 h= 41  Nuovo importo di capitale più interessi del pagamento
+   3 Pane                   x= 572 y= 325 w= 149 h= 13  Importo di capitale + interessi
+   4 Pane                   x= 725 y= 322 w= 114 h= 20  
+   5 Pane                   x= 820 y= 323 w=  18 h= 18  
+   6 Pane                   x= 572 y= 371 w= 155 h= 13  Importo precedente:
+   7 Pane                   x= 728 y= 371 w= 113 h= 13  188.712,34
+   8 Pane                   x= 572 y= 400 w= 272 h= 52  È possibile calcolare sia il nuovo tasso di interesse sia l'importo di capitale più interessi. Se si conosce il nuovo importo della rata (capitale più interessi), immetterlo nella finestra.
+   9 Pane                   x= 572 y= 458 w= 276 h= 31  Per calcolare l'importo, lasciare vuota la casella e scegliere Avanti.
+  10 Pane                   x= 444 y= 234 w= 414 h=  5  
+  11 Pane                   x= 824 y= 235 w=  34 h= 17  
+  12 Pane                   x= 444 y= 522 w= 473 h=  2  
+  13 Pane                   x= 682 y= 536 w=  75 h= 23  < Indietro
+  14 Pane                   x= 757 y= 536 w=  75 h= 23  Avanti >
+  15 Pane                   x= 842 y= 536 w=  75 h= 23  Annulla
+  16 Pane                   x= 448 y= 533 w=  24 h= 26  
+  17 Pane                   x= 448 y= 533 w=  24 h= 26  

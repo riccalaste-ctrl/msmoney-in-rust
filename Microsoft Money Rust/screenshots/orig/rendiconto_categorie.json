@@ -1,5 +1,5 @@
 {
-  "tool": "golden.py v2",
+  "tool": "golden.py v3",
   "archive": {
     "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
     "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
@@ -19,12 +19,14 @@
     1000,
     1720
   ],
-  "money_system": "C:\\Money2000\\System",
+  "money_system": "C:\\Program Files (x86)\\Microsoft Money 2000\\System",
   "dpi": 96,
   "screen": [
     1360,
     768
   ],
+  "driver": "nav v2: DDE MoneyApp/OpenURL + WM_COMMAND + LB_SETCURSEL/BM_CLICK + clic postato, finestra fuori schermo",
+  "offscreen": true,
   "tabs": {
     "Conti": [
       158,
@@ -79,14 +81,16 @@
     "Altro"
   ],
   "page": "rendiconto_categorie",
-  "method": "WM_COMMAND 159 + riga «Spese suddivise per categoria» + «Vai a rendic./grafico»",
+  "method": "WM_COMMAND 159 + BM_CLICK sul gruppo «Spese personali» + LB_SETCURSEL 3 («Spese suddivise per categoria») + BM_CLICK su «Vai a rendic./grafico»",
   "expected_title": "Spese suddivise per categoria",
   "title_seal": "4be064792ae5f655778d70bb29aabccd8725a3347e7ef6efcc9081e1d6a6cfa3",
   "tab_strip_seal": "6e09cd5336d4b24ce4fb384f0ab0d5e68f3affa833f066c29fa061f13b8c05e3",
+  "status": "exact",
+  "frozen": false,
   "client": [
     1360,
     725
   ],
-  "sha256": "0919b580b894c8fb095596f7123e3b2a277395d93d3ab3b28d6e35b5f9e6663e",
-  "captured_at": "2026-10-29T11:44:24+00:00"
+  "sha256": "f946fcca16c5fe1c4152118a3ccec0a4fadf773c505e747a053554afc9ccaeb8",
+  "captured_at": "2026-11-09T18:05:23+00:00"
 }

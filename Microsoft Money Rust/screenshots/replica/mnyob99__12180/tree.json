@@ -1,0 +1,617 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      546,
+      280
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1266,
+      "class": "BUTTON",
+      "text": "{{type=solidframed, clrs=148}}",
+      "rect": [
+        148,
+        15,
+        381,
+        20
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Numero",
+      "rect": [
+        153,
+        18,
+        48,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Data",
+      "rect": [
+        204,
+        18,
+        60,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Benef. / Categ. / Note",
+      "rect": [
+        267,
+        18,
+        132,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1274,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        402,
+        18,
+        62,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1288,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        466,
+        18,
+        62,
+        15
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1310,
+      "class": "BUTTON",
+      "text": "{{type=solidframed, clrs=149}}",
+      "rect": [
+        148,
+        33,
+        381,
+        45
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1311,
+      "class": "BUTTON",
+      "text": "{{type=solidframed, clrs=149}}",
+      "rect": [
+        148,
+        86,
+        381,
+        44
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1299,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=150}}",
+      "rect": [
+        12,
+        4,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1301,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=150}}",
+      "rect": [
+        15,
+        4,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1302,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=150}}",
+      "rect": [
+        18,
+        4,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1303,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=150}}",
+      "rect": [
+        21,
+        4,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1304,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=150}}",
+      "rect": [
+        24,
+        4,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1305,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=150}}",
+      "rect": [
+        33,
+        4,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1306,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=150}}",
+      "rect": [
+        36,
+        4,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 15,
+      "id": 1307,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=150}}",
+      "rect": [
+        39,
+        4,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 16,
+      "id": 1308,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=150}}",
+      "rect": [
+        42,
+        4,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 17,
+      "id": 1309,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=150}}",
+      "rect": [
+        45,
+        4,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 18,
+      "id": 16946,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        152,
+        34,
+        46,
+        15
+      ]
+    },
+    {
+      "index": 19,
+      "id": 16947,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        204,
+        34,
+        60,
+        15
+      ]
+    },
+    {
+      "index": 20,
+      "id": 16948,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        267,
+        34,
+        132,
+        15
+      ]
+    },
+    {
+      "index": 21,
+      "id": 1289,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        400,
+        34,
+        60,
+        15
+      ]
+    },
+    {
+      "index": 22,
+      "id": 1290,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        465,
+        34,
+        60,
+        15
+      ]
+    },
+    {
+      "index": 23,
+      "id": 1314,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        267,
+        48,
+        132,
+        15
+      ]
+    },
+    {
+      "index": 24,
+      "id": 16952,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        267,
+        62,
+        132,
+        15
+      ]
+    },
+    {
+      "index": 25,
+      "id": 16938,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        152,
+        87,
+        46,
+        15
+      ]
+    },
+    {
+      "index": 26,
+      "id": 16939,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        204,
+        87,
+        60,
+        15
+      ]
+    },
+    {
+      "index": 27,
+      "id": 16940,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        267,
+        87,
+        132,
+        15
+      ]
+    },
+    {
+      "index": 28,
+      "id": 1286,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        400,
+        87,
+        60,
+        15
+      ]
+    },
+    {
+      "index": 29,
+      "id": 1287,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        465,
+        87,
+        60,
+        15
+      ]
+    },
+    {
+      "index": 30,
+      "id": 1313,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        267,
+        100,
+        132,
+        15
+      ]
+    },
+    {
+      "index": 31,
+      "id": 16944,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        267,
+        114,
+        132,
+        15
+      ]
+    },
+    {
+      "index": 32,
+      "id": 1291,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=148}}",
+      "rect": [
+        201,
+        12,
+        12,
+        69
+      ]
+    },
+    {
+      "index": 33,
+      "id": 1292,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=148}}",
+      "rect": [
+        264,
+        12,
+        12,
+        69
+      ]
+    },
+    {
+      "index": 34,
+      "id": 1293,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=148}}",
+      "rect": [
+        399,
+        12,
+        12,
+        69
+      ]
+    },
+    {
+      "index": 35,
+      "id": 1294,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=148}}",
+      "rect": [
+        464,
+        12,
+        12,
+        69
+      ]
+    },
+    {
+      "index": 36,
+      "id": 1295,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=148}}",
+      "rect": [
+        201,
+        82,
+        12,
+        52
+      ]
+    },
+    {
+      "index": 37,
+      "id": 1296,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=148}}",
+      "rect": [
+        264,
+        82,
+        12,
+        52
+      ]
+    },
+    {
+      "index": 38,
+      "id": 1297,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=148}}",
+      "rect": [
+        399,
+        82,
+        12,
+        52
+      ]
+    },
+    {
+      "index": 39,
+      "id": 1298,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=148}}",
+      "rect": [
+        464,
+        82,
+        12,
+        52
+      ]
+    },
+    {
+      "index": 40,
+      "id": 16722,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        36,
+        144,
+        484,
+        18
+      ]
+    },
+    {
+      "index": 41,
+      "id": 1312,
+      "class": "ClassBarnDibIcon",
+      "text": "REMINDER",
+      "rect": [
+        12,
+        141,
+        20,
+        18
+      ]
+    },
+    {
+      "index": 42,
+      "id": 16766,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        38,
+        171,
+        488,
+        16
+      ]
+    },
+    {
+      "index": 43,
+      "id": 16767,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        38,
+        189,
+        489,
+        16
+      ]
+    },
+    {
+      "index": 44,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        8,
+        212,
+        526,
+        2
+      ]
+    },
+    {
+      "index": 45,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        320,
+        224,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 46,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "&Posticipa",
+      "rect": [
+        393,
+        224,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 47,
+      "id": 1402,
+      "class": "BUTTON",
+      "text": "Ig&nora",
+      "rect": [
+        466,
+        224,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 48,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Dati del Registro conti...",
+      "rect": [
+        12,
+        27,
+        122,
+        38
+      ]
+    },
+    {
+      "index": 49,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Dati dell'estratto conto...",
+      "rect": [
+        12,
+        78,
+        123,
+        36
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

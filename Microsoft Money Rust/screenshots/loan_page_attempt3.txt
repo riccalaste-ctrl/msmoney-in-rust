@@ -1,0 +1,71 @@
+WINDOW: money_probe34 - Microsoft Money
+   0 Window                 x= 369 y= 187 w= 623 h=395  Dettagli previsione
+   1 Pane                   x= 380 y= 221 w= 600 h= 78  
+   2 Pane                   x= 380 y= 241 w= 599 h=306  Previsione minima
+   3 Pane                   x= 380 y= 262 w= 599 h=274  
+   4 Pane                   x= 380 y= 244 w=  70 h= 17  Data 
+   5 Pane                   x= 450 y= 244 w= 216 h= 17  Descrizione 
+   6 Pane                   x= 666 y= 244 w=  86 h= 17  AFFLUSSI 
+   7 Pane                   x= 752 y= 244 w=  86 h= 17  DEFLUSSI 
+   8 Pane                   x= 838 y= 244 w= 125 h= 17  Saldo 
+   9 Pane                   x= 846 y= 551 w=  60 h= 20  ?
+  10 Pane                   x= 917 y= 551 w=  60 h= 20  Chiudi
+  11 Pane                   x= 380 y= 221 w= 599 h= 20  Visualizza: Riepilogo, 01/08/2027-07/08/2027
+  12 Pane                   x=   0 y=  43 w=1360 h= 66  
+  13 Pane                   x=   0 y=  43 w= 144 h= 47  
+  14 Pane                   x=  12 y=  46 w=  24 h= 22  
+  15 Pane                   x=  36 y=  46 w=  10 h= 22  
+  16 Pane                   x=  60 y=  46 w=  24 h= 22  
+  17 Pane                   x=  84 y=  46 w=  10 h= 22  
+  18 Pane                   x= 108 y=  46 w=  24 h= 22  
+  19 Pane                   x=   5 y=  67 w=  38 h= 11  Indietro
+  20 Pane                   x=  56 y=  67 w=  32 h= 11  Avanti
+  21 Pane                   x=  97 y=  67 w=  45 h= 11  Principale
+  22 Pane                   x= 144 y=  43 w=1286 h= 20  
+  23 Pane                   x= 158 y=  43 w=  26 h= 20  Conti
+  24 Pane                   x= 194 y=  43 w=  51 h= 20  Pagamenti
+  25 Pane                   x= 255 y=  43 w=  62 h= 20  Fatturazione
+  26 Pane                   x= 327 y=  43 w=  60 h= 20  Investimenti
+  27 Pane                   x= 397 y=  43 w=  65 h= 20  Pianificazione
+  28 Pane                   x= 472 y=  43 w=  51 h= 20  Rendiconti
+  29 Pane                   x= 533 y=  43 w=  39 h= 20  Altro
+  30 Pane                   x=1312 y=  43 w=  20 h= 20  
+  31 Pane                   x=1312 y=  43 w=  20 h= 20  
+  32 Pane                   x=1336 y=  43 w=  20 h= 20  
+  33 Pane                   x=   0 y=  90 w= 144 h= 20  
+  34 Pane                   x=   0 y=  90 w= 144 h= 20  
+  35 Pane                   x=   8 y=  90 w= 129 h= 20  Pianificazione
+  36 Pane                   x= 144 y=  63 w=1216 h= 47  
+  37 Pane                   x= 144 y=  63 w= 214 h= 47  
+  38 Pane                   x= 358 y=  63 w=1002 h= 47  
+  39 Pane                   x= 144 y=  63 w=  12 h= 12  
+  40 Pane                   x= 144 y=  63 w=  12 h= 12  
+  41 Pane                   x= 155 y=  63 w=1187 h= 47  Pianificazione delle finanze
+  42 Pane                   x=   0 y= 109 w=1360 h=659  
+  43 Pane                   x=   0 y= 109 w=1360 h=659  {{clrs=112}}
+  44 Pane                   x=   0 y= 109 w= 144 h=659  
+  45 Pane                   x= 144 y= 109 w=1216 h=659  
+  46 Pane                   x= 144 y= 109 w=1199 h=659  
+  47 Pane                   x= 148 y= 123 w= 297 h=214  
+  48 Pane                   x= 148 y= 123 w= 297 h=214  
+  49 Pane                   x= 158 y= 123 w= 277 h=214  <p color="alt2"><b>Operazioni frequenti</b></p><hr color="alt5" size=1px style="margin-top: 3px; margin-bottom: 3px"><p style="margin-top: 5"><a style="text-decoration: none; hover-decoration: underline" href="money://navigate/{9a0fd3d7-f223-11d0-9b68-0060b0576655}">Aggiornare la pianificazione per realizzare obiettivi a lungo termine</a><hr color="alt5" size=1></p><p style="margin-top: 5"><a style="text-decoration: none; hover-decoration: underline" href="money://navigate/{BFC57C65-F766-11d2-BE86-00C04F8EF93F}">Utilizzare la Definizione scenari</a><hr color="alt5" size=1></p><p style="margin-top: 0"><a style="text-decoration: none; hover-decoration: underline" href="money://navigate/{9a0fd3df-f223-11d0-9b68-0060b0576655}">Aggiornare il budget</a><hr size=1 color="alt4" style="margin-top: 3; margin-bottom: 3"></p><p style="margin-top: 0"><a style="text-decoration: none; hover-decoration: underline" href="money://processstart/{9a0fd3ec-f223-11d0-9b68-0060b0576655}">Controllare se si dispone di risorse sufficienti al pagamento delle scadenze</a><hr size=1 color="alt4" style="margin-top: 3; margin-bottom: 3"></p><p style="margin-top: 0"><a style="text-decoration: none; hover-decoration: underline" href="money://processstart/{9a0fd3ad-f223-11d0-9b68-0060b0576655}">Creare un piano di riduzione del debito</a><hr size=1 color="alt4" style="margin-top: 3; margin-bottom: 3"></p><p></p><p color="alt2"><b>Altre aree correlate</b></p><hr color="alt5" size=1px style="margin-top: 3px; margin-bottom: 3px"><p></p><p style="margin-top: 0"><a style="text-decoration: none; hover-decoration: underline" href="money://processstart/{9a0fd433-f223-11d0-9b68-0060b0576655}">Informazioni su come effettuare un acquisto</a><hr size=1 color="alt4" style="margin-top: 3; margin-bottom: 3"></p>
+  50 Pane                   x= 158 y= 123 w=   1 h=  1  
+  51 Pane                   x= 158 y= 123 w=   1 h=  1  
+  52 Pane                   x= 158 y= 123 w=   1 h=  1  
+  53 Pane                   x= 158 y= 123 w=   1 h=  1  
+  54 Pane                   x= 158 y= 123 w=   1 h=  1  
+  55 Pane                   x= 158 y= 123 w=   1 h=  1  
+  56 Pane                   x= 445 y= 123 w= 297 h=227  
+  57 Pane                   x= 445 y= 123 w= 297 h=227  
+  58 Pane                   x= 455 y= 123 w= 277 h= 19  <p color="alt2"><b>Previsione di budget</b></p><hr size=1px  color="alt5" style="margin-top: 3px; margin-bottom: 2px">
+  59 Pane                   x= 455 y= 142 w= 277 h=208  
+  60 Pane                   x= 574 y= 231 w=  38 h= 31  
+  61 Pane                   x= 742 y= 123 w= 297 h=100  
+  62 Pane                   x= 742 y= 123 w= 297 h=100  
+  63 Pane                   x= 752 y= 123 w= 277 h=100  <p color="alt2"><b>Consigli e suggerimenti</b></p><hr color="alt5" size=1px style="margin-top: 3px; margin-bottom: 3px"><p style="margin-top: 0"><a style="text-decoration: none; hover-decoration: underline" href="money://navigate/{9a0fd3d6-f223-11d0-9b68-0060b0576655}">Come migliorare il Piano a lungo termine</a><hr size=1 color="alt4" style="margin-top: 3; margin-bottom: 3"></p><p style="margin-top: 0"><a style="text-decoration: none; hover-decoration: underline" href="money://help/5258945">Come riconciliare il budget</a><hr size=1 color="alt4" style="margin-top: 3; margin-bottom: 3"></p>
+<p style="margin-top: 0"><a style="text-decoration: none; hover-decoration: underline" href="money://navigate/{9a0fd392-f223-11d0-9b68-0060b0576655}/27/3/0">Scostamenti dal budget</a><hr size=1 color="alt4" style="margin-top: 3; margin-bottom: 3"></p>
+<p style="margin-top: 0"><a style="text-decoration: none; hover-decoration: underline" href="money://help/5258881/">Come tenere traccia dell'andamento del budget</a><hr size=1 color="alt4" style="margin-top: 3; margin-bottom: 3"></p>
+  64 Pane                   x= 752 y= 123 w=   1 h=  1  
+  65 Pane                   x= 752 y= 123 w=   1 h=  1  
+  66 Pane                   x= 752 y= 123 w=   1 h=  1  
+  67 Pane                   x= 752 y= 123 w=   1 h=  1  

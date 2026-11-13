@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Esporta",
+    "rect": [
+      0,
+      0,
+      288,
+      258
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1090,
+      "class": "STATIC",
+      "text": "Selezionare il formato da utilizzare per l'esportazione.",
+      "rect": [
+        12,
+        12,
+        264,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16844,
+      "class": "BUTTON",
+      "text": "QIF &completo",
+      "rect": [
+        12,
+        27,
+        264,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16845,
+      "class": "BUTTON",
+      "text": "&QIF non completo",
+      "rect": [
+        12,
+        116,
+        264,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "Verranno esportati i nomi completi delle categorie e le classificazioni di Money. Applicazioni differenti da Money potrebbero non essere in grado di leggere questo formato.",
+      "rect": [
+        32,
+        46,
+        240,
+        60
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16283,
+      "class": "STATIC",
+      "text": "Verranno esportati solo i primi 15 caratteri dei nomi delle categorie e degli altri nomi e solo la classificazione 1. Questo formato è compatibile con tutte le applicazioni che riconoscono file QIF.",
+      "rect": [
+        32,
+        135,
+        240,
+        60
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        150,
+        201,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        216,
+        201,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

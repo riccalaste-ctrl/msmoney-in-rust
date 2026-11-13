@@ -1,0 +1,30 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12092",
+  "keys": [
+    "mnyob99:12092"
+  ],
+  "index": 156,
+  "area": "Da classificare",
+  "module": "mnyob99",
+  "title": "Rettifica importo rata",
+  "dlu": "307×146",
+  "controls": 10,
+  "matrix_status": "cablate",
+  "command": "Prestiti > Rettifica rata (modulo nativo)",
+  "test": "shell_pages: flows_loan_adjust_done2; loan_plan position 0 payment 502083333",
+  "matrix_capture": "screenshots/shell/flows_loan_adjust_done2.png",
+  "recorded_at": "2026-11-08T20:22:53+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "blocked",
+  "reason": "La pagina originale «Prestiti e mutui» con «Rettifica rata» non è raggiungibile dal menu Altro né dopo il riavvio; il registro non espone il comando e «Aggiorna importo dovuto» apre 12289. Non è stato possibile creare la condizione di rata incoerente senza inventare la prova.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12145,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 25,
+  "y": 20,
+  "w": 203,
+  "h": 121,
+  "title": "Seleziona investimento",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 104,
+      "class": "STATIC",
+      "style": 1342177292,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 66,
+      "h": 9,
+      "text": "&Elenco investimenti:"
+    },
+    {
+      "id": 16753,
+      "class": "LISTBOX",
+      "style": 1352728657,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 20,
+      "w": 132,
+      "h": 91,
+      "text": ""
+    },
+    {
+      "id": 16752,
+      "class": "LISTBOX",
+      "style": 1352728665,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 20,
+      "w": 132,
+      "h": 96,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342374657,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 152,
+      "y": 20,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342373888,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 152,
+      "y": 36,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

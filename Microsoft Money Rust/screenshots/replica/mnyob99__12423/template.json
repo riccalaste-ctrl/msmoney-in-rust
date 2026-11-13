@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12423,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1220551744,
+  "ex_style": 65536,
+  "x": 0,
+  "y": 0,
+  "w": 316,
+  "h": 117,
+  "title": "Righe e colonne",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 0,
+  "font_italic": false,
+  "font_charset": 1,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "BUTTON",
+      "style": 1342177287,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 182,
+      "h": 46,
+      "text": "Includi"
+    },
+    {
+      "id": 16453,
+      "class": "BUTTON",
+      "style": 1342373891,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 16,
+      "y": 21,
+      "w": 74,
+      "h": 12,
+      "text": "A&bbreviazione"
+    },
+    {
+      "id": 16471,
+      "class": "BUTTON",
+      "style": 1342242819,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 101,
+      "y": 21,
+      "w": 78,
+      "h": 12,
+      "text": "&Informaz. bancarie"
+    },
+    {
+      "id": 17018,
+      "class": "BUTTON",
+      "style": 1342242819,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 16,
+      "y": 34,
+      "w": 74,
+      "h": 12,
+      "text": "&Saldo conti"
+    },
+    {
+      "id": 16487,
+      "class": "BUTTON",
+      "style": 1342242819,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 101,
+      "y": 34,
+      "w": 78,
+      "h": 12,
+      "text": "&Limite conto"
+    }
+  ]
+}

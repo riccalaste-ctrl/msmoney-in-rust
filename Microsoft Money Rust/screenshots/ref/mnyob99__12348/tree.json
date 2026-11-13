@@ -1,0 +1,96 @@
+{
+  "source": "original-dialog-template",
+  "window": "Modifica conto prestito rateale",
+  "template_id": 12348,
+  "rect_units": "dialog_units",
+  "note": "Geometria, id e testi dei controlli dal dump dei template originali; lo screenshot shot.png è la cattura live.",
+  "elements": [
+    {
+      "index": 0,
+      "type": "classbarnpict",
+      "id": 1104,
+      "rect": [
+        1,
+        0,
+        77,
+        170
+      ],
+      "name": "ACCTWIZ"
+    },
+    {
+      "index": 1,
+      "type": "STATIC",
+      "id": 13115,
+      "rect": [
+        85,
+        5,
+        181,
+        39
+      ],
+      "name": "Nuovo tasso di interesse del prestito rateale{{fnts=6}}"
+    },
+    {
+      "index": 2,
+      "type": "STATIC",
+      "id": 13117,
+      "rect": [
+        85,
+        52,
+        97,
+        8
+      ],
+      "name": "&Tasso di interesse:{{fnts=1}}"
+    },
+    {
+      "index": 3,
+      "type": "EDIT",
+      "id": 1069,
+      "rect": [
+        189,
+        51,
+        76,
+        12
+      ],
+      "name": ""
+    },
+    {
+      "index": 4,
+      "type": "STATIC",
+      "id": 13119,
+      "rect": [
+        85,
+        80,
+        103,
+        8
+      ],
+      "name": "Importo precedente:{{fnts=1}}"
+    },
+    {
+      "index": 5,
+      "type": "STATIC",
+      "id": 13139,
+      "rect": [
+        189,
+        80,
+        75,
+        10
+      ],
+      "name": "{{fnts=1}}"
+    },
+    {
+      "index": 6,
+      "type": "STATIC",
+      "id": 13121,
+      "rect": [
+        85,
+        113,
+        181,
+        34
+      ],
+      "name": "Non immettere il TAEG (Tasso Annuale Globale Effettivo). Se al prestito sono associate commissioni o spese finanziarie, il TAEG sarà differente dal tasso utilizzato dal creditore per calcolare gli interessi."
+    }
+  ],
+  "key": "mnyob99:12348",
+  "schema": "money-p0.3/v1",
+  "reachable": true
+}

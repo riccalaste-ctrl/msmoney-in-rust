@@ -1,0 +1,209 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Importa",
+    "rect": [
+      0,
+      0,
+      402,
+      270
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "Fare clic sui nomi dei file per selezionarli.",
+      "rect": [
+        12,
+        6,
+        306,
+        28
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1090,
+      "class": "STATIC",
+      "text": "&Nome file:",
+      "rect": [
+        12,
+        42,
+        51,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1152,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        12,
+        57,
+        177,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1120,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        81,
+        177,
+        88
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16191,
+      "class": "BUTTON",
+      "text": "Seleziona &tutto",
+      "rect": [
+        12,
+        172,
+        87,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16192,
+      "class": "BUTTON",
+      "text": "Non sele&zionare",
+      "rect": [
+        102,
+        172,
+        87,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 112,
+      "class": "STATIC",
+      "text": "&Directory:",
+      "rect": [
+        208,
+        42,
+        50,
+        15
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1088,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        208,
+        57,
+        138,
+        14
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1121,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        208,
+        81,
+        138,
+        100
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1089,
+      "class": "STATIC",
+      "text": "Tip&o file:",
+      "rect": [
+        9,
+        200,
+        45,
+        15
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1136,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        9,
+        216,
+        153,
+        54
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1091,
+      "class": "STATIC",
+      "text": "&Unità:",
+      "rect": [
+        208,
+        200,
+        33,
+        15
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1137,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        208,
+        216,
+        138,
+        54
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        330,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        330,
+        36,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 15,
+      "id": 1040,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        -1500,
+        -1500,
+        12,
+        12
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

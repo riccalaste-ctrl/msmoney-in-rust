@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Frequenza pagamenti prestito rateale{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        278,
+        69
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13117,
+      "class": "STATIC",
+      "text": "&Frequenza pagamenti:{{fnts=1}}",
+      "rect": [
+        128,
+        80,
+        140,
+        26
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13133,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        267,
+        76,
+        136,
+        122
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13118,
+      "class": "STATIC",
+      "text": "Pagamento &straordinario:{{fnts=1}}",
+      "rect": [
+        128,
+        116,
+        140,
+        26
+      ]
+    },
+    {
+      "index": 5,
+      "id": 13134,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        267,
+        112,
+        136,
+        122
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

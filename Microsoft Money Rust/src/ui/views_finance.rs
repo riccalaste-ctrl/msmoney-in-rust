@@ -595,7 +595,15 @@ pub fn investments(app: &mut MoneyApp, ui: &mut egui::Ui) -> Option<Action> {
                                 ui.add(egui::Label::new(RichText::new(security_name(app, m.security_id)).size(11.0).color(MUTED)).truncate());
                             });
                             row.col(|ui| right_label(ui, &format!("{:.4}", m.shares), TEXT, false));
-                            row.col(|ui| right_label(ui, &app.fmt(m.price), TEXT, false));
+                            row.col(|ui| {
+                                let price = format!("{:.3}", m.price.units()).replace('.', ",");
+                                let shown = match app.settings_currency.as_str() {
+                                    "EUR" => format!("{price} €"),
+                                    "ITL" | "LIT" => format!("{price} Lit"),
+                                    currency => format!("{currency} {price}"),
+                                };
+                                right_label(ui, &shown, TEXT, false);
+                            });
                             row.col(|ui| right_label(ui, &app.fmt(m.amount), if m.amount.cents() >= 0 { GREEN } else { TEXT }, false));
                             row.col(|ui| {
                                 if ui.small_button("✕").on_hover_text("Elimina movimento").clicked() {

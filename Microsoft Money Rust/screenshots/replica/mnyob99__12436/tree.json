@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Visualizza &saldi in data:",
+      "rect": [
+        6,
+        15,
+        116,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16203,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        129,
+        12,
+        86,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Unisci valori inferiori al",
+      "rect": [
+        225,
+        14,
+        123,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16429,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        354,
+        12,
+        42,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "% del totale",
+      "rect": [
+        405,
+        14,
+        60,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16230,
+      "class": "BUTTON",
+      "text": "Ordina per i&mporto",
+      "rect": [
+        12,
+        88,
+        114,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Livello di dettaglio",
+      "rect": [
+        12,
+        116,
+        332,
+        48
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16590,
+      "class": "BUTTON",
+      "text": "&Conti",
+      "rect": [
+        24,
+        136,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16591,
+      "class": "BUTTON",
+      "text": "Tipi di c&onto",
+      "rect": [
+        100,
+        136,
+        106,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16592,
+      "class": "BUTTON",
+      "text": "Atti&vità e passività",
+      "rect": [
+        213,
+        136,
+        123,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

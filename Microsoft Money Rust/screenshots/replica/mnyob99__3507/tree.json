@@ -1,0 +1,53 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      402,
+      132
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1119,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        8,
+        66,
+        380,
+        45
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1072,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        12,
+        9,
+        372,
+        50
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1092,
+      "class": "STATIC",
+      "text": "Scegliere nome file e directory per il file da esportare.",
+      "rect": [
+        16,
+        18,
+        292,
+        30
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

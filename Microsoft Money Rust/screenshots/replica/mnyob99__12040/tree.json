@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Ripristina backup",
+    "rect": [
+      0,
+      0,
+      409,
+      181
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1080,
+      "class": "BUTTON",
+      "text": "Ripri&stina dal file di backup predefinito:",
+      "rect": [
+        12,
+        44,
+        231,
+        14
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1074,
+      "class": "BUTTON",
+      "text": "Apri un file di backup &diverso",
+      "rect": [
+        12,
+        105,
+        244,
+        14
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1001,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        159,
+        124,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        242,
+        124,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        322,
+        124,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Il file di backup predefinito è riportato di seguito. Se non è mai stato eseguito il backup o per aprire un file diverso, selezionare il secondo pulsante di opzione.",
+      "rect": [
+        12,
+        12,
+        387,
+        27
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1082,
+      "class": "STATIC",
+      "text": " ",
+      "rect": [
+        30,
+        58,
+        370,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1083,
+      "class": "STATIC",
+      "text": " ",
+      "rect": [
+        30,
+        72,
+        370,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1084,
+      "class": "STATIC",
+      "text": " ",
+      "rect": [
+        30,
+        86,
+        370,
+        12
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

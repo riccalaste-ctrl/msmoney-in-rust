@@ -59,6 +59,9 @@ pub struct LoanParams {
     pub start: NaiveDate,
     /// Rata extra mensile (solo francese/italiano), applicata al capitale.
     pub extra_payment: Money,
+    /// Spese accessorie mensili (assicurazioni, imposte) aggiunte al
+    /// pagamento: non riducono il capitale e non cambiano gli interessi.
+    pub other_expenses: Money,
 }
 
 impl LoanParams {
@@ -70,6 +73,7 @@ impl LoanParams {
             method: LoanMethod::French,
             start: crate::model::today(),
             extra_payment: Money::ZERO,
+            other_expenses: Money::ZERO,
         }
     }
 
@@ -82,7 +86,10 @@ impl LoanParams {
 pub struct AmortRow {
     pub number: u32,
     pub date: NaiveDate,
+    /// Capitale più interessi della rata (senza le altre spese).
     pub payment: Money,
+    /// Spese accessorie incluse nel pagamento di questa rata.
+    pub expenses: Money,
     pub interest: Money,
     pub principal: Money,
     pub balance: Money,
@@ -158,6 +165,7 @@ pub fn schedule(params: &LoanParams) -> Vec<AmortRow> {
             number: m + 1,
             date: add_months(params.start, m as i32),
             payment,
+            expenses: params.other_expenses,
             interest,
             principal,
             balance: balance_after,
@@ -241,6 +249,79 @@ pub fn post_due_installments(db: &mut crate::storage::Db, today: NaiveDate) -> u
         }
     }
     posted
+}
+
+/// Ricalcola soltanto le rate future dopo un cambio del tasso. Le rate già
+/// pagate restano identiche, così i movimenti di registro e il contatore
+/// `paid` non vengono riscritti; il residuo della rata pagata apre il nuovo
+/// piano e l'ultima rata chiude sempre a zero.
+pub fn reprice_plan(
+    rows: &[AmortRow],
+    terms: &crate::model::LoanTerms,
+    new_rate: f64,
+) -> Vec<AmortRow> {
+    reprice_plan_with(rows, terms, new_rate, terms.extra_payment)
+}
+
+/// Ricalcola le rate future con un tasso e una rata straordinaria nuovi.
+/// Le rate già pagate restano identiche; il residuo della rata pagata apre il
+/// nuovo piano e l'ultima rata chiude sempre a zero.
+pub fn reprice_plan_with(
+    rows: &[AmortRow],
+    terms: &crate::model::LoanTerms,
+    new_rate: f64,
+    extra_payment: Money,
+) -> Vec<AmortRow> {
+    let paid = (terms.paid as usize).min(rows.len());
+    if paid >= rows.len() {
+        return rows.to_vec();
+    }
+    let principal = if paid == 0 {
+        terms.principal
+    } else {
+        rows[paid - 1].balance
+    };
+    let months = (rows.len() - paid) as u32;
+    let mut params = LoanParams::new(principal, new_rate, months);
+    params.method = LoanMethod::parse(&terms.method);
+    params.start = rows[paid].date;
+    params.extra_payment = extra_payment;
+    params.other_expenses = terms.other_expenses;
+    let future = schedule(&params);
+    let mut result = rows[..paid].to_vec();
+    for (index, mut row) in future.into_iter().enumerate() {
+        row.number = paid as u32 + index as u32 + 1;
+        result.push(row);
+    }
+    result
+}
+
+/// Tasso annuo che produce la rata francese `target` sul capitale e sulla
+/// durata indicati. Il dialogo 12347 parte dal nuovo importo di capitale più
+/// interessi e deve ricavarne il tasso: la ricerca è monotona, quindi la
+/// bisezione arriva al centesimo di punto percentuale senza formule chiuse.
+pub fn rate_for_payment(principal: Money, target: Money, months: u32) -> Option<f64> {
+    if principal.cents() <= 0 || target.cents() <= 0 || months == 0 {
+        return None;
+    }
+    let minimum = principal.cents() as f64 / months as f64;
+    if (target.cents() as f64) < minimum - 0.5 {
+        return None;
+    }
+    if french_payment(principal, 100.0, months) < target {
+        return None;
+    }
+    let mut low = 0.0f64;
+    let mut high = 100.0f64;
+    for _ in 0..200 {
+        let mid = (low + high) / 2.0;
+        if french_payment(principal, mid, months) < target {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    Some((((low + high) / 2.0) * 100.0).round() / 100.0)
 }
 
 pub fn total_interest(rows: &[AmortRow]) -> Money {
@@ -381,6 +462,7 @@ fn reflow(rows: &mut [AmortRow], index: usize, annual_rate: f64) {
             rows[j].interest = Money::ZERO;
             rows[j].principal = Money::ZERO;
             rows[j].payment = Money::ZERO;
+            rows[j].expenses = Money::ZERO;
             rows[j].balance = Money::ZERO;
             continue;
         }
@@ -520,6 +602,7 @@ mod tests {
             method: "francese".into(),
             start,
             extra_payment: Money::ZERO,
+            other_expenses: Money::ZERO,
             paid: 0,
         };
         db.save_loan_terms(&terms).unwrap();
@@ -530,6 +613,7 @@ mod tests {
             method: LoanMethod::French,
             start,
             extra_payment: Money::ZERO,
+            other_expenses: Money::ZERO,
         });
         db.save_loan_plan(id, &plan).unwrap();
         (db, id)
@@ -569,5 +653,77 @@ mod tests {
         let today = NaiveDate::from_ymd_opt(2024, 1, 9).unwrap();
         assert_eq!(post_due_installments(&mut db, today), 0);
         assert_eq!(db.loan_terms(id).unwrap().unwrap().paid, 0);
+    }
+
+    #[test]
+    fn il_tasso_si_ricava_dalla_rata_e_le_spese_non_lo_cambiano() {
+        let principal = Money::from_units(10_000);
+        let target = french_payment(principal, 7.25, 12);
+        let rate = rate_for_payment(principal, target, 12).expect("tasso dalla rata");
+        assert!((rate - 7.25).abs() <= 0.01, "tasso {rate}");
+        let plan = schedule(&LoanParams {
+            principal,
+            annual_rate: rate,
+            months: 12,
+            method: LoanMethod::French,
+            start: NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+            extra_payment: Money::ZERO,
+            other_expenses: Money::from_units(25),
+        });
+        assert_eq!(plan[0].expenses, Money::from_units(25));
+        assert!((plan[0].payment - target).cents().abs() <= 2);
+        assert!(rate_for_payment(principal, Money::from_units(100), 12).is_none());
+    }
+
+    #[test]
+    fn spese_accessorie_e_fonetico_si_riascoltano() {
+        use crate::model::{Account, AccountKind, LoanTerms};
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "money_loan_extra_{}_{}.db",
+            std::process::id(),
+            unique
+        ));
+        let _ = std::fs::remove_file(&path);
+        let db = crate::storage::Db::open(&path).unwrap();
+        let mut account = Account::new("Prestito con spese", AccountKind::Loan);
+        account.phonetic = "Presitoh con spese".into();
+        let id = db.save_account(&mut account).unwrap();
+        let start = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
+        let terms = LoanTerms {
+            account_id: id,
+            principal: Money::from_units(1_000),
+            annual_rate: 6.0,
+            months: 12,
+            method: "francese".into(),
+            start,
+            extra_payment: Money::ZERO,
+            other_expenses: Money::from_units(25),
+            paid: 0,
+        };
+        db.save_loan_terms(&terms).unwrap();
+        let mut params = LoanParams::new(Money::from_units(1_000), 6.0, 12);
+        params.start = start;
+        params.other_expenses = Money::from_units(25);
+        let plan = schedule(&params);
+        db.save_loan_plan(id, &plan).unwrap();
+        assert_eq!(
+            db.account(id).unwrap().unwrap().phonetic,
+            "Presitoh con spese"
+        );
+        assert_eq!(
+            db.loan_terms(id).unwrap().unwrap().other_expenses,
+            Money::from_units(25)
+        );
+        let loaded = db.loan_plan(id).unwrap();
+        assert_eq!(loaded, plan);
+        assert_eq!(loaded[0].expenses, Money::from_units(25));
+        drop(db);
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(path.with_extension("db-wal"));
+        let _ = std::fs::remove_file(path.with_extension("db-shm"));
     }
 }

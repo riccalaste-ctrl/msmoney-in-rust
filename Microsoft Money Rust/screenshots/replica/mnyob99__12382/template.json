@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12382,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160075200,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 273,
+  "h": 90,
+  "title": "Ripristina destinazione",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 238,
+      "h": 18,
+      "text": "È s&tata selezionata una posizione predefinita dove verrà ripristinato il file di backup. Per selezionare un'altra posizione, scegliere Sfoglia."
+    },
+    {
+      "id": 1005,
+      "class": "EDIT",
+      "style": 1350762624,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 31,
+      "w": 203,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 1087,
+      "class": "BUTTON",
+      "style": 1342374656,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 215,
+      "y": 31,
+      "w": 50,
+      "h": 12,
+      "text": "&Sfoglia..."
+    },
+    {
+      "id": 3,
+      "class": "BUTTON",
+      "style": 1342374656,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 107,
+      "y": 70,
+      "w": 50,
+      "h": 12,
+      "text": "< I&ndietro"
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342243585,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 161,
+      "y": 70,
+      "w": 50,
+      "h": 12,
+      "text": "&Ripristina"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 215,
+      "y": 70,
+      "w": 50,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

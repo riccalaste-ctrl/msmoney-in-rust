@@ -1,0 +1,15 @@
+WINDOW: Nuovo conto prestito rateale
+   0 Pane                   x= 444 y= 234 w= 473 h=276  Nuovo conto prestito rateale
+   1 Pane                   x= 446 y= 234 w= 116 h=276  ACCTWIZ
+   2 Pane                   x= 572 y= 242 w= 272 h= 46  Tasso fisso o variabile?
+   3 Pane                   x= 572 y= 297 w= 276 h= 60  Indicare se si tratta di un prestito a tasso variabile o fisso. Se il tasso d'interesse varia durante la vita del prestito rateale, selezionare la prima opzione.
+   4 Pane                   x= 582 y= 358 w= 264 h= 20  Prestito rateale a tasso variabile
+   5 Pane                   x= 582 y= 382 w= 260 h= 20  Prestito rateale a tasso fisso
+   6 Pane                   x= 444 y= 234 w= 414 h=  5  
+   7 Pane                   x= 824 y= 235 w=  34 h= 17  
+   8 Pane                   x= 444 y= 522 w= 473 h=  2  
+   9 Pane                   x= 682 y= 536 w=  75 h= 23  < Indietro
+  10 Pane                   x= 757 y= 536 w=  75 h= 23  Avanti >
+  11 Pane                   x= 842 y= 536 w=  75 h= 23  Annulla
+  12 Pane                   x= 448 y= 533 w=  24 h= 26  
+  13 Pane                   x= 448 y= 533 w=  24 h= 26  

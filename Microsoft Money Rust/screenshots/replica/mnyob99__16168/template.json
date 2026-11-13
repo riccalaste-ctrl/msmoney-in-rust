@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 16168,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 21,
+  "y": 33,
+  "w": 219,
+  "h": 45,
+  "title": "Modifica prestito rateale",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 102,
+      "class": "STATIC",
+      "style": 1342177408,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 60,
+      "h": 8,
+      "text": "Nome precedente:"
+    },
+    {
+      "id": 16170,
+      "class": "STATIC",
+      "style": 1342177420,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 71,
+      "y": 8,
+      "w": 100,
+      "h": 9,
+      "text": ""
+    },
+    {
+      "id": 104,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 26,
+      "w": 44,
+      "h": 8,
+      "text": "Nuovo &nome:"
+    },
+    {
+      "id": 16171,
+      "class": "EDIT",
+      "style": 1350762624,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 71,
+      "y": 24,
+      "w": 100,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342374657,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 176,
+      "y": 8,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342374656,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 176,
+      "y": 24,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

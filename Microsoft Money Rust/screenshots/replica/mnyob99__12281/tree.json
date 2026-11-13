@@ -1,0 +1,305 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      510,
+      309
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 2000,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        10,
+        3,
+        420,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2036,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        10,
+        21,
+        150,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 2001,
+      "class": "STATIC",
+      "text": "Saldo finale:",
+      "rect": [
+        10,
+        76,
+        120,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2044,
+      "class": "STATIC",
+      "text": "{{clrs=4}}",
+      "rect": [
+        138,
+        76,
+        106,
+        12
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2008,
+      "class": "ClassMoneyOverlay",
+      "text": "",
+      "rect": [
+        135,
+        74,
+        112,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2020,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        66,
+        218,
+        180
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2003,
+      "class": "STATIC",
+      "text": "Tasso di interesse:",
+      "rect": [
+        10,
+        99,
+        120,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 2046,
+      "class": "STATIC",
+      "text": "{{clrs=4}}",
+      "rect": [
+        138,
+        99,
+        106,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2010,
+      "class": "ClassMoneyOverlay",
+      "text": "",
+      "rect": [
+        135,
+        96,
+        112,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 2022,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        66,
+        218,
+        180
+      ]
+    },
+    {
+      "index": 10,
+      "id": 2002,
+      "class": "STATIC",
+      "text": "Rata successiva:",
+      "rect": [
+        10,
+        120,
+        105,
+        12
+      ]
+    },
+    {
+      "index": 11,
+      "id": 2009,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        135,
+        118,
+        112,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 2017,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        66,
+        218,
+        180
+      ]
+    },
+    {
+      "index": 13,
+      "id": 2007,
+      "class": "STATIC",
+      "text": "Frequenza rate:",
+      "rect": [
+        10,
+        144,
+        120,
+        12
+      ]
+    },
+    {
+      "index": 14,
+      "id": 2014,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        135,
+        141,
+        112,
+        135
+      ]
+    },
+    {
+      "index": 15,
+      "id": 2030,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        66,
+        218,
+        180
+      ]
+    },
+    {
+      "index": 16,
+      "id": 2004,
+      "class": "STATIC",
+      "text": "Pagamento prestito rateale:",
+      "rect": [
+        10,
+        160,
+        96,
+        26
+      ]
+    },
+    {
+      "index": 17,
+      "id": 2045,
+      "class": "STATIC",
+      "text": "{{clrs=4}}",
+      "rect": [
+        138,
+        166,
+        106,
+        12
+      ]
+    },
+    {
+      "index": 18,
+      "id": 2011,
+      "class": "ClassMoneyOverlay",
+      "text": "",
+      "rect": [
+        135,
+        164,
+        112,
+        18
+      ]
+    },
+    {
+      "index": 19,
+      "id": 2024,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        66,
+        218,
+        180
+      ]
+    },
+    {
+      "index": 20,
+      "id": 1054,
+      "class": "ClassBarnBracket",
+      "text": "",
+      "rect": [
+        250,
+        45,
+        33,
+        231
+      ]
+    },
+    {
+      "index": 21,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        9,
+        258,
+        56,
+        18
+      ]
+    },
+    {
+      "index": 22,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        69,
+        258,
+        56,
+        18
+      ]
+    },
+    {
+      "index": 23,
+      "id": 2047,
+      "class": "STATIC",
+      "text": "La modifica di questi dati comporterà variazioni nei calcoli del piano di debito.{{clrs=72}}",
+      "rect": [
+        9,
+        44,
+        231,
+        24
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovi diritti d'opzione dei dipendenti",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Indicare in quale conto investimenti si desidera tenere traccia delle opzioni.{{fnts=6}}",
+      "rect": [
+        140,
+        12,
+        284,
+        70
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16721,
+      "class": "STATIC",
+      "text": "N&ome conto:",
+      "rect": [
+        140,
+        90,
+        66,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1053,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        225,
+        88,
+        148,
+        84
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Viene tenuta traccia delle assegnazioni di opzioni da parte della società in un conto investimenti del Portafoglio investimenti. Selezionare un conto, anche se non si è ancora esercitata nessuna delle opzioni.",
+      "rect": [
+        140,
+        134,
+        284,
+        87
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Fine",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "STOCKOP",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 8,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

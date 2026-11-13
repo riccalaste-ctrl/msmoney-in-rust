@@ -1,0 +1,68 @@
+{
+  "module": "mnyob99",
+  "id": 12467,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160591040,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 218,
+  "h": 133,
+  "title": "Seleziona editori",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 202,
+      "h": 19,
+      "text": "Selezionare l'editore di cui si desidera visualizzare gli articoli nella Schermata principale."
+    },
+    {
+      "id": 1129,
+      "class": "LISTBOX",
+      "style": 1352728667,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 32,
+      "w": 147,
+      "h": 93,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 160,
+      "y": 97,
+      "w": 50,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342243584,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 160,
+      "y": 113,
+      "w": 50,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

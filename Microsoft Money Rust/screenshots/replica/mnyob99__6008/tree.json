@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Contratto Microsoft con l'utente finale",
+    "rect": [
+      0,
+      0,
+      505,
+      360
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1001,
+      "class": "BUTTON",
+      "text": "S&tampa...",
+      "rect": [
+        10,
+        304,
+        84,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "&Sì",
+      "rect": [
+        321,
+        304,
+        84,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "&No",
+      "rect": [
+        411,
+        304,
+        84,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1089,
+      "class": "STATIC",
+      "text": "Static",
+      "rect": [
+        10,
+        44,
+        484,
+        249
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Contratto Microsoft con l'utente finale{{fnts=6}}",
+      "rect": [
+        10,
+        10,
+        378,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

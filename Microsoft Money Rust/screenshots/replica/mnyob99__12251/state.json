@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12251",
+  "safe_key": "mnyob99__12251",
+  "index": 179,
+  "module": "mnyob99",
+  "id": 12251,
+  "title": "Conversione valuta nei trasferimenti",
+  "command": "WM_COMMAND 9179",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      434,
+      244
+    ],
+    "size": [
+      492,
+      237
+    ],
+    "crop": [
+      434,
+      244,
+      492,
+      237
+    ],
+    "body_top": 244,
+    "footer_y": 461
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12251\\shot.png",
+  "shot_sha256": "888429b34991b1391496371ef2e9d9c57df23c78b4c1fc001b3e864920f30001",
+  "tree": "screenshots\\replica\\mnyob99__12251\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12251\\template.json",
+  "controls": 21,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12251\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      524,
+      275
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 21
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

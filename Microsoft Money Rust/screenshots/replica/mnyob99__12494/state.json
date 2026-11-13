@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12494",
+  "safe_key": "mnyob99__12494",
+  "index": 377,
+  "module": "mnyob99",
+  "id": 12494,
+  "title": "Nuovo fondo comune",
+  "command": "WM_COMMAND 9377",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12494\\shot.png",
+  "shot_sha256": "6b9e3ba0bbaa01908f4bcb71a9ef15ffbc4326f1452016dc1b400b9c721ad152",
+  "tree": "screenshots\\replica\\mnyob99__12494\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12494\\template.json",
+  "controls": 22,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12494\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      435,
+      348
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 22
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:26+00:00"
+}

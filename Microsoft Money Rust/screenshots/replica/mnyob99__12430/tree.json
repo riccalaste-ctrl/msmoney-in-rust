@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Includi campi",
+      "rect": [
+        12,
+        12,
+        248,
+        82
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16462,
+      "class": "BUTTON",
+      "text": "&Note",
+      "rect": [
+        22,
+        30,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16463,
+      "class": "BUTTON",
+      "text": "C&onto",
+      "rect": [
+        22,
+        50,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16470,
+      "class": "BUTTON",
+      "text": "N&umero",
+      "rect": [
+        22,
+        69,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16464,
+      "class": "BUTTON",
+      "text": "&Categoria",
+      "rect": [
+        132,
+        30,
+        78,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16465,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        132,
+        50,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16466,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        132,
+        69,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Includi operazioni:",
+      "rect": [
+        12,
+        104,
+        102,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1051,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        120,
+        100,
+        140,
+        102
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16454,
+      "class": "BUTTON",
+      "text": "Vi&sualizza suddivisioni",
+      "rect": [
+        12,
+        124,
+        126,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Create Quarterly Tax Payments",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1833,
+      "class": "classbarnpict",
+      "text": "taxwiz",
+      "rect": [
+        0,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Next Payment{{fnts=6}}",
+      "rect": [
+        128,
+        12,
+        273,
+        46
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1834,
+      "class": "STATIC",
+      "text": "ERROR{{fnts=1}}",
+      "rect": [
+        128,
+        62,
+        273,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1019,
+      "class": "BUTTON",
+      "text": "&April 15 ERROR",
+      "rect": [
+        142,
+        82,
+        244,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1020,
+      "class": "BUTTON",
+      "text": "&June 15 ERROR",
+      "rect": [
+        142,
+        100,
+        244,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1021,
+      "class": "BUTTON",
+      "text": "&September 15 ERROR",
+      "rect": [
+        142,
+        118,
+        244,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1022,
+      "class": "BUTTON",
+      "text": "Ja&nuary 15 ERROR",
+      "rect": [
+        142,
+        136,
+        244,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

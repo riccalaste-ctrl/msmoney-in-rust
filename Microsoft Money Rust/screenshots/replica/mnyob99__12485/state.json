@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12485",
+  "safe_key": "mnyob99__12485",
+  "index": 368,
+  "module": "mnyob99",
+  "id": 12485,
+  "title": "Creazione guidata fusione/scissione",
+  "command": "WM_COMMAND 9368",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12485\\shot.png",
+  "shot_sha256": "4fd53b2e763385973880ba3b6e900080743e64db81d5f019f7eb024b294acbc2",
+  "tree": "screenshots\\replica\\mnyob99__12485\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12485\\template.json",
+  "controls": 8,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12485\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      435,
+      348
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 8
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

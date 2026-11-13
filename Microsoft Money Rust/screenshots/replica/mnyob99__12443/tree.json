@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Tipo di spesa per l'auto",
+      "rect": [
+        12,
+        68,
+        363,
+        45
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16462,
+      "class": "BUTTON",
+      "text": "&Deduci spese effettive",
+      "rect": [
+        30,
+        84,
+        138,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16463,
+      "class": "BUTTON",
+      "text": "&Utilizza indennità standard",
+      "rect": [
+        177,
+        84,
+        183,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Tipo di rendiconto",
+      "rect": [
+        12,
+        118,
+        363,
+        45
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16460,
+      "class": "BUTTON",
+      "text": "Riepilogo &fiscale",
+      "rect": [
+        30,
+        135,
+        123,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16461,
+      "class": "BUTTON",
+      "text": "Operazioni inerenti le i&mposte",
+      "rect": [
+        176,
+        135,
+        165,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

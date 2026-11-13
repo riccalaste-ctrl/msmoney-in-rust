@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12505,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 47,
+  "y": 77,
+  "w": 266,
+  "h": 166,
+  "title": "Seleziona conto trasferimento",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1476592385,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 148,
+      "y": 137,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342374656,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 196,
+      "y": 137,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 12,
+      "y": 5,
+      "w": 238,
+      "h": 33,
+      "text": "Il campo relativo al trasferimento è stato lasciato vuoto. Questo campo viene utilizzato per tenere traccia automaticamente delle operazioni di cassa. Si desidera tenere traccia delle operazioni di cassa relative a questo conto investimenti?"
+    },
+    {
+      "id": 1560,
+      "class": "BUTTON",
+      "style": 1342383113,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 11,
+      "y": 47,
+      "w": 244,
+      "h": 26,
+      "text": "&No. Non tenere traccia delle operazioni di cassa, ma solo delle operazioni di investimento."
+    },
+    {
+      "id": 1561,
+      "class": "BUTTON",
+      "style": 1342252041,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 11,
+      "y": 80,
+      "w": 244,
+      "h": 44,
+      "text": ""
+    }
+  ]
+}

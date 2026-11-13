@@ -1,0 +1,30 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mpport:25606",
+  "keys": [
+    "mpport:25606"
+  ],
+  "index": 374,
+  "area": "Portafoglio",
+  "module": "mpport",
+  "title": "Raggruppamento",
+  "dlu": "332×204",
+  "controls": 15,
+  "matrix_status": "cablate",
+  "command": "Investimenti > Portafoglio > Visualizza (dialogo originale 25606, raggruppamento applicato e persistito)",
+  "test": "ui::shell::commands::tests::il_raggruppamento_del_portafoglio_persiste_la_scelta",
+  "matrix_capture": "",
+  "recorded_at": "2026-11-08T20:22:56+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "blocked",
+  "reason": "Percorso originale non automatizzato in questa passata: dialogo contestuale da pagina/menu con sequenza di clic non ancora documentata.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  }
+}

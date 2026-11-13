@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12416",
+  "safe_key": "mnyob99__12416",
+  "index": 302,
+  "module": "mnyob99",
+  "id": 12416,
+  "title": "File di Money",
+  "command": "WM_COMMAND 9302",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      540,
+      285
+    ],
+    "size": [
+      279,
+      154
+    ],
+    "crop": [
+      540,
+      285,
+      279,
+      154
+    ],
+    "body_top": 285,
+    "footer_y": 419
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12416\\shot.png",
+  "shot_sha256": "b39c53efd32b4ef8233d2494f40123ad3e1fc4498bbf026fabdf3cfda86c3c30",
+  "tree": "screenshots\\replica\\mnyob99__12416\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12416\\template.json",
+  "controls": 4,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12416\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      279,
+      154
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 4
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

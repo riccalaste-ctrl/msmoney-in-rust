@@ -1,0 +1,67 @@
+{
+  "key": "mnyob99:12345",
+  "safe_key": "mnyob99__12345",
+  "index": 254,
+  "module": "mnyob99",
+  "id": 12345,
+  "title": "Modifica conto prestito rateale",
+  "command": "WM_COMMAND 9254",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      474,
+      221
+    ],
+    "size": [
+      411,
+      282
+    ],
+    "crop": [
+      474,
+      221,
+      411,
+      282
+    ],
+    "body_top": 221,
+    "footer_y": 483
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12345\\shot.png",
+  "shot_sha256": "1f64e0e6753574f14b521afc677f2446cd374f9069ac670010a3c5dbd20b21bf",
+  "tree": "screenshots\\replica\\mnyob99__12345\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12345\\template.json",
+  "controls": 5,
+  "original": {
+    "shot": "screenshots\\ref\\mnyob99__12345\\shot.png",
+    "state": "screenshots\\ref\\mnyob99__12345\\state.json"
+  },
+  "l1": {
+    "status": "dimensioni_diverse",
+    "original_size": [
+      494,
+      346
+    ],
+    "replica_size": [
+      411,
+      282
+    ]
+  },
+  "l2": {
+    "status": "esatto",
+    "original_controls": 5,
+    "replica_controls": 5,
+    "tree_elements": 5
+  },
+  "l3": {
+    "comparable": false,
+    "reason": "dimensioni (494, 346) != (411, 282)",
+    "status": "non_comparabile"
+  },
+  "captured_at": "2026-11-13T20:24:20+00:00"
+}

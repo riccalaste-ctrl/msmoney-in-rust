@@ -1,0 +1,30 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:16169",
+  "keys": [
+    "mnyob99:16169"
+  ],
+  "index": 391,
+  "area": "Prestiti",
+  "module": "mnyob99",
+  "title": "Modifica prestito rateale",
+  "dlu": "224×61",
+  "controls": 8,
+  "matrix_status": "verificato",
+  "command": "Prestiti > Modifica prestito... > rinomina con nome fonetico (dialogo originale 16169: nome precedente, nuovo nome e fonetico, id invariato)",
+  "test": "ui::shell::commands::loan_modify_tests::il_prestito_si_rinomina_e_le_operazioni_restano",
+  "matrix_capture": "screenshots/shell/fase3_rinomina_fonetica.png",
+  "recorded_at": "2026-11-08T20:22:56+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "blocked",
+  "reason": "La variante completa 16169 (224x61, 8 controlli, campo Fonetico 16172) non è comparsa: «Rinomina...» dal dettaglio conto apre la variante 16168 a 6 controlli. L'elenco conti non ha aperto un comando di rinomina distinto e l'area Prestiti non è presente nel menu Altro dell'installazione italiana.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  }
+}

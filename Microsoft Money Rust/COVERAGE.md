@@ -5,13 +5,17 @@
 | Metrica | Originale (REA) | Rust oggi |
 |---|---|---|
 | Binari analizzati | 92 (EXE, DLL, OCX, driver) | 1 eseguibile + 1 libreria |
-| Funzioni decompilate | ~111.343 | ~31.833 righe di codice |
-| Dialoghi PE | 1.222 | 41 finestre (`Dialog`) |
-| Risorse dialogo mappate | 18 con control ID | 41 finestre coperte |
-| Pagine/aree principali | 7 attività + centri | 14 pagine |
+| Funzioni nel corpus | 135.000 (135.002 righe, di cui 2 non-funzioni) | ~31.833 righe di codice |
+| Dialoghi PE | 1.222 | 39 moduli nativi + motore dei 676 template |
+| Risorse dialogo mappate | 18 con control ID | 676 template / 527 firme distinte |
+| Pagine/aree principali | 7 attività + centri | 15 pagine |
 | Comandi di `MENU 1000` | 100 voci | 100 voci presenti e attive |
-| Test automatici | — | 169 (+1 di rete opt-in) |
+| Test automatici | — | 421 (420 passati + 1 di rete opt-in); 426 con integrazioni, binari e doc-test |
 | Dipendenze Microsoft 1999 | Jet, MSISAM, MDAC, MFC, IE, VB6 | nessuna |
+
+Il corpus REA conta 135.002 righe: 135.000 funzioni (130.627 con C decompilato
+e 4.373 thunk) più 2 non-funzioni classificate: un blocco interno e una label
+di switch.
 
 La copertura **non** è 1:1 e non lo sarà finché non vengono portati i moduli
 elencati nel backlog. Questa matrice serve a misurare il lavoro, non a
@@ -21,14 +25,15 @@ dichiararlo finito.
 
 | Area | Originale | Rust | Stato |
 |---|---|---|---|
-| Conti (7 tipi) | completo | 7 tipi, CRUD | ✅ |
+| Conti (7 tipi) | completo | 7 tipi, CRUD; sottomenu di ordinamento Nome/Saldo/Istituto persistito in `account_sort` | ✅ |
+| Previsione saldo | proiezione delle scadenze del conto | dialogo originale 12395 popolato dal conto aperto; variante compatta 12417 aperta dal titolo; vista minima 12413/12414 dal catalogo o dalle Opzioni; orizzonte 30/60/90/365 giorni in `forecast_days` e vista in `forecast_view` | ✅ |
 | Registro/operazioni | completo | CRUD, ricerca, filtri, saldo progressivo, frazionamenti | ✅ |
 | Trasferimenti | completo | coppia logica, nome conto | ✅ |
 | Riconciliazione | guidata, saldo estratto | dialogo, selezione, saldo/differenza, proposta automatica e rettifica di riconciliazione | ✅ |
 | Categorie | gerarchiche | gerarchiche, totali | ✅ |
 | Budget | mensile per categoria | mensile, proiezione, modifica inline | ✅ |
-| Portafoglio | titoli, quote, prezzi, colonne e raggruppamento | posizioni, quotazioni manuali, guadagni, colonne scelte e ordinate, raggruppamento per conto/tipo/valuta | ✅ |
-| Prestiti | conti prestito, piano, rettifiche | conto persistente, piano salvato, rate, rettifiche | ✅ |
+| Portafoglio | titoli, quote, prezzi, colonne e raggruppamento | posizioni, quotazioni manuali, guadagni, colonne scelte, ordinamento per colonna e verso (dialogo originale 25605), raggruppamento nella pagina per conto/tipo/valuta con dialogo originale 25606 e scelta persistita, cambio quote con dialogo originale 25615 e frazionamento persistente | ✅ |
+| Prestiti | conti prestito, piano, rettifiche, modifica del tasso e rinomina | conto persistente, piano salvato, rate, rettifiche; modifica del tasso e delle altre spese con i dialoghi originali 12345/12346/12347/12348, rinomina 16168 e variante fonetica 16169, con ricalcolo delle sole rate future e operazioni collegate intatte | ✅ |
 | Scadenze | pagamenti automatici | ricorrenza con intervallo e numero rate, salto occorrenza, pagamento automatico all'avvio, registra/elimina | ✅ |
 | Rendiconti | conto economico, patrimonio, flusso, fisco | 4 schede, intervallo e anno, confronto anno precedente, colonna %, grafici barre/torta/linea, rendiconti salvati con nome, filtro delle voci, anteprima, CSV ed Excel, grafici in Panoramica | ✅ |
 | Fisco | scaglioni, oneri | stima IRPEF 2026 | 🟡 (stima) |
@@ -48,10 +53,109 @@ dichiararlo finito.
 | Password dell'archivio | richiesta all'apertura | gate SHA-256 all'avvio; cifratura reale dei `.mny` letta e riscritta | ✅ |
 | Archivi multipli | apri e file recenti | Apri, Apri recente (5 archivi), Nuovo file; un archivio vuoto resta vuoto alla riapertura | ✅ |
 | Annulla / Taglia / Copia / Incolla | MFC | istantanee del database + appunti interni | ✅ |
-| Preferiti | elenco persistente | elenco persistente in `settings` | ✅ |
+| Preferiti | elenco persistente e conti della Panoramica | elenco persistente in `settings`; «Scegli conti preferiti» salva fino a tre conti e la Panoramica li mostra nell'ordine scelto | ✅ |
+| Panoramica personalizzata | sezioni scelte | bitmask `home_sections` persistente; selettore Sì/No in Strumenti > Opzioni e collegamento dalla pagina | ✅ |
 | Trova e sostituisci | su descrizione/memo | descrizione, memo e categorie | ✅ |
 
 Legenda: ✅ implementato e testato; 🟡 parziale/semplificato; ❌ assente.
+
+## Fuori scope con motivo
+
+Le **487** firme del catalogo senza percorso applicativo non sono «in corso»:
+sono chiuse come fuori scope. L'elenco completo, firma per firma, con motivo e
+prova mancante è nel blocco omonimo di [PIANO_1_1.md](PIANO_1_1.md). Le
+categorie sono:
+
+- `mpport:25503`, `mpport:25607`: le liste 2103/2115 e 2097 non hanno elementi
+  nel dump e manca la cattura nativa; `mpport:25606` e `mpport:25615` sono invece cablate;
+- le procedure guidate senza sequenza dei passi nel dump; le varianti non
+  raggiunte da un handler, come `mnyob99:12497`;
+- i servizi in linea Microsoft, morti insieme ai server del 2000, e i moduli di
+  servizio senza modello dati;
+- le altre firme senza override/handler applicativo, verificate solo dal test
+  generico di conferma spenta.
+
+Restano fuori scope anche le voci di fase elencate nello stesso blocco: Windows
+10 reale, DPI diverso dal 100%, ritiro di egui, riconciliazione completa
+dell'estratto conto, DOCN/QWB e servizi in linea. Nessuna di queste è nascosta
+da un «non disponibile» generico.
+
+## Registrazioni P0.3 (8/11/2026)
+
+`screenshots/ref/` contiene 527 record, uno per firma, creati da
+`tools/record_signatures.py`; ogni record ha `state.json`, `steps.json` e
+`tree.json`. Sei finestre sono state catturate dall'originale con un comando di
+menu verificato (`mnyob99:130`, `12000`, `12042`, `12072`, `12233`, `12454`) e
+hanno `shot.png` e albero UIA. Il replay di `mnyob99:130` è identico al
+100% (0 pixel su 151.380).
+
+Restano **34** firme attive `blocked`: sono quelle il cui dialogo originale non
+ha un percorso di menu automatizzato nella matrice. Non sono dichiarate
+raggiungibili e non hanno uno screenshot inventato; il motivo è nel loro
+`state.json`. Le **487** firme non disponibili sono registrate come
+`unreachable`, con il motivo del fuori scope. `python tools/parity_runner.py
+--check` è severo e resta rosso finché le 34 non vengono chiuse;
+`--allow-blocked` verifica solo la struttura dei 527 record. Il runner
+confronta L1 (albero), L2 (stato persistente) e L3 (pixel, soglia 0,5%) quando
+riceve le prove della replica, e `--replay` ripete i passi sull'originale.
+
+### Tentativi del 8/11/2026 sulle 34 bloccate
+
+I percorsi contestuali disponibili sono stati provati, ma nessuno apre la
+firma cercata:
+
+- `12032` — «Riconcilia conto» apre la pagina di scelta conto e poi il wizard
+  «Riconcilia Corrente Davide» (12033/12034), non il dialogo 272×148 con 13
+  controlli.
+- `12048` — «Dettagli società» apre «Informazioni sull'azienda» (423×461),
+  non il dialogo 331×223 con 12 controlli.
+- `12419` — «Personalizza» apre «Personalizza rendiconto» con tab (507×349),
+  non il dialogo 334×197 con 7 controlli.
+- `25600` — «Nuovo conto investimenti» apre il wizard «Nuovo conto» (130),
+  non «Nuovo conto o investimento» (290×214, 9 controlli).
+- `12183` — il menu «Immetti operazioni» espone `Registra acquisto...`
+  (comando 40100), ma la selezione non apre «Acquisto investimento».
+
+L'archivio certificato non contiene conti prestito: i dialoghi `12092`,
+`12095`, `12289`, `12324`, `12345`-`12348`, `16168` e `16169` non sono
+raggiungibili senza creare prima un prestito. Gli altri percorsi non sono
+stati dichiarati riusciti. Il controllo severo resta quindi `exit 1`.
+
+## Incremento corrente (8/11/2026)
+
+**Previsione e ordinamento.** «Prevedi saldo conto» non apre più una finestra di
+messaggio: usa il dialogo originale `mnyob99:12395` «Dettagli previsione»,
+popolato con saldo attuale, movimento e saldo previsto del **solo conto
+aperto**. Il titolo «Visualizza: tutti i dettagli» apre la variante compatta
+originale `mnyob99:12417`; la vista minima `mnyob99:12413/12414` mostra la
+stessa proiezione in forma ridotta ed è raggiungibile dal catalogo o
+scegliendo «Minima» in Strumenti > Opzioni. La scelta vive in
+`settings.forecast_view` (completa, compatta o minima) ed è riletta all'avvio;
+gli archivi con la vecchia chiave `forecast_compact` vengono letti senza
+perdere la scelta. L'orizzonte si sceglie in Strumenti > Opzioni (30, 60, 90 o
+365 giorni) e vive in `settings.forecast_days`. «Ordina elenco conti per» apre
+un sottomenu vero con Nome, Saldo e Istituto; il criterio vive in
+`settings.account_sort`. Tutte le scelte vengono rilette alla riapertura.
+Dieci test coprono l'ordine risultante (conti e portafoglio), i valori su scadenze
+note, le tre viste e i round-trip; altri tre coprono il wizard 25600 e il
+percorso obbligazionario 12130 → 12135 → 12137 → 12138. Nel portafoglio il
+dialogo 25605 ordina per Nome, Valore e Guadagno con verso persistito; il
+dialogo 25606 raggruppa per conto, tipo o valuta con scelta persistita; il
+dialogo 25615 cambia il numero di quote e registra un frazionamento persistente.
+La matrice passa a **27 cablate, 13 verificate, 487 non disponibili**. Le nuove
+firme verificate sono `mnyob99:12345/12346/12347/12348` (modifica del prestito:
+tasso, altre spese e riepilogo) e `mnyob99:16168/16169` (rinomina, anche con
+nome fonetico). Le catture dedicate sono
+`screenshots/shell/fase3_modifica_prestito_scelta.png`,
+`..._altre_spese.png`, `..._tasso.png`, `..._riepilogo_spese.png`,
+`..._rinomina.png`, `..._rinomina_fonetica.png` e
+`..._termini_prestito_spese.png` (modulo condizioni con «Altre spese:»). Restano cablate
+`mpport:25600`, `mpport:25606`, `mpport:25615`, `mpport:18437/25608` e
+`mnyob99:12130/12134/12135/12137/12138`; restano fuori scope con prova
+`mpport:25503/25607` (liste vuote nel dump). L'audit è stato
+rieseguito l'8/11/2026 su un fixture pulito: **476 controlli, 0 morti, 39
+moduli**. Il conteggio precedente di 169 test era fermo a una milestone molto
+anteriore.
 
 ## Ultimi incrementi
 
@@ -67,9 +171,10 @@ Legenda: ✅ implementato e testato; 🟡 parziale/semplificato; ❌ assente.
    cui un budget senza movimenti nel mese spariva dalla pagina. 7 test nuovi
    (169 totali).
 
-2. **Colonne e raggruppamento del portafoglio** (questa sessione): due
-   finestre originali che mancavano, ricostruite dai template `mpport` 25503 e
-   25606. «Colonne...» elenca colonne disponibili e visualizzate con aggiungi,
+2. **Colonne e raggruppamento del portafoglio** (questa sessione): la vista
+   egui congelata ricostruisce i template `mpport` 25503, 25606 e 25615; nel guscio
+   nativo 25606/25615 sono cablati, mentre 25503/25607 restano fuori scope
+   perché le liste del dump sono vuote. «Colonne...» elenca colonne disponibili e visualizzate con aggiungi,
    rimuovi, sposta su/giù, predefinite, allineamento e decimali; «Raggruppa...»
    sceglie le intestazioni per conto, tipo, valuta, capitalizzazione, rischio o
    nessuna (le ultime due visibili ma disattivate: il dato non è nell'archivio).

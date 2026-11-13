@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Modifica pagamenti rate predefiniti",
+    "rect": [
+      0,
+      0,
+      447,
+      238
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "Il pagamento ricorrente modificato corrisponde al pagamento predefinito per il prestito rateale.",
+      "rect": [
+        9,
+        9,
+        339,
+        27
+      ]
+    },
+    {
+      "index": 1,
+      "id": 101,
+      "class": "BUTTON",
+      "text": "Selezionare il tipo di modifica da effettuare",
+      "rect": [
+        9,
+        57,
+        386,
+        144
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16579,
+      "class": "BUTTON",
+      "text": "&Modifica il pagamento predefinito e i corrispondenti pagamenti ricorrenti",
+      "rect": [
+        18,
+        75,
+        370,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16580,
+      "class": "BUTTON",
+      "text": "M&odifica solo il pagamento predefinito",
+      "rect": [
+        18,
+        123,
+        207,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16581,
+      "class": "BUTTON",
+      "text": "Mo&difica solo il pagamento corrente",
+      "rect": [
+        18,
+        146,
+        196,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16283,
+      "class": "STATIC",
+      "text": "Verranno modificati il pagamento predefinito per il prestito rateale e gli altri pagamenti ricorrenti corrispondenti.",
+      "rect": [
+        34,
+        93,
+        316,
+        27
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16284,
+      "class": "STATIC",
+      "text": "Non verranno modificati il pagamento predefinito per il prestito rateale né gli altri pagamenti ricorrenti corrispondenti.",
+      "rect": [
+        34,
+        164,
+        302,
+        27
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        378,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        378,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

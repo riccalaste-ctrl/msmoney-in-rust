@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12042,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 78,
+  "y": 39,
+  "w": 159,
+  "h": 79,
+  "title": "Nuova password",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 16422,
+      "class": "STATIC",
+      "style": 1342177292,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 85,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 16423,
+      "class": "EDIT",
+      "style": 1350762656,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 24,
+      "w": 96,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342374657,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 111,
+      "y": 8,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342374656,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 111,
+      "y": 24,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    },
+    {
+      "id": 16282,
+      "class": "STATIC",
+      "style": 1342177408,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 44,
+      "w": 143,
+      "h": 26,
+      "text": "Per rimuovere la password di protezione, lasciare vuota la casella della password e scegliere OK."
+    }
+  ]
+}

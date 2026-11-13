@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12107",
+  "safe_key": "mnyob99__12107",
+  "index": 118,
+  "module": "mnyob99",
+  "id": 12107,
+  "title": "Personalizza grafico",
+  "command": "WM_COMMAND 9118",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      485,
+      197
+    ],
+    "size": [
+      390,
+      330
+    ],
+    "crop": [
+      485,
+      197,
+      390,
+      330
+    ],
+    "body_top": 197,
+    "footer_y": 507
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12107\\shot.png",
+  "shot_sha256": "623fcc6053c4a08e12b45a30da47b81babecb11591a630952fd9e8bcca05b9f7",
+  "tree": "screenshots\\replica\\mnyob99__12107\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12107\\template.json",
+  "controls": 28,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12107\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      416,
+      374
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 28
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12331,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1221066816,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 274,
+  "h": 170,
+  "title": "Nuovo conto prestito rateale",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1104,
+      "class": "classbarnpict",
+      "style": 1342308356,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 1,
+      "y": 0,
+      "w": 77,
+      "h": 170,
+      "text": "ACCTWIZ"
+    },
+    {
+      "id": 13115,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 85,
+      "y": 5,
+      "w": 185,
+      "h": 46,
+      "text": "Frequenza pagamenti prestito rateale{{fnts=6}}"
+    },
+    {
+      "id": 13117,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 85,
+      "y": 53,
+      "w": 93,
+      "h": 17,
+      "text": "&Frequenza pagamenti:{{fnts=1}}"
+    },
+    {
+      "id": 13133,
+      "class": "COMBOBOX",
+      "style": 1344340499,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 178,
+      "y": 51,
+      "w": 91,
+      "h": 81,
+      "text": ""
+    },
+    {
+      "id": 13118,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 85,
+      "y": 77,
+      "w": 93,
+      "h": 17,
+      "text": "Pagamento &straordinario:{{fnts=1}}"
+    },
+    {
+      "id": 13134,
+      "class": "COMBOBOX",
+      "style": 1344339971,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 178,
+      "y": 75,
+      "w": 91,
+      "h": 81,
+      "text": ""
+    }
+  ]
+}

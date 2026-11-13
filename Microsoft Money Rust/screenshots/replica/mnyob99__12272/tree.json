@@ -1,0 +1,257 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Create Quarterly Tax Payments",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1833,
+      "class": "classbarnpict",
+      "text": "taxwiz",
+      "rect": [
+        0,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1836,
+      "class": "STATIC",
+      "text": "ERROR{{fnts=6}}",
+      "rect": [
+        128,
+        12,
+        273,
+        22
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1834,
+      "class": "STATIC",
+      "text": "ERROR{fnts=1}}",
+      "rect": [
+        128,
+        38,
+        273,
+        24
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1840,
+      "class": "STATIC",
+      "text": "Pagamenti già effettuati:{{fnts=1}}",
+      "rect": [
+        147,
+        72,
+        138,
+        12
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1841,
+      "class": "STATIC",
+      "text": "ERROR{fnts=1}}",
+      "rect": [
+        309,
+        72,
+        86,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1842,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        146,
+        92,
+        249,
+        2
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1843,
+      "class": "BUTTON",
+      "text": "ERRORE",
+      "rect": [
+        147,
+        100,
+        142,
+        15
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1845,
+      "class": "BUTTON",
+      "text": "ERRORE",
+      "rect": [
+        147,
+        122,
+        142,
+        15
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1847,
+      "class": "BUTTON",
+      "text": "ERRORE",
+      "rect": [
+        147,
+        142,
+        142,
+        15
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1849,
+      "class": "BUTTON",
+      "text": "ERRORE",
+      "rect": [
+        147,
+        164,
+        142,
+        15
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1844,
+      "class": "STATIC",
+      "text": "ERROR{fnts=1}}",
+      "rect": [
+        309,
+        102,
+        86,
+        12
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1846,
+      "class": "STATIC",
+      "text": "ERROR{fnts=1}}",
+      "rect": [
+        309,
+        123,
+        86,
+        12
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1848,
+      "class": "STATIC",
+      "text": "ERROR{fnts=1}}",
+      "rect": [
+        309,
+        144,
+        86,
+        12
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1850,
+      "class": "STATIC",
+      "text": "ERROR{fnts=1}}",
+      "rect": [
+        309,
+        165,
+        86,
+        12
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1857,
+      "class": "STATIC",
+      "text": "Rimborso imposte:{{fnts=1}}",
+      "rect": [
+        147,
+        186,
+        138,
+        12
+      ]
+    },
+    {
+      "index": 15,
+      "id": 1858,
+      "class": "STATIC",
+      "text": "ERROR{fnts=1}}",
+      "rect": [
+        308,
+        186,
+        86,
+        12
+      ]
+    },
+    {
+      "index": 16,
+      "id": 1851,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        310,
+        206,
+        84,
+        2
+      ]
+    },
+    {
+      "index": 17,
+      "id": 1852,
+      "class": "STATIC",
+      "text": "Totale stimato pagamenti:{{fnts=1}}",
+      "rect": [
+        147,
+        214,
+        138,
+        12
+      ]
+    },
+    {
+      "index": 18,
+      "id": 1853,
+      "class": "STATIC",
+      "text": "ERROR{fnts=1}}",
+      "rect": [
+        309,
+        214,
+        86,
+        12
+      ]
+    },
+    {
+      "index": 19,
+      "id": 1856,
+      "class": "STATIC",
+      "text": "Vedere il metodo <A HREF=\"money://help/0\">Versamento regolare</A>.{{fnts=1,html}}",
+      "rect": [
+        128,
+        243,
+        273,
+        12
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

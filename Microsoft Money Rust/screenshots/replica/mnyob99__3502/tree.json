@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      441,
+      382
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1119,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        0,
+        126,
+        438,
+        226
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1072,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        10,
+        14,
+        406,
+        100
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1006,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        9,
+        21,
+        410,
+        72
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1005,
+      "class": "STATIC",
+      "text": "Per importare un file *.QIF, scegliere Importa dal menu File.",
+      "rect": [
+        20,
+        69,
+        366,
+        20
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1004,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        42,
+        213,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1092,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        20,
+        27,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1003,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        20,
+        33,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1093,
+      "class": "STATIC",
+      "text": "Per importare un file OFC o OFX, selezionarlo, quindi fare clic su Importa.",
+      "rect": [
+        20,
+        48,
+        376,
+        16
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1094,
+      "class": "STATIC",
+      "text": "Per importare file in formato QIF (*.QIF), selezionare i file da importare tenendo premuto CTRL mentre si fa clic sui file dell'elenco, quindi scegliere Importa.",
+      "rect": [
+        20,
+        81,
+        394,
+        24
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Scegli Consigli di Money",
+    "rect": [
+      0,
+      0,
+      481,
+      238
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Per visualizzare i Consigli di Money relativi a un argomento, selezionare la casella corrispondente.",
+      "rect": [
+        10,
+        12,
+        468,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1019,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        10,
+        34,
+        210,
+        146
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1000,
+      "class": "BUTTON",
+      "text": "Vi&sualizza i Consigli di Money nella Schermata principale",
+      "rect": [
+        10,
+        190,
+        286,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1030,
+      "class": "STATIC",
+      "text": "%s{{fnts=2}}",
+      "rect": [
+        260,
+        34,
+        210,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1023,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        260,
+        60,
+        210,
+        126
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

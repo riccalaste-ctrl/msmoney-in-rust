@@ -1,0 +1,80 @@
+{
+  "module": "mnyob99",
+  "id": 12507,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2428502208,
+  "ex_style": 65536,
+  "x": 0,
+  "y": 0,
+  "w": 255,
+  "h": 130,
+  "title": "Converti conto",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 0,
+  "font_italic": false,
+  "font_charset": 1,
+  "controls": [
+    {
+      "id": 1345,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 10,
+      "y": 10,
+      "w": 215,
+      "h": 25,
+      "text": "La valuta del conto verrà convertita da %1 a %2. Come si desidera procedere?"
+    },
+    {
+      "id": 1346,
+      "class": "BUTTON",
+      "style": 1342383113,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 24,
+      "y": 41,
+      "w": 223,
+      "h": 32,
+      "text": "&Convertire tutte le operazioni da %1 in %2. Tutti gli importi verranno convertiti utilizzando i più recenti tassi di cambio di Money."
+    },
+    {
+      "id": 1347,
+      "class": "BUTTON",
+      "style": 1342186505,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 24,
+      "y": 78,
+      "w": 214,
+      "h": 24,
+      "text": "&Mantenere invariati gli importi di tutte le operazioni e modificare la valuta del conto in %1."
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342374657,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 153,
+      "y": 108,
+      "w": 45,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342374656,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 202,
+      "y": 108,
+      "w": 45,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

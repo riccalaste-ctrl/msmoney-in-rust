@@ -1,0 +1,209 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1626,
+      "class": "classbarnpict",
+      "text": "prodwiz",
+      "rect": [
+        0,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1627,
+      "class": "STATIC",
+      "text": "What is your current inventory?{{fnts=6}}",
+      "rect": [
+        128,
+        12,
+        255,
+        45
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1653,
+      "class": "STATIC",
+      "text": "Name: ",
+      "rect": [
+        128,
+        62,
+        88,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1660,
+      "class": "STATIC",
+      "text": "<product name>",
+      "rect": [
+        237,
+        62,
+        174,
+        12
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1642,
+      "class": "STATIC",
+      "text": "Purchase &Date:",
+      "rect": [
+        128,
+        84,
+        88,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1635,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        237,
+        84,
+        122,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1643,
+      "class": "STATIC",
+      "text": "&Quantity:",
+      "rect": [
+        128,
+        120,
+        88,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1636,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        237,
+        120,
+        122,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1644,
+      "class": "STATIC",
+      "text": "&Cost Per Item:",
+      "rect": [
+        128,
+        142,
+        88,
+        12
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1820,
+      "class": "STATIC",
+      "text": "$",
+      "rect": [
+        225,
+        142,
+        12,
+        16
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1637,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        237,
+        142,
+        122,
+        18
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1645,
+      "class": "STATIC",
+      "text": "&Total Cost:",
+      "rect": [
+        128,
+        165,
+        88,
+        12
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1821,
+      "class": "STATIC",
+      "text": "$",
+      "rect": [
+        225,
+        165,
+        12,
+        16
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1638,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        237,
+        165,
+        122,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1646,
+      "class": "STATIC",
+      "text": "&Memo:",
+      "rect": [
+        128,
+        188,
+        88,
+        12
+      ]
+    },
+    {
+      "index": 15,
+      "id": 1639,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        237,
+        188,
+        174,
+        36
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

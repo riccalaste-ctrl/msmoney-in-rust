@@ -1,5 +1,5 @@
 {
-  "tool": "golden.py v2",
+  "tool": "golden.py v3",
   "archive": {
     "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
     "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
@@ -19,12 +19,14 @@
     1000,
     1720
   ],
-  "money_system": "C:\\Money2000\\System",
+  "money_system": "C:\\Program Files (x86)\\Microsoft Money 2000\\System",
   "dpi": 96,
   "screen": [
     1360,
     768
   ],
+  "driver": "nav v2: DDE MoneyApp/OpenURL + WM_COMMAND + LB_SETCURSEL/BM_CLICK + clic postato, finestra fuori schermo",
+  "offscreen": true,
   "tabs": {
     "Conti": [
       158,
@@ -83,10 +85,12 @@
   "expected_title": "Gestione degli investimenti e dei risparmi",
   "title_seal": "0aedef22cb37cd223ffe8193d2c5a6ec7c55a332a5ddd2c29890c5abaaeb1f5f",
   "tab_strip_seal": "64867005ba46da5cab6eb543377d1fe387748d37cc575826eba8912690036022",
+  "status": "exact",
+  "frozen": false,
   "client": [
     1360,
     725
   ],
-  "sha256": "d4a4148ab595ce6d08bdab2a42ba8be0b533ca8e46cbdfc663a72007062b44dc",
-  "captured_at": "2026-10-29T11:42:39+00:00"
+  "sha256": "59dbeca2c4b7504d481f9924b372c4fa28af6de6f223118d86458ba97eb96744",
+  "captured_at": "2026-11-09T18:07:47+00:00"
 }

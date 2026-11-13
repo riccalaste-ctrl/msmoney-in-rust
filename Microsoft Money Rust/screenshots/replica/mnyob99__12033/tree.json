@@ -1,0 +1,197 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Riconcilia %1",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16814,
+      "class": "classbarnpict",
+      "text": "BALDLG",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Il conto di Money non coincide con l'estratto conto{{fnts=6}} ",
+      "rect": [
+        140,
+        12,
+        284,
+        60
+      ]
+    },
+    {
+      "index": 2,
+      "id": 102,
+      "class": "STATIC",
+      "text": "Un'operazione dell'estratto conto non è stata controllata, un'operazione controllata non compare nell'estratto oppure un'operazione controllata presenta un importo sbagliato.",
+      "rect": [
+        140,
+        69,
+        284,
+        42
+      ]
+    },
+    {
+      "index": 3,
+      "id": 106,
+      "class": "STATIC",
+      "text": "Come si desidera procedere?",
+      "rect": [
+        140,
+        117,
+        144,
+        12
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16336,
+      "class": "BUTTON",
+      "text": "&Torna indietro per riconciliare il conto",
+      "rect": [
+        148,
+        135,
+        273,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16344,
+      "class": "BUTTON",
+      "text": "&Usa Riconciliazione automatica per trovare l'errore",
+      "rect": [
+        148,
+        156,
+        273,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16337,
+      "class": "BUTTON",
+      "text": "&Rettifica automaticamente il saldo del conto",
+      "rect": [
+        148,
+        177,
+        273,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16342,
+      "class": "STATIC",
+      "text": "Rettifica:",
+      "rect": [
+        148,
+        204,
+        48,
+        15
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16341,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        250,
+        202,
+        172,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16343,
+      "class": "STATIC",
+      "text": "&Categoria:",
+      "rect": [
+        148,
+        228,
+        56,
+        15
+      ]
+    },
+    {
+      "index": 10,
+      "id": 16339,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        250,
+        226,
+        172,
+        122
+      ]
+    },
+    {
+      "index": 11,
+      "id": 16340,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        250,
+        249,
+        172,
+        99
+      ]
+    },
+    {
+      "index": 12,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

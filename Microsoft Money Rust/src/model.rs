@@ -115,6 +115,10 @@ pub struct Account {
     /// Data di acquisto del conto, presente nel modello originale per i conti
     /// che generano redditi da capitale.
     pub purchased_on: Option<NaiveDate>,
+    /// Nome fonetico del conto (controllo 16172 della variante 16169): è la
+    /// trascrizione con cui Money ritrova il conto quando lo si pronuncia.
+    #[serde(default)]
+    pub phonetic: String,
 }
 
 impl Account {
@@ -133,6 +137,7 @@ impl Account {
             retirement: false,
             taxable: false,
             purchased_on: None,
+            phonetic: String::new(),
         }
     }
 
@@ -191,11 +196,14 @@ pub struct Category {
     pub name: String,
     pub kind: CategoryKind,
     pub parent_id: Option<i64>,
+    /// Aliquota IVA della categoria in percentuale (`dVat`): 0 = nessuna IVA.
+    #[serde(default)]
+    pub vat_rate: f64,
 }
 
 impl Category {
     pub fn new(name: impl Into<String>, kind: CategoryKind, parent_id: Option<i64>) -> Self {
-        Category { id: 0, name: name.into(), kind, parent_id }
+        Category { id: 0, name: name.into(), kind, parent_id, vat_rate: 0.0 }
     }
 }
 
@@ -214,6 +222,25 @@ pub struct Transaction {
     pub transfer_account_id: Option<i64>,
     pub security_id: Option<i64>,
     pub shares: f64,
+    /// IVA calcolata dal lordo (`amtVat`): `None` quando non si applica.
+    #[serde(default)]
+    pub vat: Option<Money>,
+    /// IVA inserita a mano (`amtVATUser`); quando presente vale come `vat`.
+    #[serde(default)]
+    pub vat_user: Option<Money>,
+}
+
+/// IVA dell'originale: `lordo − lordo / (1 + aliquota / 100)`, al centesimo.
+///
+/// La prova live sul campione dà 1.234.567,00 al 20% → 205.761,17, quindi
+/// l'arrotondamento è al centesimo e l'aliquota è in percentuale (20.0).
+pub fn vat_from_gross(gross: Money, rate: f64) -> Option<Money> {
+    if !rate.is_finite() || rate <= 0.0 {
+        return None;
+    }
+    let gross = gross.cents().abs() as f64;
+    let vat = gross - gross / (1.0 + rate / 100.0);
+    Some(Money::from_cents(vat.round() as i64))
 }
 
 impl Transaction {
@@ -231,7 +258,32 @@ impl Transaction {
             transfer_account_id: None,
             security_id: None,
             shares: 0.0,
+            vat: None,
+            vat_user: None,
         }
+    }
+
+    /// Ricalcola l'IVA dal lordo e scarta un eventuale valore manuale.
+    pub fn recalculate_vat(&mut self, rate: f64) -> Option<Money> {
+        self.vat = if self.transfer_account_id.is_some() {
+            None
+        } else {
+            vat_from_gross(self.amount, rate)
+        };
+        self.vat_user = None;
+        self.vat
+    }
+
+    /// IVA scritta a mano: l'originale la salva in `amtVat` e `amtVATUser`.
+    pub fn set_vat_user(&mut self, vat: Money) {
+        let vat = vat.abs();
+        self.vat = Some(vat);
+        self.vat_user = Some(vat);
+    }
+
+    /// IVA mostrata: quella manuale se c'è, altrimenti quella calcolata.
+    pub fn shown_vat(&self) -> Option<Money> {
+        self.vat_user.or(self.vat)
     }
 }
 
@@ -433,6 +485,10 @@ pub struct LoanTerms {
     pub method: String,
     pub start: NaiveDate,
     pub extra_payment: Money,
+    /// Spese accessorie mensili incluse nel pagamento del prestito
+    /// (assicurazioni o imposte): riga «Altre spese» del riepilogo 12346.
+    #[serde(default)]
+    pub other_expenses: Money,
     /// Numero di rate già registrate nel conto.
     pub paid: u32,
 }
@@ -517,7 +573,7 @@ pub struct InvestmentTx {
     pub date: NaiveDate,
     pub kind: InvestKind,
     pub shares: f64,
-    pub price: Money,
+    pub price: Price,
     pub fee: Money,
     pub amount: Money,
     pub memo: String,
@@ -533,7 +589,7 @@ impl InvestmentTx {
             date,
             kind,
             shares: 0.0,
-            price: Money::ZERO,
+            price: Price::ZERO,
             fee: Money::ZERO,
             amount: Money::ZERO,
             memo: String::new(),
@@ -941,5 +997,31 @@ mod tests {
         for _ in 0..40 {
             assert!(s.advance());
         }
+    }
+
+    #[test]
+    fn l_iva_dal_lordo_segue_la_formula_dell_originale() {
+        let vat = vat_from_gross(Money::from_units(1_234_567), 20.0).unwrap();
+        assert_eq!(vat, Money::from_cents(20_576_117)); // 205.761,17
+        assert_eq!(
+            vat_from_gross(Money::from_units(3_600_000), 20.0),
+            Some(Money::from_units(600_000))
+        );
+        assert_eq!(vat_from_gross(Money::from_units(100), 0.0), None);
+    }
+
+    #[test]
+    fn l_override_manuale_scrive_entrambi_i_campi() {
+        let mut tx = Transaction::new(
+            1,
+            NaiveDate::from_ymd_opt(1995, 1, 2).unwrap(),
+            Money::from_units(1_234_567),
+        );
+        tx.set_vat_user(Money::from_units(250_000));
+        assert_eq!(tx.vat, Some(Money::from_units(250_000)));
+        assert_eq!(tx.vat_user, Some(Money::from_units(250_000)));
+        tx.recalculate_vat(20.0);
+        assert_eq!(tx.vat, Some(Money::from_cents(20_576_117)));
+        assert_eq!(tx.vat_user, None);
     }
 }

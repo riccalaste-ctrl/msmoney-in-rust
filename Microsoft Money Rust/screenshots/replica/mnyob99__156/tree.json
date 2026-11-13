@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Scopo principale del conto{{fnts=6}}",
+      "rect": [
+        140,
+        24,
+        284,
+        38
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "I conti di Money possono essere destinati alla gestione delle informazioni personali o di lavoro, ma si consiglia di evitare di utilizzarli per entrambe.",
+      "rect": [
+        140,
+        64,
+        264,
+        36
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1213,
+      "class": "BUTTON",
+      "text": "&Lavoro",
+      "rect": [
+        140,
+        106,
+        260,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1214,
+      "class": "BUTTON",
+      "text": "&Personale",
+      "rect": [
+        140,
+        129,
+        260,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "<b>Nota</b>: per utilizzare un conto sia per informazioni personali che di lavoro, selezionare il pulsante di opzione Lavoro. I rendiconti personali potranno quindi essere personalizzati per includere operazioni di tipo personale.{{html}}",
+      "rect": [
+        140,
+        162,
+        280,
+        94
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1189,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        9
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

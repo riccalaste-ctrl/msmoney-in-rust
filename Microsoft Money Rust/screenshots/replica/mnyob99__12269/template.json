@@ -1,0 +1,68 @@
+{
+  "module": "mnyob99",
+  "id": 12269,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1221066816,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 274,
+  "h": 170,
+  "title": "Create Quarterly Tax Payments",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1833,
+      "class": "classbarnpict",
+      "style": 1342308356,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 0,
+      "w": 77,
+      "h": 170,
+      "text": "taxwiz"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 85,
+      "y": 8,
+      "w": 181,
+      "h": 31,
+      "text": "Tax Year{{fnts=6}}"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 85,
+      "y": 41,
+      "w": 182,
+      "h": 16,
+      "text": "&Choose the tax year for which you'd like to make estimated quarterly payments.{{fnts=1}}"
+    },
+    {
+      "id": 1809,
+      "class": "COMBOBOX",
+      "style": 1344340499,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 97,
+      "y": 64,
+      "w": 114,
+      "h": 45,
+      "text": ""
+    }
+  ]
+}

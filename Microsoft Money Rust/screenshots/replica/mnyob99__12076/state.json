@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12076",
+  "safe_key": "mnyob99__12076",
+  "index": 97,
+  "module": "mnyob99",
+  "id": 12076,
+  "title": "Esporta",
+  "command": "WM_COMMAND 9097",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      482,
+      217
+    ],
+    "size": [
+      396,
+      291
+    ],
+    "crop": [
+      482,
+      217,
+      396,
+      291
+    ],
+    "body_top": 217,
+    "footer_y": 488
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12076\\shot.png",
+  "shot_sha256": "3627e5ca9b58a13696a611a40de11aa8d00b6a6140d0556ea0dbe02bc8149fa7",
+  "tree": "screenshots\\replica\\mnyob99__12076\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12076\\template.json",
+  "controls": 18,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12076\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      422,
+      332
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 18
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

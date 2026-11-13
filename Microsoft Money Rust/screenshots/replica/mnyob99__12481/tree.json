@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Creazione guidata fusione/scissione",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "STOCKOP",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1510,
+      "class": "STATIC",
+      "text": "Indicare il nome della società acquisita e di quella acquirente{{fnts=6}}",
+      "rect": [
+        140,
+        14,
+        273,
+        64
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1511,
+      "class": "STATIC",
+      "text": "&Società acquisita",
+      "rect": [
+        140,
+        110,
+        291,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1505,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        140,
+        130,
+        231,
+        84
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1512,
+      "class": "STATIC",
+      "text": "S&ocietà acquirente",
+      "rect": [
+        140,
+        168,
+        286,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1506,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        140,
+        190,
+        231,
+        84
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

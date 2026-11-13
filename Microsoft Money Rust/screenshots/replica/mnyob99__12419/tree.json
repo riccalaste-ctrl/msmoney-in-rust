@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Personalizza rendiconto",
+    "rect": [
+      0,
+      0,
+      501,
+      322
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1072,
+      "class": "STATIC",
+      "text": "&Titolo:",
+      "rect": [
+        12,
+        14,
+        45,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1090,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        57,
+        12,
+        296,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1000,
+      "class": "SysTabControl32",
+      "text": "",
+      "rect": [
+        12,
+        42,
+        476,
+        219
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        230,
+        267,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        296,
+        267,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 3,
+      "class": "BUTTON",
+      "text": "A&pplica",
+      "rect": [
+        362,
+        267,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 4,
+      "class": "BUTTON",
+      "text": "&Reimposta",
+      "rect": [
+        428,
+        267,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -254,21 +254,69 @@ esercitato dal vivo; quello registrato offline resta in
 ## Che cosa manca per il 100%
 
 Funzioni:
-- la vista **Personalizzata** della Panoramica disegna ancora l'impaginazione
-  della Completa;
+- ~~la vista **Personalizzata** della Panoramica disegna ancora l'impaginazione
+  della Completa~~: chiusa. Usa il bitmask `home_sections`, scelto in
+  Strumenti > Opzioni e persistito;
 - ~~dei 66 rendiconti del selettore una parte apre un rendiconto vero, gli
   altri mostrano l'avviso «non riprodotto»~~: chiuso. Tutte le 66 voci aprono
   un rendiconto vero (6 misurate, 60 chiuse, 0 bloccate; stato per voce in
   [RENDICONTI_GUSCIO.md](RENDICONTI_GUSCIO.md));
 - i comandi locali dei menu e le finestre del catalogo non sono tutti cablati
-  (matrice in [PIANO_1_1.md](PIANO_1_1.md): 527 firme, 18 fra scheletro e
-  cablate, 509 non iniziate);
+  (matrice in [PIANO_1_1.md](PIANO_1_1.md): 527 firme, 27 cablate, 13 verificate,
+  487 non disponibili, tutte chiuse nel blocco «Fuori scope con motivo»);
 - ~~il prezzo manuale si inserisce in centesimi~~: chiuso. I campi prezzo
   (prezzo manuale, nuovo titolo, prezzo unitario della posizione) leggono ora
   `parse_price` e mostrano tre decimali; provato sul guscio, 13,878 resta
   13878 millesimi nell'archivio. Resta in centesimi solo il prezzo unitario di
   un *movimento* di investimento, perché `InvestmentTx::price` è denaro: è un
   limite del modello, non del modulo.
+
+Le finestre del catalogo non cablate sono chiuse come fuori scope con motivo:
+la matrice aggiornata è `27 cablate, 13 verificate, 487 non disponibili`;
+`mnyob99:12417` è chiusa
+(variante compatta di `12395`, scelta dal titolo) e `mnyob99:12413/12414`
+(«Previsione minima») sono chiuse come vista ridotta della stessa proiezione,
+persistita in `forecast_view`. `mpport:25605` è chiusa: «Ordina elenco conti per»
+del portafoglio apre il dialogo originale, ordina per Nome, Valore o Guadagno e
+salva colonna e verso in `portfolio_sort`/`portfolio_sort_desc`. Il dialogo
+`mpport:25606` cabla i sei radio del raggruppamento e salva la scelta in
+`portfolio_group`; la pagina Portafoglio disegna i gruppi per tipo o valuta.
+`mpport:25615` («Cambia quote») legge conto e titolo reali, accetta il nuovo
+numero di quote e registra un frazionamento persistente nel libro a lotti.
+`mpport:25604` («Conti del portafoglio») mostra i conti investimenti reali,
+include o esclude un conto, ne cambia l'ordine e apre il modulo «Nuovo conto»
+con il tipo Investimenti preselezionato; la cattura dedicata è
+`screenshots/shell/fase3_conti_portafoglio.png`.
+`mnyob99:12345/12346/12347/12348/16168/16169` chiudono la modifica del
+prestito rateale: la scelta apre il tasso corrente o le altre spese, il
+riepilogo mostra la nuova rata e la data di efficacia, e la conferma ricalcola
+solo le rate future; la rinomina cambia il nome (e il fonetico) senza cambiarne
+l'id, quindi piano e operazioni collegate restano validi. Le catture sono
+`screenshots/shell/fase3_modifica_prestito_*.png`,
+`screenshots/shell/fase3_termini_prestito_spese.png` (modulo condizioni con
+«Altre spese:»), `screenshots/shell/fase3_rinomina_prestito.png` e
+`screenshots/shell/fase3_rinomina_fonetica.png`.
+`mpport:18437/25608` («Elimina investimento») apre la scelta della posizione
+dall'elenco reale del portafoglio e, alla conferma, rimuove aperture, movimenti
+e operazioni di registro collegate in una sola transazione; il titolo resta in
+anagrafica perché può essere usato da altri conti.
+Anche il wizard
+`mpport:25600` (scelta fra nuovo conto e nuova posizione) e il wizard titoli
+`mnyob99:12130/12134/12135/12137/12138` (azioni e obbligazioni con persistenza e
+riapertura) sono cablati. Resta fuori scope la procedura guidata multi-passo
+della previsione, che non ha un template originale dimostrato; il motivo è
+nel blocco «Fuori scope con motivo» di [PIANO_1_1.md](PIANO_1_1.md).
+
+### Fuori scope con motivo
+
+Le 487 firme non cablate non sono aperte: sono chiuse con la prova mancante
+nominata. Il dettaglio firma per firma è in [PIANO_1_1.md](PIANO_1_1.md). Le
+categorie sono: liste 2103/2115 e 2097 vuote nel dump (`mpport:25503/25607`),
+sequenza dei passi non documentata per le procedure guidate, varianti non
+raggiunte da un handler (`mnyob99:12497`), servizi in linea Microsoft e moduli
+di servizio senza modello dati, e firme senza override/handler applicativo.
+Sono fuori scope anche Windows 10 reale, DPI diverso dal 100%, ritiro di egui,
+riconciliazione completa dell'estratto conto, DOCN/QWB e servizi in linea.
 
 Disegno: `fatturazione` (2,24%) e `investimenti` (0,61%) restano i due
 maggiori; `investimenti_portafoglio` è scesa a 0,17% e le altre 18 pagine

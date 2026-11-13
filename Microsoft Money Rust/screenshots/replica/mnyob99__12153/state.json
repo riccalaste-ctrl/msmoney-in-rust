@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12153",
+  "safe_key": "mnyob99__12153",
+  "index": 150,
+  "module": "mnyob99",
+  "id": 12153,
+  "title": "Aggiorna prezzo",
+  "command": "WM_COMMAND 9150",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      534,
+      192
+    ],
+    "size": [
+      291,
+      340
+    ],
+    "crop": [
+      534,
+      192,
+      291,
+      340
+    ],
+    "body_top": 192,
+    "footer_y": 512
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12153\\shot.png",
+  "shot_sha256": "d672ad740cbb629388a0c3d07b4831fa38890fc6ad1533fa9ed6ea24fe5002af",
+  "tree": "screenshots\\replica\\mnyob99__12153\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12153\\template.json",
+  "controls": 14,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12153\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      310,
+      385
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 14
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

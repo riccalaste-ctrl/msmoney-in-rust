@@ -1,0 +1,269 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Categorie di investimento",
+    "rect": [
+      0,
+      0,
+      457,
+      342
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "La categoria e la sottocategoria vengono associate automaticamente a ogni guadagno e perdita negli investimenti. Le categorie verranno riportate nei rendiconti.",
+      "rect": [
+        12,
+        12,
+        333,
+        39
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16721,
+      "class": "STATIC",
+      "text": "&Guadagno o perdita da capitale:",
+      "rect": [
+        12,
+        56,
+        316,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16900,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        12,
+        74,
+        188,
+        120
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16901,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        212,
+        74,
+        188,
+        120
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16723,
+      "class": "STATIC",
+      "text": "&Reddito da interesse imponibile:",
+      "rect": [
+        12,
+        98,
+        200,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16902,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        12,
+        116,
+        188,
+        120
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16903,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        212,
+        116,
+        188,
+        120
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16724,
+      "class": "STATIC",
+      "text": "Reddito da interesse &non imponibile:",
+      "rect": [
+        12,
+        141,
+        220,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16904,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        12,
+        158,
+        188,
+        120
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16905,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        212,
+        158,
+        188,
+        120
+      ]
+    },
+    {
+      "index": 10,
+      "id": 16725,
+      "class": "STATIC",
+      "text": "Reddito da &dividendi:",
+      "rect": [
+        12,
+        182,
+        102,
+        12
+      ]
+    },
+    {
+      "index": 11,
+      "id": 16906,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        12,
+        200,
+        188,
+        120
+      ]
+    },
+    {
+      "index": 12,
+      "id": 16907,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        212,
+        200,
+        188,
+        120
+      ]
+    },
+    {
+      "index": 13,
+      "id": 16726,
+      "class": "STATIC",
+      "text": "Distribuzione di guadagni da &capitale:",
+      "rect": [
+        12,
+        225,
+        180,
+        12
+      ]
+    },
+    {
+      "index": 14,
+      "id": 16908,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        12,
+        242,
+        188,
+        100
+      ]
+    },
+    {
+      "index": 15,
+      "id": 16909,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        212,
+        242,
+        188,
+        100
+      ]
+    },
+    {
+      "index": 16,
+      "id": 16727,
+      "class": "STATIC",
+      "text": "Diritti d'&opzione dei dipendenti:",
+      "rect": [
+        12,
+        266,
+        252,
+        12
+      ]
+    },
+    {
+      "index": 17,
+      "id": 16910,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        12,
+        284,
+        188,
+        58
+      ]
+    },
+    {
+      "index": 18,
+      "id": 16911,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        212,
+        284,
+        188,
+        58
+      ]
+    },
+    {
+      "index": 19,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        384,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 20,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        384,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

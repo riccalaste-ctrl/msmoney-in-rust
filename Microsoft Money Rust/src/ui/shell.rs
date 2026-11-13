@@ -88,6 +88,80 @@ const ONLINE_MISSING: &str = "Impossibile trovare i Servizi in linea relativi a 
 const QUOTES_SERVICE: &str = "Quotazioni in linea";
 /// Impostazione con l'ultimo aggiornamento riuscito (`gg/mm/aaaa hh:mm`).
 const QUOTES_UPDATED_KEY: &str = "quotes_updated_at";
+/// Orizzonte della previsione del saldo, in giorni.
+pub(super) const FORECAST_SETTING: &str = "forecast_days";
+pub(super) const FORECAST_VIEW_SETTING: &str = "forecast_view";
+/// Chiave della vecchia alternanza completa/compatta: serve a rileggere gli
+/// archivi già usati senza perdere la scelta fatta allora.
+pub(super) const FORECAST_LEGACY_VIEW_SETTING: &str = "forecast_compact";
+pub(super) const FORECAST_HORIZONS: [u32; 4] = [30, 60, 90, 365];
+pub(super) const FORECAST_VIEWS: [&str; 3] = ["full", "compact", "minimal"];
+
+/// Le tre forme della previsione: completa (12395), compatta (12417) e
+/// minima (12413/12414). Il template aperto dipende da questa scelta.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum ForecastView {
+    Full,
+    Compact,
+    Minimal,
+}
+
+impl ForecastView {
+    pub(super) fn index(self) -> usize {
+        match self {
+            ForecastView::Full => 0,
+            ForecastView::Compact => 1,
+            ForecastView::Minimal => 2,
+        }
+    }
+
+    pub(super) fn from_index(index: usize) -> ForecastView {
+        match index {
+            1 => ForecastView::Compact,
+            2 => ForecastView::Minimal,
+            _ => ForecastView::Full,
+        }
+    }
+
+    pub(super) fn key(self) -> &'static str {
+        FORECAST_VIEWS[self.index()]
+    }
+
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            ForecastView::Full => "Completa",
+            ForecastView::Compact => "Compatta",
+            ForecastView::Minimal => "Minima",
+        }
+    }
+
+    pub(super) fn parse(value: &str) -> Option<ForecastView> {
+        FORECAST_VIEWS
+            .iter()
+            .position(|key| *key == value)
+            .map(ForecastView::from_index)
+    }
+
+    /// Il template originale che mostra questa forma.
+    pub(super) fn template_id(self) -> i64 {
+        match self {
+            ForecastView::Full => 12395,
+            ForecastView::Compact => 12417,
+            ForecastView::Minimal => 12413,
+        }
+    }
+}
+
+pub(super) fn forecast_days_index(days: u32) -> usize {
+    FORECAST_HORIZONS
+        .iter()
+        .position(|value| *value == days)
+        .unwrap_or(0)
+}
+
+pub(super) fn forecast_days_at(index: usize) -> u32 {
+    FORECAST_HORIZONS[index.min(FORECAST_HORIZONS.len() - 1)]
+}
 /// Messaggio con cui il thread del download restituisce il lotto alla finestra.
 const WM_QUOTES: u32 = 0x8000 + 1;
 /// Messaggio con cui il thread della ricerca titoli restituisce i risultati.
@@ -111,7 +185,7 @@ struct CatRow {
 
 /// Stato del pannello d'inserimento del registro. I campi sono stringhe vere,
 /// non didascalie: la tastiera le modifica e `entry_save` le scrive
-/// nell'archivio. L'IVA resta dichiarata non gestita, come il modello dati.
+/// nell'archivio. L'IVA è quella della categoria, calcolata o scritta a mano.
 #[derive(Clone)]
 struct RegisterEntry {
     kind: usize,
@@ -121,6 +195,9 @@ struct RegisterEntry {
     payee: String,
     category: String,
     memo: String,
+    vat: String,
+    /// L'IVA nel campo è quella calcolata dal lordo, non scritta a mano.
+    vat_auto: bool,
     destination: String,
     focus: Option<usize>,
     replace: bool,
@@ -136,6 +213,8 @@ impl RegisterEntry {
             payee: String::new(),
             category: String::new(),
             memo: String::new(),
+            vat: String::new(),
+            vat_auto: false,
             destination: String::new(),
             focus: None,
             replace: true,
@@ -150,6 +229,8 @@ impl RegisterEntry {
             3 => &self.payee,
             4 => &self.category,
             5 => &self.memo,
+            6 if self.kind == 2 => &self.destination,
+            6 => &self.vat,
             _ => &self.destination,
         }
     }
@@ -162,7 +243,8 @@ impl RegisterEntry {
             3 => Some(&mut self.payee),
             4 => Some(&mut self.category),
             5 => Some(&mut self.memo),
-            6 => Some(&mut self.destination),
+            6 if self.kind == 2 => Some(&mut self.destination),
+            6 => Some(&mut self.vat),
             _ => None,
         }
     }
@@ -179,6 +261,16 @@ struct InvLine {
     vat: String,
     total: String,
     state: &'static str,
+}
+
+/// Modifica del prestito calcolata ma non ancora scritta: il riepilogo 12346
+/// la mostra, Invio la applica e Esc la butta via. `rate` è `None` quando il
+/// dialogo 12347 ha calcolato solo l'importo senza cambiare il tasso.
+#[derive(Clone, Debug)]
+pub(super) struct LoanPending {
+    pub rate: Option<f64>,
+    pub extra_payment: Money,
+    pub plan: Vec<AmortRow>,
 }
 
 pub struct Shell {
@@ -201,6 +293,12 @@ pub struct Shell {
     loan_account: Option<i64>,
     loan_terms: Option<LoanTerms>,
     loan_plan: Vec<AmortRow>,
+    /// Prestito scelto nella finestra originale di modifica: resta lo stesso
+    /// anche se nel frattempo cambia l'ordine degli altri conti.
+    loan_modify_account: Option<i64>,
+    /// Modifica in attesa di conferma nel riepilogo 12346: tasso nuovo (se
+    /// il flusso lo cambia), rata straordinaria e piano futuro calcolato.
+    loan_pending: Option<LoanPending>,
     budget_month: String,
     /// Mese su cui si apre la pagina Budget (quello con i dati).
     budget_home_month: String,
@@ -258,6 +356,19 @@ pub struct Shell {
     invest_collapsed: Vec<i64>,
     /// Conto evidenziato nel portafoglio.
     invest_selected: Option<i64>,
+    /// Conto e titolo scelti nel dialogo originale «Cambia quote» (25615).
+    portfolio_share_account: Option<i64>,
+    portfolio_share_security: Option<i64>,
+    /// Conto e titolo scelti nei dialoghi «Seleziona investimento» (18437) e
+    /// «Elimina investimento» (25608).
+    portfolio_delete_account: Option<i64>,
+    portfolio_delete_security: Option<i64>,
+    /// Dopo «Nuovo conto...» in Conti del portafoglio, riapre la finestra
+    /// 25604 quando il modulo ha salvato il conto investimenti.
+    portfolio_accounts_reopen: bool,
+    /// Identificativo del conto per ogni riga del dialogo 25604: se il conto
+    /// sparisce mentre la finestra è aperta, la riga non colpisce un altro.
+    portfolio_accounts_ids: Vec<i64>,
     /// Categorie chiuse dall'utente: le altre mostrano i figli.
     collapsed: Vec<i64>,
     /// Operazione copiata con Modifica > Copia, pronta per Incolla.
@@ -291,6 +402,12 @@ pub struct Shell {
     converter_replace: bool,
     /// Ordinamento dell'elenco conti scelto dalla barra laterale.
     account_sort: usize,
+    /// Sottomenu «Ordina elenco conti per» aperto.
+    account_sort_menu: bool,
+    /// Orizzonte scelto per «Prevedi saldo conto».
+    forecast_days: u32,
+    /// Vista scelta per i dettagli della previsione.
+    forecast_view: ForecastView,
     /// Pagina Ricerca titoli: testo, stato e risultati Yahoo.
     security_query: String,
     security_focus: bool,
@@ -343,6 +460,28 @@ impl Shell {
             .and_then(|v| v.parse::<usize>().ok())
             .unwrap_or(0)
             .min(2);
+        let forecast_days = app
+            .db
+            .setting(FORECAST_SETTING)
+            .and_then(|v| v.parse::<u32>().ok())
+            .map(|days| FORECAST_HORIZONS[forecast_days_index(days)])
+            .unwrap_or(FORECAST_HORIZONS[0]);
+        let forecast_view = app
+            .db
+            .setting(FORECAST_VIEW_SETTING)
+            .and_then(|value| ForecastView::parse(&value))
+            .or_else(|| {
+                app.db
+                    .setting(FORECAST_LEGACY_VIEW_SETTING)
+                    .map(|value| {
+                        if value == "1" {
+                            ForecastView::Compact
+                        } else {
+                            ForecastView::Full
+                        }
+                    })
+            })
+            .unwrap_or(ForecastView::Full);
         let mut shell = Shell {
             app,
             page: Page::Home,
@@ -361,6 +500,8 @@ impl Shell {
             loan_account: None,
             loan_terms: None,
             loan_plan: Vec::new(),
+            loan_modify_account: None,
+            loan_pending: None,
             budget_month,
             budget_home_month,
             budget_sort: (0, true),
@@ -399,6 +540,12 @@ impl Shell {
             invest_tab: InvestTab::Area,
             invest_collapsed: Vec::new(),
             invest_selected,
+            portfolio_share_account: None,
+            portfolio_share_security: None,
+            portfolio_delete_account: None,
+            portfolio_delete_security: None,
+            portfolio_accounts_reopen: false,
+            portfolio_accounts_ids: Vec::new(),
             collapsed: Vec::new(),
             clip: None,
             last_deleted: None,
@@ -415,6 +562,9 @@ impl Shell {
             converter_focus: None,
             converter_replace: true,
             account_sort,
+            account_sort_menu: false,
+            forecast_days,
+            forecast_view,
             security_query: String::new(),
             security_focus: false,
             security_results: Vec::new(),
@@ -459,25 +609,46 @@ impl Shell {
     }
 
     fn load_loan(&mut self) {
-        self.loan_account = self
-            .app
-            .accounts
-            .iter()
-            .find(|a| a.kind == AccountKind::Loan)
-            .map(|a| a.id);
-        self.loan_terms = self
+        // Il prestito scelto resta lo stesso finché esiste; solo all'ingresso,
+        // o se è sparito, si ripiega sul primo conto prestito. Un piano
+        // mancante non significa che il prestito non esista: le condizioni
+        // restano la fonte per calcolare il piano da mostrare.
+        let selected = self
             .loan_account
-            .and_then(|id| self.app.db.loan_terms(id).ok().flatten());
-        self.loan_plan = self
-            .loan_account
-            .and_then(|id| self.app.db.loan_plan(id).ok())
-            .unwrap_or_default();
-        // Senza un prestito registrato si mostra un piano di esempio, così la
-        // pagina resta leggibile e i calcoli sono verificabili.
-        if self.loan_plan.is_empty() {
+            .filter(|id| {
+                self.app
+                    .accounts
+                    .iter()
+                    .any(|a| a.id == *id && a.kind == AccountKind::Loan)
+            })
+            .or_else(|| {
+                self.app
+                    .accounts
+                    .iter()
+                    .find(|a| a.kind == AccountKind::Loan)
+                    .map(|a| a.id)
+            });
+        self.loan_account = selected;
+
+        let Some(account_id) = selected else {
+            // Nessun conto prestito: l'esempio serve solo alla pagina vuota.
+            self.loan_terms = None;
             let params = LoanParams::new(Money::from_units(12_000_000), 6.5, 120);
             self.loan_plan = loans::schedule(&params);
-            self.loan_terms = None;
+            return;
+        };
+
+        self.loan_terms = self.app.db.loan_terms(account_id).ok().flatten();
+        self.loan_plan = self.app.db.loan_plan(account_id).unwrap_or_default();
+        if self.loan_plan.is_empty() {
+            if let Some(terms) = self.loan_terms.clone() {
+                let mut params = LoanParams::new(terms.principal, terms.annual_rate, terms.months.max(1));
+                params.method = loans::LoanMethod::parse(&terms.method);
+                params.start = terms.start;
+                params.extra_payment = terms.extra_payment;
+                params.other_expenses = terms.other_expenses;
+                self.loan_plan = loans::schedule(&params);
+            }
         }
     }
 

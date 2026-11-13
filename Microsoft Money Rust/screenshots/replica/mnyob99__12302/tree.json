@@ -1,0 +1,41 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Conversione file",
+    "rect": [
+      0,
+      0,
+      414,
+      97
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 4035,
+      "class": "msctls_progress32",
+      "text": "Progress1",
+      "rect": [
+        10,
+        42,
+        393,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Conversione del file in corso.\r\nL'operazione potrebbe richiedere alcuni minuti.",
+      "rect": [
+        10,
+        9,
+        393,
+        33
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

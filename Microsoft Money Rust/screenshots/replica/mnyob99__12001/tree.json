@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Modifica categoria",
+    "rect": [
+      0,
+      0,
+      340,
+      154
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 102,
+      "class": "STATIC",
+      "text": "Nome precedente:",
+      "rect": [
+        8,
+        12,
+        93,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16647,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        108,
+        12,
+        150,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 104,
+      "class": "STATIC",
+      "text": "Nuovo &nome:",
+      "rect": [
+        8,
+        33,
+        69,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17025,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        108,
+        32,
+        150,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16209,
+      "class": "BUTTON",
+      "text": "Tipo",
+      "rect": [
+        8,
+        51,
+        250,
+        64
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16168,
+      "class": "BUTTON",
+      "text": "Categoria di &reddito",
+      "rect": [
+        24,
+        70,
+        118,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16167,
+      "class": "BUTTON",
+      "text": "Categoria di &spesa",
+      "rect": [
+        24,
+        90,
+        114,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        276,
+        12,
+        54,
+        21
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        276,
+        40,
+        54,
+        21
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

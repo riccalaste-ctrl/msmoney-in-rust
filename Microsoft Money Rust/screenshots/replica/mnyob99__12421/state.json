@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12421",
+  "safe_key": "mnyob99__12421",
+  "index": 307,
+  "module": "mnyob99",
+  "id": 12421,
+  "title": "Grafico",
+  "command": "WM_COMMAND 9307",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      443,
+      261
+    ],
+    "size": [
+      474,
+      202
+    ],
+    "crop": [
+      443,
+      261,
+      474,
+      202
+    ],
+    "body_top": 261,
+    "footer_y": 443
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12421\\shot.png",
+  "shot_sha256": "443a0333e5870a9e85c3432d084e78a24bfdc07f5c6a6fc214d0b4be634d0c8b",
+  "tree": "screenshots\\replica\\mnyob99__12421\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12421\\template.json",
+  "controls": 18,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12421\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      474,
+      202
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 18
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

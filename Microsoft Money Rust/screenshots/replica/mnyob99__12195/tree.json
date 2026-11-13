@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Servizi in linea",
+    "rect": [
+      0,
+      0,
+      394,
+      243
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16721,
+      "class": "STATIC",
+      "text": "La valuta dei seguenti investimenti è stata cambiata in euro.{{fnts=2}}",
+      "rect": [
+        10,
+        12,
+        372,
+        22
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16722,
+      "class": "STATIC",
+      "text": "La valuta di ogni investimento verrà automaticamente convertita. Per tenere traccia della valuta corrente, deselezionare la casella di controllo dell'investimento desiderato.",
+      "rect": [
+        10,
+        40,
+        370,
+        45
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16984,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        10,
+        96,
+        142,
+        110
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16723,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        160,
+        92,
+        216,
+        62
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16724,
+      "class": "STATIC",
+      "text": "AVVISO: deselezionando un investimento potrebbero verificarsi delle inesattezze nel file.",
+      "rect": [
+        174,
+        108,
+        188,
+        45
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        308,
+        188,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

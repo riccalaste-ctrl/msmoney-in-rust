@@ -1,0 +1,209 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Acquisto investimento",
+    "rect": [
+      0,
+      0,
+      363,
+      217
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 102,
+      "class": "STATIC",
+      "text": "&Conto investimenti:",
+      "rect": [
+        9,
+        12,
+        90,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16797,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        104,
+        12,
+        195,
+        120
+      ]
+    },
+    {
+      "index": 2,
+      "id": 103,
+      "class": "STATIC",
+      "text": "&Investimento:",
+      "rect": [
+        9,
+        36,
+        68,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16772,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        104,
+        36,
+        195,
+        120
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16798,
+      "class": "STATIC",
+      "text": "&Quantità:",
+      "rect": [
+        98,
+        66,
+        45,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16799,
+      "class": "classregedit",
+      "text": "{{imes=7}}",
+      "rect": [
+        148,
+        63,
+        132,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16800,
+      "class": "STATIC",
+      "text": "&Prezzo:",
+      "rect": [
+        58,
+        90,
+        84,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16801,
+      "class": "classregedit",
+      "text": "{{imes=7}}",
+      "rect": [
+        148,
+        87,
+        132,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16802,
+      "class": "STATIC",
+      "text": "C&ommissioni:",
+      "rect": [
+        81,
+        114,
+        62,
+        12
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16803,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        148,
+        111,
+        132,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 16804,
+      "class": "STATIC",
+      "text": "Importo totale &versato:",
+      "rect": [
+        36,
+        138,
+        106,
+        12
+      ]
+    },
+    {
+      "index": 11,
+      "id": 16805,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        148,
+        135,
+        132,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 104,
+      "class": "STATIC",
+      "text": "No&te:",
+      "rect": [
+        36,
+        160,
+        30,
+        15
+      ]
+    },
+    {
+      "index": 13,
+      "id": 16806,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        76,
+        159,
+        204,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        304,
+        12,
+        50,
+        18
+      ]
+    },
+    {
+      "index": 15,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        304,
+        36,
+        50,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

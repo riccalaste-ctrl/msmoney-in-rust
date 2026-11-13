@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      420,
+      363
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1119,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        0,
+        117,
+        418,
+        219
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1072,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        4,
+        0,
+        408,
+        98
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1092,
+      "class": "STATIC",
+      "text": "Creare un nuovo file solo se si desidera gestire in modo indipendente diversi insiemi di conti, ad esempio per due diverse attività professionali. Per aggiungere nuovi conti, non è necessario creare nuovi file. I conti tenuti su file distinti non possono essere utilizzati per rendiconti o grafici combinati.",
+      "rect": [
+        15,
+        10,
+        382,
+        50
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1094,
+      "class": "STATIC",
+      "text": "Per creare un nuovo conto anziché generare un nuovo file, scegliere Annulla. Nella parte superiore della schermata fare clic su Conti, quindi su Impostare conti.",
+      "rect": [
+        15,
+        66,
+        382,
+        24
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

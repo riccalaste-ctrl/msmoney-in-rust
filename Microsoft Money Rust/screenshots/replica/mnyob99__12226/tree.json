@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Modifica categoria",
+    "rect": [
+      0,
+      0,
+      342,
+      306
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Cam&biare categoria in:",
+      "rect": [
+        15,
+        12,
+        112,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2803,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        32,
+        202,
+        190
+      ]
+    },
+    {
+      "index": 2,
+      "id": 2802,
+      "class": "STATIC",
+      "text": "È possibile selezionare più operazioni nell'elenco prima di aprire questa finestra. Tenere premuto MAIUSC o CTRL mentre si fa clic sulle operazioni da selezionare.",
+      "rect": [
+        14,
+        216,
+        242,
+        52
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        226,
+        32,
+        106,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2801,
+      "class": "BUTTON",
+      "text": "&Cancella categoria",
+      "rect": [
+        226,
+        192,
+        106,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        226,
+        56,
+        106,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

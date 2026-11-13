@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      472,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Metodo di calcolo dell'interesse{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        278,
+        58
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13134,
+      "class": "BUTTON",
+      "text": "&Basato sulla data effettiva di erogazione{{fnts=1}}",
+      "rect": [
+        138,
+        82,
+        322,
+        24
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13135,
+      "class": "BUTTON",
+      "text": "Basato sulla data in cui il &creditore riceve il pagamento{{fnts=1}}",
+      "rect": [
+        138,
+        105,
+        330,
+        24
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13136,
+      "class": "BUTTON",
+      "text": "A capitalizzazione se&mestrale{{fnts=1}}",
+      "rect": [
+        138,
+        129,
+        267,
+        24
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12264,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1221066816,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 274,
+  "h": 170,
+  "title": "",
+  "font": "Tohoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1,
+      "class": "classbarnpict",
+      "style": 1342308356,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 0,
+      "w": 77,
+      "h": 170,
+      "text": "paywiz"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 87,
+      "y": 14,
+      "w": 170,
+      "h": 20,
+      "text": "Payee Name:{{fnts=6}}"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 87,
+      "y": 57,
+      "w": 43,
+      "h": 8,
+      "text": "&Payee:"
+    },
+    {
+      "id": 5,
+      "class": "EDIT",
+      "style": 1350631552,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 133,
+      "y": 55,
+      "w": 132,
+      "h": 14,
+      "text": ""
+    },
+    {
+      "id": 6,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 87,
+      "y": 78,
+      "w": 34,
+      "h": 9,
+      "text": "P&honeitc:"
+    },
+    {
+      "id": 7,
+      "class": "ClassMoneyImeEdit",
+      "style": 1350762624,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 133,
+      "y": 76,
+      "w": 132,
+      "h": 12,
+      "text": "{{imes=5}}"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12103,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 56,
+  "y": 34,
+  "w": 224,
+  "h": 45,
+  "title": "Nuova valuta",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 108,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 10,
+      "w": 27,
+      "h": 12,
+      "text": "&Nome:"
+    },
+    {
+      "id": 17024,
+      "class": "EDIT",
+      "style": 1350762624,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 62,
+      "y": 8,
+      "w": 112,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 109,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 26,
+      "w": 49,
+      "h": 8,
+      "text": "&Abbreviazione:"
+    },
+    {
+      "id": 17041,
+      "class": "EDIT",
+      "style": 1350762624,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 62,
+      "y": 24,
+      "w": 26,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342373889,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 179,
+      "y": 8,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342373888,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 179,
+      "y": 24,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

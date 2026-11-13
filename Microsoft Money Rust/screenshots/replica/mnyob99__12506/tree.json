@@ -1,0 +1,221 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Imposta stampa portafoglio",
+    "rect": [
+      0,
+      0,
+      499,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16178,
+      "class": "STATIC",
+      "text": "Impostazione:",
+      "rect": [
+        15,
+        10,
+        69,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 4008,
+      "class": "STATIC",
+      "text": "Stampa portafoglio",
+      "rect": [
+        90,
+        10,
+        180,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 4007,
+      "class": "BUTTON",
+      "text": "&Stampante",
+      "rect": [
+        12,
+        30,
+        400,
+        54
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1136,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        16,
+        52,
+        387,
+        60
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1072,
+      "class": "BUTTON",
+      "text": "Orientamento",
+      "rect": [
+        12,
+        94,
+        158,
+        69
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1084,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        22,
+        114,
+        30,
+        30
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1056,
+      "class": "BUTTON",
+      "text": "&Verticale",
+      "rect": [
+        74,
+        112,
+        80,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1057,
+      "class": "BUTTON",
+      "text": "&Orizzontale",
+      "rect": [
+        74,
+        134,
+        80,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1073,
+      "class": "BUTTON",
+      "text": "Foglio",
+      "rect": [
+        184,
+        94,
+        228,
+        69
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1089,
+      "class": "STATIC",
+      "text": "&Dimensioni:",
+      "rect": [
+        200,
+        116,
+        56,
+        12
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1137,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        266,
+        111,
+        138,
+        91
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1090,
+      "class": "STATIC",
+      "text": "O&rigine:",
+      "rect": [
+        200,
+        136,
+        42,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1138,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        266,
+        135,
+        138,
+        60
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        424,
+        10,
+        66,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        424,
+        36,
+        66,
+        18
+      ]
+    },
+    {
+      "index": 15,
+      "id": 1025,
+      "class": "BUTTON",
+      "text": "Op&zioni...",
+      "rect": [
+        424,
+        60,
+        66,
+        18
+      ]
+    },
+    {
+      "index": 16,
+      "id": 1038,
+      "class": "BUTTON",
+      "text": "?",
+      "rect": [
+        424,
+        84,
+        66,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

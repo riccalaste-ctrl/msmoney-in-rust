@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "File di backup disponibili",
+    "rect": [
+      0,
+      0,
+      409,
+      210
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Scegliere il file di backup da ripristinare:",
+      "rect": [
+        12,
+        14,
+        249,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1083,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        28,
+        386,
+        99
+      ]
+    },
+    {
+      "index": 2,
+      "id": 4,
+      "class": "BUTTON",
+      "text": "S&eleziona altro file di backup...",
+      "rect": [
+        4,
+        154,
+        154,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 3,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        166,
+        154,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "&Ripristina",
+      "rect": [
+        249,
+        154,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        332,
+        154,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1084,
+      "class": "STATIC",
+      "text": "Static",
+      "rect": [
+        12,
+        132,
+        386,
+        14
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

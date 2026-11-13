@@ -1,0 +1,56 @@
+{
+  "module": "mnyob99",
+  "id": 3505,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1342177344,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 277,
+  "h": 81,
+  "title": "",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1119,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 6,
+      "y": 45,
+      "w": 260,
+      "h": 30,
+      "text": ""
+    },
+    {
+      "id": 1072,
+      "class": "BUTTON",
+      "style": 1342177287,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 6,
+      "y": 6,
+      "w": 259,
+      "h": 39,
+      "text": ""
+    },
+    {
+      "id": 1092,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 10,
+      "y": 14,
+      "w": 250,
+      "h": 25,
+      "text": "Scegliere il nome file e il percorso per il rendiconto. Dalla casella di riepilogo a discesa Tipo file selezionare Testo delimitato da tabulazione per poter aprire il file con altre applicazioni."
+    }
+  ]
+}

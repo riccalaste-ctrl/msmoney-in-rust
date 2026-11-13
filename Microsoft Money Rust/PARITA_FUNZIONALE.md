@@ -3,8 +3,9 @@
 ## Criterio
 
 La parità è misurata su ciò che l'utente vede e fa: dati, struttura, menu,
-terminologia, calcoli e flussi. Non è una traduzione binaria delle ~111.343
-funzioni decompilate: è una riscrittura Rust verificata sui dati reali di
+terminologia, calcoli e flussi. Non è una traduzione binaria delle 135.000
+funzioni del corpus (135.002 righe, di cui 2 non-funzioni): è una riscrittura
+Rust verificata sui dati reali di
 `sample.mny`, sulle risorse PE (menu/dialoghi) e su test ripetibili.
 
 ## Dati
@@ -35,7 +36,7 @@ riferimento e per i test del parser.
 | Elenco conti raggruppato con subtotali | `views::accounts` | completo |
 | Categorie gerarchiche | `views::categories` | completo |
 | Budget mensile con proiezione | `views_more::budget` | completo |
-| Portafoglio e quotazioni | `views_more::portfolio` | completo (colonne scelte e ordinate, raggruppamento per conto/tipo/valuta) |
+| Portafoglio e quotazioni | `views_more::portfolio` | completo (colonne scelte e ordinate, raggruppamento per conto/tipo/valuta, cambio quote 25615 con frazionamento persistente) |
 | Prestiti e ammortamento | `views_more::loans` | completo |
 | Rettifica di una posizione | `InvestForm` (tipo «Rettifica») | completo |
 | Procedura guidata acquisto/vendita | `InvestWizardForm` | completo |
@@ -49,7 +50,7 @@ riferimento e per i test del parser.
 | Convertitore valute | `views_more::tools` | completo |
 | Guida offline (F1) | `views_more::help` | completo (147 argomenti) |
 | Informazioni su Money | `Dialog::About` | completo |
-| Catalogo finestre originali | `ui::dialogs_catalog` | 676 template, 238 voci, 6.806 controlli: anteprima interattiva; colonne e raggruppamento del portafoglio già cablati |
+| Catalogo finestre originali | `ui::dialogs_catalog` | 676 template, 238 voci, 6.806 controlli: anteprima interattiva; colonne, raggruppamento e cambio quote del portafoglio già cablati |
 
 ## Comandi e formati
 
@@ -97,7 +98,7 @@ riferimento e per i test del parser.
 
 ## Evidenze
 
-- `cargo test`: 169 test, 0 falliti, 1 di rete ignorato.
+- `cargo test`: 401 test, 0 falliti, 1 di rete ignorato (408 verdi con integrazioni, binari e doc-test).
 - `--self-check`: JSON con `ok:true` e conteggi.
 - `screenshots/page_*.png`: 11 pagine renderizzate.
 - `screenshots/v4_new_scheduled.png`: dialogo scadenza con intervallo, rate,
@@ -162,8 +163,8 @@ Prove: `cargo test` 125/125; catture `r50_home.png`, `r53`-`r55` (wizard),
 
 1. Cattura di riferimento dell'originale in VM per misurare i pixel delle
    singole schermate (oggi il confronto è sulle risorse e sulle GIF della guida).
-2. Dialoghi di investimento avanzato (rettifica interessi, cambio quote) con
-   procedura guidata come l'originale.
+2. Dialoghi di investimento avanzato (rettifica interessi) con procedura
+   guidata come l'originale; il cambio quote 25615 è ora cablato.
 
 ## Riferimento reale (2026-10-18)
 

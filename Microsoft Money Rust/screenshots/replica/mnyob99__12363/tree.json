@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Aggiorna conto pensionistico: %1",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Categoria e sottocategoria:",
+      "rect": [
+        140,
+        88,
+        135,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1033,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        140,
+        110,
+        172,
+        171
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1034,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        140,
+        140,
+        172,
+        171
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1004,
+      "class": "BUTTON",
+      "text": "&< Indietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Posticipa",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "STATEMNT",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Indicare come classificare i contributi del datore di lavoro sul conto{{fnts=6}}",
+      "rect": [
+        140,
+        20,
+        284,
+        64
+      ]
+    },
+    {
+      "index": 8,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Immettere, ad esempio, \"Retribuzione\" nella casella Categoria e \"Integr. pens. azienda\" nella casella Sottocategoria.",
+      "rect": [
+        140,
+        168,
+        284,
+        76
+      ]
+    },
+    {
+      "index": 9,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

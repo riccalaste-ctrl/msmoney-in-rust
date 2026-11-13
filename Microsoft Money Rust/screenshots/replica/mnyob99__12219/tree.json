@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Riconcilia %1",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16814,
+      "class": "classbarnpict",
+      "text": "CONGRATS",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 107,
+      "class": "STATIC",
+      "text": "Riconciliazione completata{{fnts=6}}",
+      "rect": [
+        140,
+        24,
+        274,
+        34
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16178,
+      "class": "STATIC",
+      "text": "Il conto \"%1\" è stato riconciliato fino al %2.",
+      "rect": [
+        140,
+        66,
+        274,
+        44
+      ]
+    },
+    {
+      "index": 3,
+      "id": 4038,
+      "class": "BUTTON",
+      "text": "&Effettua pagamento",
+      "rect": [
+        178,
+        291,
+        117,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 5,
+      "id": 4039,
+      "class": "BUTTON",
+      "text": "&Posticipa pagamento",
+      "rect": [
+        308,
+        291,
+        117,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "È presente un credito residuo sulla carta di credito. Immettere un nuovo pagamento?",
+      "rect": [
+        140,
+        116,
+        284,
+        68
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

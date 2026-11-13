@@ -1,0 +1,20 @@
+WINDOW: Personalizza rendiconto
+   0 Pane                   x= 442 y= 251 w=  45 h= 20  Titolo:
+   1 Pane                   x= 487 y= 249 w= 296 h= 20  Destinazioni di spesa
+   2 Pane                   x= 442 y= 282 w= 476 h=237  
+   3 Pane                   x= 446 y= 322 w= 468 h=193  Righe e colonne
+   4 Pane                   x= 458 y= 337 w=  32 h= 13  Righe:
+   5 Pane                   x= 511 y= 335 w= 150 h= 21  Sottocategorie
+   6 Pane                   x= 458 y= 364 w=  45 h= 13  Colonne:
+   7 Pane                   x= 511 y= 363 w= 150 h= 21  Solo totale
+   8 Pane                   x= 458 y= 390 w= 114 h= 16  Ordina per importo
+   9 Pane                   x= 458 y= 416 w= 150 h= 20  Includi abbreviazioni
+  10 Pane                   x= 688 y= 337 w= 107 h= 13  Unisci valori inferiori al
+  11 Pane                   x= 802 y= 335 w=  42 h= 20  
+  12 Pane                   x= 850 y= 337 w=  65 h= 16  % del totale.
+  13 Pane                   x= 660 y= 525 w=  60 h= 20  OK
+  14 Pane                   x= 726 y= 525 w=  60 h= 20  Annulla
+  15 Pane                   x= 792 y= 525 w=  60 h= 20  Applica
+  16 Pane                   x= 858 y= 525 w=  60 h= 20  Reimposta
+  17 Pane                   x= 445 y= 520 w=  24 h= 26  
+  18 Pane                   x= 445 y= 520 w=  24 h= 26  

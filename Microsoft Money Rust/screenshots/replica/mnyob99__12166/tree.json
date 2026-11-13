@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Prezzo dopo il frazionamento",
+    "rect": [
+      0,
+      0,
+      348,
+      174
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "Immettere il prezzo dopo il frazionamento. Tale prezzo verrà utilizzato per convertire in contanti le quote non intere.",
+      "rect": [
+        12,
+        9,
+        231,
+        39
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16722,
+      "class": "STATIC",
+      "text": "Investimento:",
+      "rect": [
+        12,
+        57,
+        68,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16754,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        104,
+        56,
+        140,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16723,
+      "class": "STATIC",
+      "text": "&Prezzo:",
+      "rect": [
+        12,
+        82,
+        39,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16801,
+      "class": "classregedit",
+      "text": "{{imes=7}}",
+      "rect": [
+        104,
+        81,
+        138,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16283,
+      "class": "STATIC",
+      "text": "Sarà possibile modificare successivamente il prezzo nel Portafoglio investimenti.",
+      "rect": [
+        12,
+        111,
+        324,
+        27
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        270,
+        12,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

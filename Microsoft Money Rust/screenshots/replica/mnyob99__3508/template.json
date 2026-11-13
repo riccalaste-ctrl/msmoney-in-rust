@@ -1,0 +1,68 @@
+{
+  "module": "mnyob99",
+  "id": 3508,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1342178368,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 280,
+  "h": 198,
+  "title": "",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1119,
+      "class": "STATIC",
+      "style": 1073872896,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 48,
+      "w": 279,
+      "h": 150,
+      "text": ""
+    },
+    {
+      "id": 1072,
+      "class": "BUTTON",
+      "style": 1342177287,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 3,
+      "y": 0,
+      "w": 272,
+      "h": 45,
+      "text": ""
+    },
+    {
+      "id": 1092,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 10,
+      "y": 6,
+      "w": 255,
+      "h": 17,
+      "text": "Scegliere il file immagine da utilizzare quale logo della società. È possibile utilizzare file bitmap di Windows (.BMP), immagini GIF (.GIF) o JPEG (.JPG)."
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 10,
+      "y": 25,
+      "w": 255,
+      "h": 15,
+      "text": "Nel corso della stampa il logo verrà ridimensionato per adattarsi al modello selezionato."
+    }
+  ]
+}

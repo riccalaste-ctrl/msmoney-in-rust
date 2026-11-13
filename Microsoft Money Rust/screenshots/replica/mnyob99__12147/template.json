@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12147,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 47,
+  "y": 77,
+  "w": 234,
+  "h": 95,
+  "title": "Saldo iniziale conto cassa",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 16752,
+      "class": "STATIC",
+      "style": 1342177408,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 169,
+      "h": 31,
+      "text": ""
+    },
+    {
+      "id": 16721,
+      "class": "STATIC",
+      "style": 1342177292,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 44,
+      "w": 46,
+      "h": 10,
+      "text": "&Saldo iniziale:"
+    },
+    {
+      "id": 16190,
+      "class": "classregedit",
+      "style": 1350766720,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 61,
+      "y": 43,
+      "w": 100,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 16297,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 59,
+      "w": 169,
+      "h": 26,
+      "text": "Saldo iniziale ricavato dal saldo di chiusura cassa presente sull'ultimo estratto ricevuto, relativo al conto."
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342374657,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 186,
+      "y": 8,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342373888,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 186,
+      "y": 24,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Budget automatico",
+    "rect": [
+      0,
+      0,
+      346,
+      253
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 10,
+      "class": "STATIC",
+      "text": "La funzione Budget automatico utilizza i dati inseriti per definire gli importi del bilancio preventivo.",
+      "rect": [
+        12,
+        9,
+        244,
+        30
+      ]
+    },
+    {
+      "index": 1,
+      "id": 11,
+      "class": "BUTTON",
+      "text": "Utilizza dati disponibili da",
+      "rect": [
+        12,
+        45,
+        244,
+        66
+      ]
+    },
+    {
+      "index": 2,
+      "id": 12,
+      "class": "STATIC",
+      "text": "&Intervallo di date:",
+      "rect": [
+        24,
+        68,
+        86,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16455,
+      "class": "classbarncombo",
+      "text": "",
+      "rect": [
+        117,
+        64,
+        132,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13,
+      "class": "STATIC",
+      "text": "&Da:",
+      "rect": [
+        24,
+        90,
+        32,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16202,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        56,
+        87,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 14,
+      "class": "STATIC",
+      "text": "&A:",
+      "rect": [
+        141,
+        90,
+        22,
+        15
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16203,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        174,
+        87,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16627,
+      "class": "BUTTON",
+      "text": "Arrotondamento",
+      "rect": [
+        12,
+        117,
+        120,
+        99
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16628,
+      "class": "BUTTON",
+      "text": "&Mille lire",
+      "rect": [
+        24,
+        153,
+        62,
+        15
+      ]
+    },
+    {
+      "index": 10,
+      "id": 16629,
+      "class": "BUTTON",
+      "text": "Di&ecimila lire",
+      "rect": [
+        24,
+        172,
+        82,
+        15
+      ]
+    },
+    {
+      "index": 11,
+      "id": 16630,
+      "class": "BUTTON",
+      "text": "Cent&o lire",
+      "rect": [
+        24,
+        134,
+        68,
+        15
+      ]
+    },
+    {
+      "index": 12,
+      "id": 16631,
+      "class": "BUTTON",
+      "text": "&Non arrotondare",
+      "rect": [
+        24,
+        192,
+        98,
+        15
+      ]
+    },
+    {
+      "index": 13,
+      "id": 16632,
+      "class": "BUTTON",
+      "text": "Nuovo budget per",
+      "rect": [
+        138,
+        117,
+        200,
+        99
+      ]
+    },
+    {
+      "index": 14,
+      "id": 16633,
+      "class": "BUTTON",
+      "text": "So&lo categorie senza budget",
+      "rect": [
+        150,
+        136,
+        177,
+        15
+      ]
+    },
+    {
+      "index": 15,
+      "id": 16634,
+      "class": "BUTTON",
+      "text": "&Tutte le categorie",
+      "rect": [
+        150,
+        156,
+        106,
+        15
+      ]
+    },
+    {
+      "index": 16,
+      "id": 16635,
+      "class": "BUTTON",
+      "text": "Seleziona &categorie...",
+      "rect": [
+        150,
+        176,
+        130,
+        15
+      ]
+    },
+    {
+      "index": 17,
+      "id": 16636,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        150,
+        195,
+        180,
+        15
+      ]
+    },
+    {
+      "index": 18,
+      "id": 17031,
+      "class": "BUTTON",
+      "text": "Nuovo",
+      "rect": [
+        279,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 19,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        279,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

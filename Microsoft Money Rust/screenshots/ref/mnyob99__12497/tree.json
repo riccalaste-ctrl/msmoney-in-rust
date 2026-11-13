@@ -1,0 +1,7 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12497",
+  "reachable": false,
+  "source": "none",
+  "reason": "Variante non usata dal wizard titoli. Prova mancante: Il percorso cablato apre 12134 per le azioni; 12497 non è raggiunto da nessun handler applicativo."
+}

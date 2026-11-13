@@ -1,0 +1,221 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      382,
+      258
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1092,
+      "class": "STATIC",
+      "text": "Scegliere nome file e directory per il file esportato.",
+      "rect": [
+        12,
+        9,
+        237,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1090,
+      "class": "STATIC",
+      "text": "&Nome file:",
+      "rect": [
+        12,
+        32,
+        51,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1152,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        12,
+        57,
+        135,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1120,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        84,
+        135,
+        138
+      ]
+    },
+    {
+      "index": 4,
+      "id": 100,
+      "class": "STATIC",
+      "text": "&Directory:",
+      "rect": [
+        160,
+        32,
+        50,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1088,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        160,
+        57,
+        138,
+        14
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1121,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        160,
+        84,
+        138,
+        96
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1089,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        -1500,
+        -1500,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1093,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        -1500,
+        -1500,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1136,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        -1500,
+        -1500,
+        24,
+        1
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1091,
+      "class": "STATIC",
+      "text": "&Unità:",
+      "rect": [
+        160,
+        178,
+        33,
+        15
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1137,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        160,
+        198,
+        138,
+        60
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        310,
+        9,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 13,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        310,
+        33,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1038,
+      "class": "BUTTON",
+      "text": "?",
+      "rect": [
+        310,
+        58,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 15,
+      "id": 1040,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        -1500,
+        -1500,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 16,
+      "id": 1037,
+      "class": "BUTTON",
+      "text": "R&ete...",
+      "rect": [
+        310,
+        84,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

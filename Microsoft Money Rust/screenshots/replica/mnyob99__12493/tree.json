@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Barra di stato",
+    "rect": [
+      0,
+      0,
+      481,
+      276
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1327,
+      "class": "BUTTON",
+      "text": "&Visualizza la barra di stato nella parte inferiore di Gestione portafoglio",
+      "rect": [
+        26,
+        12,
+        378,
+        22
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Campi visualizzati sulla barra di stato{{fnts=2}}",
+      "rect": [
+        15,
+        63,
+        458,
+        165
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Selezionare i campi da visualizzare sulla barra di stato:",
+      "rect": [
+        38,
+        84,
+        339,
+        26
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1339,
+      "class": "STATIC",
+      "text": "Posizione &1:",
+      "rect": [
+        26,
+        111,
+        96,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1335,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        142,
+        111,
+        316,
+        102
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1340,
+      "class": "STATIC",
+      "text": "Posizione &2:",
+      "rect": [
+        26,
+        147,
+        96,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1336,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        142,
+        147,
+        316,
+        102
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1341,
+      "class": "STATIC",
+      "text": "Posizione &3:",
+      "rect": [
+        26,
+        184,
+        96,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1338,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        142,
+        184,
+        316,
+        92
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

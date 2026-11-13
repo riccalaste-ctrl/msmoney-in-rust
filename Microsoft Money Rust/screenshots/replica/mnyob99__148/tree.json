@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1168,
+      "class": "STATIC",
+      "text": "Si desidera associare il prestito all'attività \"%1\"?{{fnts=6}}",
+      "rect": [
+        140,
+        24,
+        284,
+        50
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1163,
+      "class": "BUTTON",
+      "text": "&Sì",
+      "rect": [
+        150,
+        75,
+        112,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1164,
+      "class": "BUTTON",
+      "text": "N&o",
+      "rect": [
+        150,
+        98,
+        112,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "È possibile ad esempio associare un mutuo a un immobile.",
+      "rect": [
+        150,
+        120,
+        273,
+        45
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "È necessario associare un prestito rateale detraibile a un immobile, anche se il denaro è stato utilizzato ad esempio per l'acquisto di un'auto o un'imbarcazione.",
+      "rect": [
+        150,
+        172,
+        273,
+        45
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1189,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        9
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

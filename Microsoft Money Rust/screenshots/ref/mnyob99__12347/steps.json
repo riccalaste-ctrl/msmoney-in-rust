@@ -1,0 +1,55 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12347",
+  "outcome": "recorded",
+  "source": "original",
+  "command": "Prestiti > Modifica prestito... > Altre spese (dialogo originale 12347: nuovo importo di capitale più interessi, pagamento straordinario e altre spese)",
+  "steps": [
+    {
+      "action": "open",
+      "archive": "screenshots/loan_fixture.mny",
+      "sha256": "873dc233d7558e91caa8e1ca3988ec9f51e850006369e36bfca06b3cd3566d70"
+    },
+    {
+      "action": "navigate",
+      "target": "Prestito Test > Visualizza Dettagli conto > Modifica condizioni prestito..."
+    },
+    {
+      "action": "click",
+      "target": "Avanti",
+      "control": 12324
+    },
+    {
+      "action": "choose",
+      "target": "Tasso di interesse",
+      "control": 1064
+    },
+    {
+      "action": "click",
+      "target": "Avanti",
+      "control": 12324,
+      "note": "data efficacia"
+    },
+    {
+      "action": "choose",
+      "target": "Tasso fisso",
+      "control": 1071
+    },
+    {
+      "action": "click",
+      "target": "Avanti",
+      "control": 12324,
+      "note": "pagina importo"
+    },
+    {
+      "action": "capture",
+      "target": "Nuovo importo di capitale piu interessi (12347)"
+    },
+    {
+      "action": "close",
+      "target": "dialog",
+      "note": "Annulla"
+    }
+  ],
+  "reason": ""
+}

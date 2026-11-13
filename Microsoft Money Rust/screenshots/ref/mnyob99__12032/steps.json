@@ -1,0 +1,9 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12032",
+  "outcome": "blocked",
+  "source": "matrix",
+  "command": "Registro > Riconcilia (modulo nativo)",
+  "steps": [],
+  "reason": "Percorso originale non automatizzato: il comando della matrice è un modulo nativo della replica, non un dialogo originale."
+}

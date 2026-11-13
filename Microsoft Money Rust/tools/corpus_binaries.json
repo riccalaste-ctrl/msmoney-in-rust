@@ -1,0 +1,475 @@
+{
+  "root": "../Money2000_Aggiornato/System",
+  "excluded": [
+    {
+      "file": "MoneyLaunch.exe",
+      "reason": "launcher aggiunto dall'aggiornamento, non nel set originale dei 92"
+    },
+    {
+      "file": "tmplbldr.exe",
+      "reason": "modulo MoneyFatture aggiunto dall'aggiornamento, non nel set originale dei 92"
+    }
+  ],
+  "binaries": [
+    {
+      "module": "aw",
+      "file": "aw.dll",
+      "sha256": "1f39fa9828bfe17d7e3d3e460aef2478929fec8d532ab489d6cf28e58b9e8830"
+    },
+    {
+      "module": "cabinet",
+      "file": "cabinet.dll",
+      "sha256": "b9ac3788af6627038eb378fc5ac4c34742266d0bf870f5b7b00be82978fe34a4"
+    },
+    {
+      "module": "calutil",
+      "file": "calutil.dll",
+      "sha256": "2e96be8cfc209f9b33005f65036b5da6468d0f5ee732b817e8ebfee32467c347"
+    },
+    {
+      "module": "compdll",
+      "file": "compdll.dll",
+      "sha256": "8707ee7558ef156d79c249c74c010bd8aad522c422bcb95b85ac949157abfe61"
+    },
+    {
+      "module": "dbcnv99",
+      "file": "dbcnv99.dll",
+      "sha256": "f8606790a604013e240df65a1be65a041e45ceb82e5de5cfb0f084921aa45b97"
+    },
+    {
+      "module": "eulareg",
+      "file": "EulaReg.dll",
+      "sha256": "d56008b454689e83d3f6bd92a1e9bfbcc18e87e9e1385f82e25a6800932979d2"
+    },
+    {
+      "module": "hhctrl",
+      "file": "hhctrl.ocx",
+      "sha256": "5b296e3a88f81ce2e9c961058240b02c3e8426a263a3f64d8d6fcab0fe4383d6"
+    },
+    {
+      "module": "imagehlp",
+      "file": "imagehlp.dll",
+      "sha256": "e91c5f167680b75f77b42b82e4e0f14f939515d7a29001d9b872b694d8a59661"
+    },
+    {
+      "module": "imgwalk",
+      "file": "imgwalk.dll",
+      "sha256": "cc535f8e5c7b30e0b759ad197d9ac9b1de7d989050ee343e30e9d77369731c39"
+    },
+    {
+      "module": "inv7",
+      "file": "inv7.ocx",
+      "sha256": "406e2d282a8fc7f44282c9a5c3047e76f8048b7170cd34e7387f12f8e03e2b45"
+    },
+    {
+      "module": "itircl",
+      "file": "itircl.dll",
+      "sha256": "42ee2e3435975738d07e335800b26d0df70a22daa5441aa58688ff3ef7566dc2"
+    },
+    {
+      "module": "itss",
+      "file": "itss.dll",
+      "sha256": "f6bb9d52fc48e58d38e8e0bc739f0b39ff78e51391ac75846bccba00df9d3278"
+    },
+    {
+      "module": "j3cvt",
+      "file": "j3cvt.dll",
+      "sha256": "50debc52df6e6209c9d81ea9905a8c03d6a6e3ee2e6692dc71cd1b9fa77a87dd"
+    },
+    {
+      "module": "mcshdlr",
+      "file": "mcshdlr.dll",
+      "sha256": "1ed6a653f665fd68b4ef1fad9e2ae4a25d8f35003bd907c097033a37e102d84d"
+    },
+    {
+      "module": "mcsync",
+      "file": "mcsync.dll",
+      "sha256": "1e696fc3d35fc05999707859866f22d0422b07e5cf1e0bb1ea15491b15ce0c4f"
+    },
+    {
+      "module": "mfc42",
+      "file": "mfc42.dll",
+      "sha256": "b425416ef76168024130c26d48df635c38cefb3f7d826ede4b3eee86e765d7de"
+    },
+    {
+      "module": "mnyadv",
+      "file": "mnyadv.dll",
+      "sha256": "7706774ca320f88612c8e7c04b41983a41337855c63d213667003fbbdec9c3d1"
+    },
+    {
+      "module": "mnyagent",
+      "file": "mnyagent.exe",
+      "sha256": "bbe531b547ae6f1e23fa42988a735d21de0006b686ce76b91f34ddf3453c2966"
+    },
+    {
+      "module": "mnycore",
+      "file": "mnycore.dll",
+      "sha256": "68bee98e58acd49c894ae6216e39757d6cdd09c7a24b541036949a0f4a6be26e"
+    },
+    {
+      "module": "mnyimprt",
+      "file": "MnyImprt.exe",
+      "sha256": "869fd1727cf210a27b6f8182ec59cbd3e3d0ca6db0c6bcde327613c49f99f652"
+    },
+    {
+      "module": "mnyinet",
+      "file": "mnyinet.dll",
+      "sha256": "261d41e1387d8416bd287715b9468ed8d0ce615ba103af39891d70cd9017639b"
+    },
+    {
+      "module": "mnyob99",
+      "file": "mnyob99.dll",
+      "sha256": "9ba4efe93dfc182afff3dff68115e243b1b2c9d081491799bae27870775275b8"
+    },
+    {
+      "module": "mnyolinv",
+      "file": "mnyolinv.dll",
+      "sha256": "766053c094713eea817a52c429f0d3ee6b8082b8f1446fa7865a734724ec6c6f"
+    },
+    {
+      "module": "mnyonl",
+      "file": "mnyonl.dll",
+      "sha256": "b6ce38779e9d73dce8e587c1ae9364c2cfff774683d478ba3c88f8ce530d3693"
+    },
+    {
+      "module": "mnyui",
+      "file": "mnyui.dll",
+      "sha256": "0c186c37574be2643daa0ef5c0b39e0bfe7aac94a93104087efa42b5c9e04734"
+    },
+    {
+      "module": "mnyutil",
+      "file": "mnyutil.dll",
+      "sha256": "9177483c2cca493130bd59afab9f458862387acfab0be8545c012e33a1613b89"
+    },
+    {
+      "module": "mnyxml",
+      "file": "mnyxml.dll",
+      "sha256": "be9f53020ec42d404657fe43eabf89a5e9ec8eac5d0a2050643a57681c6fdeba"
+    },
+    {
+      "module": "moneyreg",
+      "file": "MoneyReg.exe",
+      "sha256": "78d67f3703ea62afa2cdf438e92771fbbc019930962458205b0434310d4214bd"
+    },
+    {
+      "module": "mpacct",
+      "file": "mpacct.dll",
+      "sha256": "097ba11bc5146851dc3fea3205df41c280778c46ab64fd99dd7e0d70961a738f"
+    },
+    {
+      "module": "mpamgr",
+      "file": "mpamgr.dll",
+      "sha256": "a4f66e6ec03a5652a5f117faaf687bcd673b2f1afe88ad07c3b5f3148d45b3fe"
+    },
+    {
+      "module": "mpbank",
+      "file": "mpbank.dll",
+      "sha256": "44fd870bef54f56f52840af9064dbd743048679b47c746a7ccf0df9949d44002"
+    },
+    {
+      "module": "mpbdgt",
+      "file": "mpbdgt.dll",
+      "sha256": "81a331b74a46867ef5edc0a933e4393f7d18beda20ef697b9933ef8514c4f31d"
+    },
+    {
+      "module": "mpbill",
+      "file": "mpbill.dll",
+      "sha256": "4c8dd721f0038dbbbfb7ac44c72f4d3b0ed9bf8224bf0ac4d4e2b19421ff2afd"
+    },
+    {
+      "module": "mpcarhm",
+      "file": "mpcarhm.dll",
+      "sha256": "9cc0f4f287cf075595eeab80e7ed11ba86a9b1646bfd183bf6163c58ff7c6425"
+    },
+    {
+      "module": "mpcont",
+      "file": "mpcont.dll",
+      "sha256": "b465d5cd12f34d39bbb0cf89c756680ed209f4c9a2d89942a8945b60d971b232"
+    },
+    {
+      "module": "mpcshfn",
+      "file": "mpcshfn.dll",
+      "sha256": "82958db3c41c06b44fe1f5810e1fc8dbab35242ca2517ac402e1774806df1bbb"
+    },
+    {
+      "module": "mpctcls",
+      "file": "mpctcls.dll",
+      "sha256": "599263c74613dea500fd6d5b39ede7eed8af63c489848082ef35019ce772da42"
+    },
+    {
+      "module": "mpdtval",
+      "file": "mpdtval.dll",
+      "sha256": "dfbc71b70fb1086e0c945292fdb08245199f83ece3d820d774651356ce5381a8"
+    },
+    {
+      "module": "mpguide",
+      "file": "mpguide.dll",
+      "sha256": "51d8f0a52ca25f76a07fb57b7b2ecafce9c07270d9b8baafcc4c7c0d09488e5e"
+    },
+    {
+      "module": "mpiad",
+      "file": "mpiad.dll",
+      "sha256": "fe856a49936545a869e61503165915ce2a10a2b3dec584d59220801d1637fb88"
+    },
+    {
+      "module": "mpinv",
+      "file": "mpinv.dll",
+      "sha256": "2ce1349b499ab3c18ec9496fd83b5e08c19f014a41504a786ed8d688551c5610"
+    },
+    {
+      "module": "mpinvtr",
+      "file": "mpinvtr.dll",
+      "sha256": "a0351681f8123fafccddc58697414066579cd661547227df9fa4e9bad5ce7f10"
+    },
+    {
+      "module": "mpitint",
+      "file": "mpitint.dll",
+      "sha256": "aed9927d07ff44703215392667df14ebe5c074d74405452cbe59f37afafa112e"
+    },
+    {
+      "module": "mpiue",
+      "file": "mpiue.dll",
+      "sha256": "d7891486488007354e1fdf14eeb422c9a0124ea2a97d514aeb1eeb2686fb821c"
+    },
+    {
+      "module": "mploan",
+      "file": "mploan.dll",
+      "sha256": "7b5c2dc34ce1704833100564d915f05c6ce728937e978a3a3d1341d531b31ec8"
+    },
+    {
+      "module": "mplplan",
+      "file": "mplplan.dll",
+      "sha256": "1d5fd0e7dcdab76ccb4f3880f9b0604fddec5f2f188044542071bab371c338f9"
+    },
+    {
+      "module": "mplst",
+      "file": "mplst.dll",
+      "sha256": "dafef35f3bd673a8feb25512e3a7f9ff9d3e0b59fcbec78c4d59bf1c161fea63"
+    },
+    {
+      "module": "mppay",
+      "file": "mppay.dll",
+      "sha256": "4f5cf1c2270ef4d3696116551c53be836150fb8e7ca105a594af181f78f96523"
+    },
+    {
+      "module": "mpplan",
+      "file": "mpplan.dll",
+      "sha256": "c8763e9414295d995a7a9d5ad32cce2c484688c50fcc306fe53a0040a07bc2f1"
+    },
+    {
+      "module": "mpport",
+      "file": "mpport.dll",
+      "sha256": "4e74fab2559e55d9d7f7050923b2c985141f91461d3bfb0ba4348ef417a8e35b"
+    },
+    {
+      "module": "mprpt",
+      "file": "mprpt.dll",
+      "sha256": "19755987521eeb33823029f102bf4087ddf7d220a02f6b1087afa6e8442e27f5"
+    },
+    {
+      "module": "mpukbiz",
+      "file": "mpukbiz.dll",
+      "sha256": "b18fa0544c7f62e3f9cd63fa9a09c7eaaafc0a9ee37c3611ad08ca73442ba545"
+    },
+    {
+      "module": "mpweb",
+      "file": "mpweb.dll",
+      "sha256": "e21e5a234dcb22d5da91d5499acef29f30e332ca62e2df8014169747df067775"
+    },
+    {
+      "module": "mpwshm",
+      "file": "mpwshm.dll",
+      "sha256": "2d4bf669ef9c9002ec19ce5c8b87f5fcf0d5682c68fe151315ed2c56d62a88f8"
+    },
+    {
+      "module": "mpwsln",
+      "file": "mpwsln.dll",
+      "sha256": "c1a81cdbfbe5ddc57715c878e7d7dfcda18c98f134e0c58db3f951800acd2a31"
+    },
+    {
+      "module": "mscofd",
+      "file": "mscofd.dll",
+      "sha256": "56777146ce2fe43d9269bf20c01b651c4b9fbd8991b1d6b47847bf6c450bac0a"
+    },
+    {
+      "module": "mscps",
+      "file": "mscps.dll",
+      "sha256": "31a8af25e1265b7153dd19a45dea5b4cafbec8d911398920d0cad9be9d76566b"
+    },
+    {
+      "module": "msfdpb",
+      "file": "msfdpb.dll",
+      "sha256": "6a6c8abc4f323f273e0045759565376b0cbbaf93e94ff139f664cd45dbccf64c"
+    },
+    {
+      "module": "msinfo32",
+      "file": "msinfo32.exe",
+      "sha256": "50fe456ac1e89c8158fbb3e032c127eb687913282616c80872c34996392138e3"
+    },
+    {
+      "module": "msisam10",
+      "file": "msisam10.dll",
+      "sha256": "fd3dcb196cb417e135acd12136335900e9fc389d0321063ec8649e50cd92a81e"
+    },
+    {
+      "module": "msjet35",
+      "file": "msjet35.dll",
+      "sha256": "c5dd5f178c567a4bf16b67eed5b5c86cee8585ac1b9da5584ecb6f248ee2a5eb"
+    },
+    {
+      "module": "msjint35",
+      "file": "msjint35.dll",
+      "sha256": "edf40f6786fd94abd0b3b5be962e7ef017b3ec7f26183e330f0403c6b5b1160f"
+    },
+    {
+      "module": "msjter35",
+      "file": "msjter35.dll",
+      "sha256": "3430b3680415b494ba7eb41f7bc83933da68d364a94287b9c07384b2fe3dcb54"
+    },
+    {
+      "module": "msmoney",
+      "file": "msmoney.exe",
+      "sha256": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d"
+    },
+    {
+      "module": "msofd",
+      "file": "msofd.dll",
+      "sha256": "25761fb7d13838168ea34462d7c28d7f71c988e81b570ee1b5d38e10fa0439ef"
+    },
+    {
+      "module": "mspfctl0",
+      "file": "mspfctl0.dll",
+      "sha256": "80e4667f1c1820c5b10367915ebdc64d6a808ac48107ffb6af894d0603ac1e90"
+    },
+    {
+      "module": "mspfctl1",
+      "file": "mspfctl1.ocx",
+      "sha256": "42c4a821066d285511df49299c4d338e14dc1d08c5b7c0e6ca76fe330ddb8e8c"
+    },
+    {
+      "module": "msrepl35",
+      "file": "msrepl35.dll",
+      "sha256": "df0e989bf4cffc967c444a25c4df165cb836645385be34ac51820c6bc7c3beee"
+    },
+    {
+      "module": "msuni10",
+      "file": "msuni10.dll",
+      "sha256": "1107b1c3679200c8b9d60e8e78a54103aafbc5f68e0c082d8ca7af51807468fd"
+    },
+    {
+      "module": "msvcirt",
+      "file": "msvcirt.dll",
+      "sha256": "647f7534aaaedffa93534e4cb9b24bfcf91524828ff0364d88973be58139e255"
+    },
+    {
+      "module": "msvcrt",
+      "file": "msvcrt.dll",
+      "sha256": "d398de0da85572ae6e40254f93ffe0ab0bc4bfcb77681b4a0c358493552707bb"
+    },
+    {
+      "module": "ocvt",
+      "file": "ocvt.dll",
+      "sha256": "60660fa1725e75cc6becdfe0d038fe0ee199b1ca4c363189e7c121591ddd09ce"
+    },
+    {
+      "module": "ofcimp",
+      "file": "ofcimp.dll",
+      "sha256": "34bffadce8764618ec6820e9f489ebed6faf2036270d5eb295a208cb51f66a9d"
+    },
+    {
+      "module": "ofdutil",
+      "file": "ofdutil.dll",
+      "sha256": "70b9fa23dcc7d38a4eb3fd63e2c75f15b1f905f625b57f1c8e371cdc0cb92aa8"
+    },
+    {
+      "module": "ofx",
+      "file": "ofx.dll",
+      "sha256": "1ea0e6d3208b19969b5c82240aa1f208383db7f03e4da02bf2d31862070a17ef"
+    },
+    {
+      "module": "olfi",
+      "file": "olfi.dll",
+      "sha256": "e1c0e25473df62e01bba1e6b1292969a9d29fc97aab1f6375ef37a1ba4548ab1"
+    },
+    {
+      "module": "olshared",
+      "file": "olshared.dll",
+      "sha256": "ebd42d622a94329b1cc56d459fca8f0e20331c9c8896624dac25c14fc480e60a"
+    },
+    {
+      "module": "olutdll",
+      "file": "olutdll.dll",
+      "sha256": "93531d04d17656591530a3f67bc614a658fabb5f6c13a7219660f54993b09413"
+    },
+    {
+      "module": "onlsetup",
+      "file": "onlsetup.dll",
+      "sha256": "a05385999d8f50e9676f77b0465812434ef978ad157cb57ed3e7b7a22e789f7f"
+    },
+    {
+      "module": "pfcplan",
+      "file": "pfcplan.dll",
+      "sha256": "d3ecc13f680445e3acfdca547e507714876af3baabfbdb6fed2e5ba0ff665b8c"
+    },
+    {
+      "module": "pfplan",
+      "file": "pfplan.dll",
+      "sha256": "ed6c4f9c46adabb95bd636e33086cf521cce7ad4bc2992896544916d084ce55c"
+    },
+    {
+      "module": "planui",
+      "file": "planui.dll",
+      "sha256": "b0f9b792832464d7bc07451c09216366d7d66d1f15476615a6a267903c7d7d67"
+    },
+    {
+      "module": "q2mny",
+      "file": "q2mny.dll",
+      "sha256": "30bd465933d869fd4ab106e680ec94c0f377ec930ef14c098162ee19ec2d2d12"
+    },
+    {
+      "module": "qif",
+      "file": "qif.dll",
+      "sha256": "61c43e800836698d57dfe79f236986b168ff55c62ddcd944d19ab20dfa07ea08"
+    },
+    {
+      "module": "qread",
+      "file": "qread.dll",
+      "sha256": "829196c10a05a3542175a30fb1375172b782c7613e230417c770558459cb4386"
+    },
+    {
+      "module": "rnaph",
+      "file": "rnaph.dll",
+      "sha256": "b2c088e1386a122e6a3be5f820015f8f56fae1bbcc2d21033401b7752ac9a4b0"
+    },
+    {
+      "module": "smrtconn",
+      "file": "smrtconn.dll",
+      "sha256": "79e12f1ef1d5d4376055fb47b7c9b70702db866ff8f7fa5789c8d3fbb873b1d9"
+    },
+    {
+      "module": "smrtinet",
+      "file": "smrtinet.dll",
+      "sha256": "f40fa6d6c3cd88861ba83beeb9efbc863c0439dc77e2fa23959ff9617013421f"
+    },
+    {
+      "module": "smrtsync",
+      "file": "smrtsync.dll",
+      "sha256": "49637bcb840437986c22142474cb36bfa78af78e84771a6a1ffd3c94741c2630"
+    },
+    {
+      "module": "taxutil",
+      "file": "taxutil.dll",
+      "sha256": "b9ce052036a1e1cc5978a61abf409effda8a175086bf9f877043fd5ab1356101"
+    },
+    {
+      "module": "wkerlang",
+      "file": "wkerlang.dll",
+      "sha256": "4699a3c892df086c1ddbda75e6fd979142a789894746cba4227196e8e138b8bd"
+    },
+    {
+      "module": "workssvc",
+      "file": "workssvc.dll",
+      "sha256": "18d767304ab8a19f45c55e2db779dea7e1300e4ed714e2938768c62d35693426"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12039",
+  "safe_key": "mnyob99__12039",
+  "index": 75,
+  "module": "mnyob99",
+  "id": 12039,
+  "title": "Archivia",
+  "command": "WM_COMMAND 9075",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      471,
+      285
+    ],
+    "size": [
+      418,
+      154
+    ],
+    "crop": [
+      471,
+      285,
+      418,
+      154
+    ],
+    "body_top": 285,
+    "footer_y": 419
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12039\\shot.png",
+  "shot_sha256": "4440a8e45ee4b30b66b690d1fd1a4edf8675854f2fa0ac01a38c77716bcebebd",
+  "tree": "screenshots\\replica\\mnyob99__12039\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12039\\template.json",
+  "controls": 6,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12039\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      446,
+      187
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 6
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

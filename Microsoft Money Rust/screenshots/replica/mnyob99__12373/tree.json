@@ -1,0 +1,149 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "   Categorie   ",
+    "rect": [
+      0,
+      0,
+      481,
+      333
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Utilizzo delle categorie{{fnts=2}}",
+      "rect": [
+        12,
+        12,
+        458,
+        144
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Le categorie facilitano l'organizzazione e la gestione delle operazioni.",
+      "rect": [
+        27,
+        33,
+        350,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 17014,
+      "class": "BUTTON",
+      "text": "&Richiedi una categoria per ogni operazione",
+      "rect": [
+        27,
+        54,
+        350,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1135,
+      "class": "BUTTON",
+      "text": "Uti&lizza un solo elenco relativo a categorie, sottocategorie e classificazioni",
+      "rect": [
+        27,
+        76,
+        376,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 17013,
+      "class": "BUTTON",
+      "text": "R&ichiedi il tipo corretto di categoria per ogni operazione (è possibile applicare le categorie di spesa solo alle spese)",
+      "rect": [
+        27,
+        100,
+        430,
+        28
+      ]
+    },
+    {
+      "index": 5,
+      "id": 17017,
+      "class": "BUTTON",
+      "text": "Abilita il supporto relativo all'I&VA per le categorie",
+      "rect": [
+        27,
+        132,
+        350,
+        15
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "Categorie predefinite{{fnts=2}}",
+      "rect": [
+        12,
+        164,
+        458,
+        129
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Per ripristinare le categorie predefinite di Money nell'elenco delle categorie, fare clic su Ripristina le categorie predefinite. Le categorie predefinite vengono impostate da Money quando si utilizza il programma per la prima volta. Per cancellare dall'elenco le categorie inutilizzate, fare clic su Elimina le categorie inutilizzate.",
+      "rect": [
+        27,
+        183,
+        435,
+        48
+      ]
+    },
+    {
+      "index": 8,
+      "id": 17015,
+      "class": "BUTTON",
+      "text": "Ripristin&a le categorie predefinite",
+      "rect": [
+        27,
+        240,
+        172,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 17016,
+      "class": "BUTTON",
+      "text": "Elimina le &categorie inutilizzate",
+      "rect": [
+        278,
+        240,
+        172,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 17012,
+      "class": "BUTTON",
+      "text": "C&hiedi conferma per l'eliminazione di ogni categoria",
+      "rect": [
+        27,
+        270,
+        350,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

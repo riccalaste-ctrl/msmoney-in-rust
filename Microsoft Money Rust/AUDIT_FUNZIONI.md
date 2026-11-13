@@ -43,7 +43,7 @@ un clic muto; **n/d** = dato non disponibile, mostrato come tale.
 | Indietro / Avanti | Cronologia pagine | `Act::Back/Forward` | OK |
 | Schermata principale, Conti, Pagamenti, Fatturazione, Investimenti, Pianificazione, Categorie, Rendiconti | Aprono l'area | `Act::Go(Page::…)` | OK |
 | Aggiungi ai preferiti | Aggiunge la pagina | `Act::Favorites` | OK |
-| Scegli conti preferiti | Sceglie il conto della schermata | `Act::FavoriteChoose` → `FormKind::FavoriteAccount` | Corretto |
+| Scegli conti preferiti | Sceglie fino a tre conti della schermata | `Act::FavoriteChoose` → `FormKind::FavoriteAccount` | Corretto |
 
 ## Menu Strumenti
 
@@ -90,7 +90,7 @@ un clic muto; **n/d** = dato non disponibile, mostrato come tale.
 | Verifica: totale e cinque categorie | Investimenti, Prestiti, Debiti, Contanti, Altri investimenti | `engine::portfolio_analysis` | Corretto |
 | Verifica: tipi di titolo | Seconda tabella e seconda torta | `Analysis.types` | Corretto |
 | Verifica: rendimento | Anno corrente e ultimi 12 mesi | XIRR sui flussi, `n/d` se insufficienti | Corretto |
-| Preferenze portafoglio | Ordine, raggruppamento, colonne | `settings` | OK |
+| Preferenze portafoglio | Conti inclusi, ordine, raggruppamento, colonne | `settings` | OK |
 
 ## Fatturazione e prodotti
 

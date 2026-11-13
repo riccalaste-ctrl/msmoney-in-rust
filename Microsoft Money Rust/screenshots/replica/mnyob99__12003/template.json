@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12003,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 21,
+  "y": 33,
+  "w": 225,
+  "h": 45,
+  "title": "Rinomina beneficiario",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 102,
+      "class": "STATIC",
+      "style": 1342177408,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 9,
+      "w": 62,
+      "h": 10,
+      "text": "Nome precedente:"
+    },
+    {
+      "id": 16174,
+      "class": "STATIC",
+      "style": 1342177420,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 73,
+      "y": 9,
+      "w": 95,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 104,
+      "class": "STATIC",
+      "style": 1342177280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 26,
+      "w": 46,
+      "h": 10,
+      "text": "Nuovo &nome:"
+    },
+    {
+      "id": 17027,
+      "class": "EDIT",
+      "style": 1350762624,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 73,
+      "y": 26,
+      "w": 95,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342373889,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 177,
+      "y": 9,
+      "w": 36,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342373888,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 177,
+      "y": 26,
+      "w": 36,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

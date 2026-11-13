@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Conferma ripristino",
+    "rect": [
+      0,
+      0,
+      409,
+      210
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Aprire un file utilizzato di recente o ripristinare un file di backup?",
+      "rect": [
+        12,
+        12,
+        327,
+        24
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1075,
+      "class": "BUTTON",
+      "text": "&Apri un file utilizzato di recente",
+      "rect": [
+        12,
+        50,
+        255,
+        14
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1076,
+      "class": "BUTTON",
+      "text": "&Ripristina file di backup",
+      "rect": [
+        12,
+        136,
+        255,
+        14
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1079,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        32,
+        68,
+        243,
+        62
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        243,
+        154,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        324,
+        154,
+        75,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

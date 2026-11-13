@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      232,
+      207
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 2016,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        0,
+        0,
+        218,
+        112
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2033,
+      "class": "STATIC",
+      "text": "Tasso minimo rata:",
+      "rect": [
+        0,
+        128,
+        98,
+        12
+      ]
+    },
+    {
+      "index": 2,
+      "id": 2027,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        114,
+        124,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2034,
+      "class": "STATIC",
+      "text": "%",
+      "rect": [
+        196,
+        128,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2035,
+      "class": "STATIC",
+      "text": "Importo minimo:",
+      "rect": [
+        0,
+        150,
+        84,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2029,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        114,
+        147,
+        90,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

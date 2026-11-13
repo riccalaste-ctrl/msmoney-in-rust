@@ -1,0 +1,1289 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      210,
+      778
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 2001,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        1,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2101,
+      "class": "STATIC",
+      "text": "1.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        8,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 2,
+      "id": 2201,
+      "class": "STATIC",
+      "text": "Nome{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        8,
+        151,
+        8
+      ]
+    },
+    {
+      "index": 3,
+      "id": 4011,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        40,
+        20,
+        52,
+        8
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2301,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        39,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 5,
+      "id": 2002,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        36,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2102,
+      "class": "STATIC",
+      "text": "2.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        43,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 7,
+      "id": 2202,
+      "class": "STATIC",
+      "text": "Cognome{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        43,
+        151,
+        8
+      ]
+    },
+    {
+      "index": 8,
+      "id": 4021,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        40,
+        55,
+        52,
+        8
+      ]
+    },
+    {
+      "index": 9,
+      "id": 2302,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        74,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 10,
+      "id": 2003,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        71,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 11,
+      "id": 2103,
+      "class": "STATIC",
+      "text": "3.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        78,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 12,
+      "id": 2203,
+      "class": "STATIC",
+      "text": "Data di nascita{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        78,
+        151,
+        8
+      ]
+    },
+    {
+      "index": 13,
+      "id": 4031,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        40,
+        90,
+        40,
+        8
+      ]
+    },
+    {
+      "index": 14,
+      "id": 2303,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        109,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 15,
+      "id": 2004,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        106,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 16,
+      "id": 2104,
+      "class": "STATIC",
+      "text": "4.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        113,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 17,
+      "id": 2204,
+      "class": "STATIC",
+      "text": "Di quali informazioni finanziarie\r\nsi desidera tenere traccia?{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        113,
+        151,
+        20
+      ]
+    },
+    {
+      "index": 18,
+      "id": 4041,
+      "class": "BUTTON",
+      "text": "Utente{{clrs=2}}",
+      "rect": [
+        40,
+        126,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 19,
+      "id": 4042,
+      "class": "BUTTON",
+      "text": "Utente e partner{{clrs=2}}",
+      "rect": [
+        40,
+        133,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 20,
+      "id": 2304,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        148,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 21,
+      "id": 2005,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        145,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 22,
+      "id": 2105,
+      "class": "STATIC",
+      "text": "5.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        152,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 23,
+      "id": 2205,
+      "class": "STATIC",
+      "text": "Nome del partner{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        152,
+        151,
+        8
+      ]
+    },
+    {
+      "index": 24,
+      "id": 4051,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        40,
+        164,
+        52,
+        8
+      ]
+    },
+    {
+      "index": 25,
+      "id": 2305,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        183,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 26,
+      "id": 2006,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        180,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 27,
+      "id": 2106,
+      "class": "STATIC",
+      "text": "6.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        187,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 28,
+      "id": 2206,
+      "class": "STATIC",
+      "text": "Cognome del partner{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        187,
+        151,
+        8
+      ]
+    },
+    {
+      "index": 29,
+      "id": 4061,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        40,
+        199,
+        52,
+        8
+      ]
+    },
+    {
+      "index": 30,
+      "id": 2306,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        218,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 31,
+      "id": 2007,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        215,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 32,
+      "id": 2107,
+      "class": "STATIC",
+      "text": "7.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        222,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 33,
+      "id": 2207,
+      "class": "STATIC",
+      "text": "Data di nascita del partner{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        222,
+        151,
+        8
+      ]
+    },
+    {
+      "index": 34,
+      "id": 4071,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        40,
+        234,
+        40,
+        8
+      ]
+    },
+    {
+      "index": 35,
+      "id": 2307,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        253,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 36,
+      "id": 2008,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        250,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 37,
+      "id": 2108,
+      "class": "STATIC",
+      "text": "8.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        257,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 38,
+      "id": 2208,
+      "class": "STATIC",
+      "text": "Si è sposati?{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        257,
+        151,
+        8
+      ]
+    },
+    {
+      "index": 39,
+      "id": 4081,
+      "class": "BUTTON",
+      "text": "Sì{{clrs=2}}",
+      "rect": [
+        40,
+        270,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 40,
+      "id": 4082,
+      "class": "BUTTON",
+      "text": "No{{clrs=2}}",
+      "rect": [
+        40,
+        276,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 41,
+      "id": 2308,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        291,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 42,
+      "id": 2009,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        288,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 43,
+      "id": 2109,
+      "class": "STATIC",
+      "text": "9.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        295,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 44,
+      "id": 2209,
+      "class": "STATIC",
+      "text": "Abitazione (selezionare le relative caselle):{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        295,
+        151,
+        8
+      ]
+    },
+    {
+      "index": 45,
+      "id": 4091,
+      "class": "BUTTON",
+      "text": "In affitto{{clrs=2}}",
+      "rect": [
+        40,
+        308,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 46,
+      "id": 4092,
+      "class": "BUTTON",
+      "text": "Di proprietà{{clrs=2}}",
+      "rect": [
+        40,
+        315,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 47,
+      "id": 4093,
+      "class": "BUTTON",
+      "text": "Prossimo acquisto di una casa{{clrs=2}}",
+      "rect": [
+        40,
+        322,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 48,
+      "id": 2309,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        337,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 49,
+      "id": 2010,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        334,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 50,
+      "id": 2110,
+      "class": "STATIC",
+      "text": "10.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        341,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 51,
+      "id": 2210,
+      "class": "STATIC",
+      "text": "Si registra il saldo della carta di credito?{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        341,
+        151,
+        8
+      ]
+    },
+    {
+      "index": 52,
+      "id": 4101,
+      "class": "BUTTON",
+      "text": "Sì{{clrs=2}}",
+      "rect": [
+        40,
+        354,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 53,
+      "id": 4102,
+      "class": "BUTTON",
+      "text": "No{{clrs=2}}",
+      "rect": [
+        40,
+        360,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 54,
+      "id": 2310,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        375,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 55,
+      "id": 2011,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        372,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 56,
+      "id": 2111,
+      "class": "STATIC",
+      "text": "11.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        379,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 57,
+      "id": 2211,
+      "class": "STATIC",
+      "text": "Si hanno figli? Se sì, di quale età?{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        379,
+        151,
+        20
+      ]
+    },
+    {
+      "index": 58,
+      "id": 4113,
+      "class": "BUTTON",
+      "text": "Tra 0 e 10 anni{{clrs=2}}",
+      "rect": [
+        40,
+        399,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 59,
+      "id": 4114,
+      "class": "BUTTON",
+      "text": "Tra 11 e 17 anni{{clrs=2}}",
+      "rect": [
+        40,
+        406,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 60,
+      "id": 4115,
+      "class": "BUTTON",
+      "text": "Oltre 18 anni{{clrs=2}}",
+      "rect": [
+        40,
+        413,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 61,
+      "id": 2311,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        428,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 62,
+      "id": 2012,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        425,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 63,
+      "id": 2112,
+      "class": "STATIC",
+      "text": "12.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        432,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 64,
+      "id": 2212,
+      "class": "STATIC",
+      "text": "Esistono adulti a carico?{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        432,
+        151,
+        8
+      ]
+    },
+    {
+      "index": 65,
+      "id": 4121,
+      "class": "BUTTON",
+      "text": "Sì{{clrs=2}}",
+      "rect": [
+        40,
+        444,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 66,
+      "id": 4122,
+      "class": "BUTTON",
+      "text": "No{{clrs=2}}",
+      "rect": [
+        40,
+        451,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 67,
+      "id": 2312,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        466,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 68,
+      "id": 2013,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        463,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 69,
+      "id": 2113,
+      "class": "STATIC",
+      "text": "13.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        470,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 70,
+      "id": 2213,
+      "class": "STATIC",
+      "text": "Si possiedono titoli, obbligazioni, fondi?{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        470,
+        151,
+        20
+      ]
+    },
+    {
+      "index": 71,
+      "id": 4131,
+      "class": "BUTTON",
+      "text": "Sì{{clrs=2}}",
+      "rect": [
+        40,
+        490,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 72,
+      "id": 4132,
+      "class": "BUTTON",
+      "text": "No{{clrs=2}}",
+      "rect": [
+        40,
+        497,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 73,
+      "id": 2313,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        512,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 74,
+      "id": 2014,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        509,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 75,
+      "id": 2114,
+      "class": "STATIC",
+      "text": "14.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        516,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 76,
+      "id": 2214,
+      "class": "STATIC",
+      "text": "Si dispone di un piano pensionistico\r\no di investimenti personalizzati?{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        516,
+        151,
+        20
+      ]
+    },
+    {
+      "index": 77,
+      "id": 4141,
+      "class": "BUTTON",
+      "text": "Sì{{clrs=2}}",
+      "rect": [
+        40,
+        536,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 78,
+      "id": 4142,
+      "class": "BUTTON",
+      "text": "No{{clrs=2}}",
+      "rect": [
+        40,
+        542,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 79,
+      "id": 2314,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        557,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 80,
+      "id": 2015,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        554,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 81,
+      "id": 2115,
+      "class": "STATIC",
+      "text": "15.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        561,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 82,
+      "id": 2215,
+      "class": "STATIC",
+      "text": "Si desidera tenere traccia delle spese in modo dettagliato?{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        561,
+        151,
+        20
+      ]
+    },
+    {
+      "index": 83,
+      "id": 4151,
+      "class": "BUTTON",
+      "text": "Sì{{clrs=2}}",
+      "rect": [
+        40,
+        581,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 84,
+      "id": 4152,
+      "class": "BUTTON",
+      "text": "No{{clrs=2}}",
+      "rect": [
+        40,
+        588,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 85,
+      "id": 2315,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        603,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 86,
+      "id": 2016,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        600,
+        13,
+        17
+      ]
+    },
+    {
+      "index": 87,
+      "id": 2116,
+      "class": "STATIC",
+      "text": "16.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        607,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 88,
+      "id": 2216,
+      "class": "STATIC",
+      "text": "Si desidera avere accesso a notizie\r\nspecifiche relative alle proprie finanze?{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        607,
+        151,
+        20
+      ]
+    },
+    {
+      "index": 89,
+      "id": 4161,
+      "class": "BUTTON",
+      "text": "Sì{{clrs=2}}",
+      "rect": [
+        40,
+        626,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 90,
+      "id": 4162,
+      "class": "BUTTON",
+      "text": "No{{clrs=2}}",
+      "rect": [
+        40,
+        634,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 91,
+      "id": 2316,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        648,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 92,
+      "id": 2017,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        645,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 93,
+      "id": 2117,
+      "class": "STATIC",
+      "text": "17.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        652,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 94,
+      "id": 2217,
+      "class": "STATIC",
+      "text": "A quali delle seguenti\r\nfunzionalità in linea si è interessati?{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        652,
+        151,
+        20
+      ]
+    },
+    {
+      "index": 95,
+      "id": 4171,
+      "class": "BUTTON",
+      "text": "Controllo saldi conti e lettura degli estratti conto{{clrs=2}}",
+      "rect": [
+        40,
+        672,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 96,
+      "id": 4172,
+      "class": "BUTTON",
+      "text": "Pagamenti{{clrs=2}}",
+      "rect": [
+        40,
+        679,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 97,
+      "id": 4173,
+      "class": "BUTTON",
+      "text": "Notizie sugli investimenti{{clrs=2}}",
+      "rect": [
+        40,
+        686,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 98,
+      "id": 4174,
+      "class": "BUTTON",
+      "text": "Download delle quotazioni azionarie{{clrs=2}}",
+      "rect": [
+        40,
+        693,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 99,
+      "id": 4175,
+      "class": "BUTTON",
+      "text": "Informazioni sulle imposte{{clrs=2}}",
+      "rect": [
+        40,
+        700,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 100,
+      "id": 2317,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        33,
+        715,
+        158,
+        1
+      ]
+    },
+    {
+      "index": 101,
+      "id": 2018,
+      "class": "STATIC",
+      "text": "Q{{fnts=30, clrs=189}}",
+      "rect": [
+        11,
+        712,
+        13,
+        20
+      ]
+    },
+    {
+      "index": 102,
+      "id": 2118,
+      "class": "STATIC",
+      "text": "18.{{fnts=26, clrs=189}}",
+      "rect": [
+        24,
+        719,
+        14,
+        8
+      ]
+    },
+    {
+      "index": 103,
+      "id": 2218,
+      "class": "STATIC",
+      "text": "Lavoratore autonomo?{{fnts=26, clrs=189}}",
+      "rect": [
+        40,
+        719,
+        151,
+        8
+      ]
+    },
+    {
+      "index": 104,
+      "id": 4181,
+      "class": "BUTTON",
+      "text": "Sì{{clrs=2}}",
+      "rect": [
+        40,
+        732,
+        139,
+        7
+      ]
+    },
+    {
+      "index": 105,
+      "id": 4182,
+      "class": "BUTTON",
+      "text": "No{{clrs=2}}",
+      "rect": [
+        40,
+        738,
+        139,
+        7
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,207 @@
+{
+  "source": "uia-live",
+  "window": "Modifica prestito rateale: Prestito Test",
+  "elements": [
+    {
+      "index": 0,
+      "type": "Pane",
+      "rect": [
+        444,
+        234,
+        473,
+        276
+      ],
+      "name": "Modifica conto prestito rateale"
+    },
+    {
+      "index": 1,
+      "type": "Pane",
+      "rect": [
+        446,
+        234,
+        116,
+        276
+      ],
+      "name": "ACCTWIZ"
+    },
+    {
+      "index": 2,
+      "type": "Pane",
+      "rect": [
+        572,
+        242,
+        269,
+        41
+      ],
+      "name": "Nuovo importo di capitale più interessi del pagamento"
+    },
+    {
+      "index": 3,
+      "type": "Pane",
+      "rect": [
+        572,
+        325,
+        149,
+        13
+      ],
+      "name": "Importo di capitale + interessi"
+    },
+    {
+      "index": 4,
+      "type": "Pane",
+      "rect": [
+        725,
+        322,
+        114,
+        20
+      ],
+      "name": ""
+    },
+    {
+      "index": 5,
+      "type": "Pane",
+      "rect": [
+        820,
+        323,
+        18,
+        18
+      ],
+      "name": ""
+    },
+    {
+      "index": 6,
+      "type": "Pane",
+      "rect": [
+        572,
+        371,
+        155,
+        13
+      ],
+      "name": "Importo precedente:"
+    },
+    {
+      "index": 7,
+      "type": "Pane",
+      "rect": [
+        728,
+        371,
+        113,
+        13
+      ],
+      "name": "188.712,34"
+    },
+    {
+      "index": 8,
+      "type": "Pane",
+      "rect": [
+        572,
+        400,
+        272,
+        52
+      ],
+      "name": "È possibile calcolare sia il nuovo tasso di interesse sia l'importo di capitale più interessi. Se si conosce il nuovo importo della rata (capitale più interessi), immetterlo nella finestra."
+    },
+    {
+      "index": 9,
+      "type": "Pane",
+      "rect": [
+        572,
+        458,
+        276,
+        31
+      ],
+      "name": "Per calcolare l'importo, lasciare vuota la casella e scegliere Avanti."
+    },
+    {
+      "index": 10,
+      "type": "Pane",
+      "rect": [
+        444,
+        234,
+        414,
+        5
+      ],
+      "name": ""
+    },
+    {
+      "index": 11,
+      "type": "Pane",
+      "rect": [
+        824,
+        235,
+        34,
+        17
+      ],
+      "name": ""
+    },
+    {
+      "index": 12,
+      "type": "Pane",
+      "rect": [
+        444,
+        522,
+        473,
+        2
+      ],
+      "name": ""
+    },
+    {
+      "index": 13,
+      "type": "Pane",
+      "rect": [
+        682,
+        536,
+        75,
+        23
+      ],
+      "name": "< Indietro"
+    },
+    {
+      "index": 14,
+      "type": "Pane",
+      "rect": [
+        757,
+        536,
+        75,
+        23
+      ],
+      "name": "Avanti >"
+    },
+    {
+      "index": 15,
+      "type": "Pane",
+      "rect": [
+        842,
+        536,
+        75,
+        23
+      ],
+      "name": "Annulla"
+    },
+    {
+      "index": 16,
+      "type": "Pane",
+      "rect": [
+        448,
+        533,
+        24,
+        26
+      ],
+      "name": ""
+    },
+    {
+      "index": 17,
+      "type": "Pane",
+      "rect": [
+        448,
+        533,
+        24,
+        26
+      ],
+      "name": ""
+    }
+  ],
+  "key": "mnyob99:12347",
+  "schema": "money-p0.3/v1",
+  "reachable": true
+}

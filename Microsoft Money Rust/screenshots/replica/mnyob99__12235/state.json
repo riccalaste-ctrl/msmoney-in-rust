@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12235",
+  "safe_key": "mnyob99__12235",
+  "index": 175,
+  "module": "mnyob99",
+  "id": 12235,
+  "title": "Elimina operazioni di cassa",
+  "command": "WM_COMMAND 9175",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      489,
+      234
+    ],
+    "size": [
+      382,
+      256
+    ],
+    "crop": [
+      489,
+      234,
+      382,
+      256
+    ],
+    "body_top": 234,
+    "footer_y": 470
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12235\\shot.png",
+  "shot_sha256": "106c2cdee4c6764eab32e5c6c971fcb032ee7e31a510576090dd699befba64c5",
+  "tree": "screenshots\\replica\\mnyob99__12235\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12235\\template.json",
+  "controls": 4,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12235\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      408,
+      295
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 4
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

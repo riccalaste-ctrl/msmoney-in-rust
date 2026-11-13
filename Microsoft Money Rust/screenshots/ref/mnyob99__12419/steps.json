@@ -1,0 +1,9 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12419",
+  "outcome": "blocked",
+  "source": "matrix",
+  "command": "Rendiconti > Personalizza / Salva rendiconto",
+  "steps": [],
+  "reason": "Percorso originale non automatizzato in questa passata: dialogo contestuale da pagina/menu con sequenza di clic non ancora documentata."
+}

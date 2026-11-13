@@ -1,0 +1,68 @@
+{
+  "module": "mnyob99",
+  "id": 12418,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2147483712,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 233,
+  "h": 61,
+  "title": "",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1000,
+      "class": "msctls_progress32",
+      "style": 1350565888,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": -10,
+      "y": -10,
+      "w": 6,
+      "h": 6,
+      "text": "Progress1"
+    },
+    {
+      "id": 1004,
+      "class": "ClassBarnDibIcon",
+      "style": 1342177287,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 0,
+      "w": 233,
+      "h": 61,
+      "text": "OPENFILE"
+    },
+    {
+      "id": 1003,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 12,
+      "y": 14,
+      "w": 172,
+      "h": 20,
+      "text": "Apertura file di Money...{{clrs=170,fnts=7}}"
+    },
+    {
+      "id": 1002,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 12,
+      "y": 46,
+      "w": 172,
+      "h": 12,
+      "text": "{{clrs=25}}"
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "source": "uia",
+  "window": "Informazioni su Microsoft Money",
+  "elements": [
+    {
+      "index": 0,
+      "type": "Pane",
+      "rect": [
+        409,
+        203,
+        227,
+        15
+      ],
+      "name": "Microsoft Money 2000"
+    },
+    {
+      "index": 1,
+      "type": "Pane",
+      "rect": [
+        409,
+        218,
+        225,
+        15
+      ],
+      "name": "Versione 8.0"
+    },
+    {
+      "index": 2,
+      "type": "Pane",
+      "rect": [
+        409,
+        234,
+        246,
+        15
+      ],
+      "name": "Copyright © 1991-1999 Microsoft Corporation"
+    },
+    {
+      "index": 3,
+      "type": "Pane",
+      "rect": [
+        407,
+        284,
+        291,
+        80
+      ],
+      "name": ""
+    },
+    {
+      "index": 4,
+      "type": "Pane",
+      "rect": [
+        416,
+        336,
+        228,
+        16
+      ],
+      "name": "Numero di serie: 00-105-0300-00000000"
+    },
+    {
+      "index": 5,
+      "type": "Pane",
+      "rect": [
+        407,
+        398,
+        531,
+        28
+      ],
+      "name": "Se non specificato diversamente, ogni riferimento a società, nomi, dati e indirizzi utilizzati nelle riproduzioni delle schermate e negli esempi è puramente casuale e ha il solo scopo di illustrare l'uso del prodotto Microsoft."
+    },
+    {
+      "index": 6,
+      "type": "Pane",
+      "rect": [
+        407,
+        455,
+        536,
+        28
+      ],
+      "name": "<b>Attenzione.</b> Questo programma è tutelato dalle leggi sul copyright, dalle leggi sui diritti d'autore e dalle disposizioni dei trattati internazionali."
+    },
+    {
+      "index": 7,
+      "type": "Pane",
+      "rect": [
+        407,
+        486,
+        539,
+        28
+      ],
+      "name": "La riproduzione o distribuzione non autorizzata di questo programma, o parte di esso, sarà perseguibile civilmente e penalmente."
+    },
+    {
+      "index": 8,
+      "type": "Pane",
+      "rect": [
+        863,
+        203,
+        83,
+        20
+      ],
+      "name": "OK"
+    },
+    {
+      "index": 9,
+      "type": "Pane",
+      "rect": [
+        863,
+        229,
+        83,
+        20
+      ],
+      "name": "System Info..."
+    },
+    {
+      "index": 10,
+      "type": "Pane",
+      "rect": [
+        790,
+        270,
+        156,
+        20
+      ],
+      "name": "Contratto Microsoft..."
+    },
+    {
+      "index": 11,
+      "type": "Pane",
+      "rect": [
+        790,
+        296,
+        156,
+        20
+      ],
+      "name": "Informazioni sulla garanzia..."
+    }
+  ]
+}

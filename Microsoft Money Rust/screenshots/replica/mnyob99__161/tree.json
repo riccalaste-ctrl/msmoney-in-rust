@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Impostazione automatica conti",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "XBANK",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1220,
+      "class": "STATIC",
+      "text": "Impossibile trovare i Servizi in linea relativi a %s{{fnts=6}}",
+      "rect": [
+        140,
+        24,
+        284,
+        36
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1222,
+      "class": "STATIC",
+      "text": "Non sono attualmente disponibili offerte di Servizi in linea diretti tramite Microsoft Money da parte di %s. Verificare nuovamente la disponibilità in futuro.",
+      "rect": [
+        140,
+        68,
+        280,
+        69
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1221,
+      "class": "STATIC",
+      "text": "È tuttavia possibile effettuare la sottoscrizione al servizio di pagamento elettronico dai conti %s. Chiudere la finestra di dialogo e fare clic sul pulsante Installa della schermata dei pagamenti.",
+      "rect": [
+        140,
+        147,
+        280,
+        69
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1189,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        9
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

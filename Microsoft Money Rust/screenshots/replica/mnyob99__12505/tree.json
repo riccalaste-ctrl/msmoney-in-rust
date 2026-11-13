@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Seleziona conto trasferimento",
+    "rect": [
+      0,
+      0,
+      399,
+      276
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        222,
+        206,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        294,
+        206,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Il campo relativo al trasferimento è stato lasciato vuoto. Questo campo viene utilizzato per tenere traccia automaticamente delle operazioni di cassa. Si desidera tenere traccia delle operazioni di cassa relative a questo conto investimenti?",
+      "rect": [
+        18,
+        8,
+        357,
+        50
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1560,
+      "class": "BUTTON",
+      "text": "&No. Non tenere traccia delle operazioni di cassa, ma solo delle operazioni di investimento.",
+      "rect": [
+        16,
+        70,
+        366,
+        39
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1561,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        16,
+        120,
+        366,
+        66
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovi diritti d'opzione dei dipendenti",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Nome del titolo azionario associato all'assegnazione di diritti d'opzione dei dipendenti{{fnts=6}}",
+      "rect": [
+        140,
+        12,
+        288,
+        78
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16721,
+      "class": "STATIC",
+      "text": "N&ome titolo azionario:",
+      "rect": [
+        140,
+        100,
+        108,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1052,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        270,
+        99,
+        148,
+        84
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Se sono stati assegnati dei fondi dalla \"Società ABC\", immettere \"Società ABC\" come nome del titolo azionario. Se sono già stati creati investimenti relativi alla Società ABC, selezionare il nome del titolo dalla casella a discesa.",
+      "rect": [
+        140,
+        135,
+        282,
+        87
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        204,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "STOCKOP",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 8,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

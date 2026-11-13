@@ -1,0 +1,41 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Testo",
+    "rect": [
+      0,
+      0,
+      525,
+      145
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Tr&ova le operazioni contenenti il testo seguente:",
+      "rect": [
+        12,
+        12,
+        266,
+        14
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1000,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        12,
+        30,
+        280,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

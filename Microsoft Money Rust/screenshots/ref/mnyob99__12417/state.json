@@ -1,0 +1,30 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12417",
+  "keys": [
+    "mnyob99:12417"
+  ],
+  "index": 101,
+  "area": "Da classificare",
+  "module": "mnyob99",
+  "title": "Dettagli previsione",
+  "dlu": "350×167",
+  "controls": 4,
+  "matrix_status": "cablate",
+  "command": "Pagamenti > Prevedi saldo conto > Visualizza: tutti i dettagli (variante compatta 12417, sola lettura)",
+  "test": "ui::shell::commands::tests::la_vista_compatta_della_previsione_si_apre_e_si_rilegga",
+  "matrix_capture": "",
+  "recorded_at": "2026-11-08T20:22:53+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "blocked",
+  "reason": "Percorso originale non automatizzato in questa passata: dialogo contestuale da pagina/menu con sequenza di clic non ancora documentata.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+  },
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Dettagli previsione",
+    "rect": [
+      0,
+      0,
+      525,
+      277
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1005,
+      "class": "BUTTON",
+      "text": "{{type=solid, clrs=137}}",
+      "rect": [
+        8,
+        8,
+        510,
+        72
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1004,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        8,
+        8,
+        510,
+        201
+      ]
+    },
+    {
+      "index": 2,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "&Chiudi",
+      "rect": [
+        458,
+        224,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1008,
+      "class": "STATIC",
+      "text": "Nota: gli importi visualizzati rispecchiano il costo attuale delle vita. I saldi finali sono stati diminuiti in proporzione all'inflazione.",
+      "rect": [
+        21,
+        210,
+        420,
+        32
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

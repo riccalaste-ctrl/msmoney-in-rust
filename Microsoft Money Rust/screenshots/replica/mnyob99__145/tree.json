@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1146,
+      "class": "ClassMoneyStatic",
+      "text": "&Limite di credito totale del conto:",
+      "rect": [
+        140,
+        24,
+        284,
+        33
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1143,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        140,
+        68,
+        150,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1144,
+      "class": "STATIC",
+      "text": "Immettere l'importo massimo di spesa consentito dalla carta di credito e non la cifra che resta da spendere. L'importo è solitamente indicato sull'estratto conto della carta di credito.",
+      "rect": [
+        140,
+        105,
+        262,
+        48
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1145,
+      "class": "STATIC",
+      "text": "Se al momento non si conosce il limite di credito,\nlasciare vuota la casella.",
+      "rect": [
+        140,
+        159,
+        284,
+        39
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1189,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

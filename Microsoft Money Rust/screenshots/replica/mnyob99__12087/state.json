@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12087",
+  "safe_key": "mnyob99__12087",
+  "index": 106,
+  "module": "mnyob99",
+  "id": 12087,
+  "title": "Rinomina rendiconto",
+  "command": "WM_COMMAND 9106",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      509,
+      316
+    ],
+    "size": [
+      342,
+      93
+    ],
+    "crop": [
+      509,
+      316,
+      342,
+      93
+    ],
+    "body_top": 316,
+    "footer_y": 389
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12087\\shot.png",
+  "shot_sha256": "76559cf2794571dee38f8773664e1059d58fbc34d43d882f7243f9300c67c96c",
+  "tree": "screenshots\\replica\\mnyob99__12087\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12087\\template.json",
+  "controls": 6,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12087\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      364,
+      121
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 6
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

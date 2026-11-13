@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Indicare la categoria da utilizzare per tenere traccia della quota degli interessi relativa a ciascuna rata del prestito.",
+      "rect": [
+        128,
+        50,
+        279,
+        36
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13152,
+      "class": "STATIC",
+      "text": "&Categoria e sottocategoria per gli interessi:{{fnts=1}}",
+      "rect": [
+        128,
+        174,
+        279,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13150,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        234,
+        194,
+        172,
+        88
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13151,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        234,
+        218,
+        172,
+        64
+      ]
+    },
+    {
+      "index": 5,
+      "id": 13117,
+      "class": "STATIC",
+      "text": "{{fnts=1}}",
+      "rect": [
+        128,
+        88,
+        279,
+        81
+      ]
+    },
+    {
+      "index": 6,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Selezione categoria{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        279,
+        34
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

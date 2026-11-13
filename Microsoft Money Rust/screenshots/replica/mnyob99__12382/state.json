@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12382",
+  "safe_key": "mnyob99__12382",
+  "index": 288,
+  "module": "mnyob99",
+  "id": 12382,
+  "title": "Ripristina destinazione",
+  "command": "WM_COMMAND 9288",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      475,
+      281
+    ],
+    "size": [
+      409,
+      162
+    ],
+    "crop": [
+      475,
+      281,
+      409,
+      162
+    ],
+    "body_top": 281,
+    "footer_y": 423
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12382\\shot.png",
+  "shot_sha256": "bc495096f7303c96c5bf9e0cd70fe70ba70d7d9718aea026ae2b3c24fadce2fa",
+  "tree": "screenshots\\replica\\mnyob99__12382\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12382\\template.json",
+  "controls": 6,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12382\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      409,
+      162
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 6
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:24+00:00"
+}

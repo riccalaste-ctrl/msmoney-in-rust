@@ -1,0 +1,72 @@
+{
+  "source": "original-dialog-template",
+  "window": "Modifica conto prestito rateale",
+  "template_id": 12345,
+  "rect_units": "dialog_units",
+  "note": "Geometria, id e testi dei controlli dal dump dei template originali; lo screenshot shot.png è la cattura live.",
+  "elements": [
+    {
+      "index": 0,
+      "type": "classbarnpict",
+      "id": 1104,
+      "rect": [
+        1,
+        0,
+        77,
+        170
+      ],
+      "name": "ACCTWIZ"
+    },
+    {
+      "index": 1,
+      "type": "STATIC",
+      "id": 13115,
+      "rect": [
+        85,
+        5,
+        183,
+        34
+      ],
+      "name": "Indicare quale parte del prestito rateale si desidera modificare{{fnts=6}}"
+    },
+    {
+      "index": 2,
+      "type": "BUTTON",
+      "id": 1063,
+      "rect": [
+        92,
+        50,
+        178,
+        16
+      ],
+      "name": "Altr&e spese (quali assicurazioni o imposte){{fnts=1}}"
+    },
+    {
+      "index": 3,
+      "type": "BUTTON",
+      "id": 1064,
+      "rect": [
+        92,
+        66,
+        178,
+        16
+      ],
+      "name": "&Tasso di interesse{{fnts=1}}"
+    },
+    {
+      "index": 4,
+      "type": "BUTTON",
+      "id": 1065,
+      "rect": [
+        92,
+        82,
+        178,
+        16
+      ],
+      "name": "Altre i&nformazioni sul prestito rateale{{fnts=1}}"
+    }
+  ],
+  "key": "mnyob99:12345",
+  "schema": "money-p0.3/v1",
+  "reachable": true
+}

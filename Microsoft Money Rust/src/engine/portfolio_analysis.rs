@@ -353,7 +353,7 @@ mod tests {
             date: start,
             kind: InvestKind::Buy,
             shares: 1.0,
-            price: Money::from_units(100),
+            price: Price::from_money(Money::from_units(100)),
             fee: Money::ZERO,
             amount: Money::from_units(100),
             memo: String::new(),

@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "d",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 9,
+      "class": "BUTTON",
+      "text": "&Guida per la creazione di prestiti{{fnts=1}}",
+      "rect": [
+        236,
+        219,
+        170,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Creazione nuovo prestito rateale{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        278,
+        45
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "La procedura guidata facilita la creazione di mutui ipotecari o altri prestiti rateali con pagamento di interessi.\n\nPer immettere le informazioni richieste in modo accurato, consultare il contratto originale del prestito o il più recente estratto conto del prestito.{{fnts=1}}",
+      "rect": [
+        128,
+        64,
+        278,
+        141
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

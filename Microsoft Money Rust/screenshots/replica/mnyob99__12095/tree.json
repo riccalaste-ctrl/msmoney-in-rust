@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Rettifica interessi prestito rateale",
+    "rect": [
+      0,
+      0,
+      355,
+      217
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "L'importo dell'interesse in questo versamento differisce da quello calcolato da Money come dovuto alla data corrente.",
+      "rect": [
+        12,
+        12,
+        218,
+        39
+      ]
+    },
+    {
+      "index": 1,
+      "id": 101,
+      "class": "STATIC",
+      "text": "Selezionare la correzione da eseguire.",
+      "rect": [
+        12,
+        68,
+        183,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16283,
+      "class": "STATIC",
+      "text": "L'importo totale non verrà modificato.",
+      "rect": [
+        30,
+        108,
+        183,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16284,
+      "class": "STATIC",
+      "text": "La quota capitale non verrà modificata.",
+      "rect": [
+        30,
+        144,
+        189,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16274,
+      "class": "BUTTON",
+      "text": "&Correggi l'interesse e rettifica la quota capitale",
+      "rect": [
+        12,
+        88,
+        258,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16275,
+      "class": "BUTTON",
+      "text": "Correggi l'interesse e rettifica il totale del &versamento",
+      "rect": [
+        12,
+        124,
+        298,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16276,
+      "class": "BUTTON",
+      "text": "&Ignora la differenza (scelta non consigliata)",
+      "rect": [
+        12,
+        160,
+        240,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        284,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        284,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

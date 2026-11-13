@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12459,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2160599232,
+  "ex_style": 0,
+  "x": 15,
+  "y": 30,
+  "w": 277,
+  "h": 53,
+  "title": "%s",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 4,
+      "y": 8,
+      "w": 26,
+      "h": 8,
+      "text": "&Evento:"
+    },
+    {
+      "id": 1014,
+      "class": "EDIT",
+      "style": 1350631552,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 35,
+      "y": 6,
+      "w": 234,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 4,
+      "y": 32,
+      "w": 18,
+      "h": 8,
+      "text": "&Data:"
+    },
+    {
+      "id": 1015,
+      "class": "EDIT",
+      "style": 1350631552,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 35,
+      "y": 30,
+      "w": 53,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342374657,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 184,
+      "y": 30,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342391040,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 229,
+      "y": 30,
+      "w": 40,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

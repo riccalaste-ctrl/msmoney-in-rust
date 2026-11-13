@@ -1,0 +1,197 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1102,
+      "class": "ClassMoneyStatic",
+      "text": "&Tasso annuale di interesse.",
+      "rect": [
+        140,
+        24,
+        284,
+        44
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1151,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        140,
+        75,
+        128,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1157,
+      "class": "STATIC",
+      "text": "%",
+      "rect": [
+        273,
+        78,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1160,
+      "class": "STATIC",
+      "text": "Se il tasso corrente è un tasso speciale di durata limitata, fare clic sulla casella di controllo e immettere la data in cui scadrà il tasso corrente ed entrerà in vigore il nuovo tasso.",
+      "rect": [
+        140,
+        105,
+        284,
+        48
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1159,
+      "class": "BUTTON",
+      "text": " T&asso speciale di lancio",
+      "rect": [
+        150,
+        153,
+        198,
+        15
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1177,
+      "class": "STATIC",
+      "text": "&Data di variazione del tasso:",
+      "rect": [
+        171,
+        177,
+        140,
+        12
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1153,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        316,
+        176,
+        81,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1178,
+      "class": "STATIC",
+      "text": "Ta&sso definitivo:",
+      "rect": [
+        171,
+        201,
+        81,
+        12
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1156,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        288,
+        200,
+        110,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1158,
+      "class": "STATIC",
+      "text": "%",
+      "rect": [
+        402,
+        202,
+        12,
+        15
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 13,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1189,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

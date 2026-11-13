@@ -1,0 +1,30 @@
+WINDOW: Informazioni sull'azienda
+   0 Pane                   x= 483 y= 195 w=  33 h= 13  Nome:
+   1 Pane                   x= 580 y= 191 w= 210 h= 20  Valeria Del Monte
+   2 Pane                   x= 483 y= 219 w=  45 h= 13  Indirizzo:
+   3 Pane                   x= 580 y= 216 w= 210 h= 72  Via Abbazia San Colombo 1
+20122
+Milano
+   4 Pane                   x= 483 y= 300 w=  56 h= 13  Telefono:
+   5 Pane                   x= 580 y= 297 w= 137 h= 20  0223768806
+   6 Pane                   x= 483 y= 325 w=  45 h= 13  Fax:
+   7 Pane                   x= 580 y= 321 w= 137 h= 20  0223768807
+   8 Pane                   x= 483 y= 349 w=  45 h= 13  Cellulare:
+   9 Pane                   x= 580 y= 346 w= 137 h= 20  0338859632
+  10 Pane                   x= 483 y= 373 w=  90 h= 13  Posta elettronica:
+  11 Pane                   x= 580 y= 370 w= 210 h= 20  
+  12 Pane                   x= 483 y= 398 w=  48 h= 13  Capitale:
+  13 Pane                   x= 580 y= 395 w= 210 h= 20  
+  14 Pane                   x= 483 y= 425 w= 251 h= 16  Utilizza euro come valuta di scambio
+  15 Pane                   x= 483 y= 455 w=  54 h= 13  Stampati:
+  16 Pane                   x= 580 y= 451 w=  71 h= 21  Semplici
+  17 Pane                   x= 483 y= 482 w=  80 h= 13  Logo azienda:
+  18 Pane                   x= 580 y= 479 w= 183 h= 20  
+  19 Pane                   x= 768 y= 479 w=  23 h= 20  ...
+  20 Pane                   x= 483 y= 508 w= 128 h= 16  Dispone di partita IVA
+  21 Pane                   x= 646 y= 510 w=  60 h= 13  Partita IVA:
+  22 Pane                   x= 711 y= 507 w=  80 h= 20  123456789
+  23 Pane                   x= 483 y= 533 w= 332 h= 13  Messaggio generale, visualizzato nella parte inferiore di tutti i moduli:
+  24 Pane                   x= 483 y= 551 w= 309 h= 33  Distinti saluti
+  25 Pane                   x= 807 y= 193 w=  75 h= 20  OK
+  26 Pane                   x= 807 y= 219 w=  75 h= 20  Annulla

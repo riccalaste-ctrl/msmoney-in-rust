@@ -1,0 +1,75 @@
+{
+  "key": "mnyob99:130",
+  "safe_key": "mnyob99__130",
+  "index": 0,
+  "module": "mnyob99",
+  "id": 130,
+  "title": "Nuovo conto",
+  "command": "WM_COMMAND 9000",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__130\\shot.png",
+  "shot_sha256": "a8b995840ee97d5c451152b1e4150156337924f5c6cccec1474954f2130fcbb7",
+  "tree": "screenshots\\replica\\mnyob99__130\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__130\\template.json",
+  "controls": 9,
+  "original": {
+    "shot": "screenshots\\ref\\mnyob99__130\\shot.png",
+    "state": "screenshots\\ref\\mnyob99__130\\state.json"
+  },
+  "l1": {
+    "status": "esatto",
+    "original_size": [
+      435,
+      348
+    ],
+    "replica_size": [
+      435,
+      348
+    ]
+  },
+  "l2": {
+    "status": "esatto",
+    "original_controls": 9,
+    "replica_controls": 9,
+    "tree_elements": 13
+  },
+  "l3": {
+    "comparable": true,
+    "differing": 62507,
+    "total": 151380,
+    "percent": 41.2915,
+    "bbox": [
+      0,
+      0,
+      435,
+      348
+    ],
+    "status": "differente"
+  },
+  "captured_at": "2026-11-13T20:21:18+00:00"
+}

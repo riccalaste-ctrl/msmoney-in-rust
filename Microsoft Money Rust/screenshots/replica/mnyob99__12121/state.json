@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12121",
+  "safe_key": "mnyob99__12121",
+  "index": 126,
+  "module": "mnyob99",
+  "id": 12121,
+  "title": "Esporta rendiconto fiscale",
+  "command": "WM_COMMAND 9126",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      482,
+      212
+    ],
+    "size": [
+      396,
+      300
+    ],
+    "crop": [
+      482,
+      212,
+      396,
+      300
+    ],
+    "body_top": 212,
+    "footer_y": 492
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12121\\shot.png",
+  "shot_sha256": "f4f4435f561bd215b9ca04202ebda01c2a968fc10f49836531586f697a406523",
+  "tree": "screenshots\\replica\\mnyob99__12121\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12121\\template.json",
+  "controls": 17,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12121\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      422,
+      342
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 17
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

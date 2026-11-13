@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12075",
+  "safe_key": "mnyob99__12075",
+  "index": 96,
+  "module": "mnyob99",
+  "id": 12075,
+  "title": "Assegna conto destinazione",
+  "command": "WM_COMMAND 9096",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      501,
+      189
+    ],
+    "size": [
+      358,
+      346
+    ],
+    "crop": [
+      501,
+      189,
+      358,
+      346
+    ],
+    "body_top": 189,
+    "footer_y": 515
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12075\\shot.png",
+  "shot_sha256": "1bcdbf085e2dad927c7250f64c263644c66fb51c5bd8b04d0bdb5a045b06d1ac",
+  "tree": "screenshots\\replica\\mnyob99__12075\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12075\\template.json",
+  "controls": 7,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12075\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      382,
+      391
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 7
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

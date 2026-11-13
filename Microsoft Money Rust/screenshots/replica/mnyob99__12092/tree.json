@@ -1,0 +1,137 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Rettifica importo rata",
+    "rect": [
+      0,
+      0,
+      460,
+      246
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 103,
+      "class": "STATIC",
+      "text": "L'importo della rata non coincide con la somma delle singole quote (capitale, interessi e altre spese).",
+      "rect": [
+        12,
+        12,
+        315,
+        27
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "Importo della rata:\nSomma delle quote:\nDifferenza:",
+      "rect": [
+        38,
+        46,
+        104,
+        38
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16178,
+      "class": "STATIC",
+      "text": "%1\n%2\n%3",
+      "rect": [
+        156,
+        46,
+        142,
+        38
+      ]
+    },
+    {
+      "index": 3,
+      "id": 107,
+      "class": "BUTTON",
+      "text": "Selezionare un'opzione di adeguamento",
+      "rect": [
+        12,
+        99,
+        436,
+        108
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16236,
+      "class": "BUTTON",
+      "text": "&Assegna la differenza alla quota capitale",
+      "rect": [
+        21,
+        118,
+        214,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16238,
+      "class": "BUTTON",
+      "text": "&Modifica manualmente le quote nella relativa finestra",
+      "rect": [
+        21,
+        141,
+        280,
+        15
+      ]
+    },
+    {
+      "index": 6,
+      "id": 16239,
+      "class": "BUTTON",
+      "text": "&Ricava l'importo del pagamento dalla somma delle singole quote",
+      "rect": [
+        21,
+        164,
+        332,
+        15
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16241,
+      "class": "BUTTON",
+      "text": "N&on assegnare la differenza (scelta non consigliata)",
+      "rect": [
+        21,
+        186,
+        268,
+        15
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        386,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        386,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

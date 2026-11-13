@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Create Quarterly Tax Payments",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1833,
+      "class": "classbarnpict",
+      "text": "taxwiz",
+      "rect": [
+        0,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Tax Year{{fnts=6}}",
+      "rect": [
+        128,
+        12,
+        272,
+        46
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Choose the tax year for which you'd like to make estimated quarterly payments.{{fnts=1}}",
+      "rect": [
+        128,
+        62,
+        273,
+        24
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1809,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        146,
+        96,
+        171,
+        68
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

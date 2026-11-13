@@ -131,10 +131,17 @@ impl Shell {
         if self.app.settings_currency == "EUR" {
             return format_money(value, "EUR");
         }
-
-        // 1 euro = 1936,27 lire: la conversione che mostrava Money nel piè di pagina.
-        let cents = value.units() as f64 / 1936.27;
-        format_money(Money((cents * 100.0).round() as i64), "EUR")
+        // La conversione che mostrava Money nel piè di pagina usa i cambi
+        // dell'archivio: il tasso fisso per la lira, quello storico per le
+        // altre valute base.
+        let eur = self
+            .app
+            .db
+            .convert_currency(value, &self.app.settings_currency, "EUR", 1.0)
+            .unwrap_or_else(|_| {
+                crate::engine::currency::convert(value, &self.app.settings_currency, "EUR", 1.0)
+            });
+        format_money(eur, "EUR")
     }
 
     /// Pannello di inserimento sotto il registro: linguette, pulsanti e campi.
@@ -212,6 +219,8 @@ impl Shell {
         ];
         if entry.kind == 2 {
             fields.push((6, 250, 960, fields_y + 111, "Conto destinazione"));
+        } else {
+            fields.push((6, 1035, 1200, fields_y + 81, "IVA"));
         }
         for (index, left, right, row, label) in fields {
             fill(hdc, Rect { left, top: row, right, bottom: row + 16 }, WHITE);
@@ -232,19 +241,15 @@ impl Shell {
         text(hdc, f, 1035, fields_y + 3, "Num.:", Style::Body, INK);
         text(hdc, f, 1035, fields_y + 23, "Data:", Style::Body, INK);
         text(hdc, f, 1000, fields_y + 48, "Importo:", Style::Body, INK);
-        text(hdc, f, 1035, fields_y + 84, "IVA:", Style::Body, INK);
-        // L'IVA per operazione non esiste nel modello dell'archivio: il campo
-        // resta visibile ma spento, con la ragione, invece di fingere di
-        // salvare un valore che nessuna tabella conserva.
-        fill(hdc, Rect { left: 1035, top: fields_y + 81, right: 1200, bottom: fields_y + 97 }, 0x00F2_EEE4);
-        text(hdc, f, 1039, fields_y + 84, "non gestita", Style::Small, MUTED);
+        if entry.kind == 2 {
+            text(hdc, f, 174, fields_y + 114, "Conto dest.:", Style::Body, INK);
+        } else {
+            text(hdc, f, 1000, fields_y + 84, "IVA:", Style::Body, INK);
+        }
 
         text(hdc, f, 174, fields_y + 60, "Pagare a:", Style::Body, INK);
         text(hdc, f, 174, fields_y + 78, "Categoria:", Style::Body, INK);
         text(hdc, f, 174, fields_y + 96, "Note:", Style::Body, INK);
-        if entry.kind == 2 {
-            text(hdc, f, 174, fields_y + 114, "Conto dest.:", Style::Body, INK);
-        }
 
         self.action_button(hdc, 1035, fields_y + 111, 165, "Registra", Act::EntrySave);
         text(hdc, f, 174, client.bottom - 20, "Invio registra · Tab cambia campo", Style::Small, MUTED);
@@ -257,6 +262,45 @@ impl Shell {
 
     pub(in crate::ui::shell) fn entry_active(&self) -> bool {
         self.page == Page::Register && self.show_entry && self.register_entry.focus.is_some()
+    }
+
+    /// Aliquota della categoria scritta nel pannello (0 = nessuna IVA).
+    fn entry_vat_rate(&self) -> f64 {
+        let name = self.register_entry.category.trim();
+        if name.is_empty() {
+            return 0.0;
+        }
+        self.categories
+            .iter()
+            .find(|c| c.name.eq_ignore_ascii_case(name))
+            .map(|c| c.vat_rate)
+            .unwrap_or(0.0)
+    }
+
+    /// Mostra nel campo IVA il calcolo dal lordo, senza toccare l'archivio:
+    /// l'override manuale resta quello che l'utente scrive dopo.
+    fn refresh_entry_vat(&mut self) {
+        if self.register_entry.kind == 2 {
+            self.register_entry.vat.clear();
+            return;
+        }
+        let rate = self.entry_vat_rate();
+        if rate <= 0.0 {
+            self.register_entry.vat.clear();
+            return;
+        }
+        let Some(amount) = crate::money::parse_amount(&self.register_entry.amount) else {
+            return;
+        };
+        if let Some(vat) = crate::model::vat_from_gross(amount, rate) {
+            let shown = format_money(vat, &self.app.settings_currency);
+            self.register_entry.vat = shown
+                .split_whitespace()
+                .next()
+                .unwrap_or(&shown)
+                .to_string();
+            self.register_entry.vat_auto = true;
+        }
     }
 
     /// Tasti del pannello: Tab cambia campo, Invio registra, Esc lascia il
@@ -273,7 +317,12 @@ impl Shell {
             }
             0x0D => self.entry_save(),
             0x09 => {
-                let last = if self.register_entry.kind == 2 { 6 } else { 5 };
+                // Lasciando Importo o Categoria l'IVA si ricalcola dal lordo,
+                // come nell'originale; il valore resta modificabile a mano.
+                if matches!(self.register_entry.focus, Some(2) | Some(4)) {
+                    self.refresh_entry_vat();
+                }
+                let last = 6;
                 let next = self
                     .register_entry
                     .focus
@@ -291,6 +340,9 @@ impl Shell {
                 {
                     field.pop();
                 }
+                if self.register_entry.focus == Some(6) {
+                    self.register_entry.vat_auto = false;
+                }
                 true
             }
             _ => false,
@@ -305,6 +357,7 @@ impl Shell {
             return false;
         };
         let replace = std::mem::take(&mut self.register_entry.replace);
+        let kind = self.register_entry.kind;
         let Some(field) = self.register_entry.value_mut(focus) else {
             return false;
         };
@@ -314,10 +367,14 @@ impl Shell {
         let accepted = match focus {
             1 => ch.is_ascii_digit() || ch == '/',
             2 => ch.is_ascii_digit() || ch == ',' || ch == '.' || ch == '-',
+            6 if kind != 2 => ch.is_ascii_digit() || ch == ',' || ch == '.' || ch == '-',
             _ => !ch.is_control(),
         };
         if accepted && field.len() < 70 {
             field.push(ch);
+        }
+        if focus == 6 {
+            self.register_entry.vat_auto = false;
         }
         self.status.clear();
         true
@@ -402,6 +459,22 @@ impl Shell {
             tx.payee = entry.payee.trim().to_string();
             tx.category_id = category;
             tx.memo = entry.memo.trim().to_string();
+            let rate = category
+                .and_then(|id| self.categories.iter().find(|c| c.id == id))
+                .map(|c| c.vat_rate)
+                .unwrap_or(0.0);
+            let typed = crate::money::parse_amount(&entry.vat).unwrap_or(Money::ZERO);
+            if rate > 0.0 {
+                if typed.is_zero() || entry.vat_auto {
+                    tx.recalculate_vat(rate);
+                } else {
+                    tx.set_vat_user(typed);
+                }
+            } else if !typed.is_zero() && !entry.vat_auto {
+                self.status =
+                    "La categoria non applica l'IVA: togliere l'importo IVA.".into();
+                return true;
+            }
             self.app
                 .db
                 .save_transaction(&mut tx)
@@ -558,7 +631,13 @@ mod tests {
         shell.register_entry.kind = 2;
         shell.register_entry.focus = Some(2);
         shell.register_entry.amount = "5,00".into();
-        shell.register_entry.destination = destination;
+        // L'indice 6 del trasferimento è il conto destinazione: deve accettare
+        // lettere e spazi, non solo cifre come il campo IVA.
+        shell.register_entry.focus = Some(6);
+        for ch in destination.chars() {
+            assert!(shell.entry_char(ch));
+        }
+        assert_eq!(shell.register_entry.destination, destination);
         assert!(shell.entry_save());
         let outgoing = shell
             .app
@@ -571,6 +650,73 @@ mod tests {
         assert!(outgoing.amount.0 < 0);
         assert!(incoming.amount.0 > 0);
         assert_eq!(incoming.transfer_account_id, Some(outgoing.id));
+    }
+
+    #[test]
+    fn il_pannello_calcola_l_iva_della_categoria_e_la_salva() {
+        let mut shell = registro();
+        let mut category = crate::model::Category::new(
+            "Fatture IVA",
+            crate::model::CategoryKind::Income,
+            None,
+        );
+        category.vat_rate = 20.0;
+        shell.app.db.save_category(&mut category).unwrap();
+        shell.categories = shell.app.db.categories().unwrap();
+        shell.register_entry.kind = 1;
+        shell.register_entry.focus = Some(2);
+        shell.register_entry.date = "01/01/2026".into();
+        shell.register_entry.amount = "1.234.567,00".into();
+        shell.register_entry.category = "Fatture IVA".into();
+        assert!(shell.entry_key(0x09));
+        assert_eq!(shell.register_entry.vat, "205.761,17");
+        assert!(shell.entry_save());
+        let id = shell.register_selected_id.expect("riga salvata");
+        let tx = shell.app.db.transaction(id).unwrap().expect("operazione");
+        assert_eq!(tx.vat, Some(Money::from_cents(20_576_117)));
+        assert_eq!(tx.vat_user, None);
+    }
+
+    #[test]
+    fn il_pannello_salva_l_iva_scritta_a_mano_in_entrambi_i_campi() {
+        let mut shell = registro();
+        let mut category = crate::model::Category::new(
+            "Fatture IVA",
+            crate::model::CategoryKind::Income,
+            None,
+        );
+        category.vat_rate = 20.0;
+        shell.app.db.save_category(&mut category).unwrap();
+        shell.categories = shell.app.db.categories().unwrap();
+        shell.register_entry.kind = 1;
+        shell.register_entry.focus = Some(6);
+        shell.register_entry.date = "01/01/2026".into();
+        shell.register_entry.amount = "1.234.567,00".into();
+        shell.register_entry.category = "Fatture IVA".into();
+        shell.register_entry.vat = "250.000,00".into();
+        assert!(shell.entry_save());
+        let id = shell.register_selected_id.expect("riga salvata");
+        let tx = shell.app.db.transaction(id).unwrap().expect("operazione");
+        assert_eq!(tx.vat, Some(Money::from_units(250_000)));
+        assert_eq!(tx.vat_user, Some(Money::from_units(250_000)));
+    }
+
+    #[test]
+    fn il_pannello_rifiuta_l_iva_di_una_categoria_senza_aliquota() {
+        let mut shell = registro();
+        let before = shell.app.db.transactions(&TxFilter::default()).unwrap().len();
+        shell.register_entry.focus = Some(6);
+        shell.register_entry.date = "01/01/2026".into();
+        shell.register_entry.amount = "12,34".into();
+        shell.register_entry.vat = "2,00".into();
+        assert!(shell.entry_save());
+        let after = shell.app.db.transactions(&TxFilter::default()).unwrap().len();
+        assert_eq!(after, before, "l'operazione con IVA non applicabile non si salva");
+        assert!(
+            shell.status.contains("non applica l'IVA"),
+            "stato inatteso: {}",
+            shell.status
+        );
     }
 
     #[test]

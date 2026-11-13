@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12468",
+  "safe_key": "mnyob99__12468",
+  "index": 352,
+  "module": "mnyob99",
+  "id": 12468,
+  "title": "Guadagni da capitale",
+  "command": "WM_COMMAND 9352",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      542,
+      256
+    ],
+    "size": [
+      276,
+      213
+    ],
+    "crop": [
+      542,
+      256,
+      276,
+      213
+    ],
+    "body_top": 256,
+    "footer_y": 449
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12468\\shot.png",
+  "shot_sha256": "8734cf06cf311ade3a6750089b3b7e9d1ed09bb3f65278469ad242ba6cc2ffcf",
+  "tree": "screenshots\\replica\\mnyob99__12468\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12468\\template.json",
+  "controls": 5,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12468\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      276,
+      213
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 5
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

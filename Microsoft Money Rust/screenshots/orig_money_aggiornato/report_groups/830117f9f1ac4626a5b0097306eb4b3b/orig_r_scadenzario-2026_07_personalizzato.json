@@ -1,0 +1,165 @@
+{
+  "tool": "report_capture.py",
+  "shot": "orig_r_scadenzario-2026_07_personalizzato",
+  "note": "Scadenzario 01/01/2026-31/12/2026",
+  "archive": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\money_report_session_qfvfbbjy\\session.mny",
+    "sha256": "1b7f7a4984cd51f50bc13cef93f5b0ecc670ef29b3caf28f2e4f8fb4a27a9358"
+  },
+  "source": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference_aggiornato.mny",
+    "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
+  },
+  "binaries": {
+    "msmoney.exe": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99.dll": "2e20ab92844719f96b76d434793485efcc16130965286ae000f45985581df3c5"
+  },
+  "window": "session - Microsoft Money",
+  "client": [
+    1360,
+    725
+  ],
+  "steps": [
+    {
+      "action": "open",
+      "archive": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\money_report_session_qfvfbbjy\\session.mny",
+      "client": [
+        1360,
+        725
+      ]
+    },
+    {
+      "action": "command",
+      "id": 159
+    },
+    {
+      "action": "command",
+      "id": 159
+    },
+    {
+      "action": "command",
+      "id": 159
+    },
+    {
+      "action": "select_tab",
+      "label": "Data",
+      "x": 104,
+      "y": 57
+    },
+    {
+      "action": "validated_capture",
+      "page": "orig_r_scadenzario-2026_07_personalizzato"
+    }
+  ],
+  "controls": [
+    {
+      "control": {
+        "label": "&Da:",
+        "hwnd": 1508312,
+        "class": "ClassRegEdit",
+        "rect": [
+          88,
+          114,
+          313,
+          135
+        ],
+        "value": ""
+      },
+      "target": "01/01/2026",
+      "method": "keyboard_sendinput"
+    },
+    {
+      "control": {
+        "label": "&A:",
+        "hwnd": 1049842,
+        "class": "ClassRegEdit",
+        "rect": [
+          88,
+          148,
+          313,
+          169
+        ],
+        "value": ""
+      },
+      "target": "31/12/2026",
+      "method": "keyboard_sendinput"
+    }
+  ],
+  "validation": {
+    "page": "scadenzario-2026_07_personalizzato",
+    "ok": true,
+    "failures": [],
+    "full_diff_pixels": 0,
+    "full_diff_pct": 0.0,
+    "regions": {
+      "title": {
+        "kind": "exact",
+        "bbox": [
+          150,
+          22,
+          800,
+          59
+        ],
+        "description": "titolo del rendiconto",
+        "diff_pixels": 0,
+        "ink_pixels": 15496,
+        "reference_ink_pixels": 15496
+      },
+      "date": {
+        "kind": "exact",
+        "bbox": [
+          40,
+          100,
+          400,
+          138
+        ],
+        "description": "data o periodo effettivo",
+        "diff_pixels": 0,
+        "ink_pixels": 669,
+        "reference_ink_pixels": 669
+      },
+      "headers": {
+        "kind": "exact",
+        "bbox": [
+          0,
+          140,
+          500,
+          164
+        ],
+        "description": "intestazioni Data/Frequenza/Beneficiario/Importo",
+        "diff_pixels": 0,
+        "ink_pixels": 1599,
+        "reference_ink_pixels": 1599
+      },
+      "empty_body": {
+        "kind": "exact",
+        "bbox": [
+          1,
+          170,
+          1359,
+          689
+        ],
+        "description": "assenza di righe nell'intero corpo, come nel riferimento",
+        "diff_pixels": 0,
+        "ink_pixels": 0,
+        "reference_ink_pixels": 0
+      }
+    },
+    "size": [
+      1360,
+      725
+    ]
+  },
+  "expected": [
+    "01/01/2026",
+    "31/12/2026",
+    "Scadenzario",
+    "Data",
+    "Beneficiario"
+  ],
+  "reference": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\screenshots\\orig\\orig_r_scadenzario-2026_07_personalizzato.png",
+    "sha256": "03b4696b223e724edf4b933311a7d2adbd86497e2164a32ace2fb698a245e465"
+  },
+  "captured_at": "2026-11-11T22:39:06+00:00"
+}

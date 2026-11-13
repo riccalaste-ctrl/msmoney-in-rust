@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Righe e colonne",
+    "rect": [
+      0,
+      0,
+      474,
+      202
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Mostra la previsione tra:",
+      "rect": [
+        12,
+        10,
+        118,
+        12
+      ]
+    },
+    {
+      "index": 1,
+      "id": 17044,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        142,
+        6,
+        228,
+        100
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Livello di &dettaglio:",
+      "rect": [
+        12,
+        34,
+        90,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17045,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        142,
+        32,
+        228,
+        120
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Se le spese non programmate, ovvero non inserite nell'area Pagamenti e depositi, sono prevedibili, specificare quando avvengono in genere.{{html}}",
+      "rect": [
+        10,
+        60,
+        364,
+        28
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Le spese mensili non programmate a&vvengono:",
+      "rect": [
+        10,
+        88,
+        240,
+        12
+      ]
+    },
+    {
+      "index": 6,
+      "id": 17046,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        10,
+        104,
+        292,
+        88
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Le spese ann&uali non programmate avvengono:",
+      "rect": [
+        10,
+        128,
+        249,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "id": 17048,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        10,
+        141,
+        292,
+        61
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

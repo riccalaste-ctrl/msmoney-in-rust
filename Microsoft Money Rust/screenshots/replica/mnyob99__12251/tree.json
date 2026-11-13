@@ -1,0 +1,269 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Conversione valuta nei trasferimenti",
+    "rect": [
+      0,
+      0,
+      492,
+      237
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 109,
+      "class": "STATIC",
+      "text": "Conto:",
+      "rect": [
+        15,
+        15,
+        36,
+        15
+      ]
+    },
+    {
+      "index": 1,
+      "id": 17042,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        70,
+        14,
+        138,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 108,
+      "class": "STATIC",
+      "text": "Valuta:",
+      "rect": [
+        15,
+        40,
+        38,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17041,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        70,
+        39,
+        138,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 106,
+      "class": "STATIC",
+      "text": "Importo:",
+      "rect": [
+        15,
+        66,
+        42,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1000,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        70,
+        64,
+        138,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 110,
+      "class": "STATIC",
+      "text": "Conto:",
+      "rect": [
+        218,
+        15,
+        36,
+        15
+      ]
+    },
+    {
+      "index": 7,
+      "id": 17043,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        14,
+        129,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 104,
+      "class": "STATIC",
+      "text": "Valuta:",
+      "rect": [
+        218,
+        40,
+        38,
+        15
+      ]
+    },
+    {
+      "index": 9,
+      "id": 17044,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        273,
+        39,
+        138,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 102,
+      "class": "STATIC",
+      "text": "&Importo:",
+      "rect": [
+        218,
+        66,
+        42,
+        15
+      ]
+    },
+    {
+      "index": 11,
+      "id": 16325,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        273,
+        64,
+        138,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 107,
+      "class": "BUTTON",
+      "text": "Visualizzazione del tasso di cambio come:",
+      "rect": [
+        15,
+        87,
+        464,
+        68
+      ]
+    },
+    {
+      "index": 13,
+      "id": 16585,
+      "class": "BUTTON",
+      "text": "Controvalore di valuta locale per unità di valuta estera",
+      "rect": [
+        27,
+        106,
+        280,
+        12
+      ]
+    },
+    {
+      "index": 14,
+      "id": 16586,
+      "class": "BUTTON",
+      "text": "Controvalore di valuta estera per unità di valuta locale",
+      "rect": [
+        27,
+        126,
+        280,
+        18
+      ]
+    },
+    {
+      "index": 15,
+      "id": 103,
+      "class": "STATIC",
+      "text": "&Tasso di cambio:",
+      "rect": [
+        321,
+        118,
+        80,
+        15
+      ]
+    },
+    {
+      "index": 16,
+      "id": 16588,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        316,
+        116,
+        87,
+        18
+      ]
+    },
+    {
+      "index": 17,
+      "id": 1013,
+      "class": "BUTTON",
+      "text": "&Utilizza il tasso come nuovo tasso di cambio predefinito per la valuta indicata",
+      "rect": [
+        27,
+        160,
+        399,
+        15
+      ]
+    },
+    {
+      "index": 18,
+      "id": 1014,
+      "class": "BUTTON",
+      "text": "&Crea un'operazione in euro nel conto di destinazione",
+      "rect": [
+        27,
+        180,
+        351,
+        18
+      ]
+    },
+    {
+      "index": 19,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        422,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 20,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        422,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

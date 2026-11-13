@@ -1,0 +1,174 @@
+{
+  "source": "uia-live",
+  "window": "Rettifica saldi prestito",
+  "elements": [
+    {
+      "index": 0,
+      "type": "Pane",
+      "rect": [
+        497,
+        216,
+        285,
+        42
+      ],
+      "name": "Immettere le informazioni richieste e scegliere OK. Verrà immessa automaticamente un'operazione di rettifica."
+    },
+    {
+      "index": 1,
+      "type": "Pane",
+      "rect": [
+        507,
+        281,
+        96,
+        16
+      ],
+      "name": "Nuovo saldo finale:"
+    },
+    {
+      "index": 2,
+      "type": "Pane",
+      "rect": [
+        684,
+        279,
+        135,
+        20
+      ],
+      "name": "8.348.374,88"
+    },
+    {
+      "index": 3,
+      "type": "Pane",
+      "rect": [
+        800,
+        280,
+        18,
+        18
+      ],
+      "name": ""
+    },
+    {
+      "index": 4,
+      "type": "Pane",
+      "rect": [
+        507,
+        307,
+        44,
+        16
+      ],
+      "name": "In data:"
+    },
+    {
+      "index": 5,
+      "type": "Pane",
+      "rect": [
+        684,
+        305,
+        135,
+        20
+      ],
+      "name": "08/11/2026"
+    },
+    {
+      "index": 6,
+      "type": "Pane",
+      "rect": [
+        800,
+        306,
+        18,
+        18
+      ],
+      "name": ""
+    },
+    {
+      "index": 7,
+      "type": "Pane",
+      "rect": [
+        507,
+        336,
+        216,
+        16
+      ],
+      "name": "Categoria per l'operazione di rettifica:"
+    },
+    {
+      "index": 8,
+      "type": "Pane",
+      "rect": [
+        506,
+        357,
+        173,
+        20
+      ],
+      "name": ""
+    },
+    {
+      "index": 9,
+      "type": "Pane",
+      "rect": [
+        508,
+        359,
+        152,
+        16
+      ],
+      "name": ""
+    },
+    {
+      "index": 10,
+      "type": "Pane",
+      "rect": [
+        684,
+        357,
+        173,
+        20
+      ],
+      "name": ""
+    },
+    {
+      "index": 11,
+      "type": "Pane",
+      "rect": [
+        686,
+        359,
+        152,
+        16
+      ],
+      "name": ""
+    },
+    {
+      "index": 12,
+      "type": "Pane",
+      "rect": [
+        497,
+        271,
+        366,
+        117
+      ],
+      "name": ""
+    },
+    {
+      "index": 13,
+      "type": "Pane",
+      "rect": [
+        804,
+        216,
+        60,
+        20
+      ],
+      "name": "OK"
+    },
+    {
+      "index": 14,
+      "type": "Pane",
+      "rect": [
+        804,
+        242,
+        60,
+        20
+      ],
+      "name": "Annulla"
+    }
+  ],
+  "key": "mnyob99:12289",
+  "schema": "money-p0.3/v1",
+  "reachable": true
+}

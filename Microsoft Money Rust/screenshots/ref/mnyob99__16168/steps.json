@@ -1,0 +1,35 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:16168",
+  "outcome": "recorded",
+  "source": "original",
+  "command": "Prestiti > Modifica prestito... > rinomina (dialogo originale 16168: nome precedente e nuovo nome, id invariato)",
+  "steps": [
+    {
+      "action": "open",
+      "archive": "screenshots/loan_fixture.mny",
+      "sha256": "873dc233d7558e91caa8e1ca3988ec9f51e850006369e36bfca06b3cd3566d70"
+    },
+    {
+      "action": "navigate",
+      "target": "Prestito Test > Visualizza Dettagli conto"
+    },
+    {
+      "action": "click",
+      "target": "Rinomina...",
+      "point": [
+        492,
+        142
+      ]
+    },
+    {
+      "action": "capture",
+      "target": "Modifica prestito rateale 16168"
+    },
+    {
+      "action": "close",
+      "target": "dialog"
+    }
+  ],
+  "reason": ""
+}

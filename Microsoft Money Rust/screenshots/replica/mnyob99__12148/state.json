@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12148",
+  "safe_key": "mnyob99__12148",
+  "index": 148,
+  "module": "mnyob99",
+  "id": 12148,
+  "title": "Imposta pagamenti automatici",
+  "command": "WM_COMMAND 9148",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      437,
+      227
+    ],
+    "size": [
+      486,
+      270
+    ],
+    "crop": [
+      437,
+      227,
+      486,
+      270
+    ],
+    "body_top": 227,
+    "footer_y": 477
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12148\\shot.png",
+  "shot_sha256": "2419fc4b625aa21f1a08598179d4d338c8775ae94fc918da52b908878195a7bc",
+  "tree": "screenshots\\replica\\mnyob99__12148\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12148\\template.json",
+  "controls": 17,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12148\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      518,
+      310
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 17
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

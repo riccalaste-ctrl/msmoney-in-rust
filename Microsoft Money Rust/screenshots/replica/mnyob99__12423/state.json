@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12423",
+  "safe_key": "mnyob99__12423",
+  "index": 309,
+  "module": "mnyob99",
+  "id": 12423,
+  "title": "Righe e colonne",
+  "command": "WM_COMMAND 9309",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      443,
+      261
+    ],
+    "size": [
+      474,
+      202
+    ],
+    "crop": [
+      443,
+      261,
+      474,
+      202
+    ],
+    "body_top": 261,
+    "footer_y": 443
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12423\\shot.png",
+  "shot_sha256": "e9774866d7f7bdb811176d418b3bed6ad60553a7d36ee9415602d8f38ec75cc3",
+  "tree": "screenshots\\replica\\mnyob99__12423\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12423\\template.json",
+  "controls": 5,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12423\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      474,
+      202
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 5
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

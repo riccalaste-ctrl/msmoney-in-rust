@@ -1,0 +1,28 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12042",
+  "outcome": "recorded",
+  "source": "original",
+  "command": "File > Password (nuova password)",
+  "steps": [
+    {
+      "action": "open",
+      "archive": "assets/sample.mny",
+      "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
+    },
+    {
+      "action": "command",
+      "id": 36,
+      "expected_title": "Nuova password"
+    },
+    {
+      "action": "capture",
+      "target": "dialog"
+    },
+    {
+      "action": "close",
+      "target": "dialog"
+    }
+  ],
+  "reason": ""
+}

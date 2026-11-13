@@ -20,10 +20,13 @@ from __future__ import annotations
 
 import ctypes
 import ctypes.wintypes as wt
+import hashlib
+import json
 import os
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from PIL import Image, ImageGrab
@@ -50,6 +53,9 @@ OUT = ROOT / "screenshots" / "shell"
 CWD = ROOT
 ARGS: list[str] = []
 ENV = os.environ.copy()
+ARCHIVE: Path | None = None
+MANIFEST: list[dict] = []
+STARTED_AT = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 u = ctypes.windll.user32
 u.SetProcessDPIAware()
@@ -129,10 +135,39 @@ print_window.argtypes = [wt.HWND, wt.HDC, wt.UINT]
 print_window.restype = wt.BOOL
 
 
-def capture(h, name):
-    """Cattura il contenuto della NOSTRA finestra anche se è coperta."""
+def _sha256(path: Path | None) -> str:
+    if path is None or not path.is_file():
+        return ""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _window_title(h) -> str:
+    n = u.GetWindowTextLengthW(h) + 1
+    b = ctypes.create_unicode_buffer(n)
+    u.GetWindowTextW(h, b, n)
+    return b.value
+
+
+def _window_class(h) -> str:
+    b = ctypes.create_unicode_buffer(256)
+    u.GetClassNameW(h, b, 256)
+    return b.value
+
+
+def capture(h, name, box=None):
+    """Cattura il contenuto della NOSTRA finestra anche se è coperta.
+
+    `box` è (x, y, w, h) nel client: serve a ritagliare il rettangolo di un
+    dialogo senza salvare l'intera finestra. Il manifest registra il ritaglio.
+    """
     r = wt.RECT()
     u.GetClientRect(h, ctypes.byref(r))
+    window_rect = wt.RECT()
+    u.GetWindowRect(h, ctypes.byref(window_rect))
     width, height = r.right, r.bottom
     if width <= 0 or height <= 0:
         print("saltata", name)
@@ -159,9 +194,49 @@ def capture(h, name):
         print("PrintWindow fallita", name)
         return
     img = Image.frombuffer("RGB", (width, height), buf, "raw", "BGRX", 0, 1)
+    if box is not None:
+        bx, by, bw, bh = (int(v) for v in box)
+        bx = max(0, min(bx, width - 1))
+        by = max(0, min(by, height - 1))
+        bw = max(1, min(bw, width - bx))
+        bh = max(1, min(bh, height - by))
+        img = img.crop((bx, by, bx + bw, by + bh))
     OUT.mkdir(parents=True, exist_ok=True)
     img.save(OUT / f"{name}.png")
+    crop = list(box) if box is not None else [0, 0, width, height]
+    MANIFEST.append({
+        "name": name,
+        "png": str((OUT / f"{name}.png").relative_to(ROOT)),
+        "sha256": _sha256(OUT / f"{name}.png"),
+        "client": [width, height],
+        "crop": crop,
+        "png_size": [img.width, img.height],
+        "window_rect": [window_rect.left, window_rect.top, window_rect.right, window_rect.bottom],
+        "title": _window_title(h),
+        "class": _window_class(h),
+        "captured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    })
+    write_manifest()
     print("catturata", name, img.size)
+
+
+def write_manifest() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    data = {
+        "tool": "shell_pages.py",
+        "started_at": STARTED_AT,
+        "exe": str(EXE),
+        "exe_sha256": _sha256(EXE),
+        "archive": str(ARCHIVE) if ARCHIVE else None,
+        "archive_sha256": _sha256(ARCHIVE) if ARCHIVE else "",
+        "home": ENV.get("MONEY2000RUST_HOME", ""),
+        "db": ENV.get("MONEY2000_DB", ""),
+        "args": ARGS,
+        "captures": MANIFEST,
+    }
+    (OUT / "capture_manifest.json").write_text(
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def dialogs(pid):
@@ -268,15 +343,22 @@ def foreground(h):
 
 def read_options(argv: list[str]) -> list[str]:
     """Stacca dalle tappe le opzioni `--nome=valore` e prepara il processo."""
-    global EXE, OUT, CWD
+    global EXE, OUT, CWD, ARCHIVE
     rest = []
     for arg in argv:
-        if arg.startswith("--exe="):
+        if arg.startswith("--steps-file="):
+            path = Path(arg[13:]).resolve()
+            rest.extend(line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
+        elif arg.startswith("--exe="):
             EXE = Path(arg[6:]).resolve()
         elif arg.startswith("--cwd="):
             CWD = Path(arg[6:]).resolve()
         elif arg.startswith("--arg="):
             ARGS.append(arg[6:])
+        elif arg.startswith("--archive="):
+            ARCHIVE = Path(arg[10:]).resolve()
+        elif arg.startswith("--db="):
+            ENV["MONEY2000_DB"] = str(Path(arg[5:]).resolve())
         elif arg.startswith("--home="):
             ENV["MONEY2000RUST_HOME"] = str(Path(arg[7:]).resolve())
         elif arg.startswith("--out="):
@@ -293,13 +375,18 @@ def main():
         print("argomenti", ARGS)
     if "MONEY2000RUST_HOME" in ENV:
         print("archivio di prova", ENV["MONEY2000RUST_HOME"])
-    subprocess.run(["taskkill", "/F", "/IM", "msmoney.exe"], capture_output=True)
-    subprocess.run(["taskkill", "/F", "/IM", "shell_native.exe"], capture_output=True)
-    time.sleep(1)
+    if ARCHIVE is not None:
+        print("file importato", ARCHIVE)
+    if "MONEY2000_DB" in ENV:
+        print("database", ENV["MONEY2000_DB"])
     # stdout/stderr su devnull: il figlio non deve tenere aperta la pipe del
     # comando che ha lanciato lo script (altrimenti `| tail` non finisce mai).
+    launch = [str(EXE)]
+    if ARCHIVE is not None:
+        launch.append(str(ARCHIVE))
+    launch.extend(ARGS)
     p = subprocess.Popen(
-        [str(EXE), *ARGS],
+        launch,
         cwd=str(CWD),
         env=ENV,
         stdout=subprocess.DEVNULL,
@@ -329,6 +416,15 @@ def main():
         elif step.startswith("cap:"):
             time.sleep(0.4)
             capture(hwnd, step[4:])
+        elif step.startswith("cropcap:"):
+            # cropcap:x,y,w,h,nome — il ritaglio è nel client della finestra.
+            parts = step[8:].split(",")
+            if len(parts) != 5:
+                print("tappa cropcap non valida", step)
+                continue
+            box = tuple(int(v) for v in parts[:4])
+            time.sleep(0.4)
+            capture(hwnd, parts[4], box=box)
         elif step.startswith("key:"):
             u.PostMessageW(hwnd, 0x0100, int(step[4:], 0), 0)
             time.sleep(0.6)
@@ -341,6 +437,11 @@ def main():
             # WM_COMMAND come se arrivasse dal menu della finestra.
             u.PostMessageW(hwnd, 0x0111, int(step[4:], 0), 0)
             time.sleep(0.8)
+        elif step.startswith("cmdq:"):
+            # Variante rapida per il catalogo: il comando è sincrono nella
+            # finestra, quindi non serve attendere quasi un secondo per voce.
+            u.PostMessageW(hwnd, 0x0111, int(step[5:], 0), 0)
+            time.sleep(0.12)
         elif step.startswith("wheel:"):
             # Uno scatto di rotella: positivo scorre avanti (righe successive),
             # negativo torna indietro. Il guscio legge solo il delta, la

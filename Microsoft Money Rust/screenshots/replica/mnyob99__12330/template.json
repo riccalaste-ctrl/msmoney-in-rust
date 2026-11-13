@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12330,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1221066816,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 274,
+  "h": 170,
+  "title": "Nuovo conto prestito rateale",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1104,
+      "class": "classbarnpict",
+      "style": 1342308356,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 1,
+      "y": 0,
+      "w": 77,
+      "h": 170,
+      "text": "ACCTWIZ"
+    },
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 85,
+      "y": 5,
+      "w": 182,
+      "h": 25,
+      "text": "Informazioni sul calcolo prestito{{fnts=6}}"
+    },
+    {
+      "id": 13115,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 85,
+      "y": 37,
+      "w": 185,
+      "h": 32,
+      "text": "Sezione informazioni generali completata. Verranno ora richieste alcune informazioni che consentiranno di calcolare il prestito rateale."
+    },
+    {
+      "id": 13117,
+      "class": "STATIC",
+      "style": 1476526080,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 92,
+      "y": 70,
+      "w": 111,
+      "h": 13,
+      "text": "1. Informazioni generali{{fnts=1}}"
+    },
+    {
+      "id": 13119,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 92,
+      "y": 85,
+      "w": 111,
+      "h": 13,
+      "text": "2. Calcolo prestito{{fnts=1}}"
+    },
+    {
+      "id": 13121,
+      "class": "STATIC",
+      "style": 1476526080,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 92,
+      "y": 100,
+      "w": 111,
+      "h": 13,
+      "text": "3. Gestione pagamenti{{fnts=1}}"
+    }
+  ]
+}

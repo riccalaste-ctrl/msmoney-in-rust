@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Seleziona investimento",
+    "rect": [
+      0,
+      0,
+      304,
+      208
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 104,
+      "class": "STATIC",
+      "text": "&Elenco investimenti:",
+      "rect": [
+        12,
+        12,
+        99,
+        14
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16753,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        30,
+        198,
+        136
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16752,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        30,
+        198,
+        144
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        228,
+        30,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        228,
+        54,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

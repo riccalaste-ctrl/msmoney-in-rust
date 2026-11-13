@@ -1,0 +1,32 @@
+{
+  "module": "mnyob99",
+  "id": 12052,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2415919296,
+  "ex_style": 0,
+  "x": 94,
+  "y": 66,
+  "w": 168,
+  "h": 44,
+  "title": "",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 100,
+      "class": "STATIC",
+      "style": 1342177408,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 6,
+      "w": 151,
+      "h": 32,
+      "text": "Modifica in corso del file in quanto non è stato chiuso correttamente. Se il file è di grandi dimensioni l'operazione potrebbe richiedere alcuni minuti."
+    }
+  ]
+}

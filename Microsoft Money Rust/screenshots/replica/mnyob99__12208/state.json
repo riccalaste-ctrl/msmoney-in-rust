@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12208",
+  "safe_key": "mnyob99__12208",
+  "index": 169,
+  "module": "mnyob99",
+  "id": 12208,
+  "title": "Sposta operazione",
+  "command": "WM_COMMAND 9169",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      527,
+      242
+    ],
+    "size": [
+      306,
+      241
+    ],
+    "crop": [
+      527,
+      242,
+      306,
+      241
+    ],
+    "body_top": 242,
+    "footer_y": 463
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12208\\shot.png",
+  "shot_sha256": "77c345d90e89c270997e8c68bb833ea570de3d6ade32ba738105f60b9fb8e761",
+  "tree": "screenshots\\replica\\mnyob99__12208\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12208\\template.json",
+  "controls": 4,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12208\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      326,
+      279
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 4
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:23+00:00"
+}

@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1,
+      "class": "classbarnpict",
+      "text": "paywiz",
+      "rect": [
+        0,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Payee Description:{{fnts=6}}",
+      "rect": [
+        130,
+        21,
+        255,
+        30
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Check whether this payee is a customer or vendor.\nYou can also check both or leave both blank:",
+      "rect": [
+        130,
+        54,
+        255,
+        39
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "&Customer",
+      "rect": [
+        130,
+        100,
+        70,
+        15
+      ]
+    },
+    {
+      "index": 4,
+      "id": 3,
+      "class": "BUTTON",
+      "text": "&Vendor",
+      "rect": [
+        130,
+        123,
+        58,
+        15
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

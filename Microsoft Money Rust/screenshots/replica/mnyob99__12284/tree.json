@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      217,
+      207
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 2016,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        0,
+        0,
+        217,
+        90
+      ]
+    },
+    {
+      "index": 1,
+      "id": 2038,
+      "class": "BUTTON",
+      "text": "Interessi sul prestito rateale detraibili",
+      "rect": [
+        0,
+        132,
+        202,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 2039,
+      "class": "STATIC",
+      "text": "Aliquota:",
+      "rect": [
+        0,
+        158,
+        112,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2040,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        120,
+        154,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1045,
+      "class": "STATIC",
+      "text": "%",
+      "rect": [
+        198,
+        158,
+        12,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1026,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        0,
+        98,
+        217,
+        27
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

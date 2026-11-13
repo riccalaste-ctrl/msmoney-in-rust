@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Date principali",
+    "rect": [
+      0,
+      0,
+      496,
+      238
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "&Immettere gli eventi che influenzano le attività finanziarie. Verranno visualizzati promemoria annuali.",
+      "rect": [
+        10,
+        3,
+        482,
+        24
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "{{type=solidframed, clrs=1}}",
+      "rect": [
+        10,
+        30,
+        110,
+        16
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Data",
+      "rect": [
+        16,
+        32,
+        104,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "{{type=solidframed, clrs=1}}",
+      "rect": [
+        120,
+        30,
+        284,
+        16
+      ]
+    },
+    {
+      "index": 4,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Evento",
+      "rect": [
+        126,
+        32,
+        272,
+        15
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1010,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        10,
+        46,
+        393,
+        111
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1011,
+      "class": "BUTTON",
+      "text": "&Nuovo...",
+      "rect": [
+        412,
+        32,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1012,
+      "class": "BUTTON",
+      "text": "&Modifica...",
+      "rect": [
+        412,
+        56,
+        75,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1013,
+      "class": "BUTTON",
+      "text": "&Elimina",
+      "rect": [
+        412,
+        80,
+        75,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

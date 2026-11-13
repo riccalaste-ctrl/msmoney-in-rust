@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12142",
+  "safe_key": "mnyob99__12142",
+  "index": 143,
+  "module": "mnyob99",
+  "id": 12142,
+  "title": "Rinomina investimento",
+  "command": "WM_COMMAND 9143",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      513,
+      311
+    ],
+    "size": [
+      334,
+      102
+    ],
+    "crop": [
+      513,
+      311,
+      334,
+      102
+    ],
+    "body_top": 311,
+    "footer_y": 393
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12142\\shot.png",
+  "shot_sha256": "7f19083a3d436caf64075185323cd2d82b14ed4e06159baa61fe33d8b97b06f1",
+  "tree": "screenshots\\replica\\mnyob99__12142\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12142\\template.json",
+  "controls": 6,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12142\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      356,
+      131
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 6
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

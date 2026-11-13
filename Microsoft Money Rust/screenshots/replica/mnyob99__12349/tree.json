@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Tasso fisso o variabile?{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        272,
+        42
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Indicare se si tratta di un prestito a tasso variabile o fisso. Se il tasso d'interesse varia durante la vita del prestito rateale, selezionare la prima opzione.{{fnts=1}}",
+      "rect": [
+        128,
+        58,
+        276,
+        56
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1070,
+      "class": "BUTTON",
+      "text": "Prestito rateale a tasso &variabile{{fnts=1}}",
+      "rect": [
+        138,
+        114,
+        264,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1071,
+      "class": "BUTTON",
+      "text": "Prestito rateale a tasso &fisso{{fnts=1}}",
+      "rect": [
+        138,
+        136,
+        260,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,77 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Modifica conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      411,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Indicare quale parte del prestito rateale si desidera modificare{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        274,
+        51
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1063,
+      "class": "BUTTON",
+      "text": "Altr&e spese (quali assicurazioni o imposte){{fnts=1}}",
+      "rect": [
+        138,
+        75,
+        267,
+        24
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1064,
+      "class": "BUTTON",
+      "text": "&Tasso di interesse{{fnts=1}}",
+      "rect": [
+        138,
+        99,
+        267,
+        24
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1065,
+      "class": "BUTTON",
+      "text": "Altre i&nformazioni sul prestito rateale{{fnts=1}}",
+      "rect": [
+        138,
+        123,
+        267,
+        24
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

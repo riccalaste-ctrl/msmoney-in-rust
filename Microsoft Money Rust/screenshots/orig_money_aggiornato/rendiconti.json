@@ -1,0 +1,96 @@
+{
+  "tool": "golden.py v3",
+  "archive": {
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference_aggiornato.mny",
+    "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
+  },
+  "binaries": {
+    "msmoney.exe": "0bb3e0d292ee92eee499022a90390ec8e88b10b833c3760946e05f15210bc11d",
+    "mnyob99.dll": "2e20ab92844719f96b76d434793485efcc16130965286ae000f45985581df3c5"
+  },
+  "features": [
+    400,
+    405,
+    800,
+    845,
+    850,
+    900,
+    920,
+    1000,
+    1720
+  ],
+  "money_system": "C:\\Program Files (x86)\\Microsoft Money 2000\\System",
+  "dpi": 96,
+  "screen": [
+    1360,
+    768
+  ],
+  "driver": "nav v2: DDE MoneyApp/OpenURL + WM_COMMAND + LB_SETCURSEL/BM_CLICK + clic postato, finestra fuori schermo",
+  "offscreen": true,
+  "tabs": {
+    "Conti": [
+      158,
+      0,
+      184,
+      20
+    ],
+    "Pagamenti": [
+      194,
+      0,
+      245,
+      20
+    ],
+    "Fatturazione": [
+      255,
+      0,
+      317,
+      20
+    ],
+    "Investimenti": [
+      327,
+      0,
+      387,
+      20
+    ],
+    "Pianificazione": [
+      397,
+      0,
+      462,
+      20
+    ],
+    "Rendiconti": [
+      472,
+      0,
+      523,
+      20
+    ],
+    "Altro": [
+      533,
+      0,
+      572,
+      20
+    ]
+  },
+  "tabs_order": [
+    "Conti",
+    "Pagamenti",
+    "Fatturazione",
+    "Investimenti",
+    "Pianificazione",
+    "Rendiconti",
+    "Altro"
+  ],
+  "page": "rendiconti",
+  "method": "WM_COMMAND 159",
+  "expected_title": "Selezionare un rendiconto o un grafico",
+  "title_seal": "460473048a15a3488575095a19b68a23977e938f9be1a6f31fcf7c7712b2a91e",
+  "tab_strip_seal": "6e09cd5336d4b24ce4fb384f0ab0d5e68f3affa833f066c29fa061f13b8c05e3",
+  "status": "exact",
+  "frozen": false,
+  "client": [
+    1360,
+    725
+  ],
+  "sha256": "dba33b77c858caf3925ec117d2ff3ad6e8cae1dd9be0f4c28ade938ac4557ff5",
+  "captured_at": "2026-11-11T21:06:23+00:00"
+}

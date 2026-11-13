@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Creazione guidata fusione/scissione",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1520,
+      "class": "STATIC",
+      "text": "Riepilogo fusione{{fnts=6}}",
+      "rect": [
+        140,
+        8,
+        280,
+        24
+      ]
+    },
+    {
+      "index": 1,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        2
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "STOCKOP",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1508,
+      "class": "STATIC",
+      "text": "{{html}}",
+      "rect": [
+        140,
+        78,
+        280,
+        195
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1509,
+      "class": "STATIC",
+      "text": "{{html}}",
+      "rect": [
+        140,
+        150,
+        280,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Fine",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Riepilogo delle informazioni. Per apportare modifiche, fare clic su Indietro.",
+      "rect": [
+        136,
+        39,
+        290,
+        28
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

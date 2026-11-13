@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Conto",
+    "rect": [
+      0,
+      0,
+      525,
+      207
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1003,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        12,
+        12,
+        222,
+        99
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1004,
+      "class": "BUTTON",
+      "text": "&Visualizza conti chiusi",
+      "rect": [
+        12,
+        118,
+        134,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1025,
+      "class": "BUTTON",
+      "text": "&Seleziona tutto",
+      "rect": [
+        246,
+        12,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2313,
+      "class": "BUTTON",
+      "text": "&Conti di lavoro",
+      "rect": [
+        246,
+        36,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 2314,
+      "class": "BUTTON",
+      "text": "C&onti personali",
+      "rect": [
+        246,
+        60,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1026,
+      "class": "BUTTON",
+      "text": "&Deseleziona tutto",
+      "rect": [
+        246,
+        84,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1027,
+      "class": "BUTTON",
+      "text": "&Tutti i conti aperti",
+      "rect": [
+        246,
+        108,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1028,
+      "class": "BUTTON",
+      "text": "&Attività",
+      "rect": [
+        246,
+        132,
+        120,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1029,
+      "class": "BUTTON",
+      "text": "&Passività",
+      "rect": [
+        246,
+        156,
+        120,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,113 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Elimina categoria",
+    "rect": [
+      0,
+      0,
+      433,
+      156
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16178,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        12,
+        9,
+        340,
+        30
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16282,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        12,
+        39,
+        340,
+        24
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16283,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        12,
+        75,
+        340,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16343,
+      "class": "STATIC",
+      "text": "&Categoria:",
+      "rect": [
+        12,
+        102,
+        54,
+        14
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16166,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        74,
+        100,
+        172,
+        56
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16177,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        249,
+        100,
+        172,
+        56
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        368,
+        9,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        368,
+        38,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

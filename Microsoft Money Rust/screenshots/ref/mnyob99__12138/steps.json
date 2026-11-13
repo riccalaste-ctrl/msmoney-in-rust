@@ -1,0 +1,9 @@
+{
+  "schema": "money-p0.3/v1",
+  "key": "mnyob99:12138",
+  "outcome": "blocked",
+  "source": "matrix",
+  "command": "Registra attività speciale > Nuovo investimento > Classe di attività (12138)",
+  "steps": [],
+  "reason": "Percorso originale non automatizzato in questa passata: dialogo contestuale da pagina/menu con sequenza di clic non ancora documentata."
+}

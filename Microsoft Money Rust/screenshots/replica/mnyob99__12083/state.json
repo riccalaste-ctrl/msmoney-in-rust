@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12083",
+  "safe_key": "mnyob99__12083",
+  "index": 104,
+  "module": "mnyob99",
+  "id": 12083,
+  "title": "Possibile errore",
+  "command": "WM_COMMAND 9104",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      524,
+      281
+    ],
+    "size": [
+      312,
+      162
+    ],
+    "crop": [
+      524,
+      281,
+      312,
+      162
+    ],
+    "body_top": 281,
+    "footer_y": 423
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12083\\shot.png",
+  "shot_sha256": "90d4f1338aa96feb9a0fad892ddcb526ce901d2401af337fdb1a6aa354bcee8d",
+  "tree": "screenshots\\replica\\mnyob99__12083\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12083\\template.json",
+  "controls": 6,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12083\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      332,
+      195
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 6
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

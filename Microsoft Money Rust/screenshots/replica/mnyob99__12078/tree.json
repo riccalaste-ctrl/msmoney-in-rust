@@ -1,0 +1,245 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Seleziona tipo di carattere",
+    "rect": [
+      0,
+      0,
+      297,
+      226
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1088,
+      "class": "STATIC",
+      "text": "&Tipo di carattere:",
+      "rect": [
+        9,
+        4,
+        88,
+        14
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1136,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        9,
+        26,
+        141,
+        81
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1089,
+      "class": "STATIC",
+      "text": "St&ile:",
+      "rect": [
+        -1500,
+        -1500,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1137,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        -1500,
+        -1500,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1090,
+      "class": "STATIC",
+      "text": "&Dimensione:",
+      "rect": [
+        158,
+        4,
+        60,
+        12
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1138,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        158,
+        26,
+        48,
+        81
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1072,
+      "class": "BUTTON",
+      "text": "Effetti",
+      "rect": [
+        -1500,
+        -1500,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1040,
+      "class": "BUTTON",
+      "text": "&Barrato",
+      "rect": [
+        -1500,
+        -1500,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1041,
+      "class": "BUTTON",
+      "text": "&Sottolineato",
+      "rect": [
+        -1500,
+        -1500,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1091,
+      "class": "STATIC",
+      "text": "&Colore:",
+      "rect": [
+        -1500,
+        -1500,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1139,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        -1500,
+        -1500,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        228,
+        8,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        228,
+        30,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1026,
+      "class": "BUTTON",
+      "text": "&Applica",
+      "rect": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1038,
+      "class": "BUTTON",
+      "text": "?",
+      "rect": [
+        228,
+        84,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 15,
+      "id": 1118,
+      "class": "STATIC",
+      "text": "Esempio",
+      "rect": [
+        9,
+        114,
+        44,
+        12
+      ]
+    },
+    {
+      "index": 16,
+      "id": 1073,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        9,
+        114,
+        240,
+        74
+      ]
+    },
+    {
+      "index": 17,
+      "id": 1093,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        -1500,
+        -1500,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 18,
+      "id": 1092,
+      "class": "STATIC",
+      "text": "AaBbYyZz",
+      "rect": [
+        18,
+        128,
+        224,
+        56
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

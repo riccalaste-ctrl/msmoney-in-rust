@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Rettifica importi parziali",
+    "rect": [
+      0,
+      0,
+      420,
+      216
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16178,
+      "class": "STATIC",
+      "text": "L'importo totale dell'operazione ammonta a %1, ma la somma delle singole operazioni è pari a %2. Restano %3 da assegnare.\n\nScegliere come assegnare le rimanenti %4.",
+      "rect": [
+        12,
+        12,
+        321,
+        63
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16238,
+      "class": "BUTTON",
+      "text": "&Torna alla finestra Operazione suddivisa e modifica gli importi",
+      "rect": [
+        24,
+        76,
+        342,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16239,
+      "class": "BUTTON",
+      "text": "&Accetta %1 come importo totale dell'operazione",
+      "rect": [
+        24,
+        100,
+        339,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 16240,
+      "class": "BUTTON",
+      "text": "&Distribuisci proporzionalmente %1 sugli importi parziali, ad esempio per tenere conto dell'IVA",
+      "rect": [
+        24,
+        128,
+        294,
+        32
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16241,
+      "class": "BUTTON",
+      "text": "&Non assegnare %1 (scelta non consigliata)",
+      "rect": [
+        24,
+        159,
+        384,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        348,
+        12,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        348,
+        36,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

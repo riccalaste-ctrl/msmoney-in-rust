@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12467",
+  "safe_key": "mnyob99__12467",
+  "index": 351,
+  "module": "mnyob99",
+  "id": 12467,
+  "title": "Seleziona editori",
+  "command": "WM_COMMAND 9351",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      516,
+      249
+    ],
+    "size": [
+      327,
+      226
+    ],
+    "crop": [
+      516,
+      249,
+      327,
+      226
+    ],
+    "body_top": 249,
+    "footer_y": 455
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12467\\shot.png",
+  "shot_sha256": "81c0985c161b07d0f7937b78c127ee0d3de57bc788ed103a0c15e665b793d7ac",
+  "tree": "screenshots\\replica\\mnyob99__12467\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12467\\template.json",
+  "controls": 4,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12467\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      327,
+      226
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 4
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

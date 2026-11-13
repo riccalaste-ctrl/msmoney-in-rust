@@ -1,0 +1,125 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Trova operazioni",
+    "rect": [
+      0,
+      0,
+      555,
+      444
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1000,
+      "class": "SysTabControl32",
+      "text": "",
+      "rect": [
+        10,
+        6,
+        532,
+        148
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Trova",
+      "rect": [
+        10,
+        162,
+        90,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Chiudi",
+      "rect": [
+        116,
+        162,
+        90,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1002,
+      "class": "BUTTON",
+      "text": "N&uova ricerca",
+      "rect": [
+        219,
+        162,
+        90,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1003,
+      "class": "BUTTON",
+      "text": "&Rendiconto",
+      "rect": [
+        322,
+        162,
+        90,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1004,
+      "class": "BUTTON",
+      "text": "&Modifica categoria...",
+      "rect": [
+        428,
+        162,
+        116,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1005,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        10,
+        189,
+        532,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1001,
+      "class": "BUTTON",
+      "text": "",
+      "rect": [
+        10,
+        222,
+        532,
+        186
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1006,
+      "class": "STATIC",
+      "text": "Trova: %s",
+      "rect": [
+        14,
+        190,
+        528,
+        12
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

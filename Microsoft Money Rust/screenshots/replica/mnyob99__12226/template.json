@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12226,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2429034688,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 228,
+  "h": 186,
+  "title": "Modifica categoria",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 65535,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 10,
+      "y": 8,
+      "w": 75,
+      "h": 10,
+      "text": "Cam&biare categoria in:"
+    },
+    {
+      "id": 2803,
+      "class": "LISTBOX",
+      "style": 1352864785,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 21,
+      "w": 135,
+      "h": 127,
+      "text": ""
+    },
+    {
+      "id": 2802,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 9,
+      "y": 144,
+      "w": 161,
+      "h": 35,
+      "text": "È possibile selezionare più operazioni nell'elenco prima di aprire questa finestra. Tenere premuto MAIUSC o CTRL mentre si fa clic sulle operazioni da selezionare."
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342243585,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 151,
+      "y": 21,
+      "w": 71,
+      "h": 12,
+      "text": "OK"
+    },
+    {
+      "id": 2801,
+      "class": "BUTTON",
+      "style": 1342242816,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 151,
+      "y": 128,
+      "w": 71,
+      "h": 12,
+      "text": "&Cancella categoria"
+    },
+    {
+      "id": 2,
+      "class": "BUTTON",
+      "style": 1342242816,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 151,
+      "y": 37,
+      "w": 71,
+      "h": 12,
+      "text": "Annulla"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Inizio backup",
+    "rect": [
+      0,
+      0,
+      432,
+      156
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Esegui &backup",
+      "rect": [
+        339,
+        10,
+        81,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16350,
+      "class": "BUTTON",
+      "text": "&Non eseguire",
+      "rect": [
+        339,
+        34,
+        81,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "È possibile creare automaticamente una copia di backup del file alla chiusura del programma, per conservare una copia del lavoro, anche nel caso in cui il file venga perduto o danneggiato.",
+      "rect": [
+        10,
+        10,
+        315,
+        38
+      ]
+    },
+    {
+      "index": 3,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Si consiglia di salvare il file di backup in una diversa posizione del disco rigido alla fine di ogni sessione e di salvarlo su un disco floppy ogni due settimane.",
+      "rect": [
+        10,
+        58,
+        315,
+        39
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1007,
+      "class": "BUTTON",
+      "text": "&Opzioni...",
+      "rect": [
+        339,
+        100,
+        81,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Scegliere Opzioni per cambiare le opzioni di backup.",
+      "rect": [
+        10,
+        105,
+        316,
+        14
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12040",
+  "safe_key": "mnyob99__12040",
+  "index": 76,
+  "module": "mnyob99",
+  "id": 12040,
+  "title": "Ripristina backup",
+  "command": "WM_COMMAND 9076",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      475,
+      272
+    ],
+    "size": [
+      409,
+      181
+    ],
+    "crop": [
+      475,
+      272,
+      409,
+      181
+    ],
+    "body_top": 272,
+    "footer_y": 433
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12040\\shot.png",
+  "shot_sha256": "8deba9196b21d46e553122341f91b86c8677648ce3ddd416f3428367495068f1",
+  "tree": "screenshots\\replica\\mnyob99__12040\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12040\\template.json",
+  "controls": 9,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12040\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      436,
+      215
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 9
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

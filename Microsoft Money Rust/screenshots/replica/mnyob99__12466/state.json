@@ -1,0 +1,57 @@
+{
+  "key": "mnyob99:12466",
+  "safe_key": "mnyob99__12466",
+  "index": 350,
+  "module": "mnyob99",
+  "id": 12466,
+  "title": "Nuovi diritti d'opzione dei dipendenti",
+  "command": "WM_COMMAND 9350",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      462,
+      188
+    ],
+    "size": [
+      435,
+      348
+    ],
+    "crop": [
+      462,
+      188,
+      435,
+      348
+    ],
+    "body_top": 188,
+    "footer_y": 516
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12466\\shot.png",
+  "shot_sha256": "afd9d3d391a6146ed31d1bbc2185cb1cc10b86fa702523df53ec7cd9fc340dfc",
+  "tree": "screenshots\\replica\\mnyob99__12466\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12466\\template.json",
+  "controls": 9,
+  "original": null,
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      435,
+      348
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 9
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:25+00:00"
+}

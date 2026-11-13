@@ -1,0 +1,317 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      151,
+      522
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1000,
+      "class": "STATIC",
+      "text": "Guida di Money",
+      "rect": [
+        4,
+        0,
+        100,
+        18
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1002,
+      "class": "BUTTON",
+      "text": "{{refusefocus, nofill, noframe}}",
+      "rect": [
+        108,
+        3,
+        16,
+        15
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1003,
+      "class": "BUTTON",
+      "text": "{{refusefocus, nofill, noframe}}",
+      "rect": [
+        129,
+        3,
+        16,
+        15
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1010,
+      "class": "BUTTON",
+      "text": "{{refusefocus, nofill, noframe}}",
+      "rect": [
+        4,
+        18,
+        18,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 1012,
+      "class": "BUTTON",
+      "text": "{{refusefocus, nofill, noframe}}",
+      "rect": [
+        28,
+        18,
+        18,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1015,
+      "class": "BUTTON",
+      "text": "{{refusefocus, nofill, noframe}}",
+      "rect": [
+        54,
+        18,
+        18,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1013,
+      "class": "BUTTON",
+      "text": "{{refusefocus, nofill, noframe}}",
+      "rect": [
+        78,
+        18,
+        18,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 1011,
+      "class": "BUTTON",
+      "text": "{{refusefocus, nofill, noframe}}",
+      "rect": [
+        104,
+        18,
+        18,
+        18
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1014,
+      "class": "BUTTON",
+      "text": "{{refusefocus, nofill, noframe}}",
+      "rect": [
+        128,
+        18,
+        18,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1016,
+      "class": "BUTTON",
+      "text": "{{type=solidframed, clrs=11}}",
+      "rect": [
+        0,
+        39,
+        150,
+        33
+      ]
+    },
+    {
+      "index": 10,
+      "id": 1001,
+      "class": "STATIC",
+      "text": "",
+      "rect": [
+        4,
+        39,
+        141,
+        33
+      ]
+    },
+    {
+      "index": 11,
+      "id": 1006,
+      "class": "BUTTON",
+      "text": "Inizializzazione in corso...",
+      "rect": [
+        0,
+        72,
+        150,
+        45
+      ]
+    },
+    {
+      "index": 12,
+      "id": 1009,
+      "class": "BUTTON",
+      "text": "Inizializzazione in corso...",
+      "rect": [
+        0,
+        117,
+        150,
+        45
+      ]
+    },
+    {
+      "index": 13,
+      "id": 1008,
+      "class": "BUTTON",
+      "text": "Inizializzazione in corso...",
+      "rect": [
+        0,
+        162,
+        150,
+        45
+      ]
+    },
+    {
+      "index": 14,
+      "id": 1007,
+      "class": "BUTTON",
+      "text": "Inizializzazione in corso...",
+      "rect": [
+        0,
+        207,
+        150,
+        45
+      ]
+    },
+    {
+      "index": 15,
+      "id": 1017,
+      "class": "STATIC",
+      "text": "Ricerca",
+      "rect": [
+        3,
+        258,
+        141,
+        14
+      ]
+    },
+    {
+      "index": 16,
+      "id": 1004,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        0,
+        274,
+        102,
+        40
+      ]
+    },
+    {
+      "index": 17,
+      "id": 1005,
+      "class": "BUTTON",
+      "text": "Cerca{{vbmp=center}}",
+      "rect": [
+        105,
+        274,
+        40,
+        40
+      ]
+    },
+    {
+      "index": 18,
+      "id": 1018,
+      "class": "STATIC",
+      "text": "Digitare le parole da ricercare...",
+      "rect": [
+        3,
+        321,
+        147,
+        14
+      ]
+    },
+    {
+      "index": 19,
+      "id": 1019,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        0,
+        336,
+        150,
+        18
+      ]
+    },
+    {
+      "index": 20,
+      "id": 1020,
+      "class": "STATIC",
+      "text": "o selezionare le parole chiave:",
+      "rect": [
+        3,
+        363,
+        144,
+        12
+      ]
+    },
+    {
+      "index": 21,
+      "id": 1021,
+      "class": "LISTBOX",
+      "text": "",
+      "rect": [
+        0,
+        378,
+        150,
+        45
+      ]
+    },
+    {
+      "index": 22,
+      "id": 1022,
+      "class": "BUTTON",
+      "text": "{{refusefocus, nofill, noframe}}",
+      "rect": [
+        148,
+        428,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 23,
+      "id": 1023,
+      "class": "STATIC",
+      "text": "Argomenti trovati:",
+      "rect": [
+        4,
+        429,
+        141,
+        14
+      ]
+    },
+    {
+      "index": 24,
+      "id": 1024,
+      "class": "BUTTON",
+      "text": "Inizializzazione in corso...",
+      "rect": [
+        0,
+        444,
+        150,
+        45
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

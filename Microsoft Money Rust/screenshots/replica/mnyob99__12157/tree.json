@@ -1,0 +1,305 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Riscatta/rinnova certificato di deposito",
+    "rect": [
+      0,
+      0,
+      390,
+      333
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16650,
+      "class": "STATIC",
+      "text": "&Data:",
+      "rect": [
+        14,
+        16,
+        84,
+        14
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16721,
+      "class": "STATIC",
+      "text": "Scegliere un conto CD per l'acquisto di questo CD oppure digitare il nome di un nuovo conto CD se non ne sono già stati creati.",
+      "rect": [
+        14,
+        34,
+        304,
+        38
+      ]
+    },
+    {
+      "index": 2,
+      "id": 16310,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        118,
+        14,
+        90,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 102,
+      "class": "STATIC",
+      "text": "&Conto investimento:",
+      "rect": [
+        14,
+        39,
+        99,
+        12
+      ]
+    },
+    {
+      "index": 4,
+      "id": 16797,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        118,
+        36,
+        195,
+        120
+      ]
+    },
+    {
+      "index": 5,
+      "id": 16722,
+      "class": "STATIC",
+      "text": "Assegnare a ogni lotto di CD un nome univoco per la sua identificazione.",
+      "rect": [
+        14,
+        50,
+        304,
+        27
+      ]
+    },
+    {
+      "index": 6,
+      "id": 103,
+      "class": "STATIC",
+      "text": "&Investimento:",
+      "rect": [
+        14,
+        62,
+        64,
+        14
+      ]
+    },
+    {
+      "index": 7,
+      "id": 16772,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        118,
+        58,
+        195,
+        120
+      ]
+    },
+    {
+      "index": 8,
+      "id": 16798,
+      "class": "STATIC",
+      "text": "Importo &venduto:",
+      "rect": [
+        50,
+        88,
+        94,
+        14
+      ]
+    },
+    {
+      "index": 9,
+      "id": 16799,
+      "class": "classregedit",
+      "text": "{{imes=7}}",
+      "rect": [
+        171,
+        86,
+        132,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 16823,
+      "class": "STATIC",
+      "text": "In&teressi:",
+      "rect": [
+        50,
+        111,
+        94,
+        14
+      ]
+    },
+    {
+      "index": 11,
+      "id": 16709,
+      "class": "classregedit",
+      "text": "{{imes=7}}",
+      "rect": [
+        171,
+        108,
+        132,
+        18
+      ]
+    },
+    {
+      "index": 12,
+      "id": 16802,
+      "class": "STATIC",
+      "text": "C&ommissioni:",
+      "rect": [
+        50,
+        134,
+        94,
+        14
+      ]
+    },
+    {
+      "index": 13,
+      "id": 16803,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        171,
+        130,
+        132,
+        18
+      ]
+    },
+    {
+      "index": 14,
+      "id": 16804,
+      "class": "STATIC",
+      "text": "I&mporto totale:",
+      "rect": [
+        50,
+        156,
+        94,
+        14
+      ]
+    },
+    {
+      "index": 15,
+      "id": 16805,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        171,
+        153,
+        132,
+        18
+      ]
+    },
+    {
+      "index": 16,
+      "id": 104,
+      "class": "STATIC",
+      "text": "&Note:",
+      "rect": [
+        14,
+        186,
+        39,
+        14
+      ]
+    },
+    {
+      "index": 17,
+      "id": 16806,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        132,
+        183,
+        195,
+        18
+      ]
+    },
+    {
+      "index": 18,
+      "id": 16174,
+      "class": "STATIC",
+      "text": "&Beneficiario:",
+      "rect": [
+        14,
+        231,
+        90,
+        14
+      ]
+    },
+    {
+      "index": 19,
+      "id": 16197,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        132,
+        228,
+        195,
+        105
+      ]
+    },
+    {
+      "index": 20,
+      "id": 16651,
+      "class": "STATIC",
+      "text": "Conto tras&ferimento:",
+      "rect": [
+        14,
+        254,
+        104,
+        14
+      ]
+    },
+    {
+      "index": 21,
+      "id": 16309,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        132,
+        250,
+        195,
+        83
+      ]
+    },
+    {
+      "index": 22,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "OK",
+      "rect": [
+        328,
+        12,
+        50,
+        18
+      ]
+    },
+    {
+      "index": 23,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        328,
+        36,
+        50,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

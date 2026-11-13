@@ -1,0 +1,44 @@
+{
+  "module": "mnyob99",
+  "id": 12474,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 2429034688,
+  "ex_style": 0,
+  "x": 15,
+  "y": 30,
+  "w": 329,
+  "h": 154,
+  "title": "Elenco operazioni",
+  "font": "MS Sans Serif",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 1042,
+      "class": "BUTTON",
+      "style": 1073741824,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 8,
+      "y": 8,
+      "w": 314,
+      "h": 118,
+      "text": ""
+    },
+    {
+      "id": 1,
+      "class": "BUTTON",
+      "style": 1342374657,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 282,
+      "y": 134,
+      "w": 40,
+      "h": 12,
+      "text": "OK"
+    }
+  ]
+}

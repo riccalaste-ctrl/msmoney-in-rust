@@ -5,6 +5,33 @@ use super::super::*;
 impl Shell {
     // ------------------------------------------------------ Elenco dei conti
 
+    /// Ordinamento puro dell'elenco conti. È separato dal disegno perché la
+    /// scelta della barra laterale possa essere verificata senza GDI.
+    pub(crate) fn sorted_accounts(&self, mut accounts: Vec<Account>) -> Vec<Account> {
+        match self.account_sort {
+            1 => accounts.sort_by_key(|a| {
+                std::cmp::Reverse(
+                    self.app
+                        .db
+                        .listed_balance(a)
+                        .ok()
+                        .flatten()
+                        .unwrap_or(Money::ZERO)
+                        .units()
+                        .abs() as i64,
+                )
+            }),
+            2 => accounts.sort_by(|a, b| {
+                a.institution
+                    .to_lowercase()
+                    .cmp(&b.institution.to_lowercase())
+                    .then(a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+            }),
+            _ => accounts.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase())),
+        }
+        accounts
+    }
+
     pub(super) fn paint_accounts(&mut self, hdc: Hdc) {
         let f = self.fonts;
         let groups: [(&str, AccountKind); 7] = [
@@ -52,27 +79,7 @@ impl Shell {
 
             // L'originale elenca i conti nel gruppo secondo la scelta della
             // barra laterale: nome, saldo o istituto. Il nome resta il default.
-            match self.account_sort {
-                1 => accounts.sort_by_key(|a| {
-                    std::cmp::Reverse(
-                        self.app
-                            .db
-                            .listed_balance(a)
-                            .ok()
-                            .flatten()
-                            .unwrap_or(Money::ZERO)
-                            .units()
-                            .abs() as i64,
-                    )
-                }),
-                2 => accounts.sort_by(|a, b| {
-                    a.institution
-                        .to_lowercase()
-                        .cmp(&b.institution.to_lowercase())
-                        .then(a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-                }),
-                _ => accounts.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase())),
-            }
+            accounts = self.sorted_accounts(accounts);
             if label != last_label {
                 blit_masked(hdc, 158, y, GROUP_ICON_SIZE, GROUP_ICON);
                 // L'intestazione di gruppo è verde (49,107,64) e il suo

@@ -1,0 +1,167 @@
+[
+  {
+    "id": 16282,
+    "class": "ClassMoneyStatic",
+    "text": "Immettere le informazioni richieste e scegliere OK. Verrà immessa automaticamente un'operazione di rettifica.",
+    "rect": [
+      497,
+      216,
+      782,
+      258
+    ]
+  },
+  {
+    "id": 102,
+    "class": "ClassMoneyStatic",
+    "text": "&Nuovo saldo finale:",
+    "rect": [
+      507,
+      281,
+      603,
+      297
+    ]
+  },
+  {
+    "id": 16328,
+    "class": "ClassRegEdit",
+    "text": "",
+    "rect": [
+      684,
+      279,
+      819,
+      299
+    ]
+  },
+  {
+    "id": 0,
+    "class": "Button",
+    "text": "",
+    "rect": [
+      800,
+      280,
+      818,
+      298
+    ]
+  },
+  {
+    "id": 104,
+    "class": "ClassMoneyStatic",
+    "text": "In &data:",
+    "rect": [
+      507,
+      307,
+      551,
+      323
+    ]
+  },
+  {
+    "id": 16331,
+    "class": "ClassRegEdit",
+    "text": "",
+    "rect": [
+      684,
+      305,
+      819,
+      325
+    ]
+  },
+  {
+    "id": 0,
+    "class": "Button",
+    "text": "",
+    "rect": [
+      800,
+      306,
+      818,
+      324
+    ]
+  },
+  {
+    "id": 112,
+    "class": "ClassMoneyStatic",
+    "text": "&Categoria per l'operazione di rettifica:",
+    "rect": [
+      507,
+      336,
+      723,
+      352
+    ]
+  },
+  {
+    "id": 16339,
+    "class": "ClassMoneyCombo",
+    "text": "",
+    "rect": [
+      506,
+      357,
+      679,
+      377
+    ]
+  },
+  {
+    "id": 1001,
+    "class": "Edit",
+    "text": "",
+    "rect": [
+      508,
+      359,
+      660,
+      375
+    ]
+  },
+  {
+    "id": 16340,
+    "class": "ClassMoneyCombo",
+    "text": "",
+    "rect": [
+      684,
+      357,
+      857,
+      377
+    ]
+  },
+  {
+    "id": 1001,
+    "class": "Edit",
+    "text": "",
+    "rect": [
+      686,
+      359,
+      838,
+      375
+    ]
+  },
+  {
+    "id": 115,
+    "class": "Static",
+    "text": "",
+    "rect": [
+      497,
+      271,
+      863,
+      388
+    ]
+  },
+  {
+    "id": 1,
+    "class": "ClassMoneyPushbutton",
+    "text": "OK",
+    "rect": [
+      804,
+      216,
+      864,
+      236
+    ]
+  },
+  {
+    "id": 2,
+    "class": "ClassMoneyPushbutton",
+    "text": "Annulla",
+    "rect": [
+      804,
+      242,
+      864,
+      262
+    ]
+  }
+]

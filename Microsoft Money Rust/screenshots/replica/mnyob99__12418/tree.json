@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "",
+    "rect": [
+      0,
+      0,
+      349,
+      118
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1000,
+      "class": "msctls_progress32",
+      "text": "Progress1",
+      "rect": [
+        -15,
+        -15,
+        9,
+        9
+      ]
+    },
+    {
+      "index": 1,
+      "id": 1004,
+      "class": "ClassBarnDibIcon",
+      "text": "OPENFILE",
+      "rect": [
+        0,
+        0,
+        349,
+        92
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1003,
+      "class": "STATIC",
+      "text": "Apertura file di Money...{{clrs=170,fnts=7}}",
+      "rect": [
+        18,
+        21,
+        258,
+        30
+      ]
+    },
+    {
+      "index": 3,
+      "id": 1002,
+      "class": "STATIC",
+      "text": "{{clrs=25}}",
+      "rect": [
+        18,
+        69,
+        258,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

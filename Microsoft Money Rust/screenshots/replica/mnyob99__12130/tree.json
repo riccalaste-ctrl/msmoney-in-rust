@@ -1,0 +1,149 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo investimento",
+    "rect": [
+      0,
+      0,
+      435,
+      348
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Tipo di investimento{{fnts=6}}",
+      "rect": [
+        12,
+        16,
+        268,
+        24
+      ]
+    },
+    {
+      "index": 1,
+      "id": 17735,
+      "class": "BUTTON",
+      "text": "&Fondo comune (inclusi quelli che investono in azioni, obbligazioni e/o fondi indicizzati)",
+      "rect": [
+        12,
+        50,
+        423,
+        18
+      ]
+    },
+    {
+      "index": 2,
+      "id": 17738,
+      "class": "BUTTON",
+      "text": "&Titoli azionari",
+      "rect": [
+        12,
+        74,
+        400,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 17737,
+      "class": "BUTTON",
+      "text": "&CD (Certificato di Deposito)",
+      "rect": [
+        12,
+        98,
+        400,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 17736,
+      "class": "BUTTON",
+      "text": "Fon&do monetario",
+      "rect": [
+        12,
+        122,
+        400,
+        18
+      ]
+    },
+    {
+      "index": 5,
+      "id": 17739,
+      "class": "BUTTON",
+      "text": "Titoli &obbligazionari",
+      "rect": [
+        12,
+        146,
+        400,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 17742,
+      "class": "BUTTON",
+      "text": "&Assegnazione di diritti d'opzione dei dipendenti",
+      "rect": [
+        12,
+        170,
+        400,
+        18
+      ]
+    },
+    {
+      "index": 7,
+      "id": 65535,
+      "class": "classbarnpenline",
+      "text": "",
+      "rect": [
+        12,
+        279,
+        411,
+        9
+      ]
+    },
+    {
+      "index": 8,
+      "id": 1100,
+      "class": "BUTTON",
+      "text": "< I&ndietro",
+      "rect": [
+        208,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 9,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "Avanti >",
+      "rect": [
+        282,
+        291,
+        68,
+        18
+      ]
+    },
+    {
+      "index": 10,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        356,
+        291,
+        68,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

@@ -1,0 +1,101 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Nuovo conto prestito rateale",
+    "rect": [
+      0,
+      0,
+      448,
+      282
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        2,
+        0,
+        116,
+        255
+      ]
+    },
+    {
+      "index": 1,
+      "id": 13115,
+      "class": "STATIC",
+      "text": "Immettere la data della prossima rettifica e la scadenza di quelle future{{fnts=6}}",
+      "rect": [
+        128,
+        8,
+        315,
+        75
+      ]
+    },
+    {
+      "index": 2,
+      "id": 13119,
+      "class": "STATIC",
+      "text": "&Data della prossima rettifica:{{fnts=1}}",
+      "rect": [
+        128,
+        80,
+        196,
+        14
+      ]
+    },
+    {
+      "index": 3,
+      "id": 13132,
+      "class": "classregedit",
+      "text": "",
+      "rect": [
+        128,
+        98,
+        147,
+        18
+      ]
+    },
+    {
+      "index": 4,
+      "id": 13117,
+      "class": "STATIC",
+      "text": "&Scadenza delle rettifiche:{{fnts=1}}",
+      "rect": [
+        129,
+        129,
+        276,
+        16
+      ]
+    },
+    {
+      "index": 5,
+      "id": 1074,
+      "class": "EDIT",
+      "text": "",
+      "rect": [
+        128,
+        150,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 6,
+      "id": 1075,
+      "class": "COMBOBOX",
+      "text": "",
+      "rect": [
+        194,
+        150,
+        99,
+        74
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

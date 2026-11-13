@@ -1,0 +1,60 @@
+{
+  "key": "mnyob99:12111",
+  "safe_key": "mnyob99__12111",
+  "index": 121,
+  "module": "mnyob99",
+  "id": 12111,
+  "title": "Stampa estratto conto",
+  "command": "WM_COMMAND 9121",
+  "capture_status": "catturata_replica",
+  "source": "record_replica.py",
+  "geometry": {
+    "scale": 1.5,
+    "origin": [
+      499,
+      290
+    ],
+    "size": [
+      361,
+      144
+    ],
+    "crop": [
+      499,
+      290,
+      361,
+      144
+    ],
+    "body_top": 290,
+    "footer_y": 414
+  },
+  "client": [
+    1360,
+    725
+  ],
+  "shot": "screenshots\\replica\\mnyob99__12111\\shot.png",
+  "shot_sha256": "814883489c6912daa10a1863e7884aaf3e43d7165ae44c35cc313fd4ddc3c755",
+  "tree": "screenshots\\replica\\mnyob99__12111\\tree.json",
+  "template": "screenshots\\replica\\mnyob99__12111\\template.json",
+  "controls": 11,
+  "original": {
+    "shot": null,
+    "state": "screenshots\\ref\\mnyob99__12111\\state.json"
+  },
+  "l1": {
+    "status": "senza_originale",
+    "original_size": null,
+    "replica_size": [
+      385,
+      175
+    ]
+  },
+  "l2": {
+    "status": "senza_originale",
+    "original_controls": null,
+    "replica_controls": 11
+  },
+  "l3": {
+    "status": "senza_originale"
+  },
+  "captured_at": "2026-11-13T20:08:22+00:00"
+}

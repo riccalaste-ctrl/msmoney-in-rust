@@ -1,0 +1,65 @@
+{
+  "root": {
+    "class": "TemplateDialog",
+    "title": "Elimina operazioni di cassa",
+    "rect": [
+      0,
+      0,
+      382,
+      256
+    ]
+  },
+  "elements": [
+    {
+      "index": 0,
+      "id": 16795,
+      "class": "STATIC",
+      "text": "{{html}}",
+      "rect": [
+        16,
+        10,
+        352,
+        142
+      ]
+    },
+    {
+      "index": 1,
+      "id": 16722,
+      "class": "STATIC",
+      "text": "Scegliere OK per eliminare il conto cassa. Scegliere Annulla per mantenerlo.",
+      "rect": [
+        16,
+        165,
+        352,
+        26
+      ]
+    },
+    {
+      "index": 2,
+      "id": 1,
+      "class": "BUTTON",
+      "text": "&OK",
+      "rect": [
+        230,
+        202,
+        60,
+        18
+      ]
+    },
+    {
+      "index": 3,
+      "id": 2,
+      "class": "BUTTON",
+      "text": "Annulla",
+      "rect": [
+        298,
+        202,
+        60,
+        18
+      ]
+    }
+  ],
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
+}

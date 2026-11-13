@@ -1,0 +1,92 @@
+{
+  "module": "mnyob99",
+  "id": 12284,
+  "lang": 1040,
+  "help_id": 0,
+  "style": 1073742912,
+  "ex_style": 0,
+  "x": 0,
+  "y": 0,
+  "w": 145,
+  "h": 120,
+  "title": "",
+  "font": "Tahoma",
+  "font_size": 8,
+  "font_weight": 400,
+  "font_italic": false,
+  "font_charset": 0,
+  "controls": [
+    {
+      "id": 2016,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 0,
+      "w": 145,
+      "h": 60,
+      "text": ""
+    },
+    {
+      "id": 2038,
+      "class": "BUTTON",
+      "style": 1342259203,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 88,
+      "w": 135,
+      "h": 10,
+      "text": "Interessi sul prestito rateale detraibili"
+    },
+    {
+      "id": 2039,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 105,
+      "w": 75,
+      "h": 8,
+      "text": "Aliquota:"
+    },
+    {
+      "id": 2040,
+      "class": "EDIT",
+      "style": 1484849280,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 80,
+      "y": 103,
+      "w": 50,
+      "h": 12,
+      "text": ""
+    },
+    {
+      "id": 1045,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 132,
+      "y": 105,
+      "w": 8,
+      "h": 8,
+      "text": "%"
+    },
+    {
+      "id": 1026,
+      "class": "STATIC",
+      "style": 1342308352,
+      "ex_style": 0,
+      "help_id": 0,
+      "x": 0,
+      "y": 65,
+      "w": 145,
+      "h": 18,
+      "text": ""
+    }
+  ]
+}

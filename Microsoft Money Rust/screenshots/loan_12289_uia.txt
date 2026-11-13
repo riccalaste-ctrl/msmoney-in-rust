@@ -1,0 +1,16 @@
+WINDOW: Rettifica saldi prestito
+   0 Pane                   x= 497 y= 216 w= 285 h= 42  Immettere le informazioni richieste e scegliere OK. Verrà immessa automaticamente un'operazione di rettifica.
+   1 Pane                   x= 507 y= 281 w=  96 h= 16  Nuovo saldo finale:
+   2 Pane                   x= 684 y= 279 w= 135 h= 20  8.348.374,88
+   3 Pane                   x= 800 y= 280 w=  18 h= 18  
+   4 Pane                   x= 507 y= 307 w=  44 h= 16  In data:
+   5 Pane                   x= 684 y= 305 w= 135 h= 20  08/11/2026
+   6 Pane                   x= 800 y= 306 w=  18 h= 18  
+   7 Pane                   x= 507 y= 336 w= 216 h= 16  Categoria per l'operazione di rettifica:
+   8 Pane                   x= 506 y= 357 w= 173 h= 20  
+   9 Pane                   x= 508 y= 359 w= 152 h= 16  
+  10 Pane                   x= 684 y= 357 w= 173 h= 20  
+  11 Pane                   x= 686 y= 359 w= 152 h= 16  
+  12 Pane                   x= 497 y= 271 w= 366 h=117  
+  13 Pane                   x= 804 y= 216 w=  60 h= 20  OK
+  14 Pane                   x= 804 y= 242 w=  60 h= 20  Annulla
