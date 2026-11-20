@@ -1,22 +1,31 @@
-//! Compila icona e manifest e li collega ai binari Windows.
+//! Compila icona e manifest sui target Windows e prepara il link altrove.
 //!
-//! La risorsa non e' obbligatoria: se il compilatore di risorse non c'e' il
-//! build prosegue con un avviso, invece di fallire.
+//! I moduli `translated` sono trascrizioni 1:1 di codice Win32 e dichiarano
+//! `#[link(name = "oleaut32")]`, `kernel32`, `advapi32`: su Linux e macOS
+//! quelle librerie non esistono e il linker fallisce. Il build script crea
+//! archivi d'importazione vuoti, cosi' la compilazione e i test restano
+//! completi; un simbolo realmente usato resta non risolto.
+//!
+//! La risorsa (icona e manifest) non e' obbligatoria: se il compilatore di
+//! risorse non c'e' il build prosegue con un avviso.
 
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn main() {
     println!("cargo:rerun-if-changed=assets/money.rc");
     println!("cargo:rerun-if-changed=assets/money.ico");
     println!("cargo:rerun-if-changed=assets/money.manifest");
+
+    let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     if std::env::var("CARGO_CFG_TARGET_OS").ok().as_deref() != Some("windows") {
+        stub_win32_imports(&out_dir);
         return;
     }
 
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let assets = manifest.join("assets");
-    let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let msvc = std::env::var("CARGO_CFG_TARGET_ENV").ok().as_deref() == Some("msvc");
 
     // MSVC: `rc.exe` produce un `.res` che link.exe accetta direttamente.
@@ -62,6 +71,28 @@ fn main() {
     }
 }
 
+/// Archivi vuoti (`!<arch>\n`) per le import library Win32 citate dai moduli
+/// tradotti: soddisfano `-loleaut32` e simili senza fornire alcun simbolo.
+fn stub_win32_imports(out_dir: &Path) {
+    let dir = out_dir.join("win32-import-stubs");
+    if fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    for name in [
+        "oleaut32",
+        "kernel32",
+        "advapi32",
+        "user32",
+        "gdi32",
+        "shell32",
+        "comctl32",
+        "comdlg32",
+    ] {
+        let _ = fs::write(dir.join(format!("lib{name}.a")), b"!<arch>\n");
+    }
+    println!("cargo:rustc-link-search=native={}", dir.display());
+}
+
 fn find_windres() -> Option<PathBuf> {
     if let Ok(value) = std::env::var("WINDRES") {
         let path = PathBuf::from(value);
@@ -74,7 +105,7 @@ fn find_windres() -> Option<PathBuf> {
         r"C:\msys64\mingw64\bin\windres.exe",
         r"C:\msys64\usr\bin\windres.exe",
     ] {
-        let path = std::path::Path::new(path);
+        let path = Path::new(path);
         if path.is_file() {
             return Some(path.to_path_buf());
         }
