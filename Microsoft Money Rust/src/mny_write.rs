@@ -10,16 +10,18 @@
 //! fatture al modulo Fatturazione).
 //!
 //! TDEF (Jet4, cfr. mdbtools HACKING.md): intestazione di pagina di 8 byte
-//! (`02`, `01`, spazio libero, `next_pg` a offset 4), poi il blocco di 55 byte
-//! con `tdef_len` (byte usati di tutte le pagine della catena, a partire
-//! dall'ottetto 8), `num_cols` a offset 45, `num_real_idx` a offset 51, e in
-//! coda i byte di definizione. Quando `next_pg` non e' zero la definizione
-//! continua nella pagina puntata, la quale porta il proprio payload a partire
-//! dall'ottetto 8, senza blocco di intestazione. Il campione ha due catene:
-//! `hacct` (15 -> 604) e una seconda che finisce sulla 613.
+//! (`02`, `01`, spazio libero a offset 2, `next_pg` a offset 4), poi il blocco
+//! di 55 byte con `tdef_len` a offset 8 (byte di definizione di tutte le pagine
+//! della catena, contati dall'ottetto 8 e comprensivi del blocco), `num_cols` a
+//! offset 45, `num_real_idx` a offset 51. La definizione che segue il blocco e'
+//! il *corpo* dello schema: indici, colonne, nomi.
 //!
-//! Percio' `next_pg` e' autorevole: se non e' zero si segue la catena, e la
-//! lettura a pagina singola vale solo per le pagine senza continuazione.
+//! Quando `next_pg` non e' zero la definizione continua nella pagina puntata,
+//! che porta il proprio payload a partire dall'ottetto 8 senza blocco. Nel
+//! campione: `hacct` (15 -> 604) e una seconda catena che termina sulla 613.
+//!
+//! Regola del writer: si confronta sempre il *corpo* (senza il blocco di 55
+//! byte) con i byte che seguono il blocco, mai il blocco stesso.
 
 pub const PAGE_SIZE: usize = 4096;
 
@@ -236,25 +238,35 @@ pub fn encode_data_page(d: &DataPage, original: &[u8]) -> Result<Vec<u8>, String
     Ok(out)
 }
 
+/// Corpo dello schema: indici, colonne, nomi. Sono i byte che seguono il blocco
+/// di intestazione TDEF; e' questo che si confronta con il file.
+pub fn schema_body(t: &TdefPage) -> Vec<u8> {
+    let mut body: Vec<u8> = Vec::new();
+    for index in &t.indexes {
+        body.extend_from_slice(index);
+    }
+    for column in &t.columns {
+        body.push(column.col_type);
+        body.extend_from_slice(&column.rest[0..4]);
+        body.extend_from_slice(&column.num.to_le_bytes());
+        body.extend_from_slice(&column.off_v.to_le_bytes());
+        body.extend_from_slice(&column.rest[4..]);
+    }
+    for column in &t.columns {
+        body.extend_from_slice(&(column.name.len() as u16).to_le_bytes());
+        body.extend_from_slice(&column.name);
+    }
+    body
+}
+
+/// Blocco di intestazione + corpo: i byte della definizione a partire
+/// dall'ottetto 8 della testa.
 pub fn schema_bytes(t: &TdefPage) -> Vec<u8> {
     let mut schema: Vec<u8> = Vec::new();
     schema.extend_from_slice(&t.header[0..8]);
     schema.extend_from_slice(&(t.rows as u32).to_le_bytes());
     schema.extend_from_slice(&t.header[12..TDEF_HEADER]);
-    for index in &t.indexes {
-        schema.extend_from_slice(index);
-    }
-    for column in &t.columns {
-        schema.push(column.col_type);
-        schema.extend_from_slice(&column.rest[0..4]);
-        schema.extend_from_slice(&column.num.to_le_bytes());
-        schema.extend_from_slice(&column.off_v.to_le_bytes());
-        schema.extend_from_slice(&column.rest[4..]);
-    }
-    for column in &t.columns {
-        schema.extend_from_slice(&(column.name.len() as u16).to_le_bytes());
-        schema.extend_from_slice(&column.name);
-    }
+    schema.extend_from_slice(&schema_body(t));
     schema
 }
 
@@ -262,7 +274,7 @@ fn parse_schema(
     page: usize,
     header: &[u8],
     rows: usize,
-    schema: &[u8],
+    body: &[u8],
     indexes: usize,
     columns: usize,
     nomi_stretti: bool,
@@ -270,18 +282,18 @@ fn parse_schema(
     let mut at = 0usize;
     let mut idx = Vec::with_capacity(indexes.min(MAX_INDICI));
     for i in 0..indexes {
-        if at + TDEF_INDEX > schema.len() {
+        if at + TDEF_INDEX > body.len() {
             return Err(format!("pagina TDEF {}: indice {} oltre lo schema", page, i));
         }
-        idx.push(schema[at..at + TDEF_INDEX].to_vec());
+        idx.push(body[at..at + TDEF_INDEX].to_vec());
         at += TDEF_INDEX;
     }
     let mut cols = Vec::with_capacity(columns.min(MAX_COLONNE));
     for i in 0..columns {
-        if at + TDEF_COLUMN > schema.len() {
+        if at + TDEF_COLUMN > body.len() {
             return Err(format!("pagina TDEF {}: colonna {} oltre lo schema", page, i));
         }
-        let entry = &schema[at..at + TDEF_COLUMN];
+        let entry = &body[at..at + TDEF_COLUMN];
         let mut rest = Vec::with_capacity(20);
         rest.extend_from_slice(&entry[1..5]);
         rest.extend_from_slice(&entry[9..25]);
@@ -295,23 +307,23 @@ fn parse_schema(
         at += TDEF_COLUMN;
     }
     for i in 0..columns {
-        let len = le16(schema, at)
+        let len = le16(body, at)
             .ok_or_else(|| format!("pagina TDEF {}: nome {} illeggibile", page, i))?;
         at += 2;
-        if at + len > schema.len() {
+        if at + len > body.len() {
             return Err(format!("pagina TDEF {}: nome {} oltre lo schema", page, i));
         }
         if nomi_stretti {
             if len < 2 || len % 2 != 0 {
                 return Err(format!("pagina TDEF {}: nome {} di lunghezza {}", page, i, len));
             }
-            for coppia in schema[at..at + len].chunks(2) {
+            for coppia in body[at..at + len].chunks(2) {
                 if coppia[1] != 0 || !((0x20..=0x7E).contains(&coppia[0]) || coppia[0] == 0) {
                     return Err(format!("pagina TDEF {}: nome {} non testuale", page, i));
                 }
             }
         }
-        cols[i].name = schema[at..at + len].to_vec();
+        cols[i].name = body[at..at + len].to_vec();
         at += len;
     }
     Ok(TdefPage {
@@ -327,9 +339,9 @@ fn parse_schema(
     })
 }
 
-/// Lettura a pagina singola: vale solo per le pagine senza continuazione.
-/// Usa i soli contatori dichiarati, come il lettore di riferimento, e verifica
-/// che la riemissione coincida con i byte presenti.
+/// Lettura a pagina singola: vale per le pagine senza continuazione. Usa i soli
+/// contatori dichiarati, come il lettore di riferimento, e verifica che il corpo
+/// riemesso coincida con i byte che seguono il blocco di intestazione.
 fn tdef_pagina_singola(page: usize, head: &[u8]) -> Option<TdefPage> {
     if le32(head, 4)? != 0 {
         return None;
@@ -346,9 +358,9 @@ fn tdef_pagina_singola(page: usize, head: &[u8]) -> Option<TdefPage> {
     }
     for (i, c) in candidate {
         if let Ok(t) = parse_schema(page, &header, rows, disponibili, i, c, false) {
-            let schema = schema_bytes(&t);
-            if schema.len() <= disponibili.len() && disponibili[..schema.len()] == schema[..] {
-                let fine = (TDEF_BASE + TDEF_HEADER + schema.len()).min(PAGE_SIZE);
+            let body = schema_body(&t);
+            if body.len() <= disponibili.len() && disponibili[..body.len()] == body[..] {
+                let fine = (TDEF_BASE + TDEF_HEADER + body.len()).min(PAGE_SIZE);
                 let payload = head[TDEF_BASE..fine].to_vec();
                 return Some(TdefPage { chain: vec![page], payload, ..t });
             }
@@ -358,8 +370,8 @@ fn tdef_pagina_singola(page: usize, head: &[u8]) -> Option<TdefPage> {
 }
 
 /// Lettura a catena: la definizione continua nelle pagine puntate da `next_pg`.
-/// Si ricompone il blocco (testa dal 63, continuazioni dall'8) e si accetta
-/// solo la lettura che lo riproduce byte per byte, lunghezza compresa.
+/// Il corpo si ricompone (testa dopo il blocco, continuazioni dall'ottetto 8) e
+/// si accetta solo la lettura che lo riproduce byte per byte, lunghezza compresa.
 fn tdef_catena(page: usize, data: &[u8], head: &[u8]) -> Option<TdefPage> {
     let libero = le16(head, 2)?;
     if libero > PAGE_SIZE {
@@ -375,14 +387,14 @@ fn tdef_catena(page: usize, data: &[u8], head: &[u8]) -> Option<TdefPage> {
     let necessari = totale - TDEF_HEADER;
     let indici = le32(head, TDEF_BASE + 43)?;
     let colonne = le16(head, TDEF_BASE + 37)?;
-    let mut schema: Vec<u8> = Vec::new();
+    let mut body: Vec<u8> = Vec::new();
     if usati > TDEF_BASE + TDEF_HEADER {
-        schema.extend_from_slice(&head[TDEF_BASE + TDEF_HEADER..usati]);
+        body.extend_from_slice(&head[TDEF_BASE + TDEF_HEADER..usati]);
     }
     let mut payload = head[TDEF_BASE..usati.max(TDEF_BASE + TDEF_HEADER)].to_vec();
     let mut catena = vec![page];
     let mut prossimo = le32(head, 4)?;
-    while schema.len() < necessari && catena.len() < MAX_CATENA {
+    while body.len() < necessari && catena.len() < MAX_CATENA {
         if prossimo == 0 || (prossimo + 1) * PAGE_SIZE > data.len() {
             break;
         }
@@ -394,19 +406,19 @@ fn tdef_catena(page: usize, data: &[u8], head: &[u8]) -> Option<TdefPage> {
             Some(l) if l <= PAGE_SIZE && l >= TDEF_BASE => PAGE_SIZE - l,
             _ => break,
         };
-        let quanti = (usati_p - TDEF_BASE).min(necessari - schema.len());
+        let quanti = (usati_p - TDEF_BASE).min(necessari - body.len());
         if quanti == 0 {
             break;
         }
-        schema.extend_from_slice(&p[TDEF_BASE..TDEF_BASE + quanti]);
+        body.extend_from_slice(&p[TDEF_BASE..TDEF_BASE + quanti]);
         payload.extend_from_slice(&p[TDEF_BASE..usati_p]);
         catena.push(prossimo);
         prossimo = le32(p, 4)?;
     }
-    if schema.len() > necessari {
-        schema.truncate(necessari);
+    if body.len() > necessari {
+        body.truncate(necessari);
     }
-    if schema.len() != necessari {
+    if body.len() != necessari {
         return None;
     }
     let mut candidate: Vec<(usize, usize)> = vec![(indici, colonne)];
@@ -415,20 +427,20 @@ fn tdef_catena(page: usize, data: &[u8], head: &[u8]) -> Option<TdefPage> {
         candidate.push(singoli);
     }
     for (i, c) in candidate {
-        if let Ok(t) = parse_schema(page, &header, rows, &schema, i, c, false) {
-            if schema_bytes(&t) == schema {
+        if let Ok(t) = parse_schema(page, &header, rows, &body, i, c, false) {
+            if schema_body(&t) == body {
                 return Some(TdefPage { chain: catena.clone(), payload: payload.clone(), ..t });
             }
         }
     }
     for colonne in 1..=MAX_COLONNE {
         for indici in 0..=MAX_INDICI {
-            let minimo = TDEF_HEADER + indici * TDEF_INDEX + colonne * (TDEF_COLUMN + 2);
-            if minimo > schema.len() {
+            let minimo = indici * TDEF_INDEX + colonne * (TDEF_COLUMN + 2);
+            if minimo > body.len() {
                 continue;
             }
-            if let Ok(t) = parse_schema(page, &header, rows, &schema, indici, colonne, true) {
-                if schema_bytes(&t) == schema {
+            if let Ok(t) = parse_schema(page, &header, rows, &body, indici, colonne, true) {
+                if schema_body(&t) == body {
                     return Some(TdefPage { chain: catena.clone(), payload: payload.clone(), ..t });
                 }
             }
@@ -478,15 +490,15 @@ pub fn parse_tdef_page(page: usize, data: &[u8]) -> Result<TdefPage, String> {
 }
 
 pub fn encode_tdef_page(t: &TdefPage, original: &[u8]) -> Result<Vec<u8>, String> {
-    let schema = schema_bytes(t);
+    let body = schema_body(t);
     let inizio = TDEF_BASE + TDEF_HEADER;
-    if inizio + schema.len() > PAGE_SIZE {
+    if inizio + body.len() > PAGE_SIZE {
         return Err(format!("pagina TDEF {}: schema oltre la pagina", t.page));
     }
-    let stored = &original[inizio..inizio + schema.len()];
-    if stored != schema.as_slice() {
+    let stored = &original[inizio..inizio + body.len()];
+    if stored != body.as_slice() {
         let mut diff = 0usize;
-        while diff < schema.len() && stored[diff] == schema[diff] {
+        while diff < body.len() && stored[diff] == body[diff] {
             diff += 1;
         }
         return Err(format!(
@@ -494,7 +506,7 @@ pub fn encode_tdef_page(t: &TdefPage, original: &[u8]) -> Result<Vec<u8>, String
             t.page,
             inizio + diff,
             stored.get(diff).copied().unwrap_or(0),
-            schema.get(diff).copied().unwrap_or(0)
+            body.get(diff).copied().unwrap_or(0)
         ));
     }
     Ok(original.to_vec())
