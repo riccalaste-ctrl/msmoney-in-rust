@@ -3,6 +3,10 @@
 //! Il campione certificato `assets/sample.mny` viene decodificato pagina per
 //! pagina e riemesso: il risultato deve essere identico all'originale. Se un
 //! solo byte cambia, il difetto e' nel writer, non nel campione.
+//!
+//! Le diagnosi di fallimento escono come annotazioni `::error::` cosi' restano
+//! leggibili anche quando il log del job viene troncato: pagina, offset e byte
+//! del primo scarto, senza dover rileggere l'intero output.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -19,19 +23,27 @@ fn riscrittura_identica_di_ogni_pagina() {
     let originale = fs::read(campione()).expect("lettura di assets/sample.mny");
     let esito = mny_write::reserialize(&originale).expect("riscrittura del campione");
 
-    assert_eq!(esito.bytes.len(), originale.len(), "lunghezza del file riscritto");
-    assert!(
-        esito.skipped.is_empty(),
-        "pagine non ricostruite: {:?}",
-        esito.skipped
-    );
     println!(
-        "pagine: {} | TDEF: {} | dati: {} | righe: {}",
+        "pagine: {} | TDEF: {} | dati: {} | righe: {} | saltate: {}",
         esito.pages,
         esito.tdef_pages.len(),
         esito.data_pages.len(),
-        esito.data_pages.iter().map(|p| p.rows.len()).sum::<usize>()
+        esito.data_pages.iter().map(|p| p.rows.len()).sum::<usize>(),
+        esito.skipped.len()
     );
+
+    if !esito.skipped.is_empty() {
+        println!(
+            "::error::pagine non ricostruite: {} su {} (tdef {} dati {})",
+            esito.skipped.len(),
+            esito.pages,
+            esito.tdef_pages.len(),
+            esito.data_pages.len()
+        );
+        for (pagina, motivo) in esito.skipped.iter().take(12) {
+            println!("::error::pagina {} saltata: {}", pagina, motivo);
+        }
+    }
 
     let mut diversi: Vec<(usize, usize, u8, u8)> = Vec::new();
     for (i, (atteso, ottenuto)) in originale.iter().zip(esito.bytes.iter()).enumerate() {
@@ -42,11 +54,16 @@ fn riscrittura_identica_di_ogni_pagina() {
             }
         }
     }
-    assert!(
-        diversi.is_empty(),
-        "byte diversi (pagina, offset, atteso, ottenuto): {:?}",
-        diversi
-    );
+    for (pagina, offset, atteso, ottenuto) in &diversi {
+        println!(
+            "::error::byte diverso a pagina {} offset {}: atteso {:#04x} ottenuto {:#04x}",
+            pagina, offset, atteso, ottenuto
+        );
+    }
+
+    assert_eq!(esito.bytes.len(), originale.len(), "lunghezza del file riscritto");
+    assert!(esito.skipped.is_empty(), "pagine non ricostruite");
+    assert!(diversi.is_empty(), "byte diversi nella riscrittura");
     assert!(esito.pages >= 100, "pagine esaminate: {}", esito.pages);
     assert!(!esito.data_pages.is_empty(), "nessuna pagina dati ricostruita");
 }
@@ -56,22 +73,25 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
     let originale = fs::read(campione()).expect("lettura di assets/sample.mny");
     let db = MnyDatabase::open(campione()).expect("apertura del campione");
     let tabelle = db.list_tables();
-    assert!(tabelle.len() >= 70, "tabelle lette: {}", tabelle.len());
-
     let esito = mny_write::reserialize(&originale).expect("riscrittura del campione");
-    assert!(
-        esito.tdef_pages.len() >= tabelle.len(),
-        "TDEF ricostruiti {} per {} tabelle",
+
+    println!(
+        "tabelle: {} | TDEF ricostruiti: {} | pagine dati: {}",
+        tabelle.len(),
         esito.tdef_pages.len(),
-        tabelle.len()
+        esito.data_pages.len()
     );
 
-    let mut mancanti: Vec<(String, usize, usize)> = Vec::new();
+    let mut senza_tdef: Vec<(String, usize)> = Vec::new();
+    let mut senza_pagine: Vec<(String, usize, usize)> = Vec::new();
     for nome in &tabelle {
         let tabella = match db.table(nome) {
             Some(t) => t,
             None => continue,
         };
+        if !esito.tdef_pages.iter().any(|t| t.page == tabella.tdef_page) {
+            senza_tdef.push((nome.clone(), tabella.tdef_page));
+        }
         if tabella.num_rows == 0 {
             continue;
         }
@@ -81,14 +101,18 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
             .filter(|p| p.owner_tdef == tabella.tdef_page)
             .count();
         if pagine == 0 {
-            mancanti.push((nome.clone(), tabella.num_rows, tabella.tdef_page));
+            senza_pagine.push((nome.clone(), tabella.num_rows, tabella.tdef_page));
         }
     }
-    assert!(
-        mancanti.is_empty(),
-        "tabelle con righe senza pagine ricostruite: {:?}",
-        mancanti
-    );
+    for (nome, pagina) in senza_tdef.iter().take(10) {
+        println!("::error::TDEF non ricostruita per {} (pagina {})", nome, pagina);
+    }
+    for (nome, righe, pagina) in senza_pagine.iter().take(10) {
+        println!(
+            "::error::nessuna pagina dati per {} ({} righe, TDEF {})",
+            nome, righe, pagina
+        );
+    }
 
     let fatture = db.table("hUKInvForm").expect("tabella hUKInvForm");
     let righe: usize = esito
@@ -97,6 +121,20 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
         .filter(|p| p.owner_tdef == fatture.tdef_page)
         .map(|p| p.rows.iter().filter(|r| !r.deleted).count())
         .sum();
+    if righe != fatture.num_rows {
+        println!(
+            "::error::tabella fatture: {} righe ricostruite, {} dichiarate dal TDEF (pagina {})",
+            righe, fatture.num_rows, fatture.tdef_page
+        );
+    }
+
+    assert!(tabelle.len() >= 70, "tabelle lette: {}", tabelle.len());
+    assert!(senza_tdef.is_empty(), "TDEF non ricostruite: {:?}", senza_tdef);
+    assert!(
+        senza_pagine.is_empty(),
+        "tabelle con righe senza pagine ricostruite: {:?}",
+        senza_pagine
+    );
     assert!(righe > 0, "nessuna riga della tabella fatture ricostruita");
     assert_eq!(righe, fatture.num_rows, "righe della tabella fatture");
 }
@@ -145,6 +183,6 @@ fn rapporto_dello_spazio_libero() {
         altre
     );
     for riga in &esempi {
-        println!("{}", riga);
+        println!("::warning::{}\n", riga);
     }
 }
