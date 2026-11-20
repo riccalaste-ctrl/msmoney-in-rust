@@ -1,11 +1,8 @@
 //! Parita' byte a byte della riscrittura `.mny`.
 //!
-//! Il campione certificato `assets/sample.mny` viene decodificato pagina per
-//! pagina e riemesso: il risultato deve essere identico all'originale. Se un
-//! solo byte cambia, il difetto e' nel writer, non nel campione.
-//!
-//! Le diagnosi di fallimento escono come annotazioni `::error::` cosi' restano
-//! leggibili anche quando il log del job viene troncato.
+//! Il campione viene decodificato pagina per pagina e riemesso: il risultato
+//! deve essere identico all'originale. Le diagnosi escono come annotazioni
+//! `::error::` perche' il log dei job viene troncato.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -28,6 +25,14 @@ fn esadecimale(bytes: &[u8]) -> String {
 fn pagina_del(originale: &[u8], numero: usize) -> &[u8] {
     let inizio = numero * mny_write::PAGE_SIZE;
     &originale[inizio..inizio + mny_write::PAGE_SIZE]
+}
+
+fn numero32(pagina: &[u8], at: usize) -> usize {
+    u32::from_le_bytes([pagina[at], pagina[at + 1], pagina[at + 2], pagina[at + 3]]) as usize
+}
+
+fn numero16(pagina: &[u8], at: usize) -> usize {
+    u16::from_le_bytes([pagina[at], pagina[at + 1]]) as usize
 }
 
 #[test]
@@ -56,9 +61,6 @@ fn riscrittura_identica_di_ogni_pagina() {
         for (pagina, motivo) in esito.skipped.iter().take(12) {
             println!("::error::pagina {} copiata intatta: {}", pagina, motivo);
         }
-    }
-    for pagina in esito.tdef_opache() {
-        println!("::warning::pagina TDEF {} non strutturata: byte conservati", pagina);
     }
 
     let mut diversi: Vec<(usize, usize, u8, u8)> = Vec::new();
@@ -96,11 +98,12 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
     let esito = mny_write::reserialize(&originale).expect("riscrittura del campione");
 
     println!(
-        "tabelle: {} | TDEF ricostruite: {} | continuazioni: {} | pagine dati: {}",
+        "tabelle: {} | TDEF ricostruite: {} | continuazioni: {} | pagine dati: {} | opache: {:?}",
         tabelle.len(),
         esito.tdef_pages.len(),
         esito.tdef_continuations,
-        esito.data_pages.len()
+        esito.data_pages.len(),
+        esito.tdef_opache()
     );
 
     let mut senza_tdef: Vec<(String, usize)> = Vec::new();
@@ -131,39 +134,51 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
     for (nome, pagina) in senza_tdef.iter().take(10) {
         println!("::error::TDEF non ricostruita per {} (pagina {})", nome, pagina);
     }
+    for (nome, pagina) in tdef_opaca_di_tabella.iter().take(10) {
+        println!("::error::TDEF non strutturata per {} (pagina {})", nome, pagina);
+    }
     for (nome, righe, pagina) in senza_pagine.iter().take(10) {
         println!(
             "::error::nessuna pagina dati per {} ({} righe, TDEF {})",
             nome, righe, pagina
         );
     }
-    for (nome, pagina) in tdef_opaca_di_tabella.iter().take(10) {
-        println!("::error::TDEF non strutturata per {} (pagina {})", nome, pagina);
-    }
 
-    for t in &esito.tdef_pages {
-        if t.chain.len() > 1 {
+    // Mappa delle TDEF: serve a chiudere le pagine non strutturate.
+    let opache = esito.tdef_opache();
+    if !opache.is_empty() {
+        let mut righe: Vec<String> = Vec::new();
+        for n in 0..esito.pages {
+            let pagina = pagina_del(&originale, n);
+            if pagina[0] != 0x02 || pagina[1] != 0x01 {
+                continue;
+            }
+            let libero = numero16(pagina, 2);
+            let usati = mny_write::PAGE_SIZE.saturating_sub(libero);
+            let totale = numero32(pagina, 8);
+            let prossimo = numero32(pagina, 4);
+            let colonne = numero16(pagina, 45);
+            let indici = numero32(pagina, 51);
+            let stato = if opache.contains(&n) { "OPACA" } else { "ok" };
+            righe.push(format!(
+                "p{}:lib{} us{} tot{} nx{} c{} i{} {}",
+                n, libero, usati, totale, prossimo, colonne, indici, stato
+            ));
+        }
+        for blocco in righe.chunks(6) {
+            println!("::error::mappa TDEF {}", blocco.join(" | "));
+        }
+        for (numero, motivo) in esito.skipped.iter().take(6) {
+            let pagina = pagina_del(&originale, *numero);
             println!(
-                "::warning::TDEF {} su {} pagine ({:?}), {} indici, {} colonne, schema di {} byte",
-                t.page,
-                t.chain.len(),
-                t.chain,
-                t.indexes.len(),
-                t.columns.len(),
-                mny_write::schema_bytes(t).len()
+                "::error::dump {} libero={} testa={} corpo={} ({})",
+                numero,
+                numero16(pagina, 2),
+                esadecimale(&pagina[0..16]),
+                esadecimale(&pagina[8..63]),
+                motivo
             );
         }
-    }
-    for (numero, motivo) in esito.skipped.iter().take(6) {
-        let pagina = pagina_del(&originale, *numero);
-        println!(
-            "::error::dump TDEF {} libero={} testa={} corpo={} ({})",
-            numero,
-            u16::from_le_bytes([pagina[2], pagina[3]]),
-            esadecimale(&pagina[0..16]),
-            esadecimale(&pagina[8..63]),
-            motivo
-        );
     }
 
     let fatture = db.table("hUKInvForm").expect("tabella hUKInvForm");
@@ -189,16 +204,6 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
         fatture.num_rows,
         fatture.tdef_page
     );
-    if vive != fatture.num_rows {
-        println!(
-            "::error::fatture: {} vive != {} dichiarate dal TDEF ({} cancellate, {} slot vuoti su {} pagine)",
-            vive,
-            fatture.num_rows,
-            cancellate,
-            vuoti,
-            pagine_fatture.len()
-        );
-    }
 
     assert!(tabelle.len() >= 70, "tabelle lette: {}", tabelle.len());
     assert!(senza_tdef.is_empty(), "TDEF non ricostruite: {:?}", senza_tdef);
@@ -225,26 +230,7 @@ fn rapporto_dello_spazio_libero() {
     let originale = fs::read(campione()).expect("lettura di assets/sample.mny");
     let esito = mny_write::reserialize(&originale).expect("riscrittura del campione");
 
-    let mut solo_gap = 0usize;
-    let mut con_cancellati = 0usize;
-    let mut altre = 0usize;
-    let mut esempi: Vec<String> = Vec::new();
     for pagina in &esito.data_pages {
-        let gap = pagina.gap_bytes;
-        let pieno = pagina.gap_bytes + pagina.deleted_bytes;
-        if pagina.stored_free == gap {
-            solo_gap += 1;
-        } else if pagina.stored_free == pieno {
-            con_cancellati += 1;
-        } else {
-            altre += 1;
-            if esempi.len() < 8 {
-                esempi.push(format!(
-                    "pagina {} slot {} libero {} gap {} cancellati {}",
-                    pagina.page, pagina.slots, pagina.stored_free, gap, pagina.deleted_bytes
-                ));
-            }
-        }
         assert!(
             pagina.stored_free <= mny_write::PAGE_SIZE,
             "spazio libero assurdo a pagina {}",
@@ -256,14 +242,5 @@ fn rapporto_dello_spazio_libero() {
             pagina.page
         );
     }
-    println!(
-        "pagine dati: {} | libero = solo gap: {} | libero = gap + cancellati: {} | altre: {}",
-        esito.data_pages.len(),
-        solo_gap,
-        con_cancellati,
-        altre
-    );
-    for riga in &esempi {
-        println!("::warning::{} ", riga);
-    }
+    println!("pagine dati: {}", esito.data_pages.len());
 }
