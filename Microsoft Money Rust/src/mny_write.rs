@@ -9,12 +9,17 @@
 //! non viene mai rimpacchettata (e' il difetto che faceva rifiutare le tabelle
 //! fatture al modulo Fatturazione).
 //!
-//! TDEF: l'intestazione porta in testa `55 + schema` e in coda il puntatore alla
-//! pagina successiva. Se lo schema entra nella pagina, la pagina si decodifica da
-//! sola; altrimenti la definizione continua nelle pagine puntate (nel campione
-//! `hacct`: pagina 15 testa, 55 + 4033 byte, e pagina 604 continuazione, 3261
-//! byte, cioe' i 7349 dichiarati). Il percorso a pagina singola resta il primario:
-//! la catena si segue solo quando lo schema non entra.
+//! TDEF (Jet4, cfr. mdbtools HACKING.md): intestazione di pagina di 8 byte
+//! (`02`, `01`, spazio libero, `next_pg` a offset 4), poi il blocco di 55 byte
+//! con `tdef_len` (byte usati di tutte le pagine della catena, a partire
+//! dall'ottetto 8), `num_cols` a offset 45, `num_real_idx` a offset 51, e in
+//! coda i byte di definizione. Quando `next_pg` non e' zero la definizione
+//! continua nella pagina puntata, la quale porta il proprio payload a partire
+//! dall'ottetto 8, senza blocco di intestazione. Il campione ha due catene:
+//! `hacct` (15 -> 604) e una seconda che finisce sulla 613.
+//!
+//! Percio' `next_pg` e' autorevole: se non e' zero si segue la catena, e la
+//! lettura a pagina singola vale solo per le pagine senza continuazione.
 
 pub const PAGE_SIZE: usize = 4096;
 
@@ -322,10 +327,13 @@ fn parse_schema(
     })
 }
 
-/// Prima lettura: lo schema sta tutto nella pagina. Si usano i soli contatori
-/// dichiarati, come fa il lettore di riferimento, e si verifica che la
-/// riemissione coincida con i byte presenti.
+/// Lettura a pagina singola: vale solo per le pagine senza continuazione.
+/// Usa i soli contatori dichiarati, come il lettore di riferimento, e verifica
+/// che la riemissione coincida con i byte presenti.
 fn tdef_pagina_singola(page: usize, head: &[u8]) -> Option<TdefPage> {
+    if le32(head, 4)? != 0 {
+        return None;
+    }
     let header = head[TDEF_BASE..TDEF_BASE + TDEF_HEADER].to_vec();
     let rows = le32(head, TDEF_BASE + 8)?;
     let indici = le32(head, TDEF_BASE + 43)?;
@@ -349,9 +357,9 @@ fn tdef_pagina_singola(page: usize, head: &[u8]) -> Option<TdefPage> {
     None
 }
 
-/// Seconda lettura: lo schema non entra nella pagina e continua in quelle
-/// puntate dall'intestazione. Si ricompone il blocco, lo si rilegge e si
-/// accetta solo la lettura che lo riproduce byte per byte, lunghezza compresa.
+/// Lettura a catena: la definizione continua nelle pagine puntate da `next_pg`.
+/// Si ricompone il blocco (testa dal 63, continuazioni dall'8) e si accetta
+/// solo la lettura che lo riproduce byte per byte, lunghezza compresa.
 fn tdef_catena(page: usize, data: &[u8], head: &[u8]) -> Option<TdefPage> {
     let libero = le16(head, 2)?;
     if libero > PAGE_SIZE {
