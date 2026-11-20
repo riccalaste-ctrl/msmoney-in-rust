@@ -1,10 +1,9 @@
-//! Compila l'icona di Microsoft Money e la collega ai binari Windows.
+//! Compila icona e manifest e li collega ai binari Windows.
 //!
-//! La risorsa non e' obbligatoria: `windres` (MinGW) o `rc.exe` (MSVC)
-//! possono mancare, per esempio su un runner CI. In quel caso il build
-//! prosegue senza icona e senza manifest invece di fallire.
+//! La risorsa non e' obbligatoria: se il compilatore di risorse non c'e' il
+//! build prosegue con un avviso, invece di fallire.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 
 fn main() {
@@ -17,45 +16,49 @@ fn main() {
 
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let assets = manifest.join("assets");
-    let rc = assets.join("money.rc");
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    let msvc = std::env::var("CARGO_CFG_TARGET_ENV").ok().as_deref() == Some("msvc");
 
-    if let Some(windres) = find_windres() {
-        let out = out_dir.join("money.res.o");
-        let status = Command::new(&windres)
-            .arg("-O")
-            .arg("coff")
-            .arg("-I")
-            .arg(&assets)
-            .arg(&rc)
-            .arg("-o")
+    // MSVC: `rc.exe` produce un `.res` che link.exe accetta direttamente.
+    if msvc {
+        let out = out_dir.join("money.res");
+        match Command::new("rc.exe")
+            .current_dir(&assets)
+            .arg("/nologo")
+            .arg("/fo")
             .arg(&out)
-            .status();
-        match status {
+            .arg("money.rc")
+            .status()
+        {
             Ok(status) if status.success() => {
                 println!("cargo:rustc-link-arg={}", out.display());
-                return;
             }
-            Ok(status) => panic!("windres ha fallito su {}: {status}", rc.display()),
-            Err(err) => panic!("windres non eseguibile ({}): {err}", windres.display()),
+            Ok(status) => panic!("rc.exe ha fallito su assets/money.rc: {status}"),
+            Err(err) => println!(
+                "cargo:warning=rc.exe non disponibile ({err}): icona e manifest non inclusi"
+            ),
         }
+        return;
     }
 
-    // Toolchain MSVC: la risorsa la compila `rc.exe`, che produce un `.res`
-    // accettato direttamente da link.exe.
-    let out = out_dir.join("money.res");
-    match Command::new("rc.exe")
-        .arg("/nologo")
-        .arg("/fo")
+    // MinGW: `windres` produce l'oggetto COFF atteso da GNU ld.
+    let Some(windres) = find_windres() else {
+        println!("cargo:warning=windres non disponibile: icona e manifest non inclusi");
+        return;
+    };
+    let out = out_dir.join("money.res.o");
+    let status = Command::new(&windres)
+        .current_dir(&assets)
+        .arg("-O")
+        .arg("coff")
+        .arg("money.rc")
+        .arg("-o")
         .arg(&out)
-        .arg(&rc)
-        .status()
-    {
+        .status();
+    match status {
         Ok(status) if status.success() => println!("cargo:rustc-link-arg={}", out.display()),
-        Ok(status) => panic!("rc.exe ha fallito su {}: {status}", rc.display()),
-        Err(err) => println!(
-            "cargo:warning=ne' windres ne' rc.exe disponibili ({err}): icona e manifest non inclusi"
-        ),
+        Ok(status) => panic!("windres ha fallito: {status}"),
+        Err(err) => panic!("windres non eseguibile ({}): {err}", windres.display()),
     }
 }
 
@@ -71,7 +74,7 @@ fn find_windres() -> Option<PathBuf> {
         r"C:\msys64\mingw64\bin\windres.exe",
         r"C:\msys64\usr\bin\windres.exe",
     ] {
-        let path = Path::new(path);
+        let path = std::path::Path::new(path);
         if path.is_file() {
             return Some(path.to_path_buf());
         }
