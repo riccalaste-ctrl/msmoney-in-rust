@@ -11,6 +11,7 @@ pub mod help;
 pub mod install;
 pub mod mny;
 pub mod mny_crypt;
+pub mod mny_write;
 pub mod model;
 pub mod money;
 pub mod ofx;
