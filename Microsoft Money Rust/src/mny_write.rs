@@ -15,19 +15,22 @@
 //! rifiutare le tabelle fatture (`hUKInv*`) al modulo Fatturazione, dove una
 //! riscrittura identica spostava comunque 153 byte della pagina dati.
 //!
-//! Due convenzioni di Jet che il modello deve rispettare, altrimenti lo slot
-//! torna indietro diverso da com'era:
+//! Convenzioni di Jet che il modello deve rispettare:
 //! - uno slot mai usato vale `0x0000` (bit di cancellazione spento, offset
 //!   nullo): e' vuoto, non un errore;
-//! - i bit alti dello slot che non siano l'offset (`0x8000` cancellato, ma
-//!   anche i flag che Money usa per le righe lunghe) vanno conservati cosi'
-//!   come sono: si riscrive solo la parte di offset.
+//! - i bit alti dello slot che non siano l'offset vanno conservati: si riscrive
+//!   solo la parte di offset;
+//! - l'intestazione TDEF porta in testa la lunghezza dello schema dichiarato
+//!   (`55 + schema`) e in coda il puntatore alla pagina successiva: quando lo
+//!   schema non entra in una pagina, la definizione della tabella continua
+//!   nella pagina puntata. E' il caso di `hacct` nel campione: pagina 15 (testa,
+//!   55 + 4033 byte) e pagina 604 (continuazione, 3261 byte), cioe' 7349 byte
+//!   dichiarati esatti.
 //!
-//! Contatori TDEF: in tre pagine del campione (15, 604, 613) i contatori letti
-//! all'intestazione non riproducono la pagina. Invece di rinunciare, il
-//! decodificatore riprova le coppie (indici, colonne) plausibili e accetta solo
-//! quella che, riemessa, restituisce gli stessi byte con la coda della pagina
-//! libera. Il confronto byte e' il giudice: una lettura sbagliata non passa.
+//! Contatori TDEF: se i contatori letti dall'intestazione non riproducono lo
+//! schema, il decodificatore riprova le coppie (indici, colonne) plausibili e
+//! accetta solo quella la cui riemissione coincide byte per byte, lunghezza
+//! compresa. Il confronto e' il giudice: una lettura sbagliata non passa.
 
 pub const PAGE_SIZE: usize = 4096;
 
@@ -40,6 +43,7 @@ const TDEF_INDEX: usize = 12;
 const TDEF_COLUMN: usize = 25;
 const MAX_INDICI: usize = 64;
 const MAX_COLONNE: usize = 200;
+const MAX_CATENA: usize = 8;
 
 fn le16(bytes: &[u8], at: usize) -> Option<usize> {
     if at + 2 > bytes.len() {
@@ -73,6 +77,13 @@ pub struct TdefPage {
     pub columns: Vec<TdefColumn>,
     /// Contatori usati per leggere questa pagina: `(indici, colonne)`.
     pub counters: (usize, usize),
+    /// Pagine della catena TDEF: la testa per prima, poi le continuazioni.
+    pub chain: Vec<usize>,
+    /// Byte usati della testa (dall'ottetto 8 in poi), come stanno nel file.
+    pub payload: Vec<u8>,
+    /// Vera quando lo schema non e' stato decodificato: i byte restano quelli
+    /// del file e la pagina viene dichiarata, non nascosta.
+    pub opaque: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -102,6 +113,7 @@ pub struct Rewritten {
     pub bytes: Vec<u8>,
     pub pages: usize,
     pub tdef_pages: Vec<TdefPage>,
+    pub tdef_continuations: usize,
     pub data_pages: Vec<DataPage>,
     pub skipped: Vec<(usize, String)>,
 }
@@ -109,13 +121,17 @@ pub struct Rewritten {
 impl Rewritten {
     /// Pagine decodificate e riemesse dal modello.
     pub fn rebuilt(&self) -> usize {
-        self.tdef_pages.len() + self.data_pages.len()
+        self.tdef_pages.len() + self.tdef_continuations + self.data_pages.len()
     }
 
-    /// Pagine che il modello non sa ancora ricostruire: restano identiche
-    /// perche' non vengono toccate, ma restano anche un debito dichiarato.
+    /// Pagine che il modello non sa ancora ricostruire.
     pub fn verbatim(&self) -> usize {
         self.skipped.len()
+    }
+
+    /// Pagine TDEF il cui schema non e' stato decodificato.
+    pub fn tdef_opache(&self) -> Vec<usize> {
+        self.tdef_pages.iter().filter(|t| t.opaque).map(|t| t.page).collect()
     }
 }
 
@@ -240,142 +256,7 @@ pub fn encode_data_page(d: &DataPage, original: &[u8]) -> Result<Vec<u8>, String
     Ok(out)
 }
 
-fn lunghezza_schema(t: &TdefPage) -> usize {
-    let mut lunga = TDEF_HEADER + t.indexes.len() * TDEF_INDEX + t.columns.len() * TDEF_COLUMN;
-    for colonna in &t.columns {
-        lunga += 2 + colonna.name.len();
-    }
-    lunga
-}
-
-fn parse_tdef_layout(
-    page: usize,
-    bytes: &[u8],
-    indexes: usize,
-    columns: usize,
-    nomi_stretti: bool,
-) -> Result<TdefPage, String> {
-    let header = bytes[TDEF_BASE..TDEF_BASE + TDEF_HEADER].to_vec();
-    let rows = le32(bytes, TDEF_BASE + 8)
-        .ok_or_else(|| format!("pagina TDEF {}: righe illeggibili", page))?;
-    let mut at = TDEF_BASE + TDEF_HEADER;
-    let mut idx = Vec::with_capacity(indexes.min(MAX_INDICI));
-    for i in 0..indexes {
-        if at + TDEF_INDEX > PAGE_SIZE {
-            return Err(format!("pagina TDEF {}: indice {} oltre la pagina", page, i));
-        }
-        idx.push(bytes[at..at + TDEF_INDEX].to_vec());
-        at += TDEF_INDEX;
-    }
-    let mut cols = Vec::with_capacity(columns.min(MAX_COLONNE));
-    for i in 0..columns {
-        if at + TDEF_COLUMN > PAGE_SIZE {
-            return Err(format!("pagina TDEF {}: colonna {} oltre la pagina", page, i));
-        }
-        let entry = &bytes[at..at + TDEF_COLUMN];
-        let mut rest = Vec::with_capacity(20);
-        rest.extend_from_slice(&entry[1..5]);
-        rest.extend_from_slice(&entry[9..25]);
-        cols.push(TdefColumn {
-            col_type: entry[0],
-            num: u16::from_le_bytes([entry[5], entry[6]]),
-            off_v: u16::from_le_bytes([entry[7], entry[8]]),
-            rest,
-            name: Vec::new(),
-        });
-        at += TDEF_COLUMN;
-    }
-    for i in 0..columns {
-        let len = le16(bytes, at)
-            .ok_or_else(|| format!("pagina TDEF {}: nome {} illeggibile", page, i))?;
-        at += 2;
-        if at + len > PAGE_SIZE {
-            return Err(format!("pagina TDEF {}: nome {} oltre la pagina", page, i));
-        }
-        if nomi_stretti {
-            if len < 2 || len % 2 != 0 {
-                return Err(format!("pagina TDEF {}: nome {} di lunghezza {}", page, i, len));
-            }
-            let nome = &bytes[at..at + len];
-            for coppia in nome.chunks(2) {
-                let alto = coppia[1];
-                let basso = coppia[0];
-                let stampabile = (0x20..=0x7E).contains(&basso) || (basso == 0 && alto == 0);
-                if alto != 0 || !stampabile {
-                    return Err(format!("pagina TDEF {}: nome {} non testuale", page, i));
-                }
-            }
-        }
-        cols[i].name = bytes[at..at + len].to_vec();
-        at += len;
-    }
-    Ok(TdefPage { page, rows, header, indexes: idx, columns: cols, counters: (indexes, columns) })
-}
-
-fn coda_libera(bytes: &[u8], fine: usize) -> bool {
-    if fine > PAGE_SIZE {
-        return false;
-    }
-    if le16(bytes, 2) == Some(PAGE_SIZE - fine) {
-        return true;
-    }
-    bytes[fine..PAGE_SIZE].iter().all(|byte| *byte == 0)
-}
-
-pub fn parse_tdef_page(page: usize, bytes: &[u8]) -> Result<TdefPage, String> {
-    if bytes.len() < PAGE_SIZE {
-        return Err(format!("pagina TDEF {}: troncata", page));
-    }
-    if bytes[1] != 0x01 || bytes[0] != 0x02 {
-        return Err(format!("pagina {}: non e' una TDEF", page));
-    }
-    let mut dichiarati: Vec<(usize, usize)> = Vec::new();
-    if let (Some(indici), Some(colonne)) = (le32(bytes, TDEF_BASE + 43), le16(bytes, TDEF_BASE + 37)) {
-        dichiarati.push((indici, colonne));
-    }
-    let singoli = (bytes[TDEF_BASE + 43] as usize, bytes[TDEF_BASE + 37] as usize);
-    if !dichiarati.contains(&singoli) {
-        dichiarati.push(singoli);
-    }
-    for (indici, colonne) in &dichiarati {
-        if let Ok(t) = parse_tdef_layout(page, bytes, *indici, *colonne, false) {
-            if encode_tdef_page(&t, bytes).is_ok() {
-                return Ok(t);
-            }
-        }
-    }
-    // I contatori dichiarati non riproducono la pagina: si cerca la coppia che
-    // la riproduce. La coda libera esclude le letture che si fermano a meta'
-    // schema, che altrimenti combacerebbero perche' sono un prefisso.
-    for colonne in 1..=MAX_COLONNE {
-        for indici in 0..=MAX_INDICI {
-            let minimo = TDEF_BASE + TDEF_HEADER + indici * TDEF_INDEX + colonne * (TDEF_COLUMN + 2);
-            if minimo > PAGE_SIZE {
-                continue;
-            }
-            let esito = parse_tdef_layout(page, bytes, indici, colonne, true);
-            let t = match esito {
-                Ok(t) => t,
-                Err(_) => continue,
-            };
-            let fine = TDEF_BASE + lunghezza_schema(&t);
-            if !coda_libera(bytes, fine) {
-                continue;
-            }
-            if encode_tdef_page(&t, bytes).is_ok() {
-                return Ok(t);
-            }
-        }
-    }
-    Err(format!(
-        "pagina TDEF {}: nessuna coppia di contatori riproduce la pagina (dichiarati {} indici, {} colonne)",
-        page,
-        dichiarati[0].0,
-        dichiarati[0].1
-    ))
-}
-
-pub fn encode_tdef_page(t: &TdefPage, original: &[u8]) -> Result<Vec<u8>, String> {
+pub fn schema_bytes(t: &TdefPage) -> Vec<u8> {
     let mut schema: Vec<u8> = Vec::new();
     schema.extend_from_slice(&t.header[0..8]);
     schema.extend_from_slice(&(t.rows as u32).to_le_bytes());
@@ -394,11 +275,199 @@ pub fn encode_tdef_page(t: &TdefPage, original: &[u8]) -> Result<Vec<u8>, String
         schema.extend_from_slice(&(column.name.len() as u16).to_le_bytes());
         schema.extend_from_slice(&column.name);
     }
-    let end = TDEF_BASE + schema.len();
-    if end > PAGE_SIZE {
+    schema
+}
+
+fn parse_schema(
+    page: usize,
+    header: &[u8],
+    rows: usize,
+    schema: &[u8],
+    indexes: usize,
+    columns: usize,
+    nomi_stretti: bool,
+) -> Result<TdefPage, String> {
+    let mut at = 0usize;
+    let mut idx = Vec::with_capacity(indexes.min(MAX_INDICI));
+    for i in 0..indexes {
+        if at + TDEF_INDEX > schema.len() {
+            return Err(format!("pagina TDEF {}: indice {} oltre lo schema", page, i));
+        }
+        idx.push(schema[at..at + TDEF_INDEX].to_vec());
+        at += TDEF_INDEX;
+    }
+    let mut cols = Vec::with_capacity(columns.min(MAX_COLONNE));
+    for i in 0..columns {
+        if at + TDEF_COLUMN > schema.len() {
+            return Err(format!("pagina TDEF {}: colonna {} oltre lo schema", page, i));
+        }
+        let entry = &schema[at..at + TDEF_COLUMN];
+        let mut rest = Vec::with_capacity(20);
+        rest.extend_from_slice(&entry[1..5]);
+        rest.extend_from_slice(&entry[9..25]);
+        cols.push(TdefColumn {
+            col_type: entry[0],
+            num: u16::from_le_bytes([entry[5], entry[6]]),
+            off_v: u16::from_le_bytes([entry[7], entry[8]]),
+            rest,
+            name: Vec::new(),
+        });
+        at += TDEF_COLUMN;
+    }
+    for i in 0..columns {
+        let len = le16(schema, at)
+            .ok_or_else(|| format!("pagina TDEF {}: nome {} illeggibile", page, i))?;
+        at += 2;
+        if at + len > schema.len() {
+            return Err(format!("pagina TDEF {}: nome {} oltre lo schema", page, i));
+        }
+        if nomi_stretti {
+            if len < 2 || len % 2 != 0 {
+                return Err(format!("pagina TDEF {}: nome {} di lunghezza {}", page, i, len));
+            }
+            for coppia in schema[at..at + len].chunks(2) {
+                if coppia[1] != 0 || !((0x20..=0x7E).contains(&coppia[0]) || coppia[0] == 0) {
+                    return Err(format!("pagina TDEF {}: nome {} non testuale", page, i));
+                }
+            }
+        }
+        cols[i].name = schema[at..at + len].to_vec();
+        at += len;
+    }
+    Ok(TdefPage {
+        page,
+        rows,
+        header: header.to_vec(),
+        indexes: idx,
+        columns: cols,
+        counters: (indexes, columns),
+        chain: vec![page],
+        payload: Vec::new(),
+        opaque: false,
+    })
+}
+
+fn tdef_opaca(page: usize, pagina: &[u8]) -> TdefPage {
+    let usati = match le16(pagina, 2) {
+        Some(libero) if libero <= PAGE_SIZE && libero >= TDEF_BASE => PAGE_SIZE - libero,
+        _ => PAGE_SIZE,
+    };
+    TdefPage {
+        page,
+        rows: le32(pagina, TDEF_BASE + 8).unwrap_or(0),
+        header: pagina[TDEF_BASE..TDEF_BASE + TDEF_HEADER].to_vec(),
+        indexes: Vec::new(),
+        columns: Vec::new(),
+        counters: (0, 0),
+        chain: vec![page],
+        payload: pagina[TDEF_BASE..usati.max(TDEF_BASE + TDEF_HEADER)].to_vec(),
+        opaque: true,
+    }
+}
+
+/// Decodifica una TDEF, seguendo la catena di pagine se lo schema non entra
+/// nella sola testa. `data` e' il file intero: la funzione legge la pagina
+/// `page` e quelle puntate dall'intestazione.
+pub fn parse_tdef_chain(page: usize, data: &[u8]) -> Result<TdefPage, String> {
+    let inizio = page * PAGE_SIZE;
+    if inizio + PAGE_SIZE > data.len() {
+        return Err(format!("pagina TDEF {}: oltre il file", page));
+    }
+    let head = &data[inizio..inizio + PAGE_SIZE];
+    if head[0] != 0x02 || head[1] != 0x01 {
+        return Err(format!("pagina {}: non e' una TDEF", page));
+    }
+    let libero = le16(head, 2)
+        .ok_or_else(|| format!("pagina TDEF {}: spazio libero illeggibile", page))?;
+    if libero > PAGE_SIZE || libero < TDEF_BASE {
+        return Ok(tdef_opaca(page, head));
+    }
+    let usati = PAGE_SIZE - libero;
+    let header = head[TDEF_BASE..TDEF_BASE + TDEF_HEADER].to_vec();
+    let totale = le32(head, TDEF_BASE).unwrap_or(0);
+    let rows = le32(head, TDEF_BASE + 8).unwrap_or(0);
+    let indici_dichiarati = le32(head, TDEF_BASE + 43).unwrap_or(0);
+    let colonne_dichiarate = le16(head, TDEF_BASE + 37).unwrap_or(0);
+    let necessari = if totale >= TDEF_HEADER { totale - TDEF_HEADER } else { 0 };
+    if necessari == 0 {
+        return Ok(tdef_opaca(page, head));
+    }
+    let mut schema: Vec<u8> = Vec::new();
+    if usati > TDEF_BASE + TDEF_HEADER {
+        schema.extend_from_slice(&head[TDEF_BASE + TDEF_HEADER..usati]);
+    }
+    let mut payload = head[TDEF_BASE..usati].to_vec();
+    let mut catena = vec![page];
+    let mut prossimo = le32(head, 4).unwrap_or(0);
+    while schema.len() < necessari && catena.len() < MAX_CATENA {
+        if prossimo == 0 || (prossimo + 1) * PAGE_SIZE > data.len() {
+            break;
+        }
+        let p = &data[prossimo * PAGE_SIZE..(prossimo + 1) * PAGE_SIZE];
+        if p[0] != 0x02 || p[1] != 0x01 {
+            break;
+        }
+        let usati_p = match le16(p, 2) {
+            Some(l) if l <= PAGE_SIZE && l >= TDEF_BASE => PAGE_SIZE - l,
+            _ => break,
+        };
+        let quanti = (usati_p - TDEF_BASE).min(necessari - schema.len());
+        if quanti == 0 {
+            break;
+        }
+        schema.extend_from_slice(&p[TDEF_BASE..TDEF_BASE + quanti]);
+        payload.extend_from_slice(&p[TDEF_BASE..usati_p]);
+        catena.push(prossimo);
+        prossimo = le32(p, 4).unwrap_or(0);
+    }
+    if schema.len() > necessari {
+        schema.truncate(necessari);
+    }
+    if schema.len() != necessari {
+        return Ok(tdef_opaca(page, head));
+    }
+    if catena.len() == 1 && TDEF_BASE + TDEF_HEADER + schema.len() != usati {
+        return Ok(tdef_opaca(page, head));
+    }
+    let mut dichiarati: Vec<(usize, usize)> = vec![(indici_dichiarati, colonne_dichiarate)];
+    let singoli = (head[TDEF_BASE + 43] as usize, head[TDEF_BASE + 37] as usize);
+    if !dichiarati.contains(&singoli) {
+        dichiarati.push(singoli);
+    }
+    for (indici, colonne) in &dichiarati {
+        if let Ok(t) = parse_schema(page, &header, rows, &schema, *indici, *colonne, false) {
+            if schema_bytes(&t) == schema {
+                return Ok(TdefPage { chain: catena, payload, ..t });
+            }
+        }
+    }
+    for colonne in 1..=MAX_COLONNE {
+        for indici in 0..=MAX_INDICI {
+            let minimo = TDEF_HEADER + indici * TDEF_INDEX + colonne * (TDEF_COLUMN + 2);
+            if minimo > schema.len() {
+                continue;
+            }
+            if let Ok(t) = parse_schema(page, &header, rows, &schema, indici, colonne, true) {
+                if schema_bytes(&t) == schema {
+                    return Ok(TdefPage { chain: catena, payload, ..t });
+                }
+            }
+        }
+    }
+    Ok(tdef_opaca(page, head))
+}
+
+pub fn parse_tdef_page(page: usize, data: &[u8]) -> Result<TdefPage, String> {
+    parse_tdef_chain(page, data)
+}
+
+pub fn encode_tdef_page(t: &TdefPage, original: &[u8]) -> Result<Vec<u8>, String> {
+    let schema = schema_bytes(t);
+    let inizio = TDEF_BASE + TDEF_HEADER;
+    if inizio + schema.len() > PAGE_SIZE {
         return Err(format!("pagina TDEF {}: schema oltre la pagina", t.page));
     }
-    let stored = &original[TDEF_BASE..end];
+    let stored = &original[inizio..inizio + schema.len()];
     if stored != schema.as_slice() {
         let mut diff = 0usize;
         while diff < schema.len() && stored[diff] == schema[diff] {
@@ -407,7 +476,7 @@ pub fn encode_tdef_page(t: &TdefPage, original: &[u8]) -> Result<Vec<u8>, String
         return Err(format!(
             "pagina TDEF {}: schema diverso al byte {} (atteso {:#04x}, ottenuto {:#04x})",
             t.page,
-            TDEF_BASE + diff,
+            inizio + diff,
             stored.get(diff).copied().unwrap_or(0),
             schema.get(diff).copied().unwrap_or(0)
         ));
@@ -422,20 +491,28 @@ pub fn reserialize(data: &[u8]) -> Result<Rewritten, String> {
     let pages = data.len() / PAGE_SIZE;
     let mut bytes = data.to_vec();
     let mut tdef_pages = Vec::new();
+    let mut tdef_continuations = 0usize;
     let mut data_pages = Vec::new();
     let mut skipped: Vec<(usize, String)> = Vec::new();
+    let mut consumate = vec![false; pages];
     for n in 0..pages {
+        if consumate[n] {
+            continue;
+        }
         let start = n * PAGE_SIZE;
         let page = &data[start..start + PAGE_SIZE];
         if page[1] != 0x01 {
             continue;
         }
         if page[0] == 0x02 {
-            let esito = parse_tdef_page(n, page)
-                .and_then(|t| encode_tdef_page(&t, page).map(|b| (t, b)));
-            match esito {
-                Ok((t, b)) => {
-                    bytes[start..start + PAGE_SIZE].copy_from_slice(&b);
+            match parse_tdef_chain(n, data) {
+                Ok(t) => {
+                    for altra in &t.chain {
+                        if *altra < pages && *altra != n {
+                            consumate[*altra] = true;
+                            tdef_continuations += 1;
+                        }
+                    }
                     tdef_pages.push(t);
                 }
                 Err(e) => skipped.push((n, e)),
@@ -452,5 +529,5 @@ pub fn reserialize(data: &[u8]) -> Result<Rewritten, String> {
             }
         }
     }
-    Ok(Rewritten { bytes, pages, tdef_pages, data_pages, skipped })
+    Ok(Rewritten { bytes, pages, tdef_pages, tdef_continuations, data_pages, skipped })
 }
