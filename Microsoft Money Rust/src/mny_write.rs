@@ -14,6 +14,14 @@
 //! dato Money 2000 e non viene mai rimpacchettata. E' il difetto che faceva
 //! rifiutare le tabelle fatture (`hUKInv*`) al modulo Fatturazione, dove una
 //! riscrittura identica spostava comunque 153 byte della pagina dati.
+//!
+//! Due convenzioni di Jet che il modello deve rispettare, altrimenti lo slot
+//! torna indietro diverso da com'era:
+//! - uno slot mai usato vale `0x0000` (bit di cancellazione spento, offset
+//!   nullo): e' vuoto, non un errore;
+//! - i bit alti dello slot che non siano l'offset (`0x8000` cancellato, ma
+//!   anche i flag che Money usa per le righe lunghe) vanno conservati cosi'
+//!   come sono: si riscrive solo la parte di offset.
 
 pub const PAGE_SIZE: usize = 4096;
 
@@ -71,6 +79,7 @@ pub struct DataPage {
     pub page: usize,
     pub owner_tdef: usize,
     pub slots: usize,
+    pub empty_slots: usize,
     pub stored_free: usize,
     pub rows: Vec<RowExtent>,
     pub first_row_start: usize,
@@ -85,6 +94,19 @@ pub struct Rewritten {
     pub tdef_pages: Vec<TdefPage>,
     pub data_pages: Vec<DataPage>,
     pub skipped: Vec<(usize, String)>,
+}
+
+impl Rewritten {
+    /// Pagine decodificate e riemesse dal modello.
+    pub fn rebuilt(&self) -> usize {
+        self.tdef_pages.len() + self.data_pages.len()
+    }
+
+    /// Pagine che il modello non sa ancora ricostruire: restano identiche
+    /// perche' non vengono toccate, ma restano anche un debito dichiarato.
+    pub fn verbatim(&self) -> usize {
+        self.skipped.len()
+    }
 }
 
 pub fn parse_data_page(page: usize, bytes: &[u8]) -> Result<DataPage, String> {
@@ -110,15 +132,22 @@ pub fn parse_data_page(page: usize, bytes: &[u8]) -> Result<DataPage, String> {
         .iter()
         .filter(|s| *s & DELETED == 0)
         .map(|s| (*s & MASK) as usize)
+        .filter(|o| *o != 0)
         .collect();
     offsets.sort_unstable();
     offsets.dedup();
     let mut rows = Vec::with_capacity(slots);
+    let mut empty_slots = 0usize;
     let mut first_row_start = PAGE_SIZE;
     let mut deleted_bytes = 0usize;
     for (slot, value) in raw.iter().enumerate() {
         let deleted = value & DELETED != 0;
         let offset = (*value & MASK) as usize;
+        if offset == 0 {
+            // Slot mai usato: nessuna riga, nessun byte da contare.
+            empty_slots += 1;
+            continue;
+        }
         if deleted {
             let valid = offset >= HEADER + slots * 2 && offset < PAGE_SIZE;
             let end = if valid {
@@ -168,6 +197,7 @@ pub fn parse_data_page(page: usize, bytes: &[u8]) -> Result<DataPage, String> {
         page,
         owner_tdef,
         slots,
+        empty_slots,
         stored_free,
         rows,
         first_row_start,
@@ -188,7 +218,12 @@ pub fn encode_data_page(d: &DataPage, original: &[u8]) -> Result<Vec<u8>, String
         if at + 2 > PAGE_SIZE {
             return Err(format!("pagina {}: slot {} fuori pagina", d.page, r.slot));
         }
-        let value = if r.deleted { r.raw } else { (r.start as u16) & MASK };
+        // Si riscrive il solo offset: i flag alti restano quelli di Money.
+        let value = if r.deleted {
+            r.raw
+        } else {
+            (r.raw & !MASK) | ((r.start as u16) & MASK)
+        };
         out[at] = (value & 0xFF) as u8;
         out[at + 1] = (value >> 8) as u8;
     }
