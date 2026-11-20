@@ -1,36 +1,20 @@
 //! mny_write.rs — percorso inverso del lettore `.mny`: ricostruzione delle pagine.
 //!
-//! Il database MSISAM e' una sequenza di pagine da 4096 byte: pagine dati
-//! (`01 01`) con intestazione di 14 byte, tabella degli slot da 14 e righe
-//! impacchettate verso il fondo; pagine TDEF (`02 01`) con intestazione di 55
-//! byte, indici da 12, colonne da 25 e nomi UTF-16LE.
+//! Pagine da 4096 byte: dati (`01 01`, intestazione 14, slot da 14, righe verso
+//! il fondo) e TDEF (`02 01`, intestazione 55, indici da 12, colonne da 25, nomi
+//! UTF-16LE). Riscrivere il campione deve restituire gli stessi byte: ogni
+//! differenza e' un difetto del writer, non del campione.
 //!
-//! Qui ogni pagina viene decodificata e riemessa; tutto cio' che il lettore non
-//! modella (pagine di sistema, mappe, riempimento, byte delle righe non
-//! toccate) resta copiato alla lettera. Riscrivere il campione deve quindi
-//! restituire gli stessi byte: ogni differenza e' un difetto del writer.
+//! Regola: una riga non modificata conserva l'offset che le ha dato Money 2000 e
+//! non viene mai rimpacchettata (e' il difetto che faceva rifiutare le tabelle
+//! fatture al modulo Fatturazione).
 //!
-//! Regola di impaginazione: una riga non modificata conserva l'offset che le ha
-//! dato Money 2000 e non viene mai rimpacchettata. E' il difetto che faceva
-//! rifiutare le tabelle fatture (`hUKInv*`) al modulo Fatturazione, dove una
-//! riscrittura identica spostava comunque 153 byte della pagina dati.
-//!
-//! Convenzioni di Jet che il modello deve rispettare:
-//! - uno slot mai usato vale `0x0000` (bit di cancellazione spento, offset
-//!   nullo): e' vuoto, non un errore;
-//! - i bit alti dello slot che non siano l'offset vanno conservati: si riscrive
-//!   solo la parte di offset;
-//! - l'intestazione TDEF porta in testa la lunghezza dello schema dichiarato
-//!   (`55 + schema`) e in coda il puntatore alla pagina successiva: quando lo
-//!   schema non entra in una pagina, la definizione della tabella continua
-//!   nella pagina puntata. E' il caso di `hacct` nel campione: pagina 15 (testa,
-//!   55 + 4033 byte) e pagina 604 (continuazione, 3261 byte), cioe' 7349 byte
-//!   dichiarati esatti.
-//!
-//! Contatori TDEF: se i contatori letti dall'intestazione non riproducono lo
-//! schema, il decodificatore riprova le coppie (indici, colonne) plausibili e
-//! accetta solo quella la cui riemissione coincide byte per byte, lunghezza
-//! compresa. Il confronto e' il giudice: una lettura sbagliata non passa.
+//! TDEF: l'intestazione porta in testa `55 + schema` e in coda il puntatore alla
+//! pagina successiva. Se lo schema entra nella pagina, la pagina si decodifica da
+//! sola; altrimenti la definizione continua nelle pagine puntate (nel campione
+//! `hacct`: pagina 15 testa, 55 + 4033 byte, e pagina 604 continuazione, 3261
+//! byte, cioe' i 7349 dichiarati). Il percorso a pagina singola resta il primario:
+//! la catena si segue solo quando lo schema non entra.
 
 pub const PAGE_SIZE: usize = 4096;
 
@@ -75,14 +59,9 @@ pub struct TdefPage {
     pub header: Vec<u8>,
     pub indexes: Vec<Vec<u8>>,
     pub columns: Vec<TdefColumn>,
-    /// Contatori usati per leggere questa pagina: `(indici, colonne)`.
     pub counters: (usize, usize),
-    /// Pagine della catena TDEF: la testa per prima, poi le continuazioni.
     pub chain: Vec<usize>,
-    /// Byte usati della testa (dall'ottetto 8 in poi), come stanno nel file.
     pub payload: Vec<u8>,
-    /// Vera quando lo schema non e' stato decodificato: i byte restano quelli
-    /// del file e la pagina viene dichiarata, non nascosta.
     pub opaque: bool,
 }
 
@@ -119,17 +98,14 @@ pub struct Rewritten {
 }
 
 impl Rewritten {
-    /// Pagine decodificate e riemesse dal modello.
     pub fn rebuilt(&self) -> usize {
         self.tdef_pages.len() + self.tdef_continuations + self.data_pages.len()
     }
 
-    /// Pagine che il modello non sa ancora ricostruire.
     pub fn verbatim(&self) -> usize {
         self.skipped.len()
     }
 
-    /// Pagine TDEF il cui schema non e' stato decodificato.
     pub fn tdef_opache(&self) -> Vec<usize> {
         self.tdef_pages.iter().filter(|t| t.opaque).map(|t| t.page).collect()
     }
@@ -170,7 +146,6 @@ pub fn parse_data_page(page: usize, bytes: &[u8]) -> Result<DataPage, String> {
         let deleted = value & DELETED != 0;
         let offset = (*value & MASK) as usize;
         if offset == 0 {
-            // Slot mai usato: nessuna riga, nessun byte da contare.
             empty_slots += 1;
             continue;
         }
@@ -347,58 +322,58 @@ fn parse_schema(
     })
 }
 
-fn tdef_opaca(page: usize, pagina: &[u8]) -> TdefPage {
-    let usati = match le16(pagina, 2) {
-        Some(libero) if libero <= PAGE_SIZE && libero >= TDEF_BASE => PAGE_SIZE - libero,
-        _ => PAGE_SIZE,
-    };
-    TdefPage {
-        page,
-        rows: le32(pagina, TDEF_BASE + 8).unwrap_or(0),
-        header: pagina[TDEF_BASE..TDEF_BASE + TDEF_HEADER].to_vec(),
-        indexes: Vec::new(),
-        columns: Vec::new(),
-        counters: (0, 0),
-        chain: vec![page],
-        payload: pagina[TDEF_BASE..usati.max(TDEF_BASE + TDEF_HEADER)].to_vec(),
-        opaque: true,
+/// Prima lettura: lo schema sta tutto nella pagina. Si usano i soli contatori
+/// dichiarati, come fa il lettore di riferimento, e si verifica che la
+/// riemissione coincida con i byte presenti.
+fn tdef_pagina_singola(page: usize, head: &[u8]) -> Option<TdefPage> {
+    let header = head[TDEF_BASE..TDEF_BASE + TDEF_HEADER].to_vec();
+    let rows = le32(head, TDEF_BASE + 8)?;
+    let indici = le32(head, TDEF_BASE + 43)?;
+    let colonne = le16(head, TDEF_BASE + 37)?;
+    let disponibili = &head[TDEF_BASE + TDEF_HEADER..];
+    let mut candidate: Vec<(usize, usize)> = vec![(indici, colonne)];
+    let singoli = (head[TDEF_BASE + 43] as usize, head[TDEF_BASE + 37] as usize);
+    if !candidate.contains(&singoli) {
+        candidate.push(singoli);
     }
+    for (i, c) in candidate {
+        if let Ok(t) = parse_schema(page, &header, rows, disponibili, i, c, false) {
+            let schema = schema_bytes(&t);
+            if schema.len() <= disponibili.len() && disponibili[..schema.len()] == schema[..] {
+                let fine = (TDEF_BASE + TDEF_HEADER + schema.len()).min(PAGE_SIZE);
+                let payload = head[TDEF_BASE..fine].to_vec();
+                return Some(TdefPage { chain: vec![page], payload, ..t });
+            }
+        }
+    }
+    None
 }
 
-/// Decodifica una TDEF, seguendo la catena di pagine se lo schema non entra
-/// nella sola testa. `data` e' il file intero: la funzione legge la pagina
-/// `page` e quelle puntate dall'intestazione.
-pub fn parse_tdef_chain(page: usize, data: &[u8]) -> Result<TdefPage, String> {
-    let inizio = page * PAGE_SIZE;
-    if inizio + PAGE_SIZE > data.len() {
-        return Err(format!("pagina TDEF {}: oltre il file", page));
-    }
-    let head = &data[inizio..inizio + PAGE_SIZE];
-    if head[0] != 0x02 || head[1] != 0x01 {
-        return Err(format!("pagina {}: non e' una TDEF", page));
-    }
-    let libero = le16(head, 2)
-        .ok_or_else(|| format!("pagina TDEF {}: spazio libero illeggibile", page))?;
-    if libero > PAGE_SIZE || libero < TDEF_BASE {
-        return Ok(tdef_opaca(page, head));
+/// Seconda lettura: lo schema non entra nella pagina e continua in quelle
+/// puntate dall'intestazione. Si ricompone il blocco, lo si rilegge e si
+/// accetta solo la lettura che lo riproduce byte per byte, lunghezza compresa.
+fn tdef_catena(page: usize, data: &[u8], head: &[u8]) -> Option<TdefPage> {
+    let libero = le16(head, 2)?;
+    if libero > PAGE_SIZE {
+        return None;
     }
     let usati = PAGE_SIZE - libero;
     let header = head[TDEF_BASE..TDEF_BASE + TDEF_HEADER].to_vec();
-    let totale = le32(head, TDEF_BASE).unwrap_or(0);
-    let rows = le32(head, TDEF_BASE + 8).unwrap_or(0);
-    let indici_dichiarati = le32(head, TDEF_BASE + 43).unwrap_or(0);
-    let colonne_dichiarate = le16(head, TDEF_BASE + 37).unwrap_or(0);
-    let necessari = if totale >= TDEF_HEADER { totale - TDEF_HEADER } else { 0 };
-    if necessari == 0 {
-        return Ok(tdef_opaca(page, head));
+    let rows = le32(head, TDEF_BASE + 8)?;
+    let totale = le32(head, TDEF_BASE)?;
+    if totale < TDEF_HEADER {
+        return None;
     }
+    let necessari = totale - TDEF_HEADER;
+    let indici = le32(head, TDEF_BASE + 43)?;
+    let colonne = le16(head, TDEF_BASE + 37)?;
     let mut schema: Vec<u8> = Vec::new();
     if usati > TDEF_BASE + TDEF_HEADER {
         schema.extend_from_slice(&head[TDEF_BASE + TDEF_HEADER..usati]);
     }
-    let mut payload = head[TDEF_BASE..usati].to_vec();
+    let mut payload = head[TDEF_BASE..usati.max(TDEF_BASE + TDEF_HEADER)].to_vec();
     let mut catena = vec![page];
-    let mut prossimo = le32(head, 4).unwrap_or(0);
+    let mut prossimo = le32(head, 4)?;
     while schema.len() < necessari && catena.len() < MAX_CATENA {
         if prossimo == 0 || (prossimo + 1) * PAGE_SIZE > data.len() {
             break;
@@ -418,26 +393,23 @@ pub fn parse_tdef_chain(page: usize, data: &[u8]) -> Result<TdefPage, String> {
         schema.extend_from_slice(&p[TDEF_BASE..TDEF_BASE + quanti]);
         payload.extend_from_slice(&p[TDEF_BASE..usati_p]);
         catena.push(prossimo);
-        prossimo = le32(p, 4).unwrap_or(0);
+        prossimo = le32(p, 4)?;
     }
     if schema.len() > necessari {
         schema.truncate(necessari);
     }
     if schema.len() != necessari {
-        return Ok(tdef_opaca(page, head));
+        return None;
     }
-    if catena.len() == 1 && TDEF_BASE + TDEF_HEADER + schema.len() != usati {
-        return Ok(tdef_opaca(page, head));
-    }
-    let mut dichiarati: Vec<(usize, usize)> = vec![(indici_dichiarati, colonne_dichiarate)];
+    let mut candidate: Vec<(usize, usize)> = vec![(indici, colonne)];
     let singoli = (head[TDEF_BASE + 43] as usize, head[TDEF_BASE + 37] as usize);
-    if !dichiarati.contains(&singoli) {
-        dichiarati.push(singoli);
+    if !candidate.contains(&singoli) {
+        candidate.push(singoli);
     }
-    for (indici, colonne) in &dichiarati {
-        if let Ok(t) = parse_schema(page, &header, rows, &schema, *indici, *colonne, false) {
+    for (i, c) in candidate {
+        if let Ok(t) = parse_schema(page, &header, rows, &schema, i, c, false) {
             if schema_bytes(&t) == schema {
-                return Ok(TdefPage { chain: catena, payload, ..t });
+                return Some(TdefPage { chain: catena.clone(), payload: payload.clone(), ..t });
             }
         }
     }
@@ -449,10 +421,46 @@ pub fn parse_tdef_chain(page: usize, data: &[u8]) -> Result<TdefPage, String> {
             }
             if let Ok(t) = parse_schema(page, &header, rows, &schema, indici, colonne, true) {
                 if schema_bytes(&t) == schema {
-                    return Ok(TdefPage { chain: catena, payload, ..t });
+                    return Some(TdefPage { chain: catena.clone(), payload: payload.clone(), ..t });
                 }
             }
         }
+    }
+    None
+}
+
+fn tdef_opaca(page: usize, pagina: &[u8]) -> TdefPage {
+    let usati = match le16(pagina, 2) {
+        Some(libero) if libero <= PAGE_SIZE && libero >= TDEF_BASE => PAGE_SIZE - libero,
+        _ => PAGE_SIZE,
+    };
+    TdefPage {
+        page,
+        rows: le32(pagina, TDEF_BASE + 8).unwrap_or(0),
+        header: pagina[TDEF_BASE..TDEF_BASE + TDEF_HEADER].to_vec(),
+        indexes: Vec::new(),
+        columns: Vec::new(),
+        counters: (0, 0),
+        chain: vec![page],
+        payload: pagina[TDEF_BASE..usati.max(TDEF_BASE + TDEF_HEADER)].to_vec(),
+        opaque: true,
+    }
+}
+
+pub fn parse_tdef_chain(page: usize, data: &[u8]) -> Result<TdefPage, String> {
+    let inizio = page * PAGE_SIZE;
+    if inizio + PAGE_SIZE > data.len() {
+        return Err(format!("pagina TDEF {}: oltre il file", page));
+    }
+    let head = &data[inizio..inizio + PAGE_SIZE];
+    if head[0] != 0x02 || head[1] != 0x01 {
+        return Err(format!("pagina {}: non e' una TDEF", page));
+    }
+    if let Some(t) = tdef_pagina_singola(page, head) {
+        return Ok(t);
+    }
+    if let Some(t) = tdef_catena(page, data, head) {
+        return Ok(t);
     }
     Ok(tdef_opaca(page, head))
 }
