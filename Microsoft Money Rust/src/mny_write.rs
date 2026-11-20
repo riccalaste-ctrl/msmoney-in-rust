@@ -22,6 +22,12 @@
 //! - i bit alti dello slot che non siano l'offset (`0x8000` cancellato, ma
 //!   anche i flag che Money usa per le righe lunghe) vanno conservati cosi'
 //!   come sono: si riscrive solo la parte di offset.
+//!
+//! Contatori TDEF: in tre pagine del campione (15, 604, 613) i contatori letti
+//! all'intestazione non riproducono la pagina. Invece di rinunciare, il
+//! decodificatore riprova le coppie (indici, colonne) plausibili e accetta solo
+//! quella che, riemessa, restituisce gli stessi byte con la coda della pagina
+//! libera. Il confronto byte e' il giudice: una lettura sbagliata non passa.
 
 pub const PAGE_SIZE: usize = 4096;
 
@@ -32,6 +38,8 @@ const TDEF_BASE: usize = 8;
 const TDEF_HEADER: usize = 55;
 const TDEF_INDEX: usize = 12;
 const TDEF_COLUMN: usize = 25;
+const MAX_INDICI: usize = 64;
+const MAX_COLONNE: usize = 200;
 
 fn le16(bytes: &[u8], at: usize) -> Option<usize> {
     if at + 2 > bytes.len() {
@@ -63,6 +71,8 @@ pub struct TdefPage {
     pub header: Vec<u8>,
     pub indexes: Vec<Vec<u8>>,
     pub columns: Vec<TdefColumn>,
+    /// Contatori usati per leggere questa pagina: `(indici, colonne)`.
+    pub counters: (usize, usize),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -230,22 +240,26 @@ pub fn encode_data_page(d: &DataPage, original: &[u8]) -> Result<Vec<u8>, String
     Ok(out)
 }
 
-pub fn parse_tdef_page(page: usize, bytes: &[u8]) -> Result<TdefPage, String> {
-    if bytes.len() < PAGE_SIZE {
-        return Err(format!("pagina TDEF {}: troncata", page));
+fn lunghezza_schema(t: &TdefPage) -> usize {
+    let mut lunga = TDEF_HEADER + t.indexes.len() * TDEF_INDEX + t.columns.len() * TDEF_COLUMN;
+    for colonna in &t.columns {
+        lunga += 2 + colonna.name.len();
     }
-    if bytes[1] != 0x01 || bytes[0] != 0x02 {
-        return Err(format!("pagina {}: non e' una TDEF", page));
-    }
+    lunga
+}
+
+fn parse_tdef_layout(
+    page: usize,
+    bytes: &[u8],
+    indexes: usize,
+    columns: usize,
+    nomi_stretti: bool,
+) -> Result<TdefPage, String> {
     let header = bytes[TDEF_BASE..TDEF_BASE + TDEF_HEADER].to_vec();
     let rows = le32(bytes, TDEF_BASE + 8)
         .ok_or_else(|| format!("pagina TDEF {}: righe illeggibili", page))?;
-    let columns = le16(bytes, TDEF_BASE + 37)
-        .ok_or_else(|| format!("pagina TDEF {}: colonne illeggibili", page))?;
-    let indexes = le32(bytes, TDEF_BASE + 43)
-        .ok_or_else(|| format!("pagina TDEF {}: indici illeggibili", page))?;
     let mut at = TDEF_BASE + TDEF_HEADER;
-    let mut idx = Vec::with_capacity(indexes);
+    let mut idx = Vec::with_capacity(indexes.min(MAX_INDICI));
     for i in 0..indexes {
         if at + TDEF_INDEX > PAGE_SIZE {
             return Err(format!("pagina TDEF {}: indice {} oltre la pagina", page, i));
@@ -253,7 +267,7 @@ pub fn parse_tdef_page(page: usize, bytes: &[u8]) -> Result<TdefPage, String> {
         idx.push(bytes[at..at + TDEF_INDEX].to_vec());
         at += TDEF_INDEX;
     }
-    let mut cols = Vec::with_capacity(columns);
+    let mut cols = Vec::with_capacity(columns.min(MAX_COLONNE));
     for i in 0..columns {
         if at + TDEF_COLUMN > PAGE_SIZE {
             return Err(format!("pagina TDEF {}: colonna {} oltre la pagina", page, i));
@@ -278,10 +292,87 @@ pub fn parse_tdef_page(page: usize, bytes: &[u8]) -> Result<TdefPage, String> {
         if at + len > PAGE_SIZE {
             return Err(format!("pagina TDEF {}: nome {} oltre la pagina", page, i));
         }
+        if nomi_stretti {
+            if len < 2 || len % 2 != 0 {
+                return Err(format!("pagina TDEF {}: nome {} di lunghezza {}", page, i, len));
+            }
+            let nome = &bytes[at..at + len];
+            for coppia in nome.chunks(2) {
+                let alto = coppia[1];
+                let basso = coppia[0];
+                let stampabile = (0x20..=0x7E).contains(&basso) || (basso == 0 && alto == 0);
+                if alto != 0 || !stampabile {
+                    return Err(format!("pagina TDEF {}: nome {} non testuale", page, i));
+                }
+            }
+        }
         cols[i].name = bytes[at..at + len].to_vec();
         at += len;
     }
-    Ok(TdefPage { page, rows, header, indexes: idx, columns: cols })
+    Ok(TdefPage { page, rows, header, indexes: idx, columns: cols, counters: (indexes, columns) })
+}
+
+fn coda_libera(bytes: &[u8], fine: usize) -> bool {
+    if fine > PAGE_SIZE {
+        return false;
+    }
+    if le16(bytes, 2) == Some(PAGE_SIZE - fine) {
+        return true;
+    }
+    bytes[fine..PAGE_SIZE].iter().all(|byte| *byte == 0)
+}
+
+pub fn parse_tdef_page(page: usize, bytes: &[u8]) -> Result<TdefPage, String> {
+    if bytes.len() < PAGE_SIZE {
+        return Err(format!("pagina TDEF {}: troncata", page));
+    }
+    if bytes[1] != 0x01 || bytes[0] != 0x02 {
+        return Err(format!("pagina {}: non e' una TDEF", page));
+    }
+    let mut dichiarati: Vec<(usize, usize)> = Vec::new();
+    if let (Some(indici), Some(colonne)) = (le32(bytes, TDEF_BASE + 43), le16(bytes, TDEF_BASE + 37)) {
+        dichiarati.push((indici, colonne));
+    }
+    let singoli = (bytes[TDEF_BASE + 43] as usize, bytes[TDEF_BASE + 37] as usize);
+    if !dichiarati.contains(&singoli) {
+        dichiarati.push(singoli);
+    }
+    for (indici, colonne) in &dichiarati {
+        if let Ok(t) = parse_tdef_layout(page, bytes, *indici, *colonne, false) {
+            if encode_tdef_page(&t, bytes).is_ok() {
+                return Ok(t);
+            }
+        }
+    }
+    // I contatori dichiarati non riproducono la pagina: si cerca la coppia che
+    // la riproduce. La coda libera esclude le letture che si fermano a meta'
+    // schema, che altrimenti combacerebbero perche' sono un prefisso.
+    for colonne in 1..=MAX_COLONNE {
+        for indici in 0..=MAX_INDICI {
+            let minimo = TDEF_BASE + TDEF_HEADER + indici * TDEF_INDEX + colonne * (TDEF_COLUMN + 2);
+            if minimo > PAGE_SIZE {
+                continue;
+            }
+            let esito = parse_tdef_layout(page, bytes, indici, colonne, true);
+            let t = match esito {
+                Ok(t) => t,
+                Err(_) => continue,
+            };
+            let fine = TDEF_BASE + lunghezza_schema(&t);
+            if !coda_libera(bytes, fine) {
+                continue;
+            }
+            if encode_tdef_page(&t, bytes).is_ok() {
+                return Ok(t);
+            }
+        }
+    }
+    Err(format!(
+        "pagina TDEF {}: nessuna coppia di contatori riproduce la pagina (dichiarati {} indici, {} colonne)",
+        page,
+        dichiarati[0].0,
+        dichiarati[0].1
+    ))
 }
 
 pub fn encode_tdef_page(t: &TdefPage, original: &[u8]) -> Result<Vec<u8>, String> {
