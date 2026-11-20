@@ -11,17 +11,19 @@
 //!
 //! TDEF (Jet4, cfr. mdbtools HACKING.md): intestazione di pagina di 8 byte
 //! (`02`, `01`, spazio libero a offset 2, `next_pg` a offset 4), poi il blocco
-//! di 55 byte con `tdef_len` a offset 8 (byte di definizione di tutte le pagine
-//! della catena, contati dall'ottetto 8 e comprensivi del blocco), `num_cols` a
-//! offset 45, `num_real_idx` a offset 51. La definizione che segue il blocco e'
-//! il *corpo* dello schema: indici, colonne, nomi.
+//! di 55 byte con `tdef_len` a offset 8, `num_idx` a 47, `num_real_idx` a 51,
+//! `num_cols` a 45. Nel campione `tdef_len` e' la lunghezza della definizione
+//! della catena (misurata: 15 -> 604 da 7349 byte, 292 -> 613 da 4872).
+//!
+//! Dopo il blocco vengono, in quest'ordine: gli indici fisici (12 byte l'uno),
+//! i descrittori di colonna (25), i nomi delle colonne, poi le sezioni degli
+//! indici fisici e logici e il blocco delle colonne a lunghezza variabile. Il
+//! modello legge indici, colonne e nomi; cio' che segue e' la *coda* dello
+//! schema, portata byte per byte: serve alla parita' esatta e non viene
+//! reinterpretata. Per le tabelle semplici la coda e' vuota.
 //!
 //! Quando `next_pg` non e' zero la definizione continua nella pagina puntata,
-//! che porta il proprio payload a partire dall'ottetto 8 senza blocco. Nel
-//! campione: `hacct` (15 -> 604) e una seconda catena che termina sulla 613.
-//!
-//! Regola del writer: si confronta sempre il *corpo* (senza il blocco di 55
-//! byte) con i byte che seguono il blocco, mai il blocco stesso.
+//! che porta il proprio payload a partire dall'ottetto 8 senza blocco.
 
 pub const PAGE_SIZE: usize = 4096;
 
@@ -66,6 +68,9 @@ pub struct TdefPage {
     pub header: Vec<u8>,
     pub indexes: Vec<Vec<u8>>,
     pub columns: Vec<TdefColumn>,
+    /// Coda dello schema dopo i nomi: sezioni degli indici e colonne variabili,
+    /// portate come stanno nel file.
+    pub tail: Vec<u8>,
     pub counters: (usize, usize),
     pub chain: Vec<usize>,
     pub payload: Vec<u8>,
@@ -238,8 +243,8 @@ pub fn encode_data_page(d: &DataPage, original: &[u8]) -> Result<Vec<u8>, String
     Ok(out)
 }
 
-/// Corpo dello schema: indici, colonne, nomi. Sono i byte che seguono il blocco
-/// di intestazione TDEF; e' questo che si confronta con il file.
+/// Corpo dello schema: indici, colonne, nomi e coda. Sono i byte che seguono il
+/// blocco di intestazione TDEF; e' questo che si confronta con il file.
 pub fn schema_body(t: &TdefPage) -> Vec<u8> {
     let mut body: Vec<u8> = Vec::new();
     for index in &t.indexes {
@@ -256,6 +261,7 @@ pub fn schema_body(t: &TdefPage) -> Vec<u8> {
         body.extend_from_slice(&(column.name.len() as u16).to_le_bytes());
         body.extend_from_slice(&column.name);
     }
+    body.extend_from_slice(&t.tail);
     body
 }
 
@@ -278,6 +284,7 @@ fn parse_schema(
     indexes: usize,
     columns: usize,
     nomi_stretti: bool,
+    raccogli_coda: bool,
 ) -> Result<TdefPage, String> {
     let mut at = 0usize;
     let mut idx = Vec::with_capacity(indexes.min(MAX_INDICI));
@@ -326,12 +333,21 @@ fn parse_schema(
         cols[i].name = body[at..at + len].to_vec();
         at += len;
     }
+    let tail = if raccogli_coda { body[at..].to_vec() } else { Vec::new() };
+    if !raccogli_coda && at != body.len() {
+        return Err(format!(
+            "pagina TDEF {}: {} byte dopo i nomi",
+            page,
+            body.len() - at
+        ));
+    }
     Ok(TdefPage {
         page,
         rows,
         header: header.to_vec(),
         indexes: idx,
         columns: cols,
+        tail,
         counters: (indexes, columns),
         chain: vec![page],
         payload: Vec::new(),
@@ -357,7 +373,7 @@ fn tdef_pagina_singola(page: usize, head: &[u8]) -> Option<TdefPage> {
         candidate.push(singoli);
     }
     for (i, c) in candidate {
-        if let Ok(t) = parse_schema(page, &header, rows, disponibili, i, c, false) {
+        if let Ok(t) = parse_schema(page, &header, rows, disponibili, i, c, false, true) {
             let body = schema_body(&t);
             if body.len() <= disponibili.len() && disponibili[..body.len()] == body[..] {
                 let fine = (TDEF_BASE + TDEF_HEADER + body.len()).min(PAGE_SIZE);
@@ -371,7 +387,8 @@ fn tdef_pagina_singola(page: usize, head: &[u8]) -> Option<TdefPage> {
 
 /// Lettura a catena: la definizione continua nelle pagine puntate da `next_pg`.
 /// Il corpo si ricompone (testa dopo il blocco, continuazioni dall'ottetto 8) e
-/// si accetta solo la lettura che lo riproduce byte per byte, lunghezza compresa.
+/// si accetta solo la lettura che lo riproduce byte per byte; i nomi devono
+/// essere testuali, cosi' i contatori dichiarati restano verificati.
 fn tdef_catena(page: usize, data: &[u8], head: &[u8]) -> Option<TdefPage> {
     let libero = le16(head, 2)?;
     if libero > PAGE_SIZE {
@@ -427,7 +444,7 @@ fn tdef_catena(page: usize, data: &[u8], head: &[u8]) -> Option<TdefPage> {
         candidate.push(singoli);
     }
     for (i, c) in candidate {
-        if let Ok(t) = parse_schema(page, &header, rows, &body, i, c, false) {
+        if let Ok(t) = parse_schema(page, &header, rows, &body, i, c, true, true) {
             if schema_body(&t) == body {
                 return Some(TdefPage { chain: catena.clone(), payload: payload.clone(), ..t });
             }
@@ -439,7 +456,7 @@ fn tdef_catena(page: usize, data: &[u8], head: &[u8]) -> Option<TdefPage> {
             if minimo > body.len() {
                 continue;
             }
-            if let Ok(t) = parse_schema(page, &header, rows, &body, indici, colonne, true) {
+            if let Ok(t) = parse_schema(page, &header, rows, &body, indici, colonne, true, true) {
                 if schema_body(&t) == body {
                     return Some(TdefPage { chain: catena.clone(), payload: payload.clone(), ..t });
                 }
@@ -460,6 +477,7 @@ fn tdef_opaca(page: usize, pagina: &[u8]) -> TdefPage {
         header: pagina[TDEF_BASE..TDEF_BASE + TDEF_HEADER].to_vec(),
         indexes: Vec::new(),
         columns: Vec::new(),
+        tail: Vec::new(),
         counters: (0, 0),
         chain: vec![page],
         payload: pagina[TDEF_BASE..usati.max(TDEF_BASE + TDEF_HEADER)].to_vec(),
