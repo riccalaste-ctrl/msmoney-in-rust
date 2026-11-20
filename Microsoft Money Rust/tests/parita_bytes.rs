@@ -18,6 +18,19 @@ fn campione() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/sample.mny")
 }
 
+fn esadecimale(bytes: &[u8]) -> String {
+    let mut testo = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        testo.push_str(&format!("{:02x}", byte));
+    }
+    testo
+}
+
+fn pagina_del(originale: &[u8], numero: usize) -> &[u8] {
+    let inizio = numero * mny_write::PAGE_SIZE;
+    &originale[inizio..inizio + mny_write::PAGE_SIZE]
+}
+
 #[test]
 fn riscrittura_identica_di_ogni_pagina() {
     let originale = fs::read(campione()).expect("lettura di assets/sample.mny");
@@ -113,6 +126,33 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
         println!(
             "::error::nessuna pagina dati per {} ({} righe, TDEF {})",
             nome, righe, pagina
+        );
+    }
+
+    // Le TDEF che il modello non sa ancora decodificare: si stampa l'intestazione
+    // e l'inizio del corpo, cosi' la diagnosi arriva anche dal log troncato.
+    for (numero, motivo) in esito.skipped.iter().take(6) {
+        let pagina = pagina_del(&originale, *numero);
+        println!(
+            "::error::dump TDEF {} libero={} testa={} corpo={} ({})",
+            numero,
+            u16::from_le_bytes([pagina[2], pagina[3]]),
+            esadecimale(&pagina[0..16]),
+            esadecimale(&pagina[8..63]),
+            motivo
+        );
+    }
+    if let Some(buona) = esito.tdef_pages.first() {
+        let pagina = pagina_del(&originale, buona.page);
+        println!(
+            "::error::dump TDEF buona {} righe={} colonne={} indici={} libero={} testa={} corpo={}",
+            buona.page,
+            buona.rows,
+            buona.columns.len(),
+            buona.indexes.len(),
+            u16::from_le_bytes([pagina[2], pagina[3]]),
+            esadecimale(&pagina[0..16]),
+            esadecimale(&pagina[8..63])
         );
     }
 
