@@ -24,24 +24,25 @@ fn riscrittura_identica_di_ogni_pagina() {
     let esito = mny_write::reserialize(&originale).expect("riscrittura del campione");
 
     println!(
-        "pagine: {} | TDEF: {} | dati: {} | righe: {} | saltate: {}",
+        "pagine: {} | ricostruite: {} (TDEF {} dati {}) | copiate intatte: {} | righe: {}",
         esito.pages,
+        esito.rebuilt(),
         esito.tdef_pages.len(),
         esito.data_pages.len(),
-        esito.data_pages.iter().map(|p| p.rows.len()).sum::<usize>(),
-        esito.skipped.len()
+        esito.verbatim(),
+        esito.data_pages.iter().map(|p| p.rows.len()).sum::<usize>()
     );
 
     if !esito.skipped.is_empty() {
         println!(
-            "::error::pagine non ricostruite: {} su {} (tdef {} dati {})",
+            "::error::pagine copiate intatte: {} su {} (TDEF {} dati {})",
             esito.skipped.len(),
             esito.pages,
             esito.tdef_pages.len(),
             esito.data_pages.len()
         );
         for (pagina, motivo) in esito.skipped.iter().take(12) {
-            println!("::error::pagina {} saltata: {}", pagina, motivo);
+            println!("::error::pagina {} copiata intatta: {}", pagina, motivo);
         }
     }
 
@@ -62,10 +63,11 @@ fn riscrittura_identica_di_ogni_pagina() {
     }
 
     assert_eq!(esito.bytes.len(), originale.len(), "lunghezza del file riscritto");
-    assert!(esito.skipped.is_empty(), "pagine non ricostruite");
+    assert!(esito.skipped.is_empty(), "pagine copiate intatte invece che ricostruite");
     assert!(diversi.is_empty(), "byte diversi nella riscrittura");
     assert!(esito.pages >= 100, "pagine esaminate: {}", esito.pages);
     assert!(!esito.data_pages.is_empty(), "nessuna pagina dati ricostruita");
+    assert!(esito.rebuilt() <= esito.pages, "pagine ricostruite oltre il file");
 }
 
 #[test]
@@ -115,16 +117,36 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
     }
 
     let fatture = db.table("hUKInvForm").expect("tabella hUKInvForm");
-    let righe: usize = esito
+    let pagine_fatture: Vec<&mny_write::DataPage> = esito
         .data_pages
         .iter()
         .filter(|p| p.owner_tdef == fatture.tdef_page)
-        .map(|p| p.rows.iter().filter(|r| !r.deleted).count())
-        .sum();
-    if righe != fatture.num_rows {
+        .collect();
+    let mut vive = 0usize;
+    let mut cancellate = 0usize;
+    let mut vuoti = 0usize;
+    for pagina in &pagine_fatture {
+        vive += pagina.rows.iter().filter(|r| !r.deleted).count();
+        cancellate += pagina.rows.iter().filter(|r| r.deleted).count();
+        vuoti += pagina.empty_slots;
+    }
+    println!(
+        "fatture: pagine {} | vive {} | cancellate {} | slot vuoti {} | TDEF dichiara {} righe (pagina {})",
+        pagine_fatture.len(),
+        vive,
+        cancellate,
+        vuoti,
+        fatture.num_rows,
+        fatture.tdef_page
+    );
+    if vive + cancellate != fatture.num_rows {
         println!(
-            "::error::tabella fatture: {} righe ricostruite, {} dichiarate dal TDEF (pagina {})",
-            righe, fatture.num_rows, fatture.tdef_page
+            "::error::fatture: {} vive + {} cancellate != {} dichiarate dal TDEF ({} slot vuoti su {} pagine)",
+            vive,
+            cancellate,
+            fatture.num_rows,
+            vuoti,
+            pagine_fatture.len()
         );
     }
 
@@ -135,8 +157,13 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
         "tabelle con righe senza pagine ricostruite: {:?}",
         senza_pagine
     );
-    assert!(righe > 0, "nessuna riga della tabella fatture ricostruita");
-    assert_eq!(righe, fatture.num_rows, "righe della tabella fatture");
+    assert!(!pagine_fatture.is_empty(), "pagine della tabella fatture non ricostruite");
+    assert!(vive > 0, "nessuna riga viva della tabella fatture ricostruita");
+    assert_eq!(
+        vive + cancellate,
+        fatture.num_rows,
+        "righe della tabella fatture ricostruite rispetto al TDEF"
+    );
 }
 
 #[test]
@@ -183,6 +210,6 @@ fn rapporto_dello_spazio_libero() {
         altre
     );
     for riga in &esempi {
-        println!("::warning::{}\n", riga);
+        println!("::warning::{} ", riga);
     }
 }
