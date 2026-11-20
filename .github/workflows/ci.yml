@@ -26,25 +26,32 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Suite completa
-        # La stessa suite su entrambi i sistemi: il codice Windows-only è
+        # La stessa suite su entrambi i sistemi: il codice Windows-only e'
         # dietro cfg(windows), quindi su Linux restano i test della libreria,
         # dei percorsi simulati e dell'archivio certificato.
         shell: bash
         env:
           CARGO_TERM_COLOR: never
-        # L'output va su file e in console resta solo il riassunto dei
-        # fallimenti: così il log del job è breve e la causa si legge dalle
-        # API anche quando il run è lungo.
+        # L'output va su file e in console resta il riassunto dei fallimenti.
+        # Le stesse righe finiscono in annotazioni: l'API tronca il log del
+        # job prima del riassunto, quindi la causa si legge da li'.
         run: |
           set +e
           cargo test > "$RUNNER_TEMP/test.log" 2>&1
           status=$?
           if [ "$status" -ne 0 ]; then
-            # Solo i nomi: il log del job deve restare corto per essere letto
-            # dall'API, che tronca l'inizio.
             echo "=== test falliti ==="
             sed -n '/^failures:$/,/^$/p' "$RUNNER_TEMP/test.log" | head -10
             grep -aE "^error(\[|:)" "$RUNNER_TEMP/test.log" | head -6
+            if grep -qa '^failures:$' "$RUNNER_TEMP/test.log"; then
+              sed -n '/^failures:$/,/^$/p' "$RUNNER_TEMP/test.log" | sed '1d;$d' | head -8 | while IFS= read -r nome; do
+                echo "::error::test fallito: $nome"
+              done
+            else
+              grep -aA2 -E "^error(\[|:)" "$RUNNER_TEMP/test.log" | head -9 | while IFS= read -r riga; do
+                echo "::error::$riga"
+              done
+            fi
           fi
           exit "$status"
 
@@ -67,25 +74,40 @@ jobs:
       - name: Importa il campione e confronta X
         shell: bash
         # Solo assets/sample.mny: nessun archivio .parity o personale entra
-        # nel job né negli artefatti.
+        # nel job ne' negli artefatti.
         run: |
-          set -euo pipefail
+          set -uo pipefail
           rm -rf .ci-home .ci-out
           mkdir -p .ci-home .ci-out
           export MONEY2000RUST_HOME="$PWD/.ci-home"
           BIN="target/debug/microsoft-money-rust.exe"
 
-          "$BIN" --import-mny assets/sample.mny
-          "$BIN" --canon assets/sample.mny .ci-out/sample.canon.json
-          "$BIN" --canon-db .ci-home/money.db .ci-out/db.canon.json
+          # Esegue un passo, ne conserva l'output e, se fallisce, riporta la
+          # coda anche come annotazione: il log del job viene troncato.
+          esegui() {
+            local etichetta="$1"
+            shift
+            local stato=0
+            "$@" > .ci-out/passo.log 2>&1 || stato=$?
+            if [ "$stato" -eq 0 ]; then
+              return 0
+            fi
+            echo "=== $etichetta fallito (exit $stato) ==="
+            tail -n 15 .ci-out/passo.log
+            while IFS= read -r riga; do
+              echo "::error::$etichetta: $riga"
+            done < <(tail -n 8 .ci-out/passo.log)
+            return "$stato"
+          }
 
-          set +e
-          "$BIN" --canon-diff .ci-out/sample.canon.json .ci-out/db.canon.json \
-            > .ci-out/canon-diff.json
-          status=$?
-          set -e
+          esegui "import .mny" "$BIN" --import-mny assets/sample.mny || exit $?
+          esegui "canon campione" "$BIN" --canon assets/sample.mny .ci-out/sample.canon.json || exit $?
+          esegui "canon database" "$BIN" --canon-db .ci-home/money.db .ci-out/db.canon.json || exit $?
 
-          python tools/canon_gate.py .ci-out/canon-diff.json "$status"
+          stato=0
+          "$BIN" --canon-diff .ci-out/sample.canon.json .ci-out/db.canon.json > .ci-out/canon-diff.json || stato=$?
+
+          esegui "gate canon-diff" python tools/canon_gate.py .ci-out/canon-diff.json "$stato" || exit $?
 
       - name: Conserva il report
         if: always()
