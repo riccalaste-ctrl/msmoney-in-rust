@@ -35,6 +35,17 @@ fn numero16(pagina: &[u8], at: usize) -> usize {
     u16::from_le_bytes([pagina[at], pagina[at + 1]]) as usize
 }
 
+fn pagine_tdef(originale: &[u8]) -> usize {
+    let mut conto = 0usize;
+    for n in 0..originale.len() / mny_write::PAGE_SIZE {
+        let pagina = pagina_del(originale, n);
+        if pagina[0] == 0x02 && pagina[1] == 0x01 {
+            conto += 1;
+        }
+    }
+    conto
+}
+
 #[test]
 fn riscrittura_identica_di_ogni_pagina() {
     let originale = fs::read(campione()).expect("lettura di assets/sample.mny");
@@ -80,13 +91,23 @@ fn riscrittura_identica_di_ogni_pagina() {
     }
 
     assert_eq!(esito.bytes.len(), originale.len(), "lunghezza del file riscritto");
-    assert!(esito.skipped.is_empty(), "pagine copiate intatte invece che ricostruite");
     assert!(diversi.is_empty(), "byte diversi nella riscrittura");
+    assert!(esito.skipped.is_empty(), "pagine copiate intatte invece che ricostruite");
+    assert!(
+        esito.tdef_opache().is_empty(),
+        "TDEF non strutturate: {:?}",
+        esito.tdef_opache()
+    );
     assert!(esito.pages >= 100, "pagine esaminate: {}", esito.pages);
     assert!(!esito.data_pages.is_empty(), "nessuna pagina dati ricostruita");
     assert!(
         esito.tdef_continuations > 0,
         "nessuna catena TDEF riconosciuta: il campione ne ha almeno una (hacct)"
+    );
+    assert_eq!(
+        esito.tdef_pages.len() + esito.tdef_continuations,
+        pagine_tdef(&originale),
+        "pagine TDEF del campione: ogni pagina deve essere decodificata (testa o continuazione)"
     );
 }
 
@@ -144,7 +165,7 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
         );
     }
 
-    // Mappa delle TDEF: serve a chiudere le pagine non strutturate.
+    // Mappa delle TDEF: serve a chiudere le pagine ancora non strutturate.
     let opache = esito.tdef_opache();
     if !opache.is_empty() {
         let mut righe: Vec<String> = Vec::new();
