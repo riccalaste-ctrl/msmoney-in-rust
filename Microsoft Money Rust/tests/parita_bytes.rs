@@ -5,8 +5,7 @@
 //! solo byte cambia, il difetto e' nel writer, non nel campione.
 //!
 //! Le diagnosi di fallimento escono come annotazioni `::error::` cosi' restano
-//! leggibili anche quando il log del job viene troncato: pagina, offset e byte
-//! del primo scarto, senza dover rileggere l'intero output.
+//! leggibili anche quando il log del job viene troncato.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -37,13 +36,13 @@ fn riscrittura_identica_di_ogni_pagina() {
     let esito = mny_write::reserialize(&originale).expect("riscrittura del campione");
 
     println!(
-        "pagine: {} | ricostruite: {} (TDEF {} dati {}) | copiate intatte: {} | righe: {}",
+        "pagine: {} | ricostruite: {} (TDEF {} + continuazioni {} + dati {}) | copiate intatte: {}",
         esito.pages,
         esito.rebuilt(),
         esito.tdef_pages.len(),
+        esito.tdef_continuations,
         esito.data_pages.len(),
-        esito.verbatim(),
-        esito.data_pages.iter().map(|p| p.rows.len()).sum::<usize>()
+        esito.verbatim()
     );
 
     if !esito.skipped.is_empty() {
@@ -57,6 +56,9 @@ fn riscrittura_identica_di_ogni_pagina() {
         for (pagina, motivo) in esito.skipped.iter().take(12) {
             println!("::error::pagina {} copiata intatta: {}", pagina, motivo);
         }
+    }
+    for pagina in esito.tdef_opache() {
+        println!("::warning::pagina TDEF {} non strutturata: byte conservati", pagina);
     }
 
     let mut diversi: Vec<(usize, usize, u8, u8)> = Vec::new();
@@ -80,7 +82,10 @@ fn riscrittura_identica_di_ogni_pagina() {
     assert!(diversi.is_empty(), "byte diversi nella riscrittura");
     assert!(esito.pages >= 100, "pagine esaminate: {}", esito.pages);
     assert!(!esito.data_pages.is_empty(), "nessuna pagina dati ricostruita");
-    assert!(esito.rebuilt() <= esito.pages, "pagine ricostruite oltre il file");
+    assert!(
+        esito.tdef_continuations > 0,
+        "nessuna catena TDEF riconosciuta: il campione ne ha almeno una (hacct)"
+    );
 }
 
 #[test]
@@ -91,21 +96,25 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
     let esito = mny_write::reserialize(&originale).expect("riscrittura del campione");
 
     println!(
-        "tabelle: {} | TDEF ricostruiti: {} | pagine dati: {}",
+        "tabelle: {} | TDEF ricostruite: {} | continuazioni: {} | pagine dati: {}",
         tabelle.len(),
         esito.tdef_pages.len(),
+        esito.tdef_continuations,
         esito.data_pages.len()
     );
 
     let mut senza_tdef: Vec<(String, usize)> = Vec::new();
     let mut senza_pagine: Vec<(String, usize, usize)> = Vec::new();
+    let mut tdef_opaca_di_tabella: Vec<(String, usize)> = Vec::new();
     for nome in &tabelle {
         let tabella = match db.table(nome) {
             Some(t) => t,
             None => continue,
         };
-        if !esito.tdef_pages.iter().any(|t| t.page == tabella.tdef_page) {
-            senza_tdef.push((nome.clone(), tabella.tdef_page));
+        match esito.tdef_pages.iter().find(|t| t.page == tabella.tdef_page) {
+            Some(t) if t.opaque => tdef_opaca_di_tabella.push((nome.clone(), tabella.tdef_page)),
+            Some(_) => {}
+            None => senza_tdef.push((nome.clone(), tabella.tdef_page)),
         }
         if tabella.num_rows == 0 {
             continue;
@@ -128,9 +137,23 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
             nome, righe, pagina
         );
     }
+    for (nome, pagina) in tdef_opaca_di_tabella.iter().take(10) {
+        println!("::error::TDEF non strutturata per {} (pagina {})", nome, pagina);
+    }
 
-    // Le TDEF che il modello non sa ancora decodificare: si stampa l'intestazione
-    // e l'inizio del corpo, cosi' la diagnosi arriva anche dal log troncato.
+    for t in &esito.tdef_pages {
+        if t.chain.len() > 1 {
+            println!(
+                "::warning::TDEF {} su {} pagine ({:?}), {} indici, {} colonne, schema di {} byte",
+                t.page,
+                t.chain.len(),
+                t.chain,
+                t.indexes.len(),
+                t.columns.len(),
+                mny_write::schema_bytes(t).len()
+            );
+        }
+    }
     for (numero, motivo) in esito.skipped.iter().take(6) {
         let pagina = pagina_del(&originale, *numero);
         println!(
@@ -140,19 +163,6 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
             esadecimale(&pagina[0..16]),
             esadecimale(&pagina[8..63]),
             motivo
-        );
-    }
-    if let Some(buona) = esito.tdef_pages.first() {
-        let pagina = pagina_del(&originale, buona.page);
-        println!(
-            "::error::dump TDEF buona {} righe={} colonne={} indici={} libero={} testa={} corpo={}",
-            buona.page,
-            buona.rows,
-            buona.columns.len(),
-            buona.indexes.len(),
-            u16::from_le_bytes([pagina[2], pagina[3]]),
-            esadecimale(&pagina[0..16]),
-            esadecimale(&pagina[8..63])
         );
     }
 
@@ -179,12 +189,12 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
         fatture.num_rows,
         fatture.tdef_page
     );
-    if vive + cancellate != fatture.num_rows {
+    if vive != fatture.num_rows {
         println!(
-            "::error::fatture: {} vive + {} cancellate != {} dichiarate dal TDEF ({} slot vuoti su {} pagine)",
+            "::error::fatture: {} vive != {} dichiarate dal TDEF ({} cancellate, {} slot vuoti su {} pagine)",
             vive,
-            cancellate,
             fatture.num_rows,
+            cancellate,
             vuoti,
             pagine_fatture.len()
         );
@@ -193,16 +203,20 @@ fn ogni_tabella_del_campione_ha_pagine_ricostruite() {
     assert!(tabelle.len() >= 70, "tabelle lette: {}", tabelle.len());
     assert!(senza_tdef.is_empty(), "TDEF non ricostruite: {:?}", senza_tdef);
     assert!(
+        tdef_opaca_di_tabella.is_empty(),
+        "TDEF di tabella non strutturate: {:?}",
+        tdef_opaca_di_tabella
+    );
+    assert!(
         senza_pagine.is_empty(),
         "tabelle con righe senza pagine ricostruite: {:?}",
         senza_pagine
     );
     assert!(!pagine_fatture.is_empty(), "pagine della tabella fatture non ricostruite");
-    assert!(vive > 0, "nessuna riga viva della tabella fatture ricostruita");
     assert_eq!(
-        vive + cancellate,
+        vive,
         fatture.num_rows,
-        "righe della tabella fatture ricostruite rispetto al TDEF"
+        "righe vive della tabella fatture rispetto al TDEF"
     );
 }
 
