@@ -295,11 +295,22 @@ pub fn profilo_beneficiario(nome: &str, id: i64) -> ProfiloBeneficiario {
         numero_carta: carta,
         scadenza_carta: NaiveDate::from_ymd_opt(2027 + ((seme >> 10) % 4) as i32, 1 + ((seme >> 13) % 12) as u32, 1)
             .unwrap_or_else(|| NaiveDate::from_ymd_opt(2028, 1, 1).unwrap()),
-        corriere: ["Corriere espresso", "Posta prioritaria", "Ritiro in sede"]
-            [(seme >> 15) as usize % 3]
+        corriere: [
+            "BRT",
+            "GLS",
+            "DHL Express",
+            "Poste Italiane",
+            "SDA",
+            "Ritiro in sede",
+        ][(seme >> 15) as usize % 6]
             .to_string(),
-        sottocategoria: ["Prestazioni professionali", "Forniture", "Manutenzione"]
-            [(seme >> 17) as usize % 3]
+        sottocategoria: [
+            "Prestazioni professionali",
+            "Forniture",
+            "Manutenzione",
+            "Trasporti",
+            "Servizi alberghieri",
+        ][(seme >> 17) as usize % 5]
             .to_string(),
         ruolo: ["Amministratore", "Direttore acquisti", "Responsabile amministrazione"]
             [(seme >> 19) as usize % 3]

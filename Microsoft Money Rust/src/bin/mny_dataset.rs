@@ -4030,13 +4030,15 @@ fn main() -> Result<()> {
             println!("hUKInvCompany: 1 ditta in {} pagine", pagine);
         }
 
-        // Aliquote usate dalle righe di fattura (22% e 10%), articoli
-        // (consulenza e materiale) e gruppi (vendite e acquisti).
+        // Aliquote usate dalle righe di fattura: l'ordinaria, la ridotta, la
+        // minima e l'esente, cioè i quattro casi che il registro esercita.
         if let Some(tabella) = archivio.tables.get("hUKInvVatRate").cloned() {
             let mut righe = Vec::new();
             for (id, codice, descrizione, aliquota) in [
                 (1i64, "22", "IVA ordinaria", 22.0f64),
                 (2i64, "10", "IVA ridotta", 10.0f64),
+                (3i64, "4", "IVA minima", 4.0f64),
+                (4i64, "0", "Esente art. 10", 0.0f64),
             ] {
                 let mut riga = Riga::nuova(&tabella);
                 riga.numero("hUKInvVatRate", id)
@@ -4055,9 +4057,17 @@ fn main() -> Result<()> {
         }
         if let Some(tabella) = archivio.tables.get("hUKInvItem").cloned() {
             let mut righe = Vec::new();
-            for (id, codice, descrizione, prezzo, aliquota, servizio) in [
-                (1i64, "CON", "Consulenza", 50_000i64, "22", true),
-                (2i64, "MAT", "Materiale", 12_000i64, "10", false),
+            for (id, codice, descrizione, prezzo, aliquota, unita, servizio) in [
+                (1i64, "CON", "Consulenza", 50_000i64, "22", "Ore", true),
+                (2i64, "FRM", "Formazione", 35_000i64, "22", "Giorni", true),
+                (3i64, "MAT", "Materiale", 12_000i64, "10", "Pezzi", false),
+                (4i64, "IMB", "Imballaggio", 450i64, "10", "Confezioni", false),
+                (5i64, "TRS", "Trasporto", 600i64, "10", "Km", true),
+                (6i64, "MNT", "Manutenzione", 90_000i64, "4", "Interventi", true),
+                (7i64, "LIC", "Licenza software", 120_000i64, "4", "Licenze", false),
+                (8i64, "ACC", "Cancelleria", 3_500i64, "0", "Confezioni", false),
+                (9i64, "LIB", "Libri", 2_500i64, "4", "Pezzi", false),
+                (10i64, "PER", "Pernottamento", 8_900i64, "10", "Notti", true),
             ] {
                 let mut riga = Riga::nuova(&tabella);
                 riga.numero("hUKInvItem", id)
@@ -4068,22 +4078,24 @@ fn main() -> Result<()> {
                     .testo("szDescription", descrizione)
                     .soldi("crcUnitPrice", prezzo)
                     .testo("szVATCode", aliquota)
-                    .testo("szUnitDescription", if servizio { "Ore" } else { "Pezzi" })
+                    .testo("szUnitDescription", unita)
                     .per_tipo("bService", b(servizio));
                 righe.push(riga.byte());
             }
             let pagine = archivio.append_rows("hUKInvItem", &righe)?;
             println!("hUKInvItem: {} articoli in {} pagine", righe.len(), pagine);
         }
-        // Corrieri: la lista che le fatture e i clienti citano in `szShipBy`.
-        // Prima la tabella restava vuota; ora ha le tre modalità che le nostre
-        // fatture usano davvero (corriere, posta, ritiro in sede).
+        // Corrieri: la lista che le fatture e i clienti citano in `szShipBy`,
+        // con i vettori che il registro usa davvero più il ritiro in sede.
         if let Some(tabella) = archivio.tables.get("hUKInvShipBy").cloned() {
             let mut righe = Vec::new();
             for (id, nome) in [
-                (1i64, "Corriere espresso"),
-                (2i64, "Posta prioritaria"),
-                (3i64, "Ritiro in sede"),
+                (1i64, "BRT"),
+                (2i64, "GLS"),
+                (3i64, "DHL Express"),
+                (4i64, "Poste Italiane"),
+                (5i64, "SDA"),
+                (6i64, "Ritiro in sede"),
             ] {
                 let mut riga = Riga::nuova(&tabella);
                 riga.numero("hUKInvShipBy", id)
@@ -4099,11 +4111,20 @@ fn main() -> Result<()> {
             println!("hUKInvShipBy: {} corrieri in {} pagine", righe.len(), pagine);
         }
 
-        // Unità di misura usate dalle righe: ore per la consulenza, pezzi per
-        // il materiale. Sono nell'archivio, non nella testa di chi scrive.
+        // Unità di misura usate dalle righe di fattura: sono quelle che il
+        // registro scrive negli articoli, non una lista inventata.
         if let Some(tabella) = archivio.tables.get("hUKInvUnitDescriptions").cloned() {
             let mut righe = Vec::new();
-            for (id, unita) in [(1i64, "Ore"), (2i64, "Pezzi")] {
+            for (id, unita) in [
+                (1i64, "Ore"),
+                (2i64, "Giorni"),
+                (3i64, "Pezzi"),
+                (4i64, "Confezioni"),
+                (5i64, "Km"),
+                (6i64, "Interventi"),
+                (7i64, "Licenze"),
+                (8i64, "Notti"),
+            ] {
                 let mut riga = Riga::nuova(&tabella);
                 riga.numero("hUKInvUnitDescriptions", id)
                     .testo("szFull", unita)
