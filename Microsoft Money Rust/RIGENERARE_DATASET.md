@@ -10,6 +10,7 @@ da tre ingressi tracciati, senza Money e senza rete.
 | `dataset/archivio_completo.json` | il seed dei dati, testo leggibile: 7 conti, 19 categorie, 738 operazioni, 39 fatture con 78 righe, 8 clienti e fornitori, 6 titoli con 6 posizioni, 9 acquisti, 30 scadenze, i termini del prestito, i 288 budget. Contiene anche il blocco `motore`, che è la fotografia delle tabelle del database |
 | `dataset/seed/schema.sql` | lo schema del database del motore (43 statement), testo |
 | `dataset/seed/scheletro_money.mny.gz` | lo scheletro scritto da Money (452 pagine, 2 righe in `htrn`), compresso: 267 KB invece di 1,85 MB. Non è sintetizzabile — è l'unico binario della catena e sta qui perché il builder ne copia pagine e definizioni di tabella |
+| `assets/sample.mny` | il campione di Money da cui il builder copia le definizioni di tabella (`MnyWrite::open`): senza di lui il file esce diverso |
 | `tools/prepara_dataset.py` | ricostruisce gli ingressi: decomprime lo scheletro (verificandone l'impronta SHA-256) e ricrea il database dal seed e dallo schema |
 
 Non stanno in git, perché sono artefatti: `dataset/mny/archivio_completo.mny`
@@ -18,9 +19,13 @@ Non stanno in git, perché sono artefatti: `dataset/mny/archivio_completo.mny`
 
 ## I comandi
 
-Dalla cartella `Microsoft Money Rust`:
+Servono Rust 1.85 o successivo e Python 3. Dalla cartella `Microsoft Money Rust`
+(dopo `git clone`, senza nessun file copiato a mano):
 
 ```bash
+# 0. compilazione: la prima volta compila tutte le dipendenze, circa 5 minuti
+cargo build
+
 # 1. ingressi: scheletro .mny e database del motore  (--forza per rifarli da zero)
 python tools/prepara_dataset.py --forza
 
@@ -56,7 +61,25 @@ Il file prodotto è deterministico: il suo SHA-256 è
 8e5e361d5b37ad018d5b286ab021dcf0283b90ffa0f4c6985cb13c1523248006
 ```
 
-Se cambia, qualcosa nella catena non è più riproducibile.
+Se cambia, qualcosa nella catena non è più riproducibile: i tre ingressi da
+controllare sono il seed JSON, lo scheletro compresso e `assets/sample.mny`.
+
+## La prova da un clone pulito
+
+```bash
+git clone <repository> /tmp/prova && cd "/tmp/prova/Microsoft Money Rust"
+cargo build
+python tools/prepara_dataset.py --forza
+cargo run --bin mny_dataset -- dataset/mny/dataset_nostro.mny
+sha256sum dataset/mny/dataset_nostro.mny    # 8e5e361d…3248006
+cargo run --bin verifica_campi -- dataset/mny/dataset_nostro.mny dataset/mny/campi_attesi.json
+python tools/coerenza.py dataset/mny/dataset_nostro.mny
+cargo run --bin confronto_mny -- --mny dataset/mny/dataset_nostro.mny
+cargo run --bin mny_copertura -- dataset/mny/dataset_nostro.mny
+```
+
+`campi_attesi.json` non è tracciato: lo scrive `mny_dataset` mentre genera
+l'archivio, per questo il passo 2 viene prima dei controlli.
 
 ## Il giro in Money 2000
 
