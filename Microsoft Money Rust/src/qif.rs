@@ -13,7 +13,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use chrono::NaiveDate;
 
-use crate::model::{Transaction, TxFilter};
+use crate::model::{AccountKind, Transaction, TxFilter};
 use crate::money::{parse_amount, Money};
 use crate::storage::Db;
 
@@ -87,6 +87,10 @@ pub fn parse(content: &str) -> Vec<QifRecord> {
     let mut current = QifRecord::default();
     let mut has_data = false;
     let mut last_split: Option<usize> = None;
+    // Blocco `!Account`: è un'intestazione, non un'operazione. Contiene le righe
+    // `N<nome>` e `T<tipo>` che senza questo stato verrebbero lette come numero
+    // d'assegno e importo, producendo una riga fantasma a ogni conto.
+    let mut in_account_block = false;
 
     for raw_line in content.lines() {
         let line = raw_line.trim_end_matches('\r');
@@ -96,18 +100,24 @@ pub fn parse(content: &str) -> Vec<QifRecord> {
         match code {
             '!' => {
                 // Intestazione !Type:Bank / !Account / !Option:AutoSwitch
+                in_account_block = value.eq_ignore_ascii_case("Account");
                 has_data = false;
                 current = QifRecord::default();
                 last_split = None;
             }
             '^' => {
-                if has_data {
+                if in_account_block {
+                    in_account_block = false;
+                } else if has_data {
                     records.push(std::mem::take(&mut current));
                 } else {
                     current = QifRecord::default();
                 }
                 has_data = false;
                 last_split = None;
+            }
+            _ if in_account_block => {
+                // `N` e `T` dell'intestazione conto: nome e tipo del conto.
             }
             'D' => {
                 current.date = parse_date(&value);
@@ -262,6 +272,21 @@ pub fn import(db: &mut Db, path: &Path, account_id: i64) -> Result<QifImportRepo
     Ok(report)
 }
 
+/// Il tipo di conto nel dialetto QIF: è quello che Money scrive nell'`!Account`
+/// e nella sezione `!Type`. Se non corrisponde, l'importatore scarta il file o
+/// crea un conto del tipo sbagliato.
+fn tipo_qif(kind: AccountKind) -> &'static str {
+    match kind {
+        AccountKind::Bank => "Bank",
+        AccountKind::Cash => "Cash",
+        AccountKind::CreditCard => "CCard",
+        AccountKind::Loan => "Oth L",
+        AccountKind::Investment => "Invst",
+        AccountKind::Asset => "Oth A",
+        AccountKind::Invoice => "Oth A",
+    }
+}
+
 fn format_date(date: NaiveDate) -> String {
     date.format("%d/%m/%Y").to_string()
 }
@@ -279,7 +304,27 @@ pub fn export(db: &Db, path: &Path, account_id: Option<i64>) -> Result<usize> {
     let mut views = db.transactions(&filter)?;
     views.sort_by_key(|v| (v.tx.date, v.tx.id));
 
-    let mut out = String::from("!Type:Bank\n");
+    // L'intestazione `!Account` è obbligatoria perché Money sappia dove mettere
+    // i movimenti: senza, l'importatore non riconosce il file e non importa
+    // nulla. Il tipo (`T`) e la sezione (`!Type`) devono essere coerenti col
+    // conto, altrimenti Money classifica il conto come investimento di
+    // monitoraggio e scarta le operazioni.
+    let conto = match account_id {
+        Some(id) => db.account(id).ok().flatten(),
+        None => None,
+    };
+    let (tipo_qif, nome_conto) = match &conto {
+        Some(conto) => (tipo_qif(conto.kind), conto.name.clone()),
+        None => ("Bank", String::new()),
+    };
+    let mut out = String::new();
+    if !nome_conto.is_empty() {
+        out.push_str("!Account\n");
+        out.push_str(&format!("N{}\n", clean(&nome_conto)));
+        out.push_str(&format!("T{tipo_qif}\n"));
+        out.push_str("^\n");
+    }
+    out.push_str(&format!("!Type:{tipo_qif}\n"));
     let mut count = 0usize;
     for view in views {
         let tx = view.tx;

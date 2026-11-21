@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use chrono::{Datelike, NaiveDate};
 
 use crate::model::{Account, AccountKind, HoldingView, InvestKind, InvestmentTx};
-use crate::money::Money;
+use crate::money::{Cy, Money};
 
 /// Una riga della prima tabella: categoria e valore positivo.
 #[derive(Clone, Debug, PartialEq)]
@@ -86,13 +86,15 @@ pub fn analyze(
     }
 
     let total = values.iter().copied().sum::<Money>();
+    let allocation_percents = rounded_percentages(&values, total);
     let allocation = CATEGORIES
         .iter()
         .zip(values)
-        .map(|(label, value)| AllocationRow {
+        .zip(allocation_percents)
+        .map(|((label, value), percent)| AllocationRow {
             label,
             value,
-            percent: percent(value, total),
+            percent,
         })
         .collect();
 
@@ -105,12 +107,20 @@ pub fn analyze(
         };
         *by_kind.entry(label).or_insert(Money::ZERO) += holding.market_value;
     }
+    // La tabella «Tipi di titolo» descrive il valore dei titoli, non quello
+    // degli eventuali saldi di cassa degli stessi conti investimento: la
+    // percentuale si calcola sui tipi presenti, così le righe sommano al 100%
+    // e la barra non contraddice il numero scritto accanto.
+    let typed_total: Money = by_kind.values().copied().sum();
+    let type_values: Vec<Money> = by_kind.values().copied().collect();
+    let type_percents = rounded_percentages(&type_values, typed_total);
     let types = by_kind
         .into_iter()
-        .map(|(label, value)| TypeRow {
+        .zip(type_percents)
+        .map(|((label, value), percent)| TypeRow {
             label,
             value,
-            percent: percent(value, investment_value),
+            percent,
         })
         .collect();
 
@@ -134,6 +144,35 @@ fn percent(value: Money, total: Money) -> f64 {
     }
 }
 
+/// Percentuali a un decimale che sommano esattamente a 100,0%: arrotondare
+/// ogni riga da sola può produrre 100,1% (o 99,9%) e far sembrare sbagliata la
+/// torta. Il resto dell'arrotondamento va alla riga con la frazione più
+/// grande, la stessa regola dei totali editoriali.
+fn rounded_percentages(values: &[Money], total: Money) -> Vec<f64> {
+    if values.is_empty() {
+        return Vec::new();
+    }
+    if total.is_zero() {
+        return vec![0.0; values.len()];
+    }
+    let raw: Vec<f64> = values.iter().map(|value| percent(*value, total)).collect();
+    let mut tenths: Vec<i64> = raw.iter().map(|value| (value * 10.0).round() as i64).collect();
+    let difference = 1000 - tenths.iter().sum::<i64>();
+    if difference != 0 {
+        let mut largest = 0;
+        let mut fraction = f64::NEG_INFINITY;
+        for (index, value) in raw.iter().enumerate() {
+            let part = value * 10.0 - (value * 10.0).floor();
+            if part > fraction {
+                fraction = part;
+                largest = index;
+            }
+        }
+        tenths[largest] += difference;
+    }
+    tenths.iter().map(|tenth| *tenth as f64 / 10.0).collect()
+}
+
 /// Rendimento money-weighted dei flussi del periodo, con il valore corrente
 /// come incasso finale. Restituisce `None` se non c'è almeno un flusso
 /// negativo e uno positivo: senza entrambi non esiste un tasso da calcolare.
@@ -146,22 +185,22 @@ fn period_return(
     if current_value.is_zero() {
         return None;
     }
-    let mut flows: Vec<(NaiveDate, f64)> = txs
+    // I flussi restano esatti a 1/10000: il denaro non viene mai arrotondato
+    // ai centesimi prima di essere attualizzato.
+    let mut flows: Vec<(NaiveDate, i64)> = txs
         .iter()
         .filter(|tx| tx.date >= from && tx.date <= to)
         .filter_map(|tx| match tx.kind {
-            InvestKind::Buy => Some((tx.date, -tx.amount.units().abs())),
-            InvestKind::Sell => Some((tx.date, tx.amount.units().abs())),
+            InvestKind::Buy => Some((tx.date, -Cy::from_money(tx.amount.abs()).x4())),
+            InvestKind::Sell => Some((tx.date, Cy::from_money(tx.amount.abs()).x4())),
             // Reinvestimenti, frazionamenti e rettifiche non sono flussi
             // esterni: cambiano le quote, non il denaro versato o ritirato.
             _ => None,
         })
-        .filter(|(_, flow)| *flow != 0.0)
+        .filter(|(_, flow)| *flow != 0)
         .collect();
-    flows.push((to, current_value.units()));
-    if !flows.iter().any(|(_, flow)| *flow < 0.0)
-        || !flows.iter().any(|(_, flow)| *flow > 0.0)
-    {
+    flows.push((to, Cy::from_money(current_value).x4()));
+    if !flows.iter().any(|(_, flow)| *flow < 0) || !flows.iter().any(|(_, flow)| *flow > 0) {
         return None;
     }
     xirr(&flows).map(|rate| rate * 100.0)
@@ -170,7 +209,10 @@ fn period_return(
 /// Tasso interno di rendimento con capitalizzazione annuale. La ricerca è una
 /// bisezione su un intervallo che esclude -100%: stabile anche su archivi
 /// piccoli, senza dipendenze numeriche.
-fn xirr(flows: &[(NaiveDate, f64)]) -> Option<f64> {
+///
+/// Gli importi arrivano a 1/10000: l'unico passaggio in virgola mobile è il
+/// fattore di attualizzazione `(1+tasso)^anni`, che nessun intero rappresenta.
+fn xirr(flows: &[(NaiveDate, i64)]) -> Option<f64> {
     if flows.len() < 2 {
         return None;
     }
@@ -180,7 +222,7 @@ fn xirr(flows: &[(NaiveDate, f64)]) -> Option<f64> {
             .iter()
             .map(|(date, flow)| {
                 let years = (*date - start).num_days() as f64 / 365.0;
-                flow / (1.0 + rate).powf(years)
+                (*flow as f64 / Cy::SCALE as f64) / (1.0 + rate).powf(years)
             })
             .sum()
     };

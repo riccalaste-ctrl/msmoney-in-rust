@@ -14,8 +14,9 @@ use std::collections::HashMap;
 
 use chrono::NaiveDate;
 
+use crate::arith::{div_round, Rounding};
 use crate::model::{Holding, InvestKind, InvestmentTx, Security};
-use crate::money::{Money, Price};
+use crate::money::{shares_x4, Money, Price};
 
 /// Lotto di acquisto di una posizione.
 #[derive(Clone, Debug, PartialEq)]
@@ -40,10 +41,16 @@ pub struct Position {
 impl Position {
     /// Costo medio unitario (zero se non ci sono quote).
     pub fn average_cost(&self) -> Money {
-        if self.shares.abs() < 1e-9 {
+        let shares = shares_x4(self.shares);
+        if shares == 0 {
             Money::ZERO
         } else {
-            Money::from_float(self.cost_basis.units() / self.shares)
+            // Costo per quota in centesimi: costo × 10.000 / quote a 1/10000.
+            Money(div_round(
+                self.cost_basis.cents() as i128 * 10_000,
+                shares as i128,
+                Rounding::HalfUp,
+            ) as i64)
         }
     }
 
@@ -173,7 +180,13 @@ fn consume_fifo(lots: &mut Vec<Lot>, shares: f64) -> (f64, Money) {
             // Lotto esaurito: si consuma l'intero costo per non lasciare residui.
             lot.cost
         } else {
-            Money::from_float(lot.cost.units() * take / lot.shares)
+            // Costo del lotto ripartito in proporzione alle quote prese, con
+            // entrambe le quantità a 1/10000: il centesimo non si perde.
+            Money(div_round(
+                lot.cost.cents() as i128 * shares_x4(take) as i128,
+                shares_x4(lot.shares).max(1) as i128,
+                Rounding::HalfUp,
+            ) as i64)
         };
         cost += consumed;
         lot.cost -= consumed;
@@ -254,7 +267,12 @@ pub fn apply_tx(pos: &mut Position, tx: &InvestmentTx, gains: &mut Vec<GainRow>)
                 if (sold - requested).abs() < 1e-9 {
                     tx.amount.abs()
                 } else {
-                    Money::from_float(tx.amount.abs().units() * sold / requested)
+                    // Incasso parziale in proporzione alle quote vendute.
+                    Money(div_round(
+                        tx.amount.abs().cents() as i128 * shares_x4(sold) as i128,
+                        shares_x4(requested).max(1) as i128,
+                        Rounding::HalfUp,
+                    ) as i64)
                 }
             } else {
                 tx.price.value(sold) - tx.fee.abs()
@@ -275,8 +293,18 @@ pub fn apply_tx(pos: &mut Position, tx: &InvestmentTx, gains: &mut Vec<GainRow>)
             if ratio <= 0.0 || !ratio.is_finite() {
                 return;
             }
+            // Il rapporto di frazionamento arriva come numero (2, 1,5, 0,5): si
+            // fissa a 1e-6 e le quote si moltiplicano a 1/10000 con un solo
+            // arrotondamento. Con il `f64` diretto 1,5×10 quote diventavano
+            // 15,000000000000002 e il costo per quota usciva sfasato.
+            let ratio_e6 = crate::arith::scale_decimal(ratio, 6);
             for lot in pos.lots.iter_mut() {
-                lot.shares *= ratio;
+                let quote_x4 = crate::arith::div_round(
+                    crate::money::shares_x4(lot.shares) as i128 * ratio_e6,
+                    1_000_000,
+                    crate::arith::Rounding::HalfUp,
+                ) as i64;
+                lot.shares = quote_x4 as f64 / 10_000.0;
             }
         }
         InvestKind::Adjust => {
@@ -295,14 +323,16 @@ pub fn apply_tx(pos: &mut Position, tx: &InvestmentTx, gains: &mut Vec<GainRow>)
                 if cost.cents() >= 0 {
                     pos.lots.push(Lot {
                         date: tx.date,
-                        shares: delta,
+                        // Anche una rettifica entra a 1/10000: le quote del
+                        // lotto devono stare sulla stessa scala del FIFO.
+                        shares: crate::money::shares_x4(delta) as f64 / 10_000.0,
                         cost,
                     });
                     pos.lots.sort_by_key(|l| l.date);
                 } else {
                     pos.lots.push(Lot {
                         date: tx.date,
-                        shares: delta,
+                        shares: crate::money::shares_x4(delta) as f64 / 10_000.0,
                         cost: Money::ZERO,
                     });
                     pos.lots.sort_by_key(|l| l.date);

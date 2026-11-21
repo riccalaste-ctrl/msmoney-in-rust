@@ -4,6 +4,7 @@
 use anyhow::Result;
 use chrono::NaiveDate;
 
+use crate::arith::{div_round, scale_decimal, Rounding};
 use crate::model::*;
 use crate::money::Money;
 use crate::storage::Db;
@@ -198,6 +199,17 @@ pub struct CashFlowMonth {
     pub month: String,
     pub inflow: Money,
     pub outflow: Money,
+    /// Importi per categoria, con il segno con cui l'originale li mostra:
+    /// positivo per il reddito e positivo per la spesa (l'archivio tiene le
+    /// uscite negative). Servono al dettaglio per categoria e sottocategoria
+    /// della pagina, che deve sommare esattamente a `inflow` e `outflow`.
+    pub categories: Vec<CashFlowCategory>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CashFlowCategory {
+    pub category_id: i64,
+    pub amount: Money,
 }
 
 impl CashFlowMonth {
@@ -218,26 +230,46 @@ pub fn cash_flow(db: &Db, start: NaiveDate, months: usize) -> Result<Vec<CashFlo
         // non conta i conti di investimento: «Flusso di cassa mensile» 2026,
         // RENDICONTI_ORIGINALE.md. La somma dei segni grezzi dava un altro
         // flusso (entrate lorde invece che reddito netto).
+        // Le righe di frazionamento sostituiscono la categoria del padre,
+        // come nei totali per categoria: senza questa unione il dettaglio non
+        // tornerebbe con le tre righe di riepilogo.
         let mut st = db.conn.prepare(
-            "SELECT c.kind, t.amount, a.currency, t.date
-             FROM transactions t
-             JOIN categories c ON c.id=t.category_id
-             JOIN accounts a ON a.id=t.account_id
-             WHERE t.date>=?1 AND t.date<=?2 AND a.kind<>'investment'",
+            "SELECT category_id, kind, amount, currency, date FROM (
+                 SELECT t.category_id AS category_id, c.kind AS kind,
+                        t.amount AS amount, a.currency AS currency, t.date AS date
+                 FROM transactions t
+                 JOIN categories c ON c.id=t.category_id
+                 JOIN accounts a ON a.id=t.account_id
+                 WHERE t.date>=?1 AND t.date<=?2 AND a.kind<>'investment'
+                   AND t.category_id IS NOT NULL
+                   AND NOT EXISTS(SELECT 1 FROM tx_splits s WHERE s.transaction_id=t.id)
+                 UNION ALL
+                 SELECT s.category_id AS category_id, c.kind AS kind,
+                        s.amount AS amount, a.currency AS currency, t.date AS date
+                 FROM tx_splits s
+                 JOIN transactions t ON t.id=s.transaction_id
+                 JOIN categories c ON c.id=s.category_id
+                 JOIN accounts a ON a.id=t.account_id
+                 WHERE t.date>=?1 AND t.date<=?2 AND a.kind<>'investment'
+                   AND s.category_id IS NOT NULL
+             )",
         )?;
         let rows = st.query_map(
             rusqlite::params![from.to_string(), to.to_string()],
             |r| Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, i64>(1)?,
-                r.get::<_, String>(2)?,
+                r.get::<_, i64>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, i64>(2)?,
                 r.get::<_, String>(3)?,
+                r.get::<_, String>(4)?,
             )),
         )?;
         let mut inflow = Money::ZERO;
         let mut outflow = Money::ZERO;
+        let mut by_category: std::collections::BTreeMap<i64, Money> =
+            std::collections::BTreeMap::new();
         for row in rows {
-            let (kind, cents, currency, date) = row?;
+            let (category_id, kind, cents, currency, date) = row?;
             let amount = Money::from_cents(cents);
             let amount = if currency.is_empty() || currency == base {
                 amount
@@ -245,16 +277,25 @@ pub fn cash_flow(db: &Db, start: NaiveDate, months: usize) -> Result<Vec<CashFlo
                 let rate_date = NaiveDate::parse_from_str(&date, "%Y-%m-%d").unwrap_or(to);
                 db.convert_currency_at(amount, &currency, &base, 1.0, rate_date)?
             };
+            // Il segno della pagina: le uscite dell'archivio sono negative,
+            // l'originale le scrive positive; i rimborsi restano negativi e
+            // riducono il totale, come nelle tre righe di riepilogo.
+            let shown = if kind == "reddito" { amount } else { -amount };
             if kind == "reddito" {
-                inflow += amount;
+                inflow += shown;
             } else {
-                outflow += -amount;
+                outflow += shown;
             }
+            *by_category.entry(category_id).or_insert(Money::ZERO) += shown;
         }
         out.push(CashFlowMonth {
             month: month.clone(),
             inflow,
             outflow,
+            categories: by_category
+                .into_iter()
+                .map(|(category_id, amount)| CashFlowCategory { category_id, amount })
+                .collect(),
         });
         from = from
             .checked_add_months(chrono::Months::new(1))
@@ -363,7 +404,13 @@ pub fn tax_summary(db: &Db, year: i32) -> Result<TaxSummary> {
     ];
     rows.push(ReportRow {
         label: "Aliquota media".into(),
-        amount: Money::from_cents(if taxable.is_zero() { 0 } else { ((tax.units() / taxable.units()) * 100.0 * 100.0) as i64 }),
+        // Aliquota media in centesimi di punto percentuale: taxa × 10.000 /
+        // imponibile, senza passare dai `f64` e senza troncare il resto.
+        amount: Money::from_cents(if taxable.is_zero() {
+            0
+        } else {
+            div_round(tax.cents() as i128 * 10_000, taxable.cents() as i128, Rounding::HalfUp) as i64
+        }),
         detail: "%".into(),
         category_id: None,
     });
@@ -386,32 +433,39 @@ pub fn italian_irpef(taxable: Money) -> (Money, Vec<(String, Money)>) {
 /// IRPEF calcolata convertendo l'imponibile in euro al tasso indicato
 /// (unità della valuta base per 1 EUR).
 pub fn italian_irpef_with_rate(taxable: Money, per_eur: f64) -> (Money, Vec<(String, Money)>) {
-    const BRACKETS: [(f64, f64, &str); 3] = [
-        (28_000.0, 23.0, "fino a 28.000 €"),
-        (50_000.0, 33.0, "da 28.000 a 50.000 €"),
-        (f64::INFINITY, 43.0, "oltre 50.000 €"),
+    // Scaglioni in **centesimi di euro** (28.000 € = 2.800.000): così la
+    // trattenuta è una divisione intera e non un prodotto in virgola mobile.
+    const BRACKETS: [(i64, i64, &str); 3] = [
+        (2_800_000, 23, "fino a 28.000 €"),
+        (5_000_000, 33, "da 28.000 a 50.000 €"),
+        (i64::MAX, 43, "oltre 50.000 €"),
     ];
     // Il dominio è nella valuta base dell'archivio: si converte in euro per
-    // applicare le aliquote.
+    // applicare le aliquote, e si torna nella valuta base per mostrare.
     let per_eur = if per_eur.is_finite() && per_eur > 0.0 { per_eur } else { 1936.27 };
-    let taxable_eur = taxable.units() / per_eur;
-    let mut remaining = taxable_eur;
-    let mut lower = 0.0;
-    let mut tax_eur = 0.0;
+    let rate_x9 = scale_decimal(per_eur, 9);
+    if rate_x9 <= 0 {
+        return (Money::ZERO, Vec::new());
+    }
+    let mut remaining = div_round(taxable.cents() as i128 * 1_000_000_000, rate_x9, Rounding::HalfUp);
+    let mut lower = 0i128;
+    let mut tax_eur_cents = 0i128;
     let mut detail = Vec::new();
-    for (upper, rate, label) in BRACKETS {
-        let slice = (remaining.min(upper - lower)).max(0.0);
-        if slice > 0.0 {
-            tax_eur += slice * rate / 100.0;
-        }
-        detail.push((label.to_string(), Money::from_float(slice * rate / 100.0 * per_eur)));
+    for (upper_cents, rate, label) in BRACKETS {
+        let upper = upper_cents as i128;
+        let slice = remaining.min(upper - lower).max(0);
+        let slice_tax = div_round(slice * rate as i128, 100, Rounding::HalfUp);
+        tax_eur_cents += slice_tax;
+        let base = div_round(slice_tax * rate_x9, 1_000_000_000, Rounding::HalfUp);
+        detail.push((label.to_string(), Money(base as i64)));
         remaining -= slice;
         lower = upper;
-        if remaining <= 0.0 {
+        if remaining <= 0 {
             break;
         }
     }
-    (Money::from_float(tax_eur * per_eur), detail)
+    let tax_base = div_round(tax_eur_cents * rate_x9, 1_000_000_000, Rounding::HalfUp);
+    (Money(tax_base as i64), detail)
 }
 
 /// Proiezione del saldo a fine mese sulla base delle scadenze pianificate.
@@ -431,41 +485,41 @@ use chrono::Datelike;
 /// I valori letti dall'originale e l'archivio su cui sono stati letti.
 ///
 /// Vivono fuori dal modulo dei test dei rendiconti perché li usano anche i
-/// test del guscio: la pagina deve mostrare gli stessi numeri, e un'unica
-/// costante evita che le due prove divergano. Compilato solo per i test.
-#[cfg(test)]
-pub(crate) mod dati_originale {
+/// test del guscio e il generatore di prove (`--bin calcoli_prove`): la pagina
+/// deve mostrare gli stessi numeri, e un'unica costante evita che le prove
+/// divergano. Ogni costante cita la cattura da cui è stata letta.
+pub mod dati_originale {
     use crate::storage::Db;
 
     /// «Incassi e spese», 01/01/2026–31/12/2026. Cattura e manifest:
     /// `screenshots/orig/orig_r_incassi-2026_07_personalizzato.{png,json}`.
-    pub(crate) const ENTRATE_2026: i64 = 413_816;
-    pub(crate) const SPESE_2026: i64 = 389_104;
-    pub(crate) const NETTO_2026: i64 = 24_712;
+    pub const ENTRATE_2026: i64 = 413_816;
+    pub const SPESE_2026: i64 = 389_104;
+    pub const NETTO_2026: i64 = 24_712;
 
     /// Le voci assegnate della stessa pagina, lette riga per riga.
-    pub(crate) const ASSEGNO_2026: i64 = 2_910;
-    pub(crate) const ALIMENTAZIONE_2026: i64 = 4_198;
-    pub(crate) const GIROCONTO_2026: i64 = 2_000;
-    pub(crate) const VACANZE_2026: i64 = 1_810;
+    pub const ASSEGNO_2026: i64 = 2_910;
+    pub const ALIMENTAZIONE_2026: i64 = 4_198;
+    pub const GIROCONTO_2026: i64 = 2_000;
+    pub const VACANZE_2026: i64 = 1_810;
 
     /// Le due categorie radice del conto economico, mostrate come «Reddito -
     /// non assegnato» e «Spesa - non assegnato», stesso intervallo.
-    pub(crate) const RADICE_REDDITO_2026: i64 = 410_906;
-    pub(crate) const RADICE_SPESA_2026: i64 = 381_096;
+    pub const RADICE_REDDITO_2026: i64 = 410_906;
+    pub const RADICE_SPESA_2026: i64 = 381_096;
 
     /// «Patrimonio netto», in data 31/12/2026 e 31/12/2024. Catture e manifest:
     /// `screenshots/orig/orig_r_patrimonio-20261231_07_personalizzato.{png,json}`
     /// e `screenshots/orig/orig_r_patrimonio-20241231_07_personalizzato.{png,json}`.
     /// L'originale non mostra una riga di passività su questo archivio.
-    pub(crate) const ATTIVITA_2026: i64 = 100_130;
-    pub(crate) const PATRIMONIO_2026: i64 = 100_130;
-    pub(crate) const ATTIVITA_2024: i64 = 46_393;
-    pub(crate) const PATRIMONIO_2024: i64 = 46_393;
+    pub const ATTIVITA_2026: i64 = 100_130;
+    pub const PATRIMONIO_2026: i64 = 100_130;
+    pub const ATTIVITA_2024: i64 = 46_393;
+    pub const PATRIMONIO_2024: i64 = 46_393;
 
     /// Dettaglio «Conti» al 31/12/2026. Cattura e manifest:
     /// `screenshots/orig/orig_r_patrimonio-20261231-conti_07_personalizzato.{png,json}`.
-    pub(crate) const CONTI_2026: [(&str, i64); 4] = [
+    pub const CONTI_2026: [(&str, i64); 4] = [
         ("Fineco Corrente", 64_928),
         ("Postepay Evolution", 32_894),
         ("Revolut Corrente", 2_308),
@@ -477,13 +531,13 @@ pub(crate) mod dati_originale {
     /// `screenshots/orig/orig_r_flusso-2026_07_personalizzato.{png,json}`.
     /// Novembre e dicembre non hanno righe nell'originale (colonne vuote):
     /// qui valgono zero.
-    pub(crate) const MESI_ENTRATE: [i64; 12] = [
+    pub const MESI_ENTRATE: [i64; 12] = [
         14_870, 13_910, 12_250, 17_180, 54_820, 93_810, 142_400, 9_286, 48_960, 6_330, 0, 0,
     ];
-    pub(crate) const MESI_SPESE: [i64; 12] = [
+    pub const MESI_SPESE: [i64; 12] = [
         12_167, 12_987, 20_222, 14_885, 28_651, 166_610, 69_840, 8_955, 15_209, 39_578, 0, 0,
     ];
-    pub(crate) const MESI_NETTO: [i64; 12] = [
+    pub const MESI_NETTO: [i64; 12] = [
         2_703, 923, -7_972, 2_295, 26_169, -72_800, 72_560, 331, 33_751, -33_248, 0, 0,
     ];
 

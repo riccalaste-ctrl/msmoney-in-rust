@@ -11,6 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
+use anyhow::Context;
 use anyhow::{anyhow, Result};
 use chrono::{Datelike, Duration, NaiveDate};
 
@@ -32,6 +33,8 @@ const JET_FLOAT: u8 = 6;
 const JET_DOUBLE: u8 = 7;
 const JET_DATETIME: u8 = 8;
 const JET_BINARY: u8 = 9;
+/// Tipo 11: oggetto OLE/GUID (blob binario, es. `rgbEntryId` dei beneficiari).
+const JET_OLE: u8 = 11;
 const JET_TEXT: u8 = 10;
 const JET_MEMO: u8 = 12;
 
@@ -112,7 +115,7 @@ fn column_kind(t: u8) -> ColumnKind {
         JET_FLOAT => ColumnKind::Float,
         JET_DOUBLE => ColumnKind::Double,
         JET_DATETIME => ColumnKind::DateTime,
-        JET_BINARY => ColumnKind::Binary,
+        JET_BINARY | JET_OLE => ColumnKind::Binary,
         JET_TEXT | JET_MEMO => ColumnKind::Text,
         _ => ColumnKind::Text,
     }
@@ -230,18 +233,34 @@ impl MnyDatabase {
                 cols.push(MnyColumn { name: format!("col_{}", col_num), col_type, num: col_num, off_v });
                 off += 25;
             }
+            // Le tabelle con molte colonne non stanno in una pagina: l'elenco
+            // dei nomi è un flusso che continua nella pagina indicata da
+            // `p[4..8]` (0 = fine catena), a partire dall'offset 8 della
+            // pagina di continuazione, che ha lo stesso tipo `02 01`. Senza
+            // questa catena i nomi oltre i 4096 byte si perdono e le colonne
+            // restano senza nome (o con nomi slittati).
+            let mut flusso: Vec<u8> = p[off..].to_vec();
+            let mut cont = u32::from_le_bytes([p[4], p[5], p[6], p[7]]) as usize;
+            let mut anelli = 0;
+            while cont != 0 && cont < pages && anelli < 64 {
+                let Some(q) = self.page(cont) else { break };
+                if q[0] != 0x02 {
+                    break;
+                }
+                flusso.extend_from_slice(&q[8..]);
+                cont = u32::from_le_bytes([q[4], q[5], q[6], q[7]]) as usize;
+                anelli += 1;
+            }
             let mut names = Vec::new();
-            for _ in 0..n_cols {
-                if off + 2 > PAGE_SIZE {
+            let mut at = 0usize;
+            while names.len() < n_cols && at + 2 <= flusso.len() {
+                let nlen = u16::from_le_bytes([flusso[at], flusso[at + 1]]) as usize;
+                at += 2;
+                if nlen == 0 || at + nlen > flusso.len() {
                     break;
                 }
-                let nlen = u16::from_le_bytes([p[off], p[off + 1]]) as usize;
-                off += 2;
-                if off + nlen > PAGE_SIZE {
-                    break;
-                }
-                names.push(utf16le(&p[off..off + nlen]));
-                off += nlen;
+                names.push(utf16le(&flusso[at..at + nlen]));
+                at += nlen;
             }
             for (i, name) in names.into_iter().enumerate() {
                 if let Some(c) = cols.get_mut(i) {
@@ -1175,6 +1194,26 @@ pub fn import_mny_with_password(
         });
     }
 
+    // Una rata di prestito è salvata come tre righe con lo stesso `szId`:
+    // capitale (0x20), pagamento (0x40) e interessi (0x80). Solo la quota
+    // capitale riduce il saldo del conto prestito; importare anche le altre
+    // due conteggiava il pagamento due volte (rilevato sulla fixture 12289).
+    let loan_accounts: HashSet<i64> = accounts
+        .iter()
+        .filter(|account| account.kind == AccountKind::Loan)
+        .map(|account| account.id)
+        .collect();
+    let loan_principal_groups: HashSet<(i64, String, NaiveDate)> = tx_rows
+        .iter()
+        .filter_map(|row| {
+            let account = i(row, "hacct")?;
+            if !loan_accounts.contains(&account) || i(row, "grftt")? & 0x20 == 0 {
+                return None;
+            }
+            Some((account, first_s(row, &["szId"]), d(row, "dt")?))
+        })
+        .collect();
+
     let mut transactions = Vec::new();
     // `frq` segna la riga di una serie (bolletta o pagamento ricorrente), non
     // un'operazione avvenuta: importarla come operazione la contava due volte,
@@ -1185,6 +1224,21 @@ pub fn import_mny_with_password(
         let Some(account_id) = i(r, "hacct") else { continue };
         let Some(date) = d(r, "dt") else { continue };
         let amount = f(r, "amt").unwrap_or(0.0);
+        if loan_accounts.contains(&account_id) {
+            let flags = i(r, "grftt").unwrap_or(0);
+            // 0x100 segna il pagamento complessivo, non la quota capitale:
+            // da solo non deve muovere il saldo del prestito (la fixture ha
+            // una riga cosi' datata 08/11/2026, che l'originale non conta).
+            if flags & 0x100 != 0 && flags & 0x20 == 0 {
+                continue;
+            }
+            if flags & 0x20 == 0 && flags & (0x40 | 0x80) != 0 {
+                let group = (account_id, first_s(r, &["szId"]), date);
+                if loan_principal_groups.contains(&group) {
+                    continue;
+                }
+            }
+        }
         if let Some(frq) = i(r, "frq") {
             let payee = i(r, "hpay")
                 .and_then(|p| payee_names.get(&p).cloned())
@@ -1291,6 +1345,13 @@ pub fn import_mny_with_password(
         };
         let qty = f(r, "qty").unwrap_or(0.0);
         if qty.abs() <= 1e-9 {
+            continue;
+        }
+        // Un lotto chiuso (`dtClose`) o consumato da una vendita (`htrnSell`)
+        // non è una posizione di apertura: le sue quote sono già uscite.
+        if i(r, "htrnSell").map(|id| id != 0).unwrap_or(false)
+            || d(r, "dtClose").is_some()
+        {
             continue;
         }
         let linked = i(r, "htrnBuy");
@@ -1433,7 +1494,13 @@ pub fn import_mny_with_password(
                 t.vat.map(|v| v.cents()),
                 t.vat_user.map(|v| v.cents())
             ],
-        )?;
+        )
+        .with_context(|| {
+            format!(
+                "transazione {} conto {} categoria {:?} giroconto {:?} titolo {:?}",
+                t.id, t.account_id, t.category_id, t.transfer_account_id, t.security_id
+            )
+        })?;
     }
     for s in &scheduled {
         // Il passo (`every`), l'ancoraggio e le rate residue fanno parte della
@@ -1614,6 +1681,107 @@ pub fn import_mny_with_password(
             ],
         )?;
         invoice_payment_count += 1;
+    }
+
+    // Fatture senza le tabelle `hUKInv*`: in questo formato (Money 2000 senza
+    // modulo fatture) una fattura vive come gruppo di movimenti che portano lo
+    // stesso numero — ogni riga ha imponibile + IVA in `amt` e l'IVA in
+    // `amtVat` — e il pagamento è la riga `hpmt` che punta al movimento
+    // (`htrnInvoice`). Qui si ricostruisce quella testata: numero, data, stato,
+    // e una riga per movimento con imponibile e aliquota dell'IVA.
+    if invoice_count == 0 {
+        let incassate: std::collections::HashSet<i64> = mny
+            .read_table("hpmt")
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|r| i(r, "htrnInvoice").filter(|h| *h != 0))
+            .collect();
+        #[allow(clippy::type_complexity)]
+        let mut movimenti: Vec<(i64, String, String, String, i64, i64, String)> = Vec::new();
+        {
+            // Le righe di fattura si riconoscono dalla categoria: sono i
+            // movimenti delle categorie «Fatture emesse» e «Fatture ricevute»,
+            // e il numero della fattura è il loro `number`.
+            let mut stmt = tx.prepare(
+                "SELECT t.id, t.number, t.date, t.memo, t.amount, coalesce(t.vat,0), t.payee
+                 FROM transactions t JOIN categories c ON c.id = t.category_id
+                 WHERE t.number <> ''
+                   AND c.name IN ('Fatture emesse','Fatture ricevute')
+                 ORDER BY t.number, t.id",
+            )?;
+            let mut righe = stmt.query([])?;
+            while let Some(r) = righe.next()? {
+                movimenti.push((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get(6)?,
+                ));
+            }
+        }
+        let mut id_fattura = 0i64;
+        let mut id_riga = 0i64;
+        let mut at = 0usize;
+        while at < movimenti.len() {
+            let numero = movimenti[at].1.clone();
+            let mut fine = at;
+            while fine < movimenti.len() && movimenti[fine].1 == numero {
+                fine += 1;
+            }
+            let gruppo = &movimenti[at..fine];
+            let date = NaiveDate::parse_from_str(&gruppo[0].2, "%Y-%m-%d")
+                .unwrap_or_else(|_| NaiveDate::from_ymd_opt(2000, 1, 1).unwrap());
+            let due_date = date
+                .checked_add_signed(Duration::days(30))
+                .unwrap_or(date);
+            let totale: i64 = gruppo.iter().map(|m| m.4).sum();
+            let pagata = gruppo.iter().any(|m| incassate.contains(&m.0));
+            let kind = if totale >= 0 { "sale" } else { "purchase" };
+            id_fattura += 1;
+            tx.execute(
+                "INSERT OR REPLACE INTO invoices(id,kind,party_id,number,date,due_date,paid,notes,hidden,total_x4,paid_x4)
+                 VALUES(?1,?2,NULL,?3,?4,?5,?6,?7,0,NULL,NULL)",
+                rusqlite::params![
+                    id_fattura,
+                    kind,
+                    numero,
+                    date.to_string(),
+                    due_date.to_string(),
+                    pagata as i32,
+                    gruppo[0].6.clone()
+                ],
+            )?;
+            invoice_count += 1;
+            for movimento in gruppo {
+                // Gli importi di una fattura sono positivi: è il tipo
+                // (vendita o acquisto) a dire il segno, e l'acquisto nel
+                // registro è un'uscita.
+                let imponibile = (movimento.4 - movimento.5).abs();
+                let iva_riga = movimento.5.abs();
+                let aliquota = if imponibile != 0 {
+                    (iva_riga as f64 * 100.0 / imponibile as f64).round()
+                } else {
+                    0.0
+                };
+                id_riga += 1;
+                tx.execute(
+                    "INSERT OR REPLACE INTO invoice_lines(id,invoice_id,description,quantity,unit_price,vat_rate,unit_price_x4,line_balance_x4,item_code,unit)
+                     VALUES(?1,?2,?3,1.0,?4,?5,NULL,NULL,'','')",
+                    rusqlite::params![
+                        id_riga,
+                        id_fattura,
+                        movimento.3,
+                        imponibile,
+                        aliquota
+                    ],
+                )?;
+                invoice_line_count += 1;
+            }
+            at = fine;
+        }
     }
 
     // Sovrapposizione X: il Canon è già stato costruito ed è la fonte unica
@@ -1951,6 +2119,40 @@ mod tests {
 
     fn sample() -> std::path::PathBuf {
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/sample.mny")
+    }
+
+    /// Il tipo 11 del TDEF è l'oggetto OLE/GUID (per esempio `rgbEntryId` dei
+    /// beneficiari): va letto come binario, non come testo. Senza questo caso
+    /// il campo arrivava come nullo e risultava scoperto nel report di
+    /// copertura.
+    #[test]
+    fn il_tipo_ole_si_legge_come_binario() {
+        assert_eq!(column_kind(JET_OLE), ColumnKind::Binary);
+        assert_eq!(column_kind(JET_BINARY), ColumnKind::Binary);
+        assert_eq!(column_kind(JET_MEMO), ColumnKind::Text);
+        let db = MnyDatabase::open(sample()).unwrap();
+        let Some(tabella) = db.table("hpay") else { return };
+        let ole: Vec<String> = tabella
+            .cols
+            .iter()
+            .filter(|c| c.col_type == JET_OLE)
+            .map(|c| c.name.clone())
+            .collect();
+        if ole.is_empty() {
+            return; // fixture senza colonne OLE: niente da misurare
+        }
+        // Il TDEF dichiara il tipo 11: la colonna deve esistere con quel tipo e
+        // la tabella deve leggersi (prima il tipo 11 cadeva nel testo).
+        for nome in &ole {
+            let colonna = tabella
+                .cols
+                .iter()
+                .find(|c| &c.name == nome)
+                .expect("colonna OLE nel TDEF");
+            assert_eq!(colonna.col_type, JET_OLE);
+            assert_eq!(column_kind(colonna.col_type), ColumnKind::Binary);
+        }
+        db.read_table("hpay").expect("hpay leggibile col tipo 11");
     }
 
     #[test]

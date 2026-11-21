@@ -5,6 +5,7 @@ use std::sync::{Mutex, OnceLock};
 
 use chrono::NaiveDate;
 
+use crate::arith::{div_round, scale_decimal, Rounding};
 use crate::money::Money;
 
 /// Valuta supportata con cambio fisso verso l'euro (valute dell'eurozona) o
@@ -38,11 +39,33 @@ pub const CURRENCIES: &[CurrencyInfo] = &[
     CurrencyInfo { code: "JPY", name: "Yen giapponese", symbol: "¥", per_eur: 0.0 },
 ];
 
+/// `inv7:600be24c` — vero per le lettere ASCII. La regola sta qui, non nel
+/// codice tradotto: il motore non deve dipendere dai moduli importati.
+fn is_alpha(byte: i8) -> bool {
+    (byte as u8).is_ascii_alphabetic()
+}
+
+/// `inv7:6009877b` — id valido per la tabella delle valute (`0..45`).
+fn is_valid_currency_id(id: i32) -> bool {
+    (0..0x2d).contains(&id)
+}
+
+/// `inv7:600bfb55` — minuscole ASCII in maiuscole, il resto invariato.
+fn upper_ascii_str(testo: &str) -> String {
+    testo.to_ascii_uppercase()
+}
+
 pub fn info(code: &str) -> Option<&'static CurrencyInfo> {
+    if code.len() != 3 || !code.bytes().all(|b| is_alpha(b as i8)) {
+        return None;
+    }
     CURRENCIES.iter().find(|c| c.code == code)
 }
 
 pub fn code_at(index: usize) -> &'static str {
+    if !is_valid_currency_id(index as i32) {
+        return "EUR";
+    }
     CURRENCIES.get(index).map(|c| c.code).unwrap_or("EUR")
 }
 
@@ -54,11 +77,25 @@ pub fn convert(amount: Money, from: &str, to: &str, manual_per_eur: f64) -> Mone
     }
     let from_rate = rate_per_eur(from, manual_per_eur);
     let to_rate = rate_per_eur(to, manual_per_eur);
-    if from_rate <= 0.0 || to_rate <= 0.0 {
+    convert_with_rates(amount, from_rate, to_rate)
+}
+
+/// Converte con i due tassi **già risolti** (unità di valuta per 1 EUR), senza
+/// passare per l'euro come importo intermedio.
+///
+/// È la conversione dei rendiconti: 1.936.270 lire a 1936,27 per euro danno
+/// esattamente 1.000,00 €, e il ritorno non perde unità. Una sola divisione
+/// intera (half-up) invece di due arrotondamenti in virgola mobile.
+pub fn convert_with_rates(amount: Money, from_per_eur: f64, to_per_eur: f64) -> Money {
+    if from_per_eur <= 0.0 || to_per_eur <= 0.0 {
         return amount;
     }
-    let eur = amount.units() / from_rate;
-    Money::from_float(eur * to_rate)
+    let from = scale_decimal(from_per_eur, 9);
+    let to = scale_decimal(to_per_eur, 9);
+    if from <= 0 {
+        return amount;
+    }
+    Money(div_round(amount.cents() as i128 * to, from, Rounding::HalfUp) as i64)
 }
 
 /// Ultimi cambi correnti (unità di valuta per 1 EUR) scaricati da Yahoo.
@@ -73,7 +110,7 @@ fn live() -> &'static Mutex<HashMap<String, f64>> {
 }
 
 pub fn set_live_rate(code: &str, per_eur: f64) {
-    let code = code.trim().to_ascii_uppercase();
+    let code = upper_ascii_str(code.trim());
     if code.is_empty() || !per_eur.is_finite() || per_eur <= 0.0 {
         return;
     }
@@ -83,7 +120,7 @@ pub fn set_live_rate(code: &str, per_eur: f64) {
 }
 
 pub fn live_rate(code: &str) -> Option<f64> {
-    let code = code.trim().to_ascii_uppercase();
+    let code = upper_ascii_str(code.trim());
     live().lock().ok().and_then(|map| map.get(&code).copied())
 }
 

@@ -1,8 +1,7 @@
 //! install.rs — il pacchetto: cosa si copia, dove, e cosa si toglie.
 //!
-//! Il riferimento si installa in `C:\Money2000`, con il programma in `System\`
-//! e `Disinstalla.exe` nella radice. La replica fa lo stesso, ma per utente e
-//! senza amministratore: `%LOCALAPPDATA%\Programs\Money2000`, programma in
+//! Il programma si installa per utente e senza amministratore:
+//! `%LOCALAPPDATA%\Programs\Cifra`, programma in
 //! `System\`, disinstallatore nella radice.
 //!
 //! Qui c'è solo il file system: si può provare su una cartella temporanea
@@ -12,9 +11,9 @@
 //! # use std::path::Path;
 //! # use microsoft_money_rust::install;
 //! // Il separatore lo mette `join`: il test vale anche su Linux.
-//! let root = Path::new("Money2000");
+//! let root = Path::new("Cifra");
 //! assert_eq!(install::installed_exe(root),
-//!            root.join("System").join("MSMONEY.EXE"));
+//!            root.join("System").join("CIFRA.EXE"));
 //! ```
 
 use std::fs;
@@ -23,30 +22,30 @@ use std::path::{Path, PathBuf};
 use anyhow::{bail, Context, Result};
 
 /// Nome del programma installato, come nell'originale.
-pub const APP_EXE: &str = "MSMONEY.EXE";
+pub const APP_EXE: &str = "CIFRA.EXE";
 /// Nome del disinstallatore nella radice, come nell'originale.
 pub const UNINSTALL_EXE: &str = "Disinstalla.exe";
 /// Archivio di esempio copiato accanto al programma.
 pub const SAMPLE: &str = "esempio.mny";
 /// La guida in linea dell'originale (`Moneyfs.chm`), in `System\`.
-pub const HELP: &str = "Moneyfs.chm";
+pub const HELP: &str = "Cifra.chm";
 /// Istruzioni scritte dall'installazione.
 pub const README: &str = "leggimi.txt";
 /// Prima riga di `leggimi.txt`: è il segno che una cartella è nostra. Il solo
 /// nome `Disinstalla.exe` non basta (è un nome comune) e cancellare la cartella
 /// sbagliata sarebbe irreparabile.
-const README_MARKER: &str = "Microsoft Money 2000 — Edizione Rust";
+const README_MARKER: &str = "Cifra — Archivio personale";
 
 /// Nomi con cui il pacchetto può contenere il programma: quello ufficiale
-/// (`dist\MSMONEY.EXE`) e quello prodotto da Cargo.
-const APP_CANDIDATES: &[&str] = &["MSMONEY.EXE", "Money2000Rust.exe", "microsoft-money-rust.exe"];
+/// (`dist\CIFRA.EXE`) e quello prodotto da Cargo.
+const APP_CANDIDATES: &[&str] = &["CIFRA.EXE", "shell_native.exe", "microsoft-money-rust.exe"];
 /// Archivio di esempio dentro il pacchetto: in `dist\` o nella radice del
 /// progetto (`assets\sample.mny`), così anche un'installazione da `target\`
 /// porta con sé l'archivio.
 const SAMPLE_CANDIDATES: &[&str] = &["esempio.mny", "assets/sample.mny"];
 /// La guida dentro il pacchetto: in `dist\` o nella radice del progetto
-/// (`assets\Moneyfs.chm`), come l'archivio di esempio.
-const HELP_CANDIDATES: &[&str] = &["Moneyfs.chm", "assets/Moneyfs.chm"];
+/// (`assets\Cifra.chm`), come l'archivio di esempio.
+const HELP_CANDIDATES: &[&str] = &["Cifra.chm", "assets/Cifra.chm"];
 
 /// Cartella di installazione predefinita, per utente: la regola vive in
 /// `paths`, così anche la cartella dati e la suite headless usano la stessa.
@@ -98,7 +97,7 @@ pub fn find_package_help(package: &Path) -> Option<PathBuf> {
 const HELP_MAGIC: &[u8; 16] = b"MSMONEYHELPv1\0\0\0";
 const HELP_FOOTER: usize = 32;
 
-/// La guida in linea incorporata in coda a `MSMONEY.EXE`, se c'è.
+/// La guida in linea incorporata in coda a `CIFRA.EXE`, se c'è.
 ///
 /// Da quando il CHM viaggia dentro il programma, un solo eseguibile basta:
 /// niente `Moneyfs.chm` accanto e niente file ausiliario da distribuire. Al
@@ -122,7 +121,7 @@ pub fn embedded_help(exe: &Path) -> Option<Vec<u8>> {
 }
 
 /// Firma in coda all'eseguibile: `[offset u64][lunghezza u64][16 byte]`.
-const PAYLOAD_MAGIC: &[u8; 16] = b"MSMONEYSETUPv1\0\0";
+const PAYLOAD_MAGIC: &[u8; 16] = b"CIFRASETUPv1\0\0\0\0";
 const PAYLOAD_FOOTER: usize = 32;
 
 /// Un file dentro il pacchetto incorporato.
@@ -221,10 +220,10 @@ pub fn readme_text(dir: &Path) -> String {
          Archivio personale:  {db} (creato al primo avvio)\n\
          Guida in linea:      {help}\n\
          \n\
-         Avvio: collegamento «Microsoft Money 2000» nel menu Start, oppure\n\
+         Avvio: collegamento «Cifra» nel menu Start, oppure\n\
          il programma qui sopra. L'archivio personale si apre all'avvio.\n\
          \n\
-         Disinstallazione: Impostazioni > App > Microsoft Money 2000, oppure\n\
+         Disinstallazione: Impostazioni > App > Cifra, oppure\n\
          {uninst}\n\
          L'archivio personale non viene cancellato dalla disinstallazione.\n",
         dir = dir.display(),
@@ -255,7 +254,7 @@ pub fn install_into(package: &Path, setup_exe: &Path, target: &Path) -> Result<I
             package.display()
         )
     })?;
-    // La guida è facoltativa: da quando `MSMONEY.EXE` la porta in coda, il
+    // La guida è facoltativa: da quando `CIFRA.EXE` la porta in coda, il
     // programma la estrae da solo e il pacchetto non ha più bisogno del CHM.
     let help = find_package_help(package);
     let sys = system_dir(target);
@@ -335,7 +334,7 @@ pub fn is_install_dir(dir: &Path) -> bool {
 pub fn remove_from(target: &Path, keep: Option<&Path>) -> Result<Vec<PathBuf>> {
     if !is_install_dir(target) {
         bail!(
-            "{} non è un'installazione di Microsoft Money 2000",
+            "{} non è un'installazione di Cifra",
             target.display()
         );
     }
@@ -431,8 +430,8 @@ mod tests {
 
     #[test]
     fn nomi_come_nell_originale() {
-        let dir = Path::new(r"C:\Money2000");
-        assert_eq!(installed_exe(dir), dir.join("System").join("MSMONEY.EXE"));
+        let dir = Path::new(r"C:\Cifra");
+        assert_eq!(installed_exe(dir), dir.join("System").join("CIFRA.EXE"));
         assert_eq!(installed_uninstaller(dir), dir.join("Disinstalla.exe"));
     }
 
@@ -477,7 +476,7 @@ mod tests {
         let err = install_into(&package, &package.join("Setup.exe"), &target)
             .err()
             .expect("deve fallire");
-        assert!(err.to_string().contains("MSMONEY.EXE"), "errore: {err}");
+        assert!(err.to_string().contains("CIFRA.EXE"), "errore: {err}");
         assert!(!target.exists(), "non deve restare una cartella a metà");
     }
 

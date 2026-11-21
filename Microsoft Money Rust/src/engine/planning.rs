@@ -8,6 +8,7 @@
 use chrono::{Datelike, Months, NaiveDate};
 use serde::{Deserialize, Serialize};
 
+use crate::arith::{div_round, Rounding};
 use crate::money::Money;
 
 pub const SETTING_KEY: &str = "financial_plans";
@@ -74,7 +75,13 @@ impl Plan {
         if self.monthly.cents() <= 0 {
             return None;
         }
-        let months = (self.remaining().cents() as f64 / self.monthly.cents() as f64).ceil() as u32;
+        // Mesi interi necessari: si sale sempre (un mese iniziato è un mese
+        // da versare), in aritmetica intera.
+        let months = div_round(
+            self.remaining().cents() as i128,
+            self.monthly.cents() as i128,
+            Rounding::Up,
+        ) as u32;
         today.checked_add_months(Months::new(months.max(1)))
     }
 
@@ -85,9 +92,11 @@ impl Plan {
         if months == 0 {
             return None;
         }
-        Some(Money::from_cents(
-            (self.remaining().cents() as f64 / months as f64).ceil() as i64,
-        ))
+        Some(Money::from_cents(div_round(
+            self.remaining().cents() as i128,
+            months as i128,
+            Rounding::Up,
+        ) as i64))
     }
 
     /// Mesi interi (arrotondati per eccesso) fra due date.

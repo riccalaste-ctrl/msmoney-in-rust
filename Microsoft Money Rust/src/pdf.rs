@@ -225,6 +225,24 @@ impl PdfDoc {
         self.new_page();
     }
 
+    /// Numero di pagine costruite finora: è ciò che la finestra di stampa
+    /// mostra come limite dell'intervallo «Da / A».
+    pub fn page_count(&self) -> usize {
+        self.pages.len().max(1)
+    }
+
+    /// Tiene solo le pagine `from..=to` (1-based): rende effettiva la scelta
+    /// «Pagine» della finestra di stampa.
+    pub fn keep_pages(&mut self, from: usize, to: usize) {
+        if self.pages.is_empty() {
+            return;
+        }
+        let last = self.pages.len();
+        let from = from.clamp(1, last);
+        let to = to.clamp(from, last);
+        self.pages = self.pages[from - 1..to].to_vec();
+    }
+
     /// Costruisce il file PDF completo con xref e trailer.
     pub fn finish(&mut self) -> Vec<u8> {
         if self.pages.is_empty() {
@@ -323,7 +341,7 @@ impl PdfDoc {
         }
         let _ = write!(
             &mut out,
-            "trailer\n<< /Size {} /Root 1 0 R /Info << /Title ({}) /Producer (Microsoft Money 2000 Rust Edition) >> >>\nstartxref\n{xref_at}\n%%EOF\n",
+            "trailer\n<< /Size {} /Root 1 0 R /Info << /Title ({}) /Producer (Cifra) >> >>\nstartxref\n{xref_at}\n%%EOF\n",
             objects.len() + 1,
             escape_text(&self.title)
         );
@@ -525,6 +543,21 @@ fn sanitize_metadata(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keep_pages_tiene_solo_l_intervallo() {
+        let mut doc = PdfDoc::new("Prova");
+        doc.text("pagina 1");
+        doc.page_break();
+        doc.text("pagina 2");
+        doc.page_break();
+        doc.text("pagina 3");
+        assert_eq!(doc.page_count(), 3);
+        doc.keep_pages(2, 3);
+        assert_eq!(doc.page_count(), 2);
+        let bytes = doc.finish();
+        assert!(bytes.starts_with(b"%PDF-1.4"));
+    }
 
     #[test]
     fn struttura_pdf_valida() {
