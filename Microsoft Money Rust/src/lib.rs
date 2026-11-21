@@ -7,6 +7,7 @@
 pub mod arith;
 pub mod canon;
 pub mod csv;
+pub mod dataset_esteso;
 pub mod engine;
 pub mod help;
 pub mod install;

@@ -35,8 +35,7 @@ use microsoft_money_rust::engine::loans::{schedule as piano_ammortamento, LoanPa
 use microsoft_money_rust::model::{AccountKind, InvestKind, LoanTerms};
 use microsoft_money_rust::storage::Db;
 
-mod dataset_esteso;
-use dataset_esteso::{profilo_azienda, profilo_beneficiario, profilo_conto, serie_prezzi};
+use microsoft_money_rust::dataset_esteso::{profilo_azienda, profilo_beneficiario, profilo_conto, serie_prezzi};
 
 /// Giorno 0 del tipo data di OLE Automation (1899-12-30).
 fn giorni_ole(data: NaiveDate) -> f64 {
@@ -1303,7 +1302,7 @@ fn main() -> Result<()> {
     // Serie di quotazioni per titolo: un cammino mensile deterministico che
     // **chiude sul prezzo di carico** della posizione, così mercato e carico
     // non si contraddicono.
-    let mut serie_titoli: HashMap<i64, Vec<dataset_esteso::Quotazione>> = HashMap::new();
+    let mut serie_titoli: HashMap<i64, Vec<microsoft_money_rust::dataset_esteso::Quotazione>> = HashMap::new();
     for titolo in &titoli {
         let prezzo = prezzo_unitario.get(&titolo.id).copied().unwrap_or(0.0);
         let volatilita = match titolo.kind.as_str() {
@@ -1340,7 +1339,7 @@ fn main() -> Result<()> {
             .testo("szSymbol", &titolo.symbol)
             .numero("sct", sct);
         if let Some(ultima) = ultima_quotazione(titolo.id) {
-            let dodici: Vec<&dataset_esteso::Quotazione> = serie_titoli
+            let dodici: Vec<&microsoft_money_rust::dataset_esteso::Quotazione> = serie_titoli
                 .get(&titolo.id)
                 .map(|serie| serie.iter().rev().take(12).collect())
                 .unwrap_or_default();

@@ -12,7 +12,7 @@ use anyhow::{Context, Result};
 use chrono::{Datelike, NaiveDate};
 use rusqlite::{params, Connection, OptionalExtension};
 
-use crate::engine::loans::AmortRow;
+use crate::engine::loans::{self, AmortRow, LoanMethod, LoanParams};
 use crate::model::*;
 use crate::money::{Money, Price};
 
@@ -851,14 +851,18 @@ impl Db {
         }
         tx.execute(
             "INSERT OR REPLACE INTO settings(key,value) VALUES('seed_source',?1)",
-            params!["Microsoft Money 2000 Professional ITA — sample.mny"],
+            params!["Cifra — archivio di esempio"],
         )?;
         tx.commit()?;
         Ok(())
     }
 
-    /// Svuota i dati utente e ricarica il seed originale.
-    pub fn reset_to_seed(&mut self) -> Result<()> {
+    /// Svuota i dati utente lasciando schema e impostazioni.
+    ///
+    /// Serve a chi costruisce un archivio da zero (`--bin dataset`):
+    /// `Db::open` applica il seed dimostrativo al primo avvio, quindi senza
+    /// questa chiamata i dati nuovi finirebbero mescolati a quelli d'esempio.
+    pub fn clear_data(&mut self) -> Result<()> {
         self.conn.execute_batch(
             "DELETE FROM tx_split_orphans; DELETE FROM tx_splits; DELETE FROM transactions;
              DELETE FROM holdings; DELETE FROM budgets;
@@ -869,6 +873,12 @@ impl Db {
              DELETE FROM investment_tx; DELETE FROM invoice_lines; DELETE FROM invoices;
              DELETE FROM parties; DELETE FROM ofx_import;",
         )?;
+        Ok(())
+    }
+
+    /// Svuota i dati utente e ricarica il seed originale.
+    pub fn reset_to_seed(&mut self) -> Result<()> {
+        self.clear_data()?;
         self.seed_from_json(SEED_JSON)
     }
 
@@ -1262,10 +1272,8 @@ impl Db {
         }
         if !filter.text.trim().is_empty() {
             sql.push_str(
-                " AND (t.payee LIKE ?1x OR t.memo LIKE ?1x OR t.number LIKE ?1x \
-                 OR EXISTS(SELECT 1 FROM categories c WHERE c.id=t.category_id AND c.name LIKE ?1x))"
-                    .replace("?1x", "?")
-                    .as_str(),
+                " AND (t.payee LIKE ?1 OR t.memo LIKE ?1 OR t.number LIKE ?1 \
+                 OR EXISTS(SELECT 1 FROM categories c WHERE c.id=t.category_id AND c.name LIKE ?1))",
             );
             args.push(Box::new(format!("%{}%", filter.text.trim())));
         }
@@ -1884,7 +1892,7 @@ impl Db {
             "SELECT position,date,payment,expenses,interest,principal,balance FROM loan_plan
              WHERE account_id=?1 ORDER BY position",
         )?;
-        let rows = st.query_map(params![account_id], |r| {
+        let existing = st.query_map(params![account_id], |r| {
             let date: String = r.get(1)?;
             Ok(AmortRow {
                 number: r.get::<_, i64>(0)? as u32 + 1,
@@ -1896,7 +1904,28 @@ impl Db {
                 balance: Money::from_cents(r.get(6)?),
             })
         })?;
-        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        let rows = existing.collect::<rusqlite::Result<Vec<_>>>()?;
+        if rows.is_empty() {
+            // Un archivio importato porta le condizioni ma non la tabella del
+            // piano: il piano è una derivazione delle condizioni, non un dato
+            // che possa mancare. Senza questo, «Modifica prestito» rifiuta di
+            // aprire il wizard su un prestito appena importato.
+            if let Some(t) = self.loan_terms(account_id)? {
+                let params = LoanParams {
+                    principal: t.principal,
+                    annual_rate: t.annual_rate,
+                    months: t.months,
+                    method: LoanMethod::parse(&t.method),
+                    start: t.start,
+                    extra_payment: t.extra_payment,
+                    other_expenses: t.other_expenses,
+                };
+                let generated = loans::schedule(&params);
+                self.save_loan_plan(account_id, &generated)?;
+                return Ok(generated);
+            }
+        }
+        Ok(rows)
     }
 
     pub fn save_loan_plan(&self, account_id: i64, rows: &[AmortRow]) -> Result<()> {
@@ -2374,7 +2403,9 @@ impl Db {
         if from_rate <= 0.0 || to_rate <= 0.0 {
             return Ok(amount);
         }
-        Ok(Money::from_float(amount.units() / from_rate * to_rate))
+        // Un solo punto di conversione esatto, condiviso con il convertitore:
+        // due tassi già risolti e una divisione intera, mai due `f64`.
+        Ok(crate::engine::currency::convert_with_rates(amount, from_rate, to_rate))
     }
 
     /// Ripristina gli ultimi cambi salvati (`fx_USD`, `fx_GBP`, …).
@@ -2705,6 +2736,33 @@ fn csv_escape(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn il_filtro_testuale_cerca_in_tutti_i_campi_con_un_solo_parametro() {
+        let db = Db::memory(false).unwrap();
+        let mut account = Account::new("Conto", AccountKind::Bank);
+        db.save_account(&mut account).unwrap();
+        let date = NaiveDate::from_ymd_opt(2026, 1, 31).unwrap();
+        let mut paola = Transaction::new(account.id, date, Money::from_cents(-1000));
+        paola.payee = "Paola Frassi".into();
+        paola.memo = "affitto".into();
+        db.save_transaction(&mut paola).unwrap();
+        let mut altro = Transaction::new(account.id, date, Money::from_cents(-500));
+        altro.payee = "Fornitore".into();
+        altro.memo = "materiale".into();
+        db.save_transaction(&mut altro).unwrap();
+
+        let trovati = db
+            .transactions(&TxFilter { text: "Paola".into(), ..Default::default() })
+            .unwrap();
+        assert_eq!(trovati.len(), 1);
+        assert_eq!(trovati[0].tx.payee, "Paola Frassi");
+        let memo = db
+            .transactions(&TxFilter { text: "materiale".into(), ..Default::default() })
+            .unwrap();
+        assert_eq!(memo.len(), 1);
+        assert_eq!(memo[0].tx.payee, "Fornitore");
+    }
 
     #[test]
     fn riconciliazione_atomica_rollback_e_ripetizione() {
