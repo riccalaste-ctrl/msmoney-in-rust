@@ -3572,12 +3572,27 @@ fn main() -> Result<()> {
         // dall'intestazione di un archivio scritto da Money (come già si fa per
         // le tabelle delle fatture); le impostazioni nostre si applicano subito
         // dopo, sulla riga appena copiata.
+        let originale = archivio.row_bytes("dhd")?;
         let riferimento = MnyWrite::open(&radice.join("assets/sample.mny"))?;
         let intestazione = riferimento.row_bytes("dhd")?;
         archivio.write_rows("dhd", &intestazione)?;
         let grezze = archivio.row_bytes("dhd")?;
         if let Some(grezza) = grezze.first() {
             if let Some(mut riga) = RawRow::parse(grezza) {
+                // L'identità del file (`mguidFile`) è un valore proprio di ogni
+                // archivio: copiando la testata di Money si importava quella di
+                // un altro file e Money, all'apertura, mostrava «Money non è
+                // stato installato correttamente» (la chiusura poi falliva).
+                // Si riprende quella dell'archivio di partenza.
+                if let (Some(nostra), Some((slot, ordinale, _))) =
+                    (originale.first(), campo(&tabella, "mguidFile"))
+                {
+                    if let Some(nostra) = RawRow::parse(nostra) {
+                        let cella = nostra.cella(slot as u16).unwrap_or_default().to_vec();
+                        riga.estendi_fino_a(slot as u16);
+                        riga.imposta(slot as u16, Some(&cella), ordinale)?;
+                    }
+                }
                 imposta_campo(
                     &mut riga,
                     &tabella,
