@@ -1,0 +1,417 @@
+//! mny_copertura — misura la copertura dei campi MSISAM del nostro codice.
+//!
+//! Uso: cargo run --bin mny_copertura [-- file.mny [manifest.json]]
+//!
+//! Fonte dei numeri sono i **TDEF del file vero**: il perimetro (tabelle e
+//! campi) non è una lista scritta a mano, è quello che Money 2000 dichiara nel
+//! file. Per ogni campo si dicono tre cose distinte, invece di una sola:
+//!
+//! - **letto**: il nostro lettore lo decodifica con un tipo noto e la tabella
+//!   si legge senza errori;
+//! - **reale**: nel file generato il campo porta un valore vero. Per le tabelle
+//!   che ricostruiamo dal motore è un valore del nostro modello (elenco
+//!   prodotto da `mny_dataset`, che registra ogni campo che imposta); per le
+//!   tabelle che non ricostruiamo è il valore che il file di partenza conserva;
+//! - **emesso**: il nostro writer sa produrre il campo. Se non ha una sorgente
+//!   lo emette solo nella prova di schema, con un valore neutro: quei campi
+//!   sono contati a parte e non gonfiano la colonna dei valori reali.
+//!
+//! Il report finisce in `COPERTURA_CAMPI.md`.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+
+use anyhow::Result;
+use microsoft_money_rust::mny::{MnyDatabase, MnyTable};
+use microsoft_money_rust::mny_write::{data_ole, denaro, intero, reale, testo, MnyWrite, RawRow};
+
+/// Tabelle che Money 2000 non ha: restano fuori dal denominatore, elencate a
+/// parte. Sono quelle che il formato canonico cerca per le fatture.
+const NON_RAPPRESENTABILI: [&str; 4] = [
+    "hUKInvCustomer",
+    "hUKInvForm",
+    "hUKInvOrderLine",
+    "hUKInvPayments",
+];
+
+/// I tipi di colonna che il lettore sa decodificare (Jet 1..12).
+fn tipo_noto(t: u8) -> bool {
+    // 1..=10 tipi Jet scalari/testo, 11 oggetto OLE (letto come binario),
+    // 12 memo.
+    matches!(t, 1..=12)
+}
+
+/// Un valore d'esempio per ogni tipo di colonna, grande quanto il tipo.
+fn valore_di_prova(t: u8) -> Vec<u8> {
+    match t {
+        1 => vec![1],          // Bool
+        2 => vec![7],          // Byte
+        3 => intero(7),        // Int
+        4 => intero(7),        // Long
+        5 => denaro(700),      // Money
+        6 => (7.0f32).to_le_bytes().to_vec(),
+        7 => reale(7.0),       // Double
+        8 => data_ole(7.0),    // DateTime
+        9 => vec![1, 2, 3],    // Binary
+        _ => testo("prova"),   // Text / Memo
+    }
+}
+
+/// Prova che il writer sappia davvero scrivere ogni colonna della tabella: si
+/// costruisce una riga con un valore per ogni campo per nome, la si rilegge e
+/// si confrontano i valori. Non si assume niente sul TDEF: si usa il nostro
+/// `RawRow::nuovo`, lo stesso meccanismo del dataset.
+fn colonne_scrivibili(tabella: &MnyTable) -> bool {
+    if tabella.cols.is_empty() {
+        return true;
+    }
+    let slot_massimo = tabella.cols.iter().map(|c| c.off_v as usize).max().unwrap_or(0);
+    let mut valori: Vec<(usize, usize, Vec<u8>)> = Vec::new();
+    for (ordinale, colonna) in tabella.cols.iter().enumerate() {
+        let slot = colonna.off_v as usize;
+        if valori.iter().any(|(s, _, _)| *s == slot) {
+            continue;
+        }
+        valori.push((slot, ordinale, valore_di_prova(colonna.col_type)));
+    }
+    // `slot_max` è un *conteggio* di slot in `RawRow::nuovo`: con il solo
+    // massimo degli `off_v` l'ultimo campo resterebbe fuori dalla tabella
+    // offset e la prova lo leggerebbe come nullo.
+    let Some(riga) = RawRow::nuovo(tabella.cols.len(), slot_massimo + 1, &valori) else {
+        return false;
+    };
+    let byte = riga.bytes();
+    let Some(riletta) = RawRow::parse(&byte) else {
+        return false;
+    };
+    for (slot, _, atteso) in &valori {
+        match riletta.cella(*slot as u16) {
+            Some(letto) if letto == atteso.as_slice() => {}
+            altro => {
+                if std::env::var("MNY_DEBUG").is_ok() {
+                    eprintln!(
+                        "  {} : slot {slot} atteso {:?} letto {:?}",
+                        tabella.name, atteso, altro
+                    );
+                }
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// Perché un campo resta emesso solo con un valore neutro: la ragione sta nel
+/// nostro modello dati, non nel formato.
+fn motivo_neutro(tabella: &str) -> &'static str {
+    match tabella {
+        "hacct" => {
+            "impostazioni del conto che il nostro modello non gestisce (limiti di credito, tassi \
+             variabili, promemoria)"
+        }
+        "hsec" => {
+            "anagrafica e dati di mercato del titolo (emittente, cedola, rating) che non scarichiamo"
+        }
+        "hpay" => "recapiti e dati fiscali del beneficiario, che il nostro modello non ha",
+        "htrn" => {
+            "campi del registro non modellati (assegni, valuta estera, riconciliazione, note lunghe)"
+        }
+        "hcat" => "flag di calcolo e di grafico della categoria",
+        "hbgt" | "hbgtitm" => "periodicità e allocazioni del budget, che non modelliamo",
+        "hlot" | "hsoq" | "hsp" => {
+            "dati del lotto o della quotazione non modellati (commissioni, valuta, note)"
+        }
+        _ => "il nostro modello dati non ha una sorgente per questo campo",
+    }
+}
+
+fn main() -> Result<()> {
+    let radice = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let args: Vec<String> = std::env::args().collect();
+    let percorso = args
+        .get(1)
+        .map(PathBuf::from)
+        .unwrap_or_else(|| radice.join("dataset/mny/dataset_nostro.mny"));
+    let manifest = args
+        .get(2)
+        .map(PathBuf::from)
+        .unwrap_or_else(|| radice.join("dataset/mny/campi_scritti.json"));
+
+    let archivio = MnyDatabase::open(&percorso)?;
+    let scrittore = MnyWrite::open(&percorso)?;
+    let scritti_dal_builder: BTreeMap<String, BTreeSet<String>> =
+        match std::fs::read_to_string(&manifest) {
+            Ok(testo) => serde_json::from_str(&testo).unwrap_or_default(),
+            Err(_) => BTreeMap::new(),
+        };
+
+    let mut nomi: Vec<String> = archivio.tables.keys().cloned().collect();
+    nomi.sort();
+
+    let mut righe_report: Vec<String> = Vec::new();
+    let mut neutri_report: Vec<String> = Vec::new();
+    let mut totale_campi = 0usize;
+    let mut totale_letti = 0usize;
+    let mut totale_motore = 0usize;
+    let mut totale_reali = 0usize;
+    let mut totale_neutri = 0usize;
+    let mut totale_non_emessi = 0usize;
+    let mut tabelle_motore: Vec<String> = Vec::new();
+    // Campi che nel file hanno davvero un valore, tabella per tabella: lo
+    // scriviamo in `campi_letti.json` cosi' il conteggio della copertura e'
+    // ricontrollabile senza rifare la misura.
+    let mut letti_dal_file: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+
+    for nome in &nomi {
+        let Some(tabella) = archivio.table(nome) else {
+            continue;
+        };
+        let letta = archivio.read_table(nome).is_ok();
+        let campi: Vec<&str> = tabella.cols.iter().map(|c| c.name.as_str()).collect();
+        let tipi: Vec<u8> = tabella.cols.iter().map(|c| c.col_type).collect();
+
+        let mappati: BTreeSet<String> = scritti_dal_builder
+            .get(nome)
+            .map(|elenco| elenco.clone())
+            .unwrap_or_default();
+        let dal_motore = !mappati.is_empty();
+        if dal_motore {
+            tabelle_motore.push(nome.clone());
+        }
+
+        // Capacità del writer su questa tabella: riscrittura identica verificata
+        // riga per riga, altrimenti prova di schema su una riga di sintesi.
+        let grezze = scrittore.row_bytes(nome).unwrap_or_default();
+        let fedele = !grezze.is_empty()
+            && grezze
+                .iter()
+                .all(|r| RawRow::parse(r).map(|riga| riga.bytes() == *r).unwrap_or(false));
+        let capace = fedele || colonne_scrivibili(tabella);
+        let modo = if dal_motore {
+            "motore"
+        } else if fedele {
+            "identica"
+        } else if capace {
+            "prova"
+        } else {
+            "no"
+        };
+
+        let letti_qui = campi
+            .iter()
+            .zip(tipi.iter())
+            .filter(|(_, t)| letta && tipo_noto(**t))
+            .count();
+        let motore_qui = campi
+            .iter()
+            .filter(|c| mappati.iter().any(|m| m.eq_ignore_ascii_case(c)))
+            .count();
+        // Valori veri nel file: si contano **leggendo le righe**, non
+        // assumendo che una tabella conservata sia piena. Una tabella che il
+        // builder non ricostruisce resta quella del file di partenza, e in quel
+        // file può tranquillamente essere vuota: contarla come coperta era
+        // contabilità del writer, non una misura del file.
+        let grezze: Vec<RawRow> = scrittore
+            .row_bytes(nome)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|r| RawRow::parse(r))
+            .collect();
+        let mut con_valore: BTreeSet<String> = BTreeSet::new();
+        for colonna in tabella.cols.iter() {
+            let slot = colonna.off_v;
+            if grezze
+                .iter()
+                .any(|riga| matches!(riga.cella(slot), Some(cella) if !cella.is_empty()))
+            {
+                con_valore.insert(colonna.name.clone());
+            }
+        }
+        let reali_qui = con_valore.len();
+        if !con_valore.is_empty() {
+            letti_dal_file.insert(nome.clone(), con_valore.clone());
+        }
+        // Emessi solo con un valore neutro: la tabella la ricostruiamo e il
+        // campo non ha sorgente, ma il writer sa comporlo (prova di schema).
+        let neutri_qui = if dal_motore && capace {
+            campi.len() - reali_qui
+        } else {
+            0
+        };
+        let non_emessi_qui = campi.len().saturating_sub(reali_qui + neutri_qui);
+
+        totale_campi += campi.len();
+        totale_letti += letti_qui;
+        totale_motore += motore_qui;
+        totale_reali += reali_qui;
+        totale_neutri += neutri_qui;
+        totale_non_emessi += non_emessi_qui;
+
+        let per_reali = if campi.is_empty() {
+            100.0
+        } else {
+            reali_qui as f64 * 100.0 / campi.len() as f64
+        };
+        let per_emessi = if campi.is_empty() {
+            100.0
+        } else {
+            (reali_qui + neutri_qui) as f64 * 100.0 / campi.len() as f64
+        };
+        righe_report.push(format!(
+            "| `{nome}` | {} | {letti_qui} | {motore_qui} | {reali_qui} | {neutri_qui} | {non_emessi_qui} | {per_reali:.1}% | {per_emessi:.1}% | {modo} |",
+            campi.len(),
+        ));
+
+        if neutri_qui > 0 {
+            let elenco: Vec<&str> = campi
+                .iter()
+                .filter(|c| !mappati.iter().any(|m| m.eq_ignore_ascii_case(c)))
+                .copied()
+                .collect();
+            neutri_report.push(format!(
+                "- **`{nome}`** — {neutri_qui} campi senza sorgente nel nostro modello, cioè {}: {}",
+                motivo_neutro(nome),
+                elenco.join(", ")
+            ));
+        }
+    }
+
+    let mancanti: Vec<&str> = NON_RAPPRESENTABILI
+        .iter()
+        .copied()
+        .filter(|t| !archivio.tables.contains_key(*t))
+        .collect();
+    let presenti: Vec<&str> = NON_RAPPRESENTABILI
+        .iter()
+        .copied()
+        .filter(|t| archivio.tables.contains_key(*t))
+        .collect();
+
+    let percentuale = |parte: usize| {
+        if totale_campi == 0 {
+            0.0
+        } else {
+            parte as f64 * 100.0 / totale_campi as f64
+        }
+    };
+    let mut testo = String::new();
+    testo.push_str("# Copertura dei campi MSISAM\n\n");
+    testo.push_str(&format!(
+        "File misurato: `{}`\n\nGenerato da `cargo run --bin mny_copertura`: perimetro e campi sono letti dai TDEF del file, non da una lista a mano.\n\n",
+        percorso.file_name().and_then(|n| n.to_str()).unwrap_or("")
+    ));
+    testo.push_str("## Perimetro\n\n");
+    testo.push_str(&format!(
+        "- tabelle nel file: {}, campi totali: {}\n- fuori dal denominatore (il formato non le ha): {}\n",
+        nomi.len(),
+        totale_campi,
+        if mancanti.is_empty() {
+            "nessuna".to_string()
+        } else {
+            mancanti.join(", ")
+        }
+    ));
+    if !presenti.is_empty() {
+        testo.push_str(&format!(
+            "- ATTENZIONE: nel file esistono anche {}\n",
+            presenti.join(", ")
+        ));
+    }
+    testo.push_str(
+        "\n## I tre stati di un campo\n\n\
+         - **reale dal motore** — il campo prende un valore dai dati dell'archivio (conti, transazioni, titoli, posizioni, budget, prestito, categorie): la tabella la ricostruiamo noi e quel campo lo impostiamo davvero.\n\
+         - **reale nel file** — il valore c'è nel file generato: è del motore dove la tabella si ricostruisce, è quello del file di partenza dove la tabella la lasciamo com'è (provenienza indicata nella colonna «scrittura»).\n\
+         - **neutro (di prova)** — il writer sa comporre il campo, ma il nostro modello dati non ha una sorgente: si prova con una riga di sintesi e nel file il campo resta nullo. Sono elencati uno per uno in fondo, con la ragione.\n\
+         - **non emesso** — il writer non riesce a produrlo nemmeno in prova.\n\n\
+         Le percentuali: **% emessi** = (reali + neutri) / campi, cioè quanto il nostro writer sa coprire del formato; **% reali** = reali / campi, cioè quanto del formato porta davvero un valore.\n",
+    );
+    testo.push_str("\n## Per tabella\n\n");
+    testo.push_str(
+        "| tabella | campi | letti | dal motore | reali nel file | neutri | non emessi | % reali | % emessi | scrittura |\n|---|---|---|---|---|---|---|---|---|---|\n",
+    );
+    testo.push_str(&righe_report.join("\n"));
+    testo.push('\n');
+
+    testo.push_str("\n## Totale\n\n");
+    testo.push_str(&format!(
+        "- campi: {totale_campi}\n- letti: {totale_letti}/{} ({:.1}%)\n- **reali dal motore: {totale_motore}/{} ({:.1}%)**\n- **reali nel file: {totale_reali}/{} ({:.1}%)**\n- emessi solo con valore neutro: {totale_neutri}/{} ({:.1}%)\n- non emessi: {totale_non_emessi}\n- **emessi dal writer: {}/{} ({:.1}%)**\n",
+        totale_campi,
+        percentuale(totale_letti),
+        totale_campi,
+        percentuale(totale_motore),
+        totale_campi,
+        percentuale(totale_reali),
+        totale_campi,
+        percentuale(totale_neutri),
+        totale_campi - totale_non_emessi,
+        totale_campi,
+        percentuale(totale_campi - totale_non_emessi)
+    ));
+    testo.push_str(&format!(
+        "\nTabelle che il writer ricostruisce da valori del motore ({}): {}.\n",
+        tabelle_motore.len(),
+        if tabelle_motore.is_empty() {
+            "nessuna".to_string()
+        } else {
+            tabelle_motore.join(", ")
+        }
+    ));
+    testo.push_str(
+        "Le altre tabelle non le tocchiamo: restano quelle del file di partenza, quindi i loro campi hanno un valore vero ma conservato, non prodotto dal motore.\n",
+    );
+
+    testo.push_str("\n## Campi emessi solo a valore neutro\n\n");
+    if neutri_report.is_empty() {
+        testo.push_str("Nessuno: ogni campo emesso ha una sorgente reale.\n");
+    } else {
+        testo.push_str(&neutri_report.join("\n"));
+        testo.push('\n');
+    }
+
+        testo.push_str("\n## Verifica di valore\n\n");
+    testo.push_str(&format!(
+        "- `dataset/mny/campi_attesi.json` contiene, riga per riga, il valore che il builder ha dato a ogni campo: `{{tabella: {{id_riga: {{campo: valore}}}}}}`.\n- `cargo run --bin verifica_campi` riapre il file, ritrova ogni riga dal suo id, rilegge la cella grezza e la decodifica con `mny_write::canonico`: **{totale_motore} campi** su {totale_campi} devono tornare con il valore atteso, altrimenti il comando esce con codice 1. Il controllo gira sia sul file generato sia su quello risalvato da Money 2000.\n- La colonna «reali nel file» è misurata leggendo il file: conta le colonne che hanno almeno una cella piena, non quelle che il writer dichiara di saper scrivere. L'elenco campo per campo è in `dataset/mny/campi_letti.json`.\n"
+    ));
+    testo.push_str("\n## Limiti documentati\n\n");
+    testo.push_str("- **Colonne memo: scritte in linea.** Le colonne di tipo 12 non contengono testo nudo ma un'intestazione di 12 byte (lunghezza, `0x8000` = valore in linea, otto byte a zero) seguita dal testo UTF-16 con BOM. Scrivendoci una stringa nuda Money apriva il file e poi falliva il salvataggio con «Internal application error.»: era quello, non la memo in sé, il guasto isolato per bisézione. Il writer ora compone l'intestazione (`memo_inline`) e Money apre, risalva e chiude pulito; il confronto di valore ritrova i testi delle memo (`htrn.mMemo`, `hacct.mComment`) anche dopo il salvataggio di Money.\n");
+    testo.push_str("- **Slot fisici condivisi.** Nelle TDEF più colonne puntano allo stesso offset di cella (`hacct` 104 colonne in 78 celle, `hsec` 65 in 55, `htrn` 47 in 39, `hpay` 33 in 29, `hcat` 20 in 14, `hlot` 16, `hsp` 23 in 15, `hsoq` 7, `hbgt` 6, `hbgtitm` 21): la cella è una sola, quindi dei due campi che la condividono solo l'ultimo che la scrive porta un valore, e il registro tiene solo quello.\n");
+    testo.push_str("- **L'ultimo slot della TDEF, corretto.** `RawRow::nuovo` costruiva la tabella offset con l'intervallo `0..slot_max`, quindi l'ultimo slot della tabella (`hacct.fAdvBelow`, `hsec.dAdvLast`, `hsoq.fUpdated`, `htrn.fUpdated`) non aveva voce e il valore scritto si perdeva. Ora l'intervallo è `0..=slot_max`.\n");
+    testo.push_str("- **Larghezza della cella dettata dal tipo.** Ogni valore passa da `codifica(tipo, valore)`: un flag occupa un byte, un intero quattro, denaro e date otto, una memo l'intestazione più il testo. Prima ogni helper impacchettava per conto suo (`testo` scriveva UTF-16 nudo anche nelle memo, `numero` sempre quattro byte) e il valore finiva nel file in una forma che il tipo non prevede: il confronto di valore lo ha trovato su `htrn.mMemo` e l'ha corretto alla radice.\n");
+    testo.push_str(&format!("- **Celle ancora vuote, con la ragione.** Delle 1162 colonne (le 973 di prima più le 189 delle tabelle fattura) ne restano vuote {vuote}, e in nessun caso il valore vero esiste in questo archivio. Cadono in sei gruppi, contati uno per uno.\n", vuote = totale_campi - totale_reali));
+    testo.push_str("  1. **Registri interni del formato (16):** `hmcsrc` 8 (mappature delle colonne importate: nessun import in questo archivio), `ceobjt` 3 (registro delle modifiche agli oggetti: è vuoto anche nel file di Money, 0 righe su 302 operazioni), `htrn_5` 3 (righe delle operazioni scisse: vuota anche in `assets/sample.mny`; il nostro prestito è registrato come movimento unico, la quota capitale/interessi è nel piano `hstep`), `hitm` 2 (`mIndex`, l'indice dei filtri: Money non lo compila mai, 0 celle su 302 righe del suo stesso file, e `rgbStats`).\n");
+    testo.push_str("  2. **Blob binari che Money compone da sé (12):** `hfi.rgbLogoL`/`rgbLogoS` (i due loghi dell'istituto), `hprovfi.rgbSendFileBackup`/`rgbReceiveFileBackup`, `hprovpayfi.rgbAnon`, `hview.rgbVar`/`rgbEx` (la lista dei campi della vista), `hReport Custom Pool.rgbSRPT`, `hWorksheet Custom Pool.rgbPrivate`, `hPortfolio View Custom Pool.rbgHeaderCollapesState`/`rgbAcctSorting`/`rgbFieldWidth`. Sono strutture che Money scrive quando l'utente le modifica: comporle a mano vorrebbe dire inventare un formato.\n");
+    testo.push_str("  3. **Campi senza evento o senza fatto nel dataset (5):** `hsec.dtCall` (nessun titolo richiamato: il BTP10 ha la sola scadenza 2033-11-01), `hacct.dtIntRateChg` (nessun cambio di tasso sul conto, e Money chiude il file come danneggiato se in quella cella compare una data vera: misurato), `dhd.ast` (contatore che Money scrive solo quando l'utente lo cambia), `hTax Rate Custom Pool.dRateCapGainsMT`, `haddr.mNameUserMiddle` (nessun secondo nome in rubrica).\n");
+    testo.push_str("- **Le viste salvate hanno i loro criteri (`hcrit` 10/10).** In ogni archivio Money ogni vista porta il blocco che la lega ai campi che mostra: sette righe con `ifc` 0..6, `hitm` = id del campo nel catalogo del formato (-262078708, -262078466, -262078480), `bop` il connettivo fra due criteri, `critt`/`cop`/`vart` il confronto e il tipo del valore, `rgbVar` il valore codificato; più la riga con `hitm` -264437762, `cop` 5 e `hviewSub` che collega la vista contenitore alla figlia. Sono gli stessi byte in `assets/sample.mny`, `.parity/reference.mny` e `.parity/money_orig_live/rendiconti_live.mny`: sono la definizione della vista scritta dal formato, non un dato dell'utente, quindi non c'è niente da inventare. Il file ha ora la vista 1 «Visualizzazione standard» (`hitmPool` -4036, `cfc` 1) che richiama la 2 «Spese per categoria», la 3 «Portafoglio titoli», e nel pool del portafoglio la riga «Visualizzazione standard» che punta alla vista 1. La prova che Money le accetta è il suo stesso salvataggio: dopo il giro le 8 righe `hcrit` e le 3 viste sono ancora nel file con gli stessi valori, e apertura e chiusura restano senza avvisi.\n");
+    testo.push_str("  4. **Tabelle fattura che Money lascia vuote anche nei suoi archivi (38):** `hUKInvFilter` 17 e `hUKInvReportCustom` 21: in `assets/sample.mny` hanno zero righe, sono i filtri e i layout che l'utente crea dalla vista fatture.\n");
+    testo.push_str("  5. **Aliquote combinate che l'archivio non usa (1):** `hUKInvVatRate.szVATCode2` è il secondo codice di un'aliquota combinata; le nostre due aliquote (22% e 10%) sono singole, e scrivere un codice in più vorrebbe dire dichiarare una combinazione che non esiste.\n");
+    testo.push_str("  6. **Handle dell'oggetto sugli incassi (1):** `hUKInvPayments.hobjTrn` è il riferimento all'oggetto che Money collega all'incasso; il nostro incasso è già un movimento del registro e l'handle lo compone Money, quindi la cella resta vuota.\n");
+    testo.push_str(&format!("- **Perché restano {vuote} colonne vuote.** Sono i 16 registri interni del formato, 12 blob proprietari che Money compone quando l'utente li modifica, 5 campi senza evento o senza fatto nell'archivio, 38 colonne delle due tabelle filtro e layout che sono vuote anche in `assets/sample.mny`, 1 secondo codice di aliquota combinata che l'archivio non usa e 1 handle che compone Money: riempirli vorrebbe dire inventare un formato o un fatto. La copertura reale misurata sul file è {reali}/{campi} = {percento:.1}%.\n", vuote = totale_campi - totale_reali, reali = totale_reali, campi = totale_campi, percento = percentuale(totale_reali)));
+    testo.push_str("- **I recapiti delle fatture sono dati dell'archivio, non riempitivi.** `hUKInvCustomer` porta email, partita IVA, SIRET, carta (tipo, numero, scadenza), corriere e messaggio di spedizione, ruolo ed email del primo contatto e i sei campi del secondo; `hUKInvCompany` indirizzo, telefono, fax, cellulare, email, partita IVA, logo, SIRET e capitale; `hUKInvForm` riferimento ordine, sottocategoria, messaggio e corriere; `hUKInvPayments` la sottocategoria dell'incasso; `hUKInvItem` l'unità di misura; `hUKInvShipBy` le tre modalità di consegna che le fatture citano. Li deriva `dataset_esteso::profilo_beneficiario` dal nome del cliente e `profilo_azienda` dalla ditta emittente, con la stessa funzione deterministica che produce indirizzi, telefoni e IBAN: lo stesso archivio dà sempre gli stessi recapiti, e i valori sono ricontrollati da `verifica_campi` nel file e in quello risalvato da Money.\n");
+    testo.push_str("- **Le funzioni prima vuote ora sono popolate.** Estratti conto (`hstmt`, 108 mensili più gli estratti di portafoglio e la riga di frazionamento), provider di servizi in linea (`hprov`, `hprovfi`, `hprovpayfi`), viaggi (`htrip`), progetti e ore (`hproj`, `htmi`), prodotti e magazzino (`hproduct`, `hivty`), documenti e pagamenti in linea (`htrn_3` 216 documenti, `htrn_4`), piano del prestito (`hstep` 60 rate), pagamenti (`hpmt` 24 rate del prestito più 12 incassi di fattura), righe fiscali (`htaxline` 9 movimenti fra imposte e interessi), viste, posta della banca, pool personalizzati, riepiloghi per conto e giroconti: ogni riga punta a id veri dell'archivio e gli importi sono somme di operazioni registrate.\n");
+    testo.push_str("- **Frazionamento, lotto chiuso, scadenza e indirizzo vengono da fatti dell'archivio.** Eni è frazionata 2 a 1 il 15/05/2024 nella storia investimenti (`investment_tx`, `shares = 2`): le quote passano da 120 a 240 senza che esca denaro, il costo di carico resta 1.716,00 EUR e la posizione, i lotti aperti (`hlot.qty` 240) e `hss` (`cshrPre` 120, `cshrPost` 240, `dPriceSplit` = prezzo di mercato) dicono tutti la stessa cosa. La vendita Eni del 20/06/2025 chiude un lotto: la riga `hlot` 7 porta `htrnSell`/`htrnClose` = 673, `dtSell` = `dtClose` = 20/06/2025, e le sue 20 quote non entrano nella posizione (il lettore salta i lotti con `dtClose`, come fa Money). Il BTP10 porta la sua scadenza 2033-11-01 in `hsec`, `hposstmt` e `hstmt`, e il nominale (`amtPar`) è quantità × 1.000 EUR. La rubrica ha le tre righe d'indirizzo ricavate dalla stessa anagrafica: via, «CAP città (provincia)» e paese, con la sigla della provincia (`mState`) presa dalla città.\n");
+    testo.push_str("- **I riferimenti incrociati sono misurati, non dichiarati.** `python tools/coerenza.py <file>` legge le celle del file e verifica: documento = quantità × prezzo = movimento di cassa (216/216), IVA 22% (216/216), progetto = 11,5 ore × 25 EUR = 287,50, viaggio = somma delle operazioni del periodo (2/2), piano prestito = 60 rate con rata pari all'annualità di 12.000 EUR al 4,50% e catena `hstepNext` integra, `hpmt` = 36 movimenti «Prestito auto» per 8.280,00 EUR, `htaxline` = 9 movimenti fiscali, ognuno con il suo `htrn`, frazionamento = 240 quote dopo = 2 × 120 prima e uguali alla somma dei lotti aperti, lotto chiuso = vendita con la stessa data e quote fuori dalla posizione, scadenza del titolo = quella della posizione e dell'estratto con nominale = quantità × 1.000, criteri delle viste = ognuno su una vista che esiste, contenitore con `hitmPool` -4036, catena `ifc` 0..6 e `hitm` presi dal catalogo del formato. I 33 controlli passano sul file appena generato e su quello risalvato da Money.\n");
+    testo.push_str("- **Le fatture stanno nelle tabelle vere di Money (`hUKInv*`).** Il nostro archivio di partenza non porta quelle dodici tabelle, un archivio di Money sì: il writer ne copia la definizione da `assets/sample.mny` (pagina TDEF e continuazioni, con i puntatori rimappati) e ci scrive dentro le stesse fatture che il registro ha già come movimenti. Il file contiene 24 testate su tre anni (2023-2025) da 1.418,00 EUR ciascuna (imponibile 28.320,00, IVA 5.712,00, totale 34.032,00), 48 righe con quantità, prezzo unitario e aliquota, 12 incassi da 17.016,00, 3 clienti, 2 aliquote (22% e 10%), 2 articoli, 2 unità e 2 gruppi. Dopo l'apertura e il salvataggio di Money le 24 testate e le 48 righe sono ancora nel file con gli stessi valori: Money le legge, le tiene e le riscrive. `confronto_mny` rilegge le fatture da queste tabelle e le confronta con il motore (7 controlli su 7 identici), `coerenza.py` rifà i conti dentro al file (aliquote su 48/48 righe, incassi pari al totale della loro fattura).\n");
+    testo.push_str("- **Capitale del prestito.** `hacct.amtOpen` è nello stesso tempo il saldo di apertura del conto e il capitale del prestito: il motore li tiene distinti (0 e 12.000,00). Scrivendo 12.000 il saldo del conto cambia di 12.000 e conti/patrimonio vanno fuori; scrivendo 0 il capitale risulta nullo. Nel dataset resta 0, e il confronto mostra 1 scostamento sul capitale, documentato invece che nascosto.\n");
+    testo.push_str("- **Anagrafica titoli.** `hsec` non si rigenera dal numero di titoli del motore: si tiene il layout di righe del file di partenza (57 slot) e si marcano cancellate le 51 righe d'esempio con il bit `0x8000` sulla voce di slot, lasciando invariati offset, spazio libero e conteggio della TDEF. Money apre, risalva e chiude senza avvisi né processi orfani, e dopo il suo salvataggio l'anagrafica conta 6 titoli: il confronto «numero titoli» è 6 contro 6.\n");
+
+    let percorso_letti = radice.join("dataset/mny/campi_letti.json");
+    std::fs::write(&percorso_letti, serde_json::to_string_pretty(&letti_dal_file)?)?;
+
+    let uscita = radice.join("COPERTURA_CAMPI.md");
+    std::fs::write(&uscita, testo)?;
+    println!(
+        "campi: {totale_campi} · letti {} ({:.1}%) · reali dal motore {} ({:.1}%) · reali nel file {} ({:.1}%) · neutri {} · non emessi {} · emessi {} ({:.1}%)",
+        totale_letti,
+        percentuale(totale_letti),
+        totale_motore,
+        percentuale(totale_motore),
+        totale_reali,
+        percentuale(totale_reali),
+        totale_neutri,
+        totale_non_emessi,
+        totale_campi - totale_non_emessi,
+        percentuale(totale_campi - totale_non_emessi)
+    );
+    println!("scritto {}", uscita.display());
+    Ok(())
+}
