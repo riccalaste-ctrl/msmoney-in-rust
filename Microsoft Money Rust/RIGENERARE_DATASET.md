@@ -23,7 +23,9 @@ Servono Rust 1.85 o successivo e Python 3. Dalla cartella `Microsoft Money Rust`
 (dopo `git clone`, senza nessun file copiato a mano):
 
 ```bash
-# 0. compilazione: la prima volta compila tutte le dipendenze, circa 5 minuti
+# 0. compilazione: la prima volta compila tutte le dipendenze, circa 4-5 minuti.
+#    Produce anche gli strumenti dei controlli: mny_dump (lo lancia coerenza.py),
+#    verifica_campi, confronto_mny e mny_copertura
 cargo build
 
 # 1. ingressi: scheletro .mny e database del motore  (--forza per rifarli da zero)
