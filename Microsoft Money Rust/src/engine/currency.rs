@@ -7,6 +7,7 @@ use chrono::NaiveDate;
 
 use crate::arith::{div_round, scale_decimal, Rounding};
 use crate::money::Money;
+use crate::translated::api;
 
 /// Valuta supportata con cambio fisso verso l'euro (valute dell'eurozona) o
 /// tasso indicativo modificabile per le altre.
@@ -39,31 +40,15 @@ pub const CURRENCIES: &[CurrencyInfo] = &[
     CurrencyInfo { code: "JPY", name: "Yen giapponese", symbol: "¥", per_eur: 0.0 },
 ];
 
-/// `inv7:600be24c` — vero per le lettere ASCII. La regola sta qui, non nel
-/// codice tradotto: il motore non deve dipendere dai moduli importati.
-fn is_alpha(byte: i8) -> bool {
-    (byte as u8).is_ascii_alphabetic()
-}
-
-/// `inv7:6009877b` — id valido per la tabella delle valute (`0..45`).
-fn is_valid_currency_id(id: i32) -> bool {
-    (0..0x2d).contains(&id)
-}
-
-/// `inv7:600bfb55` — minuscole ASCII in maiuscole, il resto invariato.
-fn upper_ascii_str(testo: &str) -> String {
-    testo.to_ascii_uppercase()
-}
-
 pub fn info(code: &str) -> Option<&'static CurrencyInfo> {
-    if code.len() != 3 || !code.bytes().all(|b| is_alpha(b as i8)) {
+    if code.len() != 3 || !code.bytes().all(|b| api::is_alpha(b as i8)) {
         return None;
     }
     CURRENCIES.iter().find(|c| c.code == code)
 }
 
 pub fn code_at(index: usize) -> &'static str {
-    if !is_valid_currency_id(index as i32) {
+    if !api::is_valid_currency_id(index as i32) {
         return "EUR";
     }
     CURRENCIES.get(index).map(|c| c.code).unwrap_or("EUR")
@@ -110,7 +95,7 @@ fn live() -> &'static Mutex<HashMap<String, f64>> {
 }
 
 pub fn set_live_rate(code: &str, per_eur: f64) {
-    let code = upper_ascii_str(code.trim());
+    let code = api::upper_ascii_str(code.trim());
     if code.is_empty() || !per_eur.is_finite() || per_eur <= 0.0 {
         return;
     }
@@ -120,7 +105,7 @@ pub fn set_live_rate(code: &str, per_eur: f64) {
 }
 
 pub fn live_rate(code: &str) -> Option<f64> {
-    let code = upper_ascii_str(code.trim());
+    let code = api::upper_ascii_str(code.trim());
     live().lock().ok().and_then(|map| map.get(&code).copied())
 }
 
