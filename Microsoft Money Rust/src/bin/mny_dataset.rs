@@ -3600,6 +3600,12 @@ fn main() -> Result<()> {
                         riga.imposta(slot as u16, Some(&cella), ordinale)?;
                     }
                 }
+                // Esperimento documentato: un GUID nostro derivato dal seed
+                // (FNV-1a dei byte del seed, sparsi sulla lunghezza della cella)
+                // è stato provato e **rifiutato** da Money: all'apertura
+                // compare «Money non è stato installato correttamente.
+                // Eseguire nuovamente il programma di installazione.» e la
+                // chiusura fallisce con «Impossibile chiudere Money.».
                 imposta_campo(
                     &mut riga,
                     &tabella,
@@ -4308,6 +4314,71 @@ fn main() -> Result<()> {
             }
             let pagine = archivio.append_rows("hUKInvPayments", &righe)?;
             println!("hUKInvPayments: {} incassi in {} pagine", righe.len(), pagine);
+        }
+
+        // Filtro della vista fatture: «Fatture aperte 2025» è un filtro vero —
+        // intervallo di date dell'esercizio e aliquota 22% — non un riempitivo.
+        if !salta("hUKInvFilter") {
+            if let Some(tabella) = archivio.tables.get("hUKInvFilter").cloned() {
+                let mut riga = Riga::nuova(&tabella);
+                riga.numero("hUKInvFilter", 1)
+                    .testo("szFull", "Fatture aperte 2025")
+                    .testo("szAls", "fatture aperte 2025")
+                    // `fHidden` divide la cella con `lView`: scrivendo prima il
+                    // numero di vista il flag resta leggibile dal primo byte.
+                    .numero("lView", 1)
+                    .numero("lFilter", 1)
+                    .testo("szName", "Fatture aperte 2025")
+                    .testo("szGroup", "Fatture")
+                    .numero("lPayTerms", 0)
+                    .soldi("crcMinAmt", 0)
+                    .soldi("crcMaxAmt", 0)
+                    .numero("lCompareAmt", 0)
+                    .data("dtFrom", NaiveDate::from_ymd_opt(2025, 1, 1).expect("inizio 2025"))
+                    .data("dtTo", NaiveDate::from_ymd_opt(2025, 12, 31).expect("fine 2025"))
+                    .numero("lDateWhat", 1)
+                    .numero("lDays", 0)
+                    .testo("szVATCode", "22");
+                let righe = vec![riga.byte()];
+                let pagine = archivio.append_rows("hUKInvFilter", &righe)?;
+                println!("hUKInvFilter: {} filtri in {} pagine", righe.len(), pagine);
+            }
+        }
+
+        // Layout di stampa fatture: i caratteri dei titoli e delle righe sono
+        // una scelta nostra, il resto lo compone Money.
+        if !salta("hUKInvReportCustom") {
+            if let Some(tabella) = archivio.tables.get("hUKInvReportCustom").cloned() {
+                let mut riga = Riga::nuova(&tabella);
+                riga.numero("hUKInvReportCustom", 1)
+                    .testo("szFull", "Layout fatture standard")
+                    .testo("szAls", "layout fatture standard")
+                    // `fHidden` divide la cella con `lReportNumber`.
+                    .numero("lReportNumber", 1);
+                for (indice, (font, punti)) in [
+                    ("Times New Roman", 12i64),
+                    ("Arial", 10),
+                    ("Arial", 9),
+                    ("Arial", 8),
+                    ("Arial", 8),
+                    ("Arial", 7),
+                    ("Arial", 7),
+                    ("Arial", 6),
+                ]
+                .iter()
+                .enumerate()
+                {
+                    riga.testo(&format!("szFont{}", indice + 1), font)
+                        .numero(&format!("szFont{}Size", indice + 1), *punti);
+                }
+                let righe = vec![riga.byte()];
+                let pagine = archivio.append_rows("hUKInvReportCustom", &righe)?;
+                println!(
+                    "hUKInvReportCustom: {} layout in {} pagine",
+                    righe.len(),
+                    pagine
+                );
+            }
         }
     }
 

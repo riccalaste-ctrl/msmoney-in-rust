@@ -52,15 +52,15 @@ Numeri attesi:
 
 | controllo | atteso |
 |---|---|
-| `verifica_campi` | 1985 righe, **45.642 valori, 0 scarti** |
+| `verifica_campi` | 1987 righe, **45.678 valori, 0 scarti** |
 | `coerenza.py` | **36 controlli, 0 falliti** (39 fatture × 2 righe, IVA 22/10/4/esente su 78/78, 25 incassi) |
 | `confronto_mny` | **338 confronti, 0 scostamenti** |
-| `mny_copertura` | **1061/1162 = 91,3%** (valori leggibili nelle righe visibili) |
+| `mny_copertura` | **1099/1162 = 94,6%** (valori leggibili nelle righe visibili) |
 
 Il file prodotto è deterministico: il suo SHA-256 è
 
 ```
-4ba61d1391b3e0d67d34bb185682d904732ca26081cb30ed0e514dc2bdcc4a86
+226702338098ef28b2e3c6c41b31695c5e48070732189069b409b0f11c3b3c89
 ```
 
 Se cambia, qualcosa nella catena non è più riproducibile: i tre ingressi da
@@ -73,7 +73,7 @@ git clone <repository> /tmp/prova && cd "/tmp/prova/Microsoft Money Rust"
 cargo build
 python tools/prepara_dataset.py --forza
 cargo run --bin mny_dataset -- dataset/mny/dataset_nostro.mny
-sha256sum dataset/mny/dataset_nostro.mny    # 4ba61d13…cc4a86
+sha256sum dataset/mny/dataset_nostro.mny    # 22670233…3c89
 cargo run --bin verifica_campi -- dataset/mny/dataset_nostro.mny dataset/mny/campi_attesi.json
 python tools/coerenza.py dataset/mny/dataset_nostro.mny
 cargo run --bin confronto_mny -- --mny dataset/mny/dataset_nostro.mny
@@ -95,4 +95,4 @@ cargo run --bin verifica_campi -- "$TEMP/giro.mny" dataset/mny/campi_attesi.json
 
 Atteso: `esito: pulito`, `mostrato: true` (finestra col nome del file),
 `avvisi_apertura` e `avvisi_chiusura` vuoti, `orfani: false`, `risalvato: true`,
-e sul file risalvato ancora **45.642 valori con 0 scarti**.
+e sul file risalvato ancora **45.678 valori con 0 scarti**.
