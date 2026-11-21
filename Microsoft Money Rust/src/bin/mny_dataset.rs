@@ -1358,6 +1358,14 @@ fn main() -> Result<()> {
                 titolo.symbol.bytes().fold(0u32, |acc, b| acc.wrapping_mul(31) + b as u32)
                     % 4_000_000_000u32
             );
+            // Le colonne che condividono la cella con un flag si scrivono per
+            // prime: il valore informativo (massimo a 52 settimane,
+            // capitalizzazione, massimi e minimi) occupa la cella, e il flag
+            // che la condivide resta leggibile dal primo byte, come fa Money.
+            riga.per_tipo("d52WeekHigh", r(massimo))
+                .per_tipo("dCapitalization", r(ultima.close * quote * 1000.0))
+                .per_tipo("amtAdvHigh", r(massimo))
+                .per_tipo("amtAdvLow", r(minimo));
             riga.per_tipo("szExchg", t(if azione { "MIL" } else { "" }))
                 .per_tipo("mComment", t(&titolo.name))
                 .per_tipo("fHidden", b(false))

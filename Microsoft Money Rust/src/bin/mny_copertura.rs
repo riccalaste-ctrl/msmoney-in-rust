@@ -211,19 +211,24 @@ fn main() -> Result<()> {
         // builder non ricostruisce resta quella del file di partenza, e in quel
         // file può tranquillamente essere vuota: contarla come coperta era
         // contabilità del writer, non una misura del file.
-        let grezze: Vec<RawRow> = scrittore
-            .row_bytes(nome)
-            .unwrap_or_default()
-            .iter()
-            .filter_map(|r| RawRow::parse(r))
-            .collect();
+        // Si leggono i valori **decodificati dal file** (`read_table`), colonna
+        // per colonna: la cella grezza dipende dagli offset della TDEF e dagli
+        // slot condivisi, quindi misurava la tabella offset del writer invece
+        // del contenuto. La testata `dhd`, per esempio, nel file ha 24 valori su
+        // 25 ma ne risultavano 5.
+        let decodificate = archivio.read_table(nome).unwrap_or_default();
         let mut con_valore: BTreeSet<String> = BTreeSet::new();
         for colonna in tabella.cols.iter() {
-            let slot = colonna.off_v;
-            if grezze
-                .iter()
-                .any(|riga| matches!(riga.cella(slot), Some(cella) if !cella.is_empty()))
-            {
+            let piena = decodificate.iter().any(|riga| match riga.get(&colonna.name) {
+                Some(valore) => {
+                    let testo = format!("{valore:?}");
+                    !testo.contains("Null")
+                        && !testo.contains("Text(\"\")")
+                        && !testo.contains("Bytes([])")
+                }
+                None => false,
+            });
+            if piena {
                 con_valore.insert(colonna.name.clone());
             }
         }
@@ -377,7 +382,7 @@ fn main() -> Result<()> {
     testo.push_str("- **Slot fisici condivisi.** Nelle TDEF più colonne puntano allo stesso offset di cella (`hacct` 104 colonne in 78 celle, `hsec` 65 in 55, `htrn` 47 in 39, `hpay` 33 in 29, `hcat` 20 in 14, `hlot` 16, `hsp` 23 in 15, `hsoq` 7, `hbgt` 6, `hbgtitm` 21): la cella è una sola, quindi dei due campi che la condividono solo l'ultimo che la scrive porta un valore, e il registro tiene solo quello.\n");
     testo.push_str("- **L'ultimo slot della TDEF, corretto.** `RawRow::nuovo` costruiva la tabella offset con l'intervallo `0..slot_max`, quindi l'ultimo slot della tabella (`hacct.fAdvBelow`, `hsec.dAdvLast`, `hsoq.fUpdated`, `htrn.fUpdated`) non aveva voce e il valore scritto si perdeva. Ora l'intervallo è `0..=slot_max`.\n");
     testo.push_str("- **Larghezza della cella dettata dal tipo.** Ogni valore passa da `codifica(tipo, valore)`: un flag occupa un byte, un intero quattro, denaro e date otto, una memo l'intestazione più il testo. Prima ogni helper impacchettava per conto suo (`testo` scriveva UTF-16 nudo anche nelle memo, `numero` sempre quattro byte) e il valore finiva nel file in una forma che il tipo non prevede: il confronto di valore lo ha trovato su `htrn.mMemo` e l'ha corretto alla radice.\n");
-    testo.push_str(&format!("- **Celle ancora vuote, con la ragione.** Delle 1162 colonne (le 973 di prima più le 189 delle tabelle fattura) ne restano vuote {vuote}, e in nessun caso il valore vero esiste in questo archivio. Cadono in sei gruppi, contati uno per uno.\n", vuote = totale_campi - totale_reali));
+    testo.push_str(&format!("- **Celle ancora vuote, con la ragione.** Delle 1162 colonne (le 973 di prima più le 189 delle tabelle fattura) ne restano vuote {vuote}, e in nessun caso il valore vero esiste in questo archivio. Cadono in sette gruppi; i conteggi esatti, tabella per tabella, sono nella tabella qui sopra.\n", vuote = totale_campi - totale_reali));
     testo.push_str("  1. **Registri interni del formato (16):** `hmcsrc` 8 (mappature delle colonne importate: nessun import in questo archivio), `ceobjt` 3 (registro delle modifiche agli oggetti: è vuoto anche nel file di Money, 0 righe su 302 operazioni), `htrn_5` 3 (righe delle operazioni scisse: vuota anche in `assets/sample.mny`; il nostro prestito è registrato come movimento unico, la quota capitale/interessi è nel piano `hstep`), `hitm` 2 (`mIndex`, l'indice dei filtri: Money non lo compila mai, 0 celle su 302 righe del suo stesso file, e `rgbStats`).\n");
     testo.push_str("  2. **Blob binari che Money compone da sé (12):** `hfi.rgbLogoL`/`rgbLogoS` (i due loghi dell'istituto), `hprovfi.rgbSendFileBackup`/`rgbReceiveFileBackup`, `hprovpayfi.rgbAnon`, `hview.rgbVar`/`rgbEx` (la lista dei campi della vista), `hReport Custom Pool.rgbSRPT`, `hWorksheet Custom Pool.rgbPrivate`, `hPortfolio View Custom Pool.rbgHeaderCollapesState`/`rgbAcctSorting`/`rgbFieldWidth`. Sono strutture che Money scrive quando l'utente le modifica: comporle a mano vorrebbe dire inventare un formato.\n");
     testo.push_str("  3. **Campi senza evento o senza fatto nel dataset (5):** `hsec.dtCall` (nessun titolo richiamato: il BTP10 ha la sola scadenza 2033-11-01), `hacct.dtIntRateChg` (nessun cambio di tasso sul conto, e Money chiude il file come danneggiato se in quella cella compare una data vera: misurato), `dhd.ast` (contatore che Money scrive solo quando l'utente lo cambia), `hTax Rate Custom Pool.dRateCapGainsMT`, `haddr.mNameUserMiddle` (nessun secondo nome in rubrica).\n");
@@ -385,7 +390,8 @@ fn main() -> Result<()> {
     testo.push_str("  4. **Tabelle fattura che Money lascia vuote anche nei suoi archivi (38):** `hUKInvFilter` 17 e `hUKInvReportCustom` 21: in `assets/sample.mny` hanno zero righe, sono i filtri e i layout che l'utente crea dalla vista fatture.\n");
     testo.push_str("  5. **Aliquote combinate che l'archivio non usa (1):** `hUKInvVatRate.szVATCode2` è il secondo codice di un'aliquota combinata; le nostre quattro aliquote (22%, 10%, 4% ed esente) sono singole, e scrivere un codice in più vorrebbe dire dichiarare una combinazione che non esiste.\n");
     testo.push_str("  6. **Handle dell'oggetto sugli incassi (1):** `hUKInvPayments.hobjTrn` è il riferimento all'oggetto che Money collega all'incasso; il nostro incasso è già un movimento del registro e l'handle lo compone Money, quindi la cella resta vuota.\n");
-    testo.push_str(&format!("- **Perché restano {vuote} colonne vuote.** Sono i 16 registri interni del formato, 12 blob proprietari che Money compone quando l'utente li modifica, 5 campi senza evento o senza fatto nell'archivio, 38 colonne delle due tabelle filtro e layout che sono vuote anche in `assets/sample.mny`, 1 secondo codice di aliquota combinata che l'archivio non usa e 1 handle che compone Money: riempirli vorrebbe dire inventare un formato o un fatto. La copertura reale misurata sul file è {reali}/{campi} = {percento:.1}%.\n", vuote = totale_campi - totale_reali, reali = totale_reali, campi = totale_campi, percento = percentuale(totale_reali)));
+    testo.push_str("  7. **Colonne che condividono la cella fisica (una per coppia):** nella TDEF due colonne possono puntare allo stesso offset (`hsec.sic`/`fHidden`, `hsec.d52WeekHigh`/`fGetHistQuotes`, `hacct.grp`/`fVatEnabled`, `hUKInvVatRate.szVATCode1`/`fCombined`, `htrn.mFiStmtId`/`fPrint`), quindi la cella è una sola e non può portare due valori distinti. Prima l'una e l'altra risultavano coperte perché si contava la cella, non il valore letto; ora si conta il valore leggibile, e vince il campo informativo, scritto per primo: `hsec.d52WeekHigh`, `dCapitalization`, `amtAdvHigh` e `amtAdvLow` portano il dato della serie storica, e il flag che divide la cella resta leggibile dal suo primo byte, come lo legge Money.\n");
+    testo.push_str(&format!("- **Perché restano {vuote} colonne vuote.** Sono i registri interni del formato, i blob proprietari che Money compone quando l'utente li modifica, i campi senza evento o senza fatto nell'archivio, le colonne delle due tabelle filtro e layout che sono vuote anche in `assets/sample.mny`, il secondo codice di aliquota combinata che l'archivio non usa, l'handle che compone Money e le colonne che condividono la cella fisica con un'altra: riempirli vorrebbe dire inventare un formato o un fatto. La copertura reale misurata sul file è {reali}/{campi} = {percento:.1}%.\n", vuote = totale_campi - totale_reali, reali = totale_reali, campi = totale_campi, percento = percentuale(totale_reali)));
     testo.push_str("- **I recapiti delle fatture sono dati dell'archivio, non riempitivi.** `hUKInvCustomer` porta email, partita IVA, SIRET, carta (tipo, numero, scadenza), corriere e messaggio di spedizione, ruolo ed email del primo contatto e i sei campi del secondo; `hUKInvCompany` indirizzo, telefono, fax, cellulare, email, partita IVA, logo, SIRET e capitale; `hUKInvForm` riferimento ordine, sottocategoria, messaggio e corriere; `hUKInvPayments` la sottocategoria dell'incasso; `hUKInvItem` l'unità di misura; `hUKInvShipBy` i sei vettori che le fatture citano (BRT, GLS, DHL Express, Poste Italiane, SDA e ritiro in sede). Li deriva `dataset_esteso::profilo_beneficiario` dal nome del cliente e `profilo_azienda` dalla ditta emittente, con la stessa funzione deterministica che produce indirizzi, telefoni e IBAN: lo stesso archivio dà sempre gli stessi recapiti, e i valori sono ricontrollati da `verifica_campi` nel file e in quello risalvato da Money.\n");
     testo.push_str("- **Le funzioni prima vuote ora sono popolate.** Estratti conto (`hstmt`, 108 mensili più gli estratti di portafoglio e la riga di frazionamento), provider di servizi in linea (`hprov`, `hprovfi`, `hprovpayfi`), viaggi (`htrip`), progetti e ore (`hproj`, `htmi`), prodotti e magazzino (`hproduct`, `hivty`), documenti e pagamenti in linea (`htrn_3` 216 documenti, `htrn_4`), piano del prestito (`hstep` 60 rate), pagamenti (`hpmt` 24 rate del prestito più 12 incassi di fattura), righe fiscali (`htaxline` 9 movimenti fra imposte e interessi), viste, posta della banca, pool personalizzati, riepiloghi per conto e giroconti: ogni riga punta a id veri dell'archivio e gli importi sono somme di operazioni registrate.\n");
     testo.push_str("- **Frazionamento, lotto chiuso, scadenza e indirizzo vengono da fatti dell'archivio.** Eni è frazionata 2 a 1 il 15/05/2024 nella storia investimenti (`investment_tx`, `shares = 2`): le quote passano da 120 a 240 senza che esca denaro, il costo di carico resta 1.716,00 EUR e la posizione, i lotti aperti (`hlot.qty` 240) e `hss` (`cshrPre` 120, `cshrPost` 240, `dPriceSplit` = prezzo di mercato) dicono tutti la stessa cosa. La vendita Eni del 20/06/2025 chiude un lotto: la riga `hlot` 7 porta `htrnSell`/`htrnClose` = 673, `dtSell` = `dtClose` = 20/06/2025, e le sue 20 quote non entrano nella posizione (il lettore salta i lotti con `dtClose`, come fa Money). Il BTP10 porta la sua scadenza 2033-11-01 in `hsec`, `hposstmt` e `hstmt`, e il nominale (`amtPar`) è quantità × 1.000 EUR. La rubrica ha le tre righe d'indirizzo ricavate dalla stessa anagrafica: via, «CAP città (provincia)» e paese, con la sigla della provincia (`mState`) presa dalla città.\n");
