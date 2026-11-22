@@ -49,6 +49,31 @@ def frame() -> int:
     return trovati[0] if trovati else 0
 
 
+def dialogo_verifica() -> bool:
+    """Risponde Sì al dialogo «il file non è stato chiuso prima di uscire».
+
+    Un archivio che porta quel segno fa aprire a Money un dialogo modale
+    *prima* della finestra principale: senza risposta nessuna pagina si apre e
+    la misura direbbe soltanto «Money non ha aperto la finestra». La risposta
+    arriva come `WM_COMMAND IDYES`, quindi senza mouse e senza primo piano.
+    """
+    trovati: list[int] = []
+
+    def cb(h, _):
+        if win32gui.GetClassName(h) == "#32770":
+            figli = []
+            win32gui.EnumChildWindows(h, lambda c, _: figli.append(c), None)
+            testo = " ".join(win32gui.GetWindowText(c) for c in figli).lower()
+            if "non \u00e8 stato chiuso" in testo:
+                trovati.append(h)
+        return True
+
+    win32gui.EnumWindows(cb, None)
+    for h in trovati:
+        win32api.PostMessage(h, WM_COMMAND, 6, 0)  # IDYES
+    return bool(trovati)
+
+
 def testi(h) -> list[str]:
     root = auto.ElementFromHandle(h)
     els = root.FindAll(UIA.TreeScope_Descendants, auto.CreateTrueCondition())
@@ -83,6 +108,8 @@ def main() -> int:
     h = 0
     for _ in range(15):
         time.sleep(2)
+        if dialogo_verifica():
+            print("DIALOGO: verificato (S\u00ec)", flush=True)
         h = frame()
         if h:
             break

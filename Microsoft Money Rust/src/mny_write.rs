@@ -467,6 +467,16 @@ impl MnyWrite {
     }
 
     pub fn write_rows(&mut self, table: &str, righe: &[Vec<u8>]) -> Result<usize> {
+        // Questa è la forma che il builder usa da sempre e che lascia il file
+        // apribile da Money. La variante «marca cancellato + accoda» è provata
+        // in `tools/fattura_stato.py` e `mny_viste_prova --marca`: sul trapianto
+        // di una sola tabella funziona, ma applicata a tutte le tabelle fa
+        // comparire all'apertura «Il file non è stato chiuso prima di uscire
+        // dal programma» e, dopo la verifica, «Per avviare il programma è
+        // necessario disporre di un file di Money valido» (misurato). Resta
+        // quindi disponibile come strumento di diagnosi, non come scrittura
+        // predefinita finché non si capisce quale pagina di servizio la
+        // marcatura rende incoerente.
         let pagine = self.pagine_dati(table)?;
         let mut cursore = 0usize;
         for pg in pagine {
