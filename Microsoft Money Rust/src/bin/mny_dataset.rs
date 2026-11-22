@@ -3652,33 +3652,33 @@ fn main() -> Result<()> {
         // dall'intestazione di un archivio scritto da Money (come già si fa per
         // le tabelle delle fatture); le impostazioni nostre si applicano subito
         // dopo, sulla riga appena copiata.
-        let originale = archivio.row_bytes("dhd")?;
         let riferimento = MnyWrite::open(&radice.join("assets/sample.mny"))?;
         let intestazione = riferimento.row_bytes("dhd")?;
         archivio.write_rows("dhd", &intestazione)?;
         let grezze = archivio.row_bytes("dhd")?;
         if let Some(grezza) = grezze.first() {
             if let Some(mut riga) = RawRow::parse(grezza) {
-                // L'identità del file (`mguidFile`) è un valore proprio di ogni
-                // archivio: copiando la testata di Money si importava quella di
-                // un altro file e Money, all'apertura, mostrava «Money non è
-                // stato installato correttamente» (la chiusura poi falliva).
-                // Si riprende quella dell'archivio di partenza.
-                if let (Some(nostra), Some((slot, ordinale, _))) =
-                    (originale.first(), campo(&tabella, "mguidFile"))
-                {
-                    if let Some(nostra) = RawRow::parse(nostra) {
-                        let cella = nostra.cella(slot as u16).unwrap_or_default().to_vec();
-                        riga.estendi_fino_a(slot as u16);
-                        riga.imposta(slot as u16, Some(&cella), ordinale)?;
-                    }
+                // `mguidFile` è l'identità del documento, e Money la usa anche
+                // come stato dell'impostazione: misurato su archivi veri, con
+                // l'identità che `File > Nuovo` assegna (`…00 6e 00…`) il file
+                // apre sempre la Configurazione guidata, mentre con quella di
+                // un archivio già impostato apre le aree. Un archivio creato
+                // dentro Money e mai impostato ha esattamente `…6e…`; il nostro
+                // file, che nasceva con l'identità del seed, si comportava come
+                // lui. Le identità non sono inventabili: valori costruiti a
+                // mano (`…12 34…`, `…c0 de…`) vengono **rifiutati** — Money non
+                // apre la finestra e chiude («Money non è stato installato
+                // correttamente»). Si scrive quindi l'identità di un archivio
+                // impostato, quella di `assets/sample.mny`.
+                if let Some((slot, ordinale, _)) = campo(&tabella, "mguidFile") {
+                    // Identità di un archivio impostato: `mguidFile` di
+                    // `assets/sample.mny`, scritta nella cella così com'è.
+                    let identita: Vec<u8> = vec![
+                        0x4c, 0x00, 0x00, 0x40, 0x00, 0x7d, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                    ];
+                    riga.estendi_fino_a(slot as u16);
+                    riga.imposta(slot as u16, Some(&identita), ordinale)?;
                 }
-                // Esperimento documentato: un GUID nostro derivato dal seed
-                // (FNV-1a dei byte del seed, sparsi sulla lunghezza della cella)
-                // è stato provato e **rifiutato** da Money: all'apertura
-                // compare «Money non è stato installato correttamente.
-                // Eseguire nuovamente il programma di installazione.» e la
-                // chiusura fallisce con «Impossibile chiudere Money.».
                 imposta_campo(
                     &mut riga,
                     &tabella,
