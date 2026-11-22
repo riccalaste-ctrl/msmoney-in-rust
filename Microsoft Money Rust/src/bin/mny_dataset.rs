@@ -469,23 +469,66 @@ impl<'a> Riga<'a> {
 fn main() -> Result<()> {
     let radice = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let args: Vec<String> = std::env::args().collect();
-    let uscita = args
-        .get(1)
+    // Il file di uscita è il primo argomento che non è un'opzione: le opzioni
+    // (`--sorgente`, `--salta`, `--solo`, `--max`) portano un valore e vanno saltate
+    // insieme al loro argomento, altrimenti `--sorgente x` diventerebbe il
+    // nome del file da scrivere.
+    let opzioni_con_valore = ["--sorgente", "--salta", "--solo", "--max"];
+    let mut uscita: Option<PathBuf> = None;
+    let mut indice = 1;
+    while indice < args.len() {
+        let argomento = &args[indice];
+        if opzioni_con_valore.contains(&argomento.as_str()) {
+            indice += 2;
+            continue;
+        }
+        if argomento.starts_with('-') {
+            indice += 1;
+            continue;
+        }
+        uscita = Some(PathBuf::from(argomento));
+        break;
+    }
+    let uscita = uscita.unwrap_or_else(|| radice.join("dataset/mny/dataset_nostro.mny"));
+    // `--sorgente <file.mny>` costruisce sopra un altro scheletro: serve a
+    // provare il dataset sopra un archivio che Money apre sulle aree, senza
+    // toccare quello di partenza tracciato in git.
+    let sorgente = args
+        .iter()
+        .position(|a| a == "--sorgente")
+        .and_then(|i| args.get(i + 1))
         .map(PathBuf::from)
-        .unwrap_or_else(|| radice.join("dataset/mny/dataset_nostro.mny"));
-    let sorgente = radice.join("dataset/mny/archivio_completo.mny");
+        .unwrap_or_else(|| radice.join("dataset/mny/archivio_completo.mny"));
     let json: Value = serde_json::from_str(&std::fs::read_to_string(
         radice.join("dataset/archivio_completo.json"),
     )?)?;
 
     // `--salta hpay,htrn,hcat` per isolare quale tabella disturba Money.
-    let salta: Vec<String> = args
+    let salta_voci: Vec<String> = args
         .iter()
         .position(|a| a == "--salta")
         .and_then(|i| args.get(i + 1))
         .map(|v| v.split(',').map(|s| s.trim().to_string()).collect())
         .unwrap_or_default();
-    let salta = |nome: &str| salta.iter().any(|s| s == nome);
+    let salta = |nome: &str| salta_voci.iter().any(|s| s == nome);
+    // `--solo hUKInvFilter,hUKInvReportCustom` fa l'inverso: esegue soltanto i
+    // blocchi elencati. Serve a provare due righe dentro un archivio che Money
+    // apre sulle aree (`--sorgente assets/sample.mny`) senza aggiungere il
+    // resto del dataset.
+    let solo: Vec<String> = args
+        .iter()
+        .position(|a| a == "--solo")
+        .and_then(|i| args.get(i + 1))
+        .map(|v| v.split(',').map(|s| s.trim().to_string()).collect())
+        .unwrap_or_default();
+    let salta = |nome: &str| {
+        let elencato = salta_voci.iter().any(|s| s == nome);
+        if solo.is_empty() {
+            elencato
+        } else {
+            !solo.iter().any(|s| s == nome)
+        }
+    };
     let massimo: Option<usize> = args
         .iter()
         .position(|a| a == "--max")
