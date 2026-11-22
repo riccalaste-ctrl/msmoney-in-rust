@@ -21,7 +21,7 @@ fn main() -> anyhow::Result<()> {
     // La modalità `--marca` può stare in qualunque posizione: si toglie prima di
     // leggere gli argomenti posizionali, altrimenti slitta tutto di uno.
     let opzioni: Vec<String> = std::env::args()
-        .filter(|a| a != "--marca" && a != "--accoda")
+        .filter(|a| a != "--marca" && a != "--accoda" && a != "--spazio")
         .collect();
     let args = &opzioni;
     let mut archivio = MnyWrite::open(&args[1])?;
@@ -82,6 +82,20 @@ fn main() -> anyhow::Result<()> {
         // le pagine che ha scritto Money.
         let marca = std::env::args().any(|a| a == "--marca");
         let accoda = std::env::args().any(|a| a == "--accoda");
+        let spazio = std::env::args().any(|a| a == "--spazio");
+        if spazio {
+            // Solo lo spazio libero delle pagine che la tabella ha gia': il file
+            // non cresce di una pagina, che e' la condizione perche' Money
+            // veda davvero le righe.
+            let (byte, slot) = archivio.posto_libero(tabella)?;
+            let scritti = archivio.append_in_spazio(tabella, &righe)?;
+            println!(
+                "  {tabella}: {} righe dal donatore, {scritti} entrate in {byte} byte liberi ({slot} slot gia' presenti), {} fuori",
+                righe.len(),
+                righe.len() - scritti
+            );
+            continue;
+        }
         let pagine = if archivio.row_bytes(tabella)?.is_empty() || accoda {
             archivio.append_rows(tabella, &righe)?
         } else if marca {

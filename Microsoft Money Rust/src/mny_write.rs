@@ -486,6 +486,78 @@ impl MnyWrite {
         Ok(cursore)
     }
 
+    /// Byte liberi che restano nelle pagine di dati gia' presenti di `table`.
+    ///
+    /// Serve a sapere in anticipo se le righe nostre stanno dentro la forma che
+    /// il file ha gia': le pagine nuove in fondo al file non sono visibili a
+    /// Money (misurato: 7 conti accodati in pagine nuove, l'area Conti resta
+    /// «Selezionare un conto», mentre lo stesso nome cambio'*dentro* una pagina
+    /// esistente compare), quindi la capienza e' il vincolo vero.
+    pub fn posto_libero(&self, table: &str) -> Result<(usize, usize)> {
+        let pagine = self.pagine_dati(table)?;
+        let mut byte = 0usize;
+        let mut slot = 0usize;
+        for pg in pagine {
+            let p = self.page(pg);
+            let n = u16::from_le_bytes([p[12], p[13]]) as usize;
+            let libero = u16::from_le_bytes([p[2], p[3]]) as usize;
+            byte += libero;
+            slot += n;
+        }
+        Ok((byte, slot))
+    }
+
+    /// Scrive `righe` **solo** nello spazio libero delle pagine che la tabella ha
+    /// gia', senza aggiungere pagine.
+    ///
+    /// Le righe si impacchettano come in [`MnyWrite::append_rows`]: offset che
+    /// scendono dal fondo della pagina, tabella degli slot subito dopo la
+    /// testata di 14 byte, spazio libero ricalcolato. Una riga entra se c'e'
+    /// posto sia per i suoi byte sia per la sua voce di slot (2 byte).
+    /// Restituisce quante righe sono entrate; quelle che restano non sono state
+    /// scritte e vanno accodate o scartate da chi chiama.
+    pub fn append_in_spazio(&mut self, table: &str, righe: &[Vec<u8>]) -> Result<usize> {
+        let pagine = self.pagine_dati(table)?;
+        let mut scritte = 0usize;
+        for pg in pagine {
+            if scritte >= righe.len() {
+                break;
+            }
+            let p = self.page_mut(pg);
+            let mut n = u16::from_le_bytes([p[12], p[13]]) as usize;
+            let mut primo = PAGE_SIZE;
+            for i in 0..n {
+                let at = PAGE_HEADER + i * 2;
+                let slot = u16::from_le_bytes([p[at], p[at + 1]]);
+                if slot & 0x8000 == 0 && (slot as usize) < primo {
+                    primo = slot as usize;
+                }
+            }
+            let mut libero = primo.saturating_sub(PAGE_HEADER + n * 2);
+            while scritte < righe.len() {
+                let riga = &righe[scritte];
+                if riga.len() + 2 > libero {
+                    break;
+                }
+                let offset = primo - riga.len();
+                p[offset..offset + riga.len()].copy_from_slice(riga);
+                let at = PAGE_HEADER + n * 2;
+                p[at..at + 2].copy_from_slice(&(offset as u16).to_le_bytes());
+                n += 1;
+                primo = offset;
+                libero = primo.saturating_sub(PAGE_HEADER + n * 2);
+                scritte += 1;
+            }
+            p[12..14].copy_from_slice(&(n as u16).to_le_bytes());
+            p[2..4].copy_from_slice(&(libero as u16).to_le_bytes());
+        }
+        if scritte > 0 {
+            let precedenti = self.tdef_rows(table).unwrap_or(0);
+            self.aggiorna_conteggio(table, precedenti + scritte)?;
+        }
+        Ok(scritte)
+    }
+
     /// Aggiunge in fondo al file le pagine che servono per `righe` e le riempie.
     ///
     /// Una pagina nuova nasce come pagina di dati della tabella: `01 01`, il
