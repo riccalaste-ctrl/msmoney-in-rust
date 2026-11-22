@@ -281,6 +281,29 @@ fn slot_massimo(tabella: &MnyTable) -> usize {
 /// Trova il campo che fa rifiutare il file a Money senza ricompilare a ogni
 /// giro: voci `tabella.campo` separate da virgola. Senza la variabile non si
 /// salta niente, quindi la generazione normale non cambia.
+/// Campi da scrivere *soltanto*, per la bisézione in avanti:
+/// `MNY_SOLO_CAMPI=hacct.szFull,hacct.amtOpen`. Si parte dal pugno di campi che
+/// Money scrive nelle sue righe e se ne aggiungono altri finché il file regge:
+/// così si trova il campo che fa rifiutare l'archivio partendo da uno stato che
+/// funziona, invece di togliere a uno che non funziona.
+fn campo_fuori_elenco(tabella: &str, nome: &str) -> bool {
+    static SOLO: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    let elenco = SOLO.get_or_init(|| {
+        std::env::var("MNY_SOLO_CAMPI")
+            .map(|v| {
+                v.split(',')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default()
+    });
+    if elenco.is_empty() {
+        return false;
+    }
+    !elenco.iter().any(|voce| voce == &format!("{tabella}.{nome}"))
+}
+
 fn campo_saltato(tabella: &str, nome: &str) -> bool {
     static SALTA: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
     let elenco = SALTA.get_or_init(|| {
@@ -331,8 +354,13 @@ struct Riga<'a> {
     /// quando la riga viene materializzata, così si contano una volta per riga.
     attesi: BTreeMap<String, String>,
     /// Chi occupa ogni slot fisico: due campi sullo stesso slot hanno una cella
-    /// sola, e solo l'ultimo che la scrive porta un valore davvero.
-    occupanti: BTreeMap<usize, String>,
+    /// sola. Si tiene anche il tipo della colonna che l'ha scritta, perché una
+    /// cella di quattro byte non si può rimpicciolire a uno: `hacct.fAutobalance`
+    /// e `hacct.fDebtPlan` (bit) dividono lo slot 22 con `hacct.cpm` (intero), e
+    /// scrivendoli dopo l'intero la cella diventava di un byte solo (misurato: con
+    /// quella riga trapiantata in `sample.mny` Money dice «Il file potrebbe essere
+    /// danneggiato»).
+    occupanti: BTreeMap<usize, (String, u8)>,
 }
 
 impl<'a> Riga<'a> {
@@ -359,7 +387,7 @@ impl<'a> Riga<'a> {
             return self;
         }
         let tabella = self.tabella.name.clone();
-        if campo_saltato(tabella.as_str(), nome) {
+        if campo_saltato(tabella.as_str(), nome) || campo_fuori_elenco(tabella.as_str(), nome) {
             return self;
         }
         let byte = override_campo(tabella.as_str(), nome).unwrap_or(byte);
@@ -370,8 +398,29 @@ impl<'a> Riga<'a> {
             // Lo slot fisico è uno: chi lo scrive per ultimo vince, e l'atteso
             // del campo che lo perdeva va tolto dal registro invece di restare
             // lì a far fallire il confronto su un valore che non abbiamo mai
-            // messo nel file.
-            if let Some(precedente) = self.occupanti.insert(slot, colonna.name.clone()) {
+            // messo nel file. Un flag (tipo 1) però non può rimpicciolire la
+            // cella di una colonna più larga: in quel caso resta il valore
+            // largo, che è quello che Money sa leggere.
+            // Un flag (tipo 1) non scrive mai una cella sua quando lo slot è
+            // condiviso con una colonna più larga: la cella è una sola e deve
+            // avere la larghezza del tipo largo (`hacct.cpm` quattro byte, non
+            // uno). Il flag resta assente, che è come lo lascia Money.
+            if colonna.col_type == 1 {
+                let condiviso_con_largo = self
+                    .tabella
+                    .cols
+                    .iter()
+                    .any(|c| c.off_v as usize == slot && c.col_type != 1);
+                if condiviso_con_largo {
+                    return self;
+                }
+            }
+            if let Some((_, tipo_precedente)) = self.occupanti.get(&slot) {
+                if colonna.col_type == 1 && *tipo_precedente != 1 {
+                    return self;
+                }
+            }
+            if let Some((precedente, _)) = self.occupanti.insert(slot, (colonna.name.clone(), colonna.col_type)) {
                 if !precedente.eq_ignore_ascii_case(&colonna.name) {
                     self.attesi.remove(&precedente);
                 }
@@ -900,7 +949,9 @@ fn main() -> Result<()> {
         // di forma (riga troppo larga) bisecando sui campi del conto.
         if !salta("hacct-extra") {
         riga.per_tipo("szAls", t(&profilo.numero))
-            .per_tipo("mNum", t(&profilo.iban))
+            // `mNum` non si scrive: in Money è un blob binario di dodici byte, non
+            // il testo dell'IBAN, e scriverci una memo mette una cella di forma
+            // sbagliata nella riga. L'IBAN resta nel profilo e nel motore.
             .per_tipo("mComment", t(&profilo.nota))
             .per_tipo("mContact", t(&profilo.contatto))
             .per_tipo("mFax", t(&profilo.fax))

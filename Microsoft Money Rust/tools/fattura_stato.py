@@ -91,7 +91,8 @@ def main() -> int:
         print("TESTI: Money non ha aperto la finestra")
         money_sfondo.chiudi(pid)
         return 1
-    win32api.PostMessage(h, WM_COMMAND, comando, 0)
+    if comando:
+        win32api.PostMessage(h, WM_COMMAND, comando, 0)
     time.sleep(attesa)
     money_sfondo.in_sfondo(frame())
     voci = testi(h)

@@ -18,6 +18,10 @@ fn main() -> anyhow::Result<()> {
         println!("uso: mny_viste_prova ARCHIVIO DONATORE USCITA TABELLA[,TABELLA...]");
         return Ok(());
     }
+    // La modalità `--marca` può stare in qualunque posizione: si toglie prima di
+    // leggere gli argomenti posizionali, altrimenti slitta tutto di uno.
+    let opzioni: Vec<String> = std::env::args().filter(|a| a != "--marca").collect();
+    let args = &opzioni;
     let mut archivio = MnyWrite::open(&args[1])?;
     let donatore = MnyWrite::open(&args[2])?;
     let uscita = PathBuf::from(&args[3]);
@@ -31,7 +35,14 @@ fn main() -> anyhow::Result<()> {
         // Una tabella che nel nostro archivio non ha ancora pagine di dati non
         // si può sovrascrivere: le righe si accodano, che è il modo con cui il
         // builder le scrive.
+        // `--marca`: le righe della base si marcano cancellate (come fa MSISAM
+        // per accorciare una tabella) e le nostre si accodano, senza riscrivere
+        // le pagine che ha scritto Money.
+        let marca = std::env::args().any(|a| a == "--marca");
         let pagine = if archivio.row_bytes(tabella)?.is_empty() {
+            archivio.append_rows(tabella, &righe)?
+        } else if marca {
+            archivio.svuota_marcando(tabella)?;
             archivio.append_rows(tabella, &righe)?
         } else {
             let in_pagina = archivio.write_rows(tabella, &righe)?;
