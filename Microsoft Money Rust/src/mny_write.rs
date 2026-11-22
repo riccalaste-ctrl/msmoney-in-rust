@@ -486,6 +486,131 @@ impl MnyWrite {
         Ok(cursore)
     }
 
+    /// La chiave di una riga: il `u16` in testa e' il numero di colonne, il
+    /// `u32` a offset 2 e' l'identificatore che l'indice usa come chiave.
+    ///
+    /// Misurato su `hacct` di `sample.mny`: la riga «Registro fatture» di pagina
+    /// 36 porta `10`, la nostra riga porta `3`. Con la chiave sbagliata Money
+    /// non mostra il conto (l'indice punta a quella locazione ma la chiave non
+    /// torna); con la chiave allineata il nome del nostro conto compare nella
+    /// pagina iniziale.
+    pub fn chiave_riga(riga: &[u8]) -> u32 {
+        if riga.len() < 6 {
+            return 0;
+        }
+        u32::from_le_bytes([riga[2], riga[3], riga[4], riga[5]])
+    }
+
+    /// Scrive `chiave` nella testata della riga (offset 2..6), lasciando intatti
+    /// numero di colonne e resto della riga.
+    pub fn imposta_chiave(riga: &mut [u8], chiave: u32) {
+        if riga.len() >= 6 {
+            riga[2..6].copy_from_slice(&chiave.to_le_bytes());
+        }
+    }
+
+    /// Sostituisce le righe della tabella **mantenendo il numero di slot di ogni
+    /// pagina**, cioe' la forma che l'indice gia' conosce.
+    ///
+    /// `righe` sono le righe nuove; quelle che non entrano nella pagina (perche'
+    /// piu' lunghe delle originali) restano fuori e la pagina viene impacchettata
+    /// con quelle che entrano. Il conteggio nella TDEF non si tocca: le voci di
+    /// indice puntano a `(pagina, slot)` e restano valide finche' lo slot esiste.
+    /// Restituisce quante righe sono state scritte.
+    pub fn riscrivi_slot(&mut self, table: &str, righe: &[Vec<u8>]) -> Result<usize> {
+        let pagine = self.pagine_dati(table)?;
+        let mut cursore = 0usize;
+        let mut scritte = 0usize;
+        for pg in pagine {
+            if cursore >= righe.len() {
+                break;
+            }
+            let n = {
+                let p = self.page(pg);
+                u16::from_le_bytes([p[12], p[13]]) as usize
+            };
+            if n == 0 {
+                continue;
+            }
+            // Le chiavi delle righe che stanno gia' in questa pagina: ogni riga
+            // nuova deve portare quella dello slot che prende il suo posto,
+            // perche' l'indice e' indicizzato su quella chiave.
+            let mut chiavi: Vec<u32> = Vec::new();
+            {
+                let p = self.page(pg);
+                let mut offs: Vec<u16> = Vec::new();
+                for i in 0..n {
+                    let at = PAGE_HEADER + i * 2;
+                    let slot = u16::from_le_bytes([p[at], p[at + 1]]);
+                    offs.push(slot);
+                }
+                let mut validi: Vec<usize> = offs
+                    .iter()
+                    .filter(|o| *o & 0x8000 == 0)
+                    .map(|o| *o as usize)
+                    .collect();
+                validi.sort_unstable();
+                for (i, off) in validi.iter().enumerate() {
+                    let fine = validi.get(i + 1).copied().unwrap_or(PAGE_SIZE);
+                    chiavi.push(MnyWrite::chiave_riga(&p[*off..fine]));
+                }
+            }
+            // Le righe originali della pagina, in ordine di slot: gli slot che
+            // non prendiamo restano con la loro riga. Marcarli cancellati e'
+            // provato e **rifiutato** da Money («Per avviare il programma e'
+            // necessario disporre di un file di Money valido»), perche' il
+            // conteggio della TDEF non torna piu' con il numero di voci vive.
+            let originali: Vec<Vec<u8>> = {
+                let p = self.page(pg);
+                let mut offs: Vec<usize> = Vec::new();
+                for i in 0..n {
+                    let at = PAGE_HEADER + i * 2;
+                    let slot = u16::from_le_bytes([p[at], p[at + 1]]);
+                    if slot & 0x8000 == 0 {
+                        offs.push(slot as usize);
+                    }
+                }
+                offs.sort_unstable();
+                (0..offs.len())
+                    .map(|i| {
+                        let fine = offs.get(i + 1).copied().unwrap_or(PAGE_SIZE);
+                        p[offs[i]..fine].to_vec()
+                    })
+                    .collect()
+            };
+            if originali.is_empty() {
+                continue;
+            }
+            let fine = (cursore + originali.len()).min(righe.len());
+            let mut blocco: Vec<Vec<u8>> = righe[cursore..fine].to_vec();
+            for (i, riga) in blocco.iter_mut().enumerate() {
+                if let Some(chiave) = chiavi.get(i) {
+                    MnyWrite::imposta_chiave(riga, *chiave);
+                }
+            }
+            // Quante righe nostre entrano insieme alle originali che restano.
+            let mut prendi = blocco.len();
+            loop {
+                let totale: usize = blocco[..prendi].iter().map(|r| r.len()).sum::<usize>()
+                    + originali[prendi..].iter().map(|r| r.len()).sum::<usize>()
+                    + 2 * originali.len();
+                if totale <= PAGE_SIZE - PAGE_HEADER || prendi == 0 {
+                    break;
+                }
+                prendi -= 1;
+            }
+            let mut finale: Vec<Vec<u8>> = blocco[..prendi].to_vec();
+            finale.extend_from_slice(&originali[prendi..]);
+            let quante = self.riscrivi_pagina(pg, &finale);
+            scritte += prendi.min(quante);
+            cursore += prendi;
+            if cursore >= righe.len() {
+                break;
+            }
+        }
+        Ok(scritte)
+    }
+
     /// Byte liberi che restano nelle pagine di dati gia' presenti di `table`.
     ///
     /// Serve a sapere in anticipo se le righe nostre stanno dentro la forma che

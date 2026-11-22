@@ -21,7 +21,7 @@ fn main() -> anyhow::Result<()> {
     // La modalità `--marca` può stare in qualunque posizione: si toglie prima di
     // leggere gli argomenti posizionali, altrimenti slitta tutto di uno.
     let opzioni: Vec<String> = std::env::args()
-        .filter(|a| a != "--marca" && a != "--accoda" && a != "--spazio")
+        .filter(|a| a != "--marca" && a != "--accoda" && a != "--spazio" && a != "--slot")
         .collect();
     let args = &opzioni;
     let mut archivio = MnyWrite::open(&args[1])?;
@@ -82,6 +82,21 @@ fn main() -> anyhow::Result<()> {
         // le pagine che ha scritto Money.
         let marca = std::env::args().any(|a| a == "--marca");
         let accoda = std::env::args().any(|a| a == "--accoda");
+        // `--slot`: le nostre righe prendono il posto di quelle della base
+        // **dentro gli stessi slot**, con la chiave della riga sostituita. E' la
+        // forma che l'indice gia' conosce: il numero di slot per pagina e il
+        // conteggio della TDEF restano quelli della base.
+        let slot = std::env::args().any(|a| a == "--slot");
+        if slot {
+            let base = archivio.row_bytes(tabella)?;
+            let scritte = archivio.riscrivi_slot(tabella, &righe)?;
+            println!(
+                "  {tabella}: {} righe nostre, {scritte} scritte negli slot esistenti (base {} righe)",
+                righe.len(),
+                base.len()
+            );
+            continue;
+        }
         let spazio = std::env::args().any(|a| a == "--spazio");
         if spazio {
             // Solo lo spazio libero delle pagine che la tabella ha gia': il file
