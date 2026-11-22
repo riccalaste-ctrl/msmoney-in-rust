@@ -861,8 +861,13 @@ fn main() -> Result<()> {
             .per_tipo("fClosed", b(false))
             .per_tipo("fInRec", b(true))
             .per_tipo("fTaxRel", b(false))
+            // `grp` è il gruppo della pagina conti e divide la cella con
+            // `fVatEnabled`: vince il gruppo, che è il dato, e il flag resta
+            // leggibile dal primo byte (2 e 4 non valgono 1, quindi l'IVA non
+            // risulta abilitata). La partizione è quella dell'archivio di Money:
+            // 2 per i conti di liquidità, 4 per gli investimenti.
+            .per_tipo("grp", n(if tipo == 9 { 4 } else { 2 }))
             .per_tipo("fVatEnabled", b(false))
-            .per_tipo("grp", n(1))
             .per_tipo("fStmtRequested", b(true))
             .per_tipo("fAutobalance", b(true))
             .per_tipo("amtLimit", s((profilo.limite * 100.0) as i64))
@@ -1001,8 +1006,11 @@ fn main() -> Result<()> {
                 "mComment",
                 t(format!("{}, {} {}", profilo.via, profilo.cap, profilo.citta)),
             )
-            .per_tipo("fHidden", b(false))
+            // L'alias del beneficiario è un testo vero e divide la cella con
+            // `fHidden`: si scrive per primo, e il flag resta falso perché il
+            // primo byte di un testo UTF-16 è il carattere, non 1.
             .per_tipo("szAls", t(&profilo.alias))
+            .per_tipo("fHidden", b(false))
             .per_tipo("mAcctNum", t(&profilo.conto))
             .per_tipo("mBankId", t(&profilo.banca))
             .per_tipo("mBranchId", t(&profilo.filiale))
@@ -1366,11 +1374,32 @@ fn main() -> Result<()> {
                 .per_tipo("dCapitalization", r(ultima.close * quote * 1000.0))
                 .per_tipo("amtAdvHigh", r(massimo))
                 .per_tipo("amtAdvLow", r(minimo));
-            riga.per_tipo("szExchg", t(if azione { "MIL" } else { "" }))
+            // Codice SIC dell'emittente: `sic` divide la cella con `fHidden` e
+            // `fTaxExempt`, quindi si scrive per primo — è il dato, e gli altri
+            // due restano leggibili dal primo byte del suo intero. Il primo byte
+            // di questi codici non vale mai 1: misurato, con 1 nella cella Money
+            // mostra il titolo tra i nascosti e lo segna esente (l'archivio di
+            // Money tiene `sic = -1`, cioè byte `ff`, e i titoli restano
+            // visibili: il flag è vero solo quando il byte vale esattamente 1).
+            let sic = match titolo.symbol.as_str() {
+                "ENI" => 1311,          // petrolio greggio e gas naturale
+                "ISP" | "UCG" => 6021, // banche commerciali
+                "SWDA" => 6726,         // società d'investimento
+                "BTP10" => 9199,        // amministrazioni pubbliche
+                "GOLD" => 5094,         // metalli preziosi
+                _ => {
+                    if azione {
+                        6021
+                    } else {
+                        6726
+                    }
+                }
+            };
+            riga.per_tipo("sic", n(sic))
+                .per_tipo("szExchg", t(if azione { "MIL" } else { "" }))
                 .per_tipo("mComment", t(&titolo.name))
                 .per_tipo("fHidden", b(false))
                 .per_tipo("fTaxExempt", b(obbligazione))
-                .per_tipo("sic", n(if azione { 6021 } else { 6726 }))
                 .per_tipo("fOLQuotes", b(false))
                 .per_tipo("mUIDType", t("ISIN"))
                 .per_tipo("mUID", t(&isin))
@@ -1499,10 +1528,13 @@ fn main() -> Result<()> {
                     "dChange",
                     precedente.map(|p| quotazione.close - p).unwrap_or(0.0),
                 )
+                // Il volume è il dato della quotazione e divide la cella con
+                // `fClosing`: la cella porta il volume, e il flag resta
+                // leggibile dal suo primo byte — come nell'archivio di Money,
+                // che tiene `vol = -1` e `fClosing` a zero sulle sue quotazioni.
                 .numero("vol", quotazione.volume)
                 .numero("src", 1)
                 .numero("hss", 1)
-                .numero("fClosing", 1)
                 .data("dtSerial", quotazione.data)
                 .per_tipo("fFractPrice", b(false))
                 .per_tipo("fFractOpen", b(false))
@@ -1511,12 +1543,10 @@ fn main() -> Result<()> {
                 .per_tipo("fFractChange", b(false))
                 .per_tipo("fFractStrike", b(false))
                 .per_tipo("fFractPE", b(false))
-                .per_tipo("dStrike", r(0.0))
-                .per_tipo(
-                    "dPE",
-                    r(if quotazione.close > 0.0 { 12.0 } else { 0.0 }),
-                )
-                ;
+                .per_tipo("dStrike", r(0.0));
+            // `dPE` (rapporto prezzo/utili) resta vuoto: divide la cella con
+            // `fFractLow` e soprattutto l'archivio non ha gli utili per azione,
+            // quindi un valore qui sarebbe inventato, non misurato.
             precedente = Some(quotazione.close);
             riga.per_tipo("fFractChange", b(false));
             righe_quotazioni.push(riga.byte());
@@ -4324,9 +4354,12 @@ fn main() -> Result<()> {
                 riga.numero("hUKInvFilter", 1)
                     .testo("szFull", "Fatture aperte 2025")
                     .testo("szAls", "fatture aperte 2025")
-                    // `fHidden` divide la cella con `lView`: scrivendo prima il
-                    // numero di vista il flag resta leggibile dal primo byte.
-                    .numero("lView", 1)
+                    // `fHidden` divide la cella con `lView`: il flag è vero
+                    // quando il primo byte vale 1, quindi `lView = 1` faceva
+                    // comparire il filtro tra i nascosti (misurato aprendo il
+                    // file). Vale 2, che lascia il flag a zero e resta un id di
+                    // vista vero.
+                    .numero("lView", 2)
                     .numero("lFilter", 1)
                     .testo("szName", "Fatture aperte 2025")
                     .testo("szGroup", "Fatture")
@@ -4353,8 +4386,9 @@ fn main() -> Result<()> {
                 riga.numero("hUKInvReportCustom", 1)
                     .testo("szFull", "Layout fatture standard")
                     .testo("szAls", "layout fatture standard")
-                    // `fHidden` divide la cella con `lReportNumber`.
-                    .numero("lReportNumber", 1);
+                    // `fHidden` divide la cella con `lReportNumber`: stesso
+                    // conto del filtro, il primo byte non deve valere 1.
+                    .numero("lReportNumber", 2);
                 for (indice, (font, punti)) in [
                     ("Times New Roman", 12i64),
                     ("Arial", 10),
