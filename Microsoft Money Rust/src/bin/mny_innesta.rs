@@ -33,9 +33,15 @@ use microsoft_money_rust::mny_write::MnyWrite;
 pub const SERVIZIO: &[&str] = &["hclidat", "hview", "hcrit", "hitm"];
 
 fn main() -> anyhow::Result<()> {
-    let args: Vec<String> = std::env::args().collect();
+    let mut args: Vec<String> = std::env::args().collect();
+    // `--marca`: le righe della base non si riscrivono e non si tolgono, si
+    // marcano cancellate e le nostre si accodano. È la forma che MSISAM usa per
+    // accorciare una tabella, e l'unica che finora non fa dire a Money che il
+    // file è danneggiato.
+    let marca = args.iter().any(|a| a == "--marca");
+    args.retain(|a| a != "--marca");
     if args.len() < 4 {
-        println!("uso: mny_innesta BASE DONATORE USCITA [TABELLE-DA-LASCIARE-ALLA-BASE]");
+        println!("uso: mny_innesta [--marca] BASE DONATORE USCITA [TABELLE-DA-LASCIARE-ALLA-BASE]");
         return Ok(());
     }
     let mut base = MnyWrite::open(&args[1])?;
@@ -53,7 +59,16 @@ fn main() -> anyhow::Result<()> {
         if escluse.iter().any(|e| e == nome) {
             continue;
         }
-        let quante = base.sostituisci_righe_da(&donatore, nome)?;
+        let quante = if marca {
+            let righe = donatore.row_bytes(nome)?;
+            base.svuota_marcando(nome)?;
+            if !righe.is_empty() {
+                base.append_rows(nome, &righe)?;
+            }
+            righe.len()
+        } else {
+            base.sostituisci_righe_da(&donatore, nome)?
+        };
         if quante > 0 {
             righe += quante;
             tabelle += 1;

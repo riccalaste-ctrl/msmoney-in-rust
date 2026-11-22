@@ -428,6 +428,21 @@ impl MnyWrite {
         Ok(cancellate)
     }
 
+    /// Svuota una tabella marcando cancellati i suoi slot.
+    ///
+    /// È il modo con cui MSISAM accorcia un'anagrafica: la pagina non si
+    /// riscrive, si marca il bit `0x8000` sugli slot che non servono più. Le
+    /// righe nuove si aggiungono poi con [`MnyWrite::append_rows`]. Serve
+    /// all'innesto: riscrivere le pagine di un archivio scritto da Money ne
+    /// lascia fuori posto i contatori e Money arriva a dire «Il file potrebbe
+    /// essere danneggiato».
+    pub fn svuota_marcando(&mut self, table: &str) -> Result<usize> {
+        if self.pages_of(table).is_empty() {
+            return Ok(0);
+        }
+        self.elimina_slot_dopo(table, 0)
+    }
+
     /// Sostituisce le righe di `table` con quelle che ha `donatore`.
     ///
     /// La tabella deve esistere già in questo archivio: si riempiono le sue

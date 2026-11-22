@@ -76,6 +76,9 @@ def main() -> int:
         return 2
     archivio = Path(sys.argv[1]).resolve()
     attesa = int(sys.argv[2]) if len(sys.argv) > 2 else 30
+    # Quinto argomento: il comando di menu dell'area da aprire (155 Fatturazione,
+    # 153 Conti, 157 Investimenti). Serve a misurare le altre aree allo stesso modo.
+    comando = int(sys.argv[4]) if len(sys.argv) > 4 else 155
     pid = money_sfondo.apri(archivio)
     h = 0
     for _ in range(15):
@@ -88,13 +91,13 @@ def main() -> int:
         print("TESTI: Money non ha aperto la finestra")
         money_sfondo.chiudi(pid)
         return 1
-    win32api.PostMessage(h, WM_COMMAND, 155, 0)
+    win32api.PostMessage(h, WM_COMMAND, comando, 0)
     time.sleep(attesa)
     money_sfondo.in_sfondo(frame())
     voci = testi(h)
     # Quarto argomento: un collegamento da aprire (azione predefinita di
     # automazione, l'unica disponibile sulla pagina) e si rilegge dopo.
-    if len(sys.argv) > 3:
+    if len(sys.argv) > 3 and sys.argv[3].strip():
         bersaglio = " ".join(sys.argv[3].split()).lower()
         for e in _elementi(h):
             try:
@@ -113,7 +116,9 @@ def main() -> int:
         money_sfondo.in_sfondo(frame())
         voci = testi(h)
     testo = " ".join(voci).lower()
-    if ERRORE in testo:
+    if "danneggiato" in testo or "impossibile aprire il file" in testo:
+        stato = "DANNEGGIATO"
+    elif ERRORE in testo:
         stato = "ERRORE"
     elif "elenco moduli" in testo:
         stato = "MODULI"
