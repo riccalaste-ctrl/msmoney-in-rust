@@ -1,0 +1,137 @@
+"""fattura_stato.py — una sola lettura dell'area Fatturazione, dopo un'attesa fissa.
+
+Uso:
+    python tools/fattura_stato.py ARCHIVIO.mny [secondi]
+
+Apre l'archivio fuori schermo (secondo piano), manda `WM_COMMAND 155`, aspetta
+`secondi` (30 se non indicato, perché l'errore del modulo arriva con qualche
+secondo di ritardo) e legge **una volta** i testi della pagina. Stampa:
+
+    STATO: ERRORE|MODULI|AREA|VUOTO
+    TESTI: <le voci della pagina separate da « | »>
+
+e chiude Money con `WM_CLOSE`, senza mouse e senza primo piano. Non ci sono
+cicli di attesa: una sola misura, uguale in ogni esecuzione.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, "tools")
+
+import comtypes.client
+import win32api
+import win32gui
+
+import money_sfondo
+
+comtypes.client.GetModule("UIAutomationCore.dll")
+from comtypes.gen import UIAutomationClient as UIA  # noqa: E402
+
+auto = comtypes.client.CreateObject(UIA.CUIAutomation, interface=UIA.IUIAutomation)
+WM_COMMAND = 0x0111
+ERRORE = "impossibile accedere al database delle fatture"
+
+
+def frame() -> int:
+    trovati: list[int] = []
+
+    def cb(h, _):
+        if win32gui.IsWindowVisible(h) and win32gui.GetClassName(h) == "MSMoney Frame":
+            trovati.append(h)
+        return True
+
+    win32gui.EnumWindows(cb, None)
+    return trovati[0] if trovati else 0
+
+
+def testi(h) -> list[str]:
+    root = auto.ElementFromHandle(h)
+    els = root.FindAll(UIA.TreeScope_Descendants, auto.CreateTrueCondition())
+    fuori = []
+    for i in range(els.Length):
+        e = els.GetElement(i)
+        try:
+            nome = (e.CurrentName or "").strip()
+        except Exception:
+            continue
+        if len(nome) > 2 and nome not in fuori:
+            fuori.append(nome)
+    return fuori
+
+
+def _elementi(h):
+    root = auto.ElementFromHandle(h)
+    els = root.FindAll(UIA.TreeScope_Descendants, auto.CreateTrueCondition())
+    return [els.GetElement(i) for i in range(els.Length)]
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print(__doc__)
+        return 2
+    archivio = Path(sys.argv[1]).resolve()
+    attesa = int(sys.argv[2]) if len(sys.argv) > 2 else 30
+    pid = money_sfondo.apri(archivio)
+    h = 0
+    for _ in range(15):
+        time.sleep(2)
+        h = frame()
+        if h:
+            break
+    if not h:
+        print("STATO: VUOTO")
+        print("TESTI: Money non ha aperto la finestra")
+        money_sfondo.chiudi(pid)
+        return 1
+    win32api.PostMessage(h, WM_COMMAND, 155, 0)
+    time.sleep(attesa)
+    money_sfondo.in_sfondo(frame())
+    voci = testi(h)
+    # Quarto argomento: un collegamento da aprire (azione predefinita di
+    # automazione, l'unica disponibile sulla pagina) e si rilegge dopo.
+    if len(sys.argv) > 3:
+        bersaglio = " ".join(sys.argv[3].split()).lower()
+        for e in _elementi(h):
+            try:
+                etichetta = " ".join((e.CurrentName or "").split()).lower()
+                if etichetta != bersaglio:
+                    continue
+                q = e.GetCurrentPattern(
+                    UIA.UIA_LegacyIAccessiblePatternId
+                ).QueryInterface(UIA.IUIAutomationLegacyIAccessiblePattern)
+                q.DoDefaultAction()
+                print(f"CLIC: {sys.argv[3]}", flush=True)
+                break
+            except Exception:
+                continue
+        time.sleep(12)
+        money_sfondo.in_sfondo(frame())
+        voci = testi(h)
+    testo = " ".join(voci).lower()
+    if ERRORE in testo:
+        stato = "ERRORE"
+    elif "elenco moduli" in testo:
+        stato = "MODULI"
+    elif "fatture e moduli" in testo or "aliquote iva" in testo:
+        stato = "AREA"
+    else:
+        stato = "VUOTO"
+    print(f"STATO: {stato}", flush=True)
+    print("TESTI: " + " | ".join(voci[:40]), flush=True)
+    money_sfondo.premi_con_comando("chiudi")
+    money_sfondo.chiudi(pid)
+    if frame():
+        subprocess.run(
+            ["powershell", "-NoProfile", "-Command", "Stop-Process -Name msmoney -Force"],
+            capture_output=True,
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

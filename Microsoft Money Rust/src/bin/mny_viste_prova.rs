@@ -34,7 +34,11 @@ fn main() -> anyhow::Result<()> {
         let pagine = if archivio.row_bytes(tabella)?.is_empty() {
             archivio.append_rows(tabella, &righe)?
         } else {
-            archivio.write_rows(tabella, &righe)?
+            let in_pagina = archivio.write_rows(tabella, &righe)?;
+            if in_pagina < righe.len() {
+                archivio.append_rows(tabella, &righe[in_pagina..])?;
+            }
+            in_pagina
         };
         println!("  {tabella}: {} righe dal donatore in {} pagine", righe.len(), pagine);
     }

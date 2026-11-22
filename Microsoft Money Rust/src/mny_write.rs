@@ -223,6 +223,8 @@ pub struct MnyWrite {
     pub data: Vec<u8>,
     pub tables: HashMap<String, MnyTable>,
     data_pages: HashMap<usize, Vec<usize>>,
+    /// Tabelle già svuotate dal modo [`MnyWrite::svuota_al_primo_uso`].
+    pulite: Option<std::collections::HashSet<String>>,
 }
 
 impl MnyWrite {
@@ -253,7 +255,22 @@ impl MnyWrite {
             data,
             tables,
             data_pages,
+            pulite: None,
         })
+    }
+
+    /// Da qui in poi, la prima volta che si scrive in una tabella le si tolgono
+    /// prima le righe che l'archivio di partenza aveva.
+    ///
+    /// Serve a costruire sopra un archivio in cui Money ha creato tutte le sue
+    /// tabelle (comprese quelle delle fatture e il catalogo che le elenca)
+    /// senza portarsene dietro i dati. A differenza di uno svuotamento iniziale
+    /// di tutte le tabelle, questa non tocca quelle che il builder non scrive
+    /// mai — le anagrafiche di riferimento dello scheletro (categorie, valute,
+    /// paesi, voci) restano quelle che Money ha scritto, che è il motivo per cui
+    /// ci sono.
+    pub fn svuota_al_primo_uso(&mut self) {
+        self.pulite = Some(std::collections::HashSet::new());
     }
 
     pub fn save(&self, path: impl AsRef<Path>) -> Result<()> {
@@ -411,6 +428,29 @@ impl MnyWrite {
         Ok(cancellate)
     }
 
+    /// Sostituisce le righe di `table` con quelle che ha `donatore`.
+    ///
+    /// La tabella deve esistere già in questo archivio: si riempiono le sue
+    /// pagine di dati e, se le righe non ci stanno, se ne aggiungono di nuove in
+    /// fondo. È il modo con cui il dataset prende la struttura da un archivio di
+    /// Money e i dati dai nostri.
+    pub fn sostituisci_righe_da(&mut self, donatore: &MnyWrite, table: &str) -> Result<usize> {
+        if !self.tables.contains_key(table) {
+            return Ok(0);
+        }
+        let righe = donatore.row_bytes(table)?;
+        let quante = righe.len();
+        if self.pages_of(table).is_empty() {
+            self.append_rows(table, &righe)?;
+            return Ok(quante);
+        }
+        let in_pagina = self.write_rows(table, &righe)?;
+        if in_pagina < quante {
+            self.append_rows(table, &righe[in_pagina..])?;
+        }
+        Ok(quante)
+    }
+
     pub fn write_rows(&mut self, table: &str, righe: &[Vec<u8>]) -> Result<usize> {
         let pagine = self.pagine_dati(table)?;
         let mut cursore = 0usize;
@@ -427,6 +467,21 @@ impl MnyWrite {
     /// puntatore di spazio libero a `p[2..4]`, la pagina TDEF a `p[4..8]`, il
     /// contatore slot a `p[12..14]`. Non tocca le pagine esistenti.
     pub fn append_rows(&mut self, table: &str, righe: &[Vec<u8>]) -> Result<usize> {
+        if self.pulite.is_some() {
+            let gia = self
+                .pulite
+                .as_ref()
+                .map(|p| p.contains(table))
+                .unwrap_or(true);
+            if !gia {
+                if !self.pages_of(table).is_empty() {
+                    self.write_rows(table, &[])?;
+                }
+                if let Some(p) = self.pulite.as_mut() {
+                    p.insert(table.to_string());
+                }
+            }
+        }
         let tabella = self
             .tables
             .get(table)

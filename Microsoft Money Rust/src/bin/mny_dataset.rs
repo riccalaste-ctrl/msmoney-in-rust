@@ -536,6 +536,16 @@ fn main() -> Result<()> {
         .and_then(|v| v.parse().ok());
 
     let mut archivio = MnyWrite::open(&sorgente)?;
+    // `--svuota` fa togliere le righe della tabella alla prima scrittura: serve
+    // a costruire sopra un archivio in cui Money ha davvero creato ogni sua
+    // tabella — comprese quelle delle fatture e il catalogo che le elenca —
+    // senza portarsene dietro i dati. Le anagrafiche di riferimento che il
+    // builder non scrive (categorie, valute, paesi, voci) restano quelle
+    // dell'archivio di partenza.
+    if args.iter().any(|a| a == "--svuota") {
+        archivio.svuota_al_primo_uso();
+        println!("svuoto ogni tabella alla prima scrittura");
+    }
     for nome in ["hacct", "hcat", "hpay", "htrn"] {
         let tabella = archivio
             .tables
@@ -4531,6 +4541,44 @@ fn main() -> Result<()> {
         percorso_campi.display(),
         percorso_attesi.display()
     );
+
+    // --- struttura di Money, righe nostre ------------------------------------
+    // Money rifiuta il modulo Fatturazione quando le tabelle `hUKInv*` le ha
+    // aggiunte il builder invece di nascere con l'archivio: l'area risponde
+    // «Errore: impossibile accedere al database delle fatture» anche se le righe
+    // ci sono (misurato). Il file che consegniamo prende quindi la struttura da
+    // `assets/sample.mny`, dove Money ha creato ogni sua tabella, e ci mette
+    // dentro le righe appena scritte. `--no-innesto` salta il passo;
+    // `--sorgente`, `--solo` e `--salta` sono modalità di prova e non lo fanno.
+    // L'innesto resta **opt-in**: misurato, il file che ne esce apre le aree e
+    // fa vedere l'area Fatturazione, ma Money lo dichiara a volte danneggiato
+    // («Impossibile aprire il file… Il file potrebbe essere danneggiato»): finché
+    // non è stabile non è il file che consegniamo. Vedi `mny_innesta.rs`.
+    if args.iter().any(|a| a == "--innesta")
+        && !args
+            .iter()
+            .any(|a| a == "--sorgente" || a == "--solo" || a == "--salta")
+    {
+        let costruito = MnyWrite::open(&uscita)?;
+        let mut base = MnyWrite::open(radice.join("assets/sample.mny"))?;
+        let mut nomi: Vec<String> = costruito.tables.keys().cloned().collect();
+        nomi.sort();
+        let mut righe = 0usize;
+        // Restano quelle di Money le due tabelle di servizio del file: `hclidat`
+        // (con le nostre righe l'archivio non si apre più) e `hitm` (le 101
+        // definizioni di elenco del nostro archivio contro le 302 di Money: con
+        // le nostre il modulo Fatturazione risponde «impossibile accedere al
+        // database delle fatture»). Misurate una per una, vedi `mny_innesta.rs`.
+        let servizio = ["hclidat", "hitm"];
+        for nome in &nomi {
+            if servizio.contains(&nome.as_str()) {
+                continue;
+            }
+            righe += base.sostituisci_righe_da(&costruito, nome)?;
+        }
+        base.save(&uscita)?;
+        println!("innestate {righe} righe nella struttura di assets/sample.mny");
+    }
 
     // --- rilettura con il nostro lettore ------------------------------------
     let riletto = MnyDatabase::open(&uscita)?;
