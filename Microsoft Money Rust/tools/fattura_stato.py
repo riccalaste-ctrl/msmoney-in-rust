@@ -74,6 +74,19 @@ def dialogo_verifica() -> bool:
     return bool(trovati)
 
 
+def dialogo_aperto() -> list[int]:
+    """Le finestre di dialogo visibili, per leggere il motivo del rifiuto."""
+    trovati: list[int] = []
+
+    def cb(h, _):
+        if win32gui.IsWindowVisible(h) and win32gui.GetClassName(h) == "#32770":
+            trovati.append(h)
+        return True
+
+    win32gui.EnumWindows(cb, None)
+    return trovati
+
+
 def testi(h) -> list[str]:
     root = auto.ElementFromHandle(h)
     els = root.FindAll(UIA.TreeScope_Descendants, auto.CreateTrueCondition())
@@ -114,8 +127,16 @@ def main() -> int:
         if h:
             break
     if not h:
+        # Senza finestra principale si legge qualunque dialogo sia rimasto
+        # aperto: è lì che Money dice perché non ha aperto il file.
+        voci_dialogo: list[str] = []
+        for finestra in dialogo_aperto():
+            voci_dialogo.extend(testi(finestra))
         print("STATO: VUOTO")
-        print("TESTI: Money non ha aperto la finestra")
+        if voci_dialogo:
+            print("TESTI: " + " | ".join(voci_dialogo[:25]))
+        else:
+            print("TESTI: Money non ha aperto la finestra")
         money_sfondo.chiudi(pid)
         return 1
     if comando:

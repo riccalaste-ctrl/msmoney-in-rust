@@ -20,7 +20,9 @@ fn main() -> anyhow::Result<()> {
     }
     // La modalità `--marca` può stare in qualunque posizione: si toglie prima di
     // leggere gli argomenti posizionali, altrimenti slitta tutto di uno.
-    let opzioni: Vec<String> = std::env::args().filter(|a| a != "--marca").collect();
+    let opzioni: Vec<String> = std::env::args()
+        .filter(|a| a != "--marca" && a != "--accoda")
+        .collect();
     let args = &opzioni;
     let mut archivio = MnyWrite::open(&args[1])?;
     let donatore = MnyWrite::open(&args[2])?;
@@ -31,7 +33,47 @@ fn main() -> anyhow::Result<()> {
             println!("  {tabella}: tabella assente nell'archivio");
             continue;
         }
-        let righe = donatore.row_bytes(tabella)?;
+        let mut righe = donatore.row_bytes(tabella)?;
+        // `MNY_MANCA=idData,oft`: si accodano soltanto le righe del donatore la
+        // cui chiave non esiste già nella base. Serve a trapiantare **solo i
+        // record mancanti** (le impostazioni del documento in `hclidat`), senza
+        // portarsi dietro quelli che la base ha già con i suoi valori.
+        if let Ok(chiave) = std::env::var("MNY_MANCA") {
+            let campi: Vec<&str> = chiave.split(',').map(|c| c.trim()).collect();
+            let estrai = |tabella: &microsoft_money_rust::mny::MnyTable,
+                          riga: &microsoft_money_rust::mny_write::RawRow|
+             -> Option<Vec<u8>> {
+                let mut out = Vec::new();
+                for campo in &campi {
+                    let colonna = tabella.cols.iter().find(|c| c.name == *campo)?;
+                    let cella = riga.cella(colonna.off_v)?;
+                    out.extend_from_slice(cella);
+                }
+                Some(out)
+            };
+            let tabella_base = archivio.tables.get(tabella).cloned();
+            let tabella_donatore = donatore.tables.get(tabella).cloned();
+            if let (Some(tb), Some(td)) = (tabella_base, tabella_donatore) {
+                let mut presenti: Vec<Vec<u8>> = Vec::new();
+                for grezza in archivio.row_bytes(tabella)? {
+                    if let Some(riga) = microsoft_money_rust::mny_write::RawRow::parse(&grezza) {
+                        if let Some(k) = estrai(&tb, &riga) {
+                            presenti.push(k);
+                        }
+                    }
+                }
+                righe.retain(|grezza| {
+                    match microsoft_money_rust::mny_write::RawRow::parse(grezza) {
+                        Some(riga) => match estrai(&td, &riga) {
+                            Some(k) => !presenti.contains(&k),
+                            None => false,
+                        },
+                        None => false,
+                    }
+                });
+                println!("  {tabella}: {} righe mancanti da accodare", righe.len());
+            }
+        }
         // Una tabella che nel nostro archivio non ha ancora pagine di dati non
         // si può sovrascrivere: le righe si accodano, che è il modo con cui il
         // builder le scrive.
@@ -39,7 +81,8 @@ fn main() -> anyhow::Result<()> {
         // per accorciare una tabella) e le nostre si accodano, senza riscrivere
         // le pagine che ha scritto Money.
         let marca = std::env::args().any(|a| a == "--marca");
-        let pagine = if archivio.row_bytes(tabella)?.is_empty() {
+        let accoda = std::env::args().any(|a| a == "--accoda");
+        let pagine = if archivio.row_bytes(tabella)?.is_empty() || accoda {
             archivio.append_rows(tabella, &righe)?
         } else if marca {
             archivio.svuota_marcando(tabella)?;
