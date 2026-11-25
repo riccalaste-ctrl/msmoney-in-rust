@@ -218,6 +218,134 @@ impl RawRow {
     }
 }
 
+/// La riga **compatta** di una tabella: valori numerici e nome, senza i testi
+/// facoltativi.
+///
+/// Misurato su `sample.mny`, pagina 36: le righe `hacct` di Money (104 colonne)
+/// sono di 395 e 423 byte e portano il solo nome come testo (32 byte di cella);
+/// le nostre, con IBAN, note, contatti e promemoria, arrivavano a 877-997 byte,
+/// e in una pagina esistente ne entrava una sola. Togliendo le colonne di testo
+/// (tipo 10) e memo (tipo 12) tranne `szFull` la riga scende a 327-429 byte, la
+/// stessa misura di Money, e Conti la legge. Il dataset completo resta quello
+/// di `mny_dataset`: questa è la forma che si trapianta in uno slot esistente.
+pub fn compatta(tabella: &crate::mny::MnyTable, riga: &[u8]) -> Option<Vec<u8>> {
+    compatta_con_modello(tabella, riga)
+}
+
+/// Una cella che vale zero non porta informazione: MSISAM la omette (la bitmap
+/// delle colonne presenti non la marca) e la riga resta più corta senza perdere
+/// niente. Misurato: le 11 celle a zero dei nostri conti pesavano 48 byte e
+/// nelle righe di Money non ci sono.
+fn tutta_zeri(cella: &[u8]) -> bool {
+    cella.iter().all(|b| *b == 0)
+}
+
+/// Le larghezze che la cella di uno slot numerico può avere. In Money sono
+/// quattro o otto byte (`cFrqInst` è un double di otto, `rateAPR` dello stesso
+/// tipo quattro): si accettano entrambe, mentre una cella di testo (24 byte su
+/// uno slot che porta anche `frq`) non è un valore numerico e va tolta.
+fn larghezze_slot(condivise: &[&crate::mny::MnyColumn]) -> Vec<usize> {
+    let numerico = condivise
+        .iter()
+        .any(|c| matches!(c.col_type, 1 | 4 | 5 | 7 | 8));
+    if numerico {
+        vec![4, 8]
+    } else {
+        Vec::new()
+    }
+}
+
+/// La riga compatta: via i testi facoltativi e le celle a zero, dentro tutto il
+/// resto.
+///
+/// Il dataset completo scrive quasi tutte le 78 voci di `hacct`, compresi testi
+/// di anagrafica che pesano 30-120 byte ciascuno: la riga arriva a 1037 byte,
+/// mentre quelle di Money ne occupano 395-427. Tolti i testi (tranne il nome) e
+/// le celle a zero la riga scende a 330-400 byte, la misura di Money, e sette
+/// conti entrano negli otto slot di pagina 35 di `sample.mny`.
+pub fn compatta_con_modello(tabella: &crate::mny::MnyTable, riga: &[u8]) -> Option<Vec<u8>> {
+    let mut r = RawRow::parse(riga)?;
+    let voci = r.offsets.len().saturating_sub(1);
+    for slot in 0..voci {
+        // Lo slot fisico **non** è l'ordinale della colonna: più colonne
+        // condividono lo stesso slot (`hacct.mComment`, `mContact`, `mVoice`
+        // stanno tutti sullo slot 14 con `fFavorite`). Cercando la colonna per
+        // ordinale i testi restavano nella riga: le righe compatte venivano
+        // 933-1049 byte invece dei 353-391 di Money, e in una pagina esistente
+        // non ne entrava nessuna (misurato su `dataset_nostro.mny`).
+        let condivise: Vec<&crate::mny::MnyColumn> =
+            tabella.cols.iter().filter(|c| c.off_v as usize == slot).collect();
+        if condivise.is_empty() {
+            continue;
+        }
+        let ha_nome = condivise.iter().any(|c| c.name.eq_ignore_ascii_case("szFull"));
+        let solo_testo = condivise
+            .iter()
+            .all(|c| c.col_type == 10 || c.col_type == 12);
+        if solo_testo && !ha_nome {
+            r.imposta(slot as u16, None, slot).ok()?;
+            continue;
+        }
+        // Uno slot numerico non può portare la cella di un testo che lo divide
+        // con lui (`hacct.frq` condivide lo slot 54 con `szAls`): se la cella non
+        // ha la larghezza di nessuno dei tipi numerici dello slot, è un testo e
+        // resta fuori. Una cella 8 byte su uno slot che ha sia un intero sia un
+        // double (43, 45, 52: `hcatService` e `cFrqInst`) resta com'è: è la
+        // forma che Money legge.
+        let larghezze = larghezze_slot(&condivise);
+        if !larghezze.is_empty() {
+            if let Some(cella) = r.cella(slot as u16) {
+                if !cella.is_empty() && !larghezze.contains(&cella.len()) {
+                    r.imposta(slot as u16, None, slot).ok()?;
+                }
+            }
+        }
+        if r.cella(slot as u16).is_some_and(tutta_zeri) {
+            r.imposta(slot as u16, None, slot).ok()?;
+        }
+    }
+    Some(r.bytes())
+}
+
+/// Una riga di Money con sopra i nostri valori: **la forma resta quella che
+/// Money ha scritto**, cambiano solo le celle che noi portiamo davvero.
+///
+/// Serve perché le celle che Money lascia a `-1` (identificativi «nessuno»:
+/// 22, 26, 42, 44, 46, 51, 53, 61, 63, 65-71, 74, 75 nella riga `hacct` della
+/// pagina 36 di `sample.mny`) non sono zeri: scrivendo una riga nostra con
+/// quelle colonne assenti Money chiude il file come danneggiato, mentre
+/// sovrapponendo i nostri valori alla riga sua il file resta coerente.
+///
+/// Gli slot si sovrappongono uno a uno: per ogni slot che la riga nostra
+/// riempie si sostituisce la cella, gli altri restano quelli di Money; la
+/// chiave (slot 0) resta quella della riga originale.
+pub fn sovrapponi(originale: &[u8], nostro: &[u8]) -> Option<Vec<u8>> {
+    let mut fuori = RawRow::parse(originale)?;
+    let sopra = RawRow::parse(nostro)?;
+    // Per bisecare quale cella rifiuta Money: `MNY_SOVRAPPONI_SLOT=4,7` limita
+    // la sovrapposizione a quegli slot, lasciando tutti gli altri come li ha
+    // scritti Money.
+    let filtro: Option<Vec<usize>> = std::env::var("MNY_SOVRAPPONI_SLOT")
+        .ok()
+        .map(|v| v.split(',').filter_map(|s| s.trim().parse().ok()).collect());
+    let voci = sopra.offsets.len().saturating_sub(1);
+    for slot in 0..voci {
+        if filtro.as_ref().is_some_and(|f| !f.contains(&slot)) {
+            continue;
+        }
+        let Some(cella) = sopra.cella(slot as u16) else {
+            continue;
+        };
+        if cella.is_empty() {
+            continue;
+        }
+        fuori.estendi_fino_a(slot as u16);
+        let cella = cella.to_vec();
+        fuori.imposta(slot as u16, Some(&cella), slot).ok()?;
+    }
+    Some(fuori.bytes())
+}
+
 /// Un archivio `.mny` aperto per la scrittura: i byte del file e lo schema.
 pub struct MnyWrite {
     pub data: Vec<u8>,
@@ -316,6 +444,15 @@ impl MnyWrite {
                 if s & 0x8000 != 0 {
                     continue;
                 }
+                // L'ordine restituito e' quello degli **slot**, non quello
+                // degli offset: la tabella degli slot non e' ordinata per
+                // posizione (pagina 36 di `sample.mny`: `[3673, 3278]`, quindi
+                // lo slot 0 sta piu' in basso nel file). Restituendo le righe
+                // ordinate per offset si invertiva la corrispondenza slot/riga:
+                // riscrivendo una pagina con le sue stesse righe le chiavi
+                // risultavano rinominate (9->1, 8->2 ... su pagina 35, 0x0b/0x0a
+                // scambiate su pagina 36) e Money chiudeva il file come
+                // danneggiato.
                 let start = (s & 0x1FFF) as usize;
                 let Some(pos) = offset.iter().position(|o| *o == start) else {
                     continue;
@@ -356,14 +493,16 @@ impl MnyWrite {
     fn riscrivi_pagina(&mut self, pg: usize, righe: &[Vec<u8>]) -> usize {
         let slot_massimi = (PAGE_SIZE - PAGE_HEADER) / 2;
         let p = self.page_mut(pg);
-        // La pagina si riscrive per intero: se le righe nuove sono meno delle
-        // vecchie, i loro byte non devono restare appesi fra gli slot cancellati
-        // e il puntatore di spazio libero. Con i residui Money apre il file ma
-        // va in «Internal application error.» al salvataggio.
+        // **La pagina non si azzera**: lo spazio libero di una pagina di Money
+        // non e' riempimento, e' una struttura sua (misurato su `sample.mny`
+        // pagina 36: byte 18-93 con una scala di `u16` decrescenti e byte
+        // 480-927 con una catena di marcatori `7f 8f` ogni 28 byte). Azzerandola
+        // il file viene rifiutato con «Il file potrebbe essere danneggiato»
+        // anche quando le righe riscritte sono identiche a quelle di partenza:
+        // bastava riscrivere le due pagine `hacct` con le loro stesse righe
+        // perche' Money non lo aprisse piu'. Si sovrascrivono quindi solo le
+        // righe, la tabella degli slot e i contatori; il resto resta com'e'.
         let tdef = [p[4], p[5], p[6], p[7]];
-        for byte in p.iter_mut().skip(PAGE_HEADER) {
-            *byte = 0;
-        }
         p[0] = 0x01;
         p[1] = 0x01;
         p[4..8].copy_from_slice(&tdef);
@@ -518,6 +657,31 @@ impl MnyWrite {
     /// indice puntano a `(pagina, slot)` e restano valide finche' lo slot esiste.
     /// Restituisce quante righe sono state scritte.
     pub fn riscrivi_slot(&mut self, table: &str, righe: &[Vec<u8>]) -> Result<usize> {
+        // Il numero di colonne dichiarato dallo schema: una riga che ne ha un
+        // altro numero **non è un dato della tabella**. In `sample.mny` lo slot
+        // 0 di pagina 35 è la riga di testata dell'indice `ACCT` (257 colonne,
+        // chiave 983383) e lo slot 1 di pagina 36 è la coda della pagina (207
+        // byte, 16710 colonne). Sovrascrivendoli con i nostri conti l'indice
+        // perdeva la testata e Money chiudeva il file come danneggiato: le
+        // righe si sostituiscono **solo negli slot che contengono un dato**.
+        let colonne = self
+            .tables
+            .get(table)
+            .map(|t| t.cols.len())
+            .ok_or_else(|| anyhow!("tabella '{table}' non trovata"))?;
+        // Anche le righe in ingresso vanno filtrate: `row_bytes` restituisce
+        // tutto ciò che sta negli slot, compresa la testata della tabella (257
+        // colonne in `hacct`). Senza filtro la testata scivolava nel primo slot
+        // di dato e la riscrittura di una pagina con le sue stesse righe non era
+        // più identica all'originale (misurato: primo byte diverso a 144152).
+        let nostre: Vec<Vec<u8>> = righe
+            .iter()
+            .filter(|r| {
+                r.len() >= 2 && u16::from_le_bytes([r[0], r[1]]) as usize == colonne
+            })
+            .cloned()
+            .collect();
+        let righe = &nostre;
         let pagine = self.pagine_dati(table)?;
         let mut cursore = 0usize;
         let mut scritte = 0usize;
@@ -532,78 +696,68 @@ impl MnyWrite {
             if n == 0 {
                 continue;
             }
-            // Le chiavi delle righe che stanno gia' in questa pagina: ogni riga
-            // nuova deve portare quella dello slot che prende il suo posto,
-            // perche' l'indice e' indicizzato su quella chiave.
-            let mut chiavi: Vec<u32> = Vec::new();
-            {
-                let p = self.page(pg);
-                let mut offs: Vec<u16> = Vec::new();
-                for i in 0..n {
-                    let at = PAGE_HEADER + i * 2;
-                    let slot = u16::from_le_bytes([p[at], p[at + 1]]);
-                    offs.push(slot);
-                }
-                let mut validi: Vec<usize> = offs
-                    .iter()
-                    .filter(|o| *o & 0x8000 == 0)
-                    .map(|o| *o as usize)
-                    .collect();
-                validi.sort_unstable();
-                for (i, off) in validi.iter().enumerate() {
-                    let fine = validi.get(i + 1).copied().unwrap_or(PAGE_SIZE);
-                    chiavi.push(MnyWrite::chiave_riga(&p[*off..fine]));
-                }
-            }
-            // Le righe originali della pagina, in ordine di slot: gli slot che
-            // non prendiamo restano con la loro riga. Marcarli cancellati e'
-            // provato e **rifiutato** da Money («Per avviare il programma e'
-            // necessario disporre di un file di Money valido»), perche' il
-            // conteggio della TDEF non torna piu' con il numero di voci vive.
+            // Le righe originali della pagina, in **ordine di slot**: la
+            // tabella degli slot non è ordinata per posizione, perché lo slot 0
+            // sta all'offset più alto (pagina 36 di `sample.mny`: `[3678, 3278]`).
+            // Seguendo gli offset crescente le righe si scambiavano di posto e la
+            // chiave dello slot non corrispondeva più al contenuto (misurato: 10
+            // byte diversi fra il file riscritto e quello di partenza).
             let originali: Vec<Vec<u8>> = {
                 let p = self.page(pg);
-                let mut offs: Vec<usize> = Vec::new();
+                let mut inizio: Vec<usize> = Vec::new();
                 for i in 0..n {
                     let at = PAGE_HEADER + i * 2;
                     let slot = u16::from_le_bytes([p[at], p[at + 1]]);
                     if slot & 0x8000 == 0 {
-                        offs.push(slot as usize);
+                        inizio.push(slot as usize);
                     }
                 }
-                offs.sort_unstable();
-                (0..offs.len())
-                    .map(|i| {
-                        let fine = offs.get(i + 1).copied().unwrap_or(PAGE_SIZE);
-                        p[offs[i]..fine].to_vec()
-                    })
+                let mut ordinati = inizio.clone();
+                ordinati.sort_unstable();
+                let lunghezza = |s: usize| -> usize {
+                    match ordinati.iter().position(|o| *o == s) {
+                        Some(k) => ordinati.get(k + 1).copied().unwrap_or(PAGE_SIZE) - s,
+                        None => 0,
+                    }
+                };
+                inizio
+                    .into_iter()
+                    .map(|s| p[s..s + lunghezza(s)].to_vec())
                     .collect()
             };
             if originali.is_empty() {
                 continue;
             }
-            let fine = (cursore + originali.len()).min(righe.len());
-            let mut blocco: Vec<Vec<u8>> = righe[cursore..fine].to_vec();
-            for (i, riga) in blocco.iter_mut().enumerate() {
-                if let Some(chiave) = chiavi.get(i) {
-                    MnyWrite::imposta_chiave(riga, *chiave);
+            // Cambia slot per slot: dove c'è un dato nostro prende il posto di
+            // quello di Money con **la sua chiave** (l'indice è indicizzato su
+            // quella), gli altri restano come sono. La capienza si conta slot per
+            // slot: una riga che non entra lascia il suo slot a quella di Money,
+            // invece di far sparire righe dalla pagina.
+            let mut finale: Vec<Vec<u8>> = Vec::with_capacity(originali.len());
+            let mut capienza = PAGE_SIZE - PAGE_HEADER - 2 * originali.len();
+            for originale in &originali {
+                let ncols = if originale.len() >= 2 {
+                    u16::from_le_bytes([originale[0], originale[1]]) as usize
+                } else {
+                    0
+                };
+                if ncols == colonne && cursore < righe.len() {
+                    let mut nuova = righe[cursore].clone();
+                    MnyWrite::imposta_chiave(&mut nuova, MnyWrite::chiave_riga(originale));
+                    if nuova.len() <= capienza {
+                        capienza -= nuova.len();
+                        finale.push(nuova);
+                        cursore += 1;
+                        scritte += 1;
+                        continue;
+                    }
                 }
-            }
-            // Quante righe nostre entrano insieme alle originali che restano.
-            let mut prendi = blocco.len();
-            loop {
-                let totale: usize = blocco[..prendi].iter().map(|r| r.len()).sum::<usize>()
-                    + originali[prendi..].iter().map(|r| r.len()).sum::<usize>()
-                    + 2 * originali.len();
-                if totale <= PAGE_SIZE - PAGE_HEADER || prendi == 0 {
-                    break;
+                if originale.len() <= capienza {
+                    capienza -= originale.len();
                 }
-                prendi -= 1;
+                finale.push(originale.clone());
             }
-            let mut finale: Vec<Vec<u8>> = blocco[..prendi].to_vec();
-            finale.extend_from_slice(&originali[prendi..]);
-            let quante = self.riscrivi_pagina(pg, &finale);
-            scritte += prendi.min(quante);
-            cursore += prendi;
+            self.riscrivi_pagina(pg, &finale);
             if cursore >= righe.len() {
                 break;
             }

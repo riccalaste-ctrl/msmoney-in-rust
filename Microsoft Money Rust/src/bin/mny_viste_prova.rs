@@ -10,7 +10,7 @@
 
 use std::path::PathBuf;
 
-use microsoft_money_rust::mny_write::MnyWrite;
+use microsoft_money_rust::mny_write::{self, MnyWrite};
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().collect();
@@ -21,7 +21,13 @@ fn main() -> anyhow::Result<()> {
     // La modalità `--marca` può stare in qualunque posizione: si toglie prima di
     // leggere gli argomenti posizionali, altrimenti slitta tutto di uno.
     let opzioni: Vec<String> = std::env::args()
-        .filter(|a| a != "--marca" && a != "--accoda" && a != "--spazio" && a != "--slot")
+        .filter(|a| {
+            a != "--marca"
+                && a != "--accoda"
+                && a != "--spazio"
+                && a != "--slot"
+                && a != "--sovrapponi"
+        })
         .collect();
     let args = &opzioni;
     let mut archivio = MnyWrite::open(&args[1])?;
@@ -87,9 +93,42 @@ fn main() -> anyhow::Result<()> {
         // forma che l'indice gia' conosce: il numero di slot per pagina e il
         // conteggio della TDEF restano quelli della base.
         let slot = std::env::args().any(|a| a == "--slot");
+        // `--sovrapponi`: i nostri valori vanno **sopra** la riga della base,
+        // che resta la forma di partenza (comprese le celle a `-1` che Money
+        // scrive per gli identificativi assenti).
+        let sovrapponi = std::env::args().any(|a| a == "--sovrapponi");
         if slot {
             let base = archivio.row_bytes(tabella)?;
-            let scritte = archivio.riscrivi_slot(tabella, &righe)?;
+            // Le righe nostre, compatte come quelle di Money: senza i testi
+            // facoltativi e le celle a zero entrano in una pagina esistente
+            // accanto alle sue. `MNY_SENZA_COMPATTA=1` salta la compattazione:
+            // serve alla prova d'invarianza (una pagina riscritta con le sue
+            // stesse righe deve dare un file byte-identico), che con le righe
+            // compattate non avrebbe senso.
+            let compattare = std::env::var("MNY_SENZA_COMPATTA").is_err();
+            let nostre: Vec<Vec<u8>> = match archivio.tables.get(tabella) {
+                Some(schema) if compattare => righe
+                    .iter()
+                    .map(|r| mny_write::compatta(schema, r).unwrap_or_else(|| r.clone()))
+                    .collect(),
+                _ => righe.clone(),
+            };
+            let righe = &nostre;
+            let mut finali: Vec<Vec<u8>> = righe.clone();
+            if sovrapponi {
+                finali = base.clone();
+                // Quante righe sovrapporre (per bisecare: una sola alla volta).
+                let quante: usize = std::env::var("MNY_SOVRAPPONI_RIGA")
+                    .ok()
+                    .and_then(|v| v.trim().parse().ok())
+                    .unwrap_or(base.len());
+                for (i, nostra) in righe.iter().enumerate().take(base.len().min(quante)) {
+                    if let Some(mista) = mny_write::sovrapponi(&base[i], nostra) {
+                        finali[i] = mista;
+                    }
+                }
+            }
+            let scritte = archivio.riscrivi_slot(tabella, &finali)?;
             println!(
                 "  {tabella}: {} righe nostre, {scritte} scritte negli slot esistenti (base {} righe)",
                 righe.len(),

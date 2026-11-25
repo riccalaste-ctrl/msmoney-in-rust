@@ -115,8 +115,12 @@ def main() -> int:
     archivio = Path(sys.argv[1]).resolve()
     attesa = int(sys.argv[2]) if len(sys.argv) > 2 else 30
     # Quinto argomento: il comando di menu dell'area da aprire (155 Fatturazione,
-    # 153 Conti, 157 Investimenti). Serve a misurare le altre aree allo stesso modo.
-    comando = int(sys.argv[4]) if len(sys.argv) > 4 else 155
+    # 153 Conti, 157 Investimenti) oppure un indirizzo `money://...` da mandare
+    # al server DDE di Money (es. `money://area/Accounts`): le aree si aprono
+    # con l'indirizzo, il comando di menu non le cambia da tutte le pagine.
+    area = sys.argv[4].strip() if len(sys.argv) > 4 else "155"
+    comando = int(area) if area.isdigit() else 0
+    indirizzo = area if area.startswith("money://") else ""
     pid = money_sfondo.apri(archivio)
     h = 0
     for _ in range(15):
@@ -141,6 +145,10 @@ def main() -> int:
         return 1
     if comando:
         win32api.PostMessage(h, WM_COMMAND, comando, 0)
+    if indirizzo:
+        import nav
+
+        print(f"DDE: {indirizzo} {'ok' if nav.dde(indirizzo) else 'fallito'}", flush=True)
     time.sleep(attesa)
     money_sfondo.in_sfondo(frame())
     voci = testi(h)
