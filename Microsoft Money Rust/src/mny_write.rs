@@ -218,20 +218,6 @@ impl RawRow {
     }
 }
 
-/// La riga **compatta** di una tabella: valori numerici e nome, senza i testi
-/// facoltativi.
-///
-/// Misurato su `sample.mny`, pagina 36: le righe `hacct` di Money (104 colonne)
-/// sono di 395 e 423 byte e portano il solo nome come testo (32 byte di cella);
-/// le nostre, con IBAN, note, contatti e promemoria, arrivavano a 877-997 byte,
-/// e in una pagina esistente ne entrava una sola. Togliendo le colonne di testo
-/// (tipo 10) e memo (tipo 12) tranne `szFull` la riga scende a 327-429 byte, la
-/// stessa misura di Money, e Conti la legge. Il dataset completo resta quello
-/// di `mny_dataset`: questa è la forma che si trapianta in uno slot esistente.
-pub fn compatta(tabella: &crate::mny::MnyTable, riga: &[u8]) -> Option<Vec<u8>> {
-    compatta_con_modello(tabella, riga)
-}
-
 /// Una cella che vale zero non porta informazione: MSISAM la omette (la bitmap
 /// delle colonne presenti non la marca) e la riga resta più corta senza perdere
 /// niente. Misurato: le 11 celle a zero dei nostri conti pesavano 48 byte e
@@ -240,30 +226,17 @@ fn tutta_zeri(cella: &[u8]) -> bool {
     cella.iter().all(|b| *b == 0)
 }
 
-/// Le larghezze che la cella di uno slot numerico può avere. In Money sono
-/// quattro o otto byte (`cFrqInst` è un double di otto, `rateAPR` dello stesso
-/// tipo quattro): si accettano entrambe, mentre una cella di testo (24 byte su
-/// uno slot che porta anche `frq`) non è un valore numerico e va tolta.
-fn larghezze_slot(condivise: &[&crate::mny::MnyColumn]) -> Vec<usize> {
-    let numerico = condivise
-        .iter()
-        .any(|c| matches!(c.col_type, 1 | 4 | 5 | 7 | 8));
-    if numerico {
-        vec![4, 8]
-    } else {
-        Vec::new()
-    }
-}
-
-/// La riga compatta: via i testi facoltativi e le celle a zero, dentro tutto il
-/// resto.
+/// La riga **compatta** da trapiantare in uno slot esistente: via i testi
+/// facoltativi e le celle a zero, dentro tutto il resto.
 ///
 /// Il dataset completo scrive quasi tutte le 78 voci di `hacct`, compresi testi
 /// di anagrafica che pesano 30-120 byte ciascuno: la riga arriva a 1037 byte,
-/// mentre quelle di Money ne occupano 395-427. Tolti i testi (tranne il nome) e
-/// le celle a zero la riga scende a 330-400 byte, la misura di Money, e sette
-/// conti entrano negli otto slot di pagina 35 di `sample.mny`.
-pub fn compatta_con_modello(tabella: &crate::mny::MnyTable, riga: &[u8]) -> Option<Vec<u8>> {
+/// mentre quelle di Money ne occupano 395-427, e in una pagina esistente non ne
+/// entra nessuna. Tolti i testi (tranne `szFull`) e le celle a zero la riga
+/// scende a 327-429 byte, la stessa misura di Money, e i sette conti entrano
+/// negli otto slot di pagina 35 di `sample.mny`. Il dataset completo resta
+/// quello di `mny_dataset`: questa è solo la forma che si trapianta.
+pub fn compatta(tabella: &crate::mny::MnyTable, riga: &[u8]) -> Option<Vec<u8>> {
     let mut r = RawRow::parse(riga)?;
     let voci = r.offsets.len().saturating_sub(1);
     for slot in 0..voci {
@@ -287,15 +260,16 @@ pub fn compatta_con_modello(tabella: &crate::mny::MnyTable, riga: &[u8]) -> Opti
             continue;
         }
         // Uno slot numerico non può portare la cella di un testo che lo divide
-        // con lui (`hacct.frq` condivide lo slot 54 con `szAls`): se la cella non
-        // ha la larghezza di nessuno dei tipi numerici dello slot, è un testo e
-        // resta fuori. Una cella 8 byte su uno slot che ha sia un intero sia un
-        // double (43, 45, 52: `hcatService` e `cFrqInst`) resta com'è: è la
-        // forma che Money legge.
-        let larghezze = larghezze_slot(&condivise);
-        if !larghezze.is_empty() {
+        // con lui (`hacct.frq` condivide lo slot 54 con `szAls`): una cella di
+        // quattro o otto byte è un numero, una più lunga è un testo e resta
+        // fuori. Entrambe le misure sono buone: `cFrqInst` è un double di otto
+        // byte, `rateAPR` dello stesso tipo quattro.
+        let numerico = condivise
+            .iter()
+            .any(|c| matches!(c.col_type, 1 | 4 | 5 | 7 | 8));
+        if numerico {
             if let Some(cella) = r.cella(slot as u16) {
-                if !cella.is_empty() && !larghezze.contains(&cella.len()) {
+                if !cella.is_empty() && !matches!(cella.len(), 4 | 8) {
                     r.imposta(slot as u16, None, slot).ok()?;
                 }
             }
@@ -305,45 +279,6 @@ pub fn compatta_con_modello(tabella: &crate::mny::MnyTable, riga: &[u8]) -> Opti
         }
     }
     Some(r.bytes())
-}
-
-/// Una riga di Money con sopra i nostri valori: **la forma resta quella che
-/// Money ha scritto**, cambiano solo le celle che noi portiamo davvero.
-///
-/// Serve perché le celle che Money lascia a `-1` (identificativi «nessuno»:
-/// 22, 26, 42, 44, 46, 51, 53, 61, 63, 65-71, 74, 75 nella riga `hacct` della
-/// pagina 36 di `sample.mny`) non sono zeri: scrivendo una riga nostra con
-/// quelle colonne assenti Money chiude il file come danneggiato, mentre
-/// sovrapponendo i nostri valori alla riga sua il file resta coerente.
-///
-/// Gli slot si sovrappongono uno a uno: per ogni slot che la riga nostra
-/// riempie si sostituisce la cella, gli altri restano quelli di Money; la
-/// chiave (slot 0) resta quella della riga originale.
-pub fn sovrapponi(originale: &[u8], nostro: &[u8]) -> Option<Vec<u8>> {
-    let mut fuori = RawRow::parse(originale)?;
-    let sopra = RawRow::parse(nostro)?;
-    // Per bisecare quale cella rifiuta Money: `MNY_SOVRAPPONI_SLOT=4,7` limita
-    // la sovrapposizione a quegli slot, lasciando tutti gli altri come li ha
-    // scritti Money.
-    let filtro: Option<Vec<usize>> = std::env::var("MNY_SOVRAPPONI_SLOT")
-        .ok()
-        .map(|v| v.split(',').filter_map(|s| s.trim().parse().ok()).collect());
-    let voci = sopra.offsets.len().saturating_sub(1);
-    for slot in 0..voci {
-        if filtro.as_ref().is_some_and(|f| !f.contains(&slot)) {
-            continue;
-        }
-        let Some(cella) = sopra.cella(slot as u16) else {
-            continue;
-        };
-        if cella.is_empty() {
-            continue;
-        }
-        fuori.estendi_fino_a(slot as u16);
-        let cella = cella.to_vec();
-        fuori.imposta(slot as u16, Some(&cella), slot).ok()?;
-    }
-    Some(fuori.bytes())
 }
 
 /// Un archivio `.mny` aperto per la scrittura: i byte del file e lo schema.

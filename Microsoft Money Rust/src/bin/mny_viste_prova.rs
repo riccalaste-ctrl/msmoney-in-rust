@@ -26,7 +26,6 @@ fn main() -> anyhow::Result<()> {
                 && a != "--accoda"
                 && a != "--spazio"
                 && a != "--slot"
-                && a != "--sovrapponi"
         })
         .collect();
     let args = &opzioni;
@@ -93,10 +92,6 @@ fn main() -> anyhow::Result<()> {
         // forma che l'indice gia' conosce: il numero di slot per pagina e il
         // conteggio della TDEF restano quelli della base.
         let slot = std::env::args().any(|a| a == "--slot");
-        // `--sovrapponi`: i nostri valori vanno **sopra** la riga della base,
-        // che resta la forma di partenza (comprese le celle a `-1` che Money
-        // scrive per gli identificativi assenti).
-        let sovrapponi = std::env::args().any(|a| a == "--sovrapponi");
         if slot {
             let base = archivio.row_bytes(tabella)?;
             // Le righe nostre, compatte come quelle di Money: senza i testi
@@ -113,25 +108,10 @@ fn main() -> anyhow::Result<()> {
                     .collect(),
                 _ => righe.clone(),
             };
-            let righe = &nostre;
-            let mut finali: Vec<Vec<u8>> = righe.clone();
-            if sovrapponi {
-                finali = base.clone();
-                // Quante righe sovrapporre (per bisecare: una sola alla volta).
-                let quante: usize = std::env::var("MNY_SOVRAPPONI_RIGA")
-                    .ok()
-                    .and_then(|v| v.trim().parse().ok())
-                    .unwrap_or(base.len());
-                for (i, nostra) in righe.iter().enumerate().take(base.len().min(quante)) {
-                    if let Some(mista) = mny_write::sovrapponi(&base[i], nostra) {
-                        finali[i] = mista;
-                    }
-                }
-            }
-            let scritte = archivio.riscrivi_slot(tabella, &finali)?;
+            let scritte = archivio.riscrivi_slot(tabella, &nostre)?;
             println!(
                 "  {tabella}: {} righe nostre, {scritte} scritte negli slot esistenti (base {} righe)",
-                righe.len(),
+                nostre.len(),
                 base.len()
             );
             continue;

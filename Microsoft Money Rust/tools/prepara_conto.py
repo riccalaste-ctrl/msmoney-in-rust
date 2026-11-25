@@ -9,9 +9,10 @@ visibili (misurato). Questo passo prende l'archivio di riferimento
 (`assets/sample.mny`, che ha l'indice) e ci scrive sopra le nostre righe
 `hacct`, **dentro gli slot che l'indice già conosce**, ognuna con la chiave del
 proprio slot (`u32` a offset 2 della testata riga). Le righe vengono prima
-compattate (`MnyWrite::compatta`: niente testi facoltativi tranne il nome),
-così stanno in una pagina esistente accanto a quelle di Money: 401-427 byte
-contro i 395-423 di Money, mentre la riga completa ne occupa 1049.
+compattate (`MnyWrite::compatta`: niente testi facoltativi tranne il nome, niente
+celle a zero), così stanno in una pagina esistente accanto a quelle di Money:
+327-429 byte contro i 395-427 di Money, mentre la riga completa ne occupa
+1001-1137.
 
 Uso:
     python tools/prepara_conto.py [uscita]
