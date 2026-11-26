@@ -237,6 +237,19 @@ fn tutta_zeri(cella: &[u8]) -> bool {
 /// negli otto slot di pagina 35 di `sample.mny`. Il dataset completo resta
 /// quello di `mny_dataset`: questa è solo la forma che si trapianta.
 pub fn compatta(tabella: &crate::mny::MnyTable, riga: &[u8]) -> Option<Vec<u8>> {
+    compatta_con(tabella, riga, &["szFull"])
+}
+
+/// La stessa riga compatta, tenendo i testi elencati in `tieni`.
+///
+/// `hacct` ha bisogno del solo nome, `hsec` anche del simbolo e della piazza
+/// (`szSymbol`, `szExchg`): senza il simbolo l'elenco dei titoli di Money
+/// mostra il nome ma non il codice.
+pub fn compatta_con(
+    tabella: &crate::mny::MnyTable,
+    riga: &[u8],
+    tieni: &[&str],
+) -> Option<Vec<u8>> {
     let mut r = RawRow::parse(riga)?;
     let voci = r.offsets.len().saturating_sub(1);
     for slot in 0..voci {
@@ -251,7 +264,9 @@ pub fn compatta(tabella: &crate::mny::MnyTable, riga: &[u8]) -> Option<Vec<u8>> 
         if condivise.is_empty() {
             continue;
         }
-        let ha_nome = condivise.iter().any(|c| c.name.eq_ignore_ascii_case("szFull"));
+        let ha_nome = condivise
+            .iter()
+            .any(|c| tieni.iter().any(|t| c.name.eq_ignore_ascii_case(t)));
         let solo_testo = condivise
             .iter()
             .all(|c| c.col_type == 10 || c.col_type == 12);
@@ -367,6 +382,18 @@ impl MnyWrite {
         for pg in self.pages_of(table) {
             let p = self.page(pg);
             let n = u16::from_le_bytes([p[12], p[13]]) as usize;
+            // L'estensione di una riga arriva dall'allocazione fisica
+            // successiva, **anche se cancellata**: marcare uno slot non libera i
+            // suoi byte, e misurando solo gli slot vivi la riga buona risulta
+            // lunga quanto le righe cancellate che le stanno sopra (misurato:
+            // il nostro titolo a chiave 58 letto come 1872 byte invece di 393).
+            let mut tutti: Vec<usize> = (0..n)
+                .map(|i| {
+                    let s = u16::from_le_bytes([p[PAGE_HEADER + i * 2], p[PAGE_HEADER + i * 2 + 1]]);
+                    (s & 0x1FFF) as usize
+                })
+                .collect();
+            tutti.sort_unstable();
             let mut offset: Vec<usize> = (0..n)
                 .filter_map(|i| {
                     let s = u16::from_le_bytes([p[PAGE_HEADER + i * 2], p[PAGE_HEADER + i * 2 + 1]]);
@@ -389,10 +416,10 @@ impl MnyWrite {
                 // scambiate su pagina 36) e Money chiudeva il file come
                 // danneggiato.
                 let start = (s & 0x1FFF) as usize;
-                let Some(pos) = offset.iter().position(|o| *o == start) else {
+                let Some(pos) = tutti.iter().position(|o| *o == start) else {
                     continue;
                 };
-                let end = offset.get(pos + 1).copied().unwrap_or(PAGE_SIZE);
+                let end = tutti.get(pos + 1).copied().unwrap_or(PAGE_SIZE);
                 if end > start {
                     righe.push(p[start..end].to_vec());
                 }
@@ -502,6 +529,249 @@ impl MnyWrite {
         Ok(cancellate)
     }
 
+    /// Sostituisce, cella per cella e **senza cambiare la lunghezza della
+    /// riga**, il valore `da` con `a` nel campo `campo` di `table`.
+    ///
+    /// È la scrittura più leggera che esiste su una tabella come `htrn`, dove
+    /// riscrivere pagine o accorciare righe fa scattare la verifica del file
+    /// all'apertura: qui cambiano solo i byte di una cella, gli offset e la
+    /// struttura della pagina restano identici. `da` e `a` devono avere la
+    /// stessa lunghezza (4 byte per i riferimenti come `hsec`/`hacct`).
+    pub fn sostituisci_valore(
+        &mut self,
+        table: &str,
+        campo: &str,
+        da: &[u8],
+        a: &[u8],
+    ) -> Result<usize> {
+        if da.len() != a.len() {
+            anyhow::bail!("sostituisci_valore: {da:?} e {a:?} hanno lunghezze diverse");
+        }
+        let colonne = match self.tables.get(table) {
+            Some(schema) => schema.cols.len(),
+            None => return Ok(0),
+        };
+        let campo_pos = match self.tables[table]
+            .cols
+            .iter()
+            .position(|c| c.name.eq_ignore_ascii_case(campo))
+        {
+            Some(i) => i as u16,
+            None => return Ok(0),
+        };
+        let mut cambiate = 0usize;
+        for pg in self.pagine_dati(table)? {
+            let p = self.page_mut(pg);
+            let n = u16::from_le_bytes([p[12], p[13]]) as usize;
+            let mut alti: Vec<usize> = Vec::new();
+            let mut tutti: Vec<usize> = Vec::new();
+            for i in 0..n {
+                let slot = u16::from_le_bytes([p[PAGE_HEADER + i * 2], p[PAGE_HEADER + i * 2 + 1]]);
+                let offset = (slot & 0x1FFF) as usize;
+                tutti.push(offset);
+                if slot & 0x8000 == 0 {
+                    alti.push(offset);
+                }
+            }
+            tutti.sort_unstable();
+            alti.sort_unstable();
+            let tocchi: Vec<(usize, usize)> = alti
+                .iter()
+                .map(|inizio| {
+                    let posizione = tutti.iter().position(|o| o == inizio).unwrap_or(0);
+                    (*inizio, tutti.get(posizione + 1).copied().unwrap_or(PAGE_SIZE))
+                })
+                .filter(|(inizio, fine)| inizio + 2 < *fine && *fine <= PAGE_SIZE)
+                .collect();
+            for (inizio, fine) in tocchi {
+                if u16::from_le_bytes([p[inizio], p[inizio + 1]]) as usize != colonne {
+                    continue;
+                }
+                if let Some(riga) = RawRow::parse(&p[inizio..fine]) {
+                    if riga.cella(campo_pos) == Some(da) {
+                        let mut nuova = riga;
+                        nuova.imposta(campo_pos, Some(a), colonne)?;
+                        let byte = nuova.bytes();
+                        // La riga deve restare lunga uguale, altrimenti gli
+                        // offset della pagina non tornano più.
+                        if byte.len() == fine - inizio {
+                            p[inizio..fine].copy_from_slice(&byte);
+                            cambiate += 1;
+                        }
+                    }
+                }
+            }
+        }
+        Ok(cambiate)
+    }
+
+    /// Ritocca in place le celle di **una** riga della tabella, scelta per chiave.
+    ///
+    /// `celle` sono coppie (slot fisico, byte nuovi). Una cella può essere
+    /// scritta solo se esiste già e resta della stessa lunghezza: gli offset
+    /// della pagina non si muovono e la riga resta quella che l'indice conosce.
+    /// È la scrittura che serve alle operazioni di borsa: Money ricalcola le
+    /// posizioni da `htrn` e `htrn_2` a ogni apertura, e riscrivere le pagine di
+    /// quelle tabelle fa scattare la verifica del file («il file è stato chiuso
+    /// in modo imprevisto»), mentre il ritocco dentro la riga no.
+    /// Restituisce `(celle scritte, celle saltate perché assenti nella riga)`:
+    /// una cella assente non si può aggiungere senza allungare la riga.
+    pub fn ritocca_riga(
+        &mut self,
+        table: &str,
+        chiave: u32,
+        celle: &[(u16, Vec<u8>)],
+    ) -> Result<(usize, usize)> {
+        let colonne = match self.tables.get(table) {
+            Some(tabella) => tabella.cols.len(),
+            None => return Ok((0, celle.len())),
+        };
+        for pg in self.pagine_dati(table)? {
+            let mut intervallo: Option<(usize, usize)> = None;
+            {
+                let p = self.page(pg);
+                let n = u16::from_le_bytes([p[12], p[13]]) as usize;
+                let mut offset: Vec<usize> = Vec::new();
+                let mut ordinati: Vec<usize> = Vec::new();
+                for i in 0..n {
+                    let s = u16::from_le_bytes([p[PAGE_HEADER + i * 2], p[PAGE_HEADER + i * 2 + 1]]);
+                    let inizio = (s & 0x1FFF) as usize;
+                    ordinati.push(inizio);
+                    if s & 0x8000 == 0 {
+                        offset.push(inizio);
+                    }
+                }
+                ordinati.sort_unstable();
+                for inizio in offset {
+                    let Some(pos) = ordinati.iter().position(|o| *o == inizio) else {
+                        continue;
+                    };
+                    let fine = ordinati.get(pos + 1).copied().unwrap_or(PAGE_SIZE);
+                    if fine <= inizio || fine > PAGE_SIZE || inizio + 6 > fine {
+                        continue;
+                    }
+                    if MnyWrite::chiave_riga(&p[inizio..fine]) == chiave
+                        && u16::from_le_bytes([p[inizio], p[inizio + 1]]) as usize == colonne
+                    {
+                        intervallo = Some((inizio, fine));
+                        break;
+                    }
+                }
+            }
+            let Some((inizio, fine)) = intervallo else {
+                continue;
+            };
+            let mut riga = RawRow::parse(&self.page(pg)[inizio..fine])
+                .ok_or_else(|| anyhow!("{table}: riga {chiave} illeggibile"))?;
+            let mut scritte = 0usize;
+            let mut saltate = 0usize;
+            for (slot, byte) in celle {
+                if riga.cella(*slot).is_none() {
+                    saltate += 1;
+                    continue;
+                }
+                riga.imposta(*slot, Some(byte), colonne)?;
+                scritte += 1;
+            }
+            let nuovo = riga.bytes();
+            if nuovo.len() != fine - inizio {
+                anyhow::bail!(
+                    "{table} {chiave}: la riga passerebbe da {} a {} byte",
+                    fine - inizio,
+                    nuovo.len()
+                );
+            }
+            self.page_mut(pg)[inizio..fine].copy_from_slice(&nuovo);
+            return Ok((scritte, saltate));
+        }
+        Ok((0, celle.len()))
+    }
+
+    /// Marca cancellati gli slot della tabella in cui il campo `campo` ha una
+    /// cella (non vuota).
+    ///
+    /// Serve a togliere dal file le operazioni del template che citano i suoi
+    /// titoli: in `htrn` le transazioni di borsa sono quelle con `hsec`
+    /// valorizzato. La riga non si riscrive — si alza solo il bit `0x8000`
+    /// dello slot, come fa MSISAM quando accorcia un'anagrafica — e il
+    /// conteggio della TDEF resta quello degli slot allocati.
+    pub fn elimina_righe_con_campo(&mut self, table: &str, campo: &str) -> Result<usize> {
+        let colonne = match self.tables.get(table) {
+            Some(schema) => schema.cols.len(),
+            None => return Ok(0),
+        };
+        let slot_campo = match self.tables[table]
+            .cols
+            .iter()
+            .position(|c| c.name.eq_ignore_ascii_case(campo))
+        {
+            Some(i) => i as u16,
+            None => return Ok(0),
+        };
+        let con_cella = |grezza: &[u8]| -> bool {
+            RawRow::parse(grezza)
+                .and_then(|riga| riga.cella(slot_campo).map(|c| !c.is_empty()))
+                .unwrap_or(false)
+        };
+        // Si raccolgono prima le chiavi da togliere: la scansione legge gli
+        // offset originali, che la marcatura non cambia, ma così ogni pagina si
+        // tocca una volta sola ed è chiaro quante righe si sono cancellate.
+        let mut chiavi: Vec<u32> = Vec::new();
+        for pg in self.pagine_dati(table)? {
+            let p = self.page_mut(pg);
+            let n = u16::from_le_bytes([p[12], p[13]]) as usize;
+                            let mut alti: Vec<(usize, usize)> = Vec::new();
+                let mut tutti: Vec<usize> = Vec::new();
+                for i in 0..n {
+                    let at = PAGE_HEADER + i * 2;
+                    let slot = u16::from_le_bytes([p[at], p[at + 1]]);
+                    let offset = (slot & 0x1FFF) as usize;
+                    tutti.push(offset);
+                    if slot & 0x8000 == 0 {
+                        alti.push((i, offset));
+                    }
+                }
+                tutti.sort_unstable();
+                // Gli slot non sono in ordine di offset: l'estensione di una riga
+                // arriva dalla riga che comincia dopo, quindi si ordina per offset.
+                alti.sort_by_key(|(_, offset)| *offset);
+                for (_, inizio) in alti.iter() {
+                    let posizione = tutti.iter().position(|o| o == inizio).unwrap_or(0);
+                    let fine = tutti
+                        .get(posizione + 1)
+                        .copied()
+                        .unwrap_or(PAGE_SIZE);
+                if *inizio >= fine || fine > p.len() {
+                    continue;
+                }
+                let grezza = &p[*inizio..fine];
+                if grezza.len() >= 2
+                    && u16::from_le_bytes([grezza[0], grezza[1]]) as usize == colonne
+                    && con_cella(grezza)
+                {
+                    chiavi.push(MnyWrite::chiave_riga(grezza));
+                }
+            }
+        }
+        let cancellate = chiavi.len();
+        for pg in self.pagine_dati(table)? {
+            let p = self.page_mut(pg);
+            let n = u16::from_le_bytes([p[12], p[13]]) as usize;
+            for i in 0..n {
+                let at = PAGE_HEADER + i * 2;
+                let slot = u16::from_le_bytes([p[at], p[at + 1]]);
+                if slot & 0x8000 != 0 {
+                    continue;
+                }
+                let inizio = (slot & 0x1FFF) as usize;
+                if inizio + 4 <= p.len() && chiavi.contains(&MnyWrite::chiave_riga(&p[inizio..])) {
+                    p[at..at + 2].copy_from_slice(&(slot | 0x8000).to_le_bytes());
+                }
+            }
+        }
+        Ok(cancellate)
+    }
+
     /// Svuota una tabella marcando cancellati i suoi slot.
     ///
     /// È il modo con cui MSISAM accorcia un'anagrafica: la pagina non si
@@ -592,6 +862,72 @@ impl MnyWrite {
     /// indice puntano a `(pagina, slot)` e restano valide finche' lo slot esiste.
     /// Restituisce quante righe sono state scritte.
     pub fn riscrivi_slot(&mut self, table: &str, righe: &[Vec<u8>]) -> Result<usize> {
+        Ok(self.riscrivi_slot_impl(table, righe, false)?.0)
+    }
+
+    /// Come [`MnyWrite::riscrivi_slot`], ma ogni riga prende lo slot che ha **la
+    /// sua chiave** e gli altri restano quelli di Money.
+    ///
+    /// Serve alle foglie ordinate per chiave: `htrn` è una di queste e Money va
+    /// in verifica del file se le chiavi non crescono (`Internal application
+    /// error.` al salvataggio). Le nostre operazioni hanno id alti (768-776) e
+    /// mettendole nei primi nove slot la tabella usciva fuori ordine; con lo slot
+    /// della propria chiave l'ordine resta quello di Money e l'indice continua a
+    /// puntare alle righe giuste.
+    pub fn riscrivi_slot_chiavi(&mut self, table: &str, righe: &[Vec<u8>]) -> Result<usize> {
+        Ok(self.riscrivi_slot_impl(table, righe, true)?.0)
+    }
+
+    /// Come [`MnyWrite::riscrivi_slot_chiavi`], e in più marca cancellati gli
+    /// slot che restano a Money.
+    ///
+    /// La differenza con [`MnyWrite::elimina_slot_dopo`] è che qui si tengono le
+    /// righe **appena scritte**, non le prime N della pagina: con `--chiavi` le
+    /// nostre righe finiscono negli slot 58..62 e le prime cinque della pagina
+    /// restano quelle del template, che verrebbero conservate al posto delle
+    /// nostre (misurato: i titoli sparivano dal Portafoglio).
+    pub fn riscrivi_slot_cancellando(
+        &mut self,
+        table: &str,
+        righe: &[Vec<u8>],
+        per_chiave: bool,
+    ) -> Result<usize> {
+        let (scritte, chiavi) = self.riscrivi_slot_impl(table, righe, per_chiave)?;
+        self.elimina_slot_tranne(table, &chiavi)?;
+        Ok(scritte)
+    }
+
+    /// Marca cancellati gli slot vivi la cui chiave non è in `tenere`.
+    pub fn elimina_slot_tranne(&mut self, table: &str, tenere: &[u32]) -> Result<usize> {
+        let mut cancellate = 0usize;
+        for pg in self.pagine_dati(table)? {
+            let p = self.page_mut(pg);
+            let n = u16::from_le_bytes([p[12], p[13]]) as usize;
+            for i in 0..n {
+                let at = PAGE_HEADER + i * 2;
+                let slot = u16::from_le_bytes([p[at], p[at + 1]]);
+                if slot & 0x8000 != 0 {
+                    continue;
+                }
+                let inizio = (slot & 0x1FFF) as usize;
+                if inizio + 6 > p.len() {
+                    continue;
+                }
+                if !tenere.contains(&MnyWrite::chiave_riga(&p[inizio..])) {
+                    p[at..at + 2].copy_from_slice(&(slot | 0x8000).to_le_bytes());
+                    cancellate += 1;
+                }
+            }
+        }
+        Ok(cancellate)
+    }
+
+    fn riscrivi_slot_impl(
+        &mut self,
+        table: &str,
+        righe: &[Vec<u8>],
+        per_chiave: bool,
+    ) -> Result<(usize, Vec<u32>)> {
         // Il numero di colonne dichiarato dallo schema: una riga che ne ha un
         // altro numero **non è un dato della tabella**. In `sample.mny` lo slot
         // 0 di pagina 35 è la riga di testata dell'indice `ACCT` (257 colonne,
@@ -620,6 +956,7 @@ impl MnyWrite {
         let pagine = self.pagine_dati(table)?;
         let mut cursore = 0usize;
         let mut scritte = 0usize;
+        let mut chiavi: Vec<u32> = Vec::new();
         for pg in pagine {
             if cursore >= righe.len() {
                 break;
@@ -640,14 +977,24 @@ impl MnyWrite {
             let originali: Vec<Vec<u8>> = {
                 let p = self.page(pg);
                 let mut inizio: Vec<usize> = Vec::new();
+                // Tutte le allocazioni, cancellate comprese: l'estensione di una
+                // riga finisce dove comincia la successiva, anche se questa è
+                // marcata cancellata (i suoi byte restano nella pagina).
+                let mut ordinati: Vec<usize> = Vec::new();
                 for i in 0..n {
                     let at = PAGE_HEADER + i * 2;
                     let slot = u16::from_le_bytes([p[at], p[at + 1]]);
+                    let offset = (slot & 0x1FFF) as usize;
+                    ordinati.push(offset);
                     if slot & 0x8000 == 0 {
-                        inizio.push(slot as usize);
+                        // L'offset sta nei 13 bit bassi: i bit 0x4000 e 0x2000
+                        // sono altri flag di MSISAM (pagina 294 di `sample.mny`
+                        // ha uno slot `0xcaa4` = cancellato, 0x4000 e 0x2000,
+                        // offset 0x0AA4). Leggendo la voce intera l'offset
+                        // diventava 16736 e la riscrittura andava in panico.
+                        inizio.push(offset);
                     }
                 }
-                let mut ordinati = inizio.clone();
                 ordinati.sort_unstable();
                 let lunghezza = |s: usize| -> usize {
                     match ordinati.iter().position(|o| *o == s) {
@@ -676,15 +1023,29 @@ impl MnyWrite {
                 } else {
                     0
                 };
-                if ncols == colonne && cursore < righe.len() {
-                    let mut nuova = righe[cursore].clone();
-                    MnyWrite::imposta_chiave(&mut nuova, MnyWrite::chiave_riga(originale));
-                    if nuova.len() <= capienza {
-                        capienza -= nuova.len();
-                        finale.push(nuova);
-                        cursore += 1;
-                        scritte += 1;
-                        continue;
+                if ncols == colonne {
+                    let scelta = if per_chiave {
+                        let chiave = MnyWrite::chiave_riga(originale);
+                        righe.iter().find(|r| MnyWrite::chiave_riga(r) == chiave)
+                                                    .cloned()
+                    } else if cursore < righe.len() {
+                        Some(righe[cursore].clone())
+                    } else {
+                        None
+                    };
+                    if let Some(mut nuova) = scelta {
+                        let chiave = MnyWrite::chiave_riga(originale);
+                        MnyWrite::imposta_chiave(&mut nuova, chiave);
+                        if nuova.len() <= capienza {
+                            capienza -= nuova.len();
+                            finale.push(nuova);
+                            if !per_chiave {
+                                cursore += 1;
+                            }
+                            scritte += 1;
+                            chiavi.push(chiave);
+                            continue;
+                        }
                     }
                 }
                 if originale.len() <= capienza {
@@ -697,7 +1058,7 @@ impl MnyWrite {
                 break;
             }
         }
-        Ok(scritte)
+        Ok((scritte, chiavi))
     }
 
     /// Byte liberi che restano nelle pagine di dati gia' presenti di `table`.

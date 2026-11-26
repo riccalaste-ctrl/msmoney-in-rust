@@ -340,6 +340,9 @@ pub struct ProfiloConto {
     pub saldo_recuperato: f64,
     pub data_recupero: NaiveDate,
     pub promemoria: i64,
+    /// Vero solo per i conti davvero estinti: un conto chiuso esce dal
+    /// patrimonio netto e il Portafoglio non ne mostra più le posizioni.
+    pub chiuso: bool,
     pub data_chiusura: NaiveDate,
     pub valuta_id: i64,
     pub settore: i64,
@@ -373,6 +376,7 @@ pub fn profilo_conto(id: i64, nome: &str, istituto: &str) -> ProfiloConto {
         saldo_recuperato: 0.0,
         data_recupero: NaiveDate::from_ymd_opt(2026, 1, 31).unwrap(),
         promemoria: if id == 3 { 10 } else { 0 },
+        chiuso: false,
         data_chiusura: NaiveDate::from_ymd_opt(2024, 12, 31).unwrap(),
         valuta_id: 1,
         settore: 1,

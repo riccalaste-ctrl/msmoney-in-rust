@@ -26,6 +26,10 @@ fn main() -> anyhow::Result<()> {
                 && a != "--accoda"
                 && a != "--spazio"
                 && a != "--slot"
+                && a != "--cancella-resto"
+                && a != "--chiavi"
+                && a != "--cancella-campo"
+                && a != "--sostituisci"
         })
         .collect();
     let args = &opzioni;
@@ -38,7 +42,122 @@ fn main() -> anyhow::Result<()> {
             println!("  {tabella}: tabella assente nell'archivio");
             continue;
         }
+        // `--sostituisci` con `MNY_SOSTITUISCI=hsec=58:1`: cambia il valore di
+        // una cella **senza toccare la lunghezza della riga** (vedi
+        // `MnyWrite::sostituisci_valore`). È l'unico modo misurato di toccare
+        // `htrn` senza far scattare la verifica del file.
+        if std::env::args().any(|a| a == "--sostituisci") {
+            let spec = std::env::var("MNY_SOSTITUISCI").unwrap_or_default();
+            let mut totale = 0usize;
+            for voce in spec.split(',').filter(|v| !v.trim().is_empty()) {
+                let (campo, coppia) = match voce.split_once('=') {
+                    Some(p) => p,
+                    None => continue,
+                };
+                let (da, a) = match coppia.split_once(':') {
+                    Some(p) => p,
+                    None => continue,
+                };
+                let verso = |t: &str| -> anyhow::Result<Vec<u8>> {
+                    let n: u32 = t.trim().trim_start_matches("0x").parse().or_else(|_| {
+                        u32::from_str_radix(t.trim().trim_start_matches("0x"), 16)
+                    })?;
+                    Ok(n.to_le_bytes().to_vec())
+                };
+                let quante = archivio.sostituisci_valore(tabella, campo.trim(), &verso(da)?, &verso(a)?)?;
+                totale += quante;
+            }
+            println!("  {tabella}: {totale} celle sostituite sul posto");
+            continue;
+        }
+        // `--cancella-campo` con `MNY_CANCELLA_CAMPO=hsec`: marca cancellati gli
+        // slot le cui righe citano un titolo (in `htrn` sono le transazioni di
+        // borsa del template). La riga non si riscrive: si alza il bit `0x8000`.
+        if std::env::args().any(|a| a == "--cancella-campo") {
+            let campo = std::env::var("MNY_CANCELLA_CAMPO").unwrap_or_else(|_| "hsec".to_string());
+            let cancellate = archivio.elimina_righe_con_campo(tabella, &campo)?;
+            println!("  {tabella}: {cancellate} righe con {campo} marcate cancellate");
+            continue;
+        }
         let mut righe = donatore.row_bytes(tabella)?;
+        // `MNY_DA_CHIAVE=58`: rinumera le righe in ordine da quella chiave in su.
+        // Serve a farle entrare negli slot che l'indice conosce (`--chiavi`
+        // accoppia per chiave): i titoli veri di `sample.mny` sono 58..62, non
+        // 1..6, che sono gli indici di mercato del template.
+        if let Ok(da) = std::env::var("MNY_DA_CHIAVE") {
+            let da: u32 = da.trim().parse()?;
+            for (indice, riga) in righe.iter_mut().enumerate() {
+                MnyWrite::imposta_chiave(riga, da + indice as u32);
+            }
+        }
+        // `MNY_MAX_RIGHE=5`: tiene solo le prime righe, per provare un blocco
+        // alla volta senza portarsi dietro il resto del donatore.
+        if let Ok(quante) = std::env::var("MNY_MAX_RIGHE") {
+            let quante: usize = quante.trim().parse()?;
+            righe.truncate(quante);
+        }
+        // `MNY_RIMAPPA=hsec:57`: rimappa i riferimenti del campo indicato, che
+        // devono essere chiavi a 4 byte: il valore `v` diventa `base + (v - 1)`.
+        // Serve dopo aver trapiantato i titoli negli slot 57..62: lotti,
+        // giacenze e quotazioni devono citare le chiavi che l'indice conosce,
+        // non gli id del nostro dataset.
+        if let Ok(spec) = std::env::var("MNY_RIMAPPA") {
+            let (campo, base) = spec.split_once(':').unwrap_or((spec.as_str(), "1"));
+            let campo = campo.trim();
+            let base: u32 = base.trim().parse()?;
+            if let Some(schema) = archivio.tables.get(tabella) {
+                let colonne = schema.cols.len();
+                if let Some(pos) = schema
+                    .cols
+                    .iter()
+                    .position(|c| c.name.eq_ignore_ascii_case(campo))
+                {
+                    let mut rimappate = 0usize;
+                    for riga in righe.iter_mut() {
+                        let Some(mut r) = mny_write::RawRow::parse(riga) else {
+                            continue;
+                        };
+                        let vecchio = r.cella(pos as u16).and_then(|c| {
+                            (c.len() == 4)
+                                .then(|| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                        });
+                        if let Some(v) = vecchio {
+                            if v >= 1 {
+                                let nuovo = base + (v - 1);
+                                if r.imposta(pos as u16, Some(&nuovo.to_le_bytes()), colonne)
+                                    .is_ok()
+                                {
+                                    *riga = r.bytes();
+                                    rimappate += 1;
+                                }
+                            }
+                        }
+                    }
+                    println!("  {tabella}: {rimappate} riferimenti {campo} rimappati da {base}");
+                }
+            }
+        }
+        // `MNY_FILTRO_CAMPO=hsec`: si tengono solo le righe in cui quel campo
+        // ha una cella. Serve a trapiantare i soli movimenti di borsa di `htrn`
+        // (le righe con `hsec` valorizzato) negli slot che l'indice gia'
+        // conosce, senza toccare le altre operazioni.
+        if let Ok(nome_campo) = std::env::var("MNY_FILTRO_CAMPO") {
+            if let Some(schema) = donatore.tables.get(tabella) {
+                if let Some((slot, _, _)) = schema
+                    .cols
+                    .iter()
+                    .enumerate()
+                    .find(|(_, c)| c.name.eq_ignore_ascii_case(&nome_campo))
+                    .map(|(i, c)| (c.off_v as usize, i, c))
+                {
+                    righe.retain(|grezza| {
+                        microsoft_money_rust::mny_write::RawRow::parse(grezza)
+                            .and_then(|riga| riga.cella(slot as u16).map(|c| !c.is_empty()))
+                            .unwrap_or(false)
+                    });
+                }
+            }
+        }
         // `MNY_MANCA=idData,oft`: si accodano soltanto le righe del donatore la
         // cui chiave non esiste già nella base. Serve a trapiantare **solo i
         // record mancanti** (le impostazioni del documento in `hclidat`), senza
@@ -101,20 +220,58 @@ fn main() -> anyhow::Result<()> {
             // stesse righe deve dare un file byte-identico), che con le righe
             // compattate non avrebbe senso.
             let compattare = std::env::var("MNY_SENZA_COMPATTA").is_err();
+            // `MNY_TIENI=szFull,szSymbol,szExchg`: i testi che la riga compatta
+            // deve conservare, per tabella (predefinito: il solo `szFull`).
+            let tieni: Vec<String> = std::env::var("MNY_TIENI")
+                .unwrap_or_else(|_| "szFull".into())
+                .split(',')
+                .map(|v| v.trim().to_string())
+                .filter(|v| !v.is_empty())
+                .collect();
+            let tieni: Vec<&str> = tieni.iter().map(|v| v.as_str()).collect();
             let nostre: Vec<Vec<u8>> = match archivio.tables.get(tabella) {
                 Some(schema) if compattare => righe
                     .iter()
-                    .map(|r| mny_write::compatta(schema, r).unwrap_or_else(|| r.clone()))
+                    .map(|r| {
+                        mny_write::compatta_con(schema, r, &tieni).unwrap_or_else(|| r.clone())
+                    })
                     .collect(),
                 _ => righe.clone(),
             };
-            let scritte = archivio.riscrivi_slot(tabella, &nostre)?;
+            // `--chiavi`: ogni riga prende lo slot con la sua chiave (foglie
+            // ordinate come `htrn`), invece di riempire gli slot in ordine.
+            let per_chiave = std::env::args().any(|a| a == "--chiavi");
+            // `--cancella-resto`: gli slot che restano a Money si marcano
+            // cancellati, così l'indice non trova più le righe d'esempio
+            // (`hsec`: i 62 titoli del template che altrimenti restano
+            // elencati nell'area Investimenti). Si tengono le righe **appena
+            // scritte**: con `--chiavi` non sono le prime della pagina.
+            let cancella = std::env::args().any(|a| a == "--cancella-resto");
+            let scritte = if cancella {
+                archivio.riscrivi_slot_cancellando(tabella, &nostre, per_chiave)?
+            } else if per_chiave {
+                archivio.riscrivi_slot_chiavi(tabella, &nostre)?
+            } else {
+                archivio.riscrivi_slot(tabella, &nostre)?
+            };
+            if cancella {
+                println!("    slot restanti marcati cancellati");
+            }
             println!(
                 "  {tabella}: {} righe nostre, {scritte} scritte negli slot esistenti (base {} righe)",
                 nostre.len(),
                 base.len()
             );
             continue;
+        }
+        // `MNY_CHIAVE_DA=2000`: rinumera le righe da quella chiave in su.
+        // Serve ad accodare i movimenti di borsa con chiavi piu' alte di quelle
+        // della base, cosi' l'ordine della foglia resta crescente.
+        if let Ok(da) = std::env::var("MNY_CHIAVE_DA") {
+            let da: u32 = da.trim().parse()?;
+            for (indice, riga) in righe.iter_mut().enumerate() {
+                MnyWrite::imposta_chiave(riga, da + indice as u32);
+            }
         }
         let spazio = std::env::args().any(|a| a == "--spazio");
         if spazio {

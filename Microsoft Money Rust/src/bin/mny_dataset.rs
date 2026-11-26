@@ -200,6 +200,9 @@ fn codifica(tipo: u8, valore: &Valore) -> Option<Vec<u8>> {
         (6, Valore::Reale(v)) => (*v as f32).to_le_bytes().to_vec(),
         (7, Valore::Reale(v)) => reale(*v),
         (8, Valore::Data(v)) => data_ole(giorni_ole(*v)),
+        // Data scritta come byte grezzi: `dtClose` porta la sentinella di
+        // Money (`000000005e924641`) quando il conto non è chiuso.
+        (8, Valore::Byte(v)) => v.clone(),
         (9 | 11, Valore::Byte(v)) => v.clone(),
         // Colonna binaria che nel nostro modello è un contatore o un flag:
         // si scrive il numero nei suoi byte, come fa Money per questi campi.
@@ -415,6 +418,9 @@ impl<'a> Riga<'a> {
                     return self;
                 }
             }
+            // I testi del conto si scrivono tutti: il dataset è il file di
+            // riferimento dei campi. La riga **compatta** che entra in una
+            // pagina esistente si ottiene dopo, con `MnyWrite::compatta`.
             if let Some((_, tipo_precedente)) = self.occupanti.get(&slot) {
                 if colonna.col_type == 1 && *tipo_precedente != 1 {
                     return self;
@@ -925,11 +931,15 @@ fn main() -> Result<()> {
             .testo("szFull", nome)
             .soldi("amtOpen", apertura)
             .soldi("amtBalance", saldo);
-        // `at` è il tipo di conto: 1 banca, 3 carta, 4 contanti, 9 investimento.
+        // `at` è il tipo di conto, ed è il campo con cui Money decide come
+        // disegnare il conto nelle aree: 5 è l'investimento (le righe di
+        // `sample.mny` hanno at=5, ast=1 sulle tre anagrafiche di
+        // investimento). Con un valore diverso l'area Portafoglio resta
+        // bianca: non riconosce il conto come di investimento.
         let tipo = match conto["kind"].as_str().unwrap_or("") {
             "credit" => 3,
             "cash" => 4,
-            "investment" => 9,
+            "investment" => 5,
             _ => 1,
         };
         riga.numero("at", tipo).numero("ast", 1);
@@ -1082,7 +1092,18 @@ fn main() -> Result<()> {
             ("mPmtSyncToken", t(&serie)),
             ("mRecPmtSyncToken", t(&serie)),
             ("mInvMailSyncToken", t(&serie)),
-            ("dtClose", d(profilo.data_chiusura)),
+            // `dtClose` valorizzato = conto chiuso: Money lo toglie dal
+            // patrimonio netto e il Portafoglio smette di mostrarne le
+            // posizioni. Per i conti aperti si scrive la sentinella che usa
+            // Money stesso in `sample.mny`.
+            (
+                "dtClose",
+                if profilo.chiuso {
+                    d(profilo.data_chiusura)
+                } else {
+                    Valore::Byte(vec![0x00, 0x00, 0x00, 0x00, 0x5e, 0x92, 0x46, 0x41])
+                },
+            ),
             ("dtCBPost", d(apertura_conto)),
             ("dtCBCut", d(apertura_conto)),
         ] {
@@ -1617,7 +1638,16 @@ fn main() -> Result<()> {
         let Some(serie) = serie_titoli.get(&titolo.id) else {
             continue;
         };
-        let inizio = serie.len().saturating_sub(12);
+        // Con `--giacenza` l'archivio serve alle aree di Money, e la sua tabella
+        // dei prezzi tiene **una riga per titolo** (l'ultima quotazione): in
+        // `sample.mny` cinque titoli hanno cinque righe. Con una serie intera
+        // Money non trova il prezzo del titolo che deve quotare e l'area
+        // Portafoglio resta bianca.
+        let inizio = if args.iter().any(|a| a == "--giacenza") {
+            serie.len().saturating_sub(1)
+        } else {
+            serie.len().saturating_sub(12)
+        };
         let mut precedente: Option<f64> = None;
         for quotazione in &serie[inizio..] {
             let mut riga = Riga::nuova(&tabella_hsp);
@@ -1685,17 +1715,52 @@ fn main() -> Result<()> {
             .per_tipo("htrnClose", n(0));
         righe_posizioni.push(riga.byte());
     }
+    // `--giacenza`: la riga `hsoq` porta le quote vere del lotto invece di zero.
+    // È la forma che l'area Investimenti di Money legge per mostrare le
+    // posizioni: con `dQty` a zero il portafoglio resta vuoto anche se i lotti
+    // ci sono. Il dataset di riferimento resta quello senza il flag, perché il
+    // nostro lettore somma lotti e giacenza e con entrambe valorizzate
+    // conterebbe le quote due volte.
+    let giacenza_vera = args.iter().any(|a| a == "--giacenza");
     let mut righe_giacenza: Vec<Vec<u8>> = Vec::new();
     for posizione in &posizioni_motore {
         let mut riga = Riga::nuova(&tabella_hsoq);
         riga.numero("hsoq", posizione.id)
             .numero("hacct", posizione.account_id)
             .numero("hsec", posizione.security_id)
-            .reale("dQty", 0.0)
-            .data("dtSerial", posizione.date)
-            .numero("fUpdated", 1);
-        riga.per_tipo("mcoId", n(0));
+            .reale("dQty", if giacenza_vera { posizione.shares } else { 0.0 })
+            .data("dtSerial", posizione.date);
+        // Le righe di `sample.mny` non hanno né `mcoId` né `fUpdated`: con un
+        // `mcoId` a zero la riga si presenta come un oggetto di Money Central
+        // che non esiste, e l'area Portafoglio la salta.
         righe_giacenza.push(riga.byte());
+    }
+    if giacenza_vera {
+        // Money tiene una riga di giacenza per conto e una **senza conto** che
+        // somma le quote del titolo (in `sample.mny` le righe sono a coppie, 47
+        // e 43 byte). Senza la riga aggregata l'area Portafoglio non disegna
+        // l'albero: resta una pagina bianca.
+        let id_giacenza = posizioni_motore.iter().map(|p| p.id).max().unwrap_or(0) + 1;
+        let mut totali: Vec<(i64, f64, chrono::NaiveDate)> = Vec::new();
+        for posizione in &posizioni_motore {
+            match totali.iter_mut().find(|(id, _, _)| *id == posizione.security_id) {
+                Some(voce) => {
+                    voce.1 += posizione.shares;
+                    voce.2 = voce.2.max(posizione.date);
+                }
+                None => {
+                    totali.push((posizione.security_id, posizione.shares, posizione.date))
+                }
+            }
+        }
+        for (indice, (security_id, quote, data)) in totali.iter().enumerate() {
+            let mut riga = Riga::nuova(&tabella_hsoq);
+            riga.numero("hsoq", id_giacenza + indice as i64)
+                .numero("hsec", *security_id)
+                .reale("dQty", *quote)
+                .data("dtSerial", *data);
+            righe_giacenza.push(riga.byte());
+        }
     }
 
     // I movimenti di borsa vanno in `htrn` come le altre operazioni, con il

@@ -84,8 +84,27 @@ def main() -> int:
         print("Money non ha aperto la finestra")
         money_sfondo.chiudi(pid)
         return 1
-    if area.startswith("money://"):
-        print(f"DDE: {area} {'ok' if nav.dde(area) else 'fallito'}")
+    if area == "-":
+        # Nessuna navigazione: si legge la pagina su cui Money si apre.
+        pass
+    elif area.startswith("money://"):
+        # Più indirizzi separati da `|` si mandano in fila: alcune pagine si
+        # aprono solo dall'area che le contiene (`money://navigate/Portfolio/`
+        # dopo `money://area/Investments`), da sole tornano alla pagina
+        # principale.
+        # Money accetta gli indirizzi solo a caricamento finito: su un archivio
+        # grande il primo tentativo cade nel vuoto.
+        time.sleep(12)
+        for indirizzo in area.split("|"):
+            indirizzo = indirizzo.strip()
+            esito = False
+            for _ in range(4):
+                esito = nav.dde(indirizzo)
+                if esito:
+                    break
+                time.sleep(4)
+            print(f"DDE: {indirizzo} {'ok' if esito else 'fallito'}")
+            time.sleep(3)
     elif area.isdigit():
         win32api.PostMessage(h, WM_COMMAND, int(area), 0)
     time.sleep(attesa)
