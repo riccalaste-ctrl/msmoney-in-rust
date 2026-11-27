@@ -84,33 +84,68 @@ def main() -> int:
         print("Money non ha aperto la finestra")
         money_sfondo.chiudi(pid)
         return 1
-    if area == "-":
-        # Nessuna navigazione: si legge la pagina su cui Money si apre.
-        pass
-    elif area.startswith("money://"):
-        # Più indirizzi separati da `|` si mandano in fila: alcune pagine si
-        # aprono solo dall'area che le contiene (`money://navigate/Portfolio/`
-        # dopo `money://area/Investments`), da sole tornano alla pagina
-        # principale.
-        # Money accetta gli indirizzi solo a caricamento finito: su un archivio
-        # grande il primo tentativo cade nel vuoto.
-        time.sleep(12)
-        for indirizzo in area.split("|"):
-            indirizzo = indirizzo.strip()
-            esito = False
+    # Più passi separati da `|` si mandano in fila, misti: alcune pagine si
+    # aprono solo dall'area che le contiene, e la ricetta registrata nelle
+    # catture originali è «WM_COMMAND 157 (menu Investimenti) + indirizzo
+    # `money://navigate/Portfolio/`» — con il solo `money://area/Investments`
+    # Money resta sulla pagina di benvenuto dell'area.
+    azioni = [a.strip() for a in area.split("|") if a.strip()]
+
+    def esegui(azione: str) -> bool:
+        if azione.startswith("money://"):
             for _ in range(4):
-                esito = nav.dde(indirizzo)
-                if esito:
-                    break
+                if nav.dde(azione):
+                    return True
                 time.sleep(4)
-            print(f"DDE: {indirizzo} {'ok' if esito else 'fallito'}")
-            time.sleep(3)
-    elif area.isdigit():
-        win32api.PostMessage(h, WM_COMMAND, int(area), 0)
+            return False
+        if azione.isdigit():
+            win32api.PostMessage(h, WM_COMMAND, int(azione), 0)
+            return True
+        return False
+
+    if area != "-":
+        # Money accetta gli indirizzi solo a caricamento finito: su un archivio
+        # grande (o appena riscritto, che apre piu' lento) il primo tentativo
+        # cade nel vuoto.
+        time.sleep(20)
+        for azione in azioni:
+            print(f"naviga: {azione} {'ok' if esegui(azione) else 'fallito'}")
+            time.sleep(4)
     time.sleep(attesa)
-    money_sfondo.in_sfondo(frame())
-    golden.capture(h, png)
-    for riga in asyncio.run(ocr(png)):
+
+    def scatta() -> list[str]:
+        money_sfondo.in_sfondo(frame())
+        golden.capture(h, png)
+        return asyncio.run(ocr(png))
+
+    def attesa_ok(righe: list[str]) -> bool:
+        """Vero se la pagina attesa si è davvero disegnata."""
+        if area in ("-", ""):
+            return len(righe) >= 6
+        testo = " ".join(righe).lower()
+        if "portfolio" in area.lower():
+            # «Portafoglio» compare anche nella barra delle schede dell'area; la
+            # pagina vera si riconosce dal piè di pagina col valore di mercato.
+            return "valore di mercato" in testo
+        if "accounts" in area.lower() or "conti" in area.lower():
+            return "conto" in testo or "saldo" in testo
+        return len(righe) >= 8
+
+    righe = scatta()
+    # La pagina HTML di Money a volte non si disegna al primo giro (finestra
+    # tornata su «Principale» e area vuota): si rinaviga e si ricattura, invece
+    # di riportare un falso «pagina bianca».
+    # Nel ritentativo si rimanda **solo l'indirizzo**: il comando di menu
+    # ricarica l'area da capo e annulla la navigazione appena chiesta.
+    indirizzo_finale = next((a for a in reversed(azioni) if a.startswith("money://")), "")
+    for _ in range(4):
+        if attesa_ok(righe):
+            break
+        if indirizzo_finale:
+            esegui(indirizzo_finale)
+        time.sleep(max(10, attesa // 2))
+        righe = scatta()
+    for riga in righe:
         print(riga)
     print(f"--- immagine {png}")
     money_sfondo.premi_con_comando("chiudi")

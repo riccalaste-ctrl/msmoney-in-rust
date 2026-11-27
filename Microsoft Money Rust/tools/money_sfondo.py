@@ -132,8 +132,16 @@ def chiudi(pid: int) -> None:
         time.sleep(2)
         premi_con_comando("non eseguire")
         if not frame_di(pid):
-            return
+            # Non si esce qui: il processo può restare vivo senza finestra e
+            # intercettare la misura successiva. I comandi sotto lo spengono
+            # comunque.
+            break
     subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True)
+    # Un'istanza rimasta viva intercetta le conversazioni DDE e le finestre
+    # della misura successiva (misurato: la pagina non si disegnava più e
+    # «Money non ha aperto la finestra» su file sani).
+    subprocess.run(["taskkill", "/IM", "msmoney.exe", "/F"], capture_output=True)
+    time.sleep(1)
 
 
 def apri(archivio: Path) -> int:

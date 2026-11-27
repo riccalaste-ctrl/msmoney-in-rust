@@ -116,10 +116,14 @@ def main() -> int:
     if FONTE.exists():
         donatore = FONTE
 
-    # 1. I conti: le nostre righe negli slot che l'indice `ACCT` conosce.
+    # 1. I conti: le nostre righe negli slot che l'indice `ACCT` conosce, senza
+    #    cancellare il resto della tabella. `--cancella-resto` qui spezza la
+    #    catena dei conti che Money percorre per il Portafoglio: le posizioni
+    #    dei conti successivi alla settima spariscono (misurato: con la
+    #    cancellazione il Portafoglio elenca 2 titoli su 5, senza ne elenca 5).
     esito = esegui(
         viste,
-        ["--slot", "--chiavi", "--cancella-resto", str(BASE), str(donatore), str(intermedio), "hacct"],
+        ["--slot", "--chiavi", str(BASE), str(donatore), str(intermedio), "hacct"],
         {"MNY_DA_CHIAVE": CONTIA[0], "MNY_MAX_RIGHE": CONTIA[1]},
     )
     if esito != 0:
@@ -137,6 +141,8 @@ def main() -> int:
             str(titoli),
             "hsec",
         ],
+        # I titoli entrano compatti: la riga intera del donatore (700-760 byte)
+        # non sta negli slot di Money e il file non si apre più (misurato).
         {
             "MNY_DA_CHIAVE": TITOLI_DA[0],
             "MNY_MAX_RIGHE": TITOLI_DA[1],

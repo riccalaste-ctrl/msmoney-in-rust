@@ -188,7 +188,14 @@ fn main() -> Result<()> {
         }
     }
 
+    // `MNY_CONTO=7`: forza il conto di tutte le posizioni, per capire quali
+    // conti Money usa davvero quando elenca il Portafoglio (il 6 non elenca).
+    let conto_forzato: Option<i64> = std::env::var("MNY_CONTO")
+        .ok()
+        .and_then(|v| v.parse().ok());
+
     for (indice, (hsec, hacct, quote)) in posizioni.iter().enumerate() {
+        let hacct = &conto_forzato.unwrap_or(*hacct);
         let chiave_titolo = 58 + indice as i64;
         let chiave_acquisto = ACQUISTI[indice];
         let prezzo = prezzi
