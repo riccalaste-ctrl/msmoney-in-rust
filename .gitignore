@@ -42,7 +42,14 @@ __pycache__/
 # ------------------------------------------------- artefatti rigenerabili
 # Misure, onde del pcode e copie di target: gigabyte che il repository non deve
 # portarsi dietro. Si rigenerano con gli strumenti in tools/.
-Microsoft Money Rust/audit/
+Microsoft Money Rust/audit/*
+# fase1a8.rs incorpora questa classificazione con include_str!: senza il file
+# il crate non compila, quindi resta versionato.
+!Microsoft Money Rust/audit/phase0/
+Microsoft Money Rust/audit/phase0/*
+!Microsoft Money Rust/audit/phase0/p05/
+Microsoft Money Rust/audit/phase0/p05/*
+!Microsoft Money Rust/audit/phase0/p05/classificazione.json
 Microsoft Money Rust/pcode_waves/
 Microsoft Money Rust/_salvati_da_target/
 Microsoft Money Rust/screenshots/
