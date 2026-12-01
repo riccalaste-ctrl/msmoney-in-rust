@@ -27,6 +27,8 @@ from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 
+from translated_proofs import summary as translated_proof_summary
+
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "corpus" / "pcode_bench" / "massive" / "batches" / "manifest.json"
 BATCH_DIR = ROOT / "corpus" / "pcode_bench" / "massive" / "batches"
@@ -313,6 +315,9 @@ def write_markdown(ledger: dict) -> None:
         f"| Accettate nella matrice | **{ledger['totals']['accepted']}** |",
         f"| Non supportate dal runtime | **{ledger['totals']['unsupported_functions']}** |",
         f"| Batch compilati | **{ledger['totals']['compiled_batches']}/{len(batches)}** |",
+        f"| Equivalenza provata (originale↔replica) | **{ledger['equivalence']['proven']}** |",
+        f"| Provate e collegate al prodotto | **{ledger['equivalence']['proven_and_linked']}** |",
+        f"| Accettate senza prova di equivalenza | **{ledger['equivalence']['accepted_without_equivalence']}** |",
         "",
         "## Per stato semantico",
         "",
@@ -335,8 +340,8 @@ def write_markdown(ledger: dict) -> None:
         "",
         "## Batch",
         "",
-        "| Batch | Modulo | Funzioni | P-Code | Unsupported | Accettate | Semantico | Target | Prerequisiti |",
-        "|---|---|---:|---|---:|---:|---|---|---|",
+        "| Batch | Modulo | Funzioni | P-Code | Unsupported | Accettate | Prove eq. | Collegate | Semantico | Target | Prerequisiti |",
+        "|---|---|---:|---|---:|---:|---:|---:|---|---|---|",
     ])
     for batch in batches:
         p = batch["prerequisites"]
@@ -347,7 +352,8 @@ def write_markdown(ledger: dict) -> None:
         lines.append(
             f"| `{batch['batch']}` | `{batch['module']}` | {batch['functions']} | "
             f"{batch['pcode_status']} | {batch['unsupported_functions']} | "
-            f"{batch['accepted']} | `{batch['semantic_status']}` | "
+            f"{batch['accepted']} | {batch.get('equivalence_proofs', 0)} | "
+            f"{batch.get('equivalence_linked', 0)} | `{batch['semantic_status']}` | "
             f"`{batch['module_target']}` | {prereq} |"
         )
     lines.append("")
@@ -448,6 +454,30 @@ def main() -> int:
         },
         "batches": batches,
     }
+    proofs = translated_proof_summary()
+    proof_by_address = {
+        str(row.get("address", "")).lower(): row for row in proofs["rows"]
+    }
+    for batch in batches:
+        matched = [
+            proof_by_address[address]
+            for address in batch["addresses"]
+            if address in proof_by_address
+        ]
+        batch["equivalence_proofs"] = len(matched)
+        batch["equivalence_linked"] = sum(1 for row in matched if row["linked"])
+        batch["equivalence_cases"] = sum(row["cases"] for row in matched)
+    ledger["equivalence"] = {
+        "functions": proofs["total"],
+        "proven": proofs["proven"],
+        "linked": proofs["linked"],
+        "proven_and_linked": proofs["proven_and_linked"],
+        "accepted_without_equivalence": sum(batch["accepted"] for batch in batches)
+        - proofs["proven"],
+        "rows": proofs["rows"],
+    }
+    ledger["totals"]["equivalence_proven"] = proofs["proven"]
+    ledger["totals"]["equivalence_linked"] = proofs["linked"]
     errors = validate(manifest, ledger)
     if errors:
         for error in errors:

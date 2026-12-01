@@ -8,41 +8,77 @@ impl Shell {
 
     pub(super) fn paint_tools(&mut self, hdc: Hdc, client: Rect) {
         let f = self.fonts;
-        let left = Rect { left: 158, top: 86, right: 640, bottom: 470 };
-        self.card(hdc, left);
-        text(hdc, f, 174, 100, "File di Money", Style::Bold, HEAD_BLUE);
+        let right = client.right - 20;
+        let bottom = client.bottom - 14;
+        let left = Rect {
+            left: 156,
+            top: 76,
+            right: 640,
+            bottom,
+        };
+        self.soft_card(hdc, left);
+        text(hdc, f, 176, 90, "FILE DI MONEY", Style::Label, ACCENT_DARK);
+        text(hdc, f, 176, 104, "Archivio e dati", Style::Heading, INK);
         text(
             hdc,
             f,
-            174,
-            118,
-            "Aprire un archivio .mny originale (MSISAM/Jet 4) senza installare Jet, MDAC o",
+            176,
+            132,
+            "Apri un archivio .mny originale (MSISAM/Jet 4) senza installare",
             Style::Small,
             MUTED,
         );
-        text(hdc, f, 174, 130, "componenti Microsoft.", Style::Small, MUTED);
-        let actions: [(&str, i32, Act); 7] = [
-            ("Apri file .mny…", 148, Act::OpenArchive),
-            ("Importa operazioni QIF…", 178, Act::ImportQif),
-            ("Esporta operazioni QIF…", 208, Act::ExportQif),
-            ("Esporta operazioni CSV…", 238, Act::ExportCsv),
-            ("Backup archivio…", 268, Act::Backup),
-            ("Ripristina backup…", 298, Act::RestoreBackup),
-            ("Ripristina dati originali…", 328, Act::ResetSeed),
-        ];
-        for (label, y, act) in actions {
-            let width = measure(hdc, f, Style::Body, label) + 24;
-            self.action_button(hdc, 174, y, width.max(200), label, act);
-        }
-        text(hdc, f, 174, 366, "Archivio corrente", Style::Bold, INK);
-        let path = self.app.db_path.display().to_string();
-        let short = ellipsis(&path, hdc, f, Style::Small, 420);
-        text(hdc, f, 174, 382, &short, Style::Small, MUTED);
         text(
             hdc,
             f,
-            174,
-            400,
+            176,
+            146,
+            "Jet, MDAC o componenti Microsoft.",
+            Style::Small,
+            MUTED,
+        );
+        let actions: [(&str, i32, Act); 7] = [
+            ("Apri file .mny…", 168, Act::OpenArchive),
+            ("Importa operazioni QIF…", 200, Act::ImportQif),
+            ("Esporta operazioni QIF…", 232, Act::ExportQif),
+            ("Esporta operazioni CSV…", 264, Act::ExportCsv),
+            ("Backup archivio…", 296, Act::Backup),
+            ("Ripristina backup…", 328, Act::RestoreBackup),
+            ("Ripristina dati originali…", 360, Act::ResetSeed),
+        ];
+        for (label, y, act) in actions {
+            self.secondary_button(
+                hdc,
+                Rect {
+                    left: 176,
+                    top: y,
+                    right: 596,
+                    bottom: y + 26,
+                },
+                label,
+                act,
+            );
+        }
+        text(hdc, f, 176, 418, "ARCHIVIO CORRENTE", Style::Label, MUTED);
+        let path = self.app.db_path.display().to_string();
+        // Il percorso è un'informazione operativa: va letto per intero, non
+        // troncato con un'ellissi che nasconde proprio la cartella dell'archivio.
+        for (index, line) in wrap_lines(hdc, f, &path, 420, 2).iter().enumerate() {
+            text(
+                hdc,
+                f,
+                176,
+                436 + index as i32 * 16,
+                line,
+                Style::Small,
+                INK,
+            );
+        }
+        text(
+            hdc,
+            f,
+            176,
+            476,
             &format!(
                 "{} conti · {} operazioni · {} categorie · {} titoli",
                 self.app.accounts.len(),
@@ -50,99 +86,215 @@ impl Shell {
                 self.app.snapshot.category_count,
                 self.app.snapshot.security_count
             ),
-            Style::Body,
-            INK,
+            Style::Small,
+            MUTED,
         );
 
-        let right = Rect { left: 660, top: 86, right: client.right - 30, bottom: 450 };
-        self.card(hdc, right);
-        text(hdc, f, 676, 100, "Convertitore valute", Style::Bold, HEAD_BLUE);
+        let right_card = Rect {
+            left: 660,
+            top: 76,
+            right,
+            bottom,
+        };
+        self.soft_card(hdc, right_card);
+        text(hdc, f, 680, 90, "STRUMENTI", Style::Label, ACCENT_DARK);
+        text(hdc, f, 680, 104, "Convertitore valute", Style::Heading, INK);
+        text(
+            hdc,
+            f,
+            680,
+            132,
+            "Importo, valute e tasso di cambio.",
+            Style::Small,
+            MUTED,
+        );
 
-        // I campi sono veri: il bordo blu segue il fuoco e il testo viene
+        // I campi sono veri: il bordo d'accento segue il fuoco e il testo viene
         // dallo stato del guscio, non da una costante dipinta.
         let amount_focus = self.converter_focus == Some(0);
         let amount_shown = self.converter_amount.clone();
-        self.converter_field(hdc, 676, 120, 130, &amount_shown, amount_focus);
-        self.hits
-            .add(676, 120, 806, 140, Act::ConverterFocus(0));
+        self.converter_field(hdc, 680, 158, 150, &amount_shown, amount_focus);
+        self.hits.add(680, 158, 830, 186, Act::ConverterFocus(0));
 
         let from = crate::engine::currency::code_at(self.converter_from);
         let to = crate::engine::currency::code_at(self.converter_to);
-        self.converter_choice(hdc, 818, 120, 60, from, self.converter_focus == Some(1), 1);
-        text(hdc, f, 884, 124, "→", Style::Body, INK);
-        self.converter_choice(hdc, 912, 120, 60, to, self.converter_focus == Some(2), 2);
-        self.action_button(hdc, 986, 120, 70, "Inverti", Act::ConverterSwap);
+        self.converter_choice(hdc, 842, 158, 84, from, self.converter_focus == Some(1), 1);
+        text(hdc, f, 934, 164, "→", Style::Body, MUTED);
+        self.converter_choice(hdc, 956, 158, 84, to, self.converter_focus == Some(2), 2);
+        self.secondary_button(
+            hdc,
+            Rect {
+                left: 1052,
+                top: 158,
+                right: 1132,
+                bottom: 186,
+            },
+            "Inverti",
+            Act::ConverterSwap,
+        );
 
-        text(hdc, f, 676, 152, "Tasso valore non euro (per 1 EUR)", Style::Small, MUTED);
+        text(
+            hdc,
+            f,
+            680,
+            198,
+            "Tasso valore non euro (per 1 EUR)",
+            Style::Small,
+            MUTED,
+        );
         let rate_focus = self.converter_focus == Some(3);
         let rate_shown = self.converter_rate.clone();
-        self.converter_field(hdc, 676, 166, 130, &rate_shown, rate_focus);
-        self.hits
-            .add(676, 166, 806, 186, Act::ConverterFocus(3));
+        self.converter_field(hdc, 680, 214, 150, &rate_shown, rate_focus);
+        self.hits.add(680, 214, 830, 242, Act::ConverterFocus(3));
+        text(hdc, f, 680, 252, "RISULTATO", Style::Label, MUTED);
         match self.converter_result() {
             Some(result) => {
-                let left = format!(
-                    "{} {}",
-                    crate::money::format_money(
-                        crate::money::parse_amount(&self.converter_amount).unwrap_or(Money::ZERO),
-                        from
-                    ),
-                    from
-                );
-                let _ = left;
                 text(
                     hdc,
                     f,
-                    676,
-                    200,
-                    &format!(
-                        "{} = {}",
-                        crate::money::format_money(
-                            crate::money::parse_amount(&self.converter_amount).unwrap_or(Money::ZERO),
-                            from
+                    680,
+                    268,
+                    &ellipsis(
+                        &format!(
+                            "{} = {}",
+                            crate::money::format_money(
+                                crate::money::parse_amount(&self.converter_amount)
+                                    .unwrap_or(Money::ZERO),
+                                from
+                            ),
+                            crate::money::format_money(result, to)
                         ),
-                        crate::money::format_money(result, to)
+                        hdc,
+                        f,
+                        Style::Heading,
+                        right - 720,
                     ),
-                    Style::Body,
-                    INK,
+                    Style::Heading,
+                    ACCENT_DARK,
                 );
             }
-            None => text(hdc, f, 676, 200, "Valore non valido", Style::Body, RED),
+            None => text(hdc, f, 680, 268, "Valore non valido", Style::Heading, RED),
         }
         if let Some(note) = crate::engine::currency::rate_note(
             from,
             self.app.db.historical_rate(from).ok().flatten(),
         ) {
-            text(hdc, f, 676, 216, &note, Style::Small, MUTED);
+            text(
+                hdc,
+                f,
+                680,
+                296,
+                &ellipsis(&note, hdc, f, Style::Small, right - 720),
+                Style::Small,
+                MUTED,
+            );
         }
-        hline(hdc, 676, client.right - 46, 240, RULE);
-        text(hdc, f, 676, 254, "Impostazioni", Style::Bold, HEAD_BLUE);
-        text(hdc, f, 676, 276, "Valuta di visualizzazione", Style::Body, INK);
+        hline(hdc, 680, right - 24, 318, GRID);
+        text(hdc, f, 680, 332, "IMPOSTAZIONI", Style::Label, MUTED);
+        text(hdc, f, 680, 352, "Valuta di visualizzazione", Style::Body, INK);
         let currency = self.app.settings_currency.clone();
         let width = measure(hdc, f, Style::Body, &currency) + 48;
-        self.action_button(hdc, 850, 272, width.max(80), &currency, Act::Currency);
-        self.action_button(hdc, 676, 306, 210, "Informazioni su Money…", Act::About);
-        self.action_button(hdc, 676, 334, 210, "Trova e sostituisci…", Act::Find);
-        self.action_button(hdc, 676, 362, 210, "Calcolatrice…", Act::Calculator);
-        self.action_button(hdc, 676, 390, 210, "Opzioni…", Act::Options);
+        self.secondary_button(
+            hdc,
+            Rect {
+                left: 900,
+                top: 346,
+                right: 900 + width.max(84),
+                bottom: 372,
+            },
+            &currency,
+            Act::Currency,
+        );
+        let settings: [(&str, i32, i32, Act); 4] = [
+            ("Informazioni su Money…", 680, 388, Act::About),
+            ("Trova e sostituisci…", 920, 388, Act::Find),
+            ("Calcolatrice…", 680, 424, Act::Calculator),
+            ("Opzioni…", 920, 424, Act::Options),
+        ];
+        for (label, x, y, act) in settings {
+            self.secondary_button(
+                hdc,
+                Rect {
+                    left: x,
+                    top: y,
+                    right: x + 220,
+                    bottom: y + 26,
+                },
+                label,
+                act,
+            );
+        }
+        hline(hdc, 680, right - 24, 470, GRID);
+        text(hdc, f, 680, 484, "GUIDA", Style::Label, MUTED);
+        text(
+            hdc,
+            f,
+            680,
+            502,
+            "Preparare Cifra in pochi passi: dati, budget e prime operazioni.",
+            Style::Small,
+            MUTED,
+        );
+        self.secondary_button(
+            hdc,
+            Rect {
+                left: 680,
+                top: 522,
+                right: 900,
+                bottom: 548,
+            },
+            "Configurazione guidata",
+            Act::GuidedSetup,
+        );
         if !self.status.is_empty() {
-            text(hdc, f, 676, 430, &ellipsis(&self.status, hdc, f, Style::Small, 520), Style::Small, MUTED);
+            text(
+                hdc,
+                f,
+                680,
+                bottom - 24,
+                &ellipsis(&self.status, hdc, f, Style::Small, right - 720),
+                Style::Small,
+                MUTED,
+            );
         }
     }
 
-    fn converter_field(&mut self, hdc: Hdc, left: i32, top: i32, width: i32, value: &str, focus: bool) {
+    fn converter_field(
+        &mut self,
+        hdc: Hdc,
+        left: i32,
+        top: i32,
+        width: i32,
+        value: &str,
+        focus: bool,
+    ) {
         let f = self.fonts;
-        let right = left + width;
-        fill(hdc, Rect { left, top, right, bottom: top + 20 }, WHITE);
-        let edge = if focus { HEAD_BLUE } else { HDR_EDGE };
-        hline(hdc, left, right, top, edge);
-        hline(hdc, left, right, top + 19, edge);
-        vline(hdc, left, top, top + 20, edge);
-        vline(hdc, right - 1, top, top + 20, edge);
-        text(hdc, f, left + 4, top + 4, value, Style::Body, INK);
+        let c = Canvas::new(hdc, f);
+        let rect = Rect {
+            left,
+            top,
+            right: left + width,
+            bottom: top + 28,
+        };
+        c.round_rect(
+            rect,
+            6,
+            SURFACE,
+            if focus { ACCENT } else { BORDER },
+        );
+        text(hdc, f, left + 9, top + 7, value, Style::Body, INK);
         if focus {
-            let caret = left + 4 + measure(hdc, f, Style::Body, value).min(width - 18);
-            fill(hdc, Rect { left: caret, top: top + 4, right: caret + 1, bottom: top + 17 }, INK);
+            let caret = left + 9 + measure(hdc, f, Style::Body, value).min(width - 22);
+            fill(
+                hdc,
+                Rect {
+                    left: caret,
+                    top: top + 7,
+                    right: caret + 1,
+                    bottom: top + 21,
+                },
+                ACCENT,
+            );
         }
     }
 
@@ -157,22 +309,43 @@ impl Shell {
         field: usize,
     ) {
         let f = self.fonts;
+        let c = Canvas::new(hdc, f);
         let right = left + width;
-        fill(hdc, Rect { left, top, right, bottom: top + 20 }, WHITE);
-        let edge = if focus { HEAD_BLUE } else { HDR_EDGE };
-        hline(hdc, left, right, top, edge);
-        hline(hdc, left, right, top + 19, edge);
-        vline(hdc, left, top, top + 20, edge);
-        vline(hdc, right - 1, top, top + 20, edge);
-        text(hdc, f, left + 3, top + 4, "◀", Style::Small, GRAY);
-        text(hdc, f, left + 16, top + 4, code, Style::Body, INK);
-        text(hdc, f, right - 11, top + 4, "▶", Style::Small, GRAY);
-        self.hits
-            .add(left, top, left + 14, top + 20, Act::ConverterCycle(field, -1));
-        self.hits
-            .add(left + 14, top, right - 14, top + 20, Act::ConverterFocus(field));
-        self.hits
-            .add(right - 14, top, right, top + 20, Act::ConverterCycle(field, 1));
+        c.round_rect(
+            Rect {
+                left,
+                top,
+                right,
+                bottom: top + 28,
+            },
+            6,
+            SURFACE,
+            if focus { ACCENT } else { BORDER },
+        );
+        text(hdc, f, left + 9, top + 8, "◀", Style::Small, MUTED);
+        text(hdc, f, left + 22, top + 7, code, Style::Body, INK);
+        text(hdc, f, right - 13, top + 8, "▶", Style::Small, MUTED);
+        self.hits.add(
+            left,
+            top,
+            left + 18,
+            top + 28,
+            Act::ConverterCycle(field, -1),
+        );
+        self.hits.add(
+            left + 18,
+            top,
+            right - 18,
+            top + 28,
+            Act::ConverterFocus(field),
+        );
+        self.hits.add(
+            right - 18,
+            top,
+            right,
+            top + 28,
+            Act::ConverterCycle(field, 1),
+        );
     }
 
     /// Converte il testo del campo con il tasso manuale e le valute scelte.

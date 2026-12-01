@@ -57,10 +57,16 @@ def _app_root() -> Path:
     `ExePath`/`HtmlCalcs` nel registro. Si riconosce la forma invece di
     sceglierla a mano.
     """
-    for candidato in (ROOT.parent / "Money2000_Aggiornato", ROOT.parent / "Money2000_Portable"):
+    # Il riferimento vivo è il payload del progetto originale, non la vecchia
+    # copia `Money2000_Aggiornato` (che oggi non esiste più).
+    for candidato in (
+        ROOT.parent / "money aggiornato" / "work" / "payload",
+        ROOT.parent / "Money2000_Aggiornato",
+        ROOT.parent / "Money2000_Portable",
+    ):
         if (candidato / "System" / "msmoney.exe").is_file() or (candidato / "msmoney.exe").is_file():
             return candidato
-    return ROOT.parent / "Money2000_Aggiornato"
+    return ROOT.parent / "money aggiornato" / "work" / "payload"
 
 
 APP = _app_root()
@@ -356,6 +362,12 @@ def money_system() -> str:
 def capture(hwnd: int, path: Path) -> Image.Image:
     rect = wt.RECT()
     u.GetClientRect(hwnd, ctypes.byref(rect))
+    if rect.right <= 0 or rect.bottom <= 0:
+        # Finestra ridotta a icona (o appena creata): la si ripristina e si
+        # rilegge il rettangolo, invece di dichiarare vuota la cattura.
+        ctypes.windll.user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+        time.sleep(0.6)
+        u.GetClientRect(hwnd, ctypes.byref(rect))
     width, height = rect.right, rect.bottom
     if width <= 0 or height <= 0:
         raise RuntimeError(f"area cliente vuota ({width}x{height})")
@@ -725,6 +737,9 @@ def open_money(archive: Path, wait: float = 6.0):
         if not hwnd:
             raise RuntimeError("finestra «MSMoney Frame» non trovata")
         time.sleep(wait)
+        client = nav.resize_client(hwnd, 1360, 725)
+        if client != (1360, 725):
+            raise RuntimeError(f"area cliente {client[0]}×{client[1]}, attesa 1360×725")
         nav.park(hwnd)
         time.sleep(1)
         return proc, hwnd

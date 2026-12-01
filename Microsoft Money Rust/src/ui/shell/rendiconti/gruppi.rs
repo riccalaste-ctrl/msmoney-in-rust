@@ -60,11 +60,13 @@ pub(super) struct Gruppo {
 const DISPONIBILITA: [Voce; 5] = [
     Voce {
         titolo: "Patrimonio netto",
-        descrizione: "Confrontare il valore di ciò che si possiede con l'ammontare dei propri debiti.",
+        descrizione:
+            "Confrontare il valore di ciò che si possiede con l'ammontare dei propri debiti.",
     },
     Voce {
         titolo: "Patrimonio netto nel tempo",
-        descrizione: "Individuare tendenze del patrimonio netto in un determinato periodo di tempo.",
+        descrizione:
+            "Individuare tendenze del patrimonio netto in un determinato periodo di tempo.",
     },
     Voce {
         titolo: "Saldo conti",
@@ -110,7 +112,7 @@ const INVESTIMENTI: [Voce; 9] = [
     },
     Voce {
         titolo: "Valore portaf. per tipo di investimento",
-        descrizione: "Visualizzare un dettaglio del tipo di investimenti nel portafoglio.",
+        descrizione: "Visualizzare un dettaglio dei tipi di investimenti nel portafoglio.",
     },
     Voce {
         titolo: "Rendimento per conto investimenti",
@@ -281,8 +283,8 @@ pub(super) const GRUPPI: [Gruppo; 7] = [
     },
 ];
 
-/// Quanti mesi elenca «Rendiconti mensili»: il mese in corso e i 31 precedenti.
-const MESI: usize = 32;
+/// Quanti mesi elenca «Rendiconti mensili»: il mese in corso e i 32 precedenti.
+const MESI: usize = 33;
 
 /// Quante voci ha il gruppo: i mesi sono generati, gli altri sono un elenco.
 pub(super) fn quanti(gruppo: usize) -> usize {
@@ -300,7 +302,8 @@ pub(super) fn quanti(gruppo: usize) -> usize {
 /// proprietario del riferimento: il titolo e il periodo della pagina leggono
 /// da qui, così non possono indicare due mesi diversi.
 pub(super) fn mese(indietro: usize, oggi: NaiveDate) -> NaiveDate {
-    oggi.checked_sub_months(Months::new(indietro as u32)).unwrap_or(oggi)
+    oggi.checked_sub_months(Months::new(indietro as u32))
+        .unwrap_or(oggi)
 }
 
 /// Il periodo di un rendiconto mensile: dal primo giorno del mese al suo
@@ -324,7 +327,10 @@ pub(super) fn intervallo_mese(voce: usize, oggi: NaiveDate) -> (NaiveDate, Naive
 pub(super) fn titolo(gruppo: usize, voce: usize, oggi: NaiveDate) -> String {
     let g = &GRUPPI[gruppo.min(GRUPPI.len() - 1)];
     if g.spese {
-        return super::REPORTS.get(voce).map(|r| r.title.to_string()).unwrap_or_default();
+        return super::REPORTS
+            .get(voce)
+            .map(|r| r.title.to_string())
+            .unwrap_or_default();
     }
     if g.mensile {
         let m = mese(voce, oggi);
@@ -335,14 +341,20 @@ pub(super) fn titolo(gruppo: usize, voce: usize, oggi: NaiveDate) -> String {
             format!("Rendiconto relativo a {} {}", nome, m.year())
         }
     } else {
-        g.voci.get(voce).map(|v| v.titolo.to_string()).unwrap_or_default()
+        g.voci
+            .get(voce)
+            .map(|v| v.titolo.to_string())
+            .unwrap_or_default()
     }
 }
 
 /// La descrizione della voce, vuota dove l'originale non la scrive.
 pub(super) fn descrizione(gruppo: usize, voce: usize) -> &'static str {
     if GRUPPI[gruppo.min(GRUPPI.len() - 1)].spese {
-        return super::REPORTS.get(voce).map(|r| r.description).unwrap_or("");
+        return super::REPORTS
+            .get(voce)
+            .map(|r| r.description)
+            .unwrap_or("");
     }
     GRUPPI[gruppo.min(GRUPPI.len() - 1)]
         .voci
@@ -379,14 +391,17 @@ mod tests {
     #[test]
     fn i_gruppi_del_selettore_sono_quelli_delle_catture() {
         let conta: Vec<usize> = (0..GRUPPI.len()).map(quanti).collect();
-        assert_eq!(conta, vec![9, 5, 5, 9, 6, 32, 0]);
+        assert_eq!(conta, vec![9, 5, 5, 9, 6, 33, 0]);
         assert_eq!(GRUPPI[0].nome, "Spese personali");
         assert_eq!(GRUPPI[1].nome, "Disponibilità");
         assert_eq!(GRUPPI[6].nome, "Preferiti");
         // Le voci non sono intercambiabili: ogni gruppo ha la sua prima riga.
         assert_eq!(titolo(1, 0, oggi()), "Patrimonio netto");
         assert_eq!(titolo(2, 0, oggi()), "Scadenzario");
-        assert_eq!(titolo(3, 0, oggi()), "Valore portaf. per conto investimenti");
+        assert_eq!(
+            titolo(3, 0, oggi()),
+            "Valore portaf. per conto investimenti"
+        );
         assert_eq!(titolo(4, 0, oggi()), "Operazioni inerenti le imposte");
         assert_eq!(
             descrizione(1, 0),
@@ -395,7 +410,7 @@ mod tests {
     }
 
     /// «Rendiconti mensili» si genera dal mese corrente: ottobre 2026 in corso,
-    /// poi settembre, e trentadue voci in tutto.
+    /// poi settembre, e trentatré voci in tutto.
     #[test]
     fn i_mesi_partono_dal_mese_corrente() {
         assert_eq!(
@@ -404,7 +419,8 @@ mod tests {
         );
         assert_eq!(titolo(5, 1, oggi()), "Rendiconto relativo a settembre 2026");
         assert_eq!(titolo(5, 31, oggi()), "Rendiconto relativo a marzo 2024");
-        assert_eq!(quanti(5), 32);
+        assert_eq!(titolo(5, 32, oggi()), "Rendiconto relativo a febbraio 2024");
+        assert_eq!(quanti(5), 33);
     }
 
     /// La cromatura cambia da gruppo a gruppo: i preferiti hanno «Elimina» e

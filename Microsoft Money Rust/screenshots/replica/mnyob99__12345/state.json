@@ -5,35 +5,39 @@
   "module": "mnyob99",
   "id": 12345,
   "title": "Modifica conto prestito rateale",
-  "command": "WM_COMMAND 9254",
+  "command": "flusso cmd:8999 / wait:0.4",
   "capture_status": "catturata_replica",
   "source": "record_replica.py",
-  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
+  "exe_sha256": "a0f0bd90582d3d21dab6cd31e80001ac5712ab430ae563ccce2bbcd265281278",
   "geometry": {
     "scale": 1.5,
+    "scale_y": 1.625,
     "origin": [
-      474,
-      221
+      433,
+      189
     ],
     "size": [
-      411,
-      282
+      494,
+      346
     ],
     "crop": [
-      474,
-      221,
-      411,
-      282
+      433,
+      189,
+      494,
+      346
     ],
-    "body_top": 221,
-    "footer_y": 483
+    "body_top": 189,
+    "footer_y": 515
   },
+  "target_template_id": 12345,
+  "dialog_state": "mapped",
+  "dialog_state_evidence": "screenshots\\ref\\mnyob99__12345\\tree.json",
   "client": [
     1360,
     725
   ],
   "shot": "screenshots\\replica\\mnyob99__12345\\shot.png",
-  "shot_sha256": "1f64e0e6753574f14b521afc677f2446cd374f9069ac670010a3c5dbd20b21bf",
+  "shot_sha256": "0092e2d43af314d3b0bd3fc885d0d3add67d9876d415c8b0481c2f4e6822d8ec",
   "tree": "screenshots\\replica\\mnyob99__12345\\tree.json",
   "template": "screenshots\\replica\\mnyob99__12345\\template.json",
   "controls": 5,
@@ -42,14 +46,14 @@
     "state": "screenshots\\ref\\mnyob99__12345\\state.json"
   },
   "l1": {
-    "status": "dimensioni_diverse",
+    "status": "esatto",
     "original_size": [
       494,
       346
     ],
     "replica_size": [
-      411,
-      282
+      494,
+      346
     ]
   },
   "l2": {
@@ -59,9 +63,17 @@
     "tree_elements": 5
   },
   "l3": {
-    "comparable": false,
-    "reason": "dimensioni (494, 346) != (411, 282)",
-    "status": "non_comparabile"
+    "comparable": true,
+    "differing": 7414,
+    "total": 170924,
+    "percent": 4.3376,
+    "bbox": [
+      128,
+      12,
+      381,
+      331
+    ],
+    "status": "differente"
   },
-  "captured_at": "2026-11-13T20:24:20+00:00"
+  "captured_at": "2026-11-16T21:19:05+00:00"
 }

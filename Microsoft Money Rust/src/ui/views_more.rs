@@ -2257,7 +2257,7 @@ pub fn tools(app: &mut MoneyApp, ui: &mut Ui) -> Option<Action> {
             .stroke(egui::Stroke::new(1.0_f32, BORDER))
             .inner_margin(egui::Margin::symmetric(12, 10))
             .show(&mut cols[0], |ui| {
-                ui.label(RichText::new("File di Money").size(13.0).strong().color(NAVY));
+                ui.label(RichText::new("File di Cifra").size(13.0).strong().color(NAVY));
                 ui.add_space(6.0);
                 ui.label(
                     RichText::new(
@@ -2400,7 +2400,7 @@ pub fn tools(app: &mut MoneyApp, ui: &mut Ui) -> Option<Action> {
                     }
                 });
                 ui.add_space(6.0);
-                if theme::bevel_button(ui, "Informazioni su Money...", 190.0).clicked() {
+                if theme::bevel_button(ui, "Informazioni su Cifra...", 190.0).clicked() {
                     app.dialog = Some(Dialog::About);
                 }
             });
@@ -2543,7 +2543,7 @@ pub fn help(app: &mut MoneyApp, ui: &mut Ui) -> Option<Action> {
                         ui.add_space(6.0);
                         ui.label(
                             RichText::new(format!(
-                                "Microsoft Money 2000 — {}  ·  archivio: {}",
+                                "Cifra — {}  ·  archivio: {}",
                                 crate::VERSION,
                                 app.db_path.display()
                             ))

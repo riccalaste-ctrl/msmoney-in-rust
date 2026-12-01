@@ -1,0 +1,89 @@
+{
+  "area": "aritmetica",
+  "atteso": 1300,
+  "equal": true,
+  "extra": {
+    "casi": [
+      {
+        "nostro": 1300,
+        "originale": 1300,
+        "valore": 1234
+      },
+      {
+        "nostro": -1100,
+        "originale": -1100,
+        "valore": -1234
+      },
+      {
+        "nostro": 1300,
+        "originale": 1300,
+        "valore": 1250
+      },
+      {
+        "nostro": -1100,
+        "originale": -1100,
+        "valore": -1250
+      },
+      {
+        "nostro": 100,
+        "originale": 100,
+        "valore": 99
+      },
+      {
+        "nostro": 0,
+        "originale": 0,
+        "valore": -99
+      },
+      {
+        "nostro": 100,
+        "originale": 100,
+        "valore": 100
+      },
+      {
+        "nostro": 0,
+        "originale": 0,
+        "valore": -100
+      },
+      {
+        "nostro": 200,
+        "originale": 200,
+        "valore": 149
+      },
+      {
+        "nostro": 0,
+        "originale": 0,
+        "valore": -149
+      },
+      {
+        "nostro": 0,
+        "originale": 0,
+        "valore": -1
+      },
+      {
+        "nostro": 0,
+        "originale": 0,
+        "valore": -101
+      },
+      {
+        "nostro": -100,
+        "originale": -100,
+        "valore": -201
+      },
+      {
+        "nostro": 300,
+        "originale": 300,
+        "valore": 250
+      }
+    ]
+  },
+  "fonte": "RoundingHelper di inv7.ocx (0x60019ac7, firma rh, canale up=1) su 14 valori costruiti al passo 100: somma passo-1 e tronca verso lo zero",
+  "generato_da": "src/bin/calcoli_prove.rs",
+  "id": "arith__up",
+  "input": {
+    "casi_uguali": 14,
+    "comando": "money_oracle.exe inv7.ocx 60019ac7 rh <valore> 1 1",
+    "passo": 100
+  },
+  "kind": "oracolo",
+  "ottenuto": 1300
+}

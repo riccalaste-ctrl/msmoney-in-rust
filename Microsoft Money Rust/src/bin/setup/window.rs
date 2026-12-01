@@ -1,6 +1,6 @@
 //! window — la finestra di installazione del setup.
 //!
-//! Doppio clic su `Money2000-Setup-*.exe`: una finestra Win32 con la cartella
+//! Doppio clic su `Cifra-Setup-*.exe`: una finestra Win32 con la cartella
 //! di installazione, **Installa**, **Disinstalla** e **Annulla**. Gli
 //! argomenti del setup restano la via silenziosa per script e test.
 
@@ -150,7 +150,7 @@ pub fn install_window(options: &Options) -> ExitCode {
     unsafe {
         SetProcessDPIAware();
         let instance = GetModuleHandleW(std::ptr::null());
-        let class_name = wide("Money2000SetupWindow");
+        let class_name = wide("CifraSetupWindow");
         let mut icon = LoadIconW(instance, 1 as *const u16);
         if icon == 0 {
             icon = LoadIconW(0, 32512 as *const u16);
@@ -169,7 +169,7 @@ pub fn install_window(options: &Options) -> ExitCode {
         };
         RegisterClassW(&class);
 
-        let title = wide("Microsoft Money 2000 — Installazione");
+        let title = wide("Cifra — Installazione");
         let width = 560;
         let height = 320;
         let screen_w = GetSystemMetrics(0);
@@ -252,7 +252,7 @@ unsafe fn create_controls(hwnd: Hwnd, instance: Hinstance, ui: &mut Ui, options:
         ctl
     };
 
-    let heading = label("STATIC", "Microsoft Money 2000", 0, 20, 16, 500, 28);
+    let heading = label("STATIC", "Cifra", 0, 20, 16, 500, 28);
     SendMessageW(heading, WM_SETFONT, heading_font as usize, 1);
     label(
         "STATIC",
@@ -367,7 +367,7 @@ unsafe fn do_install(hwnd: Hwnd, ui: &mut Ui) {
             set_status(ui.status, "Installazione completata.");
             message_box(
                 "Installazione completata.\n\n\
-                 Avvio: collegamento «Microsoft Money 2000» nel menu Start.\n\
+                 Avvio: collegamento «Cifra» nel menu Start.\n\
                  Doppio clic su un archivio .mny per aprirlo nella replica.",
                 MB_ICONINFORMATION,
             );
@@ -382,7 +382,7 @@ unsafe fn do_install(hwnd: Hwnd, ui: &mut Ui) {
 
 unsafe fn do_uninstall(hwnd: Hwnd, ui: &mut Ui) {
     if message_box(
-        "Disinstallare Microsoft Money 2000?\n\nL'archivio personale non viene cancellato.",
+        "Disinstallare Cifra?\n\nL'archivio personale non viene cancellato.",
         MB_YESNO | MB_ICONQUESTION,
     ) != IDYES
     {
@@ -401,7 +401,7 @@ unsafe fn do_uninstall(hwnd: Hwnd, ui: &mut Ui) {
         Ok(_) => {
             set_status(ui.status, "Disinstallazione completata.");
             message_box(
-                "Microsoft Money 2000 è stato disinstallato.\n\n\
+                "Cifra è stato disinstallato.\n\n\
                  L'archivio personale non viene cancellato.",
                 MB_ICONINFORMATION,
             );

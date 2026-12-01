@@ -12,9 +12,17 @@ Opzioni (prima delle tappe, tutte facoltative):
     --out=<cartella>   dove salvare le catture (default screenshots/shell)
 
 Le tappe `cap:nome` salvano `<out>/<nome>.png`; `click:x,y` clicca nelle
-coordinate cliente; `tab:nome` sceglie una linguetta d'area; `msg:nome` legge
+coordinate cliente; `clickid:<template>:<controllo>` clicca al centro del
+rettangolo che l'app ha davvero dipinto (`MONEY_HIT_LOG`), senza coordinate a
+mano; `tab:nome` sceglie una linguetta d'area; `msg:nome` legge
 il testo della finestra di messaggio aperta dal comando precedente, la salva
-come immagine e la chiude con OK.
+come immagine e la chiude con OK. I comandi dei menu sono `WM_COMMAND`
+`4000 + id` (`cmd:8998` apre la procedura guidata del prestito, `cmd:9000+i`
+la i-esima finestra del catalogo). `hoverall:<id>:<nome>` è il banco di prova
+del puntatore: con `--env=MONEY_TIP_LOG=<file>` l'app annota ogni etichetta
+accorciata (`TIP`) e ogni tooltip disegnato (`DRAW`); la tappa manda due veri
+WM_MOUSEMOVE al centro di ogni etichetta e fallisce se il testo intero non è
+stato mostrato.
 """
 from __future__ import annotations
 
@@ -29,7 +37,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from PIL import Image, ImageGrab
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -60,20 +68,21 @@ STARTED_AT = datetime.now(timezone.utc).isoformat(timespec="seconds")
 u = ctypes.windll.user32
 u.SetProcessDPIAware()
 
-# Centri delle sette linguette, misurati sulla cattura certificata: il testo
-# comincia a 158, 194, 255, 327, 397, 472, 538.
+# Centri delle sette linguette. Le coordinate storiche (158, 194, 255, 327,
+# 397, 472, 538) non stanno più con il carattere di sistema: il guscio
+# distribuisce le etichette in base alla loro larghezza.
 TABS = {
-    "conti": 170,
-    "pagamenti": 220,
-    "fatturazione": 286,
-    "investimenti": 357,
-    "pianificazione": 430,
-    "rendiconti": 498,
-    "altro": 553,
+    "conti": 171,
+    "pagamenti": 236,
+    "fatturazione": 323,
+    "investimenti": 415,
+    "pianificazione": 513,
+    "rendiconti": 608,
+    "altro": 675,
 }
 
 # Sotto-linguette dell'area Investimenti: centro dello slot, y della striscia.
-INVEST_TABS = {"portafoglio": 181, "conti": 240, "ricerca": 304}
+INVEST_TABS = {"portafoglio": 198, "conti": 282, "ricerca": 354}
 
 
 def text_of(h):
@@ -297,11 +306,7 @@ def grab_dialog(h, name, command=1):
     preme il pulsante indicato (1 = Salva/OK, 2 = Annulla modifiche)."""
     texts = child_texts(h)
     buttons = child_buttons(h)
-    r = wt.RECT()
-    u.GetWindowRect(h, ctypes.byref(r))
-    img = ImageGrab.grab(bbox=(r.left, r.top, r.right, r.bottom))
-    OUT.mkdir(parents=True, exist_ok=True)
-    img.save(OUT / f"{name}.png")
+    capture(h, name)
     print("messaggio", name, texts, "pulsanti", buttons)
     # Un MessageBox non sempre onora WM_COMMAND: il clic va al pulsante.
     if command:
@@ -330,14 +335,15 @@ def click(hwnd, x, y, delay=0.9):
 
 
 def foreground(h):
-    fp = u.GetForegroundWindow()
-    ft = u.GetWindowThreadProcessId(fp, None)
-    ct = ctypes.windll.kernel32.GetCurrentThreadId()
-    u.AttachThreadInput(ct, ft, True)
-    u.SetForegroundWindow(h)
-    u.BringWindowToTop(h)
-    u.SetFocus(h)
-    u.AttachThreadInput(ct, ft, False)
+    """Tiene la finestra fuori schermo: il nome resta per i punti di chiamata.
+
+    Non porta nulla in primo piano e non ruba il fuoco: i clic sono messaggi
+    (`PostMessage`) e le catture usano `PrintWindow`, quindi non serve.
+    """
+    SWP_NOSIZE = 0x0001
+    SWP_NOZORDER = 0x0004
+    SWP_NOACTIVATE = 0x0010
+    u.SetWindowPos(h, 0, 2000, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE)
     time.sleep(0.6)
 
 
@@ -361,6 +367,9 @@ def read_options(argv: list[str]) -> list[str]:
             ENV["MONEY2000_DB"] = str(Path(arg[5:]).resolve())
         elif arg.startswith("--home="):
             ENV["MONEY2000RUST_HOME"] = str(Path(arg[7:]).resolve())
+        elif arg.startswith("--env="):
+            key, _, value = arg[6:].partition("=")
+            ENV[key] = value
         elif arg.startswith("--out="):
             OUT = Path(arg[6:]).resolve()
         else:
@@ -368,8 +377,62 @@ def read_options(argv: list[str]) -> list[str]:
     return rest
 
 
+# Etichette accorciate per cui il passaggio di puntatore non ha prodotto il
+# tooltip: `hoverall` le accumula e lo script esce con 1.
+HOVER_MISSING: list[str] = []
+
+
+def hit_rect(template: int, control: int):
+    """Ultimo rettangolo dipinto per quel controllo (`MONEY_HIT_LOG`)."""
+    path = ENV.get("MONEY_HIT_LOG")
+    if not path or not os.path.exists(path):
+        return None
+    found = None
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) != 6:
+                continue
+            try:
+                if int(parts[0]) == template and int(parts[1]) == control:
+                    found = tuple(int(v) for v in parts[2:6])
+            except ValueError:
+                continue
+    return found
+
+
+def read_tip_log():
+    """Righe `TIP`/`DRAW` annotate dall'app quando MONEY_TIP_LOG è attivo."""
+    tips: list[tuple[int, tuple[int, int, int, int], str]] = []
+    draws: set[str] = set()
+    path = ENV.get("MONEY_TIP_LOG")
+    if not path or not os.path.exists(path):
+        return tips, draws
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            parts = line.rstrip("\n").split("\t")
+            try:
+                if parts[0] == "TIP" and len(parts) == 7:
+                    tips.append(
+                        (
+                            int(parts[1]),
+                            tuple(int(v) for v in parts[2:6]),
+                            parts[6],
+                        )
+                    )
+                elif parts[0] == "DRAW" and len(parts) == 6:
+                    draws.add(parts[5])
+            except ValueError:
+                continue
+    return tips, draws
+
+
 def main():
     steps = read_options(sys.argv[1:]) or ["home"]
+    if "MONEY_TIP_LOG" in ENV:
+        Path(ENV["MONEY_TIP_LOG"]).write_text("", encoding="utf-8")
+    if "MONEY_HIT_LOG" in ENV:
+        Path(ENV["MONEY_HIT_LOG"]).write_text("", encoding="utf-8")
     print("eseguibile", EXE)
     if ARGS:
         print("argomenti", ARGS)
@@ -425,6 +488,54 @@ def main():
             box = tuple(int(v) for v in parts[:4])
             time.sleep(0.4)
             capture(hwnd, parts[4], box=box)
+        elif step.startswith("cropcapq:"):
+            # Variante rapida per la galleria del catalogo: il comando
+            # precedente è sincrono e il dialogo è già dipinto.
+            parts = step[9:].split(",")
+            if len(parts) != 5:
+                print("tappa cropcapq non valida", step)
+                continue
+            box = tuple(int(v) for v in parts[:4])
+            time.sleep(0.03)
+            capture(hwnd, parts[4], box=box)
+        elif step.startswith("move:"):
+            # Passa il puntatore su un punto senza premere: serve a mostrare
+            # i tooltip delle etichette accorciate nelle catture.
+            x, y = (int(v) for v in step[5:].split(","))
+            u.PostMessageW(hwnd, 0x0200, 0, (y << 16) | (x & 0xFFFF))
+            time.sleep(0.4)
+        elif step.startswith("hoverall:"):
+            # hoverall:<id finestra>:<nome cattura> — banco di prova del
+            # puntatore: per ogni etichetta che l'app ha accorciato in questa
+            # finestra manda due WM_MOUSEMOVE veri al centro del controllo
+            # (il primo arma il tip dopo la pittura, il secondo lo conferma) e
+            # verifica che il tooltip con il testo intero sia stato disegnato.
+            spec = step[9:].split(":", 1)
+            wanted = int(spec[0])
+            name = spec[1] if len(spec) > 1 else "tooltip"
+            time.sleep(0.35)
+            tips, _ = read_tip_log()
+            labels = {(rect, text) for template, rect, text in tips if template == wanted}
+            if not labels:
+                print(f"hoverall {wanted}: nessuna etichetta accorciata")
+            for rect, _ in sorted(labels):
+                cx = (rect[0] + rect[2] - 1) // 2
+                cy = (rect[1] + rect[3] - 1) // 2
+                for _ in range(2):
+                    u.PostMessageW(hwnd, 0x0200, 0, (cy << 16) | (cx & 0xFFFF))
+                    time.sleep(0.16)
+            time.sleep(0.25)
+            tips, draws = read_tip_log()
+            labels = {(rect, text) for template, rect, text in tips if template == wanted}
+            missing = sorted(text for _, text in labels if text not in draws)
+            print(
+                f"hoverall {wanted}: etichette {len(labels)}, "
+                f"tooltip {len(labels) - len(missing)}, mancanti {len(missing)}"
+            )
+            for text in missing[:10]:
+                print("  manca:", text)
+                HOVER_MISSING.append(f"{wanted}: {text}")
+            capture(hwnd, name)
         elif step.startswith("key:"):
             u.PostMessageW(hwnd, 0x0100, int(step[4:], 0), 0)
             time.sleep(0.6)
@@ -433,6 +544,24 @@ def main():
             for ch in step[5:].replace("_", " "):
                 u.PostMessageW(hwnd, 0x0102, ord(ch), 0)
             time.sleep(0.8)
+        elif step.startswith("clickid:"):
+            # clickid:<template>:<controllo> — clicca al centro del rettangolo
+            # che l'app ha davvero dipinto (MONEY_HIT_LOG). Le coordinate
+            # vengono dal rendering, non da una tabella a mano: la finestra
+            # originale cambia scala con il client.
+            spec = step[8:].split(":")
+            if len(spec) != 2:
+                print("tappa clickid non valida", step)
+                continue
+            template, control = (int(v) for v in spec)
+            rect = hit_rect(template, control)
+            if rect is None:
+                print(f"clickid {template}:{control}: controllo non dipinto")
+                HOVER_MISSING.append(f"clickid {template}:{control}")
+                continue
+            cx = (rect[0] + rect[2] - 1) // 2
+            cy = (rect[1] + rect[3] - 1) // 2
+            click(hwnd, cx, cy)
         elif step.startswith("cmd:"):
             # WM_COMMAND come se arrivasse dal menu della finestra.
             u.PostMessageW(hwnd, 0x0111, int(step[4:], 0), 0)
@@ -505,6 +634,9 @@ def main():
     if p.poll() is None:
         p.kill()
         p.wait(timeout=10)
+    if HOVER_MISSING:
+        print(f"hover mancanti: {len(HOVER_MISSING)}")
+        return 1
     return 0
 
 

@@ -3,8 +3,8 @@
 //! Tutto ciò che parla con `user32` per creare e guidare la finestra sta
 //! qui; il disegno e i comandi non sanno come è fatta la finestra.
 
-use super::*;
 use super::chrome::{ACCOUNT_SORT_MENU, ALTRO_MENU};
+use super::*;
 use crate::ui::dialogs_data;
 
 unsafe fn item(menu: Hmenu, id: usize, label: &str) {
@@ -18,12 +18,7 @@ unsafe fn sep(menu: Hmenu) {
 /// Traduce una scorciatoia dichiarata nei menu nell'id del comando. Gli
 /// acceleratori scritti dopo il testo (Ctrl+N, Ctrl+Maiusc+R, Alt+Home) sono
 /// promesse visibili all'utente: se non passano di qui restano morte.
-pub(super) fn shortcut_command(
-    key: usize,
-    ctrl: bool,
-    shift: bool,
-    alt: bool,
-) -> Option<usize> {
+pub(super) fn shortcut_command(key: usize, ctrl: bool, shift: bool, alt: bool) -> Option<usize> {
     match (key, ctrl, shift, alt) {
         (0x4E, true, false, false) => Some(3019), // Ctrl+N: Nuovo file
         (0x7B, true, false, false) => Some(3009), // Ctrl+F12: Apri
@@ -65,8 +60,31 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                 let x = (lparam & 0xFFFF) as i16 as i32;
                 let y = ((lparam >> 16) & 0xFFFF) as i16 as i32;
                 let hit = (*ptr).hit(x, y);
+                let changed = (*ptr).hover != hit;
                 (*ptr).hover = hit;
-                SetCursor(LoadCursorW(0, if hit.is_some() { IDC_HAND } else { IDC_ARROW }));
+                // Etichetta accorciata sotto il puntatore: si mostra il testo
+                // intero in un riquadro, così l'accorciamento non perde nulla.
+                let tip = (*ptr).hits.hover_tip(x, y);
+                let tip_changed = (*ptr).tip_rect != tip.as_ref().map(|(rect, _)| *rect)
+                    || tip.as_ref().map(|(_, text)| text.as_str())
+                        != Some((*ptr).tip_text.as_str());
+                match tip {
+                    Some((rect, text)) => {
+                        (*ptr).tip_rect = Some(rect);
+                        (*ptr).tip_text = text;
+                    }
+                    None => {
+                        (*ptr).tip_rect = None;
+                        (*ptr).tip_text.clear();
+                    }
+                }
+                if changed || tip_changed {
+                    InvalidateRect(hwnd, std::ptr::null(), 0);
+                }
+                SetCursor(LoadCursorW(
+                    0,
+                    if hit.is_some() { IDC_HAND } else { IDC_ARROW },
+                ));
             }
             0
         }
@@ -127,6 +145,10 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                     (*ptr).search_focus = false;
                     (*ptr).security_focus = false;
                     (*ptr).converter_focus = None;
+                    // Un clic fuori dall'elenco aperto lo chiude, come una combo vera.
+                    if (*ptr).close_template_combo() {
+                        InvalidateRect(hwnd, std::ptr::null(), 0);
+                    }
                 }
             }
             0
@@ -135,7 +157,9 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
             let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Shell;
             if !ptr.is_null() {
                 let delta = ((wparam >> 16) & 0xFFFF) as i16 as i32;
-                let step = (delta / 120 * 48) as isize;
+                // La rotella verso l'alto ha delta positivo ma deve mostrare
+                // la parte alta della pagina: lo scorrimento diminuisce.
+                let step = -((delta / 120) * 48) as isize;
                 if (*ptr).activate(Act::Scroll(step)) {
                     InvalidateRect(hwnd, std::ptr::null(), 0);
                 }
@@ -147,6 +171,14 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
             if !ptr.is_null() && (*ptr).template_active() {
                 if let Some(ch) = char::from_u32(wparam as u32) {
                     if (*ptr).template_char(ch) {
+                        InvalidateRect(hwnd, std::ptr::null(), 0);
+                    }
+                }
+                return 0;
+            }
+            if !ptr.is_null() && (*ptr).setup_active() {
+                if let Some(ch) = char::from_u32(wparam as u32) {
+                    if (*ptr).setup_char(ch) {
                         InvalidateRect(hwnd, std::ptr::null(), 0);
                     }
                 }
@@ -240,6 +272,12 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                     return 0;
                 }
                 // Con un modulo aperto la tastiera appartiene al modulo.
+                if (*ptr).setup_active() {
+                    if (*ptr).setup_key(wparam) {
+                        InvalidateRect(hwnd, std::ptr::null(), 0);
+                    }
+                    return 0;
+                }
                 if (*ptr).form_active() {
                     if (*ptr).form_key(wparam) {
                         InvalidateRect(hwnd, std::ptr::null(), 0);
@@ -267,7 +305,8 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                     InvalidateRect(hwnd, std::ptr::null(), 0);
                     return 0;
                 }
-                if wparam == 0x0D && (*ptr).security_focus && (*ptr).invest_tab == InvestTab::Search {
+                if wparam == 0x0D && (*ptr).security_focus && (*ptr).invest_tab == InvestTab::Search
+                {
                     (*ptr).start_security_search();
                     InvalidateRect(hwnd, std::ptr::null(), 0);
                     return 0;
@@ -300,7 +339,8 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
                     InvalidateRect(hwnd, std::ptr::null(), 0);
                     return 0;
                 }
-                if wparam == 0x08 && (*ptr).security_focus && (*ptr).invest_tab == InvestTab::Search {
+                if wparam == 0x08 && (*ptr).security_focus && (*ptr).invest_tab == InvestTab::Search
+                {
                     (&mut (*ptr).security_query).pop();
                     InvalidateRect(hwnd, std::ptr::null(), 0);
                     return 0;
@@ -399,27 +439,30 @@ pub(super) fn menu_spec() -> Vec<(usize, &'static str)> {
         (80, "&Aggiorna informazioni via Internet..."),
         (3036, "Accedi ai dati sul &Web"),
         (3037, "Ca&mbia le opzioni di accesso a Internet"),
-        (3025, "Persona&lizza i Consigli di Money..."),
+        (3025, "Persona&lizza i Suggerimenti..."),
         (3038, "Imposta&zioni di connessione..."),
         (3007, "&Opzioni..."),
-        (213, "&Guida in linea di Microsoft Money"),
-        (3042, "&Informazioni per l'acquisto"),
-        (3043, "Home Page Microsoft &Money"),
+        (213, "&Guida in linea di Cifra"),
+        (3042, "&Note legali"),
+        (3043, "&Suggerimenti e rendiconti"),
         (3044, "&Domande frequenti"),
         (3045, "&Supporto in linea"),
         (3046, "&Commenti e suggerimenti"),
         (3047, "Il meglio del &Web"),
         (3048, "&Ricerca sul Web"),
         (3049, "&Esercitazione sul Web"),
-        (3050, "&Home Page Microsoft"),
-        (3051, "Presentazione di Money 2000"),
-        (3052, "Le novità di Money 2000"),
+        (3050, "&Documentazione di Cifra"),
+        (3051, "Presentazione di Cifra"),
+        (3052, "Le novità di Cifra"),
         (3053, "Filosofia del budget"),
-        (3054, "Introduzione agli strumenti di pianificazione di Money"),
+        (
+            3054,
+            "Introduzione agli strumenti di pianificazione di Cifra",
+        ),
         (3055, "Introduzione alla Pianificazione"),
-        (3056, "Gestione delle imposte con Money"),
-        (3057, "Gestione degli investimenti con Money"),
-        (105, "I&nformazioni su Microsoft Money"),
+        (3056, "Gestione delle imposte con Cifra"),
+        (3057, "Gestione degli investimenti con Cifra"),
+        (105, "I&nformazioni su Cifra"),
     ]
 }
 
@@ -443,7 +486,12 @@ unsafe fn build_menu() -> Hmenu {
     sep(file);
     let printer = CreatePopupMenu();
     item(printer, 3024, "&Imposta grafici e rendiconti...");
-    AppendMenuW(file, MF_POPUP, printer as usize, wide("I&mposta stampante").as_ptr());
+    AppendMenuW(
+        file,
+        MF_POPUP,
+        printer as usize,
+        wide("I&mposta stampante").as_ptr(),
+    );
     // Nell'originale «Stampa...» non sta dentro «Imposta stampante»: è la
     // riga che segue il sottomenu, allo stesso livello (il confronto con
     // `tools/orig_menus.txt` la trova a profondità 1).
@@ -479,7 +527,12 @@ unsafe fn build_menu() -> Hmenu {
     let favourite = CreatePopupMenu();
     item(favourite, 3004, "&Aggiungi a preferiti");
     item(favourite, 3033, "Scegli conti preferiti");
-    AppendMenuW(menu, MF_POPUP, favourite as usize, wide("&Preferiti").as_ptr());
+    AppendMenuW(
+        menu,
+        MF_POPUP,
+        favourite as usize,
+        wide("&Preferiti").as_ptr(),
+    );
 
     let tools = CreatePopupMenu();
     item(tools, 3001, "&Trova e sostituisci...	Ctrl+Maiusc+T");
@@ -490,7 +543,12 @@ unsafe fn build_menu() -> Hmenu {
     item(contacts, 3039, "&Apri contatti...");
     item(contacts, 3040, "&Sincronizza tutti i dati...");
     item(contacts, 3041, "Opzioni di s&incronizzazione...");
-    AppendMenuW(tools, MF_POPUP, contacts as usize, wide("Gestione co&ntatti di Money").as_ptr());
+    AppendMenuW(
+        tools,
+        MF_POPUP,
+        contacts as usize,
+        wide("Gestione co&ntatti").as_ptr(),
+    );
     sep(tools);
     item(tools, 3034, "Connetti ai &Servizi in linea...");
     item(tools, 3035, "&Disconnetti");
@@ -498,7 +556,7 @@ unsafe fn build_menu() -> Hmenu {
     sep(tools);
     item(tools, 3036, "Accedi ai dati sul &Web");
     item(tools, 3037, "Ca&mbia le opzioni di accesso a Internet");
-    item(tools, 3025, "Persona&lizza i Consigli di Money...");
+    item(tools, 3025, "Persona&lizza i Suggerimenti...");
     item(tools, 3038, "Imposta&zioni di connessione...");
     item(tools, 3007, "&Opzioni...");
     // Catalogo utente delle finestre originali. È raggruppato per modulo per
@@ -518,25 +576,34 @@ unsafe fn build_menu() -> Hmenu {
             if template.module.as_str() != module {
                 continue;
             }
-            let title = dialogs_data::visible_text(&template.title);
+            let title = crate::ui::shell::template::clean_title(&template.title);
             let title = title.trim();
-            let title = if title.is_empty() { "senza titolo" } else { title };
+            let title = if title.is_empty() {
+                "senza titolo"
+            } else {
+                title
+            };
             let label = format!("{title} (id {})", template.id);
             item(group, commands::TEMPLATE_MENU_BASE + index, &label);
         }
         AppendMenuW(catalog, MF_POPUP, group as usize, wide(module).as_ptr());
     }
-    AppendMenuW(tools, MF_POPUP, catalog as usize, wide("Finestre &originali").as_ptr());
+    AppendMenuW(
+        tools,
+        MF_POPUP,
+        catalog as usize,
+        wide("&Catalogo finestre").as_ptr(),
+    );
     AppendMenuW(menu, MF_POPUP, tools as usize, wide("&Strumenti").as_ptr());
 
     let help_menu = CreatePopupMenu();
-    item(help_menu, 213, "&Guida in linea di Microsoft Money");
+    item(help_menu, 213, "&Guida in linea di Cifra");
     sep(help_menu);
-    item(help_menu, 3042, "&Informazioni per l'acquisto");
+    item(help_menu, 3042, "&Note legali");
     sep(help_menu);
     let web = CreatePopupMenu();
     const WEB_LINKS: [&str; 7] = [
-        "Home Page Microsoft &Money",
+        "&Suggerimenti e rendiconti",
         "&Domande frequenti",
         "&Supporto in linea",
         "&Commenti e suggerimenti",
@@ -551,27 +618,37 @@ unsafe fn build_menu() -> Hmenu {
         item(web, 3043 + index, label);
     }
     sep(web);
-    item(web, 3050, "&Home Page Microsoft");
-    AppendMenuW(help_menu, MF_POPUP, web as usize, wide("Microsoft sul &Web").as_ptr());
+    item(web, 3050, "&Documentazione di Cifra");
+    AppendMenuW(
+        help_menu,
+        MF_POPUP,
+        web as usize,
+        wide("Risorse &Web").as_ptr(),
+    );
     sep(help_menu);
     let videos = CreatePopupMenu();
     for (index, label) in [
-        "Presentazione di Money 2000",
-        "Le novità di Money 2000",
+        "Presentazione di Cifra",
+        "Le novità di Cifra",
         "Filosofia del budget",
-        "Introduzione agli strumenti di pianificazione di Money",
+        "Introduzione alla pianificazione",
         "Introduzione alla Pianificazione",
-        "Gestione delle imposte con Money",
-        "Gestione degli investimenti con Money",
+        "Gestione delle imposte con Cifra",
+        "Gestione degli investimenti con Cifra",
     ]
     .iter()
     .enumerate()
     {
         item(videos, 3051 + index, label);
     }
-    AppendMenuW(help_menu, MF_POPUP, videos as usize, wide("&Video introduttivi").as_ptr());
+    AppendMenuW(
+        help_menu,
+        MF_POPUP,
+        videos as usize,
+        wide("&Video introduttivi").as_ptr(),
+    );
     sep(help_menu);
-    item(help_menu, 105, "I&nformazioni su Microsoft Money");
+    item(help_menu, 105, "I&nformazioni su Cifra");
     AppendMenuW(menu, MF_POPUP, help_menu as usize, wide("&?").as_ptr());
     menu
 }
@@ -606,7 +683,18 @@ pub(super) fn menu_ids() -> Vec<usize> {
 /// `maximize` serve al confronto: l'originale di riferimento era ingrandito,
 /// e una finestra ingrandita perde il bordo di 8 px che altrimenti sposta
 /// didascalia e menu verso il basso.
-pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) -> std::io::Result<()> {
+/// Porta la finestra in primo piano all'avvio. Il test manuale dell'applicazione
+/// la vuole attiva; per tornare all'avvio in secondo piano basta rimettere
+/// `false`.
+const START_IN_FOREGROUND: bool = true;
+
+pub fn run(
+    title: &str,
+    width: i32,
+    height: i32,
+    maximize: bool,
+    app: MoneyApp,
+) -> std::io::Result<()> {
     unsafe {
         let instance = GetModuleHandleW(std::ptr::null());
         let class_name = wide("MoneyShellNative");
@@ -657,10 +745,18 @@ pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) 
 
         // `width` e `height` sono la misura dell'area cliente: così una
         // cattura a 1360x725 si sovrappone all'originale senza ritagli.
-        let mut outer = Rect { left: 0, top: 0, right: width, bottom: height };
+        let mut outer = Rect {
+            left: 0,
+            top: 0,
+            right: width,
+            bottom: height,
+        };
         AdjustWindowRectEx(&mut outer, WS_OVERLAPPEDWINDOW, 1, 0);
         // Il menu non entra in `AdjustWindowRectEx`: si aggiunge la sua riga.
-        let mut frame = (outer.right - outer.left, outer.bottom - outer.top + GetSystemMetrics(SM_CYMENU));
+        let mut frame = (
+            outer.right - outer.left,
+            outer.bottom - outer.top + GetSystemMetrics(SM_CYMENU),
+        );
         // La cornice calcolata lascia righe di troppo: non si indovina il
         // conto del menu, si misura l'area cliente vera e si corregge la
         // differenza. Un solo passo non bastava: Windows limita la misura
@@ -668,7 +764,12 @@ pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) 
         // qui), quindi una richiesta più alta viene tagliata e il cliente
         // resta 1360x729. Si ripete finché la misura non è quella chiesta,
         // scendendo sotto il limite in passi di quattro righe.
-        let mut client_rect = Rect { left: 0, top: 0, right: 0, bottom: 0 };
+        let mut client_rect = Rect {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
         for _ in 0..8 {
             SetWindowPos(hwnd, 0, 0, 0, frame.0, frame.1, SWP_NOMOVE | SWP_NOZORDER);
             GetClientRect(hwnd, &mut client_rect);
@@ -683,7 +784,13 @@ pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) 
         // La copia di sicurezza nasce prima che l'utente tocchi qualcosa:
         // «Annulla modifiche» deve poter tornare a questo istante.
         let snapshot = close::prepare_session_snapshot(&app);
-        let shell = Box::into_raw(Box::new(Shell::new(app)));
+        let mut shell = Shell::new(app);
+        // Banco di prova per la cattura della guida: si attiva solo con la
+        // variabile d'ambiente e non cambia il percorso normale.
+        if std::env::var_os("MONEY_SETUP").is_some() {
+            shell.open_setup();
+        }
+        let shell = Box::into_raw(Box::new(shell));
         (*shell).hwnd = hwnd;
         (*shell).session_snapshot = snapshot;
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, shell as isize);
@@ -695,8 +802,23 @@ pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) 
             ShowWindow(hwnd, SW_MAXIMIZE);
         }
         UpdateWindow(hwnd);
+        if START_IN_FOREGROUND {
+            // `SetForegroundWindow` può essere negato se l'app non è stata
+            // lanciata in primo piano; portarla comunque in cima allo Z-order
+            // garantisce che non resti nascosta dietro la finestra attiva.
+            SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+            SetForegroundWindow(hwnd);
+        }
 
-        let mut msg = Msg { hwnd: 0, message: 0, wparam: 0, lparam: 0, time: 0, pt_x: 0, pt_y: 0 };
+        let mut msg = Msg {
+            hwnd: 0,
+            message: 0,
+            wparam: 0,
+            lparam: 0,
+            time: 0,
+            pt_x: 0,
+            pt_y: 0,
+        };
         while GetMessageW(&mut msg, 0, 0, 0) > 0 {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
@@ -707,8 +829,8 @@ pub fn run(title: &str, width: i32, height: i32, maximize: bool, app: MoneyApp) 
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::commands;
+    use super::*;
 
     unsafe fn collect(menu: Hmenu, ids: &mut Vec<usize>) {
         let count = GetMenuItemCount(menu);
@@ -802,7 +924,10 @@ mod tests {
                 .collect();
             let declared: Vec<usize> = spec.iter().map(|(id, _)| *id).collect();
             for id in &actual {
-                assert!(declared.contains(id), "id {id} nel menu ma non in menu_spec");
+                assert!(
+                    declared.contains(id),
+                    "id {id} nel menu ma non in menu_spec"
+                );
             }
             for id in &declared {
                 assert!(actual.contains(id), "id {id} in menu_spec ma non nel menu");

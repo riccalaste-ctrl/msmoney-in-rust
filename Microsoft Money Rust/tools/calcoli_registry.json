@@ -1,0 +1,241 @@
+{
+  "descrizione": "Registro dei calcoli del prodotto. Ogni voce dichiara dove vive il calcolo, con quale prova e da quale valore originale. Il ledger (tools/calculation_ledger.py) non crede a questo file: legge le prove in proofs/calcoli/ e cerca il call site in src/, poi confronta il risultato con stato_atteso.",
+  "regola_prova": "funzione (oracolo) -> valore visibile (schermata dell'originale) -> fixture .mny. Se nessuna delle tre regge, la voce resta non_dimostrata e non conta come fatta.",
+  "calcoli": [
+    {
+      "id": "arith__half_up",
+      "area": "aritmetica",
+      "simbolo": "div_round",
+      "stato_atteso": "provata+collegata",
+      "nota": "Misurato con l'oracolo: `_RoundToInt` di inv7.ocx (0x6006a5c3) chiamato con la firma `dr` sui valori costruiti restituisce 2,5->3, -2,5->-3, 2,4->2, 2,6->3, 3,5->4, 4,5->5, 0,5->1, -0,5->-1, 2076,468->2076, -2076,468->-2076: mezzi verso l'esterno, cioe' `half_up` (10/10). Le altre regole sbagliano gli stessi valori: half_even 5/10, truncate 3/10, up 7/10.",
+      "prova": "proofs/calcoli/arith__half_up.json"
+    },
+    {
+      "id": "arith__half_even",
+      "area": "aritmetica",
+      "simbolo": "Rounding::HalfEven",
+      "stato_atteso": "non_dimostrata",
+      "nota": "Esclusa dall'oracolo: `_RoundToInt` (inv7:6006a5c3, firma `dr` = double in ingresso, intero letto dallo slot argomento) riproduce la regola solo in 5 casi dei 10 costruiti: 2,5 darebbe 2 mentre l'originale scrive 3. Resta disponibile nel modulo ma non e' la regola degli importi."
+    },
+    {
+      "id": "arith__truncate",
+      "area": "aritmetica",
+      "simbolo": "div_mod",
+      "stato_atteso": "provata+collegata",
+      "nota": "Provata come divisione troncante dell'originale: `RoundingHelper` (inv7:60019ac7, firma `rh`, canale `up=0`) riporta 1234 -> 1200, -1234 -> -1200, 1250 -> 1200, -1250 -> -1200, 99 -> 0, -99 -> 0, 100 -> 100, -100 -> -100, 149 -> 100, -149 -> -100: dieci casi su dieci uguali a `div_round(v, 100, Truncate) * 100`. Il call site e' `arith::div_mod`, usato da `Money::split` (src/money.rs:92) per spezzare un importo in parti uguali senza perdere centesimi. Non e' la regola degli importi - quella e' `half_up`, provata con `_RoundToInt`.",
+      "prova": "proofs/calcoli/arith__truncate.json"
+    },
+    {
+      "id": "arith__up",
+      "area": "aritmetica",
+      "simbolo": "div_round",
+      "stato_atteso": "provata+collegata",
+      "nota": "Provata sul canale `up=1` di `RoundingHelper` (inv7:60019ac7, firma `rh`) con 14 valori costruiti al passo 100: originale e nostro coincidono 14/14, perche' l'originale somma `passo-1` e tronca verso lo zero (1 -> 100, 101 -> 200, 250 -> 300, -1 -> 0, -101 -> 0, -201 -> -100). La regola e' stata allineata in `div_round`: prima arrotondava fuori dallo zero anche sui negativi, ora fa la stessa somma e lo stesso troncamento dell'originale. Serve alle rate intere e ai mesi necessari, sempre positivi, quindi nessun numero visibile cambia; il caso discriminante e' 1250 al passo 100: 1300 per eccesso contro 1200 per difetto.",
+      "prova": "proofs/calcoli/arith__up.json"
+    },
+    {
+      "id": "currency__conto_eur_itl",
+      "area": "valute",
+      "simbolo": "convert_with_rates",
+      "prova": "proofs/calcoli/currency__conto_eur_itl.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "Conto in euro della fixture originale (nostro nome «Corrente», EUR): saldo −100.000 centesimi, uguale a quello letto dall'originale (−10.000.000 diecimillesimi = −1.000,00 EUR); −1.000,00 EUR = −1.936.270 ITL al cambio 1936.27, anch'esso misurato, e il ritorno in euro non perde unità. Misure: proofs/calcoli/currency__conto_eur_itl.oracolo.md"
+    },
+    {
+      "id": "loans__rata_francese",
+      "area": "prestiti",
+      "simbolo": "french_payment",
+      "prova": "proofs/calcoli/loans__rata_francese.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "10.000.000 ITL, 5%, 60 rate: la rata calcolata deve essere l'amtPI che l'originale ha scritto nell'archivio."
+    },
+    {
+      "id": "loans__parametri_fixture",
+      "area": "prestiti",
+      "simbolo": "loan_terms",
+      "prova": "proofs/calcoli/loans__parametri_fixture.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "I parametri con cui l'originale ha calcolato la rata (capitale, tasso, durata) sono quelli letti dalla fixture: se cambiano, la prova della rata non vale più."
+    },
+    {
+      "id": "loans__italiano",
+      "area": "prestiti",
+      "simbolo": "schedule",
+      "stato_atteso": "non_dimostrata",
+      "nota": "Via `.mny` misurata il 16/11 dentro l'oracolo, sulla fixture `fixtures/valuta_estera.mny`: `?HOpen@@YAPAXPADKK@Z` (mnyob99:1058ea79) chiamata con (percorso, 0, 0) torna handle 0x318, quindi il file si apre; `?FIsDocOpen@@YAHXZ` (mnyob99:10590566) pero' resta 0 prima e dopo, cioe' il documento non entra nel motore oggetti. La vtable di `?mnyfileCur@@3VCMoneyFile@@A` (oggetto 0x10885940, vtable 0x10791388) ha 11 slot reali - PreGlobalOfdObjsInit 1061d340, GlobalOfdObjsInit 1061e5c4, PostGlobalOfdObjsInit 1061d3d8, GlobalOfdObjsTerm 1061ec67, PostGlobalOfdObjsTerm 1061dba6, PostClose 1058d329, CloseAllPools 1061e576, OUPoolAcctGet 1061e234, OUPoolPayGet 1061e388, piu' due thunk - e nessuno prende un percorso: l'apertura non passa da questa interfaccia ma da `COfdUtil::OpenFile` (ofdutil:0000f79e) e da `CTransBlock::FFramesOpen` (ofdutil:00018bf6), che vogliono un `COfdEngine` costruito da `CObeliskDLL::InitInstance` (mnyob99:10621388). `CLoan::LcrCalc` (mnyob99:107226ae) chiamata con (0, NULL, 0) su un `CLoan` costruito in memoria zero lancia un'eccezione C++ 0xE06D7363 a 0x7747D444 (RaiseException dentro `CStepLoan::CStepLoan`), non una violazione di accesso: l'originale getta invece di calcolare. Dipendenza minima che basterebbe: un `COfdEngine` vivo, cioe' `CObeliskDLL::InitInstance` eseguita, da cui `COfdPoolAcct` restituisca un `CLoan` vero."
+    },
+    {
+      "id": "loans__taeg",
+      "area": "prestiti",
+      "simbolo": "apr",
+      "stato_atteso": "non_dimostrata",
+      "nota": "Via `.mny` misurata il 16/11 dentro l'oracolo, sulla fixture `fixtures/valuta_estera.mny`: `?HOpen@@YAPAXPADKK@Z` (mnyob99:1058ea79) chiamata con (percorso, 0, 0) torna handle 0x318, quindi il file si apre; `?FIsDocOpen@@YAHXZ` (mnyob99:10590566) pero' resta 0 prima e dopo, cioe' il documento non entra nel motore oggetti. La vtable di `?mnyfileCur@@3VCMoneyFile@@A` (oggetto 0x10885940, vtable 0x10791388) ha 11 slot reali - PreGlobalOfdObjsInit 1061d340, GlobalOfdObjsInit 1061e5c4, PostGlobalOfdObjsInit 1061d3d8, GlobalOfdObjsTerm 1061ec67, PostGlobalOfdObjsTerm 1061dba6, PostClose 1058d329, CloseAllPools 1061e576, OUPoolAcctGet 1061e234, OUPoolPayGet 1061e388, piu' due thunk - e nessuno prende un percorso: l'apertura non passa da questa interfaccia ma da `COfdUtil::OpenFile` (ofdutil:0000f79e) e da `CTransBlock::FFramesOpen` (ofdutil:00018bf6), che vogliono un `COfdEngine` costruito da `CObeliskDLL::InitInstance` (mnyob99:10621388). `CLoan::LcrCalc` (mnyob99:107226ae) chiamata con (0, NULL, 0) su un `CLoan` costruito in memoria zero lancia un'eccezione C++ 0xE06D7363 a 0x7747D444 (RaiseException dentro `CStepLoan::CStepLoan`), non una violazione di accesso: l'originale getta invece di calcolare. Vale lo stesso per `FCalcIrr` (mnyob99:105fec03)."
+    },
+    {
+      "id": "loans__rate_for_payment",
+      "area": "prestiti",
+      "simbolo": "rate_for_payment",
+      "prova": "proofs/calcoli/loans__rate_for_payment.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "Inversione provata: dal pagamento che l'originale ha scritto (18.871.234) sui parametri dell'archivio si ritrova il tasso che l'originale ha scritto, 5,00% → 500 punti base."
+    },
+    {
+      "id": "loans__interesse_rata",
+      "area": "prestiti",
+      "simbolo": "interest_on",
+      "prova": "proofs/calcoli/loans__interesse_rata.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "La fixture prestiti conserva ogni rata spezzata in pagamento e interessi: 11 rate su 11 coincidono. È la prova che ha scoperto un doppio arrotondamento (rata 9: 3.669.307 invece di 3.669.306), corretto in `interest_on`."
+    },
+    {
+      "id": "loans__capitale_rata",
+      "area": "prestiti",
+      "simbolo": "schedule",
+      "prova": "proofs/calcoli/loans__capitale_rata.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "Quota capitale di ogni rata contro l'importo del movimento «Capitale» che l'originale ha registrato: 11 su 11."
+    },
+    {
+      "id": "loans__residuo_rata",
+      "area": "prestiti",
+      "simbolo": "schedule",
+      "prova": "proofs/calcoli/loans__residuo_rata.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "Residuo dopo ogni rata calcolato dal capitale iniziale meno le quote capitale dell'archivio: 11 su 11 uguali al nostro saldo."
+    },
+    {
+      "id": "loans__interessi_totali",
+      "area": "prestiti",
+      "simbolo": "total_interest",
+      "prova": "proofs/calcoli/loans__interessi_totali.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "Somma delle ripartizioni «Interessi» delle 11 rate registrate dall'originale contro gli stessi 11 mesi del nostro piano."
+    },
+    {
+      "id": "reports__conto_economico_2026",
+      "area": "rendiconti",
+      "simbolo": "income_statement",
+      "prova": "proofs/calcoli/reports__conto_economico_2026.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "Tre campi (entrate, spese, netto) letti dalla cattura «Incassi e spese» 2026 dell'originale."
+    },
+    {
+      "id": "reports__patrimonio_2026",
+      "area": "rendiconti",
+      "simbolo": "net_worth_at",
+      "prova": "proofs/calcoli/reports__patrimonio_2026.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "Patrimonio netto al 31/12/2026 letto dalla cattura «Patrimonio netto»."
+    },
+    {
+      "id": "reports__flusso_2026",
+      "area": "rendiconti",
+      "simbolo": "cash_flow",
+      "prova": "proofs/calcoli/reports__flusso_2026.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "Dodici colonne mensili confrontate una per una con la cattura «Flusso di cassa mensile»."
+    },
+    {
+      "id": "reports__irpef",
+      "area": "fisco",
+      "simbolo": "italian_irpef_with_rate",
+      "stato_atteso": "non_dimostrata",
+      "nota": "Via `.mny` misurata il 16/11 dentro l'oracolo, sulla fixture `fixtures/valuta_estera.mny`: `?HOpen@@YAPAXPADKK@Z` (mnyob99:1058ea79) chiamata con (percorso, 0, 0) torna handle 0x318, quindi il file si apre; `?FIsDocOpen@@YAHXZ` (mnyob99:10590566) pero' resta 0 prima e dopo, cioe' il documento non entra nel motore oggetti. La vtable di `?mnyfileCur@@3VCMoneyFile@@A` (oggetto 0x10885940, vtable 0x10791388) ha 11 slot reali - PreGlobalOfdObjsInit 1061d340, GlobalOfdObjsInit 1061e5c4, PostGlobalOfdObjsInit 1061d3d8, GlobalOfdObjsTerm 1061ec67, PostGlobalOfdObjsTerm 1061dba6, PostClose 1058d329, CloseAllPools 1061e576, OUPoolAcctGet 1061e234, OUPoolPayGet 1061e388, piu' due thunk - e nessuno prende un percorso: l'apertura non passa da questa interfaccia ma da `COfdUtil::OpenFile` (ofdutil:0000f79e) e da `CTransBlock::FFramesOpen` (ofdutil:00018bf6), che vogliono un `COfdEngine` costruito da `CObeliskDLL::InitInstance` (mnyob99:10621388). `CLoan::LcrCalc` (mnyob99:107226ae) chiamata con (0, NULL, 0) su un `CLoan` costruito in memoria zero lancia un'eccezione C++ 0xE06D7363 a 0x7747D444 (RaiseException dentro `CStepLoan::CStepLoan`), non una violazione di accesso: l'originale getta invece di calcolare. Per `CTaxCal::DTotTaxDue` (taxutil:295bae3c) serve un `IOfdFile` aperto, cioe' lo stesso motore."
+    },
+    {
+      "id": "invoices__totali_campione",
+      "area": "fatture",
+      "simbolo": "signed_totals",
+      "prova": "proofs/calcoli/invoices__totali_campione.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "69 fatture lette dall'archivio originale per 248.400.000,00 ITL di testate."
+    },
+    {
+      "id": "invoices__totali_per_fattura",
+      "area": "fatture",
+      "simbolo": "totals",
+      "prova": "proofs/calcoli/invoices__totali_per_fattura.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "Ogni singola fattura confrontata con il totale che l'originale ha scritto in invoices.total_x4: dimostra la regola «arrotonda la riga, poi somma» documento per documento."
+    },
+    {
+      "id": "invoices__iva_per_aliquota",
+      "area": "fatture",
+      "simbolo": "vat_breakdown",
+      "stato_atteso": "non_dimostrata",
+      "nota": "Via `.mny` misurata il 16/11 dentro l'oracolo, sulla fixture `fixtures/valuta_estera.mny`: `?HOpen@@YAPAXPADKK@Z` (mnyob99:1058ea79) chiamata con (percorso, 0, 0) torna handle 0x318, quindi il file si apre; `?FIsDocOpen@@YAHXZ` (mnyob99:10590566) pero' resta 0 prima e dopo, cioe' il documento non entra nel motore oggetti. La vtable di `?mnyfileCur@@3VCMoneyFile@@A` (oggetto 0x10885940, vtable 0x10791388) ha 11 slot reali - PreGlobalOfdObjsInit 1061d340, GlobalOfdObjsInit 1061e5c4, PostGlobalOfdObjsInit 1061d3d8, GlobalOfdObjsTerm 1061ec67, PostGlobalOfdObjsTerm 1061dba6, PostClose 1058d329, CloseAllPools 1061e576, OUPoolAcctGet 1061e234, OUPoolPayGet 1061e388, piu' due thunk - e nessuno prende un percorso: l'apertura non passa da questa interfaccia ma da `COfdUtil::OpenFile` (ofdutil:0000f79e) e da `CTransBlock::FFramesOpen` (ofdutil:00018bf6), che vogliono un `COfdEngine` costruito da `CObeliskDLL::InitInstance` (mnyob99:10621388). `CLoan::LcrCalc` (mnyob99:107226ae) chiamata con (0, NULL, 0) su un `CLoan` costruito in memoria zero lancia un'eccezione C++ 0xE06D7363 a 0x7747D444 (RaiseException dentro `CStepLoan::CStepLoan`), non una violazione di accesso: l'originale getta invece di calcolare. `AmtTaxTotalFromList` (taxutil:295bb6e3) vuole una `COfdListTrn` di un file aperto."
+    },
+    {
+      "id": "invoices__pagamenti_campione",
+      "area": "fatture",
+      "simbolo": "signed_totals",
+      "prova": "proofs/calcoli/invoices__pagamenti_campione.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "61 pagamenti per 219.600.000,00 ITL, con il numero di righe che l'originale ha scritto."
+    },
+    {
+      "id": "investments__costo_fifo",
+      "area": "investimenti",
+      "simbolo": "consume_fifo",
+      "stato_atteso": "non_dimostrata",
+      "nota": "Via `.mny` misurata il 16/11 dentro l'oracolo, sulla fixture `fixtures/valuta_estera.mny`: `?HOpen@@YAPAXPADKK@Z` (mnyob99:1058ea79) chiamata con (percorso, 0, 0) torna handle 0x318, quindi il file si apre; `?FIsDocOpen@@YAHXZ` (mnyob99:10590566) pero' resta 0 prima e dopo, cioe' il documento non entra nel motore oggetti. La vtable di `?mnyfileCur@@3VCMoneyFile@@A` (oggetto 0x10885940, vtable 0x10791388) ha 11 slot reali - PreGlobalOfdObjsInit 1061d340, GlobalOfdObjsInit 1061e5c4, PostGlobalOfdObjsInit 1061d3d8, GlobalOfdObjsTerm 1061ec67, PostGlobalOfdObjsTerm 1061dba6, PostClose 1058d329, CloseAllPools 1061e576, OUPoolAcctGet 1061e234, OUPoolPayGet 1061e388, piu' due thunk - e nessuno prende un percorso: l'apertura non passa da questa interfaccia ma da `COfdUtil::OpenFile` (ofdutil:0000f79e) e da `CTransBlock::FFramesOpen` (ofdutil:00018bf6), che vogliono un `COfdEngine` costruito da `CObeliskDLL::InitInstance` (mnyob99:10621388). `CLoan::LcrCalc` (mnyob99:107226ae) chiamata con (0, NULL, 0) su un `CLoan` costruito in memoria zero lancia un'eccezione C++ 0xE06D7363 a 0x7747D444 (RaiseException dentro `CStepLoan::CStepLoan`), non una violazione di accesso: l'originale getta invece di calcolare. `CPosition::GetCostBasis` (inv7:600357ca) vuole una posizione costruita dalla vista di portafoglio."
+    },
+    {
+      "id": "investments__frazionamento",
+      "area": "investimenti",
+      "simbolo": "apply_tx",
+      "stato_atteso": "non_dimostrata",
+      "nota": "Via `.mny` misurata il 16/11 dentro l'oracolo, sulla fixture `fixtures/valuta_estera.mny`: `?HOpen@@YAPAXPADKK@Z` (mnyob99:1058ea79) chiamata con (percorso, 0, 0) torna handle 0x318, quindi il file si apre; `?FIsDocOpen@@YAHXZ` (mnyob99:10590566) pero' resta 0 prima e dopo, cioe' il documento non entra nel motore oggetti. La vtable di `?mnyfileCur@@3VCMoneyFile@@A` (oggetto 0x10885940, vtable 0x10791388) ha 11 slot reali - PreGlobalOfdObjsInit 1061d340, GlobalOfdObjsInit 1061e5c4, PostGlobalOfdObjsInit 1061d3d8, GlobalOfdObjsTerm 1061ec67, PostGlobalOfdObjsTerm 1061dba6, PostClose 1058d329, CloseAllPools 1061e576, OUPoolAcctGet 1061e234, OUPoolPayGet 1061e388, piu' due thunk - e nessuno prende un percorso: l'apertura non passa da questa interfaccia ma da `COfdUtil::OpenFile` (ofdutil:0000f79e) e da `CTransBlock::FFramesOpen` (ofdutil:00018bf6), che vogliono un `COfdEngine` costruito da `CObeliskDLL::InitInstance` (mnyob99:10621388). `CLoan::LcrCalc` (mnyob99:107226ae) chiamata con (0, NULL, 0) su un `CLoan` costruito in memoria zero lancia un'eccezione C++ 0xE06D7363 a 0x7747D444 (RaiseException dentro `CStepLoan::CStepLoan`), non una violazione di accesso: l'originale getta invece di calcolare. Serve un frazionamento reale oppure una `CPosition` viva (inv7:60035fdb)."
+    },
+    {
+      "id": "investments__valore_mercato",
+      "area": "investimenti",
+      "simbolo": "value",
+      "prova": "proofs/calcoli/investments__prezzo_per_quote.json",
+      "stato_atteso": "provata+collegata",
+      "nota": "Provato sugli acquisti reali degli 8 archivi: l'importo che l'originale ha scritto è prezzo × quote con un solo arrotondamento, comprese le righe con prezzo a tre decimali e risultato sotto il centesimo."
+    },
+    {
+      "id": "investments__xirr",
+      "area": "investimenti",
+      "simbolo": "xirr",
+      "stato_atteso": "non_dimostrata",
+      "nota": "Via `.mny` misurata il 16/11 dentro l'oracolo, sulla fixture `fixtures/valuta_estera.mny`: `?HOpen@@YAPAXPADKK@Z` (mnyob99:1058ea79) chiamata con (percorso, 0, 0) torna handle 0x318, quindi il file si apre; `?FIsDocOpen@@YAHXZ` (mnyob99:10590566) pero' resta 0 prima e dopo, cioe' il documento non entra nel motore oggetti. La vtable di `?mnyfileCur@@3VCMoneyFile@@A` (oggetto 0x10885940, vtable 0x10791388) ha 11 slot reali - PreGlobalOfdObjsInit 1061d340, GlobalOfdObjsInit 1061e5c4, PostGlobalOfdObjsInit 1061d3d8, GlobalOfdObjsTerm 1061ec67, PostGlobalOfdObjsTerm 1061dba6, PostClose 1058d329, CloseAllPools 1061e576, OUPoolAcctGet 1061e234, OUPoolPayGet 1061e388, piu' due thunk - e nessuno prende un percorso: l'apertura non passa da questa interfaccia ma da `COfdUtil::OpenFile` (ofdutil:0000f79e) e da `CTransBlock::FFramesOpen` (ofdutil:00018bf6), che vogliono un `COfdEngine` costruito da `CObeliskDLL::InitInstance` (mnyob99:10621388). `CLoan::LcrCalc` (mnyob99:107226ae) chiamata con (0, NULL, 0) su un `CLoan` costruito in memoria zero lancia un'eccezione C++ 0xE06D7363 a 0x7747D444 (RaiseException dentro `CStepLoan::CStepLoan`), non una violazione di accesso: l'originale getta invece di calcolare. `CPMRetData::NumIRR` (inv7:60026932) resta un getter su dati WOSA."
+    },
+    {
+      "id": "budget__proiezione",
+      "area": "budget",
+      "simbolo": "budget_projection",
+      "stato_atteso": "non_dimostrata",
+      "nota": "Via `.mny` misurata il 16/11 dentro l'oracolo, sulla fixture `fixtures/valuta_estera.mny`: `?HOpen@@YAPAXPADKK@Z` (mnyob99:1058ea79) chiamata con (percorso, 0, 0) torna handle 0x318, quindi il file si apre; `?FIsDocOpen@@YAHXZ` (mnyob99:10590566) pero' resta 0 prima e dopo, cioe' il documento non entra nel motore oggetti. La vtable di `?mnyfileCur@@3VCMoneyFile@@A` (oggetto 0x10885940, vtable 0x10791388) ha 11 slot reali - PreGlobalOfdObjsInit 1061d340, GlobalOfdObjsInit 1061e5c4, PostGlobalOfdObjsInit 1061d3d8, GlobalOfdObjsTerm 1061ec67, PostGlobalOfdObjsTerm 1061dba6, PostClose 1058d329, CloseAllPools 1061e576, OUPoolAcctGet 1061e234, OUPoolPayGet 1061e388, piu' due thunk - e nessuno prende un percorso: l'apertura non passa da questa interfaccia ma da `COfdUtil::OpenFile` (ofdutil:0000f79e) e da `CTransBlock::FFramesOpen` (ofdutil:00018bf6), che vogliono un `COfdEngine` costruito da `CObeliskDLL::InitInstance` (mnyob99:10621388). `CLoan::LcrCalc` (mnyob99:107226ae) chiamata con (0, NULL, 0) su un `CLoan` costruito in memoria zero lancia un'eccezione C++ 0xE06D7363 a 0x7747D444 (RaiseException dentro `CStepLoan::CStepLoan`), non una violazione di accesso: l'originale getta invece di calcolare. Per `CBgtEng::UseBgt` (mnyob99:1053ecaf) serve un `COfdBgt` da `COfdPoolBgt` dello stesso motore."
+    },
+    {
+      "id": "auto_budget__scaglioni",
+      "area": "budget",
+      "simbolo": "round_to_step",
+      "stato_atteso": "non_dimostrata",
+      "nota": "Scaglioni via `round_to_step` (half-up). `RoundingHelper` (inv7:60019ac7) e' misurato - 1234 al livello 100 da' 1200 per difetto e 1300 per eccesso - ma espone solo difetto ed eccesso: il valore piu' vicino lo compone `CBgtEng` (mnyob99:1053eb68) sui propri `AddRow`/`SetAmts`, che richiedono un `COfdBgt` aperto dal core Money."
+    },
+    {
+      "id": "auto_budget__quota",
+      "area": "budget",
+      "simbolo": "monthly_share",
+      "stato_atteso": "non_dimostrata",
+      "nota": "Via `.mny` misurata il 16/11 dentro l'oracolo, sulla fixture `fixtures/valuta_estera.mny`: `?HOpen@@YAPAXPADKK@Z` (mnyob99:1058ea79) chiamata con (percorso, 0, 0) torna handle 0x318, quindi il file si apre; `?FIsDocOpen@@YAHXZ` (mnyob99:10590566) pero' resta 0 prima e dopo, cioe' il documento non entra nel motore oggetti. La vtable di `?mnyfileCur@@3VCMoneyFile@@A` (oggetto 0x10885940, vtable 0x10791388) ha 11 slot reali - PreGlobalOfdObjsInit 1061d340, GlobalOfdObjsInit 1061e5c4, PostGlobalOfdObjsInit 1061d3d8, GlobalOfdObjsTerm 1061ec67, PostGlobalOfdObjsTerm 1061dba6, PostClose 1058d329, CloseAllPools 1061e576, OUPoolAcctGet 1061e234, OUPoolPayGet 1061e388, piu' due thunk - e nessuno prende un percorso: l'apertura non passa da questa interfaccia ma da `COfdUtil::OpenFile` (ofdutil:0000f79e) e da `CTransBlock::FFramesOpen` (ofdutil:00018bf6), che vogliono un `COfdEngine` costruito da `CObeliskDLL::InitInstance` (mnyob99:10621388). `CLoan::LcrCalc` (mnyob99:107226ae) chiamata con (0, NULL, 0) su un `CLoan` costruito in memoria zero lancia un'eccezione C++ 0xE06D7363 a 0x7747D444 (RaiseException dentro `CStepLoan::CStepLoan`), non una violazione di accesso: l'originale getta invece di calcolare. `CBgtEng::SetAmts` (mnyob99:1053f22b) lavora sulle mappe di `CBgtEng`, vuote senza `COfdBgt`."
+    },
+    {
+      "id": "planning__fabbisogno",
+      "area": "pianificazione",
+      "simbolo": "required_monthly",
+      "stato_atteso": "non_dimostrata",
+      "nota": "Via `.mny` misurata il 16/11 dentro l'oracolo, sulla fixture `fixtures/valuta_estera.mny`: `?HOpen@@YAPAXPADKK@Z` (mnyob99:1058ea79) chiamata con (percorso, 0, 0) torna handle 0x318, quindi il file si apre; `?FIsDocOpen@@YAHXZ` (mnyob99:10590566) pero' resta 0 prima e dopo, cioe' il documento non entra nel motore oggetti. La vtable di `?mnyfileCur@@3VCMoneyFile@@A` (oggetto 0x10885940, vtable 0x10791388) ha 11 slot reali - PreGlobalOfdObjsInit 1061d340, GlobalOfdObjsInit 1061e5c4, PostGlobalOfdObjsInit 1061d3d8, GlobalOfdObjsTerm 1061ec67, PostGlobalOfdObjsTerm 1061dba6, PostClose 1058d329, CloseAllPools 1061e576, OUPoolAcctGet 1061e234, OUPoolPayGet 1061e388, piu' due thunk - e nessuno prende un percorso: l'apertura non passa da questa interfaccia ma da `COfdUtil::OpenFile` (ofdutil:0000f79e) e da `CTransBlock::FFramesOpen` (ofdutil:00018bf6), che vogliono un `COfdEngine` costruito da `CObeliskDLL::InitInstance` (mnyob99:10621388). `CLoan::LcrCalc` (mnyob99:107226ae) chiamata con (0, NULL, 0) su un `CLoan` costruito in memoria zero lancia un'eccezione C++ 0xE06D7363 a 0x7747D444 (RaiseException dentro `CStepLoan::CStepLoan`), non una violazione di accesso: l'originale getta invece di calcolare. `CForecast` (mnyob99:10503466) e `CInflation::ApplyInflation` (105a0c70) restano legati allo stesso motore."
+    },
+    {
+      "id": "tax__aliquota_media",
+      "area": "fisco",
+      "simbolo": "tax_summary",
+      "stato_atteso": "non_dimostrata",
+      "nota": "Via `.mny` misurata il 16/11 dentro l'oracolo, sulla fixture `fixtures/valuta_estera.mny`: `?HOpen@@YAPAXPADKK@Z` (mnyob99:1058ea79) chiamata con (percorso, 0, 0) torna handle 0x318, quindi il file si apre; `?FIsDocOpen@@YAHXZ` (mnyob99:10590566) pero' resta 0 prima e dopo, cioe' il documento non entra nel motore oggetti. La vtable di `?mnyfileCur@@3VCMoneyFile@@A` (oggetto 0x10885940, vtable 0x10791388) ha 11 slot reali - PreGlobalOfdObjsInit 1061d340, GlobalOfdObjsInit 1061e5c4, PostGlobalOfdObjsInit 1061d3d8, GlobalOfdObjsTerm 1061ec67, PostGlobalOfdObjsTerm 1061dba6, PostClose 1058d329, CloseAllPools 1061e576, OUPoolAcctGet 1061e234, OUPoolPayGet 1061e388, piu' due thunk - e nessuno prende un percorso: l'apertura non passa da questa interfaccia ma da `COfdUtil::OpenFile` (ofdutil:0000f79e) e da `CTransBlock::FFramesOpen` (ofdutil:00018bf6), che vogliono un `COfdEngine` costruito da `CObeliskDLL::InitInstance` (mnyob99:10621388). `CLoan::LcrCalc` (mnyob99:107226ae) chiamata con (0, NULL, 0) su un `CLoan` costruito in memoria zero lancia un'eccezione C++ 0xE06D7363 a 0x7747D444 (RaiseException dentro `CStepLoan::CStepLoan`), non una violazione di accesso: l'originale getta invece di calcolare. Idem per `CTaxCal::DMarginalTaxRate` (taxutil:295bad22)."
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "schema": "money/translated-equivalence/v1",
+  "generated": "2026-11-14T16:50:32+00:00",
+  "module": "inv7",
+  "original_address": "6003f44d",
+  "function": "calculate_roi",
+  "signature": "d2",
+  "original_dll": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Money2000_Aggiornato\\System\\inv7.ocx",
+  "original_dll_sha256": "406e2d282a8fc7f44282c9a5c3047e76f8048b7170cd34e7387f12f8e03e2b45",
+  "oracle": "target\\oracle\\inv7_oracle.exe",
+  "oracle_sha256": "53b44577c7b76a47ecea815b4f36bb0ed954e97392ebcf7205a5a34bcf834454",
+  "replica_source": "src/translated/api.rs",
+  "replica_probe": "target\\debug\\translated_probe.exe",
+  "call_sites": [
+    {
+      "path": "src/engine/portfolio_view.rs",
+      "line": 306,
+      "text": "crate::translated::api::calculate_roi(cost.units(), self.market_value.units()) * 100.0"
+    }
+  ],
+  "linked": true,
+  "cases": [
+    {
+      "case": 0,
+      "input": {
+        "initial": 100.0,
+        "final": 110.0
+      },
+      "original_output": "3fb999999999999a",
+      "replica_output": "3fb999999999999a",
+      "equal": true
+    },
+    {
+      "case": 1,
+      "input": {
+        "initial": 100.0,
+        "final": 90.0
+      },
+      "original_output": "bfb999999999999a",
+      "replica_output": "bfb999999999999a",
+      "equal": true
+    },
+    {
+      "case": 2,
+      "input": {
+        "initial": 0.0,
+        "final": 10.0
+      },
+      "original_output": "0000000000000000",
+      "replica_output": "0000000000000000",
+      "equal": true
+    },
+    {
+      "case": 3,
+      "input": {
+        "initial": -100.0,
+        "final": -50.0
+      },
+      "original_output": "bfe0000000000000",
+      "replica_output": "bfe0000000000000",
+      "equal": true
+    },
+    {
+      "case": 4,
+      "input": {
+        "initial": 1.0,
+        "final": 2.0
+      },
+      "original_output": "3ff0000000000000",
+      "replica_output": "3ff0000000000000",
+      "equal": true
+    },
+    {
+      "case": 5,
+      "input": {
+        "initial": 3.0,
+        "final": 4.0
+      },
+      "original_output": "3fd5555555555555",
+      "replica_output": "3fd5555555555555",
+      "equal": true
+    },
+    {
+      "case": 6,
+      "input": {
+        "initial": 200.0,
+        "final": 100.0
+      },
+      "original_output": "bfe0000000000000",
+      "replica_output": "bfe0000000000000",
+      "equal": true
+    },
+    {
+      "case": 7,
+      "input": {
+        "initial": 100.0,
+        "final": 100.0
+      },
+      "original_output": "0000000000000000",
+      "replica_output": "0000000000000000",
+      "equal": true
+    }
+  ],
+  "summary": {
+    "cases": 8,
+    "equal": 8,
+    "all_equal": true,
+    "has_call_site": true
+  }
+}

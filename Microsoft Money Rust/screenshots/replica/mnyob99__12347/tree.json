@@ -5,8 +5,8 @@
     "rect": [
       0,
       0,
-      411,
-      282
+      494,
+      346
     ]
   },
   "elements": [
@@ -19,7 +19,7 @@
         2,
         0,
         116,
-        255
+        276
       ]
     },
     {
@@ -31,7 +31,7 @@
         128,
         8,
         268,
-        38
+        41
       ]
     },
     {
@@ -41,9 +41,9 @@
       "text": "Pagamento regolare",
       "rect": [
         282,
-        57,
+        62,
         116,
-        15
+        16
       ]
     },
     {
@@ -53,9 +53,9 @@
       "text": "Pagamento straordinario aggiuntivo",
       "rect": [
         297,
-        54,
+        58,
         68,
-        15
+        16
       ]
     },
     {
@@ -65,9 +65,9 @@
       "text": "Importo di &capitale + interessi{{fnts=1}}",
       "rect": [
         128,
-        84,
+        91,
         148,
-        12
+        13
       ]
     },
     {
@@ -77,9 +77,9 @@
       "text": "",
       "rect": [
         280,
-        81,
+        88,
         114,
-        18
+        20
       ]
     },
     {
@@ -89,9 +89,9 @@
       "text": "",
       "rect": [
         296,
-        81,
+        88,
         114,
-        18
+        20
       ]
     },
     {
@@ -101,9 +101,9 @@
       "text": "Importo precedente:{{fnts=1}}",
       "rect": [
         128,
-        126,
+        136,
         154,
-        12
+        13
       ]
     },
     {
@@ -113,9 +113,9 @@
       "text": "{{fnts=1}}",
       "rect": [
         284,
-        126,
+        136,
         112,
-        12
+        13
       ]
     },
     {
@@ -125,9 +125,9 @@
       "text": "{{fnts=1}}",
       "rect": [
         320,
-        120,
+        130,
         76,
-        12
+        13
       ]
     },
     {
@@ -137,9 +137,9 @@
       "text": "È possibile calcolare sia il nuovo tasso di interesse sia l'importo di capitale più interessi. Se si conosce il nuovo importo della rata (capitale più interessi), immetterlo nella finestra.",
       "rect": [
         128,
-        153,
+        166,
         272,
-        48
+        52
       ]
     },
     {
@@ -149,9 +149,9 @@
       "text": "Per calcolare l'importo, lasciare vuota la casella e scegliere Avanti.",
       "rect": [
         128,
-        207,
+        224,
         276,
-        28
+        31
       ]
     }
   ],

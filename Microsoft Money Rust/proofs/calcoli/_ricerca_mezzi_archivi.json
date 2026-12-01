@@ -1,0 +1,55 @@
+{
+  "archivi": [
+    {
+      "archivio": "assets/sample.mny",
+      "righe_x4": 1572,
+      "su_mezzo_centesimo": 0,
+      "totali_fattura_su_mezzo_centesimo": 0
+    },
+    {
+      "archivio": ".parity/reference.mny",
+      "righe_x4": 2131,
+      "su_mezzo_centesimo": 0,
+      "totali_fattura_su_mezzo_centesimo": 0
+    },
+    {
+      "archivio": ".parity/reference_aggiornato.mny",
+      "righe_x4": 2131,
+      "su_mezzo_centesimo": 0,
+      "totali_fattura_su_mezzo_centesimo": 0
+    },
+    {
+      "archivio": ".parity/record_replica.mny",
+      "righe_x4": 1572,
+      "su_mezzo_centesimo": 0,
+      "totali_fattura_su_mezzo_centesimo": 0
+    },
+    {
+      "archivio": "fixtures/valuta_estera.mny",
+      "righe_x4": 2858,
+      "su_mezzo_centesimo": 0,
+      "totali_fattura_su_mezzo_centesimo": 0
+    },
+    {
+      "archivio": ".parity/loan_session3.mny",
+      "righe_x4": 2901,
+      "su_mezzo_centesimo": 0,
+      "totali_fattura_su_mezzo_centesimo": 0
+    },
+    {
+      "archivio": ".parity/loan_session3b.mny",
+      "righe_x4": 2901,
+      "su_mezzo_centesimo": 0,
+      "totali_fattura_su_mezzo_centesimo": 0
+    },
+    {
+      "archivio": ".parity/loan_session4.mny",
+      "righe_x4": 2901,
+      "su_mezzo_centesimo": 0,
+      "totali_fattura_su_mezzo_centesimo": 0
+    }
+  ],
+  "casi_discriminanti": 0,
+  "nota": "valori x4 che cadono esattamente su mezzo centesimo: gli unici che possono distinguere le quattro regole di arrotondamento",
+  "righe_esaminate": 18967
+}

@@ -38,3 +38,14 @@ Money2000_Portable/
 __pycache__/
 .pytest_cache/
 .tmp*/
+
+# ------------------------------------------------- artefatti rigenerabili
+# Misure, onde del pcode e copie di target: gigabyte che il repository non deve
+# portarsi dietro. Si rigenerano con gli strumenti in tools/.
+Microsoft Money Rust/audit/
+Microsoft Money Rust/pcode_waves/
+Microsoft Money Rust/_salvati_da_target/
+Microsoft Money Rust/screenshots/
+Microsoft Money Rust/tmp_*.png
+*.exp
+*.obj

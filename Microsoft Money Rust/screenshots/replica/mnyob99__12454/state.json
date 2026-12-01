@@ -8,32 +8,36 @@
   "command": "WM_COMMAND 9339",
   "capture_status": "catturata_replica",
   "source": "record_replica.py",
-  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
+  "exe_sha256": "4266cb2fa38f4b42362f699bf26a0be6ee48b895f831fb8c64b218704d36b2e6",
   "geometry": {
     "scale": 1.5,
+    "scale_y": 1.625,
     "origin": [
-      439,
-      243
+      421,
+      213
     ],
     "size": [
-      481,
-      238
+      517,
+      298
     ],
     "crop": [
-      439,
-      243,
-      481,
-      238
+      421,
+      213,
+      517,
+      298
     ],
-    "body_top": 243,
-    "footer_y": 461
+    "body_top": 213,
+    "footer_y": 491
   },
+  "target_template_id": 12454,
+  "dialog_state": "mapped",
+  "dialog_state_evidence": "screenshots\\ref\\mnyob99__12454\\tree.json",
   "client": [
     1360,
     725
   ],
   "shot": "screenshots\\replica\\mnyob99__12454\\shot.png",
-  "shot_sha256": "7065f115347a1b7d5d7c530ec9a19dae9deaef56ea933ad4bc582985437fa91c",
+  "shot_sha256": "93eeef92d95881f00e159fc8f04ac5e3beae5868c95fb7285db84020d93f4ea6",
   "tree": "screenshots\\replica\\mnyob99__12454\\tree.json",
   "template": "screenshots\\replica\\mnyob99__12454\\template.json",
   "controls": 5,
@@ -42,14 +46,14 @@
     "state": "screenshots\\ref\\mnyob99__12454\\state.json"
   },
   "l1": {
-    "status": "dimensioni_diverse",
+    "status": "esatto",
     "original_size": [
       517,
       298
     ],
     "replica_size": [
-      481,
-      238
+      517,
+      298
     ]
   },
   "l2": {
@@ -59,9 +63,17 @@
     "tree_elements": 9
   },
   "l3": {
-    "comparable": false,
-    "reason": "dimensioni (517, 298) != (481, 238)",
-    "status": "non_comparabile"
+    "comparable": true,
+    "differing": 29704,
+    "total": 154066,
+    "percent": 19.28,
+    "bbox": [
+      6,
+      4,
+      511,
+      291
+    ],
+    "status": "differente"
   },
-  "captured_at": "2026-11-13T20:24:20+00:00"
+  "captured_at": "2026-11-16T21:25:19+00:00"
 }

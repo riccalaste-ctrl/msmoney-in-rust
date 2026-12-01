@@ -1,7 +1,7 @@
 {
   "tool": "golden.py v3",
   "archive": {
-    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference_aggiornato.mny",
     "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
   },
   "binaries": {
@@ -91,6 +91,6 @@
     1360,
     725
   ],
-  "sha256": "59dbeca2c4b7504d481f9924b372c4fa28af6de6f223118d86458ba97eb96744",
-  "captured_at": "2026-11-09T18:07:47+00:00"
+  "sha256": "71ae32c02cf91d339776ff82dc06d7e4b7e074c4deed498122a2d8f26545462e",
+  "captured_at": "2026-11-14T10:26:15+00:00"
 }

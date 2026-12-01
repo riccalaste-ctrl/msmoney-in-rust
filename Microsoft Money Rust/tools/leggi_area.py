@@ -72,7 +72,7 @@ def main() -> int:
     attesa = int(sys.argv[3]) if len(sys.argv) > 3 else 25
     png = Path(sys.argv[4]) if len(sys.argv) > 4 else Path("screenshots/area.png")
     png.parent.mkdir(parents=True, exist_ok=True)
-    golden.ensure_no_money()
+    money_sfondo.spegni_tutto()
     pid = money_sfondo.apri(archivio)
     h = 0
     for _ in range(15):
@@ -93,7 +93,7 @@ def main() -> int:
 
     def esegui(azione: str) -> bool:
         if azione.startswith("money://"):
-            for _ in range(4):
+            for _ in range(2):
                 if nav.dde(azione):
                     return True
                 time.sleep(4)
@@ -107,7 +107,7 @@ def main() -> int:
         # Money accetta gli indirizzi solo a caricamento finito: su un archivio
         # grande (o appena riscritto, che apre piu' lento) il primo tentativo
         # cade nel vuoto.
-        time.sleep(20)
+        time.sleep(12)
         for azione in azioni:
             print(f"naviga: {azione} {'ok' if esegui(azione) else 'fallito'}")
             time.sleep(4)
@@ -138,7 +138,7 @@ def main() -> int:
     # Nel ritentativo si rimanda **solo l'indirizzo**: il comando di menu
     # ricarica l'area da capo e annulla la navigazione appena chiesta.
     indirizzo_finale = next((a for a in reversed(azioni) if a.startswith("money://")), "")
-    for _ in range(4):
+    for _ in range(3):
         if attesa_ok(righe):
             break
         if indirizzo_finale:

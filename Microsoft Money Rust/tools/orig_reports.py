@@ -33,7 +33,6 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from PIL import ImageGrab
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import golden  # noqa: E402  (riuso delle primitive già verificate)
@@ -307,11 +306,9 @@ class Session:
         return path
 
     def screen(self, name: str, note: str = "") -> Path:
-        """Cattura lo schermo intero: include i menu a discesa, che sono
-        finestre popup fuori dall'area cliente della cornice."""
+        """Cattura la sola finestra Money, senza leggere il desktop dell'utente."""
         path = OUT / f"{name}.png"
-        img = ImageGrab.grab()
-        img.save(path)
+        img = golden.capture_stable(self.hwnd, path)
         manifest = {
             "tool": "orig_reports.py",
             "shot": name,

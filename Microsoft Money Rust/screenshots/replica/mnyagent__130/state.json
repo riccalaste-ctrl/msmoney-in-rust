@@ -8,54 +8,67 @@
   "command": "WM_COMMAND 9509",
   "capture_status": "catturata_replica",
   "source": "record_replica.py",
-  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
+  "exe_sha256": "a0f0bd90582d3d21dab6cd31e80001ac5712ab430ae563ccce2bbcd265281278",
   "geometry": {
     "scale": 1.5,
+    "scale_y": 1.625,
     "origin": [
       424,
-      205
+      206
     ],
     "size": [
-      511,
-      315
+      512,
+      312
     ],
     "crop": [
       424,
-      205,
-      511,
-      315
+      206,
+      512,
+      312
     ],
-    "body_top": 205,
-    "footer_y": 500
+    "body_top": 206,
+    "footer_y": 498
   },
+  "target_template_id": 130,
+  "dialog_state": "no_evidence",
+  "dialog_state_evidence": "screenshots\\ref\\mnyagent__130\\tree.json",
   "client": [
     1360,
     725
   ],
   "shot": "screenshots\\replica\\mnyagent__130\\shot.png",
-  "shot_sha256": "7bab937173b71289b0937fc72f1f9468d8a4250222c7b7cd8ed0d273cb7a8877",
+  "shot_sha256": "10978a1fb9fe3a8a67bdcba0a9b9d8ef4913083ecae4ed99d5ee1daaeffff6c1",
   "tree": "screenshots\\replica\\mnyagent__130\\tree.json",
   "template": "screenshots\\replica\\mnyagent__130\\template.json",
-  "controls": 10,
+  "controls": 15,
   "original": {
-    "shot": null,
+    "shot": "screenshots\\ref\\mnyagent__130\\shot.png",
     "state": "screenshots\\ref\\mnyagent__130\\state.json"
   },
   "l1": {
-    "status": "senza_originale",
-    "original_size": null,
+    "status": "esatto",
+    "original_size": [
+      512,
+      312
+    ],
     "replica_size": [
-      511,
-      315
+      512,
+      312
     ]
   },
   "l2": {
-    "status": "senza_originale",
-    "original_controls": null,
-    "replica_controls": 10
+    "status": "esatto",
+    "original_controls": 15,
+    "replica_controls": 15,
+    "tree_elements": 15
   },
   "l3": {
-    "status": "senza_originale"
+    "comparable": true,
+    "differing": 0,
+    "total": 159744,
+    "percent": 0.0,
+    "bbox": null,
+    "status": "esatto"
   },
-  "captured_at": "2026-11-13T20:21:18+00:00"
+  "captured_at": "2026-11-16T21:18:28+00:00"
 }

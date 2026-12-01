@@ -1,0 +1,17 @@
+{
+  "area": "fatture",
+  "atteso": 24840000000,
+  "equal": true,
+  "extra": {
+    "fatture": 69,
+    "fatture_attese": 69
+  },
+  "fonte": "hUKInvForm del campione originale: totale testate 248.400.000,00 ITL (§3.11 di VALUTAZIONE_GAP_X.md)",
+  "generato_da": "src/bin/calcoli_prove.rs",
+  "id": "invoices__totali_campione",
+  "input": {
+    "archivio": "assets/sample.mny"
+  },
+  "kind": "fixture",
+  "ottenuto": 24840000000
+}

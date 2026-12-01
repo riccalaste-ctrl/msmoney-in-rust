@@ -193,9 +193,16 @@ fn main() -> Result<()> {
     let conto_forzato: Option<i64> = std::env::var("MNY_CONTO")
         .ok()
         .and_then(|v| v.parse().ok());
+    // `MNY_SCARTO=3`: i conti nostri entrano negli slot 4..10 del file di
+    // Money, quindi ogni riferimento del donatore (1..7) va spostato dello
+    // stesso scarto, altrimenti le posizioni finiscono su conti altrui.
+    let scarto: i64 = std::env::var("MNY_SCARTO")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
 
     for (indice, (hsec, hacct, quote)) in posizioni.iter().enumerate() {
-        let hacct = &conto_forzato.unwrap_or(*hacct);
+        let hacct = &conto_forzato.unwrap_or(*hacct + scarto);
         let chiave_titolo = 58 + indice as i64;
         let chiave_acquisto = ACQUISTI[indice];
         let prezzo = prezzi

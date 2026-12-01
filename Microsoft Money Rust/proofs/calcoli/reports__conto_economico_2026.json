@@ -1,0 +1,22 @@
+{
+  "area": "rendiconti",
+  "atteso": 413816,
+  "equal": true,
+  "extra": {
+    "netto": 24712,
+    "netto_atteso": 24712,
+    "spese": 389104,
+    "spese_attese": 389104,
+    "tre_campi_coerenti": true
+  },
+  "fonte": "screenshots/orig/orig_r_incassi-2026_07_personalizzato.json (Incassi e spese 2026)",
+  "generato_da": "src/bin/calcoli_prove.rs",
+  "id": "reports__conto_economico_2026",
+  "input": {
+    "al": "2026-12-31",
+    "archivio": ".parity/reference.mny",
+    "dal": "2026-01-01"
+  },
+  "kind": "valore_visibile",
+  "ottenuto": 413816
+}

@@ -314,7 +314,7 @@
    "wired": false
   },
   {
-   "title": "Configurazione di Money Express - Password",
+   "title": "Configurazione di Cifra Express - Password",
    "key": "mnyagent:162",
    "role": "dialog",
    "priority": 1,
@@ -2650,7 +2650,7 @@
    "wired": false
   },
   {
-   "title": "Aggiornamento Pianificazione Money 2000",
+   "title": "Aggiornamento Pianificazione Cifra",
    "key": "planui:31000",
    "role": "wizard",
    "priority": 2,
@@ -3016,7 +3016,7 @@
    "wired": false
   },
   {
-   "title": "Configurazione di Money Express",
+   "title": "Configurazione di Cifra Express",
    "key": "mnyagent:161",
    "role": "dialog",
    "priority": 2,
@@ -3034,7 +3034,7 @@
    "wired": false
   },
   {
-   "title": "Configurazione di Money Express - Avanzata",
+   "title": "Configurazione di Cifra Express - Avanzata",
    "key": "mnyagent:163",
    "role": "dialog",
    "priority": 2,
@@ -3095,7 +3095,7 @@
    "wired": false
   },
   {
-   "title": "Contratto Microsoft con l'utente finale",
+   "title": "Condizioni d'uso di Cifra",
    "key": "mnyob99:6008",
    "role": "dialog",
    "priority": 2,
@@ -3722,7 +3722,7 @@
    "wired": false
   },
   {
-   "title": "File di Money",
+   "title": "File di Cifra",
    "key": "mnyob99:12416",
    "role": "dialog",
    "priority": 2,
@@ -4041,7 +4041,7 @@
    "wired": false
   },
   {
-   "title": "Informazioni su Microsoft Money",
+   "title": "Informazioni su Cifra",
    "key": "mnyob99:12000",
    "role": "dialog",
    "priority": 2,
@@ -4077,7 +4077,7 @@
    "wired": false
   },
   {
-   "title": "Informazioni sulla versione di Microsoft Money 2000",
+   "title": "Informazioni sulla versione di Cifra",
    "key": "mnyob99:12128",
    "role": "dialog",
    "priority": 2,
@@ -4167,7 +4167,7 @@
    "wired": false
   },
   {
-   "title": "Microsoft Money",
+   "title": "Cifra",
    "key": "mnyob99:6006",
    "role": "dialog",
    "priority": 2,
@@ -4959,7 +4959,7 @@
    "wired": false
   },
   {
-   "title": "Presentazione di Money 2000",
+   "title": "Presentazione di Cifra",
    "key": "mnyob99:32640",
    "role": "dialog",
    "priority": 2,
@@ -5153,7 +5153,7 @@
    "wired": false
   },
   {
-   "title": "Riepilogo Aggiornamento Pianificazione Money 2000",
+   "title": "Riepilogo Aggiornamento Pianificazione Cifra",
    "key": "planui:27026",
    "role": "dialog",
    "priority": 2,
@@ -5626,7 +5626,7 @@
    "wired": false
   },
   {
-   "title": "Scegli Consigli di Money",
+   "title": "Scegli Suggerimenti",
    "key": "mnyob99:12454",
    "role": "dialog",
    "priority": 2,

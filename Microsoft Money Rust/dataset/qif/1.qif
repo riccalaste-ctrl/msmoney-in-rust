@@ -1,0 +1,3596 @@
+!Account
+NConto corrente
+TBank
+^
+!Type:Bank
+D01/01/2023
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/01/2023
+T-73.36
+PSupermercato
+LAlimentari
+C*
+^
+D05/01/2023
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/01/2023
+T-50.40
+PDistributore
+LCarburante
+C*
+^
+D10/01/2023
+T-57.03
+PSupermercato
+LAlimentari
+C*
+^
+D12/01/2023
+T-98.86
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/01/2023
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/01/2023
+T1220.00
+PStudio Rossi
+MFattura 100/2023 - Consulenza
+N100/2023
+LFatture emesse
+C*
+^
+D15/01/2023
+T198.00
+PStudio Rossi
+MFattura 100/2023 - Materiale
+N100/2023
+LFatture emesse
+C*
+^
+D17/01/2023
+T-93.79
+PSupermercato
+LAlimentari
+C*
+^
+D18/01/2023
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/01/2023
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/01/2023
+T-68.85
+PDistributore
+LCarburante
+C*
+^
+D24/01/2023
+T-86.47
+PSupermercato
+LAlimentari
+C*
+^
+D27/01/2023
+T2500.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/01/2023
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/02/2023
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/02/2023
+T-81.08
+PSupermercato
+LAlimentari
+C*
+^
+D05/02/2023
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/02/2023
+T-47.69
+PDistributore
+LCarburante
+C*
+^
+D10/02/2023
+T-60.69
+PSupermercato
+LAlimentari
+C*
+^
+D12/02/2023
+T-92.75
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/02/2023
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/02/2023
+T1220.00
+PAlfa Costruzioni
+MFattura 101/2023 - Consulenza
+N101/2023
+LFatture emesse
+^
+D15/02/2023
+T198.00
+PAlfa Costruzioni
+MFattura 101/2023 - Materiale
+N101/2023
+LFatture emesse
+^
+D17/02/2023
+T-86.93
+PSupermercato
+LAlimentari
+C*
+^
+D18/02/2023
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/02/2023
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/02/2023
+T-66.68
+PDistributore
+LCarburante
+C*
+^
+D24/02/2023
+T-85.93
+PSupermercato
+LAlimentari
+C*
+^
+D27/02/2023
+T2500.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/02/2023
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/03/2023
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/03/2023
+T-81.94
+PSupermercato
+LAlimentari
+C*
+^
+D05/03/2023
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/03/2023
+T-61.40
+PDistributore
+LCarburante
+C*
+^
+D10/03/2023
+T-80.27
+PSupermercato
+LAlimentari
+C*
+^
+D12/03/2023
+T-88.16
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/03/2023
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/03/2023
+T-1220.00
+PForniture Beta
+MFattura 102/2023 - Consulenza
+N102/2023
+LFatture ricevute
+C*
+^
+D15/03/2023
+T-198.00
+PForniture Beta
+MFattura 102/2023 - Materiale
+N102/2023
+LFatture ricevute
+C*
+^
+D17/03/2023
+T-84.22
+PSupermercato
+LAlimentari
+C*
+^
+D18/03/2023
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/03/2023
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/03/2023
+T-57.34
+PDistributore
+LCarburante
+C*
+^
+D24/03/2023
+T-68.78
+PSupermercato
+LAlimentari
+C*
+^
+D27/03/2023
+T2500.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/03/2023
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/04/2023
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/04/2023
+T-84.98
+PSupermercato
+LAlimentari
+C*
+^
+D05/04/2023
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/04/2023
+T-64.75
+PDistributore
+LCarburante
+C*
+^
+D10/04/2023
+T-87.57
+PSupermercato
+LAlimentari
+C*
+^
+D12/04/2023
+T-61.07
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/04/2023
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/04/2023
+T1220.00
+PStudio Rossi
+MFattura 103/2023 - Consulenza
+N103/2023
+LFatture emesse
+^
+D15/04/2023
+T198.00
+PStudio Rossi
+MFattura 103/2023 - Materiale
+N103/2023
+LFatture emesse
+^
+D17/04/2023
+T-92.18
+PSupermercato
+LAlimentari
+C*
+^
+D18/04/2023
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/04/2023
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/04/2023
+T-66.04
+PDistributore
+LCarburante
+C*
+^
+D24/04/2023
+T-89.83
+PSupermercato
+LAlimentari
+C*
+^
+D27/04/2023
+T2500.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/04/2023
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/05/2023
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/05/2023
+T-73.13
+PSupermercato
+LAlimentari
+C*
+^
+D05/05/2023
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/05/2023
+T-41.36
+PDistributore
+LCarburante
+C*
+^
+D10/05/2023
+T-62.93
+PSupermercato
+LAlimentari
+C*
+^
+D12/05/2023
+T-117.69
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/05/2023
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/05/2023
+T1220.00
+PAlfa Costruzioni
+MFattura 104/2023 - Consulenza
+N104/2023
+LFatture emesse
+C*
+^
+D15/05/2023
+T198.00
+PAlfa Costruzioni
+MFattura 104/2023 - Materiale
+N104/2023
+LFatture emesse
+C*
+^
+D17/05/2023
+T-94.21
+PSupermercato
+LAlimentari
+C*
+^
+D18/05/2023
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/05/2023
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/05/2023
+T-49.23
+PDistributore
+LCarburante
+C*
+^
+D24/05/2023
+T-57.75
+PSupermercato
+LAlimentari
+C*
+^
+D27/05/2023
+T2500.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/05/2023
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/06/2023
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/06/2023
+T-91.08
+PSupermercato
+LAlimentari
+C*
+^
+D05/06/2023
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/06/2023
+T-48.97
+PDistributore
+LCarburante
+C*
+^
+D10/06/2023
+T-59.62
+PSupermercato
+LAlimentari
+C*
+^
+D12/06/2023
+T-120.29
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/06/2023
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/06/2023
+T-1220.00
+PForniture Beta
+MFattura 105/2023 - Consulenza
+N105/2023
+LFatture ricevute
+^
+D15/06/2023
+T-198.00
+PForniture Beta
+MFattura 105/2023 - Materiale
+N105/2023
+LFatture ricevute
+^
+D17/06/2023
+T-78.85
+PSupermercato
+LAlimentari
+C*
+^
+D18/06/2023
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/06/2023
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/06/2023
+T-61.73
+PDistributore
+LCarburante
+C*
+^
+D24/06/2023
+T-92.99
+PSupermercato
+LAlimentari
+C*
+^
+D27/06/2023
+T2500.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/06/2023
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D30/06/2023
+T-600.00
+PAgenzia delle entrate
+MAcconto
+LTasse
+C*
+^
+D01/07/2023
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/07/2023
+T-73.56
+PSupermercato
+LAlimentari
+C*
+^
+D05/07/2023
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/07/2023
+T-47.31
+PDistributore
+LCarburante
+C*
+^
+D10/07/2023
+T-72.13
+PSupermercato
+LAlimentari
+C*
+^
+D12/07/2023
+T-101.95
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/07/2023
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/07/2023
+T1220.00
+PStudio Rossi
+MFattura 106/2023 - Consulenza
+N106/2023
+LFatture emesse
+C*
+^
+D15/07/2023
+T198.00
+PStudio Rossi
+MFattura 106/2023 - Materiale
+N106/2023
+LFatture emesse
+C*
+^
+D17/07/2023
+T-57.16
+PSupermercato
+LAlimentari
+C*
+^
+D18/07/2023
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/07/2023
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/07/2023
+T-48.06
+PDistributore
+LCarburante
+C*
+^
+D24/07/2023
+T-68.89
+PSupermercato
+LAlimentari
+C*
+^
+D27/07/2023
+T2500.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/07/2023
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/08/2023
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/08/2023
+T-80.25
+PSupermercato
+LAlimentari
+C*
+^
+D05/08/2023
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/08/2023
+T-51.59
+PDistributore
+LCarburante
+C*
+^
+D10/08/2023
+T-91.54
+PSupermercato
+LAlimentari
+C*
+^
+D12/08/2023
+T-64.70
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/08/2023
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/08/2023
+T1220.00
+PAlfa Costruzioni
+MFattura 107/2023 - Consulenza
+N107/2023
+LFatture emesse
+^
+D15/08/2023
+T198.00
+PAlfa Costruzioni
+MFattura 107/2023 - Materiale
+N107/2023
+LFatture emesse
+^
+D17/08/2023
+T-56.76
+PSupermercato
+LAlimentari
+C*
+^
+D18/08/2023
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/08/2023
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/08/2023
+T-44.39
+PDistributore
+LCarburante
+C*
+^
+D24/08/2023
+T-88.64
+PSupermercato
+LAlimentari
+C*
+^
+D27/08/2023
+T2500.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/08/2023
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/09/2023
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/09/2023
+T-78.23
+PSupermercato
+LAlimentari
+C*
+^
+D05/09/2023
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/09/2023
+T-44.42
+PDistributore
+LCarburante
+C*
+^
+D10/09/2023
+T-79.61
+PSupermercato
+LAlimentari
+C*
+^
+D12/09/2023
+T-63.25
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/09/2023
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/09/2023
+T-450.00
+PAssicurazione
+MPolizza annuale
+LAssicurazioni
+C*
+^
+D17/09/2023
+T-55.14
+PSupermercato
+LAlimentari
+C*
+^
+D18/09/2023
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/09/2023
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/09/2023
+T-45.11
+PDistributore
+LCarburante
+C*
+^
+D24/09/2023
+T-59.76
+PSupermercato
+LAlimentari
+C*
+^
+D27/09/2023
+T2500.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/09/2023
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/10/2023
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/10/2023
+T-64.07
+PSupermercato
+LAlimentari
+C*
+^
+D05/10/2023
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/10/2023
+T-41.17
+PDistributore
+LCarburante
+C*
+^
+D10/10/2023
+T-63.49
+PSupermercato
+LAlimentari
+C*
+^
+D12/10/2023
+T-60.97
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/10/2023
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D17/10/2023
+T-63.04
+PSupermercato
+LAlimentari
+C*
+^
+D18/10/2023
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/10/2023
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/10/2023
+T-45.06
+PDistributore
+LCarburante
+C*
+^
+D24/10/2023
+T-77.18
+PSupermercato
+LAlimentari
+C*
+^
+D27/10/2023
+T2500.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/10/2023
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/11/2023
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/11/2023
+T-60.48
+PSupermercato
+LAlimentari
+C*
+^
+D05/11/2023
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/11/2023
+T-62.61
+PDistributore
+LCarburante
+C*
+^
+D10/11/2023
+T-67.64
+PSupermercato
+LAlimentari
+C*
+^
+D12/11/2023
+T-79.99
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/11/2023
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D17/11/2023
+T-92.07
+PSupermercato
+LAlimentari
+C*
+^
+D18/11/2023
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/11/2023
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/11/2023
+T-65.36
+PDistributore
+LCarburante
+C*
+^
+D24/11/2023
+T-90.11
+PSupermercato
+LAlimentari
+C*
+^
+D27/11/2023
+T2500.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/11/2023
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D30/11/2023
+T-400.00
+PAgenzia delle entrate
+MSaldo
+LTasse
+C*
+^
+D01/12/2023
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/12/2023
+T-88.13
+PSupermercato
+LAlimentari
+C*
+^
+D05/12/2023
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/12/2023
+T-61.92
+PDistributore
+LCarburante
+C*
+^
+D10/12/2023
+T-77.09
+PSupermercato
+LAlimentari
+C*
+^
+D12/12/2023
+T-129.30
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/12/2023
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D17/12/2023
+T-78.24
+PSupermercato
+LAlimentari
+C*
+^
+D18/12/2023
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/12/2023
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/12/2023
+T-66.26
+PDistributore
+LCarburante
+C*
+^
+D24/12/2023
+T-75.60
+PSupermercato
+LAlimentari
+C*
+^
+D27/12/2023
+T2500.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/12/2023
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/01/2024
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/01/2024
+T-94.97
+PSupermercato
+LAlimentari
+C*
+^
+D05/01/2024
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/01/2024
+T-53.04
+PDistributore
+LCarburante
+C*
+^
+D10/01/2024
+T-64.03
+PSupermercato
+LAlimentari
+C*
+^
+D12/01/2024
+T-96.16
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/01/2024
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/01/2024
+T1220.00
+PStudio Rossi
+MFattura 100/2024 - Consulenza
+N100/2024
+LFatture emesse
+C*
+^
+D15/01/2024
+T198.00
+PStudio Rossi
+MFattura 100/2024 - Materiale
+N100/2024
+LFatture emesse
+C*
+^
+D17/01/2024
+T-79.74
+PSupermercato
+LAlimentari
+C*
+^
+D18/01/2024
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/01/2024
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/01/2024
+T-42.03
+PDistributore
+LCarburante
+C*
+^
+D24/01/2024
+T-55.26
+PSupermercato
+LAlimentari
+C*
+^
+D27/01/2024
+T2650.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/01/2024
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/02/2024
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/02/2024
+T-89.72
+PSupermercato
+LAlimentari
+C*
+^
+D05/02/2024
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/02/2024
+T-58.86
+PDistributore
+LCarburante
+C*
+^
+D10/02/2024
+T-55.72
+PSupermercato
+LAlimentari
+C*
+^
+D12/02/2024
+T-83.41
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/02/2024
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/02/2024
+T1220.00
+PAlfa Costruzioni
+MFattura 101/2024 - Consulenza
+N101/2024
+LFatture emesse
+^
+D15/02/2024
+T198.00
+PAlfa Costruzioni
+MFattura 101/2024 - Materiale
+N101/2024
+LFatture emesse
+^
+D17/02/2024
+T-61.22
+PSupermercato
+LAlimentari
+C*
+^
+D18/02/2024
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/02/2024
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/02/2024
+T-62.00
+PDistributore
+LCarburante
+C*
+^
+D24/02/2024
+T-70.91
+PSupermercato
+LAlimentari
+C*
+^
+D27/02/2024
+T2650.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/02/2024
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/03/2024
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/03/2024
+T-85.47
+PSupermercato
+LAlimentari
+C*
+^
+D05/03/2024
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/03/2024
+T-65.89
+PDistributore
+LCarburante
+C*
+^
+D10/03/2024
+T-88.02
+PSupermercato
+LAlimentari
+C*
+^
+D12/03/2024
+T-71.83
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/03/2024
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/03/2024
+T-1220.00
+PForniture Beta
+MFattura 102/2024 - Consulenza
+N102/2024
+LFatture ricevute
+C*
+^
+D15/03/2024
+T-198.00
+PForniture Beta
+MFattura 102/2024 - Materiale
+N102/2024
+LFatture ricevute
+C*
+^
+D17/03/2024
+T-87.68
+PSupermercato
+LAlimentari
+C*
+^
+D18/03/2024
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/03/2024
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/03/2024
+T-47.75
+PDistributore
+LCarburante
+C*
+^
+D24/03/2024
+T-71.40
+PSupermercato
+LAlimentari
+C*
+^
+D27/03/2024
+T2650.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/03/2024
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/04/2024
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/04/2024
+T-88.98
+PSupermercato
+LAlimentari
+C*
+^
+D05/04/2024
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/04/2024
+T-62.27
+PDistributore
+LCarburante
+C*
+^
+D10/04/2024
+T-55.45
+PSupermercato
+LAlimentari
+C*
+^
+D12/04/2024
+T-74.18
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/04/2024
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/04/2024
+T1220.00
+PStudio Rossi
+MFattura 103/2024 - Consulenza
+N103/2024
+LFatture emesse
+^
+D15/04/2024
+T198.00
+PStudio Rossi
+MFattura 103/2024 - Materiale
+N103/2024
+LFatture emesse
+^
+D17/04/2024
+T-83.26
+PSupermercato
+LAlimentari
+C*
+^
+D18/04/2024
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/04/2024
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/04/2024
+T-69.30
+PDistributore
+LCarburante
+C*
+^
+D24/04/2024
+T-74.96
+PSupermercato
+LAlimentari
+C*
+^
+D27/04/2024
+T2650.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/04/2024
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/05/2024
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/05/2024
+T-91.24
+PSupermercato
+LAlimentari
+C*
+^
+D05/05/2024
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/05/2024
+T-68.81
+PDistributore
+LCarburante
+C*
+^
+D10/05/2024
+T-88.35
+PSupermercato
+LAlimentari
+C*
+^
+D12/05/2024
+T-109.40
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/05/2024
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/05/2024
+T1220.00
+PAlfa Costruzioni
+MFattura 104/2024 - Consulenza
+N104/2024
+LFatture emesse
+C*
+^
+D15/05/2024
+T198.00
+PAlfa Costruzioni
+MFattura 104/2024 - Materiale
+N104/2024
+LFatture emesse
+C*
+^
+D17/05/2024
+T-69.23
+PSupermercato
+LAlimentari
+C*
+^
+D18/05/2024
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/05/2024
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/05/2024
+T-57.47
+PDistributore
+LCarburante
+C*
+^
+D24/05/2024
+T-63.28
+PSupermercato
+LAlimentari
+C*
+^
+D27/05/2024
+T2650.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/05/2024
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/06/2024
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/06/2024
+T-66.38
+PSupermercato
+LAlimentari
+C*
+^
+D05/06/2024
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/06/2024
+T-40.81
+PDistributore
+LCarburante
+C*
+^
+D10/06/2024
+T-86.55
+PSupermercato
+LAlimentari
+C*
+^
+D12/06/2024
+T-72.49
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/06/2024
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/06/2024
+T-1220.00
+PForniture Beta
+MFattura 105/2024 - Consulenza
+N105/2024
+LFatture ricevute
+^
+D15/06/2024
+T-198.00
+PForniture Beta
+MFattura 105/2024 - Materiale
+N105/2024
+LFatture ricevute
+^
+D17/06/2024
+T-82.17
+PSupermercato
+LAlimentari
+C*
+^
+D18/06/2024
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/06/2024
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/06/2024
+T-64.66
+PDistributore
+LCarburante
+C*
+^
+D24/06/2024
+T-91.48
+PSupermercato
+LAlimentari
+C*
+^
+D27/06/2024
+T2650.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/06/2024
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D30/06/2024
+T-600.00
+PAgenzia delle entrate
+MAcconto
+LTasse
+C*
+^
+D01/07/2024
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/07/2024
+T-78.16
+PSupermercato
+LAlimentari
+C*
+^
+D05/07/2024
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/07/2024
+T-61.07
+PDistributore
+LCarburante
+C*
+^
+D10/07/2024
+T-85.60
+PSupermercato
+LAlimentari
+C*
+^
+D12/07/2024
+T-112.98
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/07/2024
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/07/2024
+T1220.00
+PStudio Rossi
+MFattura 106/2024 - Consulenza
+N106/2024
+LFatture emesse
+C*
+^
+D15/07/2024
+T198.00
+PStudio Rossi
+MFattura 106/2024 - Materiale
+N106/2024
+LFatture emesse
+C*
+^
+D17/07/2024
+T-86.15
+PSupermercato
+LAlimentari
+C*
+^
+D18/07/2024
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/07/2024
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/07/2024
+T-56.18
+PDistributore
+LCarburante
+C*
+^
+D24/07/2024
+T-67.82
+PSupermercato
+LAlimentari
+C*
+^
+D27/07/2024
+T2650.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/07/2024
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/08/2024
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/08/2024
+T-71.91
+PSupermercato
+LAlimentari
+C*
+^
+D05/08/2024
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/08/2024
+T-46.55
+PDistributore
+LCarburante
+C*
+^
+D10/08/2024
+T-69.20
+PSupermercato
+LAlimentari
+C*
+^
+D12/08/2024
+T-106.86
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/08/2024
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/08/2024
+T1220.00
+PAlfa Costruzioni
+MFattura 107/2024 - Consulenza
+N107/2024
+LFatture emesse
+^
+D15/08/2024
+T198.00
+PAlfa Costruzioni
+MFattura 107/2024 - Materiale
+N107/2024
+LFatture emesse
+^
+D17/08/2024
+T-67.52
+PSupermercato
+LAlimentari
+C*
+^
+D18/08/2024
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/08/2024
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/08/2024
+T-46.70
+PDistributore
+LCarburante
+C*
+^
+D24/08/2024
+T-71.34
+PSupermercato
+LAlimentari
+C*
+^
+D27/08/2024
+T2650.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/08/2024
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/09/2024
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/09/2024
+T-63.58
+PSupermercato
+LAlimentari
+C*
+^
+D05/09/2024
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/09/2024
+T-52.35
+PDistributore
+LCarburante
+C*
+^
+D10/09/2024
+T-72.00
+PSupermercato
+LAlimentari
+C*
+^
+D12/09/2024
+T-108.67
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/09/2024
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/09/2024
+T-450.00
+PAssicurazione
+MPolizza annuale
+LAssicurazioni
+C*
+^
+D17/09/2024
+T-93.37
+PSupermercato
+LAlimentari
+C*
+^
+D18/09/2024
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/09/2024
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/09/2024
+T-41.79
+PDistributore
+LCarburante
+C*
+^
+D24/09/2024
+T-77.94
+PSupermercato
+LAlimentari
+C*
+^
+D27/09/2024
+T2650.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/09/2024
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/10/2024
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/10/2024
+T-59.83
+PSupermercato
+LAlimentari
+C*
+^
+D05/10/2024
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/10/2024
+T-53.07
+PDistributore
+LCarburante
+C*
+^
+D10/10/2024
+T-87.54
+PSupermercato
+LAlimentari
+C*
+^
+D12/10/2024
+T-111.94
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/10/2024
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D17/10/2024
+T-58.35
+PSupermercato
+LAlimentari
+C*
+^
+D18/10/2024
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/10/2024
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/10/2024
+T-69.23
+PDistributore
+LCarburante
+C*
+^
+D24/10/2024
+T-63.16
+PSupermercato
+LAlimentari
+C*
+^
+D27/10/2024
+T2650.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/10/2024
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/11/2024
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/11/2024
+T-67.59
+PSupermercato
+LAlimentari
+C*
+^
+D05/11/2024
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/11/2024
+T-41.52
+PDistributore
+LCarburante
+C*
+^
+D10/11/2024
+T-81.49
+PSupermercato
+LAlimentari
+C*
+^
+D12/11/2024
+T-94.49
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/11/2024
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D17/11/2024
+T-88.45
+PSupermercato
+LAlimentari
+C*
+^
+D18/11/2024
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/11/2024
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/11/2024
+T-48.88
+PDistributore
+LCarburante
+C*
+^
+D24/11/2024
+T-72.51
+PSupermercato
+LAlimentari
+C*
+^
+D27/11/2024
+T2650.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/11/2024
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D30/11/2024
+T-400.00
+PAgenzia delle entrate
+MSaldo
+LTasse
+C*
+^
+D01/12/2024
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/12/2024
+T-86.14
+PSupermercato
+LAlimentari
+C*
+^
+D05/12/2024
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/12/2024
+T-62.10
+PDistributore
+LCarburante
+C*
+^
+D10/12/2024
+T-69.15
+PSupermercato
+LAlimentari
+C*
+^
+D12/12/2024
+T-102.20
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/12/2024
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D17/12/2024
+T-63.37
+PSupermercato
+LAlimentari
+C*
+^
+D18/12/2024
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/12/2024
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/12/2024
+T-58.30
+PDistributore
+LCarburante
+C*
+^
+D24/12/2024
+T-79.76
+PSupermercato
+LAlimentari
+C*
+^
+D27/12/2024
+T2650.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/12/2024
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/01/2025
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/01/2025
+T-88.51
+PSupermercato
+LAlimentari
+C*
+^
+D05/01/2025
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/01/2025
+T-46.36
+PDistributore
+LCarburante
+C*
+^
+D10/01/2025
+T-59.73
+PSupermercato
+LAlimentari
+C*
+^
+D12/01/2025
+T-106.37
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/01/2025
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/01/2025
+T1220.00
+PStudio Rossi
+MFattura 100/2025 - Consulenza
+N100/2025
+LFatture emesse
+C*
+^
+D15/01/2025
+T198.00
+PStudio Rossi
+MFattura 100/2025 - Materiale
+N100/2025
+LFatture emesse
+C*
+^
+D17/01/2025
+T-91.39
+PSupermercato
+LAlimentari
+C*
+^
+D18/01/2025
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/01/2025
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/01/2025
+T-64.99
+PDistributore
+LCarburante
+C*
+^
+D24/01/2025
+T-62.85
+PSupermercato
+LAlimentari
+C*
+^
+D27/01/2025
+T2800.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/01/2025
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/02/2025
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/02/2025
+T-55.30
+PSupermercato
+LAlimentari
+C*
+^
+D05/02/2025
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/02/2025
+T-61.67
+PDistributore
+LCarburante
+C*
+^
+D10/02/2025
+T-58.45
+PSupermercato
+LAlimentari
+C*
+^
+D12/02/2025
+T-70.80
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/02/2025
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/02/2025
+T1220.00
+PAlfa Costruzioni
+MFattura 101/2025 - Consulenza
+N101/2025
+LFatture emesse
+^
+D15/02/2025
+T198.00
+PAlfa Costruzioni
+MFattura 101/2025 - Materiale
+N101/2025
+LFatture emesse
+^
+D17/02/2025
+T-70.89
+PSupermercato
+LAlimentari
+C*
+^
+D18/02/2025
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/02/2025
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/02/2025
+T-40.03
+PDistributore
+LCarburante
+C*
+^
+D24/02/2025
+T-68.46
+PSupermercato
+LAlimentari
+C*
+^
+D27/02/2025
+T2800.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/02/2025
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/03/2025
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/03/2025
+T-77.89
+PSupermercato
+LAlimentari
+C*
+^
+D05/03/2025
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/03/2025
+T-62.42
+PDistributore
+LCarburante
+C*
+^
+D10/03/2025
+T-57.47
+PSupermercato
+LAlimentari
+C*
+^
+D12/03/2025
+T-112.17
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/03/2025
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/03/2025
+T-1220.00
+PForniture Beta
+MFattura 102/2025 - Consulenza
+N102/2025
+LFatture ricevute
+C*
+^
+D15/03/2025
+T-198.00
+PForniture Beta
+MFattura 102/2025 - Materiale
+N102/2025
+LFatture ricevute
+C*
+^
+D17/03/2025
+T-58.31
+PSupermercato
+LAlimentari
+C*
+^
+D18/03/2025
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/03/2025
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/03/2025
+T-69.47
+PDistributore
+LCarburante
+C*
+^
+D24/03/2025
+T-77.34
+PSupermercato
+LAlimentari
+C*
+^
+D27/03/2025
+T2800.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/03/2025
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/04/2025
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/04/2025
+T-94.97
+PSupermercato
+LAlimentari
+C*
+^
+D05/04/2025
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/04/2025
+T-59.11
+PDistributore
+LCarburante
+C*
+^
+D10/04/2025
+T-64.72
+PSupermercato
+LAlimentari
+C*
+^
+D12/04/2025
+T-113.43
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/04/2025
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/04/2025
+T1220.00
+PStudio Rossi
+MFattura 103/2025 - Consulenza
+N103/2025
+LFatture emesse
+^
+D15/04/2025
+T198.00
+PStudio Rossi
+MFattura 103/2025 - Materiale
+N103/2025
+LFatture emesse
+^
+D17/04/2025
+T-93.76
+PSupermercato
+LAlimentari
+C*
+^
+D18/04/2025
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/04/2025
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/04/2025
+T-52.39
+PDistributore
+LCarburante
+C*
+^
+D24/04/2025
+T-84.84
+PSupermercato
+LAlimentari
+C*
+^
+D27/04/2025
+T2800.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/04/2025
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/05/2025
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/05/2025
+T-74.54
+PSupermercato
+LAlimentari
+C*
+^
+D05/05/2025
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/05/2025
+T-62.33
+PDistributore
+LCarburante
+C*
+^
+D10/05/2025
+T-59.60
+PSupermercato
+LAlimentari
+C*
+^
+D12/05/2025
+T-61.36
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/05/2025
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/05/2025
+T1220.00
+PAlfa Costruzioni
+MFattura 104/2025 - Consulenza
+N104/2025
+LFatture emesse
+C*
+^
+D15/05/2025
+T198.00
+PAlfa Costruzioni
+MFattura 104/2025 - Materiale
+N104/2025
+LFatture emesse
+C*
+^
+D17/05/2025
+T-57.97
+PSupermercato
+LAlimentari
+C*
+^
+D18/05/2025
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/05/2025
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/05/2025
+T-48.17
+PDistributore
+LCarburante
+C*
+^
+D24/05/2025
+T-64.61
+PSupermercato
+LAlimentari
+C*
+^
+D27/05/2025
+T2800.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/05/2025
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/06/2025
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/06/2025
+T-76.14
+PSupermercato
+LAlimentari
+C*
+^
+D05/06/2025
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/06/2025
+T-69.34
+PDistributore
+LCarburante
+C*
+^
+D10/06/2025
+T-82.02
+PSupermercato
+LAlimentari
+C*
+^
+D12/06/2025
+T-129.03
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/06/2025
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/06/2025
+T-1220.00
+PForniture Beta
+MFattura 105/2025 - Consulenza
+N105/2025
+LFatture ricevute
+^
+D15/06/2025
+T-198.00
+PForniture Beta
+MFattura 105/2025 - Materiale
+N105/2025
+LFatture ricevute
+^
+D17/06/2025
+T-88.55
+PSupermercato
+LAlimentari
+C*
+^
+D18/06/2025
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/06/2025
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/06/2025
+T-44.35
+PDistributore
+LCarburante
+C*
+^
+D24/06/2025
+T-73.97
+PSupermercato
+LAlimentari
+C*
+^
+D27/06/2025
+T2800.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/06/2025
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D30/06/2025
+T-600.00
+PAgenzia delle entrate
+MAcconto
+LTasse
+C*
+^
+D01/07/2025
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/07/2025
+T-57.07
+PSupermercato
+LAlimentari
+C*
+^
+D05/07/2025
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/07/2025
+T-56.97
+PDistributore
+LCarburante
+C*
+^
+D10/07/2025
+T-58.61
+PSupermercato
+LAlimentari
+C*
+^
+D12/07/2025
+T-89.96
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/07/2025
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/07/2025
+T1220.00
+PStudio Rossi
+MFattura 106/2025 - Consulenza
+N106/2025
+LFatture emesse
+C*
+^
+D15/07/2025
+T198.00
+PStudio Rossi
+MFattura 106/2025 - Materiale
+N106/2025
+LFatture emesse
+C*
+^
+D17/07/2025
+T-73.20
+PSupermercato
+LAlimentari
+C*
+^
+D18/07/2025
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/07/2025
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/07/2025
+T-65.46
+PDistributore
+LCarburante
+C*
+^
+D24/07/2025
+T-88.14
+PSupermercato
+LAlimentari
+C*
+^
+D27/07/2025
+T2800.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/07/2025
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/08/2025
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/08/2025
+T-93.99
+PSupermercato
+LAlimentari
+C*
+^
+D05/08/2025
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/08/2025
+T-51.96
+PDistributore
+LCarburante
+C*
+^
+D10/08/2025
+T-59.24
+PSupermercato
+LAlimentari
+C*
+^
+D12/08/2025
+T-65.26
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/08/2025
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/08/2025
+T1220.00
+PAlfa Costruzioni
+MFattura 107/2025 - Consulenza
+N107/2025
+LFatture emesse
+^
+D15/08/2025
+T198.00
+PAlfa Costruzioni
+MFattura 107/2025 - Materiale
+N107/2025
+LFatture emesse
+^
+D17/08/2025
+T-75.42
+PSupermercato
+LAlimentari
+C*
+^
+D18/08/2025
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/08/2025
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/08/2025
+T-52.25
+PDistributore
+LCarburante
+C*
+^
+D24/08/2025
+T-76.89
+PSupermercato
+LAlimentari
+C*
+^
+D27/08/2025
+T2800.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/08/2025
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/09/2025
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/09/2025
+T-57.79
+PSupermercato
+LAlimentari
+C*
+^
+D05/09/2025
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/09/2025
+T-59.48
+PDistributore
+LCarburante
+C*
+^
+D10/09/2025
+T-81.65
+PSupermercato
+LAlimentari
+C*
+^
+D12/09/2025
+T-99.79
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/09/2025
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D15/09/2025
+T-450.00
+PAssicurazione
+MPolizza annuale
+LAssicurazioni
+C*
+^
+D17/09/2025
+T-72.86
+PSupermercato
+LAlimentari
+C*
+^
+D18/09/2025
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/09/2025
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/09/2025
+T-42.65
+PDistributore
+LCarburante
+C*
+^
+D24/09/2025
+T-67.19
+PSupermercato
+LAlimentari
+C*
+^
+D27/09/2025
+T2800.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/09/2025
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/10/2025
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/10/2025
+T-56.18
+PSupermercato
+LAlimentari
+C*
+^
+D05/10/2025
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/10/2025
+T-48.03
+PDistributore
+LCarburante
+C*
+^
+D10/10/2025
+T-77.92
+PSupermercato
+LAlimentari
+C*
+^
+D12/10/2025
+T-87.95
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/10/2025
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D17/10/2025
+T-57.97
+PSupermercato
+LAlimentari
+C*
+^
+D18/10/2025
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/10/2025
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/10/2025
+T-50.78
+PDistributore
+LCarburante
+C*
+^
+D24/10/2025
+T-59.39
+PSupermercato
+LAlimentari
+C*
+^
+D27/10/2025
+T2800.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/10/2025
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D01/11/2025
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/11/2025
+T-79.59
+PSupermercato
+LAlimentari
+C*
+^
+D05/11/2025
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/11/2025
+T-40.42
+PDistributore
+LCarburante
+C*
+^
+D10/11/2025
+T-64.01
+PSupermercato
+LAlimentari
+C*
+^
+D12/11/2025
+T-89.76
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/11/2025
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D17/11/2025
+T-88.58
+PSupermercato
+LAlimentari
+C*
+^
+D18/11/2025
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/11/2025
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/11/2025
+T-53.03
+PDistributore
+LCarburante
+C*
+^
+D24/11/2025
+T-84.04
+PSupermercato
+LAlimentari
+C*
+^
+D27/11/2025
+T2800.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/11/2025
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^
+D30/11/2025
+T-400.00
+PAgenzia delle entrate
+MSaldo
+LTasse
+C*
+^
+D01/12/2025
+T-800.00
+PProprietario
+MAffitto
+LAffitto
+C*
+^
+D03/12/2025
+T-75.75
+PSupermercato
+LAlimentari
+C*
+^
+D05/12/2025
+T-230.00
+PBanca - prestito auto
+MRata
+LPrestito auto
+C*
+^
+D08/12/2025
+T-53.35
+PDistributore
+LCarburante
+C*
+^
+D10/12/2025
+T-61.34
+PSupermercato
+LAlimentari
+C*
+^
+D12/12/2025
+T-90.30
+PEnergia
+MLuce e gas
+LBollette
+C*
+^
+D15/12/2025
+T-120.00
+PPagamento carta
+L[Carta di credito]
+C*
+^
+D17/12/2025
+T-82.77
+PSupermercato
+LAlimentari
+C*
+^
+D18/12/2025
+T-35.00
+PAcqua
+LBollette
+C*
+^
+D20/12/2025
+T-29.00
+PInternet
+LBollette
+C*
+^
+D22/12/2025
+T-50.16
+PDistributore
+LCarburante
+C*
+^
+D24/12/2025
+T-91.13
+PSupermercato
+LAlimentari
+C*
+^
+D27/12/2025
+T2800.00
+PDatore di lavoro
+MStipendio mensile
+LStipendio
+C*
+^
+D28/12/2025
+T-500.00
+PTrasferimento a risparmio
+L[Risparmio]
+C*
+^

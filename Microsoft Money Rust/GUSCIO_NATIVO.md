@@ -108,8 +108,39 @@ messaggio d'epoca. Vive in `shell/help_pane.rs`.
 I dialoghi dell'originale sono finestre `#32770`. Qui sono un livello disegnato
 nella stessa finestra ([shell/forms.rs](src/ui/shell/forms.rs)): campi di testo,
 importi, date, numeri e caselle di scelta; Tab cambia campo, Invio conferma,
-Esc annulla, le frecce cambiano le scelte. Il clic su un campo seleziona il
-contenuto, quindi si scrive sopra senza cancellare a mano.
+Esc annulla, le frecce cambiano le scelte. Nei campi di testo il clic porta il
+cursore in fondo al valore, le frecce lo spostano (Home/Fine agli estremi),
+Backspace cancella prima del cursore e Canc dopo: si corregge una cifra senza
+riscrivere tutto il numero. Il cursore è visibile come un filetto sottile
+dentro il campo in fuoco, nel punto esatto in cui entra il prossimo carattere.
+Anche le caselle di spunta mostrano dove è arrivato il Tab: un riquadro
+d'accento di due pixel circonda il quadrato della casella in fuoco (i controlli
+spenti restano fuori dal giro), e il segno passa da una casella all'altra a ogni
+Tab. La barra spaziatrice cambia solo la casella o il radio che ha il fuoco;
+Invio resta la conferma della finestra e non inverte la spunta.
+
+La procedura guidata del prestito (Prestiti > Nuovo prestito…) usa le finestre
+del dump. Nella «Selezione categoria» le combo si aprono con un clic o con le
+frecce e mostrano l'elenco con la voce già scelta in evidenza; il testo digitato
+è un filtro (compare in grigio, non è un valore); su e giù scorrono l'elenco,
+mentre sinistra/destra, Home/Fine, Backspace e Canc correggono il filtro come in
+qualunque campo, con il cursore visibile nel punto di scrittura. Invio sceglie la
+voce evidenziata, che diventa quella mostrata dalla combo chiusa. Una combo vuota mostra dentro il nome del campo («Categoria»,
+«Sottocategoria»): il dump non ha etichette accanto e due caselle vuote erano
+indistinguibili. Se la categoria scelta non ha sottocategorie, la casella della
+sottocategoria lo dice in chiaro («Nessuna sottocategoria») invece di lasciare
+un segnaposto che sembra un campo da riempire; l'avviso è solo disegno e
+sparisce appena c'è una voce o un valore. Esc o un clic fuori chiudono lasciando l'ultimo valore scelto,
+senza testo residuo; un filtro che non trova nulla dice «Nessuna voce» e non
+viene salvato. Le combo salvano l'**id** della categoria: due «Alimentazione» restano
+distinte e l'etichetta mostra il genitore solo quando serve. Nel passo delle altre spese il valore è un campo vero: il
+clic cade direttamente sul numero (oppure su «Altre spese…», che porta lì il
+fuoco) e i due totali si aggiornano mentre si scrive. Nel passo
+«Programmazione pagamenti» i controlli che la procedura non supporta (il
+promemoria e la sua data) restano al loro posto ma si vedono grigi e il Tab li
+salta, invece di sembrare caselle da compilare. Il pannello illustrato a
+sinistra porta il nome del passo («Categorie», «Altre spese», «Riepilogo»), non
+più un'etichetta uguale su ogni finestra.
 
 | Modulo | Campi | Cosa scrive nell'archivio |
 |---|---|---|

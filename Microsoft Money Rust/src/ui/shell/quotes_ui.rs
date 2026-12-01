@@ -66,8 +66,7 @@ impl Shell {
         self.security_results.clear();
         let hwnd = self.hwnd;
         std::thread::spawn(move || {
-            let result = quotes::search_securities(&query)
-                .map_err(|err| format!("{err:#}"));
+            let result = quotes::search_securities(&query).map_err(|err| format!("{err:#}"));
             let raw = Box::into_raw(Box::new(SecuritySearchReply { result }));
             let posted = unsafe { PostMessageW(hwnd, WM_SECURITY_SEARCH, 0, raw as isize) };
             if posted == 0 {
@@ -148,7 +147,7 @@ impl Shell {
         if prices.is_empty() {
             self.status = "Quotazioni non aggiornate.".into();
             let body = wide(&quotes_offline_message());
-            let caption = wide("Microsoft Money");
+            let caption = wide("Cifra");
             unsafe {
                 MessageBoxW(self.hwnd, body.as_ptr(), caption.as_ptr(), 0x0000_0030);
             }
@@ -160,7 +159,10 @@ impl Shell {
                 // così rendiconti e convertitore usano gli stessi valori anche
                 // dopo un riavvio o senza rete.
                 for (code, rate) in crate::engine::currency::live_rates() {
-                    let _ = self.app.db.set_setting(&format!("fx_{code}"), &rate.to_string());
+                    let _ = self
+                        .app
+                        .db
+                        .set_setting(&format!("fx_{code}"), &rate.to_string());
                 }
                 let stamp = chrono::Local::now().format("%d/%m/%Y %H:%M").to_string();
                 let _ = self.app.db.set_setting(QUOTES_UPDATED_KEY, &stamp);
@@ -177,7 +179,7 @@ impl Shell {
                 let body = wide(&format!(
                     "Impossibile salvare i prezzi nell'archivio:\n{err}"
                 ));
-                let caption = wide("Microsoft Money");
+                let caption = wide("Cifra");
                 unsafe {
                     MessageBoxW(self.hwnd, body.as_ptr(), caption.as_ptr(), 0x0000_0030);
                 }

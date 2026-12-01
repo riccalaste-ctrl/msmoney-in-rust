@@ -4,8 +4,8 @@
 //! pagine e la finestra dichiarano solo l'intenzione. La tabella degli id di
 //! menu vive qui accanto, così un comando nuovo ha un posto ovvio.
 
-use super::*;
 use super::quotes_ui::open_external;
+use super::*;
 use crate::model::{InvestKind, InvestmentTx};
 use std::path::Path;
 
@@ -53,8 +53,10 @@ pub(super) enum Act {
     /// Apre il rendiconto scelto; `ReportBack` torna al selettore.
     ReportOpen,
     ReportBack,
-    /// Passa all'intervallo successivo del rendiconto scelto.
+    /// Apre o chiude l'elenco degli intervalli del rendiconto scelto.
     ReportRange,
+    /// Sceglie una voce dell'elenco degli intervalli.
+    ReportRangePick(usize),
     ReportReset,
     InvoiceTab(usize),
     /// Apre la Guida in linea sull'argomento della pagina a video.
@@ -89,6 +91,23 @@ pub(super) enum Act {
     ScheduleOk,
     ScheduleSelect(usize),
     ScheduleFilter(i32),
+    /// Calendario delle scadenze: mese precedente/successivo, oggi, giorno
+    /// scelto e azioni sulla serie.
+    CalendarMonth(i32),
+    CalendarToday,
+    CalendarDay(NaiveDate),
+    CalendarRegister(i64),
+    CalendarEdit(i64),
+    /// Beneficiari: filtro, riga scelta, registro filtrato e nuova scadenza.
+    BeneficiaryFilter(usize),
+    BeneficiarySelect(usize),
+    BeneficiaryOpen,
+    BeneficiarySchedule,
+    /// Piano debito: metodo valanga/neve e apertura del conto scelto.
+    DebtStrategy(usize),
+    DebtOpen(i64),
+    /// Orizzonte degli scenari: 1, 3 o 5 anni.
+    ScenarioHorizon(usize),
     TxNew,
     /// Linguetta del registro: 0 Preleva, 1 Deposito, 2 Trasferimento.
     RegisterTab(usize),
@@ -115,6 +134,8 @@ pub(super) enum Act {
     BudgetEdit(i64),
     PriceEdit(i64),
     SecurityNew,
+    /// Apre la procedura guidata del nuovo titolo (template 12130).
+    SecurityWizard,
     TradeNew,
     /// Apre la posizione titolo scelta (`holdings`); zero per una nuova.
     HoldingEdit(i64),
@@ -128,6 +149,8 @@ pub(super) enum Act {
     LoanAdjust(usize),
     /// Modifica il prestito scelto con le finestre originali 12345/12348/12346/16168.
     LoanModify,
+    /// Come `LoanModify`, ma dalla variante 16168 del wizard (non 16169).
+    LoanWizard,
     /// Imposta titolo, righe e percentuali del rendiconto; salva il preset.
     ReportSetup,
     /// Rinomina il titolo del rendiconto corrente.
@@ -169,8 +192,15 @@ pub(super) enum Act {
     ToggleEntry,
     /// Apre una finestra del catalogo originale.
     TemplateOpen(i64),
+    /// Apre la voce di catalogo all'indice dato: gli id non sono univoci fra
+    /// moduli (mnyob99:130 e mnyagent:130), quindi il menu deve conservare
+    /// l'indice e non risolvere l'id sul primo template che lo possiede.
+    TemplateOpenIndex(usize),
     /// Chiude la finestra originale.
     TemplateClose,
+    /// Navigazione della procedura prestito nel footer originale.
+    LoanWizardBack,
+    LoanWizardNext,
     /// Preme un pulsante della finestra originale.
     TemplateButton(usize),
     /// Porta il fuoco o cambia una casella della finestra originale.
@@ -222,6 +252,8 @@ pub(super) enum Act {
     ResetSeed,
     OpenArchive,
     ImportQif,
+    /// Conferma del picker 12072: sceglie il file QIF da importare.
+    ImportQifChoose,
     ExportQif,
     Options,
     Calculator,
@@ -231,6 +263,13 @@ pub(super) enum Act {
     FormCycle(usize, i32),
     FormOk,
     FormCancel,
+    /// Apre la Configurazione guidata dalla pagina Strumenti.
+    GuidedSetup,
+    SetupNext,
+    SetupBack,
+    SetupClose,
+    SetupFocus(usize),
+    SetupScope(usize),
 }
 
 /// Cosa fa davvero un `Act` quando viene eseguito. L'audit dei clic usa questa
@@ -281,6 +320,7 @@ impl Act {
             Act::ReportOpen => "Apri rendiconto",
             Act::ReportBack => "Torna ai rendiconti",
             Act::ReportRange => "Intervallo del rendiconto",
+            Act::ReportRangePick(_) => "Voce dell'intervallo",
             Act::ReportReset => "Reimposta rendiconto",
             Act::InvoiceTab(_) => "Scheda fatture",
             Act::Help => "Guida in linea",
@@ -301,7 +341,7 @@ impl Act {
             Act::ForecastToggle => "Dettagli previsione compatti",
             Act::ExportCsv => "Esporta CSV",
             Act::Backup => "Backup",
-            Act::About => "Informazioni su Money",
+            Act::About => "Informazioni su Cifra",
             Act::AccountNew => "Nuovo conto",
             Act::ScheduleNew => "Nuova scadenza",
             Act::SchedulePay(_) => "Registra pagamento",
@@ -310,6 +350,18 @@ impl Act {
             Act::ScheduleOk => "OK scadenze",
             Act::ScheduleSelect(_) => "Scadenza",
             Act::ScheduleFilter(_) => "Filtro scadenze",
+            Act::CalendarMonth(_) => "Mese del calendario",
+            Act::CalendarToday => "Oggi nel calendario",
+            Act::CalendarDay(_) => "Giorno del calendario",
+            Act::CalendarRegister(_) => "Registra scadenza dal calendario",
+            Act::CalendarEdit(_) => "Modifica scadenza dal calendario",
+            Act::BeneficiaryFilter(_) => "Filtro beneficiari",
+            Act::BeneficiarySelect(_) => "Beneficiario",
+            Act::BeneficiaryOpen => "Vedi operazioni del beneficiario",
+            Act::BeneficiarySchedule => "Nuova scadenza dal beneficiario",
+            Act::DebtStrategy(_) => "Metodo del piano debito",
+            Act::DebtOpen(_) => "Apri il debito",
+            Act::ScenarioHorizon(_) => "Orizzonte degli scenari",
             Act::TxNew => "Nuova operazione",
             Act::RegisterTab(0) => "Preleva",
             Act::RegisterTab(1) => "Deposito",
@@ -333,11 +385,13 @@ impl Act {
             Act::BudgetEdit(_) => "Modifica budget",
             Act::PriceEdit(_) => "Modifica prezzo",
             Act::SecurityNew => "Nuovo titolo",
+            Act::SecurityWizard => "Nuovo titolo",
             Act::TradeNew => "Nuovo movimento titolo",
             Act::HoldingEdit(_) => "Posizione titolo",
             Act::LoanEdit => "Condizioni del prestito",
             Act::LoanCalc => "Calcola piano",
             Act::LoanNew => "Nuovo prestito",
+            Act::LoanWizard => "Modifica prestito (procedura guidata)",
             Act::LoanAdjust(_) => "Rettifica prestito",
             Act::LoanModify => "Modifica prestito",
             Act::ReportSetup => "Imposta rendiconto",
@@ -353,7 +407,7 @@ impl Act {
             Act::ChequeSetup => "Imposta assegni",
             Act::PrintCheques => "Stampa assegni",
             Act::PrinterSetup => "Imposta stampante",
-            Act::Advice => "Consigli di Money",
+            Act::Advice => "Suggerimenti",
             Act::NewFile => "Nuovo file",
             Act::Password => "Password",
             Act::InvoiceSelect(_) => "Fattura",
@@ -388,6 +442,7 @@ impl Act {
             Act::ResetSeed => "Ripristina dati originali",
             Act::OpenArchive => "Apri archivio",
             Act::ImportQif => "Importa QIF",
+            Act::ImportQifChoose => "Scegli file QIF",
             Act::ExportQif => "Esporta QIF",
             Act::Options => "Opzioni",
             Act::Calculator => "Calcolatrice",
@@ -397,11 +452,19 @@ impl Act {
             Act::FormCycle(_, _) => "Scelta del modulo",
             Act::FormOk => "OK del modulo",
             Act::FormCancel => "Annulla il modulo",
+            Act::GuidedSetup => "Configurazione guidata",
+            Act::SetupNext => "Avanti della configurazione",
+            Act::SetupBack => "Indietro della configurazione",
+            Act::SetupClose => "Chiudi la configurazione",
+            Act::SetupFocus(_) => "Campo della configurazione",
+            Act::SetupScope(_) => "Ambito del budget",
             Act::RegisterSelect(_) => "Riga del registro",
             Act::RegisterSort(_) => "Ordina registro",
             Act::ToggleEntry => "Mostra moduli operazione",
-            Act::TemplateOpen(_) => "Apri finestra originale",
+            Act::TemplateOpen(_) | Act::TemplateOpenIndex(_) => "Apri finestra originale",
             Act::TemplateClose => "Chiudi finestra originale",
+            Act::LoanWizardBack => "Indietro nella procedura prestito",
+            Act::LoanWizardNext => "Avanti nella procedura prestito",
             Act::TemplateButton(_) => "Pulsante della finestra originale",
             Act::TemplateControl(_) => "Controllo della finestra originale",
             Act::TemplateListItem(_, _) => "Voce dell'elenco della finestra originale",
@@ -425,12 +488,18 @@ impl Act {
             | Act::ScheduleOk
             | Act::CategoryGo
             | Act::InvoiceTab(_)
+            | Act::CalendarDay(_)
+            | Act::BeneficiaryOpen
+            | Act::DebtOpen(_)
             | Act::InvestTab(_)
             | Act::PortfolioAnalysis => Outcome::Navigate,
             Act::AccountNew
             | Act::ScheduleNew
             | Act::SchedulePay(_)
             | Act::ScheduleEdit(_)
+            | Act::CalendarRegister(_)
+            | Act::CalendarEdit(_)
+            | Act::BeneficiarySchedule
             | Act::TxNew
             | Act::RegisterTab(_)
             | Act::FrequentWithdraw
@@ -440,6 +509,7 @@ impl Act {
             | Act::BudgetEdit(_)
             | Act::PriceEdit(_)
             | Act::SecurityNew
+            | Act::SecurityWizard
             | Act::TradeNew
             | Act::HoldingEdit(_)
             | Act::LoanEdit
@@ -474,12 +544,11 @@ impl Act {
             | Act::Options
             | Act::Calculator
             | Act::Find => Outcome::OpenForm,
-            Act::About
-            | Act::OnlineMissing(_)
-            | Act::OnlineService(_)
-            | Act::HelpTopic(_) => Outcome::Message,
+            Act::About | Act::OnlineMissing(_) | Act::OnlineService(_) | Act::HelpTopic(_) => {
+                Outcome::Message
+            }
             Act::Forecast | Act::ForecastToggle => Outcome::OpenForm,
-            Act::TemplateOpen(_) => Outcome::OpenForm,
+            Act::TemplateOpen(_) | Act::TemplateOpenIndex(_) => Outcome::OpenForm,
             _ => Outcome::Mutate,
         }
     }
@@ -492,6 +561,7 @@ impl Act {
             Act::Go(page) => Some(page),
             Act::OpenAccount(_) => Some(Page::Register),
             Act::CategoryGo => Some(Page::Transactions),
+            Act::BeneficiaryOpen => Some(Page::Transactions),
             Act::ScheduleOk => Some(Page::Home),
             Act::InvoiceTab(_) => Some(Page::Invoices),
             Act::InvestTab(slot) => Some(if slot == 0 {
@@ -507,6 +577,7 @@ impl Act {
             | Act::ReportOpen
             | Act::ReportBack
             | Act::ReportRange
+            | Act::ReportRangePick(_)
             | Act::ReportReset => Some(Page::Reports),
             _ => None,
         }
@@ -519,7 +590,10 @@ impl Act {
         match self {
             Act::AccountNew => Some(AccountNew),
             Act::ScheduleNew | Act::ScheduleEdit(_) => Some(ScheduledNew),
+            Act::CalendarEdit(_) => Some(ScheduledNew),
             Act::SchedulePay(_) => Some(ScheduledPay),
+            Act::CalendarRegister(_) => Some(ScheduledPay),
+            Act::BeneficiarySchedule => Some(ScheduledNew),
             Act::TxNew => Some(TxNew),
             Act::RegisterTab(_) | Act::FrequentWithdraw => Some(TxNew),
             Act::TxEdit(_) => Some(TxEdit),
@@ -530,7 +604,9 @@ impl Act {
             Act::SecurityNew => Some(SecurityNew),
             Act::TradeNew => Some(TradeNew),
             Act::HoldingEdit(_) => Some(HoldingEdit),
-            Act::LoanEdit | Act::LoanNew => Some(LoanTerms),
+            Act::LoanEdit => Some(LoanTerms),
+            Act::LoanNew | Act::LoanWizard => None,
+            Act::LoanAdjust(2) => None,
             Act::LoanAdjust(_) => Some(LoanAdjust),
             Act::ReportSetup => Some(ReportSetup),
             Act::ReportRename => Some(ReportRename),
@@ -540,10 +616,10 @@ impl Act {
             Act::Split => Some(Split),
             Act::ChequeSetup => Some(ChequeSetup),
             Act::PrintCheques => Some(PrintCheques),
-            Act::PrinterSetup => Some(Printer),
+            Act::PrinterSetup => None,
             Act::Advice => Some(Advice),
             Act::NewFile => Some(NewFile),
-            Act::Password => Some(Password),
+            Act::Password => None,
             Act::Reconcile => Some(Reconcile),
             Act::AutoBudget => Some(AutoBudget),
             Act::CompanyDetails => Some(InvoiceSetup),
@@ -681,7 +757,11 @@ impl Shell {
     }
 
     fn forecast_lines(&self, report: &ForecastReport, view: ForecastView) -> Vec<String> {
-        let scadenze = if report.count == 1 { "scadenza" } else { "scadenze" };
+        let scadenze = if report.count == 1 {
+            "scadenza"
+        } else {
+            "scadenze"
+        };
         match view {
             ForecastView::Minimal => vec![
                 format!("Conto: {}", report.account_name),
@@ -769,7 +849,11 @@ impl Shell {
                 format!(
                     "Ordinamento corrente: {label} · {}.
 Le posizioni sono ordinate per questa colonna.",
-                    if descending { "discendente" } else { "ascendente" }
+                    if descending {
+                        "discendente"
+                    } else {
+                        "ascendente"
+                    }
                 ),
             );
         }
@@ -789,7 +873,11 @@ Le posizioni sono ordinate per questa colonna.",
         self.status = format!(
             "Portafoglio ordinato per {} {}.",
             super::investimenti::PORTFOLIO_SORTS[sort],
-            if descending { "discendente" } else { "ascendente" }
+            if descending {
+                "discendente"
+            } else {
+                "ascendente"
+            }
         );
         true
     }
@@ -1168,9 +1256,8 @@ Le posizioni sono ordinate per questa colonna.",
                 self.template = None;
                 self.security = None;
                 self.reload();
-                self.status = format!(
-                    "Quote cambiate: {old_text} → {new_text} ({symbol}, {account_name})."
-                );
+                self.status =
+                    format!("Quote cambiate: {old_text} → {new_text} ({symbol}, {account_name}).");
                 true
             }
             Err(err) => {
@@ -1383,8 +1470,7 @@ Le posizioni sono ordinate per questa colonna.",
             .app
             .portfolio_position_exists(position.account_id, position.security_id)
         {
-            self.status =
-                "L'investimento scelto non è più nell'archivio: nessuna modifica.".into();
+            self.status = "L'investimento scelto non è più nell'archivio: nessuna modifica.".into();
             return true;
         }
         let label = format!("{} ({})", position.name, position.symbol);
@@ -1419,8 +1505,7 @@ Le posizioni sono ordinate per questa colonna.",
         }
         self.refresh_portfolio_accounts_dialog();
         if super::investimenti::portfolio_accounts_ordered(self).is_empty() {
-            self.status =
-                "Nessun conto investimenti: usare Nuovo conto... per crearne uno.".into();
+            self.status = "Nessun conto investimenti: usare Nuovo conto... per crearne uno.".into();
         }
         true
     }
@@ -1772,11 +1857,13 @@ Le posizioni sono ordinate per questa colonna.",
     }
 
     pub(super) fn activate(&mut self, act: Act) -> bool {
+        // La guida è modale e si prende tutti i comandi finché è aperta.
+        if let Some(done) = self.setup_intercept(act) {
+            return done;
+        }
         // Un clic sulla pagina toglie il fuoco al pannello d'inserimento,
         // tranne quando il clic è proprio su uno dei suoi campi.
-        if self.page == Page::Register
-            && !matches!(act, Act::EntryFocus(_) | Act::EntrySave)
-        {
+        if self.page == Page::Register && !matches!(act, Act::EntryFocus(_) | Act::EntrySave) {
             self.register_entry.focus = None;
         }
         // Qualsiasi comando diverso dalla linguetta chiude il menu a discesa.
@@ -1796,7 +1883,7 @@ Le posizioni sono ordinate per questa colonna.",
                 // Il testo è quello della build del CD («Impossibile trovare i
                 // Servizi in linea relativi a %s»), con il nome del servizio.
                 let body = wide(&ONLINE_MISSING.replace("%s", service));
-                let caption = wide("Microsoft Money");
+                let caption = wide("Cifra");
                 unsafe {
                     MessageBoxW(0, body.as_ptr(), caption.as_ptr(), 0x0000_0030);
                 }
@@ -1866,12 +1953,21 @@ Le posizioni sono ordinate per questa colonna.",
             }
             Act::Go(page) => {
                 // Il comando di area riporta all'ingresso dell'area: su
-                // Rendiconti, con un rendiconto aperto, riapre il selettore
-                // invece di lasciare la pagina dov'era (clic senza effetto).
-                if page == Page::Reports && self.page == Page::Reports {
+                // Rendiconti riapre sempre il selettore, anche quando si
+                // arriva da un'altra pagina. Il comando deve restare
+                // raggiungibile anche dal dettaglio mensile, che non ha la
+                // barra dei comandi del rendiconto.
+                if page == Page::Reports {
                     self.reports.open = None;
                     self.scroll = 0;
-                } else {
+                    // Si entra dall'area, non da un rendiconto: il selettore
+                    // riparte dal primo gruppo, come la cattura. Restando
+                    // nell'area, invece, il gruppo aperto non cambia.
+                    if self.page != Page::Reports {
+                        self.reports.gruppo = 0;
+                    }
+                }
+                if page != self.page {
                     self.navigate(page);
                 }
                 true
@@ -1880,10 +1976,7 @@ Le posizioni sono ordinate per questa colonna.",
                 let mode = mode.min(2);
                 if mode != self.app.view_mode {
                     self.app.view_mode = mode;
-                    let _ = self
-                        .app
-                        .db
-                        .set_setting("view_mode", &mode.to_string());
+                    let _ = self.app.db.set_setting("view_mode", &mode.to_string());
                     self.scroll = 0;
                 }
                 true
@@ -1905,9 +1998,11 @@ Le posizioni sono ordinate per questa colonna.",
                 true
             }
             Act::TxOpenAccount => {
-                let id = self
-                    .tx_selected_id
-                    .or_else(|| self.transactions.get(self.tx_selected).map(|row| row.tx.account_id));
+                let id = self.tx_selected_id.or_else(|| {
+                    self.transactions
+                        .get(self.tx_selected)
+                        .map(|row| row.tx.account_id)
+                });
                 match id {
                     Some(id) => self.open_account(id),
                     None => self.status = "Scegliere un'operazione per aprire il conto.".into(),
@@ -1952,6 +2047,7 @@ Le posizioni sono ordinate per questa colonna.",
                 } else {
                     shift_month(&self.budget_month, delta)
                 };
+                self.scroll = 0;
                 true
             }
             Act::BudgetSort(column) => {
@@ -1986,7 +2082,22 @@ Le posizioni sono ordinate per questa colonna.",
                 true
             }
             Act::ReportOpen => {
-                if rendiconti::quante(self.reports.gruppo) == 0 {
+                if self.reports.gruppo == 6 {
+                    // Nel gruppo «Preferiti» la riga scelta non è una voce del
+                    // catalogo ma il rendiconto salvato a cui punta.
+                    let preferiti = rendiconti::preferiti::lista(self);
+                    match preferiti.get(self.reports.scelte[6]) {
+                        Some(scelto) => {
+                            self.reports.open = Some((scelto.gruppo, scelto.voce));
+                            self.reports.view =
+                                rendiconti::default_view(scelto.gruppo, scelto.voce);
+                            self.reports.filter = rendiconti::Filter::All;
+                        }
+                        None => {
+                            self.status = "Nessun rendiconto preferito da aprire.".into();
+                        }
+                    }
+                } else if rendiconti::quante(self.reports.gruppo) == 0 {
                     self.status = "Questo gruppo non ha rendiconti da aprire.".into();
                 } else {
                     let voce = self.reports.scelta();
@@ -2023,18 +2134,33 @@ Le posizioni sono ordinate per questa colonna.",
                 true
             }
             Act::ReportDelete => {
-                // I preferiti sono vuoti su questo archivio: il pulsante lo
-                // dice invece di restare inerte.
-                self.status = "Nessun rendiconto preferito da eliminare.".into();
+                // Il pulsante toglie la voce scelta dal gruppo «Preferiti» e
+                // lascia la lista nel database: e` l'unico posto in cui un
+                // rendiconto salvato si cancella.
+                let indice = self.reports.scelte[6];
+                match rendiconti::preferiti::elimina(self, indice) {
+                    Some(tolto) => {
+                        // Il nome è quello salvato: un mensile non cambia
+                        // etichetta perché è passato un mese.
+                        let titolo = tolto.titolo.clone();
+                        let resta = rendiconti::preferiti::lista(self).len();
+                        self.reports.scelte[6] =
+                            self.reports.scelte[6].min(resta.saturating_sub(1));
+                        self.status =
+                            format!("Rendiconto \u{ab}{titolo}\u{bb} tolto dai preferiti.");
+                    }
+                    None => {
+                        self.status = "Nessun rendiconto preferito da eliminare.".into();
+                    }
+                }
                 true
             }
             Act::ReportRange => {
-                let (gruppo, voce) = self
-                    .reports
-                    .open
-                    .unwrap_or((self.reports.gruppo, self.reports.scelta()));
-                let next = rendiconti::next_range(self, gruppo, voce);
-                rendiconti::store_range(self, gruppo, voce, next);
+                self.reports.range_menu = !self.reports.range_menu;
+                true
+            }
+            Act::ReportRangePick(index) => {
+                rendiconti::pick_range(self, index);
                 self.scroll = 0;
                 true
             }
@@ -2055,6 +2181,9 @@ Le posizioni sono ordinate per questa colonna.",
                 // delle fatture sulla scheda scelta; dentro la pagina cambiano
                 // soltanto scheda.
                 self.invoice_tab = index.min(3);
+                // Ogni scheda riparte dalla prima riga: uno scorrimento fatto
+                // su un elenco lungo non deve aprire l'altra scheda a metà.
+                self.scroll = 0;
                 if self.page != Page::Invoices {
                     self.navigate(Page::Invoices);
                 }
@@ -2130,7 +2259,99 @@ Le posizioni sono ordinate per questa colonna.",
                 true
             }
             Act::ScheduleFilter(delta) => {
-                self.schedule_filter = ((self.schedule_filter as i32 + delta).rem_euclid(3)) as usize;
+                self.schedule_filter =
+                    ((self.schedule_filter as i32 + delta).rem_euclid(3)) as usize;
+                self.scroll = 0;
+                true
+            }
+            Act::CalendarMonth(delta) => {
+                self.shift_calendar_month(delta);
+                true
+            }
+            Act::CalendarToday => {
+                let today = crate::model::today();
+                self.calendar_month = today.format("%Y-%m").to_string();
+                self.calendar_day = Some(today);
+                true
+            }
+            Act::CalendarDay(date) => {
+                self.calendar_day = Some(date);
+                true
+            }
+            Act::CalendarRegister(series) => {
+                self.open_form(FormKind::ScheduledPay, series);
+                true
+            }
+            Act::CalendarEdit(series) => {
+                self.open_form(FormKind::ScheduledNew, series);
+                true
+            }
+            Act::BeneficiaryFilter(index) => {
+                self.beneficiary_filter = index.min(2);
+                self.beneficiary_selected = self
+                    .beneficiaries
+                    .iter()
+                    .position(|row| match self.beneficiary_filter {
+                        1 => !row.spent.is_zero(),
+                        2 => !row.received.is_zero(),
+                        _ => true,
+                    })
+                    .unwrap_or(0);
+                self.scroll = 0;
+                true
+            }
+            Act::BeneficiarySelect(index) => {
+                if index < self.beneficiaries.len() {
+                    self.beneficiary_selected = index;
+                }
+                true
+            }
+            Act::BeneficiaryOpen => {
+                if let Some(row) = self.selected_beneficiary().cloned() {
+                    self.tx_filter = row.name;
+                    self.tx_account = None;
+                    self.reload_transactions();
+                    self.navigate(Page::Transactions);
+                }
+                true
+            }
+            Act::BeneficiarySchedule => {
+                let name = self
+                    .selected_beneficiary()
+                    .map(|row| row.name.clone())
+                    .unwrap_or_default();
+                self.open_form(FormKind::ScheduledNew, 0);
+                if let Some(form) = self.form.as_mut() {
+                    if let Some(field) = form.fields.get_mut(1) {
+                        field.value = name;
+                    }
+                }
+                true
+            }
+            Act::DebtStrategy(index) => {
+                self.debt_strategy = index.min(1);
+                self.scroll = 0;
+                true
+            }
+            Act::DebtOpen(account_id) => {
+                let loan = self
+                    .app
+                    .accounts
+                    .iter()
+                    .find(|account| account.id == account_id)
+                    .map(|account| account.kind == AccountKind::Loan)
+                    .unwrap_or(false);
+                if loan {
+                    self.loan_account = Some(account_id);
+                    self.navigate(Page::Loans);
+                } else {
+                    self.account = Some(account_id);
+                    self.navigate(Page::Register);
+                }
+                true
+            }
+            Act::ScenarioHorizon(index) => {
+                self.scenario_horizon = index.min(2);
                 self.scroll = 0;
                 true
             }
@@ -2232,7 +2453,8 @@ Le posizioni sono ordinate per questa colonna.",
                         tx.id = 0;
                         match self.app.db.save_transaction(&mut tx) {
                             Ok(_) => {
-                                self.status = format!("Annullata l'eliminazione di «{}».", tx.payee);
+                                self.status =
+                                    format!("Annullata l'eliminazione di «{}».", tx.payee);
                                 self.last_deleted = None;
                                 self.app.reload();
                                 self.reload();
@@ -2254,7 +2476,12 @@ Le posizioni sono ordinate per questa colonna.",
                         .and_then(|id| self.register.iter().find(|row| row.tx.id == id).cloned())
                 } else {
                     self.tx_selected_id
-                        .and_then(|id| self.transactions.iter().find(|row| row.tx.id == id).cloned())
+                        .and_then(|id| {
+                            self.transactions
+                                .iter()
+                                .find(|row| row.tx.id == id)
+                                .cloned()
+                        })
                         .or_else(|| {
                             self.transactions
                                 .get(if index == 0 { self.tx_selected } else { index })
@@ -2278,7 +2505,10 @@ Le posizioni sono ordinate per questa colonna.",
                         None => self.app.db.delete_transaction(view.tx.id),
                     };
                     match outcome {
-                        Ok(()) => self.status = format!("Operazione del {} eliminata", date_it(view.tx.date)),
+                        Ok(()) => {
+                            self.status =
+                                format!("Operazione del {} eliminata", date_it(view.tx.date))
+                        }
                         Err(err) => self.status = format!("Operazione non eliminata: {err}"),
                     }
                     self.app.reload();
@@ -2321,9 +2551,18 @@ Le posizioni sono ordinate per questa colonna.",
                     .map(|c| c.name.clone());
                 match selected {
                     Some(name) => {
-                        let all = self.app.db.transactions(&TxFilter::default()).unwrap_or_default();
-                        let in_use = all.iter().any(|v| v.tx.category_id == Some(self.cat_selected))
-                            || self.scheduled.iter().any(|s| s.category_id == Some(self.cat_selected));
+                        let all = self
+                            .app
+                            .db
+                            .transactions(&TxFilter::default())
+                            .unwrap_or_default();
+                        let in_use = all
+                            .iter()
+                            .any(|v| v.tx.category_id == Some(self.cat_selected))
+                            || self
+                                .scheduled
+                                .iter()
+                                .any(|s| s.category_id == Some(self.cat_selected));
                         if in_use {
                             self.status = format!(
                                 "«{name}» è usata da operazioni o scadenze: non può essere eliminata."
@@ -2376,6 +2615,7 @@ Le posizioni sono ordinate per questa colonna.",
                 true
             }
             Act::SecurityNew => self.start_security_wizard(),
+            Act::SecurityWizard => self.start_security_wizard(),
             Act::TradeNew => {
                 if !self
                     .app
@@ -2400,7 +2640,8 @@ Le posizioni sono ordinate per questa colonna.",
                     .iter()
                     .any(|a| a.kind == AccountKind::Investment)
                 {
-                    self.status = "Creare un conto investimenti prima di registrare una posizione.".into();
+                    self.status =
+                        "Creare un conto investimenti prima di registrare una posizione.".into();
                     return true;
                 }
                 self.open_form(FormKind::HoldingEdit, id);
@@ -2466,10 +2707,32 @@ Le posizioni sono ordinate per questa colonna.",
                 true
             }
             Act::LoanNew => {
-                self.open_form(FormKind::LoanTerms, -1);
+                self.loan_modify_full = false;
+                // Il primo passo del wizard prestito è il dialogo originale
+                // 12324; la sequenza 1A.1 prosegue su 12325 e sui template
+                // del calcolo fino alla scrittura del piano.
+                self.open_fase1a(12324);
                 true
             }
-            Act::LoanModify => self.open_loan_modify(),
+            Act::LoanWizard => {
+                let opened = self.open_loan_modify();
+                self.loan_modify_full = false;
+                opened
+            }
+            Act::LoanModify => {
+                // Anche il comando «Modifica prestito...» è visibile prima
+                // che l'utente scelga una riga: senza selezione parte dal
+                // primo prestito, come già fa la rettifica dei saldi.
+                if self.loan_account.is_none() {
+                    self.loan_account = self
+                        .app
+                        .accounts
+                        .iter()
+                        .find(|account| account.kind == AccountKind::Loan)
+                        .map(|account| account.id);
+                }
+                self.open_loan_modify()
+            }
             Act::LoanAdjust(kind) => {
                 // La pagina Prestiti disegna i comandi anche prima che
                 // l'utente scelga una riga: il primo prestito dell'archivio è
@@ -2481,6 +2744,9 @@ Le posizioni sono ordinate per questa colonna.",
                         .iter()
                         .find(|a| a.kind == AccountKind::Loan)
                         .map(|a| a.id);
+                }
+                if kind == 2 {
+                    return self.open_loan_balance_dialog();
                 }
                 // Anche senza un prestito selezionato il comando deve aprire
                 // la rettifica: il modulo mostra i propri campi e spiega
@@ -2523,15 +2789,18 @@ Le posizioni sono ordinate per questa colonna.",
                 // non è ancora caduta su una riga: in quel caso usa la prima
                 // operazione visibile, invece di lasciare il clic muto.
                 let selected = if self.page == Page::Register {
-                    self.register_selected_id.or_else(|| self.register.first().map(|view| view.tx.id))
+                    self.register_selected_id
+                        .or_else(|| self.register.first().map(|view| view.tx.id))
                 } else {
-                    self.tx_selected_id.or_else(|| self.transactions.first().map(|view| view.tx.id)).or_else(|| {
-                        self.app
-                            .db
-                            .transactions(&TxFilter::default())
-                            .ok()
-                            .and_then(|rows| rows.first().map(|view| view.tx.id))
-                    })
+                    self.tx_selected_id
+                        .or_else(|| self.transactions.first().map(|view| view.tx.id))
+                        .or_else(|| {
+                            self.app
+                                .db
+                                .transactions(&TxFilter::default())
+                                .ok()
+                                .and_then(|rows| rows.first().map(|view| view.tx.id))
+                        })
                 };
                 match selected {
                     Some(tx) => self.open_form(FormKind::Split, tx),
@@ -2548,7 +2817,7 @@ Le posizioni sono ordinate per questa colonna.",
                 true
             }
             Act::PrinterSetup => {
-                self.open_form(FormKind::Printer, 0);
+                self.open_report_print_dialog();
                 true
             }
             Act::Advice => {
@@ -2560,7 +2829,7 @@ Le posizioni sono ordinate per questa colonna.",
                 true
             }
             Act::Password => {
-                self.open_form(FormKind::Password, 0);
+                self.open_password_dialog();
                 true
             }
             Act::InvoicePay(id) => {
@@ -2571,7 +2840,11 @@ Le posizioni sono ordinate per questa colonna.",
                             self.status = format!(
                                 "Fattura {} {}",
                                 invoice.number,
-                                if paid { "segnata come incassata" } else { "riaperta" }
+                                if paid {
+                                    "segnata come incassata"
+                                } else {
+                                    "riaperta"
+                                }
                             )
                         }
                         Err(err) => self.status = format!("Fattura non aggiornata: {err}"),
@@ -2639,7 +2912,7 @@ Le posizioni sono ordinate per questa colonna.",
             Act::RestoreBackup => {
                 if let Some(path) = rfd::FileDialog::new()
                     .set_title("Ripristina un backup dell'archivio")
-                    .add_filter("Archivio Money", &["db", "mny", "mbf"])
+                    .add_filter("Archivio Cifra", &["db", "mny", "mbf"])
                     .pick_file()
                 {
                     match self.app.restore_from(&path) {
@@ -2674,10 +2947,10 @@ Le posizioni sono ordinate per questa colonna.",
             }
             Act::OnlineService(service) => {
                 let body = wide(&format!(
-                    "Il servizio «{service}» non è più disponibile: Microsoft Money 2000 lavora su un archivio locale e non si connette a Internet."
+                    "Il servizio «{service}» non è disponibile: Cifra lavora su un archivio locale e non si connette a Internet."
                 ));
                 unsafe {
-                    MessageBoxW(0, body.as_ptr(), wide("Microsoft Money").as_ptr(), 0x0000_0030);
+                    MessageBoxW(0, body.as_ptr(), wide("Cifra").as_ptr(), 0x0000_0030);
                 }
                 true
             }
@@ -2688,10 +2961,15 @@ Le posizioni sono ordinate per questa colonna.",
                     return true;
                 }
                 let body = wide(&format!(
-                    "{topic}\n\nLa Guida in linea completa è disponibile con F1 o dal menu ? > Guida in linea di Microsoft Money."
+                    "{topic}\n\nLa Guida in linea completa è disponibile con F1 o dal menu ? > Guida in linea di Cifra."
                 ));
                 unsafe {
-                    MessageBoxW(0, body.as_ptr(), wide("Guida di Microsoft Money").as_ptr(), 0x0000_0040);
+                    MessageBoxW(
+                        0,
+                        body.as_ptr(),
+                        wide("Guida di Cifra").as_ptr(),
+                        0x0000_0040,
+                    );
                 }
                 true
             }
@@ -2705,7 +2983,11 @@ Le posizioni sono ordinate per questa colonna.",
             }
             Act::ProductDelete(id) => {
                 if products::remove(&mut self.products, id) {
-                    match self.app.db.set_setting(products::SETTING_KEY, &products::to_json(&self.products)) {
+                    match self
+                        .app
+                        .db
+                        .set_setting(products::SETTING_KEY, &products::to_json(&self.products))
+                    {
                         Ok(()) => self.status = "Prodotto eliminato dal catalogo.".into(),
                         Err(err) => self.status = format!("Catalogo non aggiornato: {err}"),
                     }
@@ -2724,7 +3006,11 @@ Le posizioni sono ordinate per questa colonna.",
             }
             Act::PlanDelete(id) => {
                 if planning::remove(&mut self.plans, id) {
-                    match self.app.db.set_setting(planning::SETTING_KEY, &planning::to_json(&self.plans)) {
+                    match self
+                        .app
+                        .db
+                        .set_setting(planning::SETTING_KEY, &planning::to_json(&self.plans))
+                    {
                         Ok(()) => self.status = "Piano finanziario eliminato.".into(),
                         Err(err) => self.status = format!("Piano non aggiornato: {err}"),
                     }
@@ -2739,6 +3025,7 @@ Le posizioni sono ordinate per questa colonna.",
                     self.invest_collapsed.push(id);
                 }
                 self.invest_selected = Some(id);
+                self.invest_focus = true;
                 true
             }
             Act::PrintPage => {
@@ -2747,7 +3034,8 @@ Le posizioni sono ordinate per questa colonna.",
                         self.open_form(FormKind::PrintPreview, 0)
                     }
                     _ => {
-                        self.status = "La stampa è disponibile per registro, rendiconti e fatture.".into();
+                        self.status =
+                            "La stampa è disponibile per registro, rendiconti e fatture.".into();
                     }
                 }
                 true
@@ -2766,8 +3054,8 @@ Le posizioni sono ordinate per questa colonna.",
             }
             Act::OpenArchive => {
                 if let Some(path) = rfd::FileDialog::new()
-                    .set_title("Apri archivio Microsoft Money")
-                    .add_filter("File di Microsoft Money", &["mny", "mbf"])
+                    .set_title("Apri archivio Cifra")
+                    .add_filter("File di Cifra", &["mny", "mbf"])
                     .add_filter("Archivio della replica", &["db"])
                     .pick_file()
                 {
@@ -2776,11 +3064,16 @@ Le posizioni sono ordinate per questa colonna.",
                 true
             }
             Act::ImportQif => {
+                self.open_import_picker();
+                true
+            }
+            Act::ImportQifChoose => {
                 if let Some(path) = rfd::FileDialog::new()
                     .set_title("Importa operazioni QIF")
                     .add_filter("QIF", &["qif"])
                     .pick_file()
                 {
+                    self.template = None;
                     self.import_qif_path(&path);
                 }
                 true
@@ -2788,7 +3081,9 @@ Le posizioni sono ordinate per questa colonna.",
             Act::ExportQif => {
                 let path = crate::storage::data_dir().join("operazioni.qif");
                 match crate::qif::export(&self.app.db, &path, None) {
-                    Ok(count) => self.status = format!("Esportate {count} operazioni in {}", path.display()),
+                    Ok(count) => {
+                        self.status = format!("Esportate {count} operazioni in {}", path.display())
+                    }
                     Err(err) => self.status = format!("Esportazione non riuscita: {err}"),
                 }
                 true
@@ -2806,6 +3101,24 @@ Le posizioni sono ordinate per questa colonna.",
                 true
             }
             Act::Favorites => {
+                // Con un rendiconto aperto il comando «Aggiungi a preferiti»
+                // salva il rendiconto nel gruppo «Preferiti», che è dove
+                // l'originale lo ritrova; senza rendiconto aperto resta il
+                // preferito di pagina.
+                if let Some((gruppo, voce)) = self.reports.open {
+                    let titolo = rendiconti::preferiti::titolo(gruppo, voce);
+                    match rendiconti::preferiti::posizione(self, gruppo, voce) {
+                        Some(indice) => {
+                            rendiconti::preferiti::elimina(self, indice);
+                            self.status = format!("Rendiconto «{titolo}» tolto dai Preferiti.");
+                        }
+                        None => {
+                            rendiconti::preferiti::aggiungi(self, gruppo, voce);
+                            self.status = format!("Rendiconto «{titolo}» aggiunto ai Preferiti.");
+                        }
+                    }
+                    return true;
+                }
                 let key = self.page.title();
                 let raw = self.app.db.setting("favorites").unwrap_or_default();
                 let mut keys: Vec<String> = raw
@@ -2829,14 +3142,45 @@ Le posizioni sono ordinate per questa colonna.",
             Act::TemplateOpen(25605) => self.open_portfolio_sort(),
             Act::TemplateOpen(25606) => self.open_portfolio_grouping(),
             Act::TemplateOpen(25615) => self.open_portfolio_shares(),
+            Act::TemplateOpen(id) if fase1a::handles(id) => self.open_fase1a(id),
             Act::TemplateOpen(id) => self.open_template_id(id),
+            Act::TemplateOpenIndex(index) => self.open_template_index(index),
             Act::TemplateClose => {
                 self.template = None;
                 self.security = None;
                 self.loan_pending = None;
+                self.loan_wizard = None;
                 true
             }
+            Act::LoanWizardBack => self.fase1a_back(),
+            Act::LoanWizardNext => self.fase1a_confirm(),
             Act::TemplateButton(index) => {
+                // Fine del riepilogo prestito: il pulsante del footer non è un
+                // controllo del template, quindi arriva qui con un indice
+                // convenzionale e deve applicare il piano in attesa.
+                if self.template.as_ref().map(|dialog| dialog.template_id()) == Some(12346) {
+                    return self.loan_rate_apply();
+                }
+                if let Some(done) = self.fase1a_button(index) {
+                    return done;
+                }
+                // «Avanti >» della 12345: apre il passo scelto con il radio,
+                // come il pulsante del footer originale.
+                let mut loan_next = None;
+                if let Some(dialog) = self.template.as_ref() {
+                    if dialog.template_id() == 12345 && dialog.is_wired() && index == 1 {
+                        loan_next = [1063, 1064, 1065]
+                            .into_iter()
+                            .find(|id| dialog.checked_by_id(*id));
+                    }
+                }
+                if let Some(choice) = loan_next {
+                    return match choice {
+                        1063 => self.open_loan_payment_dialog(),
+                        1064 => self.open_loan_rate_dialog(),
+                        _ => self.open_loan_rename_dialog(),
+                    };
+                }
                 if matches!(
                     self.template.as_ref().map(|dialog| dialog.template_id()),
                     Some(12345) | Some(16168) | Some(16169)
@@ -2878,7 +3222,10 @@ Le posizioni sono ordinate per questa colonna.",
                         return done;
                     }
                 }
-                let press = self.template.as_mut().and_then(|dialog| dialog.press(index));
+                let press = self
+                    .template
+                    .as_mut()
+                    .and_then(|dialog| dialog.press(index));
                 match press {
                     Some(template::Press::Close) => {
                         self.template = None;
@@ -2930,29 +3277,50 @@ Le posizioni sono ordinate per questa colonna.",
                     self.portfolio_delete_pick(index, row)
                 } else if self.template.as_ref().map(|dialog| dialog.template_id()) == Some(25604) {
                     self.portfolio_accounts_pick(index, row)
+                } else if self.template.as_ref().map(|dialog| dialog.template_id()) == Some(12340) {
+                    let picked = self
+                        .template
+                        .as_mut()
+                        .is_some_and(|dialog| dialog.pick_combo_list_item(index, row));
+                    if picked {
+                        self.after_loan_combo_pick();
+                    }
+                    picked
                 } else {
                     false
                 }
             }
             Act::RegisterSelect(index) => {
+                self.register_focus = true;
                 self.register_selected = index;
                 self.register_selected_id = self.register.get(index).map(|row| row.tx.id);
                 true
             }
             Act::RegisterSort(column) => {
-                self.register_sort = if self.register_sort.0 == column {
+                // Il primo clic su una colonna ordina in modo crescente; dal
+                // secondo in poi si inverte, come nell'originale.
+                self.register_sort = if !self.register_sort_clicked {
+                    self.register_sort_clicked = true;
+                    (column, true)
+                } else if self.register_sort.0 == column {
                     (column, !self.register_sort.1)
                 } else {
                     (column, true)
                 };
                 self.sort_register();
-                let visible = ((476 - REGISTER_TOP) / ROW_HEIGHT).max(1) as usize;
-                let first = self.register_selected.saturating_sub(visible.saturating_sub(1));
+                let visible = ((522 - REGISTER_TOP) / ROW_HEIGHT).max(1) as usize;
+                let first = self
+                    .register_selected
+                    .saturating_sub(visible.saturating_sub(1));
                 self.scroll = first as i32 * ROW_HEIGHT;
                 true
             }
             Act::ToggleEntry => {
+                // La voce «Mostra moduli operazione» apre e chiude il pannello
+                // di inserimento del registro.
                 self.show_entry = !self.show_entry;
+                self.show_checks = self.show_entry;
+                self.show_modules = self.show_entry;
                 true
             }
             Act::FormFocus(index) => {
@@ -2985,9 +3353,13 @@ Le posizioni sono ordinate per questa colonna.",
                 true
             }
             Act::AccountFilter => {
-                let mut options: Vec<Option<i64>> =
-                    std::iter::once(None).chain(self.app.accounts.iter().map(|a| Some(a.id))).collect();
-                let at = options.iter().position(|v| *v == self.tx_account).unwrap_or(0);
+                let mut options: Vec<Option<i64>> = std::iter::once(None)
+                    .chain(self.app.accounts.iter().map(|a| Some(a.id)))
+                    .collect();
+                let at = options
+                    .iter()
+                    .position(|v| *v == self.tx_account)
+                    .unwrap_or(0);
                 self.tx_account = options[(at + 1) % options.len()];
                 options.clear();
                 self.scroll = 0;
@@ -3003,7 +3375,11 @@ Le posizioni sono ordinate per questa colonna.",
                 true
             }
             Act::Currency => {
-                let next = if self.app.settings_currency == "EUR" { "ITL" } else { "EUR" };
+                let next = if self.app.settings_currency == "EUR" {
+                    "ITL"
+                } else {
+                    "EUR"
+                };
                 self.app.settings_currency = next.to_string();
                 let _ = self.app.db.set_setting("currency", next);
                 self.status = format!("Valuta di visualizzazione: {}", next);
@@ -3012,7 +3388,9 @@ Le posizioni sono ordinate per questa colonna.",
             Act::ExportCsv => {
                 let path = crate::storage::data_dir().join("operazioni.csv");
                 match self.app.db.export_csv(&path) {
-                    Ok(count) => self.status = format!("Esportate {count} operazioni in {}", path.display()),
+                    Ok(count) => {
+                        self.status = format!("Esportate {count} operazioni in {}", path.display())
+                    }
                     Err(err) => self.status = format!("Esportazione non riuscita: {err}"),
                 }
                 true
@@ -3032,11 +3410,25 @@ Le posizioni sono ordinate per questa colonna.",
             Act::About => {
                 // La finestra «Informazioni su Microsoft Money» è un template
                 // vero del catalogo: si apre nel motore nativo.
-                if self.open_template_id(12000) {
+                // La finestra ha un vero OK: si apre cablata, così Invio e il
+                // pulsante chiudono il dialogo invece di mostrare l'avviso
+                // della conferma spenta.
+                if self.open_wired_template_id(12000) {
+                    // I due STATIC con `%1` della finestra originale: senza i
+                    // valori il dialogo mostra il segnaposto. Sono dati della
+                    // build, non del campo modificabile.
+                    if let Some(dialog) = self.template.as_mut() {
+                        // L'originale non mostra la riga «Versione di debug»
+                        // (il valore %1 è vuoto) e nasconde la registrazione
+                        // in linea perché il prodotto è già registrato.
+                        dialog.set_hidden_by_id(16152, true);
+                        dialog.set_hidden_by_id(1003, true);
+                        dialog.set_value_by_id(16500, "Numero di serie: 00-105-0300-00000000");
+                    }
                     return true;
                 }
                 let text = format!(
-                    "Microsoft Money 2000 — Edizione Italiana (Rust)\nVersione {}\n\nArchivio: {}",
+                    "Cifra — Archivio personale\nVersione {}\n\nProdotto indipendente, ispirato ai classici gestionali finanziari desktop.\n\nArchivio: {}",
                     crate::VERSION,
                     self.app.db_path.display()
                 );
@@ -3044,12 +3436,15 @@ Le posizioni sono ordinate per questa colonna.",
                     MessageBoxW(
                         0,
                         wide(&text).as_ptr(),
-                        wide("Informazioni su Microsoft Money").as_ptr(),
+                        wide("Informazioni su Cifra").as_ptr(),
                         0x0000_0040,
                     );
                 }
                 true
             }
+            // La guida è modale: i suoi comandi arrivano qui solo se il
+            // intercetto iniziale non li ha già gestiti.
+            _ => false,
         }
     }
 }
@@ -3220,8 +3615,8 @@ pub(super) fn menu_action(command: usize) -> Option<MenuAction> {
     // Catalogo delle finestre originali: ogni voce è un template del dump,
     // aperto dal motore nativo con i controlli veri e la conferma spenta.
     if let Some(index) = id.checked_sub(TEMPLATE_MENU_BASE) {
-        let template = crate::ui::dialogs_data::templates().get(index)?;
-        return Some(MenuAction::Act(Act::TemplateOpen(template.id)));
+        crate::ui::dialogs_data::templates().get(index)?;
+        return Some(MenuAction::Act(Act::TemplateOpenIndex(index)));
     }
     let action = match id {
         100 => MenuAction::Exit,
@@ -3229,9 +3624,20 @@ pub(super) fn menu_action(command: usize) -> Option<MenuAction> {
         102 => MenuAction::Act(Act::Forward),
         103 => MenuAction::Act(Act::ExportCsv),
         104 => MenuAction::Act(Act::Backup),
-        // La finestra «Informazioni su Microsoft Money» è un template vero:
-        // si apre nel motore nativo, non in un MessageBox.
-        105 => MenuAction::Act(Act::TemplateOpen(12000)),
+        // La finestra «Informazioni su Microsoft Money» passa dal comando di
+        // prodotto: apre il template con versione e numero di serie, non il
+        // guscio vuoto del catalogo.
+        105 | 127 => MenuAction::Act(Act::About),
+        // Comandi con lo stesso id dell'originale, usati dai flussi di
+        // cattura e dai menu storici.
+        89 => MenuAction::Act(Act::Advice),
+        // Comando di cattura: apre la modifica del prestito scelto con il
+        // percorso di prodotto (stessi valori del pulsante della pagina
+        // Prestiti), senza dipendere dalla posizione del clic.
+        4999 => MenuAction::Act(Act::LoanModify),
+        4996 => MenuAction::Act(Act::LoanWizard),
+        4998 => MenuAction::Act(Act::LoanNew),
+        4997 => MenuAction::Act(Act::LoanAdjust(2)),
         106 => MenuAction::Act(Act::Currency),
         80 => MenuAction::Act(Act::UpdateQuotes),
         213 => MenuAction::Act(Act::Help),
@@ -3286,19 +3692,17 @@ pub(super) fn menu_action(command: usize) -> Option<MenuAction> {
                 "Accesso ai dati sul Web",
                 "Opzioni di accesso a Internet",
                 "Impostazioni di connessione",
-                "Gestione contatti di Money",
+                "Rubrica contatti",
                 "Sincronizzazione dei dati",
                 "Opzioni di sincronizzazione",
             ];
             let index = (id - 3034).min(SERVICES.len() - 1);
             MenuAction::Act(Act::OnlineService(SERVICES[index]))
         }
-        3042 => MenuAction::Act(Act::HelpTopic(
-            "Informazioni per l'acquisto di Microsoft Money 2000",
-        )),
+        3042 => MenuAction::Act(Act::About),
         3043..=3049 => {
             const WEB: [&str; 7] = [
-                "Home Page Microsoft Money",
+                "Guida di Cifra",
                 "Domande frequenti",
                 "Supporto in linea",
                 "Commenti e suggerimenti",
@@ -3309,16 +3713,16 @@ pub(super) fn menu_action(command: usize) -> Option<MenuAction> {
             let index = (id - 3043).min(WEB.len() - 1);
             MenuAction::Act(Act::OnlineService(WEB[index]))
         }
-        3050 => MenuAction::Act(Act::OnlineService("Home Page Microsoft")),
+        3050 => MenuAction::Act(Act::OnlineService("Servizi in linea")),
         3051..=3057 => {
             const VIDEOS: [&str; 7] = [
-                "Presentazione di Money 2000",
-                "Le novità di Money 2000",
+                "Presentazione di Cifra",
+                "Le novità di Cifra",
                 "Filosofia del budget",
-                "Introduzione agli strumenti di pianificazione di Money",
+                "Introduzione agli strumenti di pianificazione",
                 "Introduzione alla Pianificazione",
-                "Gestione delle imposte con Money",
-                "Gestione degli investimenti con Money",
+                "Gestione delle imposte",
+                "Gestione degli investimenti",
             ];
             let index = (id - 3051).min(VIDEOS.len() - 1);
             MenuAction::Act(Act::HelpTopic(VIDEOS[index]))
@@ -3353,12 +3757,16 @@ impl Shell {
     }
 
     fn loan_rate_text(rate: f64) -> String {
-        format!("{rate:.2}").replace('.', ",")
+        format!("{rate:.2}")
+            .trim_end_matches('0')
+            .trim_end_matches('.')
+            .replace('.', ",")
     }
 
     /// Apre la scelta originale 12345. Il testo della finestra porta il nome
     /// e il tasso del prestito vero, non un esempio del dump.
     pub(super) fn open_loan_modify(&mut self) -> bool {
+        self.loan_modify_full = true;
         let Some(account_id) = self.loan_modify_target() else {
             self.status = "Nessun prestito registrato: non c'è un prestito da modificare.".into();
             return true;
@@ -3374,7 +3782,8 @@ impl Shell {
             return true;
         };
         let Ok(Some(terms)) = self.app.db.loan_terms(account_id) else {
-            self.status = "Il prestito non ha condizioni salvate: aprire prima le condizioni.".into();
+            self.status =
+                "Il prestito non ha condizioni salvate: aprire prima le condizioni.".into();
             return true;
         };
         let plan = self.app.db.loan_plan(account_id).unwrap_or_default();
@@ -3391,10 +3800,14 @@ impl Shell {
             return false;
         }
         if let Some(dialog) = self.template.as_mut() {
+            // Il testo è quello della risorsa 12345: la cattura originale
+            // mostra «Indicare quale parte…», non una frase riscritta.
             dialog.set_value_by_id(
                 13115,
-                "Modificare le informazioni sul prestito rateale.".to_string(),
+                "Indicare quale parte del prestito rateale si desidera modificare".to_string(),
             );
+            // La voce preselezionata dall'originale è «Altre informazioni».
+            dialog.set_checked_by_id(1065, true);
             dialog.set_footer(format!(
                 "Prestito: {} · tasso attuale {}% · scegliere una voce.",
                 account.name,
@@ -3432,7 +3845,9 @@ impl Shell {
         if let Some(dialog) = self.template.as_mut() {
             let previous = format!("{}%", Self::loan_rate_text(terms.annual_rate));
             dialog.set_value_by_id(13139, previous);
-            dialog.set_value_by_id(1069, Self::loan_rate_text(terms.annual_rate));
+            // La casella del nuovo tasso è vuota nell'originale: il tasso
+            // corrente è la didascalia «Importo precedente».
+            dialog.set_value_by_id(1069, String::new());
             let account_name = self
                 .app
                 .accounts
@@ -3479,10 +3894,15 @@ impl Shell {
         let row = plan.get(terms.paid as usize);
         let payment = row.map(|row| row.payment).unwrap_or(Money::ZERO);
         if let Some(dialog) = self.template.as_mut() {
-            dialog.set_value_by_id(13146, Self::loan_input_money(payment));
-            dialog.set_value_by_id(13149, Self::loan_input_money(terms.extra_payment));
-            dialog.set_value_by_id(1067, money(&self.app, payment));
-            dialog.set_value_by_id(13450, money(&self.app, terms.extra_payment));
+            // L'originale apre la casella vuota: il valore precedente è una
+            // didascalia, non il contenuto da modificare. La rata
+            // straordinaria non è un secondo campo dello stesso passo.
+            dialog.set_value_by_id(13146, String::new());
+            dialog.set_value_by_id(1067, money_number(payment));
+            for id in [13436, 13437, 13149, 13450] {
+                dialog.set_hidden_by_id(id, true);
+                dialog.set_value_by_id(id, String::new());
+            }
             let account_name = self
                 .app
                 .accounts
@@ -3490,9 +3910,7 @@ impl Shell {
                 .find(|account| account.id == account_id)
                 .map(|account| account.name.clone())
                 .unwrap_or_default();
-            dialog.set_footer(format!(
-                "Prestito: {account_name} · Invio: riepilogo."
-            ));
+            dialog.set_footer(format!("Prestito: {account_name} · Invio: riepilogo."));
             if let Some(index) = dialog.control_index(13146) {
                 dialog.focus_control(index);
             }
@@ -3503,6 +3921,142 @@ impl Shell {
 
     fn loan_input_money(value: Money) -> String {
         format!("{:.2}", value.units()).replace('.', ",")
+    }
+
+    /// Rettifica saldo (12289): il saldo mostrato è quello del conto prestito
+    /// nell'archivio, non un segnaposto; la data è quella della modifica.
+    fn open_loan_balance_dialog(&mut self) -> bool {
+        let Some(account_id) = self.loan_modify_target() else {
+            self.status = "Nessun prestito registrato: non c'è un saldo da rettificare.".into();
+            return true;
+        };
+        let Some(summary) = self
+            .app
+            .snapshot
+            .accounts
+            .iter()
+            .find(|summary| summary.account.id == account_id)
+        else {
+            self.status = "Il prestito scelto non è più nell'archivio.".into();
+            return true;
+        };
+        let balance = summary.balance.abs();
+        let account_name = summary.account.name.clone();
+        if !self.open_wired_template_id(12289) {
+            return false;
+        }
+        self.loan_modify_account = Some(account_id);
+        if let Some(dialog) = self.template.as_mut() {
+            dialog.set_value_by_id(16328, money_number(balance));
+            dialog.set_value_by_id(16331, date_it(crate::model::today()));
+            // Le categorie del movimento di rettifica non sono preselezionate
+            // nell'originale: i due COMBOBOX si popolano dal piano dei conti.
+            let categories: Vec<String> = self
+                .app
+                .categories
+                .iter()
+                .map(|category| category.name.clone())
+                .collect();
+            dialog.set_list_rows(16339, &categories);
+            dialog.set_list_rows(16340, &categories);
+            // Nessuna categoria è preselezionata nell'originale.
+            dialog.set_value_by_id(16339, String::new());
+            dialog.set_value_by_id(16340, String::new());
+            dialog.set_footer(format!(
+                "Rettifica saldo del prestito: {} · OK registra la rettifica.",
+                account_name
+            ));
+        }
+        true
+    }
+
+    /// Imposta grafici e rendiconti (12233): stampante, orientamento e foglio
+    /// vengono dalle impostazioni reali, non dal testo del template.
+    pub(super) fn open_report_print_dialog(&mut self) {
+        if !self.open_wired_template_id(12233) {
+            return;
+        }
+        let paper = crate::ui::session::PrinterSettings::PAPERS
+            .get(
+                self.app
+                    .printer
+                    .paper
+                    .min(crate::ui::session::PrinterSettings::PAPERS.len() - 1),
+            )
+            .map(|(name, _, _)| *name)
+            .unwrap_or("A4");
+        if let Some(dialog) = self.template.as_mut() {
+            dialog.set_value_by_id(1136, "Microsoft Print to PDF");
+            dialog.set_value_by_id(1137, paper.to_string());
+            // La stampante di sistema non espone un vassoio: l'originale
+            // mostra il campo spento e vuoto, non un valore inventato.
+            dialog.set_value_by_id(1138, "");
+            dialog.set_value_by_id(1038, "Rete...");
+            dialog.set_checked_by_id(1056, !self.app.printer.landscape);
+            dialog.set_checked_by_id(1057, self.app.printer.landscape);
+            dialog.set_footer(format!(
+                "Stampa grafico/rendiconto · {} · {}.",
+                if self.app.printer.landscape {
+                    "Orizzontale"
+                } else {
+                    "Verticale"
+                },
+                paper
+            ));
+        }
+    }
+
+    /// Nuova password (12042): il campo è vuoto e il testo è quello della
+    /// risorsa; la password non viene mai mostrata né scritta in chiaro.
+    fn open_password_dialog(&mut self) {
+        if !self.open_wired_template_id(12042) {
+            return;
+        }
+        if let Some(dialog) = self.template.as_mut() {
+            dialog.set_value_by_id(16422, "Nuova password:");
+            dialog.set_value_by_id(16423, String::new());
+            dialog.set_footer("Nuova password dell'archivio · massimo 14 caratteri.".to_string());
+        }
+        self.status = "Nuova password: massimo 14 caratteri.".into();
+    }
+
+    /// Importa QIF: il comando apre il picker originale 12072 e popola
+    /// l'elenco con i file QIF della cartella corrente.
+    fn open_import_picker(&mut self) {
+        if !self.open_wired_template_id(12072) {
+            return;
+        }
+        let mut folder = std::env::current_dir().unwrap_or_default();
+        let mut files = Vec::new();
+        if let Ok(entries) = std::fs::read_dir(&folder) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path
+                    .extension()
+                    .and_then(|ext| ext.to_str())
+                    .map(|ext| ext.eq_ignore_ascii_case("qif"))
+                    .unwrap_or(false)
+                {
+                    files.push(
+                        path.file_name()
+                            .unwrap_or_default()
+                            .to_string_lossy()
+                            .into_owned(),
+                    );
+                }
+            }
+        }
+        files.sort();
+        let name = folder
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| folder.display().to_string());
+        if let Some(dialog) = self.template.as_mut() {
+            dialog.set_value_by_id(1088, name);
+            dialog.set_list_rows(1120, &files);
+            dialog.set_footer("Importa operazioni QIF · scegliere un file e Importa.".to_string());
+        }
+        self.status = "Importa operazioni QIF: scegliere un file.".into();
     }
 
     fn open_loan_rename_dialog(&mut self) -> bool {
@@ -3522,10 +4076,11 @@ impl Shell {
         };
         self.loan_modify_account = Some(account_id);
         self.loan_pending = None;
-        // La variante completa 16169 aggiunge il nome fonetico; il modello lo
-        // conserva nella colonna `accounts.phonetic`. La 16168 resta
-        // supportata come variante ridotta (stesso esito, senza fonetico).
-        if !self.open_wired_template_id(16169) {
+        // Il percorso del wizard 12345 usa la variante ridotta 16168, quella
+        // certificata: nome precedente e nuovo nome, senza il campo fonetico
+        // della variante completa 16169, che resta il comando Modifica.
+        let rename_id = if self.loan_modify_full { 16169 } else { 16168 };
+        if !self.open_wired_template_id(rename_id) {
             return false;
         }
         if let Some(dialog) = self.template.as_mut() {
@@ -3618,27 +4173,24 @@ impl Shell {
         let payment = first.map(|row| row.payment).unwrap_or(Money::ZERO);
         let expenses = first.map(|row| row.expenses).unwrap_or(Money::ZERO);
         let total = payment + expenses;
-        let date = first.map(|row| row.date).unwrap_or_else(crate::model::today);
-        let remaining = new_plan.len().saturating_sub(paid);
+        // L'originale mostra la data in cui la modifica diventa efficace, non
+        // la scadenza della prima rata; i pagamenti ancora da aggiornare sono
+        // quelli già saldati, non le rate future.
+        let date = crate::model::today();
         if let Some(dialog) = self.template.as_mut() {
-            dialog.set_value_by_id(13141, money(&self.app, payment));
-            dialog.set_value_by_id(1066, money(&self.app, expenses));
-            dialog.set_value_by_id(1067, money(&self.app, total));
+            dialog.set_value_by_id(13141, money_number(payment));
+            dialog.set_value_by_id(1066, money_number(expenses));
+            dialog.set_value_by_id(1067, money_number(total));
             dialog.set_value_by_id(13139, format!("{}%", Self::loan_rate_text(effective_rate)));
             dialog.set_value_by_id(1068, date_it(date));
-            dialog.set_value_by_id(13143, format!("{remaining} rate"));
-            // Le due colonne del riepilogo sono "Normale" e "Straordinario".
-            // La colonna normale porta capitale, interessi e altre spese; la
-            // straordinaria mostra solo la rata aggiuntiva quando c'è, invece
-            // di duplicare importo e data del pagamento normale.
-            let (extra_text, extra_date) = if extra_payment.cents() > 0 {
-                (money(&self.app, extra_payment), date_it(date))
-            } else {
-                (String::new(), String::new())
-            };
-            dialog.set_value_by_id(13142, extra_text.clone());
-            dialog.set_value_by_id(1069, extra_text);
-            dialog.set_value_by_id(13144, extra_date);
+            dialog.set_value_by_id(13143, paid.to_string());
+            // Il riepilogo certificato ha una sola colonna: le intestazioni e
+            // i campi della colonna straordinaria sono risorse del template,
+            // ma l'originale non li mostra quando non c'è una rata extra.
+            for id in [13436, 13437, 13142, 1069, 13144] {
+                dialog.set_hidden_by_id(id, true);
+                dialog.set_value_by_id(id, String::new());
+            }
             let account_name = self
                 .app
                 .accounts
@@ -3750,8 +4302,7 @@ impl Shell {
         } else {
             let Some(value) = crate::money::parse_amount(&raw_extra) else {
                 self.status =
-                    "Rata straordinaria non valida: scrivere un importo, per esempio 50,00."
-                        .into();
+                    "Rata straordinaria non valida: scrivere un importo, per esempio 50,00.".into();
                 return true;
             };
             value
@@ -3771,20 +4322,18 @@ impl Shell {
             (terms.annual_rate, false)
         } else {
             let Some(total_payment) = crate::money::parse_amount(&raw_regular) else {
-                self.status =
-                    "Importo non valido: scrivere un importo, per esempio 869,88.".into();
+                self.status = "Importo non valido: scrivere un importo, per esempio 869,88.".into();
                 return true;
             };
             if total_payment.cents() <= 0 {
-                self.status = "L'importo di capitale più interessi deve essere maggiore di zero."
-                    .into();
+                self.status =
+                    "L'importo di capitale più interessi deve essere maggiore di zero.".into();
                 return true;
             }
             let base_payment = total_payment - extra_payment;
             if base_payment.cents() <= 0 {
                 self.status =
-                    "La rata straordinaria assorbe l'importo: aumentare l'importo regolare."
-                        .into();
+                    "La rata straordinaria assorbe l'importo: aumentare l'importo regolare.".into();
                 return true;
             }
             let Some(rate) = loans::rate_for_payment(principal, base_payment, future_months) else {
@@ -3918,7 +4467,8 @@ impl Shell {
             return true;
         };
         if account.name == name && account.phonetic == phonetic {
-            self.status = "Nome e fonetico del prestito non sono cambiati: nessuna scrittura.".into();
+            self.status =
+                "Nome e fonetico del prestito non sono cambiati: nessuna scrittura.".into();
             return true;
         }
         let old_name = account.name.clone();
@@ -3929,9 +4479,8 @@ impl Shell {
                 self.template = None;
                 self.loan_pending = None;
                 self.reload();
-                self.status = format!(
-                    "Prestito rinominato: «{old_name}» → «{name}», fonetico «{phonetic}»."
-                );
+                self.status =
+                    format!("Prestito rinominato: «{old_name}» → «{name}», fonetico «{phonetic}».");
                 true
             }
             Err(err) => {
@@ -3965,6 +4514,19 @@ mod tests {
             memo: String::new(),
             splits: Vec::new(),
         }
+    }
+
+    /// L'OK della finestra Informazioni è un pulsante vero: apre il template
+    /// cablato e chiude, invece di mostrare l'avviso della conferma spenta.
+    #[test]
+    fn le_informazioni_si_chiudono_con_ok() {
+        let mut shell = Shell::new(headless_app());
+        assert!(shell.activate(Act::About));
+        let dialog = shell.template.as_ref().expect("finestra Informazioni");
+        assert_eq!(dialog.template_id(), 12000);
+        assert!(dialog.is_wired());
+        assert!(shell.security_confirm());
+        assert!(shell.template.is_none());
     }
 
     fn names(accounts: Vec<Account>) -> Vec<String> {
@@ -4048,7 +4610,12 @@ mod tests {
         form.fields[8].value = "250.000,00".into();
         assert!(shell.activate(Act::FormOk));
 
-        let saved = shell.app.db.transaction(tx.id).unwrap().expect("operazione");
+        let saved = shell
+            .app
+            .db
+            .transaction(tx.id)
+            .unwrap()
+            .expect("operazione");
         assert_eq!(saved.amount, Money::from_units(1_234_567));
         assert_eq!(saved.vat, Some(Money::from_units(250_000)));
         assert_eq!(saved.vat_user, Some(Money::from_units(250_000)));
@@ -4065,7 +4632,11 @@ mod tests {
             .take(2)
             .cloned()
             .collect();
-        assert_eq!(accounts.len(), 2, "servono due conti correnti nella fixture");
+        assert_eq!(
+            accounts.len(),
+            2,
+            "servono due conti correnti nella fixture"
+        );
         let mut zeta = accounts[0].clone();
         zeta.name = "Zeta".into();
         zeta.institution = "Banca B".into();
@@ -4103,7 +4674,11 @@ mod tests {
             .take(2)
             .map(|account| account.id)
             .collect();
-        assert_eq!(bank_ids.len(), 2, "servono due conti correnti nella fixture");
+        assert_eq!(
+            bank_ids.len(),
+            2,
+            "servono due conti correnti nella fixture"
+        );
         let today = chrono::Local::now().date_naive();
         let mut first = scheduled(bank_ids[0], today + chrono::Duration::days(5), -12_500);
         let mut second = scheduled(bank_ids[0], today + chrono::Duration::days(10), 30_000);
@@ -4118,7 +4693,9 @@ mod tests {
         shell.account = Some(bank_ids[0]);
         shell.forecast_days = 30;
         let opening = shell.app.db.balance(bank_ids[0]).unwrap();
-        let report = shell.forecast_at(today).expect("previsione del conto aperto");
+        let report = shell
+            .forecast_at(today)
+            .expect("previsione del conto aperto");
         assert_eq!(report.account_id, bank_ids[0]);
         assert_eq!(report.days, 30);
         assert_eq!(report.from, today);
@@ -4182,12 +4759,18 @@ mod tests {
         reopened.account = Some(bank);
         assert!(reopened.activate(Act::Forecast));
         assert_eq!(
-            reopened.template.as_ref().map(|dialog| dialog.template_id()),
+            reopened
+                .template
+                .as_ref()
+                .map(|dialog| dialog.template_id()),
             Some(12417)
         );
         assert!(reopened.activate(Act::ForecastToggle));
         assert_eq!(
-            reopened.template.as_ref().map(|dialog| dialog.template_id()),
+            reopened
+                .template
+                .as_ref()
+                .map(|dialog| dialog.template_id()),
             Some(12395)
         );
         assert_eq!(
@@ -4217,7 +4800,10 @@ mod tests {
         assert!(shell.form_submit());
         assert_eq!(shell.forecast_days, 365);
         assert_eq!(shell.forecast_view, ForecastView::Minimal);
-        assert_eq!(shell.app.db.setting(FORECAST_SETTING).as_deref(), Some("365"));
+        assert_eq!(
+            shell.app.db.setting(FORECAST_SETTING).as_deref(),
+            Some("365")
+        );
         assert_eq!(
             shell.app.db.setting(FORECAST_VIEW_SETTING).as_deref(),
             Some("minimal")
@@ -4313,7 +4899,10 @@ mod tests {
         reopened.account = Some(bank);
         assert!(reopened.activate(Act::Forecast));
         assert_eq!(
-            reopened.template.as_ref().map(|dialog| dialog.template_id()),
+            reopened
+                .template
+                .as_ref()
+                .map(|dialog| dialog.template_id()),
             Some(12413)
         );
         assert!(reopened
@@ -4334,7 +4923,10 @@ mod tests {
         );
         assert!(reopened.activate(Act::Forecast));
         assert_eq!(
-            reopened.template.as_ref().map(|dialog| dialog.template_id()),
+            reopened
+                .template
+                .as_ref()
+                .map(|dialog| dialog.template_id()),
             Some(12395)
         );
         drop(reopened);
@@ -4356,7 +4948,9 @@ mod tests {
         shell.account = Some(bank);
         shell.forecast_days = 30;
         let today = chrono::Local::now().date_naive();
-        let report = shell.forecast_at(today).expect("previsione del conto aperto");
+        let report = shell
+            .forecast_at(today)
+            .expect("previsione del conto aperto");
 
         for id in [12413, 12414] {
             assert!(shell.activate(Act::TemplateOpen(id)));
@@ -4463,7 +5057,10 @@ mod tests {
         let path = temp_db("raggruppamento-portafoglio");
         let _ = std::fs::remove_file(&path);
         let mut shell = Shell::new(headless_app_at(&path));
-        assert!(!shell.holdings.is_empty(), "la fixture deve avere posizioni");
+        assert!(
+            !shell.holdings.is_empty(),
+            "la fixture deve avere posizioni"
+        );
         assert!(shell.activate(Act::Go(Page::Portfolio)));
         let kind = shell.holdings[0].kind.clone();
 
@@ -4551,7 +5148,8 @@ mod tests {
 
     #[test]
     fn prezzi_movimenti_modulo_nativo_conserva_i_millesimi() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".parity")
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(".parity")
             .join(format!("investment-shell-test-{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         let path = dir.join("shell.db");
@@ -4567,7 +5165,12 @@ mod tests {
         assert_eq!(movement.amount, Money::from_cents(-99_932));
         drop(shell);
         let app = headless_app_at(&path);
-        assert!(app.db.investment_transactions(None).unwrap().iter().any(|row| row.price.milli() == 13_878));
+        assert!(app
+            .db
+            .investment_transactions(None)
+            .unwrap()
+            .iter()
+            .any(|row| row.price.milli() == 13_878));
         drop(app);
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -4607,8 +5210,14 @@ mod tests {
             .iter()
             .any(|account| account.name == "Investimenti test"
                 && account.kind == AccountKind::Investment));
-        assert!(shell.securities.iter().any(|security| security.symbol == "TST"));
-        assert!(shell.holdings.iter().any(|holding| holding.name == "Titolo test"));
+        assert!(shell
+            .securities
+            .iter()
+            .any(|security| security.symbol == "TST"));
+        assert!(shell
+            .holdings
+            .iter()
+            .any(|holding| holding.name == "Titolo test"));
         drop(shell);
 
         let app = headless_app_at(&path);
@@ -4617,7 +5226,10 @@ mod tests {
             .iter()
             .any(|account| account.name == "Investimenti test"
                 && account.kind == AccountKind::Investment));
-        assert!(app.holdings.iter().any(|holding| holding.name == "Titolo test"));
+        assert!(app
+            .holdings
+            .iter()
+            .any(|holding| holding.name == "Titolo test"));
         remove_db(&path);
     }
 
@@ -4635,20 +5247,15 @@ mod tests {
         assert_eq!(form.fields[1].index, 3, "tipo investimenti preselezionato");
         form.fields[0].value = "Conto wizard".into();
         assert!(shell.form_submit());
-        assert!(shell
-            .app
-            .accounts
-            .iter()
-            .any(|account| account.name == "Conto wizard"
-                && account.kind == AccountKind::Investment));
+        assert!(shell.app.accounts.iter().any(
+            |account| account.name == "Conto wizard" && account.kind == AccountKind::Investment
+        ));
         drop(shell);
 
         let app = headless_app_at(&path);
-        assert!(app
-            .accounts
-            .iter()
-            .any(|account| account.name == "Conto wizard"
-                && account.kind == AccountKind::Investment));
+        assert!(app.accounts.iter().any(
+            |account| account.name == "Conto wizard" && account.kind == AccountKind::Investment
+        ));
         remove_db(&path);
     }
 
@@ -4676,10 +5283,18 @@ mod tests {
             Some(25615)
         );
         assert_eq!(
-            shell.template.as_ref().map(|dialog| dialog.value_by_id(1549)),
+            shell
+                .template
+                .as_ref()
+                .map(|dialog| dialog.value_by_id(1549)),
             Some(before.account_name.clone())
         );
-        let edit = shell.template.as_ref().unwrap().control_index(2132).unwrap();
+        let edit = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(2132)
+            .unwrap();
         let ok = shell.template.as_ref().unwrap().control_index(1).unwrap();
         assert!(shell.activate(Act::TemplateControl(edit)));
         shell
@@ -4741,14 +5356,14 @@ mod tests {
             .expect("movimenti della fixture")
             .len();
         assert!(shell.activate(Act::PortfolioShares));
-        shell
-            .template
-            .as_mut()
-            .unwrap()
-            .set_value_by_id(2132, "0");
+        shell.template.as_mut().unwrap().set_value_by_id(2132, "0");
         assert!(shell.template_key(0x0D));
         assert!(shell.template.is_some(), "la finestra deve restare aperta");
-        assert!(shell.status.contains("maggiore di zero"), "{}", shell.status);
+        assert!(
+            shell.status.contains("maggiore di zero"),
+            "{}",
+            shell.status
+        );
         assert_eq!(
             shell
                 .app
@@ -4839,15 +5454,13 @@ mod tests {
         assert!(shell.activate(Act::TemplateButton(ok)));
         assert!(shell.template.is_none(), "la conferma chiude la finestra");
         assert!(!shell.holdings.iter().any(|holding| {
-            holding.holding.account_id == account_id
-                && holding.holding.security_id == security_id
+            holding.holding.account_id == account_id && holding.holding.security_id == security_id
         }));
         drop(shell);
 
         let reopened = headless_app_at(&path);
         assert!(!reopened.holdings.iter().any(|holding| {
-            holding.holding.account_id == account_id
-                && holding.holding.security_id == security_id
+            holding.holding.account_id == account_id && holding.holding.security_id == security_id
         }));
         assert!(!reopened
             .db
@@ -4889,7 +5502,11 @@ mod tests {
         assert!(shell.holdings.is_empty(), "archivio senza posizioni");
         assert!(shell.activate(Act::PortfolioDelete));
         assert!(shell.template.is_none());
-        assert!(shell.status.contains("Nessuna posizione"), "{}", shell.status);
+        assert!(
+            shell.status.contains("Nessuna posizione"),
+            "{}",
+            shell.status
+        );
         remove_db(&path);
     }
 
@@ -4940,7 +5557,12 @@ mod tests {
             .db
             .delete_portfolio_position(position.account_id, position.security_id)
             .expect("rimozione esterna");
-        let movements = shell.app.db.investment_transactions(None).expect("movimenti").len();
+        let movements = shell
+            .app
+            .db
+            .investment_transactions(None)
+            .expect("movimenti")
+            .len();
         let openings = shell.app.db.holdings().expect("aperture").len();
         assert!(shell.template_key(0x0D));
         assert_eq!(
@@ -4949,7 +5571,12 @@ mod tests {
         );
         assert!(shell.status.contains("non è più"), "{}", shell.status);
         assert_eq!(
-            shell.app.db.investment_transactions(None).expect("movimenti").len(),
+            shell
+                .app
+                .db
+                .investment_transactions(None)
+                .expect("movimenti")
+                .len(),
             movements
         );
         assert_eq!(shell.app.db.holdings().expect("aperture").len(), openings);
@@ -4980,7 +5607,10 @@ mod tests {
         );
         let ok = shell.template.as_ref().unwrap().control_index(1).unwrap();
         assert!(shell.activate(Act::TemplateButton(ok)));
-        assert!(shell.template.is_some(), "la finestra del catalogo resta aperta");
+        assert!(
+            shell.template.is_some(),
+            "la finestra del catalogo resta aperta"
+        );
         assert!(shell.status.contains("disattivata"), "{}", shell.status);
     }
 
@@ -5010,8 +5640,7 @@ mod tests {
             .unwrap();
         let before_total = super::investimenti::portfolio_total(&shell);
         assert!(super::investimenti::portfolio_has_account_line(
-            &shell,
-            chosen.id
+            &shell, chosen.id
         ));
 
         assert!(shell.activate(Act::PortfolioAccounts));
@@ -5050,8 +5679,7 @@ mod tests {
             "il totale del portafoglio deve scendere escludendo un conto valorizzato"
         );
         assert!(!super::investimenti::portfolio_has_account_line(
-            &shell,
-            chosen.id
+            &shell, chosen.id
         ));
 
         drop(shell);
@@ -5072,7 +5700,12 @@ mod tests {
                 .as_deref(),
             Some(excluded.as_str())
         );
-        let list = reopened.template.as_ref().unwrap().control_index(1005).unwrap();
+        let list = reopened
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1005)
+            .unwrap();
         assert!(reopened.activate(Act::TemplateListItem(list, row)));
         assert_eq!(
             reopened
@@ -5082,7 +5715,10 @@ mod tests {
                 .as_deref(),
             Some("")
         );
-        assert_eq!(super::investimenti::portfolio_total(&reopened), before_total);
+        assert_eq!(
+            super::investimenti::portfolio_total(&reopened),
+            before_total
+        );
         remove_db(&path);
     }
 
@@ -5096,9 +5732,19 @@ mod tests {
         let first = accounts[0].id;
         let second = accounts[1].id;
         assert!(shell.activate(Act::PortfolioAccounts));
-        let list = shell.template.as_ref().unwrap().control_index(1005).unwrap();
+        let list = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1005)
+            .unwrap();
         assert!(shell.template.as_mut().unwrap().select_list_row(1005, 0));
-        let up = shell.template.as_ref().unwrap().control_index(2109).unwrap();
+        let up = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(2109)
+            .unwrap();
         assert!(shell.activate(Act::TemplateButton(up)));
         assert!(shell.status.contains("primo"), "{}", shell.status);
         assert!(shell
@@ -5107,7 +5753,12 @@ mod tests {
             .setting(super::investimenti::PORTFOLIO_ORDER_SETTING)
             .is_none());
 
-        let down = shell.template.as_ref().unwrap().control_index(2110).unwrap();
+        let down = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(2110)
+            .unwrap();
         assert!(shell.activate(Act::TemplateButton(down)));
         let order = shell
             .app
@@ -5119,7 +5770,12 @@ mod tests {
         assert_eq!(ordered[0].id, second);
         assert_eq!(ordered[1].id, first);
 
-        let sort = shell.template.as_ref().unwrap().control_index(1027).unwrap();
+        let sort = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1027)
+            .unwrap();
         assert!(shell.activate(Act::TemplateButton(sort)));
         let ordered = super::investimenti::portfolio_accounts_ordered(&shell);
         let mut expected = ordered
@@ -5164,7 +5820,12 @@ mod tests {
         let mut shell = Shell::new(headless_app_at(&path));
         let before = super::investimenti::portfolio_accounts_ordered(&shell).len();
         assert!(shell.activate(Act::PortfolioAccounts));
-        let new = shell.template.as_ref().unwrap().control_index(1028).unwrap();
+        let new = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1028)
+            .unwrap();
         assert!(shell.activate(Act::TemplateButton(new)));
         assert!(shell.template.is_none());
         let form = shell.form.as_ref().expect("modulo Nuovo conto");
@@ -5213,10 +5874,20 @@ mod tests {
         assert!(shell.activate(Act::PortfolioAccounts));
         assert_eq!(shell.template.as_ref().unwrap().list_len(1005), 0);
         assert!(shell.status.contains("Nessun conto"), "{}", shell.status);
-        let up = shell.template.as_ref().unwrap().control_index(2109).unwrap();
+        let up = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(2109)
+            .unwrap();
         assert!(shell.activate(Act::TemplateButton(up)));
         assert!(shell.status.contains("Scegliere"), "{}", shell.status);
-        let sort = shell.template.as_ref().unwrap().control_index(1027).unwrap();
+        let sort = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1027)
+            .unwrap();
         assert!(shell.activate(Act::TemplateButton(sort)));
         assert!(shell.status.contains("Nessun conto"), "{}", shell.status);
         assert!(shell
@@ -5246,8 +5917,17 @@ mod tests {
         let missing = shell.portfolio_accounts_ids[0];
         shell.app.db.delete_account(missing).expect("conto rimosso");
         shell.app.reload();
-        assert!(!shell.app.accounts.iter().any(|account| account.id == missing));
-        let list = shell.template.as_ref().unwrap().control_index(1005).unwrap();
+        assert!(!shell
+            .app
+            .accounts
+            .iter()
+            .any(|account| account.id == missing));
+        let list = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1005)
+            .unwrap();
         assert!(shell.activate(Act::TemplateListItem(list, 0)));
         assert!(shell.status.contains("non è più"), "{}", shell.status);
         assert!(shell
@@ -5266,11 +5946,23 @@ mod tests {
     fn il_catalogo_apre_i_conti_del_portafoglio_in_sola_lettura() {
         let mut shell = Shell::new(headless_app());
         assert!(shell.activate(Act::TemplateOpen(25604)));
-        let new = shell.template.as_ref().unwrap().control_index(1028).unwrap();
+        let new = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1028)
+            .unwrap();
         assert!(shell.activate(Act::TemplateButton(new)));
-        assert!(shell.template.is_some(), "la finestra del catalogo resta aperta");
+        assert!(
+            shell.template.is_some(),
+            "la finestra del catalogo resta aperta"
+        );
         assert!(shell.form.is_none(), "il catalogo non apre moduli");
-        assert!(shell.status.contains("non è ancora cablata"), "{}", shell.status);
+        assert!(
+            shell.status.contains("non è ancora cablata"),
+            "{}",
+            shell.status
+        );
         assert!(shell
             .app
             .db
@@ -5287,7 +5979,9 @@ pub(super) fn handle_menu(hwnd: Hwnd, shell: &mut Shell, command: usize) {
     }
     match menu_action(command) {
         // «Esci» passa dalla stessa domanda della X.
-        Some(MenuAction::Exit) => unsafe { PostMessageW(hwnd, WM_CLOSE, 0, 0); },
+        Some(MenuAction::Exit) => unsafe {
+            PostMessageW(hwnd, WM_CLOSE, 0, 0);
+        },
         Some(MenuAction::Act(act)) => {
             shell.activate(act);
         }
@@ -5338,7 +6032,11 @@ mod loan_modify_tests {
         remove_db(&path);
         let mut shell = Shell::new(headless_app_at(&path));
         let mut account = Account::new("Mutuo di prova", AccountKind::Loan);
-        let id = shell.app.db.save_account(&mut account).expect("conto prestito");
+        let id = shell
+            .app
+            .db
+            .save_account(&mut account)
+            .expect("conto prestito");
         let start = chrono::Local::now().date_naive() + chrono::Duration::days(30);
         shell
             .app
@@ -5347,7 +6045,7 @@ mod loan_modify_tests {
                 Money::from_units(10_000),
                 5.0,
                 12,
-                loans::                LoanMethod::French,
+                loans::LoanMethod::French,
                 start,
                 Money::ZERO,
                 Money::ZERO,
@@ -5366,7 +6064,12 @@ mod loan_modify_tests {
             shell.template.as_ref().map(|dialog| dialog.template_id()),
             Some(12345)
         );
-        let payment = shell.template.as_ref().unwrap().control_index(1063).unwrap();
+        let payment = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1063)
+            .unwrap();
         assert!(shell.activate(Act::TemplateButton(payment)));
         assert_eq!(
             shell.template.as_ref().map(|dialog| dialog.template_id()),
@@ -5382,7 +6085,12 @@ mod loan_modify_tests {
             shell.template.as_ref().map(|dialog| dialog.template_id()),
             Some(12345)
         );
-        let rate = shell.template.as_ref().unwrap().control_index(1064).unwrap();
+        let rate = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1064)
+            .unwrap();
         assert!(shell.activate(Act::TemplateButton(rate)));
         assert_eq!(
             shell.template.as_ref().map(|dialog| dialog.template_id()),
@@ -5397,8 +6105,11 @@ mod loan_modify_tests {
         let before_tx = tx_count(&shell, id);
         open_rate(&mut shell);
         let dialog = shell.template.as_ref().unwrap();
-        assert_eq!(dialog.value_by_id(13139), "5,00%");
-        assert_eq!(dialog.value_by_id(1069), "5,00");
+        assert_eq!(dialog.value_by_id(13139), "5%");
+        assert!(
+            dialog.value_by_id(1069).is_empty(),
+            "colonna straordinaria nascosta"
+        );
         shell
             .template
             .as_mut()
@@ -5411,8 +6122,8 @@ mod loan_modify_tests {
             "il riepilogo originale deve precedere la scrittura"
         );
         let summary = shell.template.as_ref().unwrap();
-        assert_eq!(summary.value_by_id(1068), date_it(shell.loan_plan[0].date));
-        assert_eq!(summary.value_by_id(13143), "12 rate");
+        assert_eq!(summary.value_by_id(1068), date_it(crate::model::today()));
+        assert_eq!(summary.value_by_id(13143), "0");
         assert!(summary.value_by_id(13141).contains("866"));
         assert!(
             summary.value_by_id(13142).is_empty(),
@@ -5442,11 +6153,21 @@ mod loan_modify_tests {
         reopened.loan_account = Some(id);
         reopened.loan_modify_account = Some(id);
         assert!(reopened.activate(Act::LoanModify));
-        let rate = reopened.template.as_ref().unwrap().control_index(1064).unwrap();
+        let rate = reopened
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1064)
+            .unwrap();
         assert!(reopened.activate(Act::TemplateButton(rate)));
-        assert_eq!(
-            reopened.template.as_ref().unwrap().value_by_id(1069),
-            "7,25"
+        assert!(
+            reopened
+                .template
+                .as_ref()
+                .unwrap()
+                .value_by_id(1069)
+                .is_empty(),
+            "il nuovo tasso si digita, non si precompila"
         );
         drop(reopened);
         remove_db(&path);
@@ -5458,7 +6179,12 @@ mod loan_modify_tests {
         let before_tx = tx_count(&shell, id);
         assert!(shell.activate(Act::Go(Page::Loans)));
         assert!(shell.activate(Act::LoanModify));
-        let rename = shell.template.as_ref().unwrap().control_index(1065).unwrap();
+        let rename = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1065)
+            .unwrap();
         assert!(shell.activate(Act::TemplateButton(rename)));
         assert_eq!(
             shell.template.as_ref().map(|dialog| dialog.template_id()),
@@ -5500,7 +6226,12 @@ mod loan_modify_tests {
         reopened.loan_account = Some(id);
         reopened.loan_modify_account = Some(id);
         assert!(reopened.activate(Act::LoanModify));
-        let rename = reopened.template.as_ref().unwrap().control_index(1065).unwrap();
+        let rename = reopened
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1065)
+            .unwrap();
         assert!(reopened.activate(Act::TemplateButton(rename)));
         assert_eq!(
             reopened.template.as_ref().unwrap().value_by_id(16170),
@@ -5522,11 +6253,7 @@ mod loan_modify_tests {
         let before_rate = shell.app.db.loan_terms(id).unwrap().unwrap().annual_rate;
         let before_plan = shell.app.db.loan_plan(id).unwrap();
         for raw in ["", "abc", "-1", "101"] {
-            shell
-                .template
-                .as_mut()
-                .unwrap()
-                .set_value_by_id(1069, raw);
+            shell.template.as_mut().unwrap().set_value_by_id(1069, raw);
             assert!(shell.template_key(0x0D));
             assert_eq!(
                 shell.template.as_ref().map(|dialog| dialog.template_id()),
@@ -5621,7 +6348,12 @@ mod loan_modify_tests {
         shell.app.db.save_loan_terms(&terms).unwrap();
         assert!(shell.activate(Act::Go(Page::Loans)));
         assert!(shell.activate(Act::LoanModify));
-        let rate = shell.template.as_ref().unwrap().control_index(1064).unwrap();
+        let rate = shell
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1064)
+            .unwrap();
         assert!(shell.activate(Act::TemplateButton(rate)));
         assert_eq!(
             shell.template.as_ref().map(|dialog| dialog.template_id()),
@@ -5629,13 +6361,14 @@ mod loan_modify_tests {
             "senza rate future non si apre il cambio tasso"
         );
         assert!(shell.status.contains("rate future"), "{}", shell.status);
-        let rename = shell.template.as_ref().unwrap().control_index(1065).unwrap();
-        assert!(shell.activate(Act::TemplateButton(rename)));
-        shell
+        let rename = shell
             .template
-            .as_mut()
+            .as_ref()
             .unwrap()
-            .set_value_by_id(16171, "");
+            .control_index(1065)
+            .unwrap();
+        assert!(shell.activate(Act::TemplateButton(rename)));
+        shell.template.as_mut().unwrap().set_value_by_id(16171, "");
         let ok = shell.template.as_ref().unwrap().control_index(1).unwrap();
         assert!(shell.activate(Act::TemplateButton(ok)));
         assert_eq!(
@@ -5670,14 +6403,15 @@ mod loan_modify_tests {
         let dialog = shell.template.as_ref().unwrap();
         assert_eq!(
             dialog.value_by_id(13146),
-            Shell::loan_input_money(before_plan[0].payment)
+            "",
+            "l'originale apre la casella vuota"
         );
-        assert_eq!(dialog.value_by_id(13149), "0,00");
+        assert!(dialog.value_by_id(13149).is_empty());
         assert_eq!(
             dialog.value_by_id(1067),
-            money(&shell.app, before_plan[0].payment)
+            format_money_number(before_plan[0].payment)
         );
-        assert!(!dialog.value_by_id(13450).is_empty(), "rata precedente mai vuota");
+        assert!(dialog.value_by_id(13450).is_empty());
         shell
             .template
             .as_mut()
@@ -5690,16 +6424,25 @@ mod loan_modify_tests {
             "il riepilogo originale deve precedere la scrittura"
         );
         let summary = shell.template.as_ref().unwrap();
-        assert_eq!(summary.value_by_id(13143), "12 rate");
-        assert_eq!(summary.value_by_id(1066), money(&shell.app, Money::ZERO));
-        assert!(!summary.value_by_id(1067).is_empty(), "totale rata mai vuoto");
+        assert_eq!(summary.value_by_id(13143), "0");
+        assert_eq!(summary.value_by_id(1066), "0,00");
+        assert!(
+            !summary.value_by_id(1067).is_empty(),
+            "totale rata mai vuoto"
+        );
         assert_ne!(summary.value_by_id(13139), "5,00%");
-        assert!(!summary.value_by_id(13141).is_empty(), "colonna normale mai vuota");
+        assert!(
+            !summary.value_by_id(13141).is_empty(),
+            "colonna normale mai vuota"
+        );
         assert!(
             summary.value_by_id(13142).is_empty(),
             "senza rata straordinaria la colonna straordinaria resta vuota"
         );
-        assert!(!summary.value_by_id(1067).is_empty(), "totale normale mai vuoto");
+        assert!(
+            !summary.value_by_id(1067).is_empty(),
+            "totale normale mai vuoto"
+        );
         assert!(
             summary.value_by_id(1069).is_empty(),
             "totale straordinario vuoto senza rata extra"
@@ -5738,16 +6481,28 @@ mod loan_modify_tests {
         reopened.loan_account = Some(id);
         reopened.loan_modify_account = Some(id);
         assert!(reopened.activate(Act::LoanModify));
-        let payment = reopened.template.as_ref().unwrap().control_index(1063).unwrap();
+        let payment = reopened
+            .template
+            .as_ref()
+            .unwrap()
+            .control_index(1063)
+            .unwrap();
         assert!(reopened.activate(Act::TemplateButton(payment)));
         assert_eq!(
-            reopened.template.as_ref().map(|dialog| dialog.template_id()),
+            reopened
+                .template
+                .as_ref()
+                .map(|dialog| dialog.template_id()),
             Some(12347)
         );
-        assert_eq!(
-            reopened.template.as_ref().unwrap().value_by_id(13146),
-            Shell::loan_input_money(plan[0].payment),
-            "il nuovo importo si rilegge dall'archivio"
+        assert!(
+            reopened
+                .template
+                .as_ref()
+                .unwrap()
+                .value_by_id(13146)
+                .is_empty(),
+            "la casella del nuovo importo è vuota nell'originale"
         );
         drop(reopened);
         remove_db(&path);
@@ -5758,11 +6513,7 @@ mod loan_modify_tests {
         let (path, mut shell, id) = shell_with_loan("straordinaria");
         let before_plan = shell.app.db.loan_plan(id).unwrap();
         open_payment(&mut shell);
-        shell
-            .template
-            .as_mut()
-            .unwrap()
-            .set_value_by_id(13146, "");
+        shell.template.as_mut().unwrap().set_value_by_id(13146, "");
         shell
             .template
             .as_mut()
@@ -5775,7 +6526,7 @@ mod loan_modify_tests {
         );
         assert_eq!(
             shell.template.as_ref().unwrap().value_by_id(13139),
-            "5,00%",
+            "5%",
             "la casella vuota calcola l'importo senza cambiare il tasso"
         );
         assert!(shell.template_key(0x0D));
@@ -5804,11 +6555,7 @@ mod loan_modify_tests {
         let before_terms = shell.app.db.loan_terms(id).unwrap().unwrap();
         let before_plan = shell.app.db.loan_plan(id).unwrap();
         open_payment(&mut shell);
-        shell
-            .template
-            .as_mut()
-            .unwrap()
-            .set_value_by_id(13146, "");
+        shell.template.as_mut().unwrap().set_value_by_id(13146, "");
         shell
             .template
             .as_mut()
@@ -5821,7 +6568,11 @@ mod loan_modify_tests {
         );
         assert!(shell.template_key(0x0D));
         assert!(shell.template.is_none());
-        assert!(shell.status.contains("Nessuna modifica"), "{}", shell.status);
+        assert!(
+            shell.status.contains("Nessuna modifica"),
+            "{}",
+            shell.status
+        );
         let terms = shell.app.db.loan_terms(id).unwrap().unwrap();
         assert_eq!(terms.annual_rate, before_terms.annual_rate);
         assert_eq!(terms.extra_payment, before_terms.extra_payment);

@@ -3,9 +3,9 @@
 //! La copia `*.prima.db` nasce all'apertura e la domanda d'epoca decide: si
 //! tiene il lavoro (con la copia di sicurezza datata) o si torna a com'era.
 
+use super::save_prompt;
 use super::*;
 use std::path::{Path, PathBuf};
-use super::save_prompt;
 
 impl Shell {
     /// La chiusura chiede come l'originale, solo se l'archivio è cambiato:
@@ -37,10 +37,8 @@ impl Shell {
             save_prompt::CloseChoice::Stay => {}
             save_prompt::CloseChoice::Save => {
                 if let Err(err) = self.keep_safety_copy(&snapshot) {
-                    let body = wide(&format!(
-                        "Impossibile creare la copia di sicurezza:\n{err}"
-                    ));
-                    let caption = wide("Microsoft Money");
+                    let body = wide(&format!("Impossibile creare la copia di sicurezza:\n{err}"));
+                    let caption = wide("Cifra");
                     unsafe {
                         MessageBoxW(self.hwnd, body.as_ptr(), caption.as_ptr(), 0x0000_0030);
                     }
@@ -65,7 +63,7 @@ impl Shell {
                         let body = wide(&format!(
                             "Non è stato possibile annullare le modifiche:\n{err}"
                         ));
-                        let caption = wide("Microsoft Money");
+                        let caption = wide("Cifra");
                         unsafe {
                             MessageBoxW(self.hwnd, body.as_ptr(), caption.as_ptr(), 0x0000_0030);
                         }

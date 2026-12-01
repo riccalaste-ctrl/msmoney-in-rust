@@ -1,7 +1,7 @@
 {
-  "tool": "golden.py v2",
+  "tool": "golden.py v3",
   "archive": {
-    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference_aggiornato.mny",
     "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
   },
   "binaries": {
@@ -25,7 +25,7 @@
     1360,
     768
   ],
-  "driver": "nav v1: DDE MoneyApp/OpenURL + WM_COMMAND + clic postato, finestra fuori schermo",
+  "driver": "nav v2: DDE MoneyApp/OpenURL + WM_COMMAND + LB_SETCURSEL/BM_CLICK + clic postato, finestra fuori schermo",
   "offscreen": true,
   "tabs": {
     "Conti": [
@@ -87,14 +87,12 @@
   "tab_strip_seal": "64867005ba46da5cab6eb543377d1fe387748d37cc575826eba8912690036022",
   "subtabs_seal": "dbe279fbf595d69789537ba29e40a1a48ebc7f22198f624aadd1e1d94751f9e2",
   "subtabs": "Conti",
+  "status": "exact",
+  "frozen": false,
   "client": [
     1360,
     725
   ],
   "sha256": "520f86df192408df435ff0252b226da1938a445b34337119404e5ed850504ed0",
-  "captured_at": "2026-11-09T16:23:53+00:00",
-  "status": "exact",
-  "frozen": false,
-  "status_schema": 1,
-  "baseline_sha256": "520f86df192408df435ff0252b226da1938a445b34337119404e5ed850504ed0"
+  "captured_at": "2026-11-14T10:23:41+00:00"
 }

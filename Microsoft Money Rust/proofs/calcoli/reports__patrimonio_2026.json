@@ -1,0 +1,20 @@
+{
+  "area": "rendiconti",
+  "atteso": 100130,
+  "equal": true,
+  "extra": {
+    "conti": 4,
+    "conti_attesi": 4,
+    "netto": 100130,
+    "netto_atteso": 100130
+  },
+  "fonte": "screenshots/orig/orig_r_patrimonio-20261231_07_personalizzato.json",
+  "generato_da": "src/bin/calcoli_prove.rs",
+  "id": "reports__patrimonio_2026",
+  "input": {
+    "al": "2026-12-31",
+    "archivio": ".parity/reference.mny"
+  },
+  "kind": "valore_visibile",
+  "ottenuto": 100130
+}

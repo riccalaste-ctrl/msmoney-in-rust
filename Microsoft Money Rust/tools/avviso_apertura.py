@@ -81,7 +81,7 @@ def main() -> int:
         return 2
     archivio = Path(sys.argv[1]).resolve()
     attesa = int(sys.argv[2]) if len(sys.argv) > 2 else 30
-    golden.ensure_no_money()
+    money_sfondo.spegni_tutto()
     pid = money_sfondo.apri(archivio)
     h = 0
     for _ in range(20):

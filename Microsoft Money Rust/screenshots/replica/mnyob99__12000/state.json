@@ -5,35 +5,39 @@
   "module": "mnyob99",
   "id": 12000,
   "title": "Informazioni su Microsoft Money",
-  "command": "WM_COMMAND 9058",
+  "command": "flusso cmd:4127 / wait:0.3",
   "capture_status": "catturata_replica",
   "source": "record_replica.py",
-  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
+  "exe_sha256": "a0f0bd90582d3d21dab6cd31e80001ac5712ab430ae563ccce2bbcd265281278",
   "geometry": {
     "scale": 1.5,
+    "scale_y": 1.625,
     "origin": [
-      399,
-      159
+      398,
+      157
     ],
     "size": [
-      562,
-      406
+      563,
+      411
     ],
     "crop": [
-      399,
-      159,
-      562,
-      406
+      398,
+      157,
+      563,
+      411
     ],
-    "body_top": 159,
-    "footer_y": 545
+    "body_top": 157,
+    "footer_y": 548
   },
+  "target_template_id": 12000,
+  "dialog_state": "mapped",
+  "dialog_state_evidence": "screenshots\\ref\\mnyob99__12000\\tree.json",
   "client": [
     1360,
     725
   ],
   "shot": "screenshots\\replica\\mnyob99__12000\\shot.png",
-  "shot_sha256": "c77cabaf26163ce75bf205ab07cc9ed2d09e51a075fe63520d4dc1601bebf2e5",
+  "shot_sha256": "3fe92925caa67ff33dfe43876fd9784d027c51946616aa91ae4d6a7adaf49d95",
   "tree": "screenshots\\replica\\mnyob99__12000\\tree.json",
   "template": "screenshots\\replica\\mnyob99__12000\\template.json",
   "controls": 21,
@@ -42,14 +46,14 @@
     "state": "screenshots\\ref\\mnyob99__12000\\state.json"
   },
   "l1": {
-    "status": "dimensioni_diverse",
+    "status": "esatto",
     "original_size": [
       563,
       411
     ],
     "replica_size": [
-      562,
-      406
+      563,
+      411
     ]
   },
   "l2": {
@@ -59,9 +63,17 @@
     "tree_elements": 12
   },
   "l3": {
-    "comparable": false,
-    "reason": "dimensioni (563, 411) != (562, 406)",
-    "status": "non_comparabile"
+    "comparable": true,
+    "differing": 16327,
+    "total": 231393,
+    "percent": 7.056,
+    "bbox": [
+      12,
+      13,
+      548,
+      322
+    ],
+    "status": "differente"
   },
-  "captured_at": "2026-11-13T20:24:20+00:00"
+  "captured_at": "2026-11-16T21:18:28+00:00"
 }

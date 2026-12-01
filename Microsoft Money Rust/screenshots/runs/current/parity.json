@@ -1,58 +1,48 @@
 {
   "schema": "money-parity-current/v1",
-  "generated": "2026-11-13T20:15:21+00:00",
+  "generated": "2026-11-16T21:22:35+00:00",
   "exe": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\target\\debug\\shell_native.exe",
-  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
+  "exe_sha256": "a0f0bd90582d3d21dab6cd31e80001ac5712ab430ae563ccce2bbcd265281278",
   "archive": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference_aggiornato.mny",
   "archive_sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155",
   "home": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\target-gnu\\parity_current_home",
   "capture_manifest": "screenshots\\shell\\current\\capture_manifest.json",
   "pages": 22,
-  "exact": 0,
-  "failures": 22,
+  "exact": 11,
+  "failures": 11,
   "rows": [
     {
       "page": "home",
-      "status": "different",
+      "status": "exact",
       "reference": "screenshots\\orig_money_aggiornato\\home.png",
       "replica": "screenshots\\shell\\current\\p_home.png",
       "diff_map": "screenshots\\runs\\current\\home-diff.png",
-      "sha256": "aebbb9302bef12915f22e4214da7c524cf070ad3d0bd7252e612cab605c86033",
+      "sha256": "2191137c1134ea26ef5443cfca4e4d862e5c91e5ed09d78165d0b75c09df6d00",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 22033,
-      "percent": 2.2345841784989857,
-      "bbox": [
-        5,
-        12,
-        1328,
-        231
-      ],
+      "differing": 0,
+      "percent": 0.0,
+      "bbox": null,
       "note": ""
     },
     {
       "page": "conti",
-      "status": "different",
+      "status": "exact",
       "reference": "screenshots\\orig_money_aggiornato\\conti.png",
       "replica": "screenshots\\shell\\current\\p_conti.png",
       "diff_map": "screenshots\\runs\\current\\conti-diff.png",
-      "sha256": "79e60db53fe09fed21c783d8327c4d6d572cb6ba6b6e6d1a9c9f5afed123b42b",
+      "sha256": "b4e43cfc83a29c725f1eb7a02f87d601da8a704210a3b1c7f46417b904cc871c",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 4588,
-      "percent": 0.46531440162271803,
-      "bbox": [
-        4,
-        12,
-        1357,
-        721
-      ],
+      "differing": 0,
+      "percent": 0.0,
+      "bbox": null,
       "note": ""
     },
     {
@@ -61,42 +51,37 @@
       "reference": "screenshots\\orig_money_aggiornato\\registro.png",
       "replica": "screenshots\\shell\\current\\p_registro.png",
       "diff_map": "screenshots\\runs\\current\\registro-diff.png",
-      "sha256": "5a48fc9fa78585076197adbc9e4927c9637ab2c2a39c5f97d41315e3afd18f5e",
+      "sha256": "d674506a0c6f0d220211244afb120782a58ace2a7fadfc9c54c6c94d7e6228ec",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 555747,
-      "percent": 56.36379310344827,
+      "differing": 4635,
+      "percent": 0.4700811359026369,
       "bbox": [
-        0,
-        12,
-        1360,
-        725
+        10,
+        69,
+        1350,
+        711
       ],
       "note": ""
     },
     {
       "page": "pagamenti",
-      "status": "different",
+      "status": "exact",
       "reference": "screenshots\\orig_money_aggiornato\\pagamenti.png",
       "replica": "screenshots\\shell\\current\\p_pagamenti.png",
       "diff_map": "screenshots\\runs\\current\\pagamenti-diff.png",
-      "sha256": "f9504eefec0e2cc03fdf3a90302238e8bc76d9d39609fe81fd0d0bf8a53052c5",
+      "sha256": "5c478f790077bec5f1ac455671c253500018d620077ee048ec7ddef6a4d75376",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 1489,
-      "percent": 0.15101419878296146,
-      "bbox": [
-        4,
-        12,
-        1175,
-        294
-      ],
+      "differing": 0,
+      "percent": 0.0,
+      "bbox": null,
       "note": ""
     },
     {
@@ -105,19 +90,19 @@
       "reference": "screenshots\\orig_money_aggiornato\\investimenti.png",
       "replica": "screenshots\\shell\\current\\p_investimenti.png",
       "diff_map": "screenshots\\runs\\current\\investimenti-diff.png",
-      "sha256": "e372432b39bf4296c65dce0a577e324db961916c90929567f4a0e94bd317858b",
+      "sha256": "1f1e2e8f050eb21200f2171c39b944e46883e98cbf22b458fc6e313d7a64e23e",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 10820,
-      "percent": 1.0973630831643002,
+      "differing": 5876,
+      "percent": 0.5959432048681541,
       "bbox": [
-        4,
-        12,
-        1357,
-        721
+        10,
+        69,
+        1090,
+        274
       ],
       "note": ""
     },
@@ -127,17 +112,17 @@
       "reference": "screenshots\\orig_money_aggiornato\\investimenti_portafoglio.png",
       "replica": "screenshots\\shell\\current\\p_investimenti_portafoglio.png",
       "diff_map": "screenshots\\runs\\current\\investimenti_portafoglio-diff.png",
-      "sha256": "0de1f31554ff0a57e1a0ed1bc5aa732bb530bc9cfdf4e0c1d27e89f5c6db2829",
+      "sha256": "faaf73f04d4b6d92d29921ff32f98036e0a4bfb114974f0825e147c66940584b",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 27084,
-      "percent": 2.7468559837728193,
+      "differing": 1645,
+      "percent": 0.16683569979716023,
       "bbox": [
-        4,
-        12,
+        7,
+        71,
         1120,
         719
       ],
@@ -149,19 +134,19 @@
       "reference": "screenshots\\orig_money_aggiornato\\investimenti_conti.png",
       "replica": "screenshots\\shell\\current\\p_investimenti_conti.png",
       "diff_map": "screenshots\\runs\\current\\investimenti_conti-diff.png",
-      "sha256": "1680242c2cccefa1c84f38271b01ff51b57246ff232de53d09eec70e266d5697",
+      "sha256": "af29c0117dddb6841a384273ae7869d06374abcdd2fc33edd72727084e602f7f",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 3099,
-      "percent": 0.31430020283975657,
+      "differing": 429,
+      "percent": 0.043509127789046656,
       "bbox": [
-        0,
-        12,
-        1357,
-        725
+        9,
+        53,
+        602,
+        187
       ],
       "note": ""
     },
@@ -171,64 +156,54 @@
       "reference": "screenshots\\orig_money_aggiornato\\rendiconti.png",
       "replica": "screenshots\\shell\\current\\p_rendiconti.png",
       "diff_map": "screenshots\\runs\\current\\rendiconti-diff.png",
-      "sha256": "b9b31b359858f81adf4488a5e9ce4f184b8176c7dd0c731abf5bdd8996aa570a",
+      "sha256": "da1165a5c6d1aa33fa3a44e40f88ad1f07b8194b192d59b659a954c82c7dd5a3",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 3900,
-      "percent": 0.39553752535496955,
+      "differing": 235,
+      "percent": 0.02383367139959432,
       "bbox": [
-        4,
-        12,
-        1360,
-        718
+        154,
+        667,
+        303,
+        676
       ],
       "note": ""
     },
     {
       "page": "rendiconti_disponibilita",
-      "status": "different",
+      "status": "exact",
       "reference": "screenshots\\orig_money_aggiornato\\rendiconti_disponibilita.png",
       "replica": "screenshots\\shell\\current\\p_rendiconti_disponibilita.png",
       "diff_map": "screenshots\\runs\\current\\rendiconti_disponibilita-diff.png",
-      "sha256": "40030d9db228f228089b58d5f89eb01c38fe16be915be67b024d08da6b6ca357",
+      "sha256": "6801dc58464c9d53b131f052189f5b0e4050b192ec04c103dd94e6827a4bce85",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 3508,
-      "percent": 0.35578093306288033,
-      "bbox": [
-        4,
-        12,
-        1360,
-        717
-      ],
+      "differing": 0,
+      "percent": 0.0,
+      "bbox": null,
       "note": ""
     },
     {
       "page": "rendiconti_impegni",
-      "status": "different",
+      "status": "exact",
       "reference": "screenshots\\orig_money_aggiornato\\rendiconti_impegni.png",
       "replica": "screenshots\\shell\\current\\p_rendiconti_impegni.png",
       "diff_map": "screenshots\\runs\\current\\rendiconti_impegni-diff.png",
-      "sha256": "ef9b4f465647244b5997f9eb731c4e130d29eb7ba89e3c49dd44a6ea8e710f92",
+      "sha256": "1584084ca4cc08df4701c43ed977ada27c9ff9f0f7c79fc8d9ba9a63a8f7d762",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 3328,
-      "percent": 0.33752535496957403,
-      "bbox": [
-        4,
-        12,
-        1360,
-        714
-      ],
+      "differing": 0,
+      "percent": 0.0,
+      "bbox": null,
       "note": ""
     },
     {
@@ -237,19 +212,19 @@
       "reference": "screenshots\\orig_money_aggiornato\\rendiconti_investimenti.png",
       "replica": "screenshots\\shell\\current\\p_rendiconti_investimenti.png",
       "diff_map": "screenshots\\runs\\current\\rendiconti_investimenti-diff.png",
-      "sha256": "206d641f99a856e89a9fe83c4cf7fa755fe5f1c9b272a6f651fb6ba3ae9bfb76",
+      "sha256": "f8938ca937afdba4c4fc31bb8e22165d32bd5410eff2abd21d4f9b22d73fac28",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 1999,
-      "percent": 0.20273833671399594,
+      "differing": 171,
+      "percent": 0.017342799188640973,
       "bbox": [
-        4,
-        12,
-        587,
-        714
+        154,
+        668,
+        287,
+        676
       ],
       "note": ""
     },
@@ -259,64 +234,54 @@
       "reference": "screenshots\\orig_money_aggiornato\\rendiconti_imposte.png",
       "replica": "screenshots\\shell\\current\\p_rendiconti_imposte.png",
       "diff_map": "screenshots\\runs\\current\\rendiconti_imposte-diff.png",
-      "sha256": "13935844e1f5570147600030017ecc16bb7a109ec39a0dfeb5099ef9b2702c89",
+      "sha256": "12b2fdaccc12ee9b6c14090d7ad888df2009cfb2d5420f5fe7389dea23b91b01",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 1150,
-      "percent": 0.11663286004056796,
+      "differing": 276,
+      "percent": 0.027991886409736308,
       "bbox": [
-        4,
-        12,
-        587,
-        714
+        154,
+        667,
+        323,
+        676
       ],
       "note": ""
     },
     {
       "page": "rendiconti_mensili",
-      "status": "different",
+      "status": "exact",
       "reference": "screenshots\\orig_money_aggiornato\\rendiconti_mensili.png",
       "replica": "screenshots\\shell\\current\\p_rendiconti_mensili.png",
       "diff_map": "screenshots\\runs\\current\\rendiconti_mensili-diff.png",
-      "sha256": "4bb3f09854e11656feeeb90c3c3c1daf25879f8a851332c61e0c9439bdaaad90",
+      "sha256": "b59983712801ddc1d077a891a17343e67312df05597b1f84a4f945a96e341dd7",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 2018,
-      "percent": 0.20466531440162272,
-      "bbox": [
-        4,
-        12,
-        598,
-        714
-      ],
+      "differing": 0,
+      "percent": 0.0,
+      "bbox": null,
       "note": ""
     },
     {
       "page": "rendiconti_preferiti",
-      "status": "different",
+      "status": "exact",
       "reference": "screenshots\\orig_money_aggiornato\\rendiconti_preferiti.png",
       "replica": "screenshots\\shell\\current\\p_rendiconti_preferiti.png",
       "diff_map": "screenshots\\runs\\current\\rendiconti_preferiti-diff.png",
-      "sha256": "b9b31b359858f81adf4488a5e9ce4f184b8176c7dd0c731abf5bdd8996aa570a",
+      "sha256": "04184f299fc7833815a49589638fcc84c6ed7611ae9ff5c692813b48e15733bc",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 1440,
-      "percent": 0.1460446247464503,
-      "bbox": [
-        4,
-        12,
-        598,
-        718
-      ],
+      "differing": 0,
+      "percent": 0.0,
+      "bbox": null,
       "note": ""
     },
     {
@@ -325,19 +290,19 @@
       "reference": "screenshots\\orig_money_aggiornato\\rendiconto_destinazioni.png",
       "replica": "screenshots\\shell\\current\\p_rendiconto_destinazioni.png",
       "diff_map": "screenshots\\runs\\current\\rendiconto_destinazioni-diff.png",
-      "sha256": "9117d7c0cf179918f5559a276abe7469833e41c6fd8d54ed981f58117a3011fe",
+      "sha256": "a3570fd6e8be932207d2c750fd92ad342df7bb0b3d21c850dcd6b07391cb8610",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 7484,
-      "percent": 0.759026369168357,
+      "differing": 636,
+      "percent": 0.06450304259634888,
       "bbox": [
-        4,
-        12,
-        1285,
-        716
+        320,
+        159,
+        889,
+        712
       ],
       "note": ""
     },
@@ -347,86 +312,71 @@
       "reference": "screenshots\\orig_money_aggiornato\\rendiconto_categorie.png",
       "replica": "screenshots\\shell\\current\\p_rendiconto_categorie.png",
       "diff_map": "screenshots\\runs\\current\\rendiconto_categorie-diff.png",
-      "sha256": "736396067d0f5399e302821a243d7ca967da470f7c88d1e3d416fe81925fa8e2",
+      "sha256": "e9df197cc27565a9e995c8126ad3c5d36db487bd2b0e96673b3960abb33b6574",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 25469,
-      "percent": 2.5830628803245435,
+      "differing": 281,
+      "percent": 0.028498985801217038,
       "bbox": [
-        4,
-        12,
-        1359,
-        716
+        17,
+        98,
+        1352,
+        714
       ],
       "note": ""
     },
     {
       "page": "rendiconto_patrimonio",
-      "status": "different",
+      "status": "exact",
       "reference": "screenshots\\orig_money_aggiornato\\report_groups\\830117f9f1ac4626a5b0097306eb4b3b\\orig_r_patrimonio-20261231-conti-frozen_07_personalizzato.png",
       "replica": "screenshots\\shell\\current\\p_rendiconto_patrimonio.png",
       "diff_map": "screenshots\\runs\\current\\rendiconto_patrimonio-diff.png",
-      "sha256": "a319b2f8fc3b4017fc76f4a532907e6a32b1ebab18950a393816af91a77d2ba8",
+      "sha256": "cf2cb07e15b729b9d15092fa7e921f31cf885fef2f0869c9904cb7bf033e2e72",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 683,
-      "percent": 0.06926977687626774,
-      "bbox": [
-        4,
-        12,
-        1270,
-        716
-      ],
+      "differing": 0,
+      "percent": 0.0,
+      "bbox": null,
       "note": ""
     },
     {
       "page": "rendiconto_saldo",
-      "status": "different",
+      "status": "exact",
       "reference": "screenshots\\orig_money_aggiornato\\report_groups\\830117f9f1ac4626a5b0097306eb4b3b\\orig_r_saldo-2026_07_personalizzato.png",
       "replica": "screenshots\\shell\\current\\p_rendiconto_saldo.png",
       "diff_map": "screenshots\\runs\\current\\rendiconto_saldo-diff.png",
-      "sha256": "474f43b900b01f584b13fcf08f7d51b7b04ee8b7d4e027b01299bfc7c1c95fb7",
+      "sha256": "d0f67012c85e94bea261a6338d8980ecc0376a6cace31575f8898802d1e87e59",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 683,
-      "percent": 0.06926977687626774,
-      "bbox": [
-        4,
-        12,
-        1270,
-        716
-      ],
+      "differing": 0,
+      "percent": 0.0,
+      "bbox": null,
       "note": ""
     },
     {
       "page": "rendiconto_scadenzario",
-      "status": "different",
+      "status": "exact",
       "reference": "screenshots\\orig_money_aggiornato\\report_groups\\830117f9f1ac4626a5b0097306eb4b3b\\orig_r_scadenzario-2026_07_personalizzato.png",
       "replica": "screenshots\\shell\\current\\p_rendiconto_scadenzario.png",
       "diff_map": "screenshots\\runs\\current\\rendiconto_scadenzario-diff.png",
-      "sha256": "adaf61199194cc7b6094c2704000b52c6fa31111ed4d6072e91f925769d77df6",
+      "sha256": "03b4696b223e724edf4b933311a7d2adbd86497e2164a32ace2fb698a245e465",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 1044,
-      "percent": 0.10588235294117647,
-      "bbox": [
-        4,
-        12,
-        1270,
-        716
-      ],
+      "differing": 0,
+      "percent": 0.0,
+      "bbox": null,
       "note": ""
     },
     {
@@ -435,19 +385,19 @@
       "reference": "screenshots\\orig_money_aggiornato\\report_groups\\830117f9f1ac4626a5b0097306eb4b3b\\orig_r_valore_conto-2026_07_personalizzato.png",
       "replica": "screenshots\\shell\\current\\p_rendiconto_investimenti.png",
       "diff_map": "screenshots\\runs\\current\\rendiconto_investimenti-diff.png",
-      "sha256": "7fe302a231e8622d1c3245c85dc1ba9b1f259f74cc7920c3a7cf330b52d433c5",
+      "sha256": "0aa5e745678d0423817822008dc2ffe70d18bf062016835110944e2f9afdd7a0",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 1335,
-      "percent": 0.13539553752535496,
+      "differing": 64,
+      "percent": 0.006490872210953347,
       "bbox": [
-        4,
-        12,
-        1270,
-        716
+        18,
+        98,
+        889,
+        712
       ],
       "note": ""
     },
@@ -457,17 +407,17 @@
       "reference": "screenshots\\orig_money_aggiornato\\fatturazione.png",
       "replica": "screenshots\\shell\\current\\p_fatturazione.png",
       "diff_map": "screenshots\\runs\\current\\fatturazione-diff.png",
-      "sha256": "37374de9436a260615038bad50ab15e4f898cb3184e65ac69169205ef2162c49",
+      "sha256": "7fac64b6bab06b42b9416f61b3eb077e67fba66318079f78d25b1b7381aea35a",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 21787,
-      "percent": 2.209634888438134,
+      "differing": 19164,
+      "percent": 1.9436105476673429,
       "bbox": [
-        4,
-        12,
+        10,
+        85,
         1108,
         716
       ],
@@ -475,24 +425,19 @@
     },
     {
       "page": "pianificazione",
-      "status": "different",
+      "status": "exact",
       "reference": "screenshots\\orig_money_aggiornato\\pianificazione.png",
       "replica": "screenshots\\shell\\current\\p_pianificazione.png",
       "diff_map": "screenshots\\runs\\current\\pianificazione-diff.png",
-      "sha256": "8d8f61b502b8b706d6c11bc0dbcb5225e99f1fc3c41d315d4fb4ae919faab6b6",
+      "sha256": "43a6494ddefb3c83d4ed2dea46ae2cc510a4e60b2dd2ea0a9f8b3199812543dd",
       "size": [
         1360,
         725
       ],
       "total": 986000,
-      "differing": 154,
-      "percent": 0.01561866125760649,
-      "bbox": [
-        4,
-        12,
-        932,
-        227
-      ],
+      "differing": 0,
+      "percent": 0.0,
+      "bbox": null,
       "note": ""
     }
   ]

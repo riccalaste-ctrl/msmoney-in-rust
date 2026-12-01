@@ -565,7 +565,7 @@ impl MoneyApp {
             converter_amount: "1.000.000".into(),
             converter_from: 1,
             converter_to: 0,
-            converter_rate: "1,08".into(),
+            converter_rate: "1936,27".into(),
             dialog: None,
             quotes_rx: None,
             selected_tx: None,
@@ -1095,7 +1095,7 @@ impl MoneyApp {
             8.0,
         );
         let sub = if inv.address.trim().is_empty() {
-            "Microsoft Money 2000 · Fatturazione".to_string()
+            "Cifra · Fatturazione".to_string()
         } else {
             inv.address.lines().next().unwrap_or("").to_string()
         };
@@ -1314,7 +1314,7 @@ impl MoneyApp {
             78.0,
             &truncate_to_width(
                 if inv.footer.trim().is_empty() {
-                    "Documento generato da Microsoft Money 2000 Rust Edition."
+                    "Documento generato da Cifra."
                 } else {
                     &inv.footer
                 },
@@ -1932,7 +1932,7 @@ impl MoneyApp {
         }
         doc.space(14.0);
         doc.small(&format!(
-            "Microsoft Money 2000 Rust Edition — archivio: {}",
+            "Cifra — archivio: {}",
             self.db_path.display()
         ));
     }
@@ -2196,6 +2196,16 @@ impl MoneyApp {
     /// Byte del PDF: la stessa cosa che finisce su disco, verificabile nei test.
     pub fn report_pdf_bytes(&self) -> Vec<u8> {
         let mut doc = self.report_doc();
+        doc.finish()
+    }
+
+    /// PDF del rendiconto per la finestra «Stampa rendiconto»: `from`/`to`
+    /// (1-based) limitano le pagine quando si sceglie «Pagine».
+    pub fn report_pdf_bytes_pages(&self, from: Option<usize>, to: Option<usize>) -> Vec<u8> {
+        let mut doc = self.report_doc();
+        if let (Some(from), Some(to)) = (from, to) {
+            doc.keep_pages(from, to);
+        }
         doc.finish()
     }
 
@@ -2964,10 +2974,10 @@ impl MoneyApp {
 
     fn import_mny_dialog(&mut self) {
         let file = rfd::FileDialog::new()
-            .set_title("Apri un file di Microsoft Money")
+            .set_title("Apri un file di Cifra")
             // Solo i formati che il lettore MSISAM/Jet 4 sa davvero aprire:
             // il file personale `.mny` e i suoi backup `.mbf`.
-            .add_filter("File di Microsoft Money", &["mny", "mbf"])
+            .add_filter("File di Cifra (.mny, .mbf)", &["mny", "mbf"])
             .add_filter("Tutti i file", &["*"])
             .pick_file();
         if let Some(path) = file {
@@ -3674,7 +3684,7 @@ impl MoneyApp {
                     ui.close_menu();
                 }
                 ui.menu_button("Importa", |ui| {
-                    if ui.button("File di Microsoft Money...").clicked() {
+                    if ui.button("File di Cifra...").clicked() {
                         action = Some(Action::ImportMny);
                         ui.close_menu();
                     }
@@ -3886,7 +3896,7 @@ impl MoneyApp {
                         ui.close_menu();
                     }
                 });
-                ui.menu_button("Gestione contatti di Money", |ui| {
+                ui.menu_button("Gestione contatti", |ui| {
                     if ui.button("Apri contatti...").clicked() {
                         action = Some(Action::Goto(Page::Invoices));
                         ui.close_menu();
@@ -3929,7 +3939,7 @@ impl MoneyApp {
                     action = Some(Action::UpdateQuotes);
                     ui.close_menu();
                 }
-                if ui.button("Personalizza i Consigli di Money...").clicked() {
+                if ui.button("Personalizza i Suggerimenti...").clicked() {
                     action = Some(Action::AdviceSettings);
                     ui.close_menu();
                 }
@@ -3945,7 +3955,7 @@ impl MoneyApp {
             });
             ui.menu_button("?", |ui| {
                 ui.set_min_width(250.0);
-                if ui.button("Guida in linea di Microsoft Money\tF1").clicked() {
+                if ui.button("Guida in linea di Cifra\tF1").clicked() {
                     action = Some(Action::Help);
                     ui.close_menu();
                 }
@@ -3960,7 +3970,7 @@ impl MoneyApp {
                 }
                 ui.menu_button("Microsoft sul Web", |ui| {
                     for label in [
-                        "Home Page Microsoft Money",
+                        "Documentazione di Cifra",
                         "Domande frequenti",
                         "Supporto in linea",
                         "Commenti e suggerimenti",
@@ -3977,8 +3987,8 @@ impl MoneyApp {
                 });
                 ui.menu_button("Video introduttivi", |ui| {
                     for (label, topic) in [
-                        ("Presentazione di Money 2000", "Come iniziare con Money 2000"),
-                        ("Le novita' di Money 2000", "Trovare una funzione"),
+                        ("Presentazione di Cifra", "Come iniziare con Cifra"),
+                        ("Le novita' di Cifra", "Trovare una funzione"),
                         ("Filosofia del budget", "Modificare il budget"),
                         (
                             "Introduzione agli strumenti di pianificazione di Money",
@@ -3998,7 +4008,7 @@ impl MoneyApp {
                     }
                 });
                 ui.separator();
-                if ui.button("Informazioni su Microsoft Money...").clicked() {
+                if ui.button("Informazioni su Cifra...").clicked() {
                     action = Some(Action::About);
                     ui.close_menu();
                 }
@@ -4537,7 +4547,7 @@ impl MoneyApp {
         ui.painter().text(
             pos2(rect.left() + 5.0, rect.center().y),
             Align2::LEFT_CENTER,
-            "File personale - Microsoft Money",
+            "File personale - Cifra",
             FontId::new(11.0, egui::FontFamily::Name("bold".into())),
             Color32::WHITE,
         );
@@ -4683,7 +4693,7 @@ impl MoneyApp {
                 p.text(
                     pos2(rect.left() + 38.0, rect.top() + 60.0),
                     Align2::LEFT_TOP,
-                    "Money 2000",
+                    "Cifra",
                     FontId::new(40.0, egui::FontFamily::Name("bold".into())),
                     Color32::WHITE,
                 );
@@ -4976,11 +4986,11 @@ pub fn run() -> eframe::Result<()> {
             .with_position([24.0, 8.0])
             // La barra del titolo è disegnata da Money stesso (blu Windows 98).
             .with_decorations(false)
-            .with_title("File personale - Microsoft Money"),
+            .with_title("File personale - Cifra"),
         ..Default::default()
     };
     eframe::run_native(
-        "Microsoft Money 2000",
+        "Cifra",
         options,
         Box::new(|cc| Ok(Box::new(MoneyApp::new(cc)))),
     )

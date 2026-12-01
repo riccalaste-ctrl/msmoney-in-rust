@@ -1,0 +1,250 @@
+{
+  "area": "aritmetica",
+  "atteso": 3,
+  "equal": true,
+  "extra": {
+    "casi": 10,
+    "per_regola": {
+      "half_even": {
+        "casi_uguali": 5,
+        "dettaglio": [
+          {
+            "nostro": 2,
+            "originale": 3,
+            "valore": 2.5
+          },
+          {
+            "nostro": -2,
+            "originale": -3,
+            "valore": -2.5
+          },
+          {
+            "nostro": 2,
+            "originale": 2,
+            "valore": 2.4
+          },
+          {
+            "nostro": 3,
+            "originale": 3,
+            "valore": 2.6
+          },
+          {
+            "nostro": 4,
+            "originale": 4,
+            "valore": 3.5
+          },
+          {
+            "nostro": 4,
+            "originale": 5,
+            "valore": 4.5
+          },
+          {
+            "nostro": 0,
+            "originale": 1,
+            "valore": 0.5
+          },
+          {
+            "nostro": 0,
+            "originale": -1,
+            "valore": -0.5
+          },
+          {
+            "nostro": 2076,
+            "originale": 2076,
+            "valore": 2076.468
+          },
+          {
+            "nostro": -2076,
+            "originale": -2076,
+            "valore": -2076.468
+          }
+        ]
+      },
+      "half_up": {
+        "casi_uguali": 10,
+        "dettaglio": [
+          {
+            "nostro": 3,
+            "originale": 3,
+            "valore": 2.5
+          },
+          {
+            "nostro": -3,
+            "originale": -3,
+            "valore": -2.5
+          },
+          {
+            "nostro": 2,
+            "originale": 2,
+            "valore": 2.4
+          },
+          {
+            "nostro": 3,
+            "originale": 3,
+            "valore": 2.6
+          },
+          {
+            "nostro": 4,
+            "originale": 4,
+            "valore": 3.5
+          },
+          {
+            "nostro": 5,
+            "originale": 5,
+            "valore": 4.5
+          },
+          {
+            "nostro": 1,
+            "originale": 1,
+            "valore": 0.5
+          },
+          {
+            "nostro": -1,
+            "originale": -1,
+            "valore": -0.5
+          },
+          {
+            "nostro": 2076,
+            "originale": 2076,
+            "valore": 2076.468
+          },
+          {
+            "nostro": -2076,
+            "originale": -2076,
+            "valore": -2076.468
+          }
+        ]
+      },
+      "truncate": {
+        "casi_uguali": 3,
+        "dettaglio": [
+          {
+            "nostro": 2,
+            "originale": 3,
+            "valore": 2.5
+          },
+          {
+            "nostro": -2,
+            "originale": -3,
+            "valore": -2.5
+          },
+          {
+            "nostro": 2,
+            "originale": 2,
+            "valore": 2.4
+          },
+          {
+            "nostro": 2,
+            "originale": 3,
+            "valore": 2.6
+          },
+          {
+            "nostro": 3,
+            "originale": 4,
+            "valore": 3.5
+          },
+          {
+            "nostro": 4,
+            "originale": 5,
+            "valore": 4.5
+          },
+          {
+            "nostro": 0,
+            "originale": 1,
+            "valore": 0.5
+          },
+          {
+            "nostro": 0,
+            "originale": -1,
+            "valore": -0.5
+          },
+          {
+            "nostro": 2076,
+            "originale": 2076,
+            "valore": 2076.468
+          },
+          {
+            "nostro": -2076,
+            "originale": -2076,
+            "valore": -2076.468
+          }
+        ]
+      },
+      "up": {
+        "casi_uguali": 5,
+        "dettaglio": [
+          {
+            "nostro": 3,
+            "originale": 3,
+            "valore": 2.5
+          },
+          {
+            "nostro": -1,
+            "originale": -3,
+            "valore": -2.5
+          },
+          {
+            "nostro": 3,
+            "originale": 2,
+            "valore": 2.4
+          },
+          {
+            "nostro": 3,
+            "originale": 3,
+            "valore": 2.6
+          },
+          {
+            "nostro": 4,
+            "originale": 4,
+            "valore": 3.5
+          },
+          {
+            "nostro": 5,
+            "originale": 5,
+            "valore": 4.5
+          },
+          {
+            "nostro": 1,
+            "originale": 1,
+            "valore": 0.5
+          },
+          {
+            "nostro": 0,
+            "originale": -1,
+            "valore": -0.5
+          },
+          {
+            "nostro": 2077,
+            "originale": 2076,
+            "valore": 2076.468
+          },
+          {
+            "nostro": -2075,
+            "originale": -2076,
+            "valore": -2076.468
+          }
+        ]
+      }
+    }
+  },
+  "fonte": "_RoundToInt di inv7.ocx (0x6006a5c3, firma dr) su 10 valori costruiti: l'originale arrotonda mezzi verso l'esterno",
+  "generato_da": "src/bin/calcoli_prove.rs",
+  "id": "arith__half_up",
+  "input": {
+    "comando": "money_oracle.exe inv7.ocx 6006a5c3 dr <valore>",
+    "valori": [
+      2.5,
+      -2.5,
+      2.4,
+      2.6,
+      3.5,
+      4.5,
+      0.5,
+      -0.5,
+      2076.468,
+      -2076.468
+    ]
+  },
+  "kind": "oracolo",
+  "ottenuto": 3
+}

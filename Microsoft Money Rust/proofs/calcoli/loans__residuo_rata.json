@@ -1,0 +1,19 @@
+{
+  "area": "prestiti",
+  "atteso": 11,
+  "equal": true,
+  "extra": {
+    "capitale": 1000000000
+  },
+  "fonte": "residuo dopo ogni rata: capitale iniziale meno le quote capitale che l'originale ha registrato",
+  "generato_da": "src/bin/calcoli_prove.rs",
+  "id": "loans__residuo_rata",
+  "input": {
+    "archivio": ".parity/loan_session3.mny",
+    "conto": 12,
+    "rate_confrontate": 11,
+    "rate_spezzate": 11
+  },
+  "kind": "fixture",
+  "ottenuto": 11
+}

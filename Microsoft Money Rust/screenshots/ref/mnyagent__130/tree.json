@@ -1,7 +1,188 @@
 {
   "schema": "money-p0.3/v1",
   "key": "mnyagent:130",
-  "reachable": false,
-  "source": "none",
-  "reason": "Firma di servizio senza modello dati. Prova mancante: Il modulo è di servizio: il template non ha un modello applicativo né un handler oltre al catalogo."
+  "win32_tree": true,
+  "elements": [
+    {
+      "index": 0,
+      "type": "Pane",
+      "class": "ClassMoneyColorBox",
+      "name": "",
+      "rect": [
+        0,
+        276,
+        512,
+        36
+      ]
+    },
+    {
+      "index": 1,
+      "type": "Pane",
+      "class": "ClassMoneyPushbutton",
+      "name": "&Chiudi",
+      "rect": [
+        71,
+        284,
+        69,
+        20
+      ]
+    },
+    {
+      "index": 2,
+      "type": "Pane",
+      "class": "ClassMoneyPushbutton",
+      "name": "&Opzioni",
+      "rect": [
+        146,
+        284,
+        69,
+        20
+      ]
+    },
+    {
+      "index": 3,
+      "type": "Pane",
+      "class": "ClassMoneyColorBox",
+      "name": "",
+      "rect": [
+        0,
+        0,
+        512,
+        42
+      ]
+    },
+    {
+      "index": 4,
+      "type": "Pane",
+      "class": "ClassMoneyPushbutton",
+      "name": "",
+      "rect": [
+        6,
+        10,
+        57,
+        33
+      ]
+    },
+    {
+      "index": 5,
+      "type": "Pane",
+      "class": "ClassMoneyColorBox",
+      "name": "",
+      "rect": [
+        63,
+        5,
+        2,
+        33
+      ]
+    },
+    {
+      "index": 6,
+      "type": "Pane",
+      "class": "ClassMoneyStatic",
+      "name": "Money Express",
+      "rect": [
+        71,
+        16,
+        129,
+        20
+      ]
+    },
+    {
+      "index": 7,
+      "type": "Pane",
+      "class": "ClassMoneyStatic",
+      "name": "Per immettere un'operazione direttamente in Money:",
+      "rect": [
+        236,
+        8,
+        138,
+        33
+      ]
+    },
+    {
+      "index": 8,
+      "type": "Pane",
+      "class": "ClassMoneyPushbutton",
+      "name": "&Nuova operazione",
+      "rect": [
+        386,
+        11,
+        122,
+        20
+      ]
+    },
+    {
+      "index": 9,
+      "type": "Pane",
+      "class": "#32770",
+      "name": "",
+      "rect": [
+        0,
+        42,
+        512,
+        234
+      ]
+    },
+    {
+      "index": 10,
+      "type": "Pane",
+      "class": "ClassMoneyColorBox",
+      "name": "",
+      "rect": [
+        0,
+        42,
+        495,
+        286
+      ]
+    },
+    {
+      "index": 11,
+      "type": "Pane",
+      "class": "ClassMoneyHtmlLite",
+      "name": "",
+      "rect": [
+        70,
+        42,
+        409,
+        275
+      ]
+    },
+    {
+      "index": 12,
+      "type": "Pane",
+      "class": "MoneyHLLinkProxy",
+      "name": "",
+      "rect": [
+        70,
+        42,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 13,
+      "type": "Pane",
+      "class": "MoneyHLLinkProxy",
+      "name": "",
+      "rect": [
+        70,
+        42,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 14,
+      "type": "Pane",
+      "class": "MoneyHLLinkProxy",
+      "name": "",
+      "rect": [
+        70,
+        42,
+        1,
+        1
+      ]
+    }
+  ],
+  "source": "mnyagent.exe EnumChildWindows"
 }

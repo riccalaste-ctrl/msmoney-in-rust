@@ -61,6 +61,8 @@ u.SetWindowPos.argtypes = [wt.HWND, wt.HWND, ctypes.c_int, ctypes.c_int,
 u.SetWindowPos.restype = wt.BOOL
 u.GetWindowRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
 u.GetWindowRect.restype = wt.BOOL
+u.GetClientRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
+u.GetClientRect.restype = wt.BOOL
 u.ClientToScreen.argtypes = [wt.HWND, ctypes.POINTER(wt.POINT)]
 u.ClientToScreen.restype = wt.BOOL
 u.ScreenToClient.argtypes = [wt.HWND, ctypes.POINTER(wt.POINT)]
@@ -142,6 +144,38 @@ def command(hwnd: int, cmd: int, pause: float = 1.2) -> None:
     """Voce di menu come `WM_COMMAND`, ciò che MFC riceve dal menu."""
     u.PostMessageW(hwnd, WM_COMMAND, cmd, 0)
     time.sleep(pause)
+
+
+def resize_client(hwnd: int, width: int, height: int) -> tuple[int, int]:
+    """Porta l'area cliente alla misura certificata, fuori schermo.
+
+    La finestra dell'originale si apre alla dimensione predefinita, che dipende
+    dallo schermo; le catture certificate sono 1360×725. Il bordo e la barra
+    del titolo vanno sommati al rettangolo esterno, e la misura va ripetuta
+    perché il frame può cambiare dopo il primo `SetWindowPos`.
+    """
+    for _ in range(4):
+        wr = wt.RECT()
+        cr = wt.RECT()
+        if not u.GetWindowRect(hwnd, ctypes.byref(wr)) or not u.GetClientRect(hwnd, ctypes.byref(cr)):
+            break
+        extra_w = (wr.right - wr.left) - cr.right
+        extra_h = (wr.bottom - wr.top) - cr.bottom
+        if (cr.right, cr.bottom) == (width, height):
+            break
+        u.SetWindowPos(
+            hwnd,
+            0,
+            OFFSCREEN[0],
+            OFFSCREEN[1],
+            width + extra_w,
+            height + extra_h,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        )
+        time.sleep(0.3)
+    cr = wt.RECT()
+    u.GetClientRect(hwnd, ctypes.byref(cr))
+    return cr.right, cr.bottom
 
 
 def park(hwnd: int, x: int = OFFSCREEN[0], y: int = OFFSCREEN[1]) -> None:

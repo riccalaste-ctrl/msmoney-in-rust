@@ -19,6 +19,7 @@ use crate::model::{
 use crate::money::{parse_amount, parse_decimal, parse_price};
 use crate::schedule::Unit;
 use crate::storage::TextTarget;
+use crate::translated::api;
 use crate::ui::session::{AdviceSettings, InvoiceSettings, PrintStyle, PrinterSettings};
 
 /// Tipo di campo: testo libero, importo, data, numero o scelta fra opzioni.
@@ -250,7 +251,7 @@ impl FormKind {
             FormKind::PrintCheques => "Stampa assegni",
             FormKind::Printer => "Imposta grafici e rendiconti",
             FormKind::InvoiceSetup => "Impostazioni fatturazione",
-            FormKind::Advice => "Consigli di Money",
+            FormKind::Advice => "Suggerimenti",
             FormKind::NewFile => "Nuovo file",
             FormKind::Password => "Password",
             FormKind::Unlock => "Sblocca archivio",
@@ -276,12 +277,37 @@ pub(super) struct Form {
 }
 
 /// Data italiana `gg/mm/aaaa` come la scrive l'utente.
+fn trim_date_part(part: &str) -> &str {
+    part.trim_matches(|c: char| c.is_ascii() && api::is_space(c as i8))
+}
+
 fn parse_date_it(text: &str) -> Option<NaiveDate> {
     let mut parts = text.split(['/', '.', '-']);
-    let d = parts.next()?.trim().parse::<u32>().ok()?;
-    let m = parts.next()?.trim().parse::<u32>().ok()?;
-    let y = parts.next()?.trim().parse::<i32>().ok()?;
-    let y = if y < 100 { 2000 + y } else { y };
+    let d_text = trim_date_part(parts.next()?);
+    let m_text = trim_date_part(parts.next()?);
+    let y_text = trim_date_part(parts.next()?);
+    // Gli stessi caratteri ammessi dall'originale: cifre, separatori e i
+    // controlli di editing che arrivano dalla tastiera.
+    if [d_text, m_text, y_text]
+        .iter()
+        .any(|part| part.bytes().any(|b| !api::is_valid_date_char(b as i8)))
+    {
+        return None;
+    }
+    // Le lettere non fanno parte di una data: il controllo usa la stessa
+    // classificazione ASCII dell'originale prima del parse numerico.
+    if [d_text, m_text, y_text]
+        .iter()
+        .any(|part| part.bytes().any(|b| !api::is_digit(b as i8)))
+    {
+        return None;
+    }
+    let d = d_text.parse::<u32>().ok()?;
+    let m = m_text.parse::<u32>().ok()?;
+    let y = api::make_four_digit_year(y_text.parse::<i32>().ok()?);
+    if !api::valid_date_params(y, m as i32, d as i32) {
+        return None;
+    }
     NaiveDate::from_ymd_opt(y, m, d)
 }
 
@@ -347,7 +373,9 @@ impl Shell {
     /// Apre un modulo nuovo. `target` è l'identificativo del record su cui
     /// lavora (conto, titolo, fattura…); zero quando non serve.
     pub(super) fn open_form(&mut self, kind: FormKind, target: i64) {
-        let today = chrono::Local::now().date_naive();
+        // La data predefinita segue l'orologio della sessione (`MONEY_TODAY`),
+        // non quello del sistema: un archivio storico non apre moduli nel 2026.
+        let today = crate::model::today();
         let accounts = &self.app.accounts; // Il conto predefinito è quello aperto, se è un conto corrente;
                                            // altrimenti il primo conto corrente dell'archivio.
         let current_account = self
@@ -413,6 +441,13 @@ impl Shell {
                     Field::money("Saldo iniziale:", Money::ZERO),
                     Field::text("Numero conto:", ""),
                     Field::text("Istituto:", ""),
+                    Field::choice(
+                        "Valuta:",
+                        vec!["Lira italiana (ITL)".into(), "Euro (EUR)".into()],
+                        if currency == "EUR" { 1 } else { 0 },
+                    ),
+                    Field::date("Data di apertura:", today),
+                    Field::text("Note:", ""),
                 ],
                 target,
             ),
@@ -570,7 +605,9 @@ impl Shell {
                         ),
                         Field::money(
                             "IVA:",
-                            tx.as_ref().and_then(|t| t.shown_vat()).unwrap_or(Money::ZERO),
+                            tx.as_ref()
+                                .and_then(|t| t.shown_vat())
+                                .unwrap_or(Money::ZERO),
                         ),
                     ],
                     target,
@@ -807,17 +844,11 @@ impl Shell {
                     None
                 };
                 let terms = match selected_account {
-                    Some(id) => self
-                        .app
-                        .db
-                        .loan_terms(id)
-                        .ok()
-                        .flatten()
-                        .or_else(|| {
-                            self.loan_terms
-                                .clone()
-                                .filter(|terms| terms.account_id == id)
-                        }),
+                    Some(id) => self.app.db.loan_terms(id).ok().flatten().or_else(|| {
+                        self.loan_terms
+                            .clone()
+                            .filter(|terms| terms.account_id == id)
+                    }),
                     None => None,
                 };
                 let principal = terms
@@ -913,11 +944,13 @@ impl Shell {
                             0,
                         ),
                         Field::date("Data:", today),
+                        Field::date("Scadenza:", today + chrono::Duration::days(30)),
                         Field::choice("Soggetto:", party_names.clone(), 0),
                         Field::choice("Prodotto:", product_names, 0),
                         Field::text("Descrizione:", ""),
                         Field::money("Imponibile:", Money::ZERO),
                         Field::number("IVA %:", "20"),
+                        Field::text("Note:", ""),
                     ],
                     target,
                 )
@@ -1037,6 +1070,8 @@ impl Shell {
                     Field::choice("Tipo:", vec!["Cliente".into(), "Fornitore".into()], 0),
                     Field::text("Partita IVA:", ""),
                     Field::text("Indirizzo:", ""),
+                    Field::text("Codice fiscale:", ""),
+                    Field::text("Email:", ""),
                 ],
                 target,
             ),
@@ -1055,7 +1090,7 @@ impl Shell {
                             vec!["Lira italiana (ITL)".into(), "Euro (EUR)".into()],
                             if currency == "EUR" { 1 } else { 0 },
                         ),
-                        Field::text("Archivio:", self.app.db_path.display().to_string()),
+                        Field::text("Archivio:", archive_display(&self.app.db_path)),
                         Field::choice(
                             "Orizzonte previsione:",
                             FORECAST_HORIZONS
@@ -1359,7 +1394,7 @@ impl Shell {
                 let a = &self.app.advice;
                 let yes_no = vec!["Sì".to_string(), "No".to_string()];
                 (
-                    "Consigli di Money".to_string(),
+                    "Suggerimenti".to_string(),
                     vec![
                         Field::choice(
                             "Portafoglio:",
@@ -1381,11 +1416,7 @@ impl Shell {
                 vec![Field::text("Nome del file:", "")],
                 0,
             ),
-            FormKind::Unlock => (
-                "Microsoft Money".to_string(),
-                vec![Field::text("Password:", "")],
-                0,
-            ),
+            FormKind::Unlock => ("Cifra".to_string(), vec![Field::text("Password:", "")], 0),
             FormKind::MnyPassword => (
                 "Archivio protetto".to_string(),
                 vec![Field::text("Password dell'archivio:", "")],
@@ -1656,6 +1687,13 @@ impl Shell {
                 account.opening_balance = opening;
                 account.number = form.value(3).trim().to_string();
                 account.institution = form.value(4).trim().to_string();
+                account.currency = if form.fields[5].index == 1 {
+                    "EUR".to_string()
+                } else {
+                    "ITL".to_string()
+                };
+                account.purchased_on = Some(date_field(&form.fields[6])?);
+                account.note = form.value(7).trim().to_string();
                 self.app
                     .db
                     .save_account(&mut account)
@@ -2088,7 +2126,9 @@ impl Shell {
                     None => {
                         let name = form.value(7).trim().to_string();
                         if name.is_empty() {
-                            return Err("Il nome del nuovo conto investimenti è obbligatorio.".into());
+                            return Err(
+                                "Il nome del nuovo conto investimenti è obbligatorio.".into()
+                            );
                         }
                         let mut account = Account::new(name, AccountKind::Investment);
                         self.app
@@ -2404,15 +2444,19 @@ impl Shell {
                     .get(form.fields[1].index)
                     .unwrap_or(&InvoiceKind::Sale);
                 let date = date_field(&form.fields[2])?;
+                let due_date = date_field(&form.fields[3])?;
+                if due_date < date {
+                    return Err("La scadenza non può precedere la data della fattura.".into());
+                }
                 let party = self
                     .parties
-                    .get(form.fields[3].index.wrapping_sub(1))
+                    .get(form.fields[4].index.wrapping_sub(1))
                     .map(|p| p.id)
-                    .filter(|_| form.fields[3].index > 0);
+                    .filter(|_| form.fields[4].index > 0);
                 // Il prodotto scelto fornisce descrizione, prezzo e IVA; i campi
                 // liberi restano per le righe che il catalogo non copre.
-                let product = form.fields[4].index.wrapping_sub(1);
-                let chosen = if form.fields[4].index > 0 {
+                let product = form.fields[5].index.wrapping_sub(1);
+                let chosen = if form.fields[5].index > 0 {
                     self.products.get(product).cloned()
                 } else {
                     None
@@ -2420,20 +2464,22 @@ impl Shell {
                 let description = chosen
                     .as_ref()
                     .map(|p| p.name.clone())
-                    .unwrap_or_else(|| form.value(5).trim().to_string());
+                    .unwrap_or_else(|| form.value(6).trim().to_string());
                 let taxable = chosen
                     .as_ref()
                     .map(|p| p.price)
-                    .unwrap_or(money_field(&form.fields[6])?);
+                    .unwrap_or(money_field(&form.fields[7])?);
                 if taxable.cents() <= 0 {
                     return Err("L'imponibile deve essere maggiore di zero.".into());
                 }
                 let vat = chosen
                     .as_ref()
                     .map(|p| p.vat)
-                    .unwrap_or(number_field(&form.fields[7])?);
+                    .unwrap_or(number_field(&form.fields[8])?);
                 let mut invoice = Invoice::new(kind, party, date);
                 invoice.number = number;
+                invoice.due_date = due_date;
+                invoice.notes = form.value(9).trim().to_string();
                 invoice.lines.push(InvoiceLine::new(
                     if description.is_empty() {
                         "Prestazione".to_string()
@@ -2535,6 +2581,8 @@ impl Shell {
                 party.supplier = form.fields[1].index == 1;
                 party.vat_number = form.value(2).trim().to_string();
                 party.address = form.value(3).trim().to_string();
+                party.tax_code = form.value(4).trim().to_string();
+                party.email = form.value(5).trim().to_string();
                 self.app
                     .db
                     .save_party(&mut party)
@@ -2812,7 +2860,7 @@ impl Shell {
                 };
                 settings.save(&self.app.db);
                 self.app.advice = settings;
-                Ok("Consigli di Money aggiornati".into())
+                Ok("Suggerimenti aggiornati".into())
             })(),
             FormKind::NewFile => (|| {
                 let name = form.value(0).trim().to_string();
@@ -2905,13 +2953,15 @@ impl Shell {
 
     // ------------------------------------------------------------- disegno
 
-    pub(super) fn paint_form(&mut self, hdc: Hdc, client: Rect) {
+    #[allow(dead_code)]
+    pub(super) fn paint_form_legacy(&mut self, hdc: Hdc, client: Rect) {
         // Il modulo si estrae dallo stato per disegnarlo senza conflitti di
         // prestito con il registro dei clic; viene rimesso a posto alla fine.
         let Some(form) = self.form.take() else {
             return;
         };
         let f = self.fonts;
+        let c = Canvas::new(hdc, f);
         // Le password non si leggono a video, come nelle caselle d'epoca.
         let masked = matches!(
             form.kind,
@@ -2921,27 +2971,18 @@ impl Shell {
         let row = 28;
         let sheet = !form.preview.is_empty();
         let height = if sheet {
-            52 + 16 * form.preview.len() as i32 + 86
+            78 + 16 * form.preview.len() as i32 + 94
         } else {
-            52 + row * form.fields.len() as i32 + 86
+            78 + row * form.fields.len() as i32 + 94
         };
         let left = ((client.right - width) / 2).max(8);
         let top = ((client.bottom - height) / 2).max(8);
         let right = left + width;
         let bottom = top + height;
 
-        // ombra e cornice
-        fill(
-            hdc,
-            Rect {
-                left: left + 5,
-                top: top + 5,
-                right: right + 5,
-                bottom: bottom + 5,
-            },
-            0x00D6_CFBF,
-        );
-        fill(
+        // I moduli sono schede Apple sopra la pagina: superficie bianca,
+        // angoli morbidi, ombra appena accennata e nessuna barra di sistema.
+        self.soft_card(
             hdc,
             Rect {
                 left,
@@ -2949,66 +2990,75 @@ impl Shell {
                 right,
                 bottom,
             },
-            CREAM,
         );
-        for (y, x0, x1) in [(top, left, right), (bottom - 1, left, right)] {
-            hline(hdc, x0, x1, y, 0x0070_6050);
-            hline(hdc, x0, x1, y + 1, 0x0070_6050);
-        }
-        vline(hdc, left, top, bottom, 0x0070_6050);
-        vline(hdc, left + 1, top, bottom, 0x0070_6050);
-        vline(hdc, right - 1, top, bottom, 0x0070_6050);
-        vline(hdc, right - 2, top, bottom, 0x0070_6050);
+        c.text(left + 22, top + 20, &form.title, Style::Heading, INK);
+        c.text(
+            left + 22,
+            top + 44,
+            "Compila i campi e conferma.",
+            Style::Small,
+            MUTED,
+        );
+        c.hline(left + 22, right - 22, top + 64, BORDER);
 
-        // barra del titolo: sfumatura blu come le finestre dell'originale
-        for i in 0..26 {
-            let tone = blend(HEAD_BLUE, WHITE, i as f32 / 40.0);
-            fill(
-                hdc,
-                Rect {
-                    left: left + 2,
-                    top: top + 2 + i,
-                    right: right - 2,
-                    bottom: top + 3 + i,
-                },
-                tone,
-            );
-        }
-        text(hdc, f, left + 12, top + 7, &form.title, Style::Bold, WHITE);
-
-        // anteprima: un foglio bianco con le righe del documento
+        // anteprima: un foglio chiaro dentro la scheda, non una finestra a sé
         if sheet {
-            let mut y = top + 38;
+            let preview_height = 16 * form.preview.len() as i32 + 12;
+            c.round_rect(
+                Rect {
+                    left: left + 18,
+                    top: top + 74,
+                    right: right - 18,
+                    bottom: top + 74 + preview_height,
+                },
+                6,
+                PAGE_BG,
+                BORDER,
+            );
+            let mut y = top + 82;
             for (index, line) in form.preview.iter().enumerate() {
-                let style = if index == 0 { Style::Bold } else { Style::Body };
-                let clipped = ellipsis(line, hdc, f, style, width - 44);
-                text(hdc, f, left + 18, y, &clipped, style, INK);
+                let style = if index == 0 { Style::Bold } else { Style::Small };
+                let clipped = ellipsis(line, hdc, f, style, width - 62);
+                text(hdc, f, left + 30, y, &clipped, style, INK);
                 y += 16;
             }
             if !form.error.is_empty() {
                 text(
                     hdc,
                     f,
-                    left + 18,
-                    bottom - 58,
-                    &form.error,
+                    left + 22,
+                    bottom - 68,
+                    &ellipsis(&form.error, hdc, f, Style::Body, width - 44),
                     Style::Body,
                     RED,
                 );
             }
-            let button_y = bottom - 36;
+            let button_y = bottom - 44;
             let ok_left = right - 236;
             let ok_label = if form.kind == FormKind::ImportReport {
                 "Chiudi"
             } else {
                 "Stampa"
             };
-            self.action_button(hdc, ok_left, button_y, 106, ok_label, Act::FormOk);
-            self.action_button(
+            self.primary_button(
                 hdc,
-                ok_left + 116,
-                button_y,
-                106,
+                Rect {
+                    left: ok_left,
+                    top: button_y,
+                    right: ok_left + 106,
+                    bottom: button_y + 28,
+                },
+                ok_label,
+                Act::FormOk,
+            );
+            self.secondary_button(
+                hdc,
+                Rect {
+                    left: ok_left + 116,
+                    top: button_y,
+                    right: ok_left + 222,
+                    bottom: button_y + 28,
+                },
                 "Annulla",
                 Act::FormCancel,
             );
@@ -3018,11 +3068,11 @@ impl Shell {
             return;
         }
 
-        // campi
-        let mut y = top + 38;
+        // campi: etichette discrete e caselle chiare, con il fuoco in accento
+        let mut y = top + 78;
         for (index, field) in form.fields.iter().enumerate() {
             let focus = index == form.focus;
-            text(hdc, f, left + 18, y + 4, field.label, Style::Body, INK);
+            text(hdc, f, left + 22, y + 5, field.label, Style::Small, MUTED);
             let box_left = left + 210;
             let box_right = right - 24;
             let shown = field.shown();
@@ -3031,45 +3081,53 @@ impl Shell {
             } else {
                 shown
             };
+            // La freccia sinistra della scelta occupa una gutter tutta sua:
+            // senza questo rientro il valore cominciava sotto il glifo «‹»
+            // (per esempio «Corrente Davide» o l'operatore «+»).
+            let choice = field.kind == FieldKind::Choice;
+            let text_left = box_left + if choice { 24 } else { 10 };
             let read_only = (form.kind == FormKind::Options && index == 1)
                 || form.kind == FormKind::ImportReport;
-            fill(
-                hdc,
+            let edge = if focus { ACCENT } else { BORDER };
+            c.round_rect(
                 Rect {
                     left: box_left,
                     top: y,
                     right: box_right,
-                    bottom: y + 20,
+                    bottom: y + 24,
                 },
-                if read_only { 0x00F2_EEE4 } else { WHITE },
+                6,
+                if read_only { PAGE_BG } else { 0x00FA_FAFC },
+                edge,
             );
-            let edge = if focus { HEAD_BLUE } else { HDR_EDGE };
-            hline(hdc, box_left, box_right, y, edge);
-            hline(hdc, box_left, box_right, y + 19, edge);
-            vline(hdc, box_left, y, y + 20, edge);
-            vline(hdc, box_right - 1, y, y + 20, edge);
             let text_color = if read_only { MUTED } else { INK };
-            let clipped = ellipsis(&shown, hdc, f, Style::Body, box_right - box_left - 30);
+            let clipped = ellipsis(
+                &shown,
+                hdc,
+                f,
+                Style::Body,
+                box_right - box_left - if choice { 48 } else { 30 },
+            );
             text(
                 hdc,
                 f,
-                box_left + 6,
-                y + 4,
+                text_left,
+                y + 5,
                 &clipped,
                 Style::Body,
                 text_color,
             );
-            if focus && field.kind != FieldKind::Choice {
+            if focus && !choice {
                 let caret = box_left
-                    + 8
-                    + measure(hdc, f, Style::Body, &shown).min(box_right - box_left - 26);
+                    + 10
+                    + measure(hdc, f, Style::Body, &shown).min(box_right - box_left - 34);
                 fill(
                     hdc,
                     Rect {
                         left: caret,
-                        top: y + 4,
+                        top: y + 5,
                         right: caret + 1,
-                        bottom: y + 17,
+                        bottom: y + 18,
                     },
                     INK,
                 );
@@ -3081,13 +3139,13 @@ impl Shell {
                 left + 12,
                 y - 4,
                 box_right,
-                y + row - 8,
+                y + row - 4,
                 Act::FormFocus(index),
             );
-            if field.kind == FieldKind::Choice {
-                text_right(hdc, f, box_right - 6, y + 4, "▾", Style::Small, GRAY);
+            if choice {
+                text_right(hdc, f, box_right - 8, y + 5, "⌄", Style::Body, MUTED);
                 // freccia sinistra per tornare indietro nella scelta
-                text(hdc, f, box_left + 4, y + 4, "◀", Style::Small, GRAY);
+                text(hdc, f, box_left + 8, y + 5, "‹", Style::Body, MUTED);
                 // I due comandi della scelta stanno sopra al campo: l'ordine
                 // dei riscontri è invertito nella ricerca, quindi il ciclo
                 // della casella vince sul semplice spostamento del cursore.
@@ -3095,14 +3153,14 @@ impl Shell {
                     box_left,
                     y,
                     box_left + 18,
-                    y + 20,
+                    y + 24,
                     Act::FormCycle(index, -1),
                 );
                 self.hits.add(
                     box_left + 18,
                     y,
                     box_right,
-                    y + 20,
+                    y + 24,
                     Act::FormCycle(index, 1),
                 );
             }
@@ -3114,35 +3172,48 @@ impl Shell {
             text(
                 hdc,
                 f,
-                left + 18,
-                y + 2,
-                &ellipsis(&form.error, hdc, f, Style::Body, width - 40),
+                left + 22,
+                y + 4,
+                &ellipsis(&form.error, hdc, f, Style::Body, width - 44),
                 Style::Body,
                 RED,
             );
         } else if !form.notice.is_empty() {
-            text(hdc, f, left + 18, y + 2, &form.notice, Style::Bold, GREEN);
+            text(hdc, f, left + 22, y + 4, &form.notice, Style::Bold, GREEN);
         } else {
             text(
                 hdc,
                 f,
-                left + 18,
-                y + 2,
+                left + 22,
+                y + 4,
                 "Tab cambia campo · Invio conferma · Esc annulla",
                 Style::Small,
                 MUTED,
             );
         }
 
-        // pulsanti
-        let button_y = bottom - 36;
+        // pulsanti: uno primario e uno secondario, come nelle pagine
+        let button_y = bottom - 44;
         let ok_left = right - 236;
-        self.action_button(hdc, ok_left, button_y, 106, "OK", Act::FormOk);
-        self.action_button(
+        self.primary_button(
             hdc,
-            ok_left + 116,
-            button_y,
-            106,
+            Rect {
+                left: ok_left,
+                top: button_y,
+                right: ok_left + 106,
+                bottom: button_y + 28,
+            },
+            "OK",
+            Act::FormOk,
+        );
+        self.secondary_button(
+            hdc,
+            Rect {
+                left: ok_left + 116,
+                top: button_y,
+                right: ok_left + 222,
+                bottom: button_y + 28,
+            },
             "Annulla",
             Act::FormCancel,
         );
@@ -3159,10 +3230,455 @@ impl Shell {
 }
 
 /// Categoria scelta in un elenco che comincia con «(nessuna)».
+/// Ultimi due elementi del percorso dell'archivio. Nel campo largo 386 px
+/// un percorso assoluto non entra e verrebbe tagliato con «...»: la cartella
+/// e il nome del file bastano a riconoscere l'archivio aperto.
+fn archive_display(path: &std::path::Path) -> String {
+    let file = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.display().to_string());
+    match path
+        .parent()
+        .and_then(|parent| parent.file_name())
+        .map(|name| name.to_string_lossy().into_owned())
+    {
+        Some(folder) => format!("{folder}{}{file}", std::path::MAIN_SEPARATOR),
+        None => file,
+    }
+}
+
 fn category_at(categories: &[crate::model::Category], index: usize) -> Option<i64> {
     if index == 0 {
         None
     } else {
         categories.get(index - 1).map(|c| c.id)
+    }
+}
+
+/// Sottotitolo breve del modulo: dice a cosa serve la finestra, invece di
+/// lasciare un rettangolo bianco con cinque caselle. È testo di prodotto, non
+/// una descrizione tecnica del campo.
+fn form_subtitle(kind: FormKind) -> &'static str {
+    match kind {
+        FormKind::AccountNew => "Apri un conto e registra il saldo di partenza.",
+        FormKind::ScheduledNew => "Programma un'entrata o un'uscita ricorrente.",
+        FormKind::ScheduledPay => "Registra nel conto il movimento di una scadenza.",
+        FormKind::TxNew | FormKind::TxEdit => "Entrata, uscita o trasferimento tra conti.",
+        FormKind::CategoryNew | FormKind::CategoryEdit => {
+            "Organizza le operazioni in categorie leggibili."
+        }
+        FormKind::BudgetEdit => "Imposta quanto vuoi spendere in questo mese.",
+        FormKind::PriceEdit => "Aggiorna il prezzo di un titolo senza aspettare il mercato.",
+        FormKind::SecurityNew => "Anagrafica del titolo e prezzo corrente.",
+        FormKind::TradeNew => "Acquisto, vendita e quote del conto titoli.",
+        FormKind::HoldingEdit => "Quote possedute, costo di carico e data di acquisto.",
+        FormKind::LoanTerms => "Capitale, tasso, durata e spese del prestito.",
+        FormKind::LoanAdjust => "Correggi una riga del piano senza rifare il prestito.",
+        FormKind::ReportSetup => "Scegli intervallo, conti e aspetto del rendiconto.",
+        FormKind::ReportRename => "Dai un nome riconoscibile al rendiconto salvato.",
+        FormKind::PortfolioView => "Scegli colonne e raggruppamento del portafoglio.",
+        FormKind::ImportReport => "Riepilogo di ciò che è entrato nell'archivio.",
+        FormKind::PrintPreview => "Controlla il foglio prima di stamparlo o esportarlo.",
+        FormKind::InvoiceNew => "Intestatario, imponibile e IVA della fattura.",
+        FormKind::PartyNew => "Anagrafica di clienti e fornitori.",
+        FormKind::ProductEdit => "Prodotto o servizio usato nelle fatture.",
+        FormKind::FavoriteAccount => "Scegli i conti che vuoi vedere nella Panoramica.",
+        FormKind::FinancialPlan => "Obiettivo, importo e versamento mensile.",
+        FormKind::Options => "Preferenze dell'archivio e della Panoramica.",
+        FormKind::Find => "Cerca e sostituisci nelle operazioni dell'archivio.",
+        FormKind::Reconcile => "Confronta il saldo del conto con l'estratto conto.",
+        FormKind::AutoBudget => "Costruisci il budget dalle spese già registrate.",
+        FormKind::Calculator => "Calcoli rapidi senza lasciare l'archivio.",
+        FormKind::Split => "Dividi l'operazione su più categorie.",
+        FormKind::ChequeSetup => "Formato e numerazione degli assegni.",
+        FormKind::PrintCheques => "Scegli gli assegni da stampare.",
+        FormKind::Printer => "Grafici, rendiconti e stampante predefinita.",
+        FormKind::InvoiceSetup => "Dati della società e aspetto delle fatture.",
+        FormKind::Advice => "Suggerimenti calcolati sui tuoi dati.",
+        FormKind::NewFile => "Crea un archivio nuovo e separato.",
+        FormKind::Password | FormKind::Unlock | FormKind::MnyPassword => {
+            "Inserisci la password per continuare."
+        }
+    }
+}
+
+/// Icona del modulo: un foglio per i dati, un lucchetto per le password.
+fn form_icon(c: &Canvas, rect: Rect, locked: bool) {
+    let center = Point {
+        x: (rect.left + rect.right) / 2,
+        y: (rect.top + rect.bottom) / 2,
+    };
+    if locked {
+        let body = Rect {
+            left: center.x - 10,
+            top: center.y - 4,
+            right: center.x + 10,
+            bottom: center.y + 12,
+        };
+        c.round_rect(body, 4, ACCENT, ACCENT);
+        let shackle = Rect {
+            left: center.x - 6,
+            top: center.y - 12,
+            right: center.x + 6,
+            bottom: center.y - 3,
+        };
+        c.round_rect(shackle, 6, ACCENT_SOFT, ACCENT);
+        c.fill(
+            Rect {
+                left: center.x - 5,
+                top: center.y - 8,
+                right: center.x + 5,
+                bottom: center.y,
+            },
+            ACCENT_SOFT,
+        );
+        c.fill(
+            Rect {
+                left: center.x - 1,
+                top: center.y + 1,
+                right: center.x + 1,
+                bottom: center.y + 7,
+            },
+            WHITE,
+        );
+    } else {
+        let sheet = Rect {
+            left: center.x - 10,
+            top: center.y - 13,
+            right: center.x + 10,
+            bottom: center.y + 13,
+        };
+        c.round_rect(sheet, 3, SURFACE, ACCENT);
+        for (i, width) in [10, 12, 8].into_iter().enumerate() {
+            let y = center.y - 5 + i as i32 * 5;
+            c.round_rect(
+                Rect {
+                    left: center.x - 6,
+                    top: y,
+                    right: center.x - 6 + width,
+                    bottom: y + 2,
+                },
+                1,
+                ACCENT_LIGHT,
+                ACCENT_LIGHT,
+            );
+        }
+    }
+}
+
+impl Shell {
+    /// Finestra modale dei moduli: vela sulla pagina, scheda larga, campi su
+    /// due colonne quando sono tanti e gerarchia tipografica vera. La tastiera
+    /// e i comandi restano quelli del guscio (`FormFocus`, `FormCycle`).
+    pub(super) fn paint_form(&mut self, hdc: Hdc, client: Rect) {
+        let Some(form) = self.form.take() else {
+            return;
+        };
+        let f = self.fonts;
+        let c = Canvas::new(hdc, f);
+        let masked = matches!(
+            form.kind,
+            FormKind::Unlock | FormKind::Password | FormKind::MnyPassword
+        );
+        let width = 780.min((client.right - 120).max(560));
+        let two_columns = form.fields.len() >= 4;
+        let rows = if two_columns {
+            (form.fields.len() + 1) / 2
+        } else {
+            form.fields.len()
+        };
+        let sheet = !form.preview.is_empty();
+        let preview_height = 20 + 17 * form.preview.len() as i32;
+        let body_height = if sheet {
+            preview_height
+        } else {
+            rows as i32 * 64
+        };
+        let height = 96 + body_height + 78;
+        let left = ((client.right - width) / 2).max(20);
+        let top = ((client.bottom - height) / 2).max(16);
+        let right = left + width;
+        let bottom = top + height;
+
+        // La pagina sotto resta visibile ma perde fuoco.
+        dim(hdc, client, 118);
+        c.round_rect(
+            Rect {
+                left: left + 2,
+                top: top + 8,
+                right: right + 2,
+                bottom: bottom + 10,
+            },
+            18,
+            CARD_SHADOW,
+            CARD_SHADOW,
+        );
+        c.round_rect(
+            Rect {
+                left,
+                top,
+                right,
+                bottom,
+            },
+            14,
+            SURFACE,
+            BORDER,
+        );
+
+        // Intestazione: icona, titolo, spiegazione e chiusura.
+        let icon = Rect {
+            left: left + 24,
+            top: top + 20,
+            right: left + 68,
+            bottom: top + 64,
+        };
+        c.round_rect(icon, 12, ACCENT_SOFT, ACCENT_SOFT);
+        form_icon(&c, icon, masked);
+        c.text(left + 82, top + 18, &form.title, Style::Heading, INK);
+        c.text(
+            left + 82,
+            top + 44,
+            form_subtitle(form.kind),
+            Style::Small,
+            MUTED,
+        );
+        let close = Rect {
+            left: right - 48,
+            top: top + 16,
+            right: right - 18,
+            bottom: top + 46,
+        };
+        if self.hover == Some(Act::FormCancel) {
+            c.round_rect(close, 8, SURFACE_MUTED, SURFACE_MUTED);
+        }
+        for i in 0..11 {
+            c.fill(
+                Rect {
+                    left: close.left + 10 + i,
+                    top: close.top + 10 + i,
+                    right: close.left + 11 + i,
+                    bottom: close.top + 11 + i,
+                },
+                INK_SOFT,
+            );
+            c.fill(
+                Rect {
+                    left: close.right - 11 - i,
+                    top: close.top + 10 + i,
+                    right: close.right - 10 - i,
+                    bottom: close.top + 11 + i,
+                },
+                INK_SOFT,
+            );
+        }
+        self.hits
+            .add(close.left, close.top, close.right, close.bottom, Act::FormCancel);
+        c.hline(left + 24, right - 24, top + 80, BORDER);
+
+        if sheet {
+            let preview = Rect {
+                left: left + 24,
+                top: top + 96,
+                right: right - 24,
+                bottom: top + 96 + preview_height,
+            };
+            c.round_rect(preview, 10, PAGE_BG, BORDER);
+            let mut y = preview.top + 10;
+            for (index, line) in form.preview.iter().enumerate() {
+                let style = if index == 0 { Style::Bold } else { Style::Small };
+                let clipped = ellipsis(line, hdc, f, style, preview.right - preview.left - 24);
+                text(hdc, f, preview.left + 12, y, &clipped, style, INK);
+                y += 17;
+            }
+        } else {
+            let inner = width - 48;
+            let gap = 18;
+            let column_width = if two_columns {
+                (inner - gap) / 2
+            } else {
+                inner.min(430)
+            };
+            let fields_top = top + 98;
+            for (index, field) in form.fields.iter().enumerate() {
+                let column = if two_columns { index % 2 } else { 0 };
+                let row = if two_columns { index / 2 } else { index };
+                let field_left = left + 24 + column as i32 * (column_width + gap);
+                let field_right = field_left + column_width;
+                let field_top = fields_top + row as i32 * 64;
+                let focus = index == form.focus;
+                let label = field.label.trim_end_matches(':').to_uppercase();
+                let label = ellipsis(&label, hdc, f, Style::Label, column_width);
+                c.text(field_left, field_top, &label, Style::Label, MUTED);
+
+                let input = Rect {
+                    left: field_left,
+                    top: field_top + 19,
+                    right: field_right,
+                    bottom: field_top + 55,
+                };
+                let choice = field.kind == FieldKind::Choice;
+                let read_only = (form.kind == FormKind::Options && index == 1)
+                    || form.kind == FormKind::ImportReport;
+                if focus {
+                    c.round_rect(
+                        Rect {
+                            left: input.left - 2,
+                            top: input.top - 2,
+                            right: input.right + 2,
+                            bottom: input.bottom + 2,
+                        },
+                        9,
+                        ACCENT_SOFT,
+                        ACCENT_SOFT,
+                    );
+                }
+                c.round_rect(
+                    input,
+                    8,
+                    if read_only { PAGE_BG } else { SURFACE },
+                    if focus { ACCENT } else { BORDER_STRONG },
+                );
+                let shown = field.shown();
+                let shown = if masked {
+                    "•".repeat(shown.chars().count())
+                } else {
+                    shown
+                };
+                let text_left = input.left + if choice { 24 } else { 12 };
+                let text_y = input.top + 11;
+                let clipped = ellipsis(
+                    &shown,
+                    hdc,
+                    f,
+                    Style::Body,
+                    (input.right - input.left) - if choice { 54 } else { 28 },
+                );
+                text(
+                    hdc,
+                    f,
+                    text_left,
+                    text_y,
+                    &clipped,
+                    Style::Body,
+                    if read_only { MUTED } else { INK },
+                );
+                if focus && !choice {
+                    let caret = text_left
+                        + measure(hdc, f, Style::Body, &shown)
+                            .min((input.right - input.left) - 32);
+                    c.fill(
+                        Rect {
+                            left: caret,
+                            top: input.top + 10,
+                            right: caret + 1,
+                            bottom: input.bottom - 10,
+                        },
+                        ACCENT,
+                    );
+                }
+                if choice {
+                    c.text(input.left + 9, text_y, "‹", Style::Small, MUTED);
+                    c.text_right(input.right - 12, text_y, "⌄", Style::Small, MUTED);
+                    self.hits.add(
+                        input.left,
+                        input.top,
+                        input.left + 22,
+                        input.bottom,
+                        Act::FormCycle(index, -1),
+                    );
+                    self.hits.add(
+                        input.left + 22,
+                        input.top,
+                        input.right,
+                        input.bottom,
+                        Act::FormCycle(index, 1),
+                    );
+                }
+                self.hits.add(
+                    field_left,
+                    field_top - 2,
+                    field_right,
+                    input.bottom + 4,
+                    Act::FormFocus(index),
+                );
+            }
+        }
+
+        // Messaggi e comandi.
+        let button_y = bottom - 50;
+        let divider_y = button_y - 16;
+        c.hline(left + 24, right - 24, divider_y, BORDER);
+        if !form.error.is_empty() {
+            let message = ellipsis(
+                &form.error,
+                hdc,
+                f,
+                Style::Small,
+                width - 300,
+            );
+            c.text(left + 24, divider_y - 20, &message, Style::Small, RED);
+        } else if !form.notice.is_empty() {
+            let message = ellipsis(
+                &form.notice,
+                hdc,
+                f,
+                Style::Small,
+                width - 300,
+            );
+            c.text(left + 24, divider_y - 20, &message, Style::Small, GREEN);
+        } else {
+            c.text(
+                left + 24,
+                divider_y - 20,
+                "Esc annulla   ·   Invio conferma",
+                Style::Small,
+                MUTED,
+            );
+        }
+        let ok_right = right - 24;
+        let ok_left = ok_right - 112;
+        let cancel_right = ok_left - 10;
+        let cancel_left = cancel_right - 112;
+        let ok_label = if sheet {
+            if form.kind == FormKind::ImportReport {
+                "Chiudi"
+            } else {
+                "Stampa"
+            }
+        } else {
+            "OK"
+        };
+        self.primary_button(
+            hdc,
+            Rect {
+                left: ok_left,
+                top: button_y,
+                right: ok_right,
+                bottom: button_y + 36,
+            },
+            ok_label,
+            Act::FormOk,
+        );
+        self.secondary_button(
+            hdc,
+            Rect {
+                left: cancel_left,
+                top: button_y,
+                right: cancel_right,
+                bottom: button_y + 36,
+            },
+            "Annulla",
+            Act::FormCancel,
+        );
+
+        // Il modulo copre la pagina: restano vivi solo i suoi comandi.
+        self.hits.retain(|act| {
+            matches!(
+                act,
+                Act::FormOk | Act::FormCancel | Act::FormFocus(_) | Act::FormCycle(_, _)
+            )
+        });
+        self.form = Some(form);
     }
 }

@@ -1055,7 +1055,14 @@ impl Db {
     }
 
     pub fn delete_category(&self, id: i64) -> Result<()> {
-        self.conn.execute("DELETE FROM categories WHERE id=?1", params![id])?;
+        let tx = self.conn.unchecked_transaction()?;
+        let referenced: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM loan_terms WHERE interest_category=?1 OR principal_category=?1 OR service_category=?1)",
+            params![id], |row| row.get(0),
+        )?;
+        if referenced { anyhow::bail!("Categoria usata da un prestito: non può essere eliminata."); }
+        tx.execute("DELETE FROM categories WHERE id=?1", params![id])?;
+        tx.commit()?;
         Ok(())
     }
 
@@ -1849,6 +1856,46 @@ impl Db {
 
     // ------------------------------------------------------------ prestiti
 
+    /// Crea conto, condizioni e piano nella stessa transazione.
+    pub fn create_loan(
+        &self,
+        account: &mut Account,
+        terms: &LoanTerms,
+        interest_category: Option<i64>,
+        rows: &[AmortRow],
+    ) -> Result<()> {
+        let tx = self.conn.unchecked_transaction()?;
+        if let Some(id) = interest_category {
+            let exists: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM categories WHERE id=?1)",
+                params![id], |r| r.get(0),
+            )?;
+            if !exists { anyhow::bail!("categoria interessi non più presente"); }
+        }
+        tx.execute(
+            "INSERT INTO accounts(name,kind,currency,opening_balance,number,institution,note,closed,taxable,purchased_on,linked_account_id,retirement,phonetic)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)",
+            params![account.name, account.kind.as_str(), account.currency, account.opening_balance.cents(),
+                account.number, account.institution, account.note, account.closed as i32, account.taxable as i32,
+                account.purchased_on.map(|d| d.to_string()), account.linked_account_id, account.retirement as i32, account.phonetic],
+        )?;
+        let id = tx.last_insert_rowid();
+        tx.execute(
+            "INSERT INTO loan_terms(account_id,principal,annual_rate,months,method,start_date,extra_payment,paid,other_expenses,interest_category)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
+            params![id, terms.principal.cents(), terms.annual_rate, terms.months as i64, terms.method,
+                terms.start.to_string(), terms.extra_payment.cents(), terms.paid as i64, terms.other_expenses.cents(), interest_category],
+        )?;
+        Self::insert_plan_rows(&tx, id, rows)?;
+        tx.commit()?;
+        account.id = id;
+        Ok(())
+    }
+
+    pub fn loan_interest_category(&self, account_id: i64) -> Result<Option<i64>> {
+        Ok(self.conn.query_row("SELECT interest_category FROM loan_terms WHERE account_id=?1", params![account_id], |r| r.get(0)).optional()?.flatten())
+    }
+
     pub fn loan_terms(&self, account_id: i64) -> Result<Option<LoanTerms>> {
         let mut st = self.conn.prepare(
             "SELECT account_id,principal,annual_rate,months,method,start_date,extra_payment,paid,other_expenses
@@ -1931,8 +1978,16 @@ impl Db {
     pub fn save_loan_plan(&self, account_id: i64, rows: &[AmortRow]) -> Result<()> {
         let tx = self.conn.unchecked_transaction()?;
         tx.execute("DELETE FROM loan_plan WHERE account_id=?1", params![account_id])?;
+        Self::insert_plan_rows(&tx, account_id, rows)?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Le rate del piano si scrivono sempre con la stessa INSERT: conto nuovo,
+    /// ricalcolo del tasso e modifica delle condizioni passano da qui.
+    fn insert_plan_rows(conn: &Connection, account_id: i64, rows: &[AmortRow]) -> Result<()> {
         for (i, row) in rows.iter().enumerate() {
-            tx.execute(
+            conn.execute(
                 "INSERT INTO loan_plan(account_id,position,date,payment,expenses,interest,principal,balance)
                  VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
                 params![
@@ -1942,7 +1997,6 @@ impl Db {
                 ],
             )?;
         }
-        tx.commit()?;
         Ok(())
     }
 
@@ -1962,17 +2016,7 @@ impl Db {
             ],
         )?;
         tx.execute("DELETE FROM loan_plan WHERE account_id=?1", params![t.account_id])?;
-        for (i, row) in rows.iter().enumerate() {
-            tx.execute(
-                "INSERT INTO loan_plan(account_id,position,date,payment,expenses,interest,principal,balance)
-                 VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
-                params![
-                    t.account_id, i as i64, row.date.to_string(), row.payment.cents(),
-                    row.expenses.cents(), row.interest.cents(), row.principal.cents(),
-                    row.balance.cents()
-                ],
-            )?;
-        }
+        Self::insert_plan_rows(&tx, t.account_id, rows)?;
         tx.commit()?;
         Ok(())
     }

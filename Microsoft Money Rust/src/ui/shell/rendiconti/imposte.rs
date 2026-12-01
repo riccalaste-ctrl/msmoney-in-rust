@@ -43,48 +43,148 @@ const MISURE: Misure = Misure {
 const FILETTI: [(i32, i32, i32); 1] = [(428, 68, 1224)];
 
 const COLONNE_OPERAZIONI: [Colonna; 5] = [
-    Colonna { titolo: "Num.", x: 77, destra: false },
-    Colonna { titolo: "Data", x: 291, destra: false },
-    Colonna { titolo: "Beneficiario", x: 491, destra: false },
-    Colonna { titolo: "Note", x: 835, destra: false },
-    Colonna { titolo: "Importo", x: 1224, destra: true },
+    Colonna {
+        titolo: "Num.",
+        x: 77,
+        destra: false,
+    },
+    Colonna {
+        titolo: "Data",
+        x: 291,
+        destra: false,
+    },
+    Colonna {
+        titolo: "Beneficiario",
+        x: 491,
+        destra: false,
+    },
+    Colonna {
+        titolo: "Note",
+        x: 835,
+        destra: false,
+    },
+    Colonna {
+        titolo: "Importo",
+        x: 1224,
+        destra: true,
+    },
 ];
 
 const COLONNE_GUADAGNI: [Colonna; 6] = [
-    Colonna { titolo: "Data", x: 77, destra: false },
-    Colonna { titolo: "Titolo", x: 291, destra: false },
+    Colonna {
+        titolo: "Data",
+        x: 77,
+        destra: false,
+    },
+    Colonna {
+        titolo: "Titolo",
+        x: 291,
+        destra: false,
+    },
     // Con Tahoma 41 «Titolo» arriva a 407 e «Quote» e' larga 124: le due
     // intestazioni si sovrapponevano con la quota della famiglia a 491.
-    Colonna { titolo: "Quote", x: 560, destra: true },
-    Colonna { titolo: "Ricavo", x: 780, destra: true },
-    Colonna { titolo: "Costo", x: 960, destra: true },
-    Colonna { titolo: "Guadagno", x: 1224, destra: true },
+    Colonna {
+        titolo: "Quote",
+        x: 560,
+        destra: true,
+    },
+    Colonna {
+        titolo: "Ricavo",
+        x: 780,
+        destra: true,
+    },
+    Colonna {
+        titolo: "Costo",
+        x: 960,
+        destra: true,
+    },
+    Colonna {
+        titolo: "Guadagno",
+        x: 1224,
+        destra: true,
+    },
 ];
 
 const COLONNE_INTERESSI: [Colonna; 4] = [
-    Colonna { titolo: "Data", x: 77, destra: false },
-    Colonna { titolo: "Prestito", x: 291, destra: false },
-    Colonna { titolo: "Rata", x: 835, destra: true },
-    Colonna { titolo: "Interessi", x: 1224, destra: true },
+    Colonna {
+        titolo: "Data",
+        x: 77,
+        destra: false,
+    },
+    Colonna {
+        titolo: "Prestito",
+        x: 291,
+        destra: false,
+    },
+    Colonna {
+        titolo: "Rata",
+        x: 835,
+        destra: true,
+    },
+    Colonna {
+        titolo: "Interessi",
+        x: 1224,
+        destra: true,
+    },
 ];
 
 const COLONNE_FISCALE: [Colonna; 3] = [
-    Colonna { titolo: "Categoria", x: 77, destra: false },
-    Colonna { titolo: "Operazioni", x: 835, destra: true },
-    Colonna { titolo: "Importo", x: 1224, destra: true },
+    Colonna {
+        titolo: "Categoria",
+        x: 77,
+        destra: false,
+    },
+    Colonna {
+        titolo: "Operazioni",
+        x: 835,
+        destra: true,
+    },
+    Colonna {
+        titolo: "Importo",
+        x: 1224,
+        destra: true,
+    },
 ];
 
 const COLONNE_ALIQUOTE: [Colonna; 4] = [
-    Colonna { titolo: "Aliquota %", x: 77, destra: false },
-    Colonna { titolo: "Registro", x: 330, destra: false },
-    Colonna { titolo: "Imponibile", x: 835, destra: true },
-    Colonna { titolo: "IVA", x: 1224, destra: true },
+    Colonna {
+        titolo: "Aliquota %",
+        x: 77,
+        destra: false,
+    },
+    Colonna {
+        titolo: "Registro",
+        x: 330,
+        destra: false,
+    },
+    Colonna {
+        titolo: "Imponibile",
+        x: 835,
+        destra: true,
+    },
+    Colonna {
+        titolo: "IVA",
+        x: 1224,
+        destra: true,
+    },
 ];
 
 const COLONNE_SOGGETTI: [Colonna; 3] = [
-    Colonna { titolo: "Soggetto", x: 77, destra: false },
-    Colonna { titolo: "Imponibile", x: 835, destra: true },
-    Colonna { titolo: "IVA", x: 1224, destra: true },
+    Colonna {
+        titolo: "Soggetto",
+        x: 77,
+        destra: false,
+    },
+    Colonna {
+        titolo: "Imponibile",
+        x: 835,
+        destra: true,
+    },
+    Colonna {
+        titolo: "IVA",
+        x: 1224,
+        destra: true,
+    },
 ];
 
 /// La quota fiscale di un'operazione: una riga per categoria del ramo, anche
@@ -123,7 +223,11 @@ pub(super) fn paint(
         1 => {
             let guadagni = investments::book(
                 &shell.app.db.holdings().unwrap_or_default(),
-                &shell.app.db.investment_transactions(None).unwrap_or_default(),
+                &shell
+                    .app
+                    .db
+                    .investment_transactions(None)
+                    .unwrap_or_default(),
             )
             .gains;
             guadagni_capitale(&guadagni, &shell.securities, from, to)
@@ -182,7 +286,9 @@ fn discende_da_imposte(categoria: &Category, categorie: &[Category]) -> bool {
         if c.name.trim().eq_ignore_ascii_case("imposte") {
             return true;
         }
-        corrente = c.parent_id.and_then(|id| categorie.iter().find(|p| p.id == id));
+        corrente = c
+            .parent_id
+            .and_then(|id| categorie.iter().find(|p| p.id == id));
     }
     false
 }
@@ -205,7 +311,10 @@ fn quote_fiscali(
 ) -> Vec<QuotaFiscale> {
     let ramo = ramo_imposte(categorie);
     let mut quote = Vec::new();
-    for vista in transazioni.iter().filter(|t| t.tx.date >= from && t.tx.date <= to) {
+    for vista in transazioni
+        .iter()
+        .filter(|t| t.tx.date >= from && t.tx.date <= to)
+    {
         if vista.splits.is_empty() {
             let Some(id) = vista.tx.category_id.filter(|id| ramo.contains(id)) else {
                 continue;
@@ -353,7 +462,11 @@ fn iva_per_aliquota(fatture: &[Invoice], from: NaiveDate, to: NaiveDate) -> Fogl
     for riga in invoices::vat_rows(fatture, from, to) {
         righe.push(Riga::Valori(vec![
             percentuale(riga.rate),
-            if riga.sales { "Vendite".into() } else { "Acquisti".into() },
+            if riga.sales {
+                "Vendite".into()
+            } else {
+                "Acquisti".into()
+            },
             amount_text(riga.taxable),
             amount_text(riga.vat),
         ]));
@@ -414,7 +527,13 @@ mod tests {
     }
 
     fn categoria(id: i64, nome: &str, parent: Option<i64>) -> Category {
-        Category { id, name: nome.into(), kind: CategoryKind::Expense, parent_id: parent, vat_rate: 0.0 }
+        Category {
+            id,
+            name: nome.into(),
+            kind: CategoryKind::Expense,
+            parent_id: parent,
+            vat_rate: 0.0,
+        }
     }
 
     /// Le categorie dell'archivio: il ramo Imposte sotto la radice delle spese,
@@ -472,15 +591,34 @@ mod tests {
     #[test]
     fn le_operazioni_fiscali_sono_solo_il_ramo_imposte() {
         let transazioni = vec![
-            transazione(7, "IMU 2026", giorno(2026, 6, 16), -12_345, Some(3), "Comune di Milano"),
+            transazione(
+                7,
+                "IMU 2026",
+                giorno(2026, 6, 16),
+                -12_345,
+                Some(3),
+                "Comune di Milano",
+            ),
             transazione(8, "", giorno(2026, 7, 1), -50_000, Some(4), "Proprietario"),
             con_frazionamento(
                 transazione(9, "", giorno(2026, 8, 1), -10_000, None, "Comune"),
                 &[(3, -4_000), (4, -6_000)],
             ),
-            transazione(10, "", giorno(2027, 1, 5), -99_999, Some(3), "Fuori periodo"),
+            transazione(
+                10,
+                "",
+                giorno(2027, 1, 5),
+                -99_999,
+                Some(3),
+                "Fuori periodo",
+            ),
         ];
-        let quote = quote_fiscali(&transazioni, &categorie(), giorno(2026, 1, 1), giorno(2026, 12, 31));
+        let quote = quote_fiscali(
+            &transazioni,
+            &categorie(),
+            giorno(2026, 1, 1),
+            giorno(2026, 12, 31),
+        );
         assert_eq!(quote.len(), 2, "l'IMU e la quota fiscale del frazionamento");
         assert_eq!(quote[0].numero, "IMU 2026");
         assert_eq!(quote[0].beneficiario, "Comune di Milano");
@@ -516,7 +654,12 @@ mod tests {
                 &[(3, -4_000), (4, -6_000)],
             ),
         ];
-        let quote = quote_fiscali(&transazioni, &categorie(), giorno(2026, 1, 1), giorno(2026, 12, 31));
+        let quote = quote_fiscali(
+            &transazioni,
+            &categorie(),
+            giorno(2026, 1, 1),
+            giorno(2026, 12, 31),
+        );
         let foglio = rendiconto_fiscale(&quote, giorno(2026, 1, 1), giorno(2026, 12, 31));
         assert_eq!(foglio.righe.len(), 2, "una categoria e il totale");
         match &foglio.righe[0] {
@@ -560,7 +703,8 @@ mod tests {
                 cost: Money::ZERO,
             },
         ];
-        let foglio = guadagni_capitale(&guadagni, &titoli, giorno(2026, 1, 1), giorno(2026, 12, 31));
+        let foglio =
+            guadagni_capitale(&guadagni, &titoli, giorno(2026, 1, 1), giorno(2026, 12, 31));
         assert_eq!(foglio.righe.len(), 2, "la vendita e il totale");
         match &foglio.righe[0] {
             Riga::Valori(celle) => {
@@ -613,7 +757,8 @@ mod tests {
         ];
         let mut conto = Account::new("Auto", AccountKind::Loan);
         conto.id = 4;
-        let foglio = interessi_prestiti(&[(conto, piano)], giorno(2026, 1, 1), giorno(2026, 12, 31));
+        let foglio =
+            interessi_prestiti(&[(conto, piano)], giorno(2026, 1, 1), giorno(2026, 12, 31));
         assert_eq!(foglio.righe.len(), 3, "due rate e il totale");
         match &foglio.righe[0] {
             Riga::Valori(celle) => {
@@ -635,11 +780,26 @@ mod tests {
     #[test]
     fn l_iva_per_aliquota_separa_vendite_e_acquisti() {
         let mut vendita = Invoice::new(InvoiceKind::Sale, Some(1), giorno(2026, 3, 10));
-        vendita.lines = vec![InvoiceLine::new("Consulenza", 1.0, Money::from_cents(100_000), 22.0)];
+        vendita.lines = vec![InvoiceLine::new(
+            "Consulenza",
+            1.0,
+            Money::from_cents(100_000),
+            22.0,
+        )];
         let mut nota = Invoice::new(InvoiceKind::SaleCredit, Some(1), giorno(2026, 3, 20));
-        nota.lines = vec![InvoiceLine::new("Reso", 1.0, Money::from_cents(20_000), 22.0)];
+        nota.lines = vec![InvoiceLine::new(
+            "Reso",
+            1.0,
+            Money::from_cents(20_000),
+            22.0,
+        )];
         let mut acquisto = Invoice::new(InvoiceKind::Purchase, Some(2), giorno(2026, 4, 2));
-        acquisto.lines = vec![InvoiceLine::new("Carta", 1.0, Money::from_cents(50_000), 10.0)];
+        acquisto.lines = vec![InvoiceLine::new(
+            "Carta",
+            1.0,
+            Money::from_cents(50_000),
+            10.0,
+        )];
         let fatture = vec![vendita, nota, acquisto];
         let foglio = iva_per_aliquota(&fatture, giorno(2026, 1, 1), giorno(2026, 12, 31));
         assert_eq!(foglio.righe.len(), 3, "due aliquote e il totale");
@@ -678,9 +838,19 @@ mod tests {
         let mut beta = Party::new("Beta Spa");
         beta.id = 2;
         let mut vendita = Invoice::new(InvoiceKind::Sale, Some(1), giorno(2026, 3, 10));
-        vendita.lines = vec![InvoiceLine::new("Consulenza", 1.0, Money::from_cents(100_000), 22.0)];
+        vendita.lines = vec![InvoiceLine::new(
+            "Consulenza",
+            1.0,
+            Money::from_cents(100_000),
+            22.0,
+        )];
         let mut acquisto = Invoice::new(InvoiceKind::Purchase, Some(2), giorno(2026, 4, 2));
-        acquisto.lines = vec![InvoiceLine::new("Carta", 1.0, Money::from_cents(50_000), 22.0)];
+        acquisto.lines = vec![InvoiceLine::new(
+            "Carta",
+            1.0,
+            Money::from_cents(50_000),
+            22.0,
+        )];
         let foglio = iva_per_soggetto(
             &[vendita, acquisto],
             &[alfa, beta],

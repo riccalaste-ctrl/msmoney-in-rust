@@ -1,7 +1,7 @@
 {
-  "tool": "golden.py v2",
+  "tool": "golden.py v3",
   "archive": {
-    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference_aggiornato.mny",
     "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
   },
   "binaries": {
@@ -85,14 +85,12 @@
   "expected_title": "Fineco Corrente",
   "title_seal": "5d7eeee7c8467be7a1229e00e2d577591aa6fb284b2bfc15256e2ea3fe440ea8",
   "tab_strip_seal": "b21aac3dafbf1e5f03435bfd40ff0edd7a64ad6b3da256fb84e00452b4b26025",
+  "status": "exact",
+  "frozen": false,
   "client": [
     1360,
     725
   ],
   "sha256": "7761c30bf351f1176e640e909e35f89a4a09c881216f7957e528a7a71b666296",
-  "captured_at": "2026-11-09T16:41:47+00:00",
-  "status": "exact",
-  "frozen": false,
-  "status_schema": 1,
-  "baseline_sha256": "7761c30bf351f1176e640e909e35f89a4a09c881216f7957e528a7a71b666296"
+  "captured_at": "2026-11-14T10:22:46+00:00"
 }

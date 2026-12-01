@@ -1,0 +1,69 @@
+{
+  "area": "aritmetica",
+  "atteso": 1200,
+  "equal": true,
+  "extra": {
+    "casi": [
+      {
+        "nostro": 1200,
+        "originale": 1200,
+        "valore": 1234
+      },
+      {
+        "nostro": -1200,
+        "originale": -1200,
+        "valore": -1234
+      },
+      {
+        "nostro": 1200,
+        "originale": 1200,
+        "valore": 1250
+      },
+      {
+        "nostro": -1200,
+        "originale": -1200,
+        "valore": -1250
+      },
+      {
+        "nostro": 0,
+        "originale": 0,
+        "valore": 99
+      },
+      {
+        "nostro": 0,
+        "originale": 0,
+        "valore": -99
+      },
+      {
+        "nostro": 100,
+        "originale": 100,
+        "valore": 100
+      },
+      {
+        "nostro": -100,
+        "originale": -100,
+        "valore": -100
+      },
+      {
+        "nostro": 100,
+        "originale": 100,
+        "valore": 149
+      },
+      {
+        "nostro": -100,
+        "originale": -100,
+        "valore": -149
+      }
+    ]
+  },
+  "fonte": "RoundingHelper di inv7.ocx (0x60019ac7, firma rh, canale up=0) su 10 valori costruiti al passo 100: la divisione dell'originale tronca verso lo zero",
+  "generato_da": "src/bin/calcoli_prove.rs",
+  "id": "arith__truncate",
+  "input": {
+    "casi_uguali": 10,
+    "comando": "money_oracle.exe inv7.ocx 60019ac7 rh <valore> 1 0",
+    "passo": 100
+  },
+  "kind": "oracolo",
+  "ottenuto": 1200
+}

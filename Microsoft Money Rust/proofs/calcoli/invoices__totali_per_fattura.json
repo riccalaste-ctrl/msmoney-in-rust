@@ -1,0 +1,17 @@
+{
+  "area": "fatture",
+  "atteso": 69,
+  "equal": true,
+  "extra": {
+    "fatture": 69
+  },
+  "fonte": "invoices.total_x4 del campione originale, confrontato fattura per fattura",
+  "generato_da": "src/bin/calcoli_prove.rs",
+  "id": "invoices__totali_per_fattura",
+  "input": {
+    "archivio": "assets/sample.mny",
+    "fatture_con_totale": 69
+  },
+  "kind": "fixture",
+  "ottenuto": 69
+}

@@ -8,3 +8,7 @@ corpus/
 
 # Artefatti del formato canonico X (rigenerabili con --canon / --canon-db)
 .parity/canon/
+
+# Materiale originale Microsoft Money importato per il confronto locale.
+# Non fa parte del prodotto e non va versionato.
+reference/

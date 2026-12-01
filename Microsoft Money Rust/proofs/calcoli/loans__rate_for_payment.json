@@ -1,0 +1,18 @@
+{
+  "area": "prestiti",
+  "atteso": 500,
+  "equal": true,
+  "extra": {
+    "tasso_originale": 5.0
+  },
+  "fonte": "tasso memorizzato dall'originale (hacct.amtRate) ritrovato invertendo la rata che ha scritto",
+  "generato_da": "src/bin/calcoli_prove.rs",
+  "id": "loans__rate_for_payment",
+  "input": {
+    "capitale": 1000000000,
+    "rata": 18871234,
+    "rate": 60
+  },
+  "kind": "fixture",
+  "ottenuto": 500
+}

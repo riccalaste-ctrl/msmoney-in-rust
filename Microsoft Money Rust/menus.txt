@@ -1,0 +1,7 @@
+F&ile | -1
+  &Nuovo...	Ctrl+N | 31
+  &Apri...	Ctrl+F12 | 32
+   | 0
+  &Informazioni su Microsoft Money | 127
+   | 0
+  &Esci	Alt+F4 | 47

@@ -5,8 +5,8 @@
     "rect": [
       0,
       0,
-      411,
-      282
+      494,
+      346
     ]
   },
   "elements": [
@@ -19,7 +19,7 @@
         2,
         0,
         116,
-        255
+        276
       ]
     },
     {
@@ -31,7 +31,7 @@
         128,
         8,
         274,
-        51
+        55
       ]
     },
     {
@@ -41,9 +41,9 @@
       "text": "Altr&e spese (quali assicurazioni o imposte){{fnts=1}}",
       "rect": [
         138,
-        75,
+        81,
         267,
-        24
+        26
       ]
     },
     {
@@ -53,9 +53,9 @@
       "text": "&Tasso di interesse{{fnts=1}}",
       "rect": [
         138,
-        99,
+        107,
         267,
-        24
+        26
       ]
     },
     {
@@ -65,9 +65,9 @@
       "text": "Altre i&nformazioni sul prestito rateale{{fnts=1}}",
       "rect": [
         138,
-        123,
+        133,
         267,
-        24
+        26
       ]
     }
   ],

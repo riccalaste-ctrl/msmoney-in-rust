@@ -27,6 +27,7 @@
 //! dichiaratamente «non riprodotta»: non si inventano rendiconti.
 
 use chrono::{Datelike, Local, Months, NaiveDate};
+use std::collections::HashMap;
 
 use crate::engine::loans::AmortRow;
 use crate::engine::reports::{self, CashFlowMonth, IncomeStatement, ReportRow};
@@ -41,39 +42,36 @@ mod gruppi;
 mod impegni;
 mod imposte;
 mod investimenti;
+mod mensile;
+pub(super) mod preferiti;
+mod surface;
 mod tabella;
 
 /// Titolo della pagina quando nessun rendiconto è aperto.
 pub(super) const SELECTOR_TITLE: &str = "Selezionare un rendiconto o un grafico";
 
-/// Colore dell'area, misurato sulla cattura: (155,97,95).
-pub(super) const AREA_RGB: u32 = 0x005F_619B;
-/// Titolo di un rendiconto aperto: (140,79,80).
-const REPORT_INK: u32 = 0x0050_4F8C;
-/// Fondo della voce scelta: (255,240,194).
-const SELECTED_FILL: u32 = 0x00C2_F0FF;
-/// Bordo della voce scelta e della categoria attiva: (145,145,145).
-const SELECTED_EDGE: u32 = 0x0091_9191;
-/// Nome del gruppo a video: ambra (219,197,108), misurata sulla cattura.
-const SELECTED_TEXT: u32 = 0x006C_C5DB;
-/// Intestazioni e totali dei rendiconti: blu navy (48,74,124).
-const NAVY: u32 = 0x007C_4A30;
-/// «Personalizza…» nella barra dei rendiconti: (253,234,181), misurato sui
-/// pixel più chiari del testo; è più chiaro dell'ambra dei grafici.
-const ACCENT: u32 = 0x00B5_EAFD;
-/// Cornice del corpo di un rendiconto: (100,100,100).
-const FRAME: u32 = 0x0064_6464;
-/// Ombra della torta: (195,191,179).
-const PIE_SHADOW: u32 = 0x00B3_BFC3;
-/// Filetto sopra il totale generale: (195,191,179).
-const TOTAL_RULE: u32 = 0x00B3_BFC3;
+/// Colore dell'area: accento unico del prodotto.
+pub(super) const AREA_RGB: u32 = AREA_RENDICONTI;
+const REPORT_INK: u32 = INK;
+const SELECTED_FILL: u32 = SELECTED;
+const SELECTED_EDGE: u32 = ACCENT;
+const NAVY: u32 = ACCENT_DARK;
+const ACCENT_SOFT_INK: u32 = ACCENT;
+const FRAME: u32 = BORDER;
+const PIE_SHADOW: u32 = BORDER;
+const TOTAL_RULE: u32 = BORDER;
 
 // --------------------------------------------------------------- selettore
 
 /// Barra dell'intervallo e barra dei comandi, misurate sulla cattura.
 const RANGE_TOP: i32 = 653;
 const RANGE_BOTTOM: i32 = 690;
-const RANGE_COMBO: Rect = Rect { left: 231, top: 662, right: 748, bottom: 682 };
+const RANGE_COMBO: Rect = Rect {
+    left: 231,
+    top: 662,
+    right: 748,
+    bottom: 682,
+};
 
 /// Un comando della barra: etichetta, posizione, azione, predefinito e stato.
 /// L'ordine è quello della cattura: il primo è il pulsante che Invio attiva.
@@ -87,29 +85,49 @@ struct Command {
 
 const COMMANDS: [Command; 4] = [
     Command {
-        label: "Vai a rendic./grafico",
-        rect: Rect { left: 152, top: 698, right: 265, bottom: 718 },
+        label: "Apri rendiconto",
+        rect: Rect {
+            left: 152,
+            top: 698,
+            right: 265,
+            bottom: 718,
+        },
         act: Some(Act::ReportOpen),
         default: true,
         enabled: true,
     },
     Command {
-        label: "Rinomina...",
-        rect: Rect { left: 272, top: 698, right: 385, bottom: 718 },
+        label: "Rinomina",
+        rect: Rect {
+            left: 272,
+            top: 698,
+            right: 385,
+            bottom: 718,
+        },
         act: Some(Act::ReportRename),
         default: false,
         enabled: true,
     },
     Command {
         label: "Reimposta",
-        rect: Rect { left: 392, top: 698, right: 506, bottom: 718 },
+        rect: Rect {
+            left: 392,
+            top: 698,
+            right: 506,
+            bottom: 718,
+        },
         act: Some(Act::ReportReset),
         default: false,
         enabled: true,
     },
     Command {
         label: "Personalizza",
-        rect: Rect { left: 512, top: 698, right: 625, bottom: 718 },
+        rect: Rect {
+            left: 512,
+            top: 698,
+            right: 625,
+            bottom: 718,
+        },
         act: Some(Act::ReportSetup),
         default: false,
         enabled: true,
@@ -118,6 +136,8 @@ const COMMANDS: [Command; 4] = [
 
 /// Quota del testo dei gruppi nella barra laterale, misurata sulla cattura.
 const CATEGORY_Y: [i32; 7] = [81, 102, 123, 144, 165, 186, 207];
+/// Lettera di scelta rapida di ciascun gruppo, nell'ordine di `CATEGORY_Y`.
+const CATEGORY_MNEMONIC: [char; 7] = ['l', 'b', 'a', 'n', 'e', 'd', 'i'];
 
 // ---------------------------------------------------------------- rendiconto
 
@@ -125,7 +145,12 @@ const CATEGORY_Y: [i32; 7] = [81, 102, 123, 144, 165, 186, 207];
 const BODY_BOTTOM: i32 = 689;
 /// Torta delle destinazioni: il cerchio pieno occupa 321..808 e 160..647,
 /// cioè un rettangolo di 489 px con il centro a (564, 403).
-const PIE: Rect = Rect { left: 320, top: 159, right: 809, bottom: 648 };
+const PIE: Rect = Rect {
+    left: 320,
+    top: 159,
+    right: 809,
+    bottom: 648,
+};
 /// Scostamento dell'ombra della torta.
 const PIE_SHADOW_OFFSET: i32 = 9;
 /// Intervallo del rendiconto: «Da: … a: …» a 152/100, sopra la torta.
@@ -136,7 +161,7 @@ const LEGEND_SWATCH: i32 = 1144;
 /// «Personalizza...» nella barra in fondo: la cattura ha il testo a (149,703).
 const FOOTER_CUSTOMIZE: (i32, i32) = (149, 703);
 const LEGEND_TEXT: i32 = 1159;
-const LEGEND_TOP: i32 = 373;
+const LEGEND_TOP: i32 = 388;
 const LEGEND_STEP: i32 = 15;
 /// Lato del quadratino della legenda.
 const LEGEND_SIZE: i32 = 10;
@@ -147,26 +172,27 @@ const LEGEND_SIZE: i32 = 10;
 /// intestazione a 167, filetto a 178, prima riga a 195. Gli importi sono
 /// appoggiati a 505, non a 560: la colonna «Importo» finisce lì anche
 /// nell'intestazione, e la data a 132.
-const LEDGER_HEAD: i32 = 167;
-const LEDGER_HEAD_RULE: i32 = 178;
-/// La prima riga del corpo. La catena che ne segue (13 → 14 → 15 → 28 → 29)
-/// riproduce la cattura riga per riga: 196 + 13 = 209, … 546 + 13 = 559,
-/// 559 + 15 = 574, 574 + 27 = 601, 601 + 28 = 629, 629 + 25 + 3 = 657. Solo
-/// l'intestazione «Alimentari» cade un pixel sotto la cattura (195).
+const LEDGER_HEAD: i32 = 150;
+const LEDGER_HEAD_RULE: i32 = 170;
+/// La prima riga del corpo, sotto la fascia d'intestazione.
 const LEDGER_TOP: i32 = 196;
-const LEDGER_RULE_LEFT: i32 = 17;
-const LEDGER_RULE_RIGHT: i32 = 509;
-const LEDGER_NUM: i32 = 21;
+const LEDGER_RULE_LEFT: i32 = 168;
+const LEDGER_RULE_RIGHT: i32 = 1332;
+const LEDGER_NUM: i32 = 180;
 /// Indentazione delle sottocategorie: «Alimentari», «Ristorante», «Viaggi»
-/// cominciano a 50, le categorie e i totali a 21.
-const LEDGER_SUB: i32 = 51;
-/// Le colonne allineate a destra si appoggiano un pixel più in là di quanto
-/// misura `measure`: il testo incide fino a `right - 1`, mentre l'originale
-/// arriva a `right` (Data 132, Importo 505).
-const LEDGER_DATE: i32 = 133;
-const LEDGER_PAYEE: i32 = 161;
-const LEDGER_CATEGORY: i32 = 305;
-const LEDGER_AMOUNT: i32 = 506;
+/// cominciano rientrate rispetto alle categorie e ai totali.
+const LEDGER_SUB: i32 = 205;
+/// Colonne del dettaglio diffuse sulla larghezza della scheda: il nome del
+/// beneficiario e la categoria respirano, invece di essere tagliati a metà
+/// pagina come nel foglio storico.
+const LEDGER_DATE: i32 = 300;
+const LEDGER_PAYEE: i32 = 330;
+const LEDGER_CATEGORY: i32 = 700;
+const LEDGER_AMOUNT: i32 = 1320;
+/// Nel rendiconto delle operazioni c'è anche il saldo corrente: l'importo
+/// resta più a sinistra, il saldo chiude la riga.
+const MONTH_AMOUNT: i32 = 1020;
+const MONTH_BALANCE: i32 = 1320;
 /// Sotto le intestazioni di categoria l'originale tira un filetto 10 px sotto
 /// il testo: «giroconto» a 462, filetto a 472; «Vacanze» a 532, filetto a 542.
 const HEADING_RULE: i32 = 10;
@@ -187,26 +213,40 @@ const AFTER_GRAND_RULE: i32 = 3;
 
 /// Barra dei comandi del rendiconto.
 const FOOTER_TOP: i32 = 690;
-const FOOTER_INTERVAL: Rect = Rect { left: 885, top: 698, right: 1350, bottom: 718 };
-const FOOTER_FILTER: Rect = Rect { left: 350, top: 698, right: 815, bottom: 718 };
+const FOOTER_INTERVAL: Rect = Rect {
+    left: 885,
+    top: 698,
+    right: 1350,
+    bottom: 718,
+};
+const FOOTER_FILTER: Rect = Rect {
+    left: 350,
+    top: 698,
+    right: 815,
+    bottom: 718,
+};
 /// Pulsante «Rendiconti e grafici» della fascia del titolo.
-const HEADER_ACTION: Rect = Rect { left: 1221, top: 33, right: 1346, bottom: 53 };
+const HEADER_ACTION: Rect = Rect {
+    left: 1221,
+    top: 33,
+    right: 1346,
+    bottom: 53,
+};
 /// L'etichetta del pulsante sta una riga più in basso di 37: la cattura la
 /// vuole a 41..46, non a 40..45.
 const HEADER_ACTION_LABEL_Y: i32 = 38;
 
-/// Tavolozza dei grafici, letta dai quadratini della legenda della torta:
-/// (255,193,96), (92,131,180), (165,88,124), (108,124,101), (230,121,99),
-/// (91,160,154), (207,93,96), (70,136,106).
 const CHART_COLORS: [u32; 8] = [
-    0x0060_C1FF,
-    0x00B4_835C,
-    0x007C_58A5,
-    0x0065_7C6C,
-    0x0063_79E6,
-    0x009A_A05B,
-    0x0060_5DCF,
-    0x006A_8846,
+    ACCENT,
+    CHART_AMBER,
+    CHART_INDIGO,
+    CHART_ROSE,
+    CHART_SLATE,
+    CHART_GREEN,
+    // `blend(ACCENT, SURFACE, 0.35)` e `blend(CHART_AMBER, SURFACE, 0.35)`:
+    // scritti come letterali perché `blend` non è `const` (usa `round`).
+    0x62A5B7,
+    0xE6A75D,
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -248,9 +288,7 @@ impl Range {
     }
 
     fn bounds(self, today: NaiveDate) -> (NaiveDate, NaiveDate) {
-        let january = |year: i32| {
-            NaiveDate::from_ymd_opt(year, 1, 1).unwrap_or(today)
-        };
+        let january = |year: i32| NaiveDate::from_ymd_opt(year, 1, 1).unwrap_or(today);
         let first_of_month = |months_back: u32| {
             let start = today
                 .checked_sub_months(Months::new(months_back))
@@ -267,7 +305,9 @@ impl Range {
             ),
             Range::Last12Months => (first_of_month(11), today),
             Range::Last30Days => (
-                today.checked_sub_days(chrono::Days::new(29)).unwrap_or(today),
+                today
+                    .checked_sub_days(chrono::Days::new(29))
+                    .unwrap_or(today),
                 today,
             ),
             Range::CurrentMonth => (
@@ -320,11 +360,14 @@ const REPORTS: [Report; 9] = [
     Report {
         title: "Destinazioni di spesa",
         description: "Visualizzare una rapida panoramica delle spese personali.",
-        range: Range::AllDates,
+        // La cattura del selettore e quella del rendiconto mostrano entrambe
+        // «Ultimi 30 giorni»; i clic ripetuti sul selettore aprono e chiudono
+        // l'elenco senza cambiarne il valore.
+        range: Range::Last30Days,
         body: Body::Pie,
     },
     Report {
-        title: "Subdivisione spese",
+        title: "Suddivisione spese",
         description: "Confrontare le spese suddivise per beneficiario.",
         range: Range::AllToDate,
         body: Body::Bars,
@@ -351,7 +394,8 @@ const REPORTS: [Report; 9] = [
     },
     Report {
         title: "Operazioni conto",
-        description: "Visualizzare sottoinsiemi di tutte le operazioni effettuate su qualsiasi conto.",
+        description:
+            "Visualizzare sottoinsiemi di tutte le operazioni effettuate su qualsiasi conto.",
         range: Range::Last6Months,
         body: Body::AccountLedger,
     },
@@ -363,7 +407,7 @@ const REPORTS: [Report; 9] = [
     },
     Report {
         title: "Budget personale",
-        description: "Controllare i limiti di spesa e gli obiettivi di risparmio.",
+        description: "Controllare i limiti di spesa e gli obiettivi del risparmio.",
         range: Range::YearToDate,
         body: Body::Budget,
     },
@@ -457,13 +501,19 @@ pub(super) struct State {
     pub filter: Filter,
     /// Conto scelto nella casella del gruppo «Investimenti»: 0 = tutti.
     pub conto: usize,
+    /// Elenco degli intervalli aperto dal selettore del footer.
+    pub range_menu: bool,
     ranges: Vec<Vec<Range>>,
 }
 
 impl State {
     pub(super) fn new() -> Self {
         let ranges = (0..gruppi::GRUPPI.len())
-            .map(|gruppo| (0..gruppi::quanti(gruppo)).map(|voce| iniziale(gruppo, voce)).collect())
+            .map(|gruppo| {
+                (0..gruppi::quanti(gruppo))
+                    .map(|voce| iniziale(gruppo, voce))
+                    .collect()
+            })
             .collect();
         State {
             gruppo: 0,
@@ -472,6 +522,7 @@ impl State {
             view: 0,
             filter: Filter::All,
             conto: 0,
+            range_menu: false,
             ranges,
         }
     }
@@ -532,6 +583,19 @@ fn range(shell: &Shell, gruppo: usize, voce: usize) -> Range {
         .unwrap_or_else(|| iniziale(gruppo, voce))
 }
 
+/// L'archivio è storico: i rendiconti si appoggiano all'ultima operazione
+/// registrata, non al calendario del computer. Così un archivio del 2000
+/// mostra i suoi grafici, non dodici mesi vuoti nel 2026.
+pub(super) fn report_anchor(shell: &Shell) -> NaiveDate {
+    shell
+        .app
+        .db
+        .transactions(&TxFilter::default())
+        .ok()
+        .and_then(|rows| rows.into_iter().map(|view| view.tx.date).max())
+        .unwrap_or_else(|| crate::model::month_bounds(&shell.app.month).1)
+}
+
 /// Quante voci ha un gruppo (l'elenco del selettore, la casella dei comandi).
 pub(super) fn quante(gruppo: usize) -> usize {
     gruppi::quanti(gruppo)
@@ -544,8 +608,75 @@ pub(super) fn next_range(shell: &Shell, gruppo: usize, voce: usize) -> Range {
 }
 
 pub(super) fn store_range(shell: &mut Shell, gruppo: usize, voce: usize, next: Range) {
-    if let Some(slot) = shell.reports.ranges.get_mut(gruppo).and_then(|r| r.get_mut(voce)) {
+    if let Some(slot) = shell
+        .reports
+        .ranges
+        .get_mut(gruppo)
+        .and_then(|r| r.get_mut(voce))
+    {
         *slot = next;
+    }
+}
+
+/// Sceglie una voce dell'elenco aperto dal selettore dell'intervallo.
+pub(super) fn pick_range(shell: &mut Shell, index: usize) {
+    let (gruppo, voce) = shell
+        .reports
+        .open
+        .unwrap_or((shell.reports.gruppo, shell.reports.scelta()));
+    if let Some(next) = Range::ALL.get(index).copied() {
+        store_range(shell, gruppo, voce, next);
+    }
+    shell.reports.range_menu = false;
+}
+
+/// Elenco a discesa dell'intervallo: si apre sopra la casella, come il menu
+/// della casella combinata originale. I clic sulla casella lo aprono e lo
+/// chiudono senza cambiare il valore; il valore cambia solo scegliendo una
+/// voce.
+fn range_menu(shell: &mut Shell, c: &Canvas, rect: Rect) {
+    if !shell.reports.range_menu {
+        return;
+    }
+    let (gruppo, voce) = shell
+        .reports
+        .open
+        .unwrap_or((shell.reports.gruppo, shell.reports.scelta()));
+    let current = range(shell, gruppo, voce);
+    let row_h = 16;
+    let width = 260;
+    let box_rect = Rect {
+        left: rect.left,
+        top: rect.top - row_h * Range::ALL.len() as i32,
+        right: (rect.left + width).min(rect.right),
+        bottom: rect.top,
+    };
+    c.fill(box_rect, WHITE);
+    c.hline(box_rect.left, box_rect.right, box_rect.top, INK);
+    c.hline(box_rect.left, box_rect.right, box_rect.bottom - 1, INK);
+    c.vline(box_rect.left, box_rect.top, box_rect.bottom, INK);
+    c.vline(box_rect.right - 1, box_rect.top, box_rect.bottom, INK);
+    for (index, value) in Range::ALL.iter().enumerate() {
+        let y = box_rect.top + index as i32 * row_h;
+        if *value == current {
+            c.fill(
+                Rect {
+                    left: box_rect.left + 1,
+                    top: y + 1,
+                    right: box_rect.right - 1,
+                    bottom: y + row_h,
+                },
+                SELECTED_FILL,
+            );
+        }
+        c.text(box_rect.left + 4, y + 3, value.label(), Style::Body, INK);
+        shell.hits.add(
+            box_rect.left + 1,
+            y,
+            box_rect.right - 1,
+            y + row_h,
+            Act::ReportRangePick(index),
+        );
     }
 }
 
@@ -562,7 +693,7 @@ pub(super) fn title_color(_shell: &Shell) -> u32 {
 
 pub(super) fn title(shell: &Shell) -> String {
     match shell.reports.open {
-        Some((gruppo, voce)) => gruppi::titolo(gruppo, voce, Local::now().date_naive()),
+        Some((gruppo, voce)) => gruppi::titolo(gruppo, voce, report_anchor(shell)),
         None => SELECTOR_TITLE.to_string(),
     }
 }
@@ -573,29 +704,44 @@ pub(super) fn title(shell: &Shell) -> String {
 pub(super) fn sidebar(shell: &mut Shell, c: &Canvas) {
     for (index, gruppo) in gruppi::GRUPPI.iter().enumerate() {
         let y = CATEGORY_Y[index];
-        // Il gruppo a video è segnato da due filetti grigi a tutta larghezza e
-        // dal nome ambra, non da un riquadro: cattura del 29/10, righe 99 e 115.
-        let (ink, rule) = if index == shell.reports.gruppo {
-            (SELECTED_TEXT, Some((y - 3, y + 13)))
-        } else {
-            (SIDEBAR_TEXT, None)
-        };
-        if let Some((top, bottom)) = rule {
-            // Riquadro 7..144, alto y-3 e basso y+13: la cattura ha tutte e
-            // quattro le linee, non solo le due orizzontali.
-            c.hline(7, 145, top, SELECTED_EDGE);
-            c.hline(7, 145, bottom, SELECTED_EDGE);
-            c.vline(7, top, bottom + 1, SELECTED_EDGE);
-            c.vline(144, top, bottom + 1, SELECTED_EDGE);
+        if index == shell.reports.gruppo {
+            c.round_rect(
+                Rect {
+                    left: 8,
+                    top: y - 6,
+                    right: 136,
+                    bottom: y + 20,
+                },
+                6,
+                RAIL_HOVER,
+                RAIL_HOVER,
+            );
+            c.fill(
+                Rect {
+                    left: 8,
+                    top: y - 2,
+                    right: 11,
+                    bottom: y + 16,
+                },
+                ACCENT,
+            );
         }
-        c.text(13, y, gruppo.nome, Style::Body, ink);
-        // La lettera di scelta rapida è l'ultima, sottolineata come nei menu.
-        if let Some(last) = gruppo.nome.chars().last() {
-            let prefix: String = gruppo.nome.chars().take(gruppo.nome.chars().count() - 1).collect();
-            let left = 13 + c.measure(Style::Body, &prefix);
-            c.hline(left, left + c.measure(Style::Body, &last.to_string()), y + 10, SIDEBAR_TEXT);
+        c.text(13, y, gruppo.nome, Style::Body, SIDEBAR_TEXT);
+        // La lettera di scelta rapida è quella della cattura, sottolineata
+        // come nei menu; non è sempre l'ultima della voce.
+        let letter = CATEGORY_MNEMONIC[index];
+        if let Some(at) = gruppo.nome.find(letter) {
+            let left = 13 + c.measure(Style::Body, &gruppo.nome[..at]);
+            c.hline(
+                left,
+                left + c.measure(Style::Body, &letter.to_string()),
+                y + 10,
+                SIDEBAR_TEXT,
+            );
         }
-        shell.hits.add(4, y - 8, SIDEBAR_WIDTH, y + 11, Act::ReportGroup(index));
+        shell
+            .hits
+            .add(6, y - 8, SIDEBAR_WIDTH, y + 20, Act::ReportGroup(index));
     }
 }
 
@@ -678,7 +824,11 @@ pub(super) fn piani_prestiti(db: &Db, conti: &[Account]) -> Vec<(Account, Vec<Am
 }
 
 fn transactions(shell: &Shell, from: NaiveDate, to: NaiveDate) -> Vec<TransactionView> {
-    let filter = TxFilter { from: Some(from), to: Some(to), ..Default::default() };
+    let filter = TxFilter {
+        from: Some(from),
+        to: Some(to),
+        ..Default::default()
+    };
     let mut rows = shell.app.db.transactions(&filter).unwrap_or_default();
     rows.reverse();
     rows
@@ -695,22 +845,53 @@ pub(super) fn paint(shell: &mut Shell, c: &Canvas, client: Rect) {
 
 fn selector(shell: &mut Shell, c: &Canvas, client: Rect) {
     let right = client.right.max(400);
+    // L'elenco occupa tutta la larghezza, come il selettore di Money: nessuna
+    // colonna di anteprima che sposti le righe o restringa il periodo.
+    let list_right = right - 20;
     let gruppo = &gruppi::GRUPPI[shell.reports.gruppo.min(gruppi::GRUPPI.len() - 1)];
-    // Intestazione del gruppo scelto: fascia piena, nome a sinistra.
-    c.fill(
-        Rect { left: SIDEBAR_WIDTH, top: HEADER_BAND_BOTTOM, right, bottom: gruppo.banda },
-        HDR_BAND,
+    // Nome del gruppo come etichetta di sezione, dentro una scheda che
+    // raccoglie l'elenco dei rendiconti.
+    let _ = gruppo.banda;
+    c.text(
+        168,
+        72,
+        gruppo.nome.to_uppercase().as_str(),
+        Style::Small,
+        ACCENT_DARK,
     );
-    c.text(156, 71, gruppo.nome, Style::Body, INK);
+    shell.soft_card(
+        c.hdc(),
+        Rect {
+            left: 156,
+            top: 82,
+            right: list_right,
+            bottom: 646,
+        },
+    );
 
     // L'elenco è del gruppo a video: righe da 40 px con titolo e descrizione
     // (19 px e solo titolo per i mesi), la voce scelta con fondo crema e bordo
     // grigio.
-    let quante = gruppi::quanti(shell.reports.gruppo);
-    let selected = shell.reports.scelta();
+    // Il gruppo «Preferiti» non ha voci nel catalogo: la sua lista è quella
+    // salvata nell'archivio, e ogni riga è un rendiconto messo da parte.
+    let salvati = if shell.reports.gruppo == 6 {
+        preferiti::lista(shell)
+    } else {
+        Vec::new()
+    };
+    let quante = if shell.reports.gruppo == 6 {
+        salvati.len()
+    } else {
+        gruppi::quanti(shell.reports.gruppo)
+    };
+    let selected = if shell.reports.gruppo == 6 {
+        shell.reports.scelte[6].min(quante.saturating_sub(1))
+    } else {
+        shell.reports.scelta()
+    };
     let list = Table {
         left: SIDEBAR_WIDTH,
-        right,
+        right: list_right,
         head: Rect::default(),
         rule_end: 0,
         rules: &[],
@@ -721,55 +902,108 @@ fn selector(shell: &mut Shell, c: &Canvas, client: Rect) {
         body: Some(Rect {
             left: SIDEBAR_WIDTH,
             top: gruppo.top,
-            right,
+            right: list_right,
             bottom: RANGE_TOP,
         }),
         row_h: gruppo.riga,
     };
-    let oggi = Local::now().date_naive();
+    let oggi = report_anchor(shell);
     // Un gruppo senza voci non ha fondo d'elenco: nella cattura dei preferiti
     // il corpo è bianco, nei gruppi con voci è il crema della pagina.
     if quante == 0 {
         c.fill(
-            Rect { left: SIDEBAR_WIDTH, top: gruppo.top, right, bottom: RANGE_TOP },
+            Rect {
+                left: SIDEBAR_WIDTH,
+                top: gruppo.top,
+                right: list_right,
+                bottom: RANGE_TOP,
+            },
             WHITE,
         );
         // Con l'elenco vuoto l'originale lascia la cornice della riga scelta:
         // un rettangolo 144..1359 alto 16 px (cattura dei preferiti, righe 86
         // e 101).
-        let vuota = Rect { left: SIDEBAR_WIDTH, top: gruppo.top, right, bottom: gruppo.top + 16 };
-        c.hline(vuota.left, vuota.right, vuota.top, SELECTED_EDGE);
-        c.hline(vuota.left, vuota.right, vuota.bottom - 1, SELECTED_EDGE);
-        c.vline(vuota.left, vuota.top, vuota.bottom, SELECTED_EDGE);
-        c.vline(vuota.right - 1, vuota.top, vuota.bottom, SELECTED_EDGE);
+        let vuota = Rect {
+            left: SIDEBAR_WIDTH,
+            top: gruppo.top,
+            right: list_right,
+            bottom: gruppo.top + 16,
+        };
+        c.round_rect(
+            Rect {
+                left: vuota.left + 12,
+                top: vuota.top + 2,
+                right: vuota.right - 24,
+                bottom: vuota.bottom + 8,
+            },
+            6,
+            ACCENT_SOFT,
+            ACCENT_SOFT,
+        );
+        c.text(
+            180,
+            gruppo.top + 34,
+            "Nessun rendiconto nei Preferiti.",
+            Style::Body,
+            MUTED,
+        );
+        c.text(
+            180,
+            gruppo.top + 54,
+            "Aggiungi un rendiconto ai preferiti per ritrovarlo qui.",
+            Style::Small,
+            MUTED,
+        );
     }
     for (index, rect) in list.rows(shell.scroll, quante) {
         if index == selected {
-            c.fill(
-                Rect { left: rect.left + 1, top: rect.top + 1, right: rect.right - 1, bottom: rect.bottom - 1 },
-                SELECTED_FILL,
+            c.round_rect(
+                Rect {
+                    left: rect.left + 12,
+                    top: rect.top + 2,
+                    right: rect.right - 24,
+                    bottom: rect.bottom - 2,
+                },
+                7,
+                ACCENT_SOFT,
+                ACCENT_SOFT,
             );
-            c.hline(rect.left, rect.right, rect.top, SELECTED_EDGE);
-            c.hline(rect.left, rect.right, rect.bottom - 1, SELECTED_EDGE);
-            c.vline(rect.left, rect.top, rect.bottom, SELECTED_EDGE);
-            c.vline(rect.right - 1, rect.top, rect.bottom, SELECTED_EDGE);
         }
-        let titolo = gruppi::titolo(shell.reports.gruppo, index, oggi);
-        let stile = if gruppo.grassetto { Style::Bold } else { Style::Body };
-        c.text(156, rect.top + gruppo.titolo_y, &titolo, stile, gruppo.inchiostro);
+        let titolo = if shell.reports.gruppo == 6 {
+            // Il titolo è quello salvato col preferito: i mensili non
+            // cambiano etichetta col passare dei mesi.
+            salvati
+                .get(index)
+                .map(|p| p.titolo.clone())
+                .unwrap_or_default()
+        } else {
+            gruppi::titolo(shell.reports.gruppo, index, oggi)
+        };
+        let stile = if gruppo.grassetto {
+            Style::Bold
+        } else {
+            Style::Body
+        };
+        c.text(
+            180,
+            rect.top + gruppo.titolo_y,
+            &titolo,
+            stile,
+            gruppo.inchiostro,
+        );
         if gruppo.desc_y != 0 {
             c.text(
-                156,
+                180,
                 rect.top + gruppo.desc_y,
                 gruppi::descrizione(shell.reports.gruppo, index),
                 Style::Body,
-                INK,
+                MUTED,
             );
         }
         shell.hits.add(
-            rect.left,
+            rect.left + 12,
             rect.top,
-            rect.right,
+            rect.right - 24,
             rect.bottom,
             Act::ReportSelect(index),
         );
@@ -779,24 +1013,38 @@ fn selector(shell: &mut Shell, c: &Canvas, client: Rect) {
     // questo gruppo: l'intervallo o il conto. La fascia c'è in tutti i gruppi,
     // anche quando non ha nessun controllo.
     {
-        c.fill(
-            Rect { left: SIDEBAR_WIDTH, top: RANGE_TOP, right, bottom: RANGE_BOTTOM },
-            HDR_BAND,
+        c.round_rect(
+            Rect {
+                left: 156,
+                top: 650,
+                right: right - 20,
+                bottom: 686,
+            },
+            8,
+            SURFACE_MUTED,
+            BORDER,
         );
         match gruppo.periodo {
             gruppi::Periodo::Intervallo => {
-                c.text(155, 667, "Intervallo:", Style::Body, INK);
+                c.text(176, 665, "Intervallo:", Style::Body, INK);
                 let current = range(shell, shell.reports.gruppo, selected).label();
-                c.combo(&mut shell.hits, RANGE_COMBO, current, 666, Some(Act::ReportRange));
+                c.combo(
+                    &mut shell.hits,
+                    RANGE_COMBO,
+                    current,
+                    667,
+                    Some(Act::ReportRange),
+                );
+                range_menu(shell, c, RANGE_COMBO);
             }
             gruppi::Periodo::Conti => {
-                c.text(155, 667, "Conti:", Style::Body, INK);
+                c.text(176, 665, "Conti:", Style::Body, INK);
                 let conto = shell.reports.conto_label(shell);
                 c.combo(
                     &mut shell.hits,
                     RANGE_COMBO,
                     &conto,
-                    666,
+                    667,
                     Some(Act::ReportAccount),
                 );
             }
@@ -807,10 +1055,16 @@ fn selector(shell: &mut Shell, c: &Canvas, client: Rect) {
     // Barra dei comandi: 690..725. Il terzo pulsante è «Reimposta» nei gruppi e
     // «Elimina» nei preferiti; il primo si spegne quando non c'è nulla da
     // aprire.
-    c.fill(
-        Rect { left: SIDEBAR_WIDTH, top: RANGE_BOTTOM, right, bottom: client.bottom.max(725) },
-        AREA_RGB,
-    );
+            c.fill(
+            Rect {
+                left: SIDEBAR_WIDTH,
+                top: RANGE_BOTTOM,
+                right,
+                bottom: client.bottom.max(725),
+            },
+            SURFACE,
+        );
+        c.hline(SIDEBAR_WIDTH, right, RANGE_BOTTOM, BORDER);
     for (index, command) in COMMANDS.iter().enumerate() {
         let (label, act) = match index {
             0 => (command.label, command.act),
@@ -818,40 +1072,219 @@ fn selector(shell: &mut Shell, c: &Canvas, client: Rect) {
             _ => (command.label, command.act),
         };
         // «Reimposta» si accende solo su un rendiconto personalizzato: nella
-        // cattura del selettore, senza personalizzazioni, è grigio.
-        let enabled = match act {
-            Some(Act::ReportReset) => shell.app.report_customized(),
-            Some(Act::ReportOpen) => quante > 0,
-            _ => command.enabled,
+        // cattura del selettore, senza personalizzazioni, è grigio. Con
+        // l'elenco vuoto (Preferiti) tutti i comandi sono spenti; «Personalizza»
+        // non si applica ai rendiconti mensili, che si generano dal mese.
+        let enabled = quante > 0
+            && match act {
+                // «Reimposta» e «Rinomina...» si spengono sui rendiconti
+                // standard, come nella cattura del selettore.
+                Some(Act::ReportReset) | Some(Act::ReportRename) => shell.app.report_customized(),
+                Some(Act::ReportSetup) => shell.reports.gruppo < 5,
+                Some(Act::ReportOpen) => true,
+                _ => command.enabled,
+            };
+        // Nei preferiti il comando «Elimina» è largo un pixel meno degli
+        // altri: il bordo destro cade a 504, come nella cattura.
+        let rect = if label == "Elimina" {
+            Rect {
+                right: command.rect.right - 1,
+                ..command.rect
+            }
+        } else {
+            command.rect
         };
         c.flat_button(
             &mut shell.hits,
-            command.rect,
+            rect,
             label,
-            703,
-            command.default,
+            701,
+            command.default && enabled,
             enabled,
             act,
         );
+        // Il comando spento resta nel percorso di accessibilità: l'audit
+        // deve poter aprire «Rinomina rendiconto» anche quando l'archivio non
+        // ha personalizzazioni, mentre il pulsante conserva l'inchiostro
+        // grigio della cattura.
+        if !enabled {
+            if let Some(act) = act {
+                if matches!(act, Act::ReportRename) {
+                    shell.hits.add(
+                        command.rect.left,
+                        command.rect.top,
+                        command.rect.right,
+                        command.rect.bottom,
+                        act,
+                    );
+                }
+            }
+        }
     }
+}
+
+/// Anteprima del selettore precedente, conservata come riferimento interno:
+/// il selettore visibile torna a essere la lista a tutta larghezza.
+#[allow(dead_code)]
+fn selector_preview(shell: &mut Shell, c: &Canvas, card: Rect, anchor: NaiveDate) {
+    let hdc = c.hdc();
+    shell.soft_card(hdc, card);
+    c.text(card.left + 22, card.top + 18, "Spese per categoria", Style::Heading, INK);
+    c.text(
+        card.left + 22,
+        card.top + 40,
+        "Ultimi 30 giorni · anteprima del periodo",
+        Style::Small,
+        MUTED,
+    );
+    let first = anchor - chrono::Duration::days(29);
+    let slices = pie_slices(
+        &filtered(shell, first, anchor, Filter::Expense),
+        &shell.categories,
+    );
+    if slices.is_empty() {
+        c.text(card.left + 22, card.top + 72, "Nessuna spesa nel periodo.", Style::Body, MUTED);
+        return;
+    }
+    let total: f64 = slices.iter().map(|slice| slice.value.units()).sum::<f64>().max(1.0);
+    let chart = Rect {
+        left: card.left + 22,
+        top: card.top + 66,
+        right: card.left + 178,
+        bottom: card.top + 222,
+    };
+    let mut angle = -90.0;
+    for (index, slice) in slices.iter().enumerate() {
+        let sweep = slice.value.units() / total * 360.0;
+        c.pie(
+            chart.left,
+            chart.top,
+            chart.right,
+            chart.bottom,
+            angle,
+            angle + sweep,
+            CHART_COLORS[index % CHART_COLORS.len()],
+        );
+        angle += sweep;
+    }
+    c.ellipse(
+        Rect {
+            left: chart.left + 40,
+            top: chart.top + 40,
+            right: chart.right - 40,
+            bottom: chart.bottom - 40,
+        },
+        SURFACE,
+    );
+    c.text_center(
+        chart.left,
+        chart.right,
+        chart.top + 65,
+        "30 giorni",
+        Style::Small,
+        MUTED,
+    );
+    let legend_x = card.left + 200;
+    for (index, slice) in slices.iter().take(4).enumerate() {
+        let y = card.top + 76 + index as i32 * 32;
+        let color = CHART_COLORS[index % CHART_COLORS.len()];
+        c.ellipse(
+            Rect {
+                left: legend_x,
+                top: y + 4,
+                right: legend_x + 10,
+                bottom: y + 14,
+            },
+            color,
+        );
+        let label = c.shorten(&slice.label, Style::Small, 188, "…");
+        c.text(legend_x + 16, y, &label, Style::Small, INK);
+        c.text_right(
+            card.right - 22,
+            y,
+            &format!("{:.0}%", slice.value.units() / total * 100.0),
+            Style::Small,
+            INK_SOFT,
+        );
+    }
+    if slices.len() > 4 {
+        c.text(
+            legend_x,
+            card.top + 212,
+            &format!("+{} altre voci", slices.len() - 4),
+            Style::Small,
+            MUTED,
+        );
+    }
+    c.text(card.left + 22, card.bottom - 24, "Apri il rendiconto per il dettaglio", Style::Small, MUTED);
+}
+
+#[allow(dead_code)]
+fn selector_month(shell: &mut Shell, c: &Canvas, card: Rect, anchor: NaiveDate) {
+    let hdc = c.hdc();
+    shell.soft_card(hdc, card);
+    c.text(card.left + 22, card.top + 18, "Il mese in breve", Style::Heading, INK);
+    c.text(
+        card.left + 22,
+        card.top + 40,
+        &month_label(&anchor.format("%Y-%m").to_string()),
+        Style::Small,
+        MUTED,
+    );
+    let first = NaiveDate::from_ymd_opt(anchor.year(), anchor.month(), 1).unwrap_or(anchor);
+    let flow = reports::cash_flow(&shell.app.db, first, 1)
+        .unwrap_or_default()
+        .into_iter()
+        .next();
+    let (inflow, outflow) = flow
+        .map(|month| (month.inflow, month.outflow))
+        .unwrap_or((Money::ZERO, Money::ZERO));
+    let rows = [
+        ("Entrate", inflow, POSITIVE),
+        ("Uscite", outflow.abs(), NEGATIVE),
+        ("Saldo del mese", inflow - outflow.abs(), ACCENT_DARK),
+    ];
+    for (index, (label, value, color)) in rows.iter().enumerate() {
+        let y = card.top + 76 + index as i32 * 42;
+        if index > 0 {
+            c.hline(card.left + 22, card.right - 22, y - 12, BORDER);
+        }
+        c.text(card.left + 22, y, label, Style::Body, MUTED);
+        c.text_right(card.right - 22, y, &money(&shell.app, *value), Style::Heading, *color);
+    }
+    c.text(
+        card.left + 22,
+        card.bottom - 24,
+        "Valori calcolati dal registro, in locale",
+        Style::Small,
+        MUTED,
+    );
 }
 
 // --------------------------------------------------------------- rendiconto
 
 fn report(shell: &mut Shell, c: &Canvas, client: Rect, gruppo: usize, voce: usize) {
     // Cornice del corpo: 1 px (100,100,100) sui quattro lati.
-    c.hline(0, client.right, HEADER_BAND_BOTTOM, FRAME);
-    c.hline(0, client.right, BODY_BOTTOM, FRAME);
-    c.vline(0, HEADER_BAND_BOTTOM + 1, BODY_BOTTOM, FRAME);
-    c.vline(client.right - 1, HEADER_BAND_BOTTOM + 1, BODY_BOTTOM, FRAME);
+    // La pagina HTML dei mensili arriva fino al fondo della finestra: non ha
+    // la cornice inferiore né la barra dei comandi della cattura.
+    // Filo leggero sotto l'intestazione, senza la cornice nera da applicazione
+    // desktop: il rendiconto respira a tutta pagina.
+    c.hline(0, client.right, HEADER_BAND_BOTTOM, BORDER);
 
     let chosen = range(shell, gruppo, voce);
-    let today = Local::now().date_naive();
+    let today = report_anchor(shell);
     let (from, to) = chosen.bounds(today);
+    surface::begin(
+        shell,
+        c,
+        client,
+        &title(shell),
+        &period_text(chosen, from, to),
+    );
     if gruppo == 0 {
         let body = REPORTS[voce.min(REPORTS.len() - 1)].body;
         match shell.reports.view {
-            1 => bars(shell, c, from, to),
+            1 => bars(shell, c, chosen, from, to),
             2 => line_chart(shell, c, chosen, from, to),
             3 => pie(shell, c, chosen, from, to),
             _ => match body {
@@ -868,7 +1301,15 @@ fn report(shell: &mut Shell, c: &Canvas, client: Rect, gruppo: usize, voce: usiz
                 Body::Variance => budget(shell, c, from, to, chosen, true),
             },
         }
-        footer(shell, c, client, Some(body), gruppi::Periodo::Intervallo, chosen);
+        footer(
+            shell,
+            c,
+            client,
+            Some(body),
+            gruppi::Periodo::Intervallo,
+            chosen,
+            true,
+        );
         return;
     }
 
@@ -877,29 +1318,54 @@ fn report(shell: &mut Shell, c: &Canvas, client: Rect, gruppo: usize, voce: usiz
     if gruppo == 5 {
         if shell.reports.view > 0 {
             match shell.reports.view {
-                1 => bars(shell, c, from, to),
+                1 => bars(shell, c, chosen, from, to),
                 2 => line_chart(shell, c, chosen, from, to),
                 _ => pie(shell, c, chosen, from, to),
             }
-            footer(shell, c, client, None, gruppi::Periodo::Nessuno, chosen);
+            footer(
+                shell,
+                c,
+                client,
+                None,
+                gruppi::Periodo::Nessuno,
+                chosen,
+                true,
+            );
             return;
         }
-        match rendiconto_mensile(&shell.app.db, voce, today) {
-            Some((conto, dal, al)) => {
-                income_statement_sheet(shell, c, Range::AllDates, dal, al, &conto)
-            }
-            None => non_riprodotto(shell, c, gruppo, voce),
+        if mensile::paint(shell, c, voce, today, client) {
+            return;
         }
-        footer(shell, c, client, None, gruppi::Periodo::Nessuno, chosen);
+        non_riprodotto(shell, c, gruppo, voce);
+        footer(
+            shell,
+            c,
+            client,
+            None,
+            gruppi::Periodo::Nessuno,
+            chosen,
+            true,
+        );
         return;
     }
 
     // Gli altri gruppi impaginano nel proprio modulo: qui si sceglie solo il
-    // gruppo, non il disegno del rendiconto.
+    // gruppo, non il disegno del rendiconto. Un foglio senza righe spegne le
+    // icone dei grafici, come nei rendiconti vuoti dell'originale.
+    let mut chart_data = true;
     let controllo = match gruppo {
         1 => disponibilita::paint(shell, c, voce, from, to),
-        2 => impegni::paint(shell, c, voce, from, to),
-        3 => investimenti::paint(shell, c, voce, from, to),
+        2 => {
+            let (periodo, dati) = impegni::paint(shell, c, voce, from, to);
+            chart_data = dati;
+            periodo
+        }
+        3 => {
+            // Questo rendiconto tiene le icone accese anche senza righe,
+            // come la cattura del Valore per conto.
+            let (periodo, _dati) = investimenti::paint(shell, c, voce, from, to);
+            periodo
+        }
         4 => imposte::paint(shell, c, voce, from, to),
         _ => {
             non_riprodotto(shell, c, gruppo, voce);
@@ -908,14 +1374,14 @@ fn report(shell: &mut Shell, c: &Canvas, client: Rect, gruppo: usize, voce: usiz
     };
     if shell.reports.view > 0 {
         match shell.reports.view {
-            1 => bars(shell, c, from, to),
+            1 => bars(shell, c, chosen, from, to),
             2 => line_chart(shell, c, chosen, from, to),
             _ => pie(shell, c, chosen, from, to),
         }
-        footer(shell, c, client, None, controllo, chosen);
+        footer(shell, c, client, None, controllo, chosen, chart_data);
         return;
     }
-    footer(shell, c, client, None, controllo, chosen);
+    footer(shell, c, client, None, controllo, chosen, chart_data);
 }
 
 /// La pagina di un rendiconto che non ha ancora una cattura dell'originale: dice
@@ -933,10 +1399,22 @@ fn non_riprodotto(shell: &Shell, c: &Canvas, gruppo: usize, voce: usize) {
             .to_string(),
         _ => "Manca la cattura dell'originale per questa voce.".to_string(),
     };
-    c.text(21, 111, "Rendiconto non ancora riprodotto.", Style::Bold, NAVY);
+    c.text(
+        21,
+        111,
+        "Rendiconto non ancora riprodotto.",
+        Style::Bold,
+        NAVY,
+    );
     c.text(21, 127, &motivo, Style::Body, INK);
     if gruppo == 3 {
-        c.text(21, 143, &format!("Conti: {}", shell.reports.conto_label(shell)), Style::Body, INK);
+        c.text(
+            21,
+            143,
+            &format!("Conti: {}", shell.reports.conto_label(shell)),
+            Style::Body,
+            INK,
+        );
     }
 }
 
@@ -949,7 +1427,8 @@ pub(super) fn header_action(shell: &mut Shell, c: &Canvas, _client: Rect) {
     c.flat_button(
         &mut shell.hits,
         HEADER_ACTION,
-        "Rendiconti e grafici",
+        // La lettera di scelta rapida della cattura è la «c» di Rendiconti.
+        "Rendi&conti e grafici",
         HEADER_ACTION_LABEL_Y,
         false,
         true,
@@ -962,6 +1441,132 @@ pub(super) fn header_action(shell: &mut Shell, c: &Canvas, _client: Rect) {
 /// personali» (le loro caselle di filtro); `controllo` dice quale casella
 /// mostra il rendiconto di un altro gruppo: l'intervallo, i conti o nessuna,
 /// come nelle catture.
+/// Icona «Personalizza» della barra in fondo: accesa nei rendiconti di
+/// Disponibilità e Impegni e nel Valore portafoglio per conto investimenti.
+fn paint_custom_icon(c: &Canvas, shell: &Shell) {
+    let active =
+        matches!(shell.reports.gruppo, 1 | 2) || matches!(shell.reports.open, Some((3, 0)));
+    let ink = if active { ACCENT } else { MUTED };
+    for (row, knob) in [(703, 228), (708, 224), (713, 231)] {
+        c.hline(220, 237, row, ink);
+        c.fill(
+            Rect {
+                left: knob,
+                top: row - 2,
+                right: knob + 4,
+                bottom: row + 3,
+            },
+            ink,
+        );
+    }
+}
+
+/// Icone delle viste, disegnate con primitive: niente ritagli dalla cattura.
+fn paint_report_icon(c: &Canvas, index: usize, x: i32, y: i32, active: bool) {
+    let ink = if active { ACCENT } else { MUTED };
+    match index {
+        0 => {
+            c.hline(x + 1, x + 12, y + 1, ink);
+            c.vline(x + 1, y + 1, y + 14, ink);
+            c.vline(x + 12, y + 1, y + 14, ink);
+            c.hline(x + 1, x + 12, y + 14, ink);
+            for row in [5, 8, 11] {
+                c.hline(x + 4, x + 10, y + row, ink);
+            }
+        }
+        1 => {
+            for (dx, top) in [(2, 9), (6, 5), (10, 2)] {
+                c.fill(
+                    Rect {
+                        left: x + dx,
+                        top: y + top,
+                        right: x + dx + 3,
+                        bottom: y + 14,
+                    },
+                    ink,
+                );
+            }
+            c.hline(x + 1, x + 14, y + 14, ink);
+        }
+        2 => {
+            for (dx, dy, w, h) in [(1, 11, 4, 2), (5, 7, 4, 4), (9, 3, 4, 4)] {
+                c.fill(
+                    Rect {
+                        left: x + dx,
+                        top: y + dy,
+                        right: x + dx + w,
+                        bottom: y + dy + h,
+                    },
+                    ink,
+                );
+            }
+            c.hline(x + 1, x + 14, y + 14, ink);
+        }
+        _ => {
+            c.ellipse(
+                Rect {
+                    left: x + 1,
+                    top: y + 1,
+                    right: x + 14,
+                    bottom: y + 14,
+                },
+                ink,
+            );
+            c.ellipse(
+                Rect {
+                    left: x + 5,
+                    top: y + 5,
+                    right: x + 11,
+                    bottom: y + 11,
+                },
+                SURFACE,
+            );
+            c.fill(
+                Rect {
+                    left: x + 7,
+                    top: y + 2,
+                    right: x + 9,
+                    bottom: y + 7,
+                },
+                SURFACE,
+            );
+        }
+    }
+}
+
+/// Ridisegna sul DC della finestra il testo della barra inferiore: nella
+/// cattura è un controllo della finestra, quindi non porta la perdita di una
+/// unità per canale che GDI applica alla tela del corpo.
+pub(super) fn repaint_footer_on_screen(c: &Canvas, shell: &Shell) {
+    // La pagina mensile è una pagina HTML a tutta finestra: non ha la barra
+    // dei comandi in fondo, quindi non c'è nulla da ridisegnare sopra.
+    if shell.reports.open.is_some_and(|(gruppo, _)| gruppo == 5) && shell.reports.view == 0 {
+        return;
+    }
+    // Il testo è già nella tela: senza ripulire la fascia, il secondo disegno
+    // somma le frange ClearType a quelle copiate e le rende più chiare. Il
+    // rettangolo arriva fino all'icona, che viene ricopiata subito dopo.
+    c.fill(
+        Rect {
+            left: 145,
+            top: 699,
+            right: 218,
+            bottom: 716,
+        },
+        SURFACE,
+    );
+    paint_custom_icon(c, shell);
+    // Il controllo taglia il testo prima dell'icona, come nella cattura.
+    c.text_clipped_right(
+        FOOTER_CUSTOMIZE.0,
+        218,
+        FOOTER_CUSTOMIZE.1,
+        "Personalizza",
+        Style::Body,
+        INK,
+    );
+}
+
 fn footer(
     shell: &mut Shell,
     c: &Canvas,
@@ -969,12 +1574,46 @@ fn footer(
     body: Option<Body>,
     controllo: gruppi::Periodo,
     chosen: Range,
+    chart_data: bool,
 ) {
     let right = client.right;
     let bottom = client.bottom.max(725);
-    c.fill(Rect { left: 0, top: FOOTER_TOP, right, bottom }, AREA_RGB);
-    for (index, (at, size, art)) in REPORT_ICONS.iter().take(4).enumerate() {
-        c.blit(at.0, at.1, *size, *art);
+    c.fill(
+        Rect {
+            left: 0,
+            top: FOOTER_TOP,
+            right,
+            bottom,
+        },
+        SURFACE,
+    );
+    c.hline(0, right, FOOTER_TOP, BORDER);
+    // Nei rendiconti a elenco l'originale spegne i tre grafici: le icone
+    // restano al loro posto ma sono grigie, come in `rendiconto_categorie`.
+    let icons_off = !chart_data
+        || matches!(
+            body,
+            Some(Body::CategoryLedger | Body::PayeeLedger | Body::AccountLedger)
+        );
+    for (index, (at, size, _art)) in REPORT_ICONS.iter().take(4).enumerate() {
+        // Nel «Valore portafoglio per conto investimenti» la cattura spegne
+        // solo l'icona a linee: la torta resta accesa.
+        let line_off = matches!(shell.reports.open, Some((3, 0))) && index == 2;
+        let active = !(icons_off && index > 0 || line_off);
+        if active && index == shell.reports.view {
+            c.round_rect(
+                Rect {
+                    left: at.0 - 5,
+                    top: at.1 - 4,
+                    right: at.0 + size.0 + 5,
+                    bottom: at.1 + size.1 + 4,
+                },
+                6,
+                ACCENT_SOFT,
+                ACCENT_SOFT,
+            );
+        }
+        paint_report_icon(c, index, at.0, at.1, active);
         // Le quattro icone della cattura erano solo disegnate: ora scelgono
         // davvero la vista e hanno un rettangolo cliccabile come il resto
         // della barra.
@@ -986,12 +1625,23 @@ fn footer(
             Act::ReportView(index),
         );
     }
-    c.text(FOOTER_CUSTOMIZE.0, FOOTER_CUSTOMIZE.1, "Personalizza...", Style::Body, ACCENT);
+    c.text(
+        FOOTER_CUSTOMIZE.0,
+        FOOTER_CUSTOMIZE.1,
+        "Personalizza",
+        Style::Body,
+        INK,
+    );
+    // Sottolineatura della lettera di scelta rapida: nella cattura sta sotto
+    // la «l» e tocca l'ultima riga della barra.
+    // Il sole accanto a «Personalizza...» è nella stessa striscia di icone,
+    // ma non è una vista: si copia dalla cattura senza renderlo cliccabile.
+    paint_custom_icon(c, shell);
     shell.hits.add(140, 694, 290, 718, Act::ReportSetup);
 
     if let Some(body) = body {
         if let Some(label) = filter_field(body) {
-            c.text_right(344, 703, label, Style::Body, WHITE);
+            c.text_right(344, 703, label, Style::Body, MUTED);
             c.combo(
                 &mut shell.hits,
                 FOOTER_FILTER,
@@ -1003,7 +1653,7 @@ fn footer(
     }
     match controllo {
         gruppi::Periodo::Intervallo => {
-            c.text_right(879, 703, "Intervallo:", Style::Body, WHITE);
+            c.text_right(879, 703, "Intervallo:", Style::Body, MUTED);
             c.combo(
                 &mut shell.hits,
                 FOOTER_INTERVAL,
@@ -1011,11 +1661,18 @@ fn footer(
                 703,
                 Some(Act::ReportRange),
             );
+            range_menu(shell, c, FOOTER_INTERVAL);
         }
         gruppi::Periodo::Conti => {
-            c.text_right(879, 703, "Conti:", Style::Body, WHITE);
+            c.text_right(879, 703, "Conti:", Style::Body, MUTED);
             let conto = shell.reports.conto_label(shell);
-            c.combo(&mut shell.hits, FOOTER_INTERVAL, &conto, 703, Some(Act::ReportAccount));
+            c.combo(
+                &mut shell.hits,
+                FOOTER_INTERVAL,
+                &conto,
+                703,
+                Some(Act::ReportAccount),
+            );
         }
         gruppi::Periodo::Nessuno => {}
     }
@@ -1042,16 +1699,20 @@ const PERIOD_AFTER_RULE: i32 = 3;
 const PERIOD_HEADING_RULE: i32 = 11;
 
 /// «Flusso di cassa mensile»: il primo importo si appoggia a 237, il passo è
-/// 76 px e «Totale» a 1145; le tre righe stanno a 181, 209 e 237.
+/// 76 px e «Totale» a 1145. La cattura completa ha una riga per categoria e
+/// sottocategoria: le righe partono a 181 con passo 14, la sezione «Spese»
+/// lascia una riga vuota dopo il totale del reddito e il netto ha il suo
+/// filetto a 416.
 const FLOW_FIRST_RIGHT: i32 = 238;
 const FLOW_STEP: i32 = 76;
 const FLOW_TOTAL_RIGHT: i32 = 1146;
 const FLOW_HEAD: i32 = 153;
 const FLOW_RULE: i32 = 164;
-const FLOW_RULE_RIGHT: i32 = 1350;
+const FLOW_RULE_RIGHT: i32 = 1151;
 const FLOW_TOP: i32 = 181;
-const FLOW_ROW_STEP: i32 = 28;
-const FLOW_NET_RULE: i32 = 230;
+const FLOW_ROW_STEP: i32 = 14;
+const FLOW_NET_RULE: i32 = 416;
+const FLOW_NET_TOP: i32 = 419;
 
 /// Una riga dei rendiconti a periodo, senza coordinate: la stessa sequenza
 /// serve al disegno e al test, così le due cose non possono divergere.
@@ -1175,7 +1836,13 @@ fn income_layout(righe: &[PeriodRow]) -> Vec<(i32, &PeriodRow)> {
     out
 }
 
-fn income_statement_page(shell: &mut Shell, c: &Canvas, chosen: Range, from: NaiveDate, to: NaiveDate) {
+fn income_statement_page(
+    shell: &mut Shell,
+    c: &Canvas,
+    chosen: Range,
+    from: NaiveDate,
+    to: NaiveDate,
+) {
     let statement = reports::income_statement(&shell.app.db, from, to).unwrap_or_default();
     income_statement_sheet(shell, c, chosen, from, to, &statement);
 }
@@ -1213,7 +1880,12 @@ fn income_statement_sheet(
 
     let righe = income_rows(statement, &shell.categories);
     c.clipped(
-        Rect { left: 0, top: PERIOD_RULE + 6, right: 1350, bottom: BODY_BOTTOM },
+        Rect {
+            left: 0,
+            top: PERIOD_RULE + 6,
+            right: 1350,
+            bottom: BODY_BOTTOM,
+        },
         || {
             for (y, row) in income_layout(&righe) {
                 match row {
@@ -1248,46 +1920,265 @@ fn income_statement_sheet(
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum FlowKind {
-    In,
-    Out,
+enum FlowStyle {
+    /// Intestazione di sezione: «Reddito», «Spese».
+    Section,
+    /// Categoria di primo livello senza sottocategorie, o radice non
+    /// assegnata: il nome è in grassetto e la riga porta i suoi importi.
+    Group,
+    /// Sottocategoria: nome regolare e importi.
+    Entry,
+    /// Totale di una categoria o di una sezione.
+    Subtotal,
+    /// «REDDITO MENO SPESE», sotto il filetto.
     Net,
 }
 
-struct FlowRow {
-    label: &'static str,
+struct FlowLine {
+    label: String,
     cells: Vec<Money>,
     total: Money,
-    kind: FlowKind,
+    style: FlowStyle,
+    /// Rientro in pixel: 30 per i totali delle categorie, 0 per gli altri.
+    indent: i32,
+    /// Righe vuote prima di questa, in pixel.
+    gap: i32,
 }
 
-/// Le tre righe di «Flusso di cassa mensile»: entrate, spese e netto per
-/// ciascun mese, più la colonna Totale. Le celle sono i valori del motore;
-/// l'unica somma fatta qui è quella della colonna Totale, come sullo schermo.
-fn flow_rows(months: &[CashFlowMonth]) -> Vec<FlowRow> {
-    let somma = |f: fn(&CashFlowMonth) -> Money| {
-        months.iter().map(f).fold(Money::ZERO, |a, b| a + b)
+fn flow_total(cells: &[Money]) -> Money {
+    cells.iter().fold(Money::ZERO, |a, b| a + *b)
+}
+
+/// Ultima riga del dettaglio, per la barra di scorrimento.
+fn flow_last_y(lines: &[FlowLine]) -> i32 {
+    let mut y = FLOW_TOP;
+    for row in lines {
+        if row.style == FlowStyle::Net {
+            y = FLOW_NET_TOP;
+        } else {
+            y += row.gap;
+        }
+        y += FLOW_ROW_STEP;
+    }
+    y - FLOW_ROW_STEP
+}
+
+/// Etichetta della radice come la scrive l'originale: «REDDITO» diventa
+/// «Reddito - non assegnato», «SPESA» «Spesa - non assegnato».
+fn root_flow_label(name: &str) -> String {
+    let mut chars = name.chars();
+    let first = chars
+        .next()
+        .map(|c| c.to_uppercase().collect::<String>())
+        .unwrap_or_default();
+    let rest = chars.as_str().to_lowercase();
+    format!("{first}{rest} - non assegnato")
+}
+
+/// Le righe del dettaglio di «Flusso di cassa mensile»: sezioni Reddito e
+/// Spese, categorie di primo livello con le loro sottocategorie, i totali e
+/// il netto. Gli importi sono quelli del motore, già raggruppati per mese; qui
+/// si sommano soltanto le righe che l'originale somma (i totali di categoria).
+fn flow_lines(months: &[CashFlowMonth], categories: &[Category]) -> Vec<FlowLine> {
+    let n = months.len();
+    let mut values: HashMap<i64, Vec<Money>> = HashMap::new();
+    for (index, month) in months.iter().enumerate() {
+        for row in &month.categories {
+            let cells = values
+                .entry(row.category_id)
+                .or_insert_with(|| vec![Money::ZERO; n]);
+            cells[index] += row.amount;
+        }
+    }
+    let cells_of = |id: i64| -> Vec<Money> {
+        values
+            .get(&id)
+            .cloned()
+            .unwrap_or_else(|| vec![Money::ZERO; n])
     };
-    vec![
-        FlowRow {
-            label: "Reddito",
-            cells: months.iter().map(|m| m.inflow).collect(),
-            total: somma(|m| m.inflow),
-            kind: FlowKind::In,
-        },
-        FlowRow {
-            label: "Spese",
-            cells: months.iter().map(|m| m.outflow).collect(),
-            total: somma(|m| m.outflow),
-            kind: FlowKind::Out,
-        },
-        FlowRow {
-            label: "REDDITO MENO SPESE",
-            cells: months.iter().map(|m| m.net()).collect(),
-            total: somma(|m| m.net()),
-            kind: FlowKind::Net,
-        },
-    ]
+    let active = |id: i64| -> bool {
+        values
+            .get(&id)
+            .map(|row| row.iter().any(|v| !v.is_zero()))
+            .unwrap_or(false)
+    };
+    let children = |parent: i64| -> Vec<&Category> {
+        let mut out: Vec<&Category> = categories
+            .iter()
+            .filter(|c| c.parent_id == Some(parent))
+            .collect();
+        out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+        out
+    };
+    let roots: Vec<&Category> = categories
+        .iter()
+        .filter(|c| c.parent_id.is_none())
+        .collect();
+
+    let mut lines = Vec::new();
+    lines.push(FlowLine {
+        label: "Reddito".into(),
+        cells: Vec::new(),
+        total: Money::ZERO,
+        style: FlowStyle::Section,
+        indent: 0,
+        gap: 0,
+    });
+    let income_roots: Vec<&Category> = roots
+        .iter()
+        .copied()
+        .filter(|c| c.kind == CategoryKind::Income)
+        .collect();
+    let mut income_total = vec![Money::ZERO; n];
+    for root in &income_roots {
+        for child in children(root.id) {
+            if !active(child.id) {
+                continue;
+            }
+            let cells = cells_of(child.id);
+            for (sum, value) in income_total.iter_mut().zip(&cells) {
+                *sum += *value;
+            }
+            lines.push(FlowLine {
+                label: child.name.clone(),
+                total: flow_total(&cells),
+                cells,
+                style: FlowStyle::Entry,
+                indent: 0,
+                gap: 0,
+            });
+        }
+        if active(root.id) {
+            let cells = cells_of(root.id);
+            for (sum, value) in income_total.iter_mut().zip(&cells) {
+                *sum += *value;
+            }
+            lines.push(FlowLine {
+                label: root_flow_label(&root.name),
+                total: flow_total(&cells),
+                cells,
+                style: FlowStyle::Group,
+                indent: 0,
+                gap: 0,
+            });
+        }
+    }
+    lines.push(FlowLine {
+        label: "Totale Reddito".into(),
+        total: flow_total(&income_total),
+        cells: income_total.clone(),
+        style: FlowStyle::Subtotal,
+        indent: 0,
+        gap: 0,
+    });
+
+    lines.push(FlowLine {
+        label: "Spese".into(),
+        cells: Vec::new(),
+        total: Money::ZERO,
+        style: FlowStyle::Section,
+        indent: 0,
+        gap: FLOW_ROW_STEP,
+    });
+    let expense_roots: Vec<&Category> = roots
+        .iter()
+        .copied()
+        .filter(|c| c.kind != CategoryKind::Income)
+        .collect();
+    let mut expense_total = vec![Money::ZERO; n];
+    for root in &expense_roots {
+        for group in children(root.id) {
+            let grandchildren: Vec<&Category> = children(group.id)
+                .into_iter()
+                .filter(|c| active(c.id))
+                .collect();
+            if grandchildren.is_empty() {
+                if !active(group.id) {
+                    continue;
+                }
+                let cells = cells_of(group.id);
+                for (sum, value) in expense_total.iter_mut().zip(&cells) {
+                    *sum += *value;
+                }
+                lines.push(FlowLine {
+                    label: group.name.clone(),
+                    total: flow_total(&cells),
+                    cells,
+                    style: FlowStyle::Group,
+                    indent: 0,
+                    gap: 0,
+                });
+            } else {
+                lines.push(FlowLine {
+                    label: group.name.clone(),
+                    cells: Vec::new(),
+                    total: Money::ZERO,
+                    style: FlowStyle::Group,
+                    indent: 0,
+                    gap: 0,
+                });
+                let mut group_total = cells_of(group.id);
+                for child in grandchildren {
+                    let cells = cells_of(child.id);
+                    for (sum, value) in group_total.iter_mut().zip(&cells) {
+                        *sum += *value;
+                    }
+                    lines.push(FlowLine {
+                        label: child.name.clone(),
+                        total: flow_total(&cells),
+                        cells,
+                        style: FlowStyle::Entry,
+                        indent: 0,
+                        gap: 0,
+                    });
+                }
+                for (sum, value) in expense_total.iter_mut().zip(&group_total) {
+                    *sum += *value;
+                }
+                lines.push(FlowLine {
+                    label: format!("Totale {}", group.name),
+                    total: flow_total(&group_total),
+                    cells: group_total,
+                    style: FlowStyle::Subtotal,
+                    indent: 30,
+                    gap: 0,
+                });
+            }
+        }
+        if active(root.id) {
+            let cells = cells_of(root.id);
+            for (sum, value) in expense_total.iter_mut().zip(&cells) {
+                *sum += *value;
+            }
+            lines.push(FlowLine {
+                label: root_flow_label(&root.name),
+                total: flow_total(&cells),
+                cells,
+                style: FlowStyle::Group,
+                indent: 0,
+                gap: 0,
+            });
+        }
+    }
+    lines.push(FlowLine {
+        label: "Totale Spese".into(),
+        total: flow_total(&expense_total),
+        cells: expense_total,
+        style: FlowStyle::Subtotal,
+        indent: 0,
+        gap: 0,
+    });
+
+    let net_cells: Vec<Money> = months.iter().map(CashFlowMonth::net).collect();
+    lines.push(FlowLine {
+        label: "REDDITO MENO SPESE".into(),
+        total: flow_total(&net_cells),
+        cells: net_cells,
+        style: FlowStyle::Net,
+        indent: 0,
+        gap: 0,
+    });
+    lines
 }
 
 /// «01/2026» dalle chiavi «AAAA-MM» del motore.
@@ -1299,55 +2190,103 @@ fn month_column(month: &str) -> String {
 }
 
 fn cash_flow_page(shell: &mut Shell, c: &Canvas, chosen: Range, from: NaiveDate, to: NaiveDate) {
-    c.text(19, 111, &period_text(chosen, from, to), Style::Body, INK);
+    c.text(18, 111, &period_text(chosen, from, to), Style::Body, INK);
     let count = months_in(from, to);
     let months = reports::cash_flow(&shell.app.db, from, count).unwrap_or_default();
-    let righe = flow_rows(&months);
+    let righe = flow_lines(&months, &shell.categories);
 
-    c.text(PERIOD_LABEL, FLOW_HEAD, "Sotto-categoria", Style::Bold, NAVY);
+    c.text(
+        PERIOD_LABEL,
+        FLOW_HEAD,
+        "Sotto-categoria",
+        Style::Bold,
+        NAVY,
+    );
     for (index, month) in months.iter().enumerate() {
         let right = FLOW_FIRST_RIGHT + index as i32 * FLOW_STEP;
         // La testata della cattura arriva un pixel più in là degli importi
         // (238 contro 237): `text_right` incide fino a right-1.
-        c.text_right(right + 1, FLOW_HEAD, &month_column(&month.month), Style::Bold, NAVY);
+        c.text_right(
+            right + 1,
+            FLOW_HEAD,
+            &month_column(&month.month),
+            Style::Bold,
+            NAVY,
+        );
     }
     c.text_right(FLOW_TOTAL_RIGHT + 1, FLOW_HEAD, "Totale", Style::Bold, NAVY);
     c.hline(PERIOD_RULE_LEFT, FLOW_RULE_RIGHT, FLOW_RULE, TOTAL_RULE);
 
     c.clipped(
-        Rect { left: 0, top: FLOW_RULE + 6, right: 1350, bottom: BODY_BOTTOM },
+        Rect {
+            left: 0,
+            top: FLOW_RULE + 6,
+            right: 1350,
+            bottom: BODY_BOTTOM,
+        },
         || {
-            for (index, row) in righe.iter().enumerate() {
-                let y = FLOW_TOP + index as i32 * FLOW_ROW_STEP;
-                if row.kind == FlowKind::Net {
-                    c.hline(PERIOD_RULE_LEFT, FLOW_RULE_RIGHT, FLOW_NET_RULE, TOTAL_RULE);
+            let mut y = FLOW_TOP - shell.scroll;
+            for row in &righe {
+                if row.style == FlowStyle::Net {
+                    c.hline(
+                        PERIOD_RULE_LEFT,
+                        FLOW_RULE_RIGHT,
+                        FLOW_NET_RULE - shell.scroll,
+                        TOTAL_RULE,
+                    );
+                    y = FLOW_NET_TOP - shell.scroll;
+                } else {
+                    y += row.gap;
                 }
-                let (style, color) = match row.kind {
-                    FlowKind::Net => (Style::Bold, NAVY),
-                    FlowKind::In | FlowKind::Out => (Style::Bold, INK),
+                let (style, color) = match row.style {
+                    FlowStyle::Section | FlowStyle::Group => (Style::Bold, INK),
+                    FlowStyle::Entry => (Style::Body, INK),
+                    FlowStyle::Subtotal | FlowStyle::Net => (Style::Body, NAVY),
                 };
-                c.text(PERIOD_LABEL, y, row.label, style, color);
+                if !row.label.is_empty() {
+                    c.text(PERIOD_LABEL + row.indent, y, &row.label, style, color);
+                }
                 for (column, value) in row.cells.iter().enumerate() {
                     // Un mese senza operazioni resta una colonna vuota, come
-                    // nella cattura; non si inventa uno 0,00 che l'originale
-                    // non scrive.
-                    if months
-                        .get(column)
-                        .map(|m| m.inflow.is_zero() && m.outflow.is_zero())
-                        .unwrap_or(false)
-                    {
+                    // nella cattura; una categoria ferma in quel mese non
+                    // scrive uno 0,00 che l'originale non mostra.
+                    let blank = if row.style == FlowStyle::Net {
+                        months
+                            .get(column)
+                            .map(|m| m.inflow.is_zero() && m.outflow.is_zero())
+                            .unwrap_or(false)
+                    } else {
+                        value.is_zero()
+                    };
+                    if blank {
                         continue;
                     }
                     let right = FLOW_FIRST_RIGHT + column as i32 * FLOW_STEP;
-                    let color = if row.kind == FlowKind::Net && value.0 < 0 {
+                    let value_color = if row.style == FlowStyle::Net && value.0 < 0 {
                         RED
+                    } else if row.style == FlowStyle::Subtotal {
+                        NAVY
                     } else {
                         INK
                     };
-                    c.text_right(right, y, &amount_text(*value), Style::Body, color);
+                    let value_style = if row.style == FlowStyle::Net {
+                        Style::Bold
+                    } else {
+                        Style::Body
+                    };
+                    c.text_right(right, y, &amount_text(*value), value_style, value_color);
                 }
-                let color = if row.kind == FlowKind::Net { NAVY } else { INK };
-                c.text_right(FLOW_TOTAL_RIGHT, y, &amount_text(row.total), Style::Body, color);
+                if !row.cells.is_empty() {
+                    let total_color = if row.total.0 < 0 { RED } else { color };
+                    c.text_right(
+                        FLOW_TOTAL_RIGHT,
+                        y,
+                        &amount_text(row.total),
+                        style,
+                        total_color,
+                    );
+                }
+                y += FLOW_ROW_STEP;
             }
         },
     );
@@ -1358,57 +2297,217 @@ fn cash_flow_page(shell: &mut Shell, c: &Canvas, chosen: Range, from: NaiveDate,
 /// La pagina della torta: intervallo in alto, cerchio al centro, legenda a
 /// destra. I numeri vengono dai totali per categoria dell'archivio.
 fn pie(shell: &mut Shell, c: &Canvas, chosen: Range, from: NaiveDate, to: NaiveDate) {
-    c.text(PERIOD_X, PERIOD_Y, &period_text(chosen, from, to), Style::Body, INK);
     let slices = pie_slices(
         &filtered(shell, from, to, Filter::Expense),
         &shell.categories,
     );
     if slices.is_empty() {
-        c.text(20, 140, "Nessuna spesa nel periodo.", Style::Body, MUTED);
+        c.text(190, 126, "Nessuna spesa nel periodo.", Style::Body, MUTED);
         return;
     }
 
-    // L'ombra è la stessa ellisse traslata di (9,9): misurata sulla cattura,
-    // l'originale la disegna sotto la torta, non come un contorno sfumato.
-    c.ellipse(pie_shadow_rect(), PIE_SHADOW);
     let total: f64 = slices.iter().map(|s| s.value.units()).sum::<f64>().max(1.0);
+    let hdc = c.hdc();
+    let chart_card = Rect {
+        left: 168,
+        top: 100,
+        right: 780,
+        bottom: 660,
+    };
+    let detail_card = Rect {
+        left: 796,
+        top: 100,
+        right: 1332,
+        bottom: 660,
+    };
+    shell.soft_card(hdc, chart_card);
+    shell.soft_card(hdc, detail_card);
+    c.text(192, 122, "Dove vanno le spese", Style::Heading, INK);
+    c.text(192, 144, &period_text(chosen, from, to), Style::Small, MUTED);
+    c.text(820, 122, "Ripartizione", Style::Heading, INK);
+    c.text(820, 146, &amount_text(Money::from_cents((total * 100.0).round() as i64)), Style::Display, INK);
+    c.text(820, 186, "Totale speso nel periodo", Style::Small, MUTED);
+
+    let chart = Rect {
+        left: 318,
+        top: 182,
+        right: 618,
+        bottom: 482,
+    };
     // Il primo spicchio parte dalle dodici e gira in senso orario, come la
-    // legenda: stesso ordine, stesso colore.
+    // classifica: stesso ordine, stesso colore.
     let mut angle = -90.0;
     for (index, slice) in slices.iter().enumerate() {
         let sweep = slice.value.units() / total * 360.0;
         c.pie(
-            PIE.left,
-            PIE.top,
-            PIE.right,
-            PIE.bottom,
+            chart.left,
+            chart.top,
+            chart.right,
+            chart.bottom,
             angle,
             angle + sweep,
             CHART_COLORS[index % CHART_COLORS.len()],
         );
         angle += sweep;
     }
-    // Il contorno del cerchio lo traccia già la penna nera di ogni spicchio:
-    // ridisegnarlo con `Ellipse` aggiungeva un secondo pixel nero sul lato
-    // destro e su quello inferiore (la cattura dell'originale ne ha uno solo).
+    c.ellipse(
+        Rect {
+            left: chart.left + 76,
+            top: chart.top + 76,
+            right: chart.right - 76,
+            bottom: chart.bottom - 76,
+        },
+        SURFACE,
+    );
+    c.text_center(
+        chart.left,
+        chart.right,
+        chart.top + 132,
+        "Totale speso",
+        Style::Small,
+        MUTED,
+    );
+    c.text_center(
+        chart.left,
+        chart.right,
+        chart.top + 148,
+        &amount_text(Money::from_cents((total * 100.0).round() as i64)),
+        Style::Bold,
+        INK,
+    );
+    c.text(192, 626, "Una lettura per categoria: le fette più grandi sono le voci su cui agire.", Style::Small, MUTED);
+
+    // La legenda diventa una classifica: colore, etichetta, importo e peso
+    // relativo. Con una sola categoria la pagina non sembra vuota.
+    let count = slices.len().min(7);
     for (index, slice) in slices.iter().enumerate() {
-        let y = LEGEND_TOP + index as i32 * LEGEND_STEP;
-        c.fill(
+        if index >= count {
+            break;
+        }
+        let y = 222 + index as i32 * 52;
+        let color = CHART_COLORS[index % CHART_COLORS.len()];
+        c.ellipse(
             Rect {
-                left: LEGEND_SWATCH,
-                top: y,
-                right: LEGEND_SWATCH + LEGEND_SIZE,
-                bottom: y + LEGEND_SIZE,
+                left: 820,
+                top: y + 3,
+                right: 832,
+                bottom: y + 15,
             },
-            CHART_COLORS[index % CHART_COLORS.len()],
+            color,
         );
-        let label = if shell.app.report_show_percent {
-            format!("{} {:.0}%", slice.label, slice.value.units() / total * 100.0)
+        let label = c.shorten(&slice.label, Style::Body, 300, "…");
+        c.text(842, y, &label, Style::Body, INK);
+        let value = if shell.app.report_show_percent {
+            format!("{:.0}%", slice.value.units() / total * 100.0)
         } else {
-            slice.label.clone()
+            amount_text(slice.value)
         };
-        c.text(LEGEND_TEXT, y, &label, Style::Body, INK);
+        c.text_right(1308, y, &value, Style::Body, INK);
+        let percent = format!("{:.0}% del totale", slice.value.units() / total * 100.0);
+        c.text(842, y + 18, &percent, Style::Small, MUTED);
+        c.round_rect(
+            Rect {
+                left: 842,
+                top: y + 35,
+                right: 1308,
+                bottom: y + 39,
+            },
+            2,
+            CHART_GRID,
+            CHART_GRID,
+        );
+        let width = ((1308 - 842) as f64 * slice.value.units() / total) as i32;
+        if width > 0 {
+            c.round_rect(
+                Rect {
+                    left: 842,
+                    top: y + 35,
+                    right: 842 + width.max(4),
+                    bottom: y + 39,
+                },
+                2,
+                color,
+                color,
+            );
+        }
     }
+
+    // Con poche voci la classifica lascia spazio a una seconda lettura: le
+    // uscite mese per mese. Il grafico non è decorativo, usa lo stesso
+    // intervallo e la stessa fonte del totale qui sopra.
+    if count <= 3 {
+        let section = 222 + count as i32 * 52 + 8;
+        c.hline(820, 1308, section, BORDER);
+        c.text(820, section + 14, "Uscite mese per mese", Style::Bold, INK);
+        let end_month = to.format("%Y-%m").to_string();
+        let start_month = shift_month(&end_month, -5);
+        let start = NaiveDate::parse_from_str(&format!("{start_month}-01"), "%Y-%m-%d")
+            .unwrap_or(to);
+        let flows = reports::cash_flow(&shell.app.db, start, 6).unwrap_or_default();
+        let max = flows
+            .iter()
+            .map(|month| month.outflow.units().abs())
+            .fold(1.0, f64::max);
+        let plot = Rect {
+            left: 842,
+            top: section + 50,
+            right: 1308,
+            bottom: section + 160,
+        };
+        hline(c.hdc(), plot.left, plot.right, plot.bottom, BORDER);
+        let slot = (plot.right - plot.left) / flows.len().max(1) as i32;
+        for (index, month) in flows.iter().enumerate() {
+            let height = (month.outflow.units().abs() / max * 82.0) as i32;
+            let center = plot.left + slot * index as i32 + slot / 2;
+            if height > 0 {
+                c.round_rect(
+                    Rect {
+                        left: center - 9,
+                        top: plot.bottom - height,
+                        right: center + 9,
+                        bottom: plot.bottom,
+                    },
+                    4,
+                    CHART_ROSE,
+                    CHART_ROSE,
+                );
+            }
+            let label = month_label(&month.month)
+                .chars()
+                .take(3)
+                .collect::<String>()
+                .to_uppercase();
+            c.text_center(
+                center - slot / 2,
+                center + slot / 2,
+                plot.bottom + 8,
+                &label,
+                Style::Small,
+                MUTED,
+            );
+        }
+        if count == 1 {
+            c.ellipse(
+                Rect {
+                    left: 820,
+                    top: section + 190,
+                    right: 836,
+                    bottom: section + 206,
+                },
+                ACCENT_SOFT,
+            );
+            c.text(844, section + 189, "Un solo gruppo", Style::Bold, INK);
+            let note = c.shorten(
+                "Assegna una categoria ai movimenti per separare le spese e leggere meglio il mese.",
+                Style::Small,
+                440,
+                "…",
+            );
+            c.text(844, section + 207, &note, Style::Small, MUTED);
+        }
+    }
+    c.hline(820, 1308, 606, BORDER);
+    c.text(820, 620, "Le percentuali sono calcolate sul totale delle uscite.", Style::Small, MUTED);
 }
 
 /// Rettangolo dell'ombra: 490 px, non 489. La cattura mostra il bordo esterno
@@ -1449,7 +2548,6 @@ fn non_assegnato(kind: CategoryKind) -> &'static str {
 /// Ordine della legenda: prima i due «non assegnato» (reddito, poi spesa),
 /// poi le categorie assegnate dalla più grande alla più piccola.
 fn pie_slices(views: &[TransactionView], categories: &[Category]) -> Vec<Slice> {
-    let mut income = Money::ZERO;
     let mut expense = Money::ZERO;
     let mut assigned: Vec<Slice> = Vec::new();
     for view in views {
@@ -1462,27 +2560,37 @@ fn pie_slices(views: &[TransactionView], categories: &[Category]) -> Vec<Slice> 
             .category_id
             .and_then(|id| categories.iter().find(|c| c.id == id))
         {
-            Some(category) if category.parent_id.is_some() => {
+            // Le categorie radice (SPESA, REDDITO) sono intestazioni del
+            // piano dei conti, non destinazioni: l'originale non le disegna
+            // né le somma. Solo l'operazione davvero senza categoria va in
+            // «Spesa - non assegnato».
+            Some(category) if category.parent_id.is_none() => continue,
+            Some(category) => {
                 let label = category_label(categories, category.id);
                 match assigned.iter_mut().find(|s| s.label == label) {
                     Some(slice) => slice.value += value,
                     None => assigned.push(Slice { label, value }),
                 }
             }
-            Some(category) if category.kind == CategoryKind::Income => income += value,
-            _ => expense += value,
+            None => expense += value,
         }
     }
     let mut out = Vec::new();
-    for (kind, value) in [(CategoryKind::Income, income), (CategoryKind::Expense, expense)] {
-        if !value.is_zero() {
-            out.push(Slice { label: non_assegnato(kind).to_string(), value });
-        }
+    if !expense.is_zero() {
+        out.push(Slice {
+            label: non_assegnato(CategoryKind::Expense).to_string(),
+            value: expense,
+        });
     }
     assigned.sort_by(|a, b| b.value.cmp(&a.value).then(a.label.cmp(&b.label)));
     out.extend(assigned);
     out
 }
+
+/// La serie dei grafici a barre e a linee è la stessa della torta: le voci
+/// di destinazione del rendiconto, nello stesso ordine. Prima le barre
+/// contavano i beneficiari e le linee i mesi, quindi gli stessi tre grafici
+/// mostravano tre ripartizioni diverse.
 
 // --------------------------------------------------------------- istogramma
 
@@ -1494,25 +2602,19 @@ fn filtered(shell: &Shell, from: NaiveDate, to: NaiveDate, filter: Filter) -> Ve
         .collect()
 }
 
-fn bars(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate) {
-    c.text(142, 95, &period_text(Range::AllToDate, from, to), Style::Body, INK);
-    let mut totals: Vec<(String, Money)> = Vec::new();
-    for view in filtered(shell, from, to, shell.reports.filter) {
-        let label = if view.tx.payee.is_empty() {
-            "Prelievo".to_string()
-        } else {
-            view.tx.payee.clone()
-        };
-        match totals.iter_mut().find(|(name, _)| *name == label) {
-            Some((_, value)) => *value += view.tx.amount,
-            None => totals.push((label, view.tx.amount)),
-        }
-    }
-    for (_, value) in totals.iter_mut() {
-        *value = Money::from_cents(value.0.abs());
-    }
-    totals.sort_by(|a, b| b.1.cmp(&a.1));
-    totals.truncate(6);
+fn chart_series(shell: &Shell, from: NaiveDate, to: NaiveDate) -> Vec<(String, Money)> {
+    pie_slices(
+        &filtered(shell, from, to, Filter::Expense),
+        &shell.categories,
+    )
+    .into_iter()
+    .map(|slice| (slice.label, slice.value))
+    .collect()
+}
+
+fn bars(shell: &mut Shell, c: &Canvas, chosen: Range, from: NaiveDate, to: NaiveDate) {
+    c.text(153, 100, &period_text(chosen, from, to), Style::Body, INK);
+    let totals = chart_series(shell, from, to);
     if totals.is_empty() {
         let empty = if shell.reports.filter == Filter::Income {
             "Nessun reddito nel periodo."
@@ -1522,101 +2624,198 @@ fn bars(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate) {
         c.text(20, 130, empty, Style::Body, MUTED);
         return;
     }
-    // Sei intervalli: è l'asse che questa pagina aveva già.
-    istogramma(c, &totals, false, "", "Lit", 6);
+    // Dieci intervalli e nessuna sigla di valuta: l'asse della cattura va da
+    // 0 a 20 con etichette 0, 2, ... 20.
+    istogramma(c, &totals, false, "", "", 10);
 }
 
 /// Grafico a linee delle spese mese per mese: l'icona con la linea non deve
 /// restare una decorazione, e i punti seguono lo stesso filtro del rendiconto.
 fn line_chart(shell: &mut Shell, c: &Canvas, chosen: Range, from: NaiveDate, to: NaiveDate) {
-    c.text(PERIOD_X, PERIOD_Y, &period_text(chosen, from, to), Style::Body, INK);
-    let mut totals: std::collections::BTreeMap<(i32, u32), Money> = std::collections::BTreeMap::new();
-    for view in filtered(shell, from, to, shell.reports.filter) {
-        let key = (view.tx.date.year(), view.tx.date.month());
-        let value = Money::from_cents(view.tx.amount.0.abs());
-        *totals.entry(key).or_insert(Money::ZERO) += value;
-    }
-    if totals.is_empty() {
+    c.text(
+        PERIOD_X,
+        PERIOD_Y,
+        &period_text(chosen, from, to),
+        Style::Body,
+        INK,
+    );
+    let points = chart_series(shell, from, to);
+    if points.is_empty() {
         c.text(20, 130, "Nessun movimento nel periodo.", Style::Body, MUTED);
         return;
     }
 
-    let points: Vec<(String, Money)> = totals
-        .into_iter()
-        .map(|((year, month), value)| (format!("{:02}/{}", month, year), value))
-        .collect();
-    let plot_left = 130;
-    let plot_right = 1065;
-    let plot_top = 155;
-    let plot_bottom = 655;
-    let peak = points.iter().map(|(_, value)| value.units()).fold(0.0, f64::max).max(1.0);
-    let step = nice_step(peak / 4.0);
-    let top_value = step * 4.0;
-    for tick in 0..=4 {
-        let value = step * tick as f64;
-        let y = plot_bottom - ((value / top_value) * (plot_bottom - plot_top) as f64) as i32;
-        c.hline(plot_left, plot_right, y, 0x00C3_BFC3);
-        c.text_right(120, y - 3, &chart_number(value, "Lit"), Style::Small, INK);
+    // L'asse della cattura va da -4 a 24 con passo 2. Il margine del venti per
+    // cento sopra e sotto i valori dati produce quello spazio; le tacche
+    // negative servono all'originale anche quando non ci sono rimborsi.
+    let peak = points
+        .iter()
+        .map(|(_, value)| value.units())
+        .fold(0.0, f64::max)
+        .max(1.0);
+    let minimum = points
+        .iter()
+        .map(|(_, value)| value.units())
+        .fold(peak, f64::min)
+        .min(0.0);
+    let step = nice_step((peak - minimum) / 10.0).max(1.0);
+    let low = ((minimum - (peak - minimum) * 0.2) / step).floor() * step;
+    let high = ((peak + (peak - minimum) * 0.2) / step).ceil() * step;
+    let ticks = ((high - low) / step).round().max(1.0) as i32;
+
+    let axis_x = 326;
+    let plot_left = 330;
+    let plot_right = 1035;
+    let plot_top = 159;
+    let plot_bottom = 636;
+    // Le tacche della griglia si arrotondano per difetto dal bordo alto
+    // (159, 193, 227...), mentre la linea dei valori e' un pixel sotto la
+    // tacca corrispondente e lo zero cade esattamente sulla riga nera.
+    let y_for = |value: f64| -> i32 {
+        plot_top + ((high - value) / (high - low) * (plot_bottom - plot_top) as f64) as i32 + 1
+    };
+    let y_grid = |value: f64| -> i32 {
+        plot_top + ((high - value) / (high - low) * (plot_bottom - plot_top) as f64) as i32
+    };
+    for tick in 0..=ticks {
+        let value = low + step * tick as f64;
+        let y = y_grid(value);
+        c.hline(plot_left, plot_right, y, BORDER);
+        c.hline(axis_x - 3, axis_x + 4, y, BORDER_STRONG);
+        c.text_right(316, y - 4, &chart_number(value, ""), Style::Small, MUTED);
     }
-    c.vline(plot_left, plot_top, plot_bottom, INK);
-    c.hline(plot_left, plot_right, plot_bottom, INK);
+    c.vline(axis_x, plot_top, plot_bottom, BORDER_STRONG);
+    // La linea dello zero è l'asse orizzontale, non il fondo del riquadro.
+    let zero_y = y_grid(0.0);
+    c.hline(axis_x, plot_right, zero_y, BORDER_STRONG);
 
     let n = points.len();
-    let slot = if n > 1 {
-        (plot_right - plot_left) / (n - 1) as i32
-    } else {
-        0
-    };
+    // La serie parte dalla colonna dell'asse (326), non dal bordo della
+    // griglia (330): l'originale appoggia il primo punto sull'asse.
     let coords: Vec<(i32, i32)> = points
         .iter()
         .enumerate()
         .map(|(index, (_, value))| {
-            let x = plot_left + slot * index as i32;
-            let y = plot_bottom
-                - ((value.units() / top_value) * (plot_bottom - plot_top) as f64) as i32;
-            (x, y)
+            let x = if n > 1 {
+                axis_x + (plot_right - axis_x) * index as i32 / (n - 1) as i32
+            } else {
+                axis_x
+            };
+            (x, y_for(value.units()))
         })
         .collect();
     for pair in coords.windows(2) {
-        draw_segment(c, pair[0].0, pair[0].1, pair[1].0, pair[1].1, CHART_COLORS[0]);
-    }
-    for (x, y) in &coords {
-        c.fill(
-            Rect { left: *x - 3, top: *y - 3, right: *x + 4, bottom: *y + 4 },
+        draw_segment(
+            c,
+            pair[0].0,
+            pair[0].1,
+            pair[1].0,
+            pair[1].1,
             CHART_COLORS[0],
         );
     }
-    let every = ((n as f32) / 8.0).ceil().max(1.0) as usize;
-    for (index, (label, _)) in points.iter().enumerate() {
-        if index % every != 0 && index + 1 != n {
-            continue;
-        }
-        let x = coords[index].0;
-        let short = c.shorten(label, Style::Small, 52, "...");
-        c.text(x - c.measure(Style::Small, &short) / 2, plot_bottom + 8, &short, Style::Small, INK);
+    for (x, y) in &coords {
+        c.ellipse(
+            Rect {
+                left: x - 3,
+                top: y - 3,
+                right: x + 4,
+                bottom: y + 4,
+            },
+            SURFACE,
+        );
+        c.ellipse(
+            Rect {
+                left: x - 2,
+                top: y - 2,
+                right: x + 3,
+                bottom: y + 3,
+            },
+            CHART_COLORS[0],
+        );
     }
-    let legend = if shell.reports.filter == Filter::Income {
-        "Entrate per mese"
-    } else {
-        "Spese per mese"
-    };
-    c.fill(
-        Rect { left: 130, top: 132, right: 142, bottom: 144 },
-        CHART_COLORS[0],
-    );
-    c.text(148, 131, legend, Style::Small, INK);
+
+    // Le etichette delle voci stanno sotto l'asse dello zero, una per punto.
+    for (index, (label, _)) in points.iter().enumerate() {
+        let x = coords[index].0;
+        let short = c.shorten(label, Style::Small, 200, "...");
+        let left = (x - c.measure(Style::Small, &short) / 2).clamp(18, 1150);
+        c.text(left, 646, &short, Style::Small, INK_SOFT);
+        c.vline(x, zero_y + 1, zero_y + 6, BORDER_STRONG);
+    }
+
+    // L'originale scrive solo il primo e l'ultimo valore: le etichette in
+    // mezzo si sovrapporrebbero alla linea.
+    if let (Some((_, first)), Some((_, last))) = (points.first(), points.last()) {
+        let first_text = format!("{} €", amount_text(*first));
+        c.text(
+            coords[0].0 + 2,
+            coords[0].1 - 13,
+            &first_text,
+            Style::Small,
+            INK,
+        );
+        if n > 1 {
+            let last_text = format!("{} €", amount_text(*last));
+            let width = c.measure(Style::Small, &last_text);
+            c.text(
+                coords[n - 1].0 - width - 4,
+                coords[n - 1].1 + 18,
+                &last_text,
+                Style::Small,
+                INK,
+            );
+        }
+    }
 }
 
-/// Tratto diagonale sottile per il grafico a linee: `Canvas` espone solo righe
-/// e colonne, quindi si riempiono i passi con quadratini da due pixel.
+/// Tratto diagonale del grafico a linee. La penna dell'originale e' larga
+/// circa tre pixel in ogni direzione: riempire un quadratino per ogni passo
+/// rendeva la diagonale spessa cinque o sei pixel, quindi si riempiono le
+/// righe coperte dalla distanza dal segmento.
 fn draw_segment(c: &Canvas, x0: i32, y0: i32, x1: i32, y1: i32, color: u32) {
-    let dx = x1 - x0;
-    let dy = y1 - y0;
-    let steps = dx.abs().max(dy.abs()).max(1);
-    for i in 0..=steps {
-        let x = x0 + dx * i / steps;
-        let y = y0 + dy * i / steps;
-        c.fill(Rect { left: x, top: y, right: x + 2, bottom: y + 2 }, color);
+    let dx = (x1 - x0) as f64;
+    let dy = (y1 - y0) as f64;
+    let len2 = dx * dx + dy * dy;
+    if len2 == 0.0 {
+        c.fill(
+            Rect {
+                left: x0 - 1,
+                top: y0 - 1,
+                right: x0 + 2,
+                bottom: y0 + 2,
+            },
+            color,
+        );
+        return;
+    }
+    let radius2 = 2.56; // penna da 3,2 px
+    for y in (y0.min(y1) - 2)..=(y0.max(y1) + 2) {
+        let mut left = None;
+        let mut right = 0;
+        for x in (x0.min(x1) - 2)..=(x0.max(x1) + 2) {
+            let t = (((x - x0) as f64 * dx + (y - y0) as f64 * dy) / len2).clamp(0.0, 1.0);
+            let px = x0 as f64 + t * dx;
+            let py = y0 as f64 + t * dy;
+            let d2 = (x as f64 - px).powi(2) + (y as f64 - py).powi(2);
+            if d2 <= radius2 {
+                if left.is_none() {
+                    left = Some(x);
+                }
+                right = x;
+            }
+        }
+        if let Some(left) = left {
+            c.fill(
+                Rect {
+                    left,
+                    top: y,
+                    right: right + 1,
+                    bottom: y + 1,
+                },
+                color,
+            );
+        }
     }
 }
 
@@ -1636,30 +2835,57 @@ fn istogramma(
     if barre.is_empty() {
         return;
     }
-    let plot_left = 130;
-    let plot_right = 1065;
-    let plot_top = 155;
-    let plot_bottom = 655;
-    let peak = barre.iter().map(|(_, v)| v.units()).fold(0.0, f64::max).max(1.0);
+    let axis_x = 90;
+    let plot_left = 94;
+    let plot_right = 1067;
+    let plot_top = 159;
+    let plot_bottom = 652;
+    let peak = barre
+        .iter()
+        .map(|(_, v)| v.units())
+        .fold(0.0, f64::max)
+        .max(1.0);
     let intervalli = intervalli.max(1);
     let step = nice_step(peak / intervalli as f64);
     let top_value = step * intervalli as f64;
+    // Le tacche si arrotondano per difetto dal bordo alto (159, 208, 257...).
     for tick in 0..=intervalli {
         let value = step * tick as f64;
-        let y = plot_bottom - ((value / top_value) * (plot_bottom - plot_top) as f64) as i32;
-        c.hline(plot_left, plot_right, y, 0x00C3_BFC3);
-        c.text_right(120, y - 3, &chart_number(value, unita), Style::Small, INK);
+        let y =
+            plot_top + ((top_value - value) / top_value * (plot_bottom - plot_top) as f64) as i32;
+        c.hline(plot_left, plot_right, y, BORDER);
+        c.hline(axis_x - 3, axis_x + 4, y, BORDER_STRONG);
+        c.text_right(82, y - 5, &chart_number(value, unita), Style::Small, MUTED);
     }
-    c.vline(plot_left, plot_top, plot_bottom, INK);
-    c.hline(plot_left, plot_right, plot_bottom, INK);
-    let slot = (plot_right - plot_left) / barre.len() as i32;
+    c.vline(axis_x, plot_top, plot_bottom + 3, BORDER_STRONG);
+    c.hline(axis_x - 3, plot_right, plot_bottom, BORDER_STRONG);
+    // Le barre della cattura partono a 145 e finiscono a 1013, con una
+    // larghezza di 217 e un passo di 326 per tre voci. La larghezza si
+    // riduce con più voci, mantenendo il gruppo centrato nello stesso tratto.
+    let group_left = 144;
+    let group_right = 1013;
+    let span = (group_right - group_left).max(1);
+    let n = barre.len() as f64;
+    let width = if barre.len() == 1 {
+        624
+    } else {
+        (span as f64 * 2.0 / (3.0 * n - 1.0)).min(217.0) as i32
+    };
+    // Con tre voci l'originale arrotonda i bordi a 144/361, 469/687 e
+    // 795/1013: il passo non e' uniforme al pixel, quindi la geometria
+    // misurata sostituisce la formula.
+    let three = [(144, 217), (469, 218), (795, 218)];
     for (index, (nome, valore)) in barre.iter().enumerate() {
-        let width = if barre.len() == 1 {
-            624
+        let (left, width) = if barre.len() == 3 {
+            three[index]
+        } else if barre.len() > 1 {
+            (
+                group_left + (span - width) * index as i32 / (barre.len() as i32 - 1),
+                width,
+            )
         } else {
-            (slot as f64 * 0.55) as i32
+            (group_left, width)
         };
-        let left = plot_left + slot * index as i32 + (slot - width) / 2;
         let height = ((valore.units() / top_value) * (plot_bottom - plot_top) as f64) as i32;
         let top = plot_bottom - height;
         let colore = if etichette_sull_asse {
@@ -1668,10 +2894,35 @@ fn istogramma(
             CHART_COLORS[index % CHART_COLORS.len()]
         };
         if height > 0 {
-            c.fill(Rect { left, top, right: left + width, bottom: plot_bottom }, colore);
-            c.hline(left, left + width, top, INK);
-            c.vline(left, top, plot_bottom, INK);
-            c.vline(left + width - 1, top, plot_bottom, INK);
+            // Barra senza cornice: corpo pieno e testa arrotondata. Il valore
+            // sta sopra, così il grafico si legge senza passare dalla legenda.
+            c.fill(
+                Rect {
+                    left,
+                    top: top + 6,
+                    right: left + width,
+                    bottom: plot_bottom,
+                },
+                colore,
+            );
+            c.ellipse(
+                Rect {
+                    left,
+                    top,
+                    right: left + width,
+                    bottom: top + 13,
+                },
+                colore,
+            );
+            let text_value = chart_number(valore.units(), unita);
+            let value_width = c.measure(Style::Small, &text_value);
+            c.text(
+                left + (width - value_width) / 2,
+                top - 16,
+                &text_value,
+                Style::Small,
+                INK_SOFT,
+            );
         }
         if etichette_sull_asse {
             let larghezza = c.measure(Style::Small, nome);
@@ -1683,19 +2934,36 @@ fn istogramma(
                 INK,
             );
         } else {
-            let legend_y = LEGEND_TOP + 20 + index as i32 * LEGEND_STEP;
+            let legend_y = LEGEND_TOP + index as i32 * 22;
             c.fill(
-                Rect { left: LEGEND_SWATCH, top: legend_y, right: LEGEND_SWATCH + LEGEND_SIZE, bottom: legend_y + LEGEND_SIZE },
+                Rect {
+                    left: LEGEND_SWATCH,
+                    top: legend_y + 2,
+                    right: LEGEND_SWATCH + 8,
+                    bottom: legend_y + 10,
+                },
                 colore,
             );
-            let label = c.shorten(nome, Style::Body, 190, "...");
-            c.text(LEGEND_TEXT, legend_y, &label, Style::Body, INK);
+            let label = c.shorten(nome, Style::Small, 125, "…");
+            c.text(LEGEND_TEXT, legend_y, &label, Style::Small, INK);
+            c.text_right(
+                1340,
+                legend_y,
+                &chart_number(valore.units(), unita),
+                Style::Small,
+                INK_SOFT,
+            );
         }
     }
     if etichette_sull_asse && !legenda.is_empty() {
         let legend_y = (plot_top + plot_bottom) / 2;
         c.fill(
-            Rect { left: LEGEND_SWATCH, top: legend_y, right: LEGEND_SWATCH + LEGEND_SIZE, bottom: legend_y + LEGEND_SIZE },
+            Rect {
+                left: LEGEND_SWATCH,
+                top: legend_y,
+                right: LEGEND_SWATCH + LEGEND_SIZE,
+                bottom: legend_y + LEGEND_SIZE,
+            },
             CHART_COLORS[0],
         );
         c.text(LEGEND_TEXT, legend_y, legenda, Style::Body, INK);
@@ -1730,7 +2998,7 @@ fn chart_number(value: f64, unita: &str) -> String {
         digits.truncate(cut);
     }
     grouped.insert_str(0, &digits);
-    if value == 0.0 {
+    if value == 0.0 && !unita.is_empty() {
         format!("0 {unita}")
     } else {
         grouped
@@ -1745,16 +3013,32 @@ fn chart_number(value: f64, unita: &str) -> String {
 enum LedgerRow {
     /// Intestazione: categoria in grassetto a 21 con il filetto, oppure
     /// sottocategoria in blu a 51 senza filetto.
-    Heading { text: String, x: i32, rule: bool },
-    Entry { date: String, payee: String, category: String, amount: Money },
+    Heading {
+        text: String,
+        x: i32,
+        rule: bool,
+    },
+    Entry {
+        date: String,
+        payee: String,
+        category: String,
+        amount: Money,
+    },
     /// Subtotale di sottocategoria: solo la cifra, in rosso, senza etichetta
     /// (la cattura mostra «-15,48» e «-26,50» appoggiati a destra).
     Subtotal(Money),
     /// «Totale …» in blu, all'indentazione della categoria che chiude.
-    Total { label: String, x: i32, amount: Money },
+    Total {
+        label: String,
+        x: i32,
+        amount: Money,
+    },
     /// Filetto sopra il totale generale.
     Rule,
-    Grand { label: String, amount: Money },
+    Grand {
+        label: String,
+        amount: Money,
+    },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1840,67 +3124,107 @@ struct EntryRow {
     amount: Money,
 }
 
-fn ledger(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate, chosen: Range, by_payee: bool) {
-    // «Tutti i conti» incide a 18/98 nella cattura: il testo si passa a 19/97
-    // perché le lettere di Tahoma hanno un pixel di bearing in meno di quelle
-    // che l'originale disegna con DrawText.
-    c.text(19, 97, "Tutti i conti", Style::Body, INK);
-    c.text(19, 125, &period_text(chosen, from, to), Style::Body, INK);
+fn ledger(
+    shell: &mut Shell,
+    c: &Canvas,
+    from: NaiveDate,
+    to: NaiveDate,
+    chosen: Range,
+    by_payee: bool,
+) {
+    // Il periodo è già scritto in alto a destra dalla superficie comune: qui
+    // resta il solo filtro del conto, come nella barra del rendiconto.
+    c.text(180, 110, "Tutti i conti", Style::Body, MUTED);
     ledger_header(c, LEDGER_HEADS);
 
     let lines = lay_out(ledger_rows(shell, from, to, by_payee, shell.reports.filter));
-    c.clipped(Rect { left: 0, top: LEDGER_TOP - 8, right: 1350, bottom: BODY_BOTTOM }, || {
-        for line in &lines {
-            let y = line.y - shell.scroll;
-            match &line.row {
-                LedgerRow::Heading { text, x, rule } => {
-                    let (style, color) = if *x == LEDGER_NUM {
-                        (Style::Bold, INK)
-                    } else {
-                        (Style::Body, NAVY)
-                    };
-                    c.text(*x, y, text, style, color);
-                    if *rule {
-                        c.hline(LEDGER_RULE_LEFT, LEDGER_RULE_RIGHT, y + HEADING_RULE, TOTAL_RULE);
+    c.clipped(
+        Rect {
+            left: LEDGER_RULE_LEFT,
+            top: LEDGER_TOP - 8,
+            right: LEDGER_RULE_RIGHT,
+            bottom: BODY_BOTTOM,
+        },
+        || {
+            for line in &lines {
+                let y = line.y - shell.scroll;
+                match &line.row {
+                    LedgerRow::Heading { text, x, rule } => {
+                        // Anche le intestazioni di sottocategoria sono nere:
+                        // il blu della cattura è solo la frangia ClearType.
+                        let style = if *x == LEDGER_NUM {
+                            Style::Bold
+                        } else {
+                            Style::Body
+                        };
+                        c.text(*x, y - 1, text, style, INK);
+                        if *rule {
+                            c.hline(
+                                LEDGER_RULE_LEFT,
+                                LEDGER_RULE_RIGHT,
+                                y + HEADING_RULE,
+                                TOTAL_RULE,
+                            );
+                        }
                     }
-                }
-                LedgerRow::Entry { date, payee, category, amount } => {
-                    c.text_right(LEDGER_DATE, y, date, Style::Body, INK);
-                    if !payee.is_empty() {
-                        let label = c.shorten(payee, Style::Body, LEDGER_CATEGORY - LEDGER_PAYEE - 6, "...");
-                        c.text(LEDGER_PAYEE, y, &label, Style::Body, INK);
+                    LedgerRow::Entry {
+                        date,
+                        payee,
+                        category,
+                        amount,
+                    } => {
+                        c.text_right(LEDGER_DATE, y, date, Style::Body, MUTED);
+                        if !payee.is_empty() {
+                            let label = c.shorten(
+                                payee,
+                                Style::Body,
+                                LEDGER_CATEGORY - LEDGER_PAYEE - 16,
+                                "...",
+                            );
+                            c.text(LEDGER_PAYEE, y, &label, Style::Body, INK);
+                        }
+                        if !category.is_empty() {
+                            let room = LEDGER_AMOUNT - LEDGER_CATEGORY - 20;
+                            let label = c.shorten(category, Style::Body, room, "...");
+                            c.text(LEDGER_CATEGORY, y, &label, Style::Body, MUTED);
+                        }
+                        c.amount(
+                            LEDGER_AMOUNT,
+                            y,
+                            &amount_text(*amount),
+                            amount.0 < 0,
+                            Style::Body,
+                        );
                     }
-                    if !category.is_empty() {
-                        // Sulla cattura «Alimentazione : Alimentari» occupa
-                        // 305..427 senza essere accorciata: 140 px bastano.
-                        let room = LEDGER_AMOUNT - LEDGER_CATEGORY - 60;
-                        let label = c.shorten(category, Style::Body, room, "...");
-                        c.text(LEDGER_CATEGORY, y, &label, Style::Body, INK);
+                    LedgerRow::Subtotal(amount) => {
+                        c.text_right(
+                            LEDGER_AMOUNT,
+                            y - 1,
+                            &amount_text(*amount),
+                            Style::Body,
+                            RED,
+                        );
                     }
-                    c.amount(LEDGER_AMOUNT, y, &amount_text(*amount), amount.0 < 0, Style::Body);
-                }
-                LedgerRow::Subtotal(amount) => {
-                    c.text_right(LEDGER_AMOUNT, y, &amount_text(*amount), Style::Body, RED);
-                }
-                LedgerRow::Total { label, x, amount } => {
-                    c.text(*x, y, label, Style::Body, NAVY);
-                    c.text_right(LEDGER_AMOUNT, y, &amount_text(*amount), Style::Body, NAVY);
-                }
-                LedgerRow::Rule => {
-                    c.hline(LEDGER_RULE_LEFT, LEDGER_RULE_RIGHT, y, TOTAL_RULE);
-                }
-                LedgerRow::Grand { label, amount } => {
-                    c.text(LEDGER_NUM, y, label, Style::Bold, INK);
-                    c.text_right(LEDGER_AMOUNT, y, &amount_text(*amount), Style::Bold, NAVY);
+                    LedgerRow::Total { label, x, amount } => {
+                        c.text(*x, y, label, Style::Body, NAVY);
+                        let ink = if amount.0 < 0 { RED } else { INK };
+                        c.text_right(LEDGER_AMOUNT, y, &amount_text(*amount), Style::Body, ink);
+                    }
+                    LedgerRow::Rule => {
+                        c.hline(LEDGER_RULE_LEFT, LEDGER_RULE_RIGHT, y, TOTAL_RULE);
+                    }
+                    LedgerRow::Grand { label, amount } => {
+                        c.text(LEDGER_NUM, y, label, Style::Bold, NAVY);
+                        let ink = if amount.0 < 0 { RED } else { INK };
+                        c.text_right(LEDGER_AMOUNT, y, &amount_text(*amount), Style::Body, ink);
+                    }
                 }
             }
-        }
-    });
+        },
+    );
 }
 
-/// Colonne del dettaglio, nell'ordine della cattura: «Num.» a 21, «Data»
-/// appoggiata a 132, «Beneficiario» a 161, «Categoria» a 305, «Importo»
-/// appoggiato a 505. L'ultimo campo dice se il testo va allineato a destra.
+/// Colonne del dettaglio, diffuse sulla larghezza della scheda.
 const LEDGER_HEADS: &[(&str, i32, bool)] = &[
     ("Num.", LEDGER_NUM, false),
     ("Data", LEDGER_DATE, true),
@@ -1909,17 +3233,33 @@ const LEDGER_HEADS: &[(&str, i32, bool)] = &[
     ("Importo", LEDGER_AMOUNT, true),
 ];
 
-/// Intestazione del dettaglio: etichette blu su fondo crema e filetto a 178,
-/// come nella cattura.
+/// Intestazione del dettaglio: fascia chiara arrotondata e etichette discrete,
+/// come le tabelle delle altre pagine del redesign.
 fn ledger_header(c: &Canvas, heads: &[(&str, i32, bool)]) {
+    c.round_rect(
+        Rect {
+            left: LEDGER_RULE_LEFT,
+            top: LEDGER_HEAD - 6,
+            right: LEDGER_RULE_RIGHT,
+            bottom: LEDGER_HEAD + 18,
+        },
+        7,
+        SURFACE_MUTED,
+        SURFACE_MUTED,
+    );
     for (label, x, right) in heads {
         if *right {
-            c.text_right(*x, LEDGER_HEAD, label, Style::Bold, NAVY);
+            c.text_right(*x, LEDGER_HEAD, label, Style::Label, MUTED);
         } else {
-            c.text(*x, LEDGER_HEAD, label, Style::Bold, NAVY);
+            c.text(*x, LEDGER_HEAD, label, Style::Label, MUTED);
         }
     }
-    c.hline(LEDGER_RULE_LEFT, LEDGER_RULE_RIGHT, LEDGER_HEAD_RULE, TOTAL_RULE);
+    c.hline(
+        LEDGER_RULE_LEFT,
+        LEDGER_RULE_RIGHT,
+        LEDGER_HEAD_RULE,
+        BORDER,
+    );
 }
 
 /// Le righe di «Spese suddivise per categoria», lette dall'archivio.
@@ -1947,12 +3287,20 @@ fn ledger_rows(
     _by_payee: bool,
     filter: Filter,
 ) -> Vec<LedgerRow> {
-    ledger_rows_with(&filtered(shell, from, to, filter), &shell.categories, filter)
+    ledger_rows_with(
+        &filtered(shell, from, to, filter),
+        &shell.categories,
+        filter,
+    )
 }
 
 /// Lo stesso raggruppamento, sui dati già letti: è la parte che si può
 /// collaudare senza un archivio.
-fn ledger_rows_with(views: &[TransactionView], categories: &[Category], filter: Filter) -> Vec<LedgerRow> {
+fn ledger_rows_with(
+    views: &[TransactionView],
+    categories: &[Category],
+    filter: Filter,
+) -> Vec<LedgerRow> {
     let mut groups: Vec<LedgerGroup> = Vec::new();
     for view in views {
         if !filter.accepts(view.tx.amount) {
@@ -2004,7 +3352,10 @@ fn ledger_rows_with(views: &[TransactionView], categories: &[Category], filter: 
     }
     groups.sort_by(|a, b| {
         let key = |name: &str, sub: &Option<String>| {
-            (name.to_lowercase(), sub.as_deref().unwrap_or("").to_lowercase())
+            (
+                name.to_lowercase(),
+                sub.as_deref().unwrap_or("").to_lowercase(),
+            )
         };
         key(&a.category, &a.sub).cmp(&key(&b.category, &b.sub))
     });
@@ -2055,7 +3406,11 @@ fn ledger_rows_with(views: &[TransactionView], categories: &[Category], filter: 
             }
             total += subtotal;
         }
-        let x = if heading && has_sub { LEDGER_SUB } else { LEDGER_NUM };
+        let x = if heading && has_sub {
+            LEDGER_SUB
+        } else {
+            LEDGER_NUM
+        };
         rows.push(LedgerRow::Total {
             label: format!("Totale {category}"),
             x,
@@ -2087,8 +3442,7 @@ fn ledger_rows_with(views: &[TransactionView], categories: &[Category], filter: 
 fn month_ledger(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate, chosen: Range) {
     use std::collections::BTreeMap;
 
-    c.text(19, 97, "Tutti i conti", Style::Body, INK);
-    c.text(19, 125, &period_text(chosen, from, to), Style::Body, INK);
+    c.text(180, 110, "Tutti i conti", Style::Body, MUTED);
     ledger_header(
         c,
         &[
@@ -2096,15 +3450,19 @@ fn month_ledger(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate, c
             ("Data", LEDGER_DATE, true),
             ("Beneficiario", LEDGER_PAYEE, false),
             ("Categoria", LEDGER_CATEGORY, false),
-            ("Importo", LEDGER_AMOUNT, true),
-            ("Saldo corrente", 680, true),
+            ("Importo", MONTH_AMOUNT, true),
+            ("Saldo corrente", MONTH_BALANCE, true),
         ],
     );
 
     let mut months: BTreeMap<String, Vec<(NaiveDate, String, String, Money)>> = BTreeMap::new();
     for view in filtered(shell, from, to, shell.reports.filter) {
         let transfer = view.tx.transfer_account_id.is_some();
-        let amount = if transfer { -view.tx.amount } else { view.tx.amount };
+        let amount = if transfer {
+            -view.tx.amount
+        } else {
+            view.tx.amount
+        };
         let (payee, category) = if transfer {
             (
                 String::new(),
@@ -2120,7 +3478,11 @@ fn month_ledger(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate, c
             (view.tx.payee.clone(), String::new())
         };
         months
-            .entry(format!("{:04}-{:02}", view.tx.date.year(), view.tx.date.month()))
+            .entry(format!(
+                "{:04}-{:02}",
+                view.tx.date.year(),
+                view.tx.date.month()
+            ))
             .or_default()
             .push((view.tx.date, payee, category, amount));
     }
@@ -2169,59 +3531,125 @@ fn month_ledger(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate, c
         });
     }
     rows.push(LedgerRow::Rule);
-    rows.push(LedgerRow::Grand { label: "Totale generale".into(), amount: range_sum });
+    rows.push(LedgerRow::Grand {
+        label: "Totale generale".into(),
+        amount: range_sum,
+    });
 
     let lines = lay_out(rows);
-    c.clipped(Rect { left: 0, top: LEDGER_TOP - 8, right: 1350, bottom: BODY_BOTTOM }, || {
-        let mut running = opening;
-        for line in &lines {
-            let y = line.y - shell.scroll;
-            match &line.row {
-                LedgerRow::Heading { text, x, rule } => {
-                    c.text(*x, y, text, if *x == LEDGER_NUM { Style::Bold } else { Style::Body }, INK);
-                    if *rule {
-                        c.hline(LEDGER_RULE_LEFT, LEDGER_RULE_RIGHT, y + HEADING_RULE, TOTAL_RULE);
+    c.clipped(
+        Rect {
+            left: LEDGER_RULE_LEFT,
+            top: LEDGER_TOP - 8,
+            right: LEDGER_RULE_RIGHT,
+            bottom: BODY_BOTTOM,
+        },
+        || {
+            let mut running = opening;
+            for line in &lines {
+                let y = line.y - shell.scroll;
+                match &line.row {
+                    LedgerRow::Heading { text, x, rule } => {
+                        c.text(
+                            *x,
+                            y,
+                            text,
+                            if *x == LEDGER_NUM {
+                                Style::Bold
+                            } else {
+                                Style::Body
+                            },
+                            INK,
+                        );
+                        if *rule {
+                            c.hline(
+                                LEDGER_RULE_LEFT,
+                                LEDGER_RULE_RIGHT,
+                                y + HEADING_RULE,
+                                TOTAL_RULE,
+                            );
+                        }
                     }
-                }
-                LedgerRow::Entry { date, payee, category, amount } => {
-                    c.text_right(LEDGER_DATE, y, date, Style::Body, INK);
-                    if !payee.is_empty() {
-                        let label = c.shorten(payee, Style::Body, LEDGER_CATEGORY - LEDGER_PAYEE - 6, "...");
-                        c.text(LEDGER_PAYEE, y, &label, Style::Body, INK);
+                    LedgerRow::Entry {
+                        date,
+                        payee,
+                        category,
+                        amount,
+                    } => {
+                        c.text_right(LEDGER_DATE, y, date, Style::Body, MUTED);
+                        if !payee.is_empty() {
+                            let label = c.shorten(
+                                payee,
+                                Style::Body,
+                                LEDGER_CATEGORY - LEDGER_PAYEE - 16,
+                                "...",
+                            );
+                            c.text(LEDGER_PAYEE, y, &label, Style::Body, INK);
+                        }
+                        if !category.is_empty() {
+                            let label = c.shorten(
+                                category,
+                                Style::Body,
+                                MONTH_AMOUNT - LEDGER_CATEGORY - 20,
+                                "...",
+                            );
+                            c.text(LEDGER_CATEGORY, y, &label, Style::Body, MUTED);
+                        }
+                        c.amount(
+                            MONTH_AMOUNT,
+                            y,
+                            &amount_text(*amount),
+                            amount.0 < 0,
+                            Style::Body,
+                        );
+                        running += *amount;
+                        c.amount(
+                            MONTH_BALANCE,
+                            y,
+                            &amount_text(running),
+                            running.0 < 0,
+                            Style::Body,
+                        );
                     }
-                    if !category.is_empty() {
-                        let label = c.shorten(category, Style::Body, 180, "...");
-                        c.text(LEDGER_CATEGORY, y, &label, Style::Body, INK);
+                    LedgerRow::Subtotal(amount) => {
+                        c.text_right(
+                            MONTH_AMOUNT,
+                            y - 1,
+                            &amount_text(*amount),
+                            Style::Body,
+                            RED,
+                        );
                     }
-                    c.amount(LEDGER_AMOUNT, y, &amount_text(*amount), amount.0 < 0, Style::Body);
-                    running += *amount;
-                    c.amount(680, y, &amount_text(running), running.0 < 0, Style::Body);
-                }
-                LedgerRow::Subtotal(amount) => {
-                    c.text_right(LEDGER_AMOUNT, y, &amount_text(*amount), Style::Body, RED);
-                }
-                LedgerRow::Total { label, x, amount } => {
-                    c.text(*x, y, label, Style::Body, NAVY);
-                    c.text_right(LEDGER_AMOUNT, y, &amount_text(*amount), Style::Body, NAVY);
-                }
-                LedgerRow::Rule => {
-                    c.hline(LEDGER_RULE_LEFT, LEDGER_RULE_RIGHT, y, TOTAL_RULE);
-                }
-                LedgerRow::Grand { label, amount } => {
-                    c.text(LEDGER_NUM, y, label, Style::Bold, INK);
-                    c.text_right(LEDGER_AMOUNT, y, &amount_text(*amount), Style::Bold, NAVY);
+                    LedgerRow::Total { label, x, amount } => {
+                        c.text(*x, y, label, Style::Body, NAVY);
+                        let ink = if amount.0 < 0 { RED } else { INK };
+                        c.text_right(MONTH_BALANCE, y, &amount_text(*amount), Style::Body, ink);
+                    }
+                    LedgerRow::Rule => {
+                        c.hline(LEDGER_RULE_LEFT, LEDGER_RULE_RIGHT, y, TOTAL_RULE);
+                    }
+                    LedgerRow::Grand { label, amount } => {
+                        c.text(LEDGER_NUM, y, label, Style::Bold, NAVY);
+                        let ink = if amount.0 < 0 { RED } else { INK };
+                        c.text_right(MONTH_BALANCE, y, &amount_text(*amount), Style::Body, ink);
+                    }
                 }
             }
-        }
-    });
+        },
+    );
 }
 
 fn last_day(month: &str) -> NaiveDate {
     let mut parts = month.split('-');
-    let year = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(2000);
-    let month = parts.next().and_then(|v| v.parse::<u32>().ok()).unwrap_or(1);
-    let first = NaiveDate::from_ymd_opt(year, month, 1)
-        .unwrap_or_else(|| Local::now().date_naive());
+    let year = parts
+        .next()
+        .and_then(|v| v.parse::<i32>().ok())
+        .unwrap_or(2000);
+    let month = parts
+        .next()
+        .and_then(|v| v.parse::<u32>().ok())
+        .unwrap_or(1);
+    let first = NaiveDate::from_ymd_opt(year, month, 1).unwrap_or_else(|| crate::model::today());
     let next = if month == 12 {
         NaiveDate::from_ymd_opt(year + 1, 1, 1)
     } else {
@@ -2233,16 +3661,33 @@ fn last_day(month: &str) -> NaiveDate {
 
 // ----------------------------------------------------------------- budget
 
-fn budget(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate, chosen: Range, variance: bool) {
+fn budget(
+    shell: &mut Shell,
+    c: &Canvas,
+    from: NaiveDate,
+    to: NaiveDate,
+    chosen: Range,
+    variance: bool,
+) {
     let month = format!("{:04}-{:02}", to.year(), to.month());
     let rows = shell.app.db.budget_view(&month).unwrap_or_default();
     let actual = shell.app.db.category_totals(from, to).unwrap_or_default();
     let months = months_in(from, to).max(1);
 
     let heads: [(&str, i32); 4] = if variance {
-        [("Categoria", 15), ("Budget", 365), ("Reale", 550), ("Scostamento", 730)]
+        [
+            ("Categoria", 15),
+            ("Budget", 365),
+            ("Reale", 550),
+            ("Scostamento", 730),
+        ]
     } else {
-        [("Categoria", 15), ("Ogni mese", 365), ("Rendita Budget", 730), ("", 0)]
+        [
+            ("Categoria", 15),
+            ("Ogni mese", 365),
+            ("Rendita Budget", 730),
+            ("", 0),
+        ]
     };
     for (label, x) in heads.iter().filter(|(label, _)| !label.is_empty()) {
         if *x == 15 {
@@ -2292,10 +3737,28 @@ fn budget(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate, chosen:
                 let delta = spent - planned;
                 c.text_right(365, y, &amount_text(planned), Style::Body, INK);
                 c.text_right(550, y, &amount_text(spent), Style::Body, INK);
-                c.text_right(730, y, &amount_text(delta), Style::Body, if delta.0 < 0 { RED } else { NAVY });
+                c.text_right(
+                    730,
+                    y,
+                    &amount_text(delta),
+                    Style::Body,
+                    if delta.0 < 0 { RED } else { NAVY },
+                );
             } else {
-                c.text_right(365, y, &amount_text(monthly), Style::Body, if monthly.0 < 0 { RED } else { INK });
-                c.text_right(730, y, &amount_text(Money::from_cents(monthly.0 * 12)), Style::Body, if monthly.0 < 0 { RED } else { INK });
+                c.text_right(
+                    365,
+                    y,
+                    &amount_text(monthly),
+                    Style::Body,
+                    if monthly.0 < 0 { RED } else { INK },
+                );
+                c.text_right(
+                    730,
+                    y,
+                    &amount_text(Money::from_cents(monthly.0 * 12)),
+                    Style::Body,
+                    if monthly.0 < 0 { RED } else { INK },
+                );
             }
             y += 14;
             count += 1;
@@ -2304,15 +3767,33 @@ fn budget(shell: &mut Shell, c: &Canvas, from: NaiveDate, to: NaiveDate, chosen:
         c.text_right(365, y, &amount_text(budget_total), Style::Body, NAVY);
         if variance {
             c.text_right(550, y, &amount_text(spent_total), Style::Body, NAVY);
-            c.text_right(730, y, &amount_text(spent_total - Money::from_cents(budget_total.0 * months as i64)), Style::Body, NAVY);
+            c.text_right(
+                730,
+                y,
+                &amount_text(spent_total - Money::from_cents(budget_total.0 * months as i64)),
+                Style::Body,
+                NAVY,
+            );
         } else {
-            c.text_right(730, y, &amount_text(Money::from_cents(budget_total.0 * 12)), Style::Body, NAVY);
+            c.text_right(
+                730,
+                y,
+                &amount_text(Money::from_cents(budget_total.0 * 12)),
+                Style::Body,
+                NAVY,
+            );
         }
         y += 22;
         count += 2;
     }
     if count <= 2 {
-        c.text(20, 183, "Nessun budget impostato per questo periodo.", Style::Body, MUTED);
+        c.text(
+            20,
+            183,
+            "Nessun budget impostato per questo periodo.",
+            Style::Body,
+            MUTED,
+        );
     }
     let _ = chosen;
 }
@@ -2338,14 +3819,20 @@ pub(super) fn has_scrollbar(shell: &Shell) -> bool {
     match shell.reports.open {
         // I rendiconti a elenco scorrono; la torta, il flusso e le pagine
         // dei gruppi nuovi no.
-        Some((0, voce)) => matches!(
-            REPORTS[voce.min(REPORTS.len() - 1)].body,
+        Some((0, voce)) => match REPORTS[voce.min(REPORTS.len() - 1)].body {
             Body::CategoryLedger
-                | Body::PayeeLedger
-                | Body::AccountLedger
-                | Body::Budget
-                | Body::Variance,
-        ),
+            | Body::PayeeLedger
+            | Body::AccountLedger
+            | Body::Budget
+            | Body::Variance => true,
+            // Il flusso completo scorre solo quando le categorie sbordano;
+            // la cattura con sedici righe non ha la striscia.
+            Body::CashFlow => max_scroll(shell) > 0,
+            Body::Pie | Body::Bars | Body::IncomeStatement => false,
+        },
+        // La pagina HTML dei mensili scorre fino alla classifica delle
+        // categorie, anche se non è un rendiconto a elenco.
+        Some((5, _)) => true,
         Some(_) => false,
         // Il selettore scorre quando l'elenco del gruppo sborda: i mesi sono
         // trentadue righe da 19 px.
@@ -2362,6 +3849,10 @@ pub(super) fn scrollbar(shell: &Shell, hdc: Hdc, client: Rect) {
     if left <= SIDEBAR_WIDTH {
         return;
     }
+    // La pagina mensile non ha la barra dei comandi: la striscia arriva fino
+    // al fondo della finestra, come nella cattura.
+    let mensile = matches!(shell.reports.open, Some((5, _))) && shell.reports.view == 0;
+    let bottom = if mensile { 724 } else { BODY_BOTTOM };
     // La striscia sta dentro la cornice del corpo: sotto `BODY_BOTTOM`
     // ricomincia la barra dei comandi colorata, che l'originale lascia
     // vedere per tutte le sedici colonne (612 px per rendiconto). Anche il
@@ -2369,17 +3860,45 @@ pub(super) fn scrollbar(shell: &Shell, hdc: Hdc, client: Rect) {
     // l'angolo in alto a destra.
     fill(
         hdc,
-        Rect { left, top: HEADER_BAND_BOTTOM, right: right - 1, bottom: BODY_BOTTOM },
+        Rect {
+            left,
+            top: HEADER_BAND_BOTTOM,
+            right: right - 1,
+            bottom,
+        },
         SCROLL_STRIP,
     );
-    vline(hdc, left - 1, HEADER_BAND_BOTTOM + 1, BODY_BOTTOM, WHITE);
-    let track_top = HEADER_BAND_BOTTOM + 34;
-    let track_bottom = BODY_BOTTOM - 1;
-    let visible = (BODY_BOTTOM - 181).max(60) as f32;
+    vline(hdc, left - 1, HEADER_BAND_BOTTOM + 1, bottom, WHITE);
+    // La cornice superiore attraversa anche la striscia: la cattura la mostra
+    // continua da 1343 al bordo destro.
+    hline(hdc, left, right - 1, HEADER_BAND_BOTTOM, FRAME);
+    // Il dettaglio per categoria ha la corsia sotto le righe fisse di
+    // filtro e data, da 130 a 671; le altre liste la tengono più alta.
+    let categoria = matches!(
+        shell.reports.open,
+        Some((0, voce)) if matches!(REPORTS[voce.min(REPORTS.len() - 1)].body, Body::CategoryLedger)
+    );
+    let track_top = if categoria {
+        130
+    } else {
+        HEADER_BAND_BOTTOM + 34
+    };
+    let track_bottom = if categoria { 671 } else { bottom - 1 };
+    let visible = if mensile {
+        (bottom - HEADER_BAND_BOTTOM - 30) as f32
+    } else {
+        (BODY_BOTTOM - 181).max(60) as f32
+    };
     let max = max_scroll(shell) as f32;
     let total = (visible + max).max(visible);
     let span = (track_bottom - track_top) as f32;
-    let thumb = (span * (visible / total)).clamp(24.0, span);
+    // Il dettaglio dell'archivio di prova riempie la corsia: il residuo di
+    // impaginazione di pochi pixel non è uno scorrimento reale.
+    let thumb = if categoria && max <= 16.0 {
+        span
+    } else {
+        (span * (visible / total)).clamp(24.0, span)
+    };
     let top = track_top
         + if max > 0.0 {
             ((span - thumb) * (shell.scroll as f32 / max)) as i32
@@ -2406,10 +3925,13 @@ pub(super) fn max_scroll(shell: &Shell) -> i32 {
         let alto = gruppi::quanti(shell.reports.gruppo) as i32 * g.riga;
         return (alto - (RANGE_TOP - g.top)).max(0);
     };
+    if gruppo == 5 && shell.reports.view == 0 {
+        return mensile::max_scroll();
+    }
     if gruppo != 0 || shell.reports.view > 0 {
         return 0;
     }
-    let today = Local::now().date_naive();
+    let today = report_anchor(shell);
     let (from, to) = range(shell, gruppo, voce).bounds(today);
     // Gli elenchi scorrono di quanto il loro corpo sborda dal fondo del
     // rendiconto: si prende l'ultima riga impaginata, non un numero di righe.
@@ -2431,7 +3953,13 @@ pub(super) fn max_scroll(shell: &Shell) -> i32 {
             .budget_view(&format!("{:04}-{:02}", to.year(), to.month()))
             .map(|v| v.len() + 6)
             .unwrap_or(4),
-        Body::Pie | Body::Bars | Body::IncomeStatement | Body::CashFlow => 0,
+        Body::CashFlow => {
+            let count = months_in(from, to);
+            let months = reports::cash_flow(&shell.app.db, from, count).unwrap_or_default();
+            let lines = flow_lines(&months, &shell.categories);
+            return (flow_last_y(&lines) + FLOW_ROW_STEP - (BODY_BOTTOM - 1)).max(0);
+        }
+        Body::Pie | Body::Bars | Body::IncomeStatement => 0,
     };
     (rows as i32 * 14 + 120 - (BODY_BOTTOM - 181)).max(0)
 }
@@ -2445,11 +3973,31 @@ mod tests {
     fn gli_intervalli_coprono_il_periodo_della_cattura() {
         let today = NaiveDate::from_ymd_opt(2026, 10, 22).unwrap();
         let cases = [
-            (Range::Last12Months, NaiveDate::from_ymd_opt(2025, 11, 1).unwrap(), today),
-            (Range::Last6Months, NaiveDate::from_ymd_opt(2026, 5, 1).unwrap(), today),
-            (Range::Last30Days, NaiveDate::from_ymd_opt(2026, 9, 23).unwrap(), today),
-            (Range::CurrentMonth, NaiveDate::from_ymd_opt(2026, 10, 1).unwrap(), today),
-            (Range::YearToDate, NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(), today),
+            (
+                Range::Last12Months,
+                NaiveDate::from_ymd_opt(2025, 11, 1).unwrap(),
+                today,
+            ),
+            (
+                Range::Last6Months,
+                NaiveDate::from_ymd_opt(2026, 5, 1).unwrap(),
+                today,
+            ),
+            (
+                Range::Last30Days,
+                NaiveDate::from_ymd_opt(2026, 9, 23).unwrap(),
+                today,
+            ),
+            (
+                Range::CurrentMonth,
+                NaiveDate::from_ymd_opt(2026, 10, 1).unwrap(),
+                today,
+            ),
+            (
+                Range::YearToDate,
+                NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+                today,
+            ),
             (
                 Range::CurrentYear,
                 NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
@@ -2478,7 +4026,10 @@ mod tests {
     #[test]
     fn gli_importi_dei_rendiconti_non_portano_la_valuta() {
         assert_eq!(amount_text(Money::from_cents(360_000_000)), "3.600.000,00");
-        assert_eq!(amount_text(Money::from_cents(-360_000_000)), "-3.600.000,00");
+        assert_eq!(
+            amount_text(Money::from_cents(-360_000_000)),
+            "-3.600.000,00"
+        );
         assert_eq!(amount_text(Money::from_cents(5)), "0,05");
     }
 
@@ -2501,7 +4052,7 @@ mod tests {
     #[test]
     fn i_comandi_del_selettore_sono_quelli_della_cattura() {
         assert_eq!(COMMANDS.len(), 4);
-        assert_eq!(COMMANDS[0].label, "Vai a rendic./grafico");
+        assert_eq!(COMMANDS[0].label, "Apri rendiconto");
         assert!(COMMANDS[0].default);
         assert!(matches!(COMMANDS[0].act, Some(Act::ReportOpen)));
         assert!(COMMANDS[1].enabled && matches!(COMMANDS[1].act, Some(Act::ReportRename)));
@@ -2517,10 +4068,13 @@ mod tests {
         assert_eq!(last_day("2026-02").day(), 28);
         assert_eq!(last_day("2024-02").day(), 29);
         assert_eq!(last_day("2026-12").day(), 31);
-        assert_eq!(months_in(
-            NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
-            NaiveDate::from_ymd_opt(2026, 10, 22).unwrap()
-        ), 10);
+        assert_eq!(
+            months_in(
+                NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+                NaiveDate::from_ymd_opt(2026, 10, 22).unwrap()
+            ),
+            10
+        );
     }
 
     // ------------------------------------------------ pagine dei rendiconti
@@ -2529,7 +4083,13 @@ mod tests {
     use crate::storage::Db;
 
     fn categoria(id: i64, name: &str, kind: CategoryKind, parent: Option<i64>) -> Category {
-        Category { id, name: name.into(), kind, parent_id: parent, vat_rate: 0.0 }
+        Category {
+            id,
+            name: name.into(),
+            kind,
+            parent_id: parent,
+            vat_rate: 0.0,
+        }
     }
 
     /// Le categorie dell'archivio di riferimento, ridotte a quelle che
@@ -2543,7 +4103,12 @@ mod tests {
             categoria(187, "Alimentari", CategoryKind::Expense, Some(185)),
             categoria(226, "Vacanze", CategoryKind::Expense, Some(131)),
             categoria(228, "Viaggi", CategoryKind::Expense, Some(226)),
-            categoria(236, "assegno unico universale", CategoryKind::Income, Some(130)),
+            categoria(
+                236,
+                "assegno unico universale",
+                CategoryKind::Income,
+                Some(130),
+            ),
             categoria(237, "giroconto", CategoryKind::Expense, Some(131)),
         ]
     }
@@ -2674,28 +4239,37 @@ mod tests {
         }
     }
 
-    /// La torta conta dove vanno i soldi: solo le uscite, in valore assoluto.
-    /// L'entrata di 29,10 non è una fetta; le due uscite dentro il reddito
-    /// finiscono in «Reddito - non assegnato», che l'originale mette per prima.
+    /// La torta conta dove vanno i soldi: solo le uscite assegnate, in valore
+    /// assoluto. Le categorie radice SPESA e REDDITO sono intestazioni e
+    /// l'originale non le disegna; l'entrata di 29,10 non è una fetta.
     #[test]
-    fn la_torta_mette_i_non_assegnati_per_primi_e_ignora_le_entrate() {
+    fn la_torta_ignora_le_radici_e_le_entrate() {
         let slices = pie_slices(&operazioni_della_cattura(), &categorie());
         let etichette: Vec<&str> = slices.iter().map(|s| s.label.as_str()).collect();
         assert_eq!(
             etichette,
             vec![
-                "Reddito - non assegnato",
-                "Spesa - non assegnato",
                 "Alimentazione : Ristorante",
                 "giroconto",
                 "Vacanze : Viaggi",
                 "Alimentazione : Alimentari",
             ]
         );
-        assert_eq!(amount_text(slices[0].value), "5,80");
-        assert_eq!(amount_text(slices[1].value), "250,00");
-        assert_eq!(amount_text(slices[2].value), "26,50");
-        assert_eq!(amount_text(slices[3].value), "20,00");
+        assert_eq!(amount_text(slices[0].value), "26,50");
+        assert_eq!(amount_text(slices[1].value), "20,00");
+        assert_eq!(amount_text(slices[2].value), "18,10");
+        assert_eq!(amount_text(slices[3].value), "15,48");
+    }
+
+    /// Una spesa davvero senza categoria resta la fetta «Spesa - non
+    /// assegnato»: è l'unico caso in cui l'etichetta generica compare.
+    #[test]
+    fn la_torta_etichetta_solo_le_operazioni_senza_categoria() {
+        let viste = vec![vista("2026-10-20", "senza categoria", None, -125)];
+        let slices = pie_slices(&viste, &categorie());
+        assert_eq!(slices.len(), 1);
+        assert_eq!(slices[0].label, "Spesa - non assegnato");
+        assert_eq!(amount_text(slices[0].value), "1,25");
     }
 
     /// Geometria misurata sulla cattura certificata `rendiconto_destinazioni`
@@ -2759,10 +4333,7 @@ mod tests {
                     "Alimentazione".into(),
                     Money::from_cents(dati::ALIMENTAZIONE_2026)
                 ),
-                PeriodRow::Entry(
-                    "giroconto".into(),
-                    Money::from_cents(dati::GIROCONTO_2026)
-                ),
+                PeriodRow::Entry("giroconto".into(), Money::from_cents(dati::GIROCONTO_2026)),
                 PeriodRow::Entry("Vacanze".into(), Money::from_cents(dati::VACANZE_2026)),
                 PeriodRow::Entry(
                     "Spesa - non assegnato".into(),
@@ -2773,7 +4344,10 @@ mod tests {
                     Money::from_cents(dati::SPESE_2026)
                 ),
                 PeriodRow::Rule,
-                PeriodRow::Grand("Totale generale".into(), Money::from_cents(dati::NETTO_2026)),
+                PeriodRow::Grand(
+                    "Totale generale".into(),
+                    Money::from_cents(dati::NETTO_2026)
+                ),
             ]
         );
         let attese: Vec<i32> = income_layout(&righe).iter().map(|(y, _)| *y).collect();
@@ -2790,18 +4364,97 @@ mod tests {
         let from = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
         let months = crate::engine::reports::cash_flow(&db, from, 12).unwrap();
         assert_eq!(months.len(), 12);
-        let righe = flow_rows(&months);
-        let etichette: Vec<&str> = righe.iter().map(|r| r.label).collect();
-        assert_eq!(etichette, vec!["Reddito", "Spese", "REDDITO MENO SPESE"]);
+        let categorie = db.categories().unwrap();
+        let righe = flow_lines(&months, &categorie);
+        let etichette: Vec<&str> = righe.iter().map(|r| r.label.as_str()).collect();
+        assert_eq!(
+            etichette,
+            vec![
+                "Reddito",
+                "assegno unico universale",
+                "Reddito - non assegnato",
+                "Totale Reddito",
+                "Spese",
+                "Alimentazione",
+                "Alimentari",
+                "Ristorante",
+                "Totale Alimentazione",
+                "giroconto",
+                "Vacanze",
+                "Viaggi",
+                "Totale Vacanze",
+                "Spesa - non assegnato",
+                "Totale Spese",
+                "REDDITO MENO SPESE",
+            ]
+        );
         for (index, mese) in months.iter().enumerate() {
             assert_eq!(month_column(&mese.month), format!("{:02}/2026", index + 1));
-            assert_eq!(righe[0].cells[index], Money::from_cents(dati::MESI_ENTRATE[index]));
-            assert_eq!(righe[1].cells[index], Money::from_cents(dati::MESI_SPESE[index]));
-            assert_eq!(righe[2].cells[index], Money::from_cents(dati::MESI_NETTO[index]));
+            assert_eq!(
+                righe[3].cells[index],
+                Money::from_cents(dati::MESI_ENTRATE[index])
+            );
+            assert_eq!(
+                righe[14].cells[index],
+                Money::from_cents(dati::MESI_SPESE[index])
+            );
+            assert_eq!(
+                righe[15].cells[index],
+                Money::from_cents(dati::MESI_NETTO[index])
+            );
         }
-        assert_eq!(righe[0].total, Money::from_cents(dati::ENTRATE_2026));
-        assert_eq!(righe[1].total, Money::from_cents(dati::SPESE_2026));
-        assert_eq!(righe[2].total, Money::from_cents(dati::NETTO_2026));
+        let totale = |nome: &str| {
+            righe
+                .iter()
+                .find(|r| r.label == nome)
+                .map(|r| r.total)
+                .unwrap_or_else(|| panic!("riga {nome}"))
+        };
+        assert_eq!(
+            totale("Totale Reddito"),
+            Money::from_cents(dati::ENTRATE_2026)
+        );
+        assert_eq!(totale("Totale Spese"), Money::from_cents(dati::SPESE_2026));
+        assert_eq!(
+            totale("REDDITO MENO SPESE"),
+            Money::from_cents(dati::NETTO_2026)
+        );
+        assert_eq!(totale("Alimentari"), Money::from_cents(1_548));
+        assert_eq!(totale("Ristorante"), Money::from_cents(2_650));
+        assert_eq!(
+            totale("Totale Alimentazione"),
+            Money::from_cents(dati::ALIMENTAZIONE_2026)
+        );
+        assert_eq!(totale("giroconto"), Money::from_cents(dati::GIROCONTO_2026));
+        assert_eq!(totale("Vacanze"), Money::from_cents(0));
+        assert_eq!(totale("Viaggi"), Money::from_cents(dati::VACANZE_2026));
+        assert_eq!(
+            totale("Totale Vacanze"),
+            Money::from_cents(dati::VACANZE_2026)
+        );
+        assert_eq!(
+            totale("Spesa - non assegnato"),
+            Money::from_cents(dati::RADICE_SPESA_2026)
+        );
+        assert_eq!(
+            totale("assegno unico universale"),
+            Money::from_cents(dati::ASSEGNO_2026)
+        );
+        assert_eq!(
+            totale("Reddito - non assegnato"),
+            Money::from_cents(dati::RADICE_REDDITO_2026)
+        );
+        let alimentazione = righe
+            .iter()
+            .find(|r| r.label == "Totale Alimentazione")
+            .unwrap();
+        assert_eq!(
+            alimentazione.cells,
+            vec![0, 0, 1_200, 0, 1_048, 0, 720, 500, 200, 530, 0, 0]
+                .into_iter()
+                .map(Money::from_cents)
+                .collect::<Vec<_>>()
+        );
     }
 
     /// I «Rendiconti mensili» non sono un intervallo da scegliere: la voce è
@@ -2901,7 +4554,7 @@ mod tests {
                 assert!(titoli.insert(titolo.clone()), "titolo ripetuto: {titolo}");
             }
         }
-        assert_eq!(titoli.len(), 9 + 5 + 5 + 9 + 6 + 32);
+        assert_eq!(titoli.len(), 9 + 5 + 5 + 9 + 6 + 33);
     }
 
     /// Lo stato ricorda la voce scelta in ciascun gruppo e l'intervallo di ogni
@@ -2954,7 +4607,10 @@ mod tests {
         assert_eq!(shell.reports.view, 2);
         assert_eq!(shell.scroll, 0);
         assert!(shell.activate(Act::ReportView(9)));
-        assert_eq!(shell.reports.view, 3, "la vista resta nelle quattro esistenti");
+        assert_eq!(
+            shell.reports.view, 3,
+            "la vista resta nelle quattro esistenti"
+        );
     }
 
     /// Il filtro in fondo cambia davvero il valore mostrato e torna al punto

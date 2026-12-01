@@ -36,6 +36,7 @@ INDEX = ROOT / "screenshots" / "ref" / "recordings_index.json"
 OUT = ROOT / "screenshots" / "replica"
 RAW = OUT / "_raw"
 STEPS = OUT / "_steps.txt"
+DIALOG_STATES = ROOT / "tools" / "dialog_states.json"
 ARCHIVE_SRC = ROOT / ".parity" / "reference_aggiornato.mny"
 ARCHIVE = ROOT / ".parity" / "record_replica.mny"
 HOME = ROOT / "target-gnu" / "record_replica_home"
@@ -46,6 +47,60 @@ TITLE_H = 0
 FOOTER_H = 27
 CLIENT_W = 1360
 CLIENT_H = 725
+
+# Percorsi di prodotto per le firme che l'originale ha catturato durante una
+# navigazione vera. `cmd:4127` è WM_COMMAND 127 dell'originale (Informazioni),
+# rimappato su Act::About; `cmd:54001` è il comando di cattura che esegue
+# Act::LoanModify, lo stesso percorso del pulsante «Modifica prestito...».
+# Il clic su 12345 apre il passo successivo del wizard (id 1063, «Altre
+# spese»), non un template grezzo.
+FLOWS: dict[tuple[str, int], list[str]] = {
+    ("mnyob99", 12000): ["cmd:4127", "wait:0.3"],
+    # Percorsi di prodotto nuovi: rettifica saldo, wizard prestito, stampa,
+    # password e importazione QIF aprono i rispettivi dialoghi originali.
+    ("mnyob99", 12289): ["cmd:8997", "wait:0.4"],
+    ("mnyob99", 12324): ["cmd:8998", "wait:0.4"],
+    ("mnyob99", 12233): ["cmd:7024", "wait:0.4"],
+    ("mnyob99", 12042): ["cmd:7020", "wait:0.4"],
+    ("mnyob99", 12072): ["cmd:7010", "wait:0.4"],
+    ("mnyob99", 16168): [
+        "cmd:8996",
+        "wait:0.4",
+        "click:571,322",
+        "wait:0.2",
+        "key:0x0D",
+        "wait:0.6",
+    ],
+    ("mnyob99", 12345): ["cmd:8999", "wait:0.4"],
+    # Dalla 12345: il primo radio (Altro spese) porta al nuovo importo 12347;
+    # il secondo (Tasso di interesse) al nuovo tasso 12348.
+    ("mnyob99", 12347): [
+        "cmd:8999",
+        "wait:0.4",
+        "click:571,276",
+        "wait:0.2",
+        "key:0x0D",
+        "wait:0.6",
+    ],
+    ("mnyob99", 12348): [
+        "cmd:8999",
+        "wait:0.4",
+        "click:571,299",
+        "wait:0.2",
+        "key:0x0D",
+        "wait:0.6",
+    ],
+    ("mnyob99", 12346): [
+        "cmd:8999",
+        "wait:0.4",
+        "click:571,276",
+        "wait:0.2",
+        "key:0x0D",
+        "wait:0.4",
+        "key:0x0D",
+        "wait:0.6",
+    ],
+}
 
 
 def sha(path: Path | None) -> str:
@@ -65,19 +120,20 @@ def load(path: Path, default=None):
         return default if default is not None else {}
 
 
-def layout(t: dict) -> dict:
+def layout(t: dict, size: tuple[int, int] | None = None) -> dict:
     w, h = int(t.get("w") or 0), int(t.get("h") or 0)
     max_w = max(200, CLIENT_W - 80)
     max_h = max(160, CLIENT_H - 100)
     scale = min(1.5, max_w / max(1, w), max_h / max(1, h))
     scale = max(0.7, scale)
-    width = int(w * scale)
+    width = int(size[0]) if size else int(w * scale)
     content_h = int(h * scale)
-    height = content_h + TITLE_H + FOOTER_H
+    height = int(size[1]) if size else content_h + TITLE_H + FOOTER_H
     left = (CLIENT_W - width) // 2
     top = (CLIENT_H - height) // 2
     return {
         "scale": round(scale, 6),
+        "scale_y": 1.5 if int(t.get("font_weight") or 0) == 0 else 1.625,
         "origin": [left, top],
         "size": [width, height],
         "crop": [left, top, width, height],
@@ -86,13 +142,35 @@ def layout(t: dict) -> dict:
     }
 
 
-def control_tree(t: dict, geo: dict) -> dict:
+def control_tree(t: dict, geo: dict, include_decorative: bool = True) -> dict:
+    if t.get("module") == "mnyagent" and t.get("id") == 130:
+        # Il client Money Express crea i figli a runtime (ColorBox, #32770,
+        # ClassMoneyHtmlLite, MoneyHLLinkProxy): non sono nel dump DLU ma sono
+        # i controlli veri letti con EnumChildWindows sull'originale.
+        manifest = load(ROOT / "assets" / "dialogs" / "mnyagent_130_controls.json", {})
+        elements = manifest.get("elements", [])
+        return {
+            "root": {
+                "class": "#32770",
+                "title": t.get("title", ""),
+                "rect": [0, 0, geo["size"][0], geo["size"][1]],
+            },
+            "elements": elements,
+            "source": "assets/dialogs/mnyagent_130_controls.json",
+            "child_windows": len(elements),
+            "note": "Albero dei controlli runtime della finestra Money Express.",
+        }
     elements = []
     for i, c in enumerate(t.get("controls", [])):
+        if not include_decorative and str(c.get("class", "")).lower() in {
+            "classbarnpict",
+            "classbarnpenline",
+        }:
+            continue
         x = int(round(int(c.get("x", 0)) * geo["scale"]))
-        y = TITLE_H + int(round(int(c.get("y", 0)) * geo["scale"]))
+        y = TITLE_H + int(round(int(c.get("y", 0)) * geo.get("scale_y", geo["scale"])))
         w = max(1, int(round(int(c.get("w", 1)) * geo["scale"])))
-        h = max(1, int(round(int(c.get("h", 1)) * geo["scale"])))
+        h = max(1, int(round(int(c.get("h", 1)) * geo.get("scale_y", geo["scale"]))))
         if x >= geo["size"][0] or y >= geo["size"][1]:
             continue
         elements.append({
@@ -137,11 +215,10 @@ def diff_stats(a: Path, b: Path) -> dict:
         return {"comparable": False, "reason": f"dimensioni {ia.size} != {ib.size}"}
     d = ImageChops.difference(ia, ib)
     bbox = d.getbbox()
-    pixels = 0
-    if bbox:
-        # contare i pixel diversi in modo economico sui canali RGB
-        hist = d.convert("L").histogram()
-        pixels = sum(hist[1:])
+    # Un pixel è diverso se differisce in almeno uno dei tre canali RGB.
+    # Contare l'istogramma di luminanza perdeva le differenze di sola cromia
+    # (per esempio le frange ClearType), sottostimando L3.
+    pixels = sum(1 for pa, pb in zip(ia.getdata(), ib.getdata()) if pa != pb)
     total = ia.width * ia.height
     return {
         "comparable": True,
@@ -155,15 +232,75 @@ def diff_stats(a: Path, b: Path) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", type=int, action="append", default=[], help="id template da registrare (ripetibile)")
+    ap.add_argument(
+        "--captured",
+        action="store_true",
+        help="registra solo le firme che hanno una cattura originale certificata",
+    )
     ap.add_argument("--limit", type=int, default=0, help="registra i primi N template")
     ap.add_argument("--start", type=int, default=0, help="indice iniziale nel catalogo")
     ap.add_argument("--end", type=int, default=0, help="indice finale esclusivo nel catalogo")
     ap.add_argument("--exe", default=str(EXE))
+    ap.add_argument(
+        "--archive",
+        default=str(ARCHIVE_SRC),
+        help="archivio da aprire (per i prestiti: screenshots/loan_fixture.mny)",
+    )
+    ap.add_argument(
+        "--db",
+        default="",
+        help="database già popolato da usare al posto dell'importazione",
+    )
     ap.add_argument("--no-run", action="store_true", help="usa le catture _raw già presenti")
     args = ap.parse_args()
 
     templates = load(ASSETS, {}).get("templates", [])
-    if args.only:
+    states = {row.get("key"): row for row in load(DIALOG_STATES, {}).get("states", [])}
+
+    def original_size(t: dict) -> tuple[int, int] | None:
+        """Dimensione client certificata: l'immagine originale, non il dump."""
+        key = f"{t.get('module')}:{t.get('id')}"
+        orig = original_for(key)
+        if not orig:
+            return None
+        window = orig.get("state", {}).get("window", {})
+        client = window.get("client")
+        if isinstance(client, list) and len(client) == 2 and client[0] and client[1]:
+            return int(client[0]), int(client[1])
+        if orig.get("shot"):
+            return Image.open(orig["shot"]).size
+        return None
+
+    def target_for(t: dict) -> dict:
+        """Template che l'originale mostra davvero per questa firma.
+
+        La mappa è derivata dall'albero UIA (`derive_dialog_states.py`): per le
+        firme senza prova resta il template con lo stesso id e lo stato resta
+        dichiarato `no_evidence`, non inventato.
+        """
+        key = f"{t.get('module')}:{t.get('id')}"
+        row = states.get(key, {})
+        if row.get("status") == "mapped" and row.get("target_id") is not None:
+            for candidate in templates:
+                if candidate.get("module") == t.get("module") and candidate.get("id") == row["target_id"]:
+                    return candidate
+        return t
+    if args.captured:
+        wanted = set()
+        for entry in load(INDEX, {}).get("entries", []):
+            key = str(entry.get("key", ""))
+            shot_path = entry.get("shot")
+            shot = (ROOT / shot_path) if shot_path else ROOT / "screenshots" / "ref" / str(entry.get("safe_key", "")) / "shot.png"
+            if entry.get("captured") and shot.is_file() and ":" in key:
+                try:
+                    wanted.add(int(key.rsplit(":", 1)[1]))
+                except ValueError:
+                    pass
+        if not wanted:
+            print("nessuna cattura originale nell'indice: eseguire prima record_signatures.py")
+            return 2
+        chosen = [(i, t) for i, t in enumerate(templates) if t.get("id") in wanted]
+    elif args.only:
         wanted = set(args.only)
         chosen = [(i, t) for i, t in enumerate(templates) if t.get("id") in wanted]
     elif args.limit:
@@ -181,13 +318,25 @@ def main() -> int:
     RAW.mkdir(parents=True, exist_ok=True)
     if not args.no_run:
         ARCHIVE.parent.mkdir(parents=True, exist_ok=True)
-        if ARCHIVE_SRC.is_file():
-            shutil.copy2(ARCHIVE_SRC, ARCHIVE)
+        source_archive = Path(args.archive)
+        if args.db:
+            # Un database di prova già popolato (per esempio un prestito con
+            # rate future) evita che l'importazione .mny perda lo stato che
+            # l'originale mostra nel wizard.
+            shutil.copy2(Path(args.db), HOME / "record_replica.db")
+        elif source_archive.is_file():
+            shutil.copy2(source_archive, ARCHIVE)
         HOME.mkdir(parents=True, exist_ok=True)
         lines = []
         for i, t in chosen:
-            g = layout(t)
-            lines.append(f"cmdq:{9000 + i}")
+            target = target_for(t)
+            g = layout(target, original_size(t))
+            target_index = next(j for j, row in enumerate(templates) if row is target)
+            flow = FLOWS.get((str(t.get("module")), int(t.get("id") or 0)))
+            if flow:
+                lines.extend(flow)
+            else:
+                lines.append(f"cmdq:{9000 + target_index}")
             lines.append(f"cropcap:{g['crop'][0]},{g['crop'][1]},{g['crop'][2]},{g['crop'][3]},r{i:03d}")
         STEPS.write_text("\n".join(lines) + "\n", encoding="utf-8")
         cmd = [
@@ -198,6 +347,9 @@ def main() -> int:
             f"--out={RAW}",
             f"--steps-file={STEPS}",
         ]
+        if args.db:
+            cmd = [part for part in cmd if not part.startswith("--archive=")]
+            cmd.append(f"--db={HOME / 'record_replica.db'}")
         print("registro", len(chosen), "template")
         env = os.environ.copy()
         env["PYTHONIOENCODING"] = "utf-8"
@@ -224,8 +376,10 @@ def main() -> int:
         if not raw.is_file():
             print("cattura mancante", key, raw, file=sys.stderr)
             continue
-        g = layout(t)
-        tree = control_tree(t, g)
+        target = target_for(t)
+        g = layout(target, original_size(t))
+        tree = control_tree(target, g, include_decorative=target.get("id") == t.get("id"))
+        state = states.get(f"{t.get('module')}:{t.get('id')}", {})
         orig = original_for(key)
         folder = OUT / safe
         folder.mkdir(parents=True, exist_ok=True)
@@ -264,11 +418,18 @@ def main() -> int:
             "module": t.get("module"),
             "id": t.get("id"),
             "title": t.get("title", ""),
-            "command": f"WM_COMMAND {9000 + i}",
+            "command": (
+                "flusso " + " / ".join(FLOWS.get((str(t.get("module")), int(t.get("id") or 0)), []))
+                if FLOWS.get((str(t.get("module")), int(t.get("id") or 0)))
+                else f"WM_COMMAND {9000 + i}"
+            ),
             "capture_status": "catturata_replica",
             "source": "record_replica.py",
             "exe_sha256": manifest["exe_sha256"],
             "geometry": g,
+            "target_template_id": target.get("id"),
+            "dialog_state": state.get("status", "no_evidence"),
+            "dialog_state_evidence": state.get("evidence"),
             "client": [CLIENT_W, CLIENT_H],
             "shot": str(shot.relative_to(ROOT)),
             "shot_sha256": sha(shot),
@@ -286,7 +447,7 @@ def main() -> int:
         }
         (folder / "state.json").write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         (folder / "steps.json").write_text(json.dumps({
-            "steps": [f"cmdq:{9000 + i}", f"cropcap:{g['crop'][0]},{g['crop'][1]},{g['crop'][2]},{g['crop'][3]}"],
+            "steps": [f"cmdq:{9000 + next(j for j, row in enumerate(templates) if row is target)}", f"cropcap:{g['crop'][0]},{g['crop'][1]},{g['crop'][2]},{g['crop'][3]}"],
             "outcome": "catturata",
         }, indent=2) + "\n", encoding="utf-8")
         manifest["templates"].append({

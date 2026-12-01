@@ -1,9 +1,23 @@
 {
   "schema": "money-p0.3/v1",
   "key": "mnyagent:130",
-  "outcome": "unreachable",
-  "source": "matrix",
-  "command": "Strumenti > Finestre originali > mnyagent > {{clrs=64}}",
-  "steps": [],
-  "reason": "Firma di servizio senza modello dati. Prova mancante: Il modulo è di servizio: il template non ha un modello applicativo né un handler oltre al catalogo."
+  "outcome": "recorded",
+  "source": "original",
+  "command": "mnyagent.exe -> finestra principale",
+  "steps": [
+    {
+      "action": "launch",
+      "exe": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Money2000_Aggiornato\\System\\mnyagent.exe",
+      "sha256": "bbe531b547ae6f1e23fa42988a735d21de0006b686ce76b91f34ddf3453c2966"
+    },
+    {
+      "action": "capture",
+      "target": "reference_aggiornato - Microsoft Money Express",
+      "client": [
+        512,
+        312
+      ]
+    }
+  ],
+  "reason": ""
 }

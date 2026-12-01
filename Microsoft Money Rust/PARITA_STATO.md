@@ -1,5 +1,10 @@
 # Stato della parità — 30/10/2026
 
+> **Aggiornamento 14/11/2026.** Questo foglio è storico. La verità corrente è
+> rigenerata da `tools/parity_current.py` e `tools/build_coverage_100.py` in
+> [PARITA_MISURATA.md](PARITA_MISURATA.md) e [COPERTURA_100.md](COPERTURA_100.md);
+> nessun numero va copiato a mano qui.
+
 Questo foglio registra che cosa è misurato oggi, che cosa resta e perché.
 I numeri vengono da `python tools/parity.py`, non sono copiati a mano; la
 tabella completa sta in [PARITA_MISURATA.md](PARITA_MISURATA.md).

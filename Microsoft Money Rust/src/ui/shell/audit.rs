@@ -8,7 +8,9 @@
 //!
 //! Con `MONEY_AUDIT_SHOTS=cartella` salva anche un BMP per pagina, con i
 //! bordi di `MONEY_HITS` accesi: è la prova visiva che i collegamenti dipinti
-//! hanno un rettangolo.
+//! hanno un rettangolo. Nella stessa cartella salva un BMP pulito per ognuno
+//! dei 39 moduli, aperto con `open_form` e dipinto dallo stesso `paint_form`
+//! della finestra: è la prova visiva del layout delle schede.
 
 use super::commands::{MenuAction, Outcome};
 use super::gdi;
@@ -34,6 +36,9 @@ impl Shell {
             Page::Accounts,
             Page::Register,
             Page::Scheduled,
+            Page::Calendar,
+            Page::Beneficiaries,
+            Page::DebtPlan,
             Page::Transactions,
             Page::Categories,
             Page::Budget,
@@ -42,6 +47,7 @@ impl Shell {
             Page::Loans,
             Page::Billing,
             Page::Planning,
+            Page::Scenarios,
             Page::Invoices,
             Page::Reports,
             Page::Tools,
@@ -55,7 +61,12 @@ impl Shell {
                 let _ = std::fs::create_dir_all(dir);
             }
         }
-        let client = Rect { left: 0, top: 0, right: 1360, bottom: 725 };
+        let client = Rect {
+            left: 0,
+            top: 0,
+            right: 1360,
+            bottom: 725,
+        };
         self.client = client;
         // La cattura certificata della Panoramica è la vista Base. L'audit
         // controlla quella, poi ripristina la scelta dell'utente; le altre due
@@ -85,6 +96,9 @@ impl Shell {
                         if page == Page::Register {
                             self.seed_register_account();
                         }
+                        if page == Page::Scheduled {
+                            self.seed_scheduled();
+                        }
                         self.switch_to(page);
                         self.hits.clear();
                         gdi::begin_painted();
@@ -107,15 +121,26 @@ impl Shell {
                             }
                         }
                         let detail = std::env::var_os("MONEY_AUDIT_DETAIL").is_some();
-                        let mut seen: Vec<Act> = Vec::new();
+                        // Due controlli possono condividere lo stesso `Act`
+                        // (per esempio «Effettuare pagamenti» nella colonna e
+                        // «Elenco scadenze» nella pagina): il controllo va
+                        // fatto su entrambe le etichette, non solo sul primo
+                        // atto incontrato. Le righe ripetute della stessa
+                        // tabella restano una sola prova, perché hanno anche
+                        // la stessa etichetta.
+                        let mut seen: Vec<(Act, &'static str)> = Vec::new();
                         for hit in self.hits.all() {
                             if detail {
                                 println!(
-                                    "{}|{}|{}|{:?}",
+                                    "{}|{}|{}|{:?}|{},{},{},{}",
                                     page.title(),
                                     hit.label,
                                     hit.act.label(),
-                                    hit.act.outcome()
+                                    hit.act.outcome(),
+                                    hit.left,
+                                    hit.top,
+                                    hit.right,
+                                    hit.bottom
                                 );
                             }
                             if hit.label.trim().is_empty() {
@@ -124,10 +149,11 @@ impl Shell {
                                     page.title()
                                 ));
                             }
-                            if seen.contains(&hit.act) {
+                            let key = (hit.act, hit.label);
+                            if seen.contains(&key) {
                                 continue;
                             }
-                            seen.push(hit.act);
+                            seen.push(key);
                             if hit.right <= hit.left || hit.bottom <= hit.top {
                                 report.findings.push(format!(
                                     "{}: «{}» ha un rettangolo vuoto",
@@ -166,7 +192,7 @@ impl Shell {
                         // rettangolo. Un `OpenForm` che non apre il modulo
                         // promesso e un `Navigate` che finisce altrove sono
                         // difetti anche se il clic "fa qualcosa".
-                        for act in &seen {
+                        for (act, _) in &seen {
                             let expected_form = if *act == Act::PrintPage
                                 && !matches!(page, Page::Register | Page::Reports | Page::Budget)
                             {
@@ -180,7 +206,8 @@ impl Shell {
                                 self.switch_to(page);
                                 self.activate(*act);
                                 if self.form_kind() != Some(kind) {
-                                    let actual = self.form_kind().map(|k| k.name()).unwrap_or("nessuno");
+                                    let actual =
+                                        self.form_kind().map(|k| k.name()).unwrap_or("nessuno");
                                     report.findings.push(format!(
                                         "{}: «{}» doveva aprire «{}», ha aperto {}",
                                         page.title(),
@@ -247,10 +274,8 @@ impl Shell {
                                         ));
                                     }
                                     self.app.view_mode = original;
-                                    let _ = self
-                                        .app
-                                        .db
-                                        .set_setting("view_mode", &original.to_string());
+                                    let _ =
+                                        self.app.db.set_setting("view_mode", &original.to_string());
                                 }
                             }
                         }
@@ -262,13 +287,55 @@ impl Shell {
                     // passata i loro pulsanti non entrano mai nel registro
                     // dell'audit, ed è proprio lì che è nato il difetto dello
                     // sblocco.
-                    for kind in FormKind::ALL {
+                    // Le catture dei moduli non devono portare i bordi di
+                    // `MONEY_HITS`: sono una prova di layout, non un'audit dei
+                    // rettangoli. Le pagine sono già state salvate con i bordi.
+                    if shots.is_some() {
+                        std::env::remove_var("MONEY_HITS");
+                    }
+                    for (form_index, kind) in FormKind::ALL.into_iter().enumerate() {
                         self.form = None;
                         self.template = None;
                         self.security = None;
-                        self.open_form(kind, 0);
+                        let page = Self::audit_form_page(kind);
+                        self.switch_to(page);
+                        if page == Page::Register {
+                            self.seed_register_account();
+                        }
+                        if page == Page::Scheduled && self.scheduled.is_empty() {
+                            self.seed_scheduled();
+                        }
+                        if kind == FormKind::ImportReport {
+                            // Il rapportino è la risposta a un'importazione:
+                            // senza il file di prova la scheda resta vuota.
+                            if let Ok(path) = write_qif_fixture() {
+                                self.import_qif_path(&path);
+                            }
+                        } else {
+                            let target = self.audit_form_target(kind);
+                            self.open_form(kind, target);
+                        }
                         self.hits.clear();
                         self.paint_scene(back.dc, client);
+                        if let Some(dir) = &shots {
+                            let slug: String = kind
+                                .name()
+                                .to_lowercase()
+                                .chars()
+                                .map(|ch| if ch.is_alphanumeric() { ch } else { '-' })
+                                .collect();
+                            let slug = slug.trim_matches('-').to_string();
+                            let name = format!(
+                                "modale-{:02}-{slug}.bmp",
+                                form_index + 1
+                            );
+                            if let Err(err) = save_bmp(back, &dir.join(name)) {
+                                report.findings.push(format!(
+                                    "modulo {}: cattura non salvata: {err}",
+                                    kind.name()
+                                ));
+                            }
+                        }
                         report.forms += 1;
                         for (label, act) in [("OK", Act::FormOk), ("Annulla", Act::FormCancel)] {
                             match self.hits.all().iter().find(|hit| hit.act == act) {
@@ -291,6 +358,9 @@ impl Shell {
                             }
                         }
                         self.form = None;
+                    }
+                    if shots.is_some() {
+                        std::env::set_var("MONEY_HITS", "1");
                     }
                     // La finestra originale più importante: «Informazioni su
                     // Microsoft Money». Si disegna con i controlli veri e la
@@ -448,11 +518,23 @@ const SIDEBAR_EXPECT: &[(&str, SidebarExpect)] = &[
     ),
     ("Prevedi saldo conto", SidebarExpect::Forecast),
     ("Verifica effettuazione", SidebarExpect::Message),
-    ("Imposta pagamenti e", SidebarExpect::Form(FormKind::ScheduledNew)),
+    (
+        "Imposta pagamenti e",
+        SidebarExpect::Form(FormKind::ScheduledNew),
+    ),
     ("Visualizza dettagli dei", SidebarExpect::Template(12022)),
-    ("Crea piano di debito", SidebarExpect::Form(FormKind::LoanTerms)),
-    ("Aggiungere un'operazione all'elenco", SidebarExpect::Form(FormKind::TxNew)),
-    ("Registrare un'operazione", SidebarExpect::Form(FormKind::TxNew)),
+    (
+        "Crea piano di debito",
+        SidebarExpect::Form(FormKind::LoanTerms),
+    ),
+    (
+        "Aggiungere un'operazione all'elenco",
+        SidebarExpect::Form(FormKind::TxNew),
+    ),
+    (
+        "Registrare un'operazione",
+        SidebarExpect::Form(FormKind::TxNew),
+    ),
 ];
 
 fn satisfies(act: Act, expect: SidebarExpect) -> bool {
@@ -508,11 +590,11 @@ fn audit_menu() -> (Vec<String>, usize, usize) {
             menus += 1;
         }
         match commands::menu_action(command) {
-            Some(MenuAction::Act(Act::TemplateOpen(id)))
+            Some(MenuAction::Act(Act::TemplateOpenIndex(index)))
                 if command >= CMD_BASE + commands::TEMPLATE_MENU_BASE =>
             {
-                if crate::ui::dialogs_data::template(id).is_none() {
-                    findings.push(format!("menu catalogo: template {id} assente"));
+                if crate::ui::dialogs_data::templates().get(index).is_none() {
+                    findings.push(format!("menu catalogo: indice {index} assente"));
                 }
             }
             Some(_) => {}
@@ -549,6 +631,10 @@ enum Step {
     Menu(usize),
     Go(Page),
     Act(Act),
+    /// Mostra i moduli dell'area operazioni del registro: è lo stato che
+    /// l'utente ottiene spuntando la casella, senza dipendere dal fatto che
+    /// una rotta precedente l'abbia già acceso.
+    ShowEntry,
     Open(FormKind),
     /// Apre il Registro su un conto che ha almeno un movimento, così le
     /// intestazioni e le righe vengono davvero dipinte e raccolte in `Hits`.
@@ -586,7 +672,7 @@ fn menu_name(id: usize) -> &'static str {
         3019 => "Nuovo file",
         3020 => "Password",
         3024 => "Imposta stampante",
-        3025 => "Consigli di Money",
+        3025 => "Suggerimenti",
         3033 => "Scegli conti preferiti",
         _ => "menu",
     }
@@ -597,6 +683,7 @@ fn step_path(step: &Step) -> String {
         Step::Menu(id) => menu_name(*id).to_string(),
         Step::Go(page) => page_name(*page).to_string(),
         Step::Act(act) => act.label().to_string(),
+        Step::ShowEntry => "Mostra moduli operazione".to_string(),
         Step::Open(kind) => kind.name().to_string(),
         Step::RegisterWithData => "Conto con operazioni".to_string(),
         Step::SeedScheduled => "Nuova scadenza > salva".to_string(),
@@ -626,6 +713,9 @@ fn page_steps(page: Page) -> Vec<Step> {
             Step::RegisterWithData,
         ],
         Page::Scheduled => vec![Step::Menu(203)],
+        Page::Calendar => vec![Step::Menu(203), Step::Go(Page::Calendar)],
+        Page::Beneficiaries => vec![Step::Menu(203), Step::Go(Page::Beneficiaries)],
+        Page::DebtPlan => vec![Step::Menu(203), Step::Go(Page::DebtPlan)],
         // «Immetti operazioni» nell'area Investimenti apre l'elenco completo.
         Page::Transactions => vec![Step::Menu(208), Step::Go(Page::Transactions)],
         Page::Categories => vec![Step::Menu(205)],
@@ -635,6 +725,7 @@ fn page_steps(page: Page) -> Vec<Step> {
         Page::Loans => vec![Step::Menu(3005), Step::Go(Page::Loans)],
         Page::Billing => vec![Step::Menu(210)],
         Page::Planning => vec![Step::Menu(206)],
+        Page::Scenarios => vec![Step::Menu(206), Step::Go(Page::Scenarios)],
         Page::Invoices => vec![Step::Menu(3008)],
         Page::Reports => vec![Step::Menu(211)],
         Page::Tools => vec![Step::Menu(3005)],
@@ -667,7 +758,22 @@ fn form_steps(kind: FormKind) -> (Vec<Step>, String, bool) {
                 false,
             )
         }
-        TxNew | TxEdit => direct(Page::Register),
+        TxNew => direct(Page::Register),
+        TxEdit => {
+            let base = page_steps(Page::Register);
+            let mut steps = base.clone();
+            steps.push(Step::ShowEntry);
+            steps.push(Step::Open(kind));
+            (
+                steps,
+                format!(
+                    "{} > Mostra moduli operazione > {}",
+                    route_path(&base),
+                    kind.name()
+                ),
+                false,
+            )
+        }
         CategoryNew | CategoryEdit => direct(Page::Categories),
         BudgetEdit | AutoBudget => direct(Page::Budget),
         PriceEdit | TradeNew | HoldingEdit | PortfolioView => direct(Page::Portfolio),
@@ -716,7 +822,21 @@ fn form_steps(kind: FormKind) -> (Vec<Step>, String, bool) {
         Reconcile => direct(Page::Accounts),
         Calculator => menu(3006),
         Split => direct(Page::Transactions),
-        ChequeSetup | PrintCheques => direct(Page::Register),
+        ChequeSetup | PrintCheques => {
+            let base = page_steps(Page::Register);
+            let mut steps = base.clone();
+            steps.push(Step::ShowEntry);
+            steps.push(Step::Open(kind));
+            (
+                steps,
+                format!(
+                    "{} > Mostra moduli operazione > {}",
+                    route_path(&base),
+                    kind.name()
+                ),
+                false,
+            )
+        }
         Printer => menu(3024),
         Advice => menu(3025),
         NewFile => menu(3019),
@@ -749,20 +869,19 @@ fn write_qif_fixture() -> Result<PathBuf, String> {
     let path = fixture_path("qif");
     std::fs::write(
         &path,
-        "!Type:Bank\nD07/11/2026\nT-12,34\nPProva audit\nMSpesa\nLSpese\n^\n",
+        "!Type:Bank\nD10/08/2000\nT-12,34\nPProva audit\nMSpesa\nLAlimentari\n^\n",
     )
     .map_err(|e| format!("fixture QIF non scritta: {e}"))?;
     Ok(path)
 }
 
 fn write_protected_mny_fixture() -> Result<PathBuf, String> {
-    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/sample.mny");
+    let source = PathBuf::from("assets/sample.mny");
     let data = std::fs::read(&source)
         .map_err(|e| format!("fixture .mny non letta ({}): {e}", source.display()))?;
     let protected = crate::mny_crypt::protect(&data, "prova2000", [9, 8, 7, 6, 5, 4, 3, 2]);
     let path = fixture_path("mny");
-    std::fs::write(&path, protected)
-        .map_err(|e| format!("fixture .mny non scritta: {e}"))?;
+    std::fs::write(&path, protected).map_err(|e| format!("fixture .mny non scritta: {e}"))?;
     Ok(path)
 }
 
@@ -802,6 +921,103 @@ impl Shell {
         self.open_form(FormKind::Unlock, 0);
     }
 
+    /// Pagina su cui il modulo compare nel percorso di prodotto. Serve alla
+    /// cattura: la stessa scheda sopra il Registro o sopra Fatturazione
+    /// racconta il contesto giusto, e l'anteprima di stampa usa il registro
+    /// vero invece del rendiconto generico.
+    fn audit_form_page(kind: FormKind) -> Page {
+        use FormKind::*;
+        match kind {
+            AccountNew | SecurityNew => Page::Investments,
+            ScheduledNew | ScheduledPay => Page::Scheduled,
+            TxNew | TxEdit | ChequeSetup | PrintCheques | PrintPreview => Page::Register,
+            CategoryNew | CategoryEdit => Page::Categories,
+            BudgetEdit | AutoBudget => Page::Budget,
+            PriceEdit | TradeNew | HoldingEdit | PortfolioView => Page::Portfolio,
+            LoanTerms | LoanAdjust => Page::Loans,
+            ReportSetup | ReportRename => Page::Reports,
+            ImportReport | Options | Find | Calculator | Printer | Advice | NewFile | Password => {
+                Page::Tools
+            }
+            InvoiceNew | InvoiceSetup => Page::Billing,
+            PartyNew | ProductEdit => Page::Invoices,
+            Reconcile => Page::Accounts,
+            Split => Page::Transactions,
+            FinancialPlan => Page::Planning,
+            FavoriteAccount | Unlock | MnyPassword => Page::Home,
+        }
+    }
+
+    /// Sceglie un record reale per le maschere di modifica. La cattura non
+    /// deve mostrare una «Modifica operazione» vuota o una categoria senza
+    /// nome: il percorso di prodotto parte sempre da una riga scelta.
+    fn audit_form_target(&self, kind: FormKind) -> i64 {
+        match kind {
+            FormKind::TxEdit => self
+                .app
+                .db
+                .transactions(&TxFilter::default())
+                .ok()
+                .and_then(|rows| {
+                    let today = crate::model::today();
+                    rows.into_iter()
+                        .find(|row| {
+                            row.tx.date <= today
+                                && !row.tx.amount.is_zero()
+                                && !row.tx.payee.trim().is_empty()
+                        })
+                        .map(|row| row.tx.id)
+                })
+                .unwrap_or(0),
+            FormKind::CategoryEdit => self
+                .categories
+                .iter()
+                .find(|category| category.kind == crate::model::CategoryKind::Expense)
+                .map(|category| category.id)
+                .unwrap_or(0),
+            FormKind::BudgetEdit => self
+                .categories
+                .iter()
+                .find(|category| {
+                    self.app
+                        .db
+                        .budget_amount(category.id, &self.budget_month)
+                        .map(|amount| !amount.is_zero())
+                        .unwrap_or(false)
+                })
+                .map(|category| category.id)
+                .unwrap_or(0),
+            FormKind::ScheduledPay => self
+                .scheduled
+                .first()
+                .map(|scheduled| scheduled.id)
+                .unwrap_or(0),
+            FormKind::HoldingEdit => self
+                .holdings
+                .first()
+                .map(|holding| holding.holding.id)
+                .unwrap_or(0),
+            FormKind::PriceEdit => self
+                .securities
+                .iter()
+                .find(|security| security.price.units() != 0.0)
+                .or_else(|| self.securities.first())
+                .map(|security| security.id)
+                .unwrap_or(0),
+            FormKind::ProductEdit => self
+                .products
+                .first()
+                .map(|product| product.id)
+                .unwrap_or(0),
+            FormKind::FinancialPlan => self
+                .plans
+                .first()
+                .map(|plan| plan.id)
+                .unwrap_or(0),
+            _ => 0,
+        }
+    }
+
     fn seed_scheduled(&mut self) {
         let Some(account_id) = self
             .app
@@ -816,7 +1032,10 @@ impl Shell {
         let mut scheduled = Scheduled {
             id: 0,
             account_id,
-            due_date: chrono::Local::now().date_naive(),
+            // La scadenza di prova deve cadere nel mese dell'archivio: le
+            // pagine Pagamenti/Calendario non mostrano rate fuori dal mese
+            // aperto, e l'audit usa un archivio storico (agosto 2000).
+            due_date: crate::model::month_bounds(&self.app.month).1,
             amount: Money(1234),
             payee: "Scadenza di prova".into(),
             category_id: None,
@@ -842,6 +1061,8 @@ impl Shell {
         self.form = None;
         self.template = None;
         self.security = None;
+        self.show_entry = true;
+        self.show_checks = false;
         self.switch_to(Page::Home);
         for step in steps {
             self.hits.clear();
@@ -863,6 +1084,10 @@ impl Shell {
                         .map(|h| h.act)
                         .ok_or_else(|| format!("nessun collegamento a «{}»", page_name(*page)))?;
                     self.activate(act);
+                }
+                Step::ShowEntry => {
+                    self.show_checks = true;
+                    self.show_modules = true;
                 }
                 Step::Act(act) => {
                     let found = self.hits.all().iter().any(|h| h.act == *act);
@@ -912,6 +1137,9 @@ impl Shell {
             Page::Accounts,
             Page::Register,
             Page::Scheduled,
+            Page::Calendar,
+            Page::Beneficiaries,
+            Page::DebtPlan,
             Page::Transactions,
             Page::Categories,
             Page::Budget,
@@ -920,11 +1148,17 @@ impl Shell {
             Page::Loans,
             Page::Billing,
             Page::Planning,
+            Page::Scenarios,
             Page::Invoices,
             Page::Reports,
             Page::Tools,
         ];
-        let client = Rect { left: 0, top: 0, right: 1360, bottom: 725 };
+        let client = Rect {
+            left: 0,
+            top: 0,
+            right: 1360,
+            bottom: 725,
+        };
         self.client = client;
         let mut matrix = Vec::new();
         let mut findings = Vec::new();
@@ -967,7 +1201,19 @@ impl Shell {
                         .as_ref()
                         .map(|dialog| dialog.template_id() == 12130)
                         .unwrap_or(false);
-                if wizard_ok || matches!(result, Ok(Some(actual)) if actual == kind) {
+                // Quattro moduli sono ora finestre native del dump: il
+                // percorso di prodotto apre il template originale, non il
+                // modulo egui legacy. La destinazione è comunque verificata.
+                let opened_id = self.template.as_ref().map(|dialog| dialog.template_id());
+                let template_ok = matches!(
+                    (kind, opened_id),
+                    (FormKind::LoanTerms, Some(12324))
+                        | (FormKind::LoanAdjust, Some(12289))
+                        | (FormKind::Printer, Some(12233))
+                        | (FormKind::Password, Some(12042))
+                );
+                if wizard_ok || template_ok || matches!(result, Ok(Some(actual)) if actual == kind)
+                {
                     matrix.push(format!("MODULO|{}|{}|OK", kind.name(), path));
                 } else {
                     let detail = match &result {
@@ -994,7 +1240,7 @@ impl Shell {
 /// Salva la superficie in un BMP a 32 bit. Il DIB è già BGRA e alto verso il
 /// basso, quindi i byte si copiano così come sono e l'altezza si scrive
 /// negativa.
-fn save_bmp(back: &Back, path: &Path) -> std::io::Result<()> {
+pub(super) fn save_bmp(back: &Back, path: &Path) -> std::io::Result<()> {
     let (width, height) = back.size;
     let stride = width * 4;
     let image = stride * height;
@@ -1041,7 +1287,11 @@ pub fn run_audit(app: MoneyApp) -> i32 {
         "Audit dei menu: {} storici + {} catalogo, {} senza handler",
         report.menus,
         report.catalog,
-        report.findings.iter().filter(|finding| finding.starts_with("menu")).count()
+        report
+            .findings
+            .iter()
+            .filter(|finding| finding.starts_with("menu"))
+            .count()
     );
     for row in &report.matrix {
         println!("MATRICE {row}");
@@ -1062,7 +1312,7 @@ mod tests {
         let mut shell = Shell::new(crate::ui::app::headless_app());
         let report = shell.audit_clicks();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
-        assert_eq!(report.pages, 15);
+        assert_eq!(report.pages, 19);
         assert_eq!(report.forms, 39);
         // Baseline: 416 controlli prima del catalogo. Il numero può crescere
         // con i controlli nuovi, ma non può tornare ai tre overlay di un
@@ -1074,11 +1324,19 @@ mod tests {
         assert_eq!(report.menus, 60, "menu storici: {}", report.menus);
         assert_eq!(report.catalog, crate::ui::dialogs_data::templates().len());
         assert_eq!(
-            report.matrix.iter().filter(|row| row.starts_with("PAGINA|")).count(),
-            15
+            report
+                .matrix
+                .iter()
+                .filter(|row| row.starts_with("PAGINA|"))
+                .count(),
+            19
         );
         assert_eq!(
-            report.matrix.iter().filter(|row| row.starts_with("MODULO|")).count(),
+            report
+                .matrix
+                .iter()
+                .filter(|row| row.starts_with("MODULO|"))
+                .count(),
             39
         );
         assert_eq!(
@@ -1107,7 +1365,10 @@ mod tests {
         assert_eq!(shell.form_kind(), Some(FormKind::ImportReport));
         let form = shell.form.as_ref().unwrap();
         assert!(form.fields.is_empty());
-        assert!(form.preview.iter().any(|line| line.contains("Operazioni importate")));
+        assert!(form
+            .preview
+            .iter()
+            .any(|line| line.contains("Operazioni importate")));
         assert!(shell.form_submit());
         assert!(shell.form.is_none());
         assert!(shell.status.contains("Rapportino"));
@@ -1141,7 +1402,11 @@ mod tests {
         shell.form.as_mut().unwrap().fields[0].value = "sbagliata".into();
         assert!(shell.form_submit());
         assert!(shell.form.is_some());
-        assert!(shell.form.as_ref().unwrap().error.contains("non corretta"));
+        assert!(
+            shell.form.as_ref().unwrap().error.contains("non corretta"),
+            "errore inatteso: {}",
+            shell.form.as_ref().unwrap().error
+        );
         shell.form.as_mut().unwrap().fields[0].value = "prova2000".into();
         assert!(shell.form_submit());
         assert!(shell.form.is_none());
@@ -1160,14 +1425,21 @@ mod tests {
         app.set_password(Some("audit-pass"));
         app.locked = true;
         let mut shell = Shell::new(app);
-        let client = Rect { left: 0, top: 0, right: 1360, bottom: 725 };
+        let client = Rect {
+            left: 0,
+            top: 0,
+            right: 1360,
+            bottom: 725,
+        };
         shell.client = client;
         unsafe {
             let screen = GetDC(0);
             let back = Back::new(screen, (client.right, client.bottom)).expect("DC memoria");
             shell.hits.clear();
             shell.paint_scene(back.dc, client);
-            assert_eq!(shell.hits.at(812, 428), Some(Act::FormOk));
+            // Il modulo ridisegnato mette OK in basso a destra, non al centro
+            // della vecchia finestra di dialogo.
+            assert_eq!(shell.hits.at(990, 449), Some(Act::FormOk));
             shell.form.as_mut().unwrap().fields[0].value = "audit-pass".into();
             assert!(shell.activate(Act::FormOk));
             assert!(shell.form.is_none());
@@ -1185,6 +1457,7 @@ mod tests {
             bottom: 24,
             style: Style::Body,
             color: 0x0000_0000,
+            owner: usize::MAX,
         }];
         let mut findings = Vec::new();
         audit_painted("Prova", &painted, &Hits::default(), &mut findings);
@@ -1238,9 +1511,8 @@ mod tests {
             eprintln!("fixture .parity/loan_session3.mny assente: verifica non eseguita");
             return;
         }
-        let path = std::path::Path::new(".parity").join(
-            loan_test_db("fixture-importata").file_name().unwrap(),
-        );
+        let path = std::path::Path::new(".parity")
+            .join(loan_test_db("fixture-importata").file_name().unwrap());
         {
             let mut db = crate::storage::Db::open_blank(&path).unwrap();
             crate::mny::import_mny(&mut db, fixture).expect("import fixture prestito");
@@ -1252,19 +1524,30 @@ mod tests {
         assert_eq!(terms.annual_rate, 5.0);
         assert_eq!(terms.months, 60);
         assert_eq!(shell.loan_plan.len(), 60);
-        let before: (Option<f64>, Option<i64>, i64) = shell.app.db.conn.query_row(
-            "SELECT rate_user, payment, paid FROM loan_terms WHERE account_id=12",
-            [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-        ).unwrap();
+        let before: (Option<f64>, Option<i64>, i64) = shell
+            .app
+            .db
+            .conn
+            .query_row(
+                "SELECT rate_user, payment, paid FROM loan_terms WHERE account_id=12",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
         shell.switch_to(Page::Loans);
-        let client = Rect { left: 0, top: 0, right: 1360, bottom: 725 };
+        let client = Rect {
+            left: 0,
+            top: 0,
+            right: 1360,
+            bottom: 725,
+        };
         shell.client = client;
         unsafe {
             let screen = GetDC(0);
             let back = Back::new(screen, (client.right, client.bottom)).expect("DC memoria");
             shell.hits.clear();
             shell.paint_scene(back.dc, client);
-            let action = shell.hits.at(250, 120).expect("campo data cliccabile");
+            let action = shell.hits.at(250, 258).expect("campo data cliccabile");
             assert_eq!(action, Act::LoanEdit);
             assert!(shell.activate(action));
             drop(back);
@@ -1274,11 +1557,20 @@ mod tests {
         assert_eq!(form.fields[0].value, "10000000,00");
         assert_eq!(form.fields[1].value, "5,00");
         assert_eq!(form.fields[2].value, "60");
-        let after: (Option<f64>, Option<i64>, i64) = shell.app.db.conn.query_row(
-            "SELECT rate_user, payment, paid FROM loan_terms WHERE account_id=12",
-            [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-        ).unwrap();
-        assert_eq!(before, after, "la lettura non deve modificare le condizioni importate");
+        let after: (Option<f64>, Option<i64>, i64) = shell
+            .app
+            .db
+            .conn
+            .query_row(
+                "SELECT rate_user, payment, paid FROM loan_terms WHERE account_id=12",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            before, after,
+            "la lettura non deve modificare le condizioni importate"
+        );
         drop(shell);
         std::fs::remove_file(&path).unwrap();
     }
@@ -1300,7 +1592,11 @@ mod tests {
         let mut shell = Shell::new(crate::ui::app::headless_app_at(&path));
         assert_eq!(shell.loan_account, Some(id));
         assert!(shell.loan_terms.is_some(), "le condizioni non vanno perse");
-        assert_eq!(shell.loan_plan.len(), 60, "il piano va calcolato dalle condizioni");
+        assert_eq!(
+            shell.loan_plan.len(),
+            60,
+            "il piano va calcolato dalle condizioni"
+        );
         assert!(shell.activate(Act::LoanCalc));
         assert!(shell.form.is_none(), "non deve aprire la creazione");
         assert_eq!(shell.app.db.loan_plan(id).unwrap().len(), 60);

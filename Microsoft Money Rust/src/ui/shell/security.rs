@@ -87,6 +87,12 @@ impl Shell {
 
     /// Avanti/Fine del template. Restituisce true se il disegno va rifatto.
     pub(super) fn security_confirm(&mut self) -> bool {
+        // La finestra Informazioni non ha una procedura dietro: il suo OK
+        // chiude soltanto, come l'originale.
+        if self.template.as_ref().map(|dialog| dialog.template_id()) == Some(12000) {
+            self.template = None;
+            return true;
+        }
         let Some(step) = self.security.as_ref().map(|wizard| wizard.step) else {
             return false;
         };
@@ -104,8 +110,7 @@ impl Shell {
                     }
                     self.open_wired_template_id(12134);
                 } else {
-                    self.status =
-                        "Scegliere «Titoli azionari» o «Titoli obbligazionari».".into();
+                    self.status = "Scegliere «Titoli azionari» o «Titoli obbligazionari».".into();
                 }
                 true
             }
@@ -347,7 +352,10 @@ mod tests {
             .unwrap()
             .expect("dettagli del wizard");
         assert!(details.contains("Italia"), "dettagli: {details}");
-        assert!(details.contains("\"tax_exempt\":true"), "dettagli: {details}");
+        assert!(
+            details.contains("\"tax_exempt\":true"),
+            "dettagli: {details}"
+        );
         drop(shell);
 
         let app = crate::ui::app::headless_app_at(&path);

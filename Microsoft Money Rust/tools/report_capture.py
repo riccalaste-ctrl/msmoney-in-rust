@@ -651,8 +651,9 @@ def set_edit_keyboard(dlg: int, hwnd: int, text: str) -> None:
     if not theirs or not u.AttachThreadInput(ours, theirs, True):
         raise CaptureError("fallback tastiera: collegamento thread fallito")
     try:
-        if not u.SetForegroundWindow(dlg):
-            raise CaptureError("fallback tastiera: SetForegroundWindow fallita")
+        # Nessun SetForegroundWindow: la finestra resta fuori schermo e il
+        # focus viene chiesto solo alla coda del dialogo, senza portarlo sopra
+        # al lavoro dell'utente.
         u.SetFocus(hwnd)
         time.sleep(0.2)
         _verify_focus(dlg, hwnd)

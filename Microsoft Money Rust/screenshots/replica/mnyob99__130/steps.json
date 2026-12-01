@@ -1,6 +1,6 @@
 {
   "steps": [
-    "cmdq:9000",
+    "cmdq:9001",
     "cropcap:462,188,435,348"
   ],
   "outcome": "catturata"

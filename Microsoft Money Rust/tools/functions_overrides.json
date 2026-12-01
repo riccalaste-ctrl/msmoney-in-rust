@@ -18860,5 +18860,21 @@
     "prova": "test predicate_wave; cargo test --lib translated::predicate_wave",
     "rust": "translated::predicate_wave::fn_workssvc_67e314c8",
     "stato": "compila"
+  },
+  "inv7:600bd0ac": {
+    "lotto": "1B-78",
+    "nome": "_WDaysInMonth",
+    "nota": "src/translated/inv7_date.rs; corpo 1:1 dal decompilato",
+    "prova": "proofs/translated/inv7__600bd0ac__days_in_month_original.json",
+    "rust": "translated::inv7_date::fn_600bd0ac",
+    "stato": "compila"
+  },
+  "inv7:600bd7d9": {
+    "lotto": "1B-78",
+    "nome": "_ValidDateParms",
+    "nota": "src/translated/inv7_date.rs; corpo 1:1 dal decompilato",
+    "prova": "proofs/translated/inv7__600bd7d9__valid_date_params.json",
+    "rust": "translated::inv7_date::fn_600bd7d9",
+    "stato": "compila"
   }
 }

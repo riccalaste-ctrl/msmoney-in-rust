@@ -1,93 +1,50 @@
-# Microsoft Money 2000 — Edizione Rust
+# Cifra — archivio personale
 
-Reimplementazione desktop **x64** di Microsoft Money 2000 Professional (edizione
-italiana), scritta interamente in Rust. Il programma non usa Jet, MSISAM, MDAC/DAO,
-MFC, ActiveX, Internet Explorer, Visual Basic 6 né runtime VC++ legacy: legge
-direttamente gli archivi `.mny` e salva i dati in un database SQLite incorporato.
+Cifra è un gestionale finanziario desktop **x64** per Windows, scritto in Rust.
+Conserva la struttura dei classici gestionali finanziari — aree, pagine, menu,
+registro, scadenze, budget, prestiti, portafoglio e rendiconti — con un aspetto
+originale e moderno. I calcoli contabili restano quelli certificati dalla suite;
+l'applicazione usa SQLite e legge gli archivi `.mny` come funzione di
+compatibilità.
 
-> Uso privato. Il codice e l'eseguibile restano sul computer dell'utente e non
-> vengono distribuiti. Il progetto nasce dall'analisi REA del prodotto originale
-> per studiare, mantenere e ampliare le funzioni per uso personale.
-
-> **Piano 1:1 chiuso l'8/11/2026: 527 firme, 27 cablate, 13 verificate e 487 fuori scope con motivo.** La matrice e l'elenco delle prove mancanti sono in [PIANO_1_1.md](PIANO_1_1.md).
-> L'app egui è congelata come riferimento e non riceve nuove funzioni: il
-> prodotto di destinazione è il guscio nativo, che la Fase 1 rende l'unico
-> programma installato. I numeri di parità correnti stanno in
-> [PARITA_MISURATA.md](PARITA_MISURATA.md).
+> **Prodotto indipendente.** Cifra non è affiliato, approvato o sponsorizzato da
+> Microsoft e non contiene marchi, icone, immagini, font o testi dell'originale.
+> La compatibilità con il formato `.mny` è offerta solo per importare i propri
+> dati. Prima di una distribuzione commerciale restano consigliati una ricerca
+> marchi e una revisione legale.
 
 ## Installazione (Windows 10 / 11)
 
-Da distribuire è un solo file: `dist\Money2000-Setup-8.0.0.exe` (la versione
-viene da `Cargo.toml`), che porta in coda a `Setup.exe` il solo guscio nativo:
-nessun archivio di esempio, nessun CHM. La Guida in linea viaggia in coda a
-`MSMONEY.EXE` e il programma la estrae da solo al primo F1. Non serve Rust,
-Python né alcun file accanto: si apre, estrae in una cartella temporanea e
-installa; gli archivi `.mny` dell'utente restano dove sono. Con il doppio clic
-compare la finestra di installazione con la cartella, **Installa**,
-**Disinstalla** e **Annulla**; lo stesso EXE disinstalla anche da riga di
-comando con `--uninstall`.
-L'installazione è **per utente**, senza amministratore e senza UAC, e riprende
-la forma dell'originale (`C:\Money2000`, programma in `System\`,
-`Disinstalla.exe` nella radice):
+Da distribuire è un solo file: `dist\Cifra-Setup-8.0.0.exe` (la versione viene
+da `Cargo.toml`). L'installer porta con sé il solo guscio nativo: nessun archivio
+di esempio e nessun file della guida. La Guida in linea è disegnata dal programma
+e non richiede HTML Help, CHM o componenti esterni.
+
+L'installazione è **per utente**, senza amministratore e senza UAC:
 
 ```bat
 cd dist
-Money2000-Setup-8.0.0.exe               apre la finestra di installazione (anche doppio clic)
-Money2000-Setup-8.0.0.exe /S            installa in silenzio: 0 riuscito, 1 errore, 2 uso
-Money2000-Setup-8.0.0.exe /D=<cartella> installa in un'altra cartella
-Money2000-Setup-8.0.0.exe --uninstall   disinstalla
-Money2000-Setup-8.0.0.exe --help        le stesse opzioni
+Cifra-Setup-8.0.0.exe               apre la finestra di installazione
+Cifra-Setup-8.0.0.exe /S            installa in silenzio
+Cifra-Setup-8.0.0.exe /D=<cartella> installa in un'altra cartella
+Cifra-Setup-8.0.0.exe --uninstall   disinstalla
+Cifra-Setup-8.0.0.exe --help        le stesse opzioni
 ```
 
-La finestra precompila `%LOCALAPPDATA%\Programs\Money2000` (o l'installazione
-esistente) e mostra lo stato; **Disinstalla** chiede conferma e toglie file,
-collegamenti e registro. L'archivio personale non viene mai cancellato.
-
-Cosa scrive, in `%LOCALAPPDATA%\Programs\Money2000`:
+La finestra precompila `%LOCALAPPDATA%\Programs\Cifra` (o l'installazione
+esistente). Vengono creati il collegamento nel menu Start, la voce in
+Installazioni applicazioni e l'associazione `.mny` con il ProgID `Cifra.mny`.
+L'archivio personale non viene mai cancellato dalla disinstallazione.
 
 | Voce | Contenuto |
 |---|---|
-| `System\MSMONEY.EXE` | il programma, con la guida in linea in coda |
+| `System\CIFRA.EXE` | il programma (guscio nativo) |
 | `leggimi.txt` | percorsi e istruzioni |
 | `Disinstalla.exe` | il disinstallatore |
 
-La Guida in linea non viene installata come file: al primo F1 il programma
-scrive il CHM che porta in coda in `%LOCALAPPDATA%\Money2000Rust\Moneyfs.chm`
-e lo apre nel pannello, come l'originale.
-
-Registro (solo `HKCU`, mai `HKLM`): la voce `MSMONEYV80` in
-`Software\Microsoft\Windows\CurrentVersion\Uninstall` (nome, versione 8.0,
-`InstallLocation`, icona, `UninstallString`/`QuietUninstallString`, dimensione,
-data, `NoModify`/`NoRepair`) e le voci di percorso in
-`Software\Money2000Rust` (`ExePath`, `MoneySystem`, `HtmlCalcs`). Crea il
-gruppo **Microsoft Money 2000** nel menu Start con avvio e disinstallazione.
-L'installazione associa anche i file dell'originale: `.mny` e `.mbf` puntano al
-ProgID `Money2000.mny`, con comando `"...\System\MSMONEY.EXE" "%1"`, e
-`SHChangeNotify` fa vedere subito l'icona in Explorer. Doppio clic su un `.mny`
-lo importa una volta sola in `<nome>.db` nella cartella dati e apre la finestra
-su quei dati, con il nome del file nel titolo; l'originale non viene modificato.
-Un archivio protetto da password rimanda a *Strumenti > Apri .mny*. La
-disinstallazione toglie l'associazione solo se punta ancora al nostro ProgID.
-
-La disinstallazione toglie file, collegamenti e queste chiavi; **l'archivio
-personale resta** in `%LOCALAPPDATA%\Money2000Rust\money.db`. Se il programma è
-ancora aperto si ferma prima di toccare registro e menu Start, con il messaggio
-di chiuderlo. `HKCU\Software\Microsoft\Money\8.0` è la chiave dell'originale:
-non viene mai scritta né cancellata.
-
-Al primo avvio l'archivio viene creato in
-`%LOCALAPPDATA%\Money2000Rust\money.db` e popolato con i dati reali
-extratti da `assets\sample.mny`: 11 conti, 701 operazioni, 106 categorie,
-62 titoli, 5 posizioni. L'avvio portable resta possibile aprendo
-`dist\MSMONEY.EXE` (o `LAUNCH_MONEY2000RUST.bat`).
-
-L'eseguibile release è un singolo file da ~9,1 MB, guida in linea compresa. Le uniche DLL importate sono
-componenti di sistema presenti in Windows 10/11 (`kernel32`, `user32`, `gdi32`,
-`ole32`, UCRT). Verifica:
-
-```bash
-objdump -p target/release/shell_native.exe | grep "DLL Name"
-```
+La cartella dati è `%LOCALAPPDATA%\Cifra`. Al primo avvio, se esiste la vecchia
+cartella `Money2000Rust`, viene rinominata una sola volta; nessun dato viene
+riscritto in formato diverso.
 
 ## Build da sorgente
 

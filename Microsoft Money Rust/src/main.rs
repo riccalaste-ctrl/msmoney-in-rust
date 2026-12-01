@@ -2,6 +2,13 @@
 
 use microsoft_money_rust::ui;
 
+fn pcode_address(value: &str) -> Option<u32> {
+    let text = value.trim().trim_start_matches("0x");
+    u32::from_str_radix(text, 16)
+        .ok()
+        .or_else(|| value.trim().parse::<u32>().ok())
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Un panic in modalità finestra non ha una console: lascia una traccia
     // leggibile accanto ai dati, così un errore dell'interfaccia non sparisce.
@@ -93,6 +100,92 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             app.db_path.display()
         );
         std::process::exit(if ok { 0 } else { 2 });
+    }
+    if let Some(pos) = args.iter().position(|a| a == "--pcode-smoke") {
+        // Verifica dal binario prodotto che il registry dinamico risolva
+        // l'indirizzo. Un errore P-Code e' un esito tipizzato, non un abort.
+        let address = args.get(pos + 1).and_then(|value| pcode_address(value)).unwrap_or(0x27119b26);
+        match microsoft_money_rust::translated::api::pcode_run_typed(address, 1 << 20) {
+            Ok(()) => println!(
+                "{{\"pcode\":\"ok\",\"address\":\"{:08x}\",\"exit\":0}}",
+                address
+            ),
+            Err(error) => println!(
+                "{{\"pcode\":\"typed_error\",\"address\":\"{:08x}\",\"dettaglio\":\"{}\",\"exit\":0}}",
+                address, error
+            ),
+        }
+        return Ok(());
+    }
+    if let Some(pos) = args.iter().position(|a| a == "--pcode-coverage") {
+        let catalog = args
+            .get(pos + 1)
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from("audit/translation/PCODE_CATALOG.json"));
+        match microsoft_money_rust::translated::api::pcode_coverage(&catalog) {
+            Ok((expected, served, missing)) => {
+                println!(
+                    "{{\"pcode\":\"coverage\",\"expected\":{},\"served\":{},\"missing\":{},\"complete\":{}}}",
+                    expected,
+                    served,
+                    missing.len(),
+                    expected == served && missing.is_empty()
+                );
+                if expected != served || !missing.is_empty() {
+                    std::process::exit(1);
+                }
+            }
+            Err(error) => {
+                eprintln!("{{\"pcode\":\"loader_error\",\"dettaglio\":\"{}\"}}", error);
+                std::process::exit(2);
+            }
+        }
+        return Ok(());
+    }
+    if let Some(pos) = args.iter().position(|a| a == "--pcode-smoke-many") {
+        let Some(path) = args.get(pos + 1) else {
+            eprintln!("Uso: Money2000Rust --pcode-smoke-many <indirizzi.json>");
+            std::process::exit(2);
+        };
+        let text = std::fs::read_to_string(path)?;
+        let value: serde_json::Value = serde_json::from_str(&text)?;
+        let Some(items) = value.get("addresses").and_then(|value| value.as_array()) else {
+            eprintln!("JSON senza array `addresses`");
+            std::process::exit(2);
+        };
+        let mut failures = 0usize;
+        for item in items {
+            let batch = item.get("batch").and_then(|value| value.as_str()).unwrap_or("?");
+            let Some(address) = item.get("address").and_then(|value| value.as_str()).and_then(pcode_address) else {
+                println!("{{\"batch\":\"{}\",\"address\":\"?\",\"status\":\"bad_address\",\"exit\":2}}", batch);
+                failures += 1;
+                continue;
+            };
+            match microsoft_money_rust::translated::api::pcode_run_typed(address, 1 << 20) {
+                Ok(()) => println!(
+                    "{{\"batch\":\"{}\",\"address\":\"{:08x}\",\"status\":\"ok\",\"exit\":0}}",
+                    batch, address
+                ),
+                Err(error) => {
+                    let missing = matches!(
+                        error,
+                        microsoft_money_rust::translated::pcode_dynamic::PcodeRunError::AddressNotFound(_)
+                            | microsoft_money_rust::translated::pcode_dynamic::PcodeRunError::Loader(_)
+                    );
+                    if missing {
+                        failures += 1;
+                    }
+                    println!(
+                        "{{\"batch\":\"{}\",\"address\":\"{:08x}\",\"status\":\"typed_error\",\"dettaglio\":\"{}\",\"exit\":0}}",
+                        batch, address, error
+                    );
+                }
+            }
+        }
+        if failures > 0 {
+            std::process::exit(1);
+        }
+        return Ok(());
     }
     if let Some(pos) = args.iter().position(|a| a == "--reset-seed") {
         // Rigenera un archivio dimostrativo dal seed incorporato, senza aprire
@@ -344,7 +437,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let app = ui::app::headless_app_at(&microsoft_money_rust::storage::default_db_path());
             let maximize = !args.iter().any(|a| a == "--windowed");
             // 1360x725 è l'area cliente delle catture dell'originale.
-            ui::shell::run("File personale - Microsoft Money", 1360, 725, maximize, app)?;
+            ui::shell::run("Cifra — Archivio personale", 1360, 725, maximize, app)?;
             return Ok(());
         }
         #[cfg(not(windows))]

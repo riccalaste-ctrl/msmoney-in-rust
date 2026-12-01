@@ -1,7 +1,7 @@
 {
-  "tool": "golden.py v2",
+  "tool": "golden.py v3",
   "archive": {
-    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference_aggiornato.mny",
     "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
   },
   "binaries": {
@@ -85,15 +85,12 @@
   "expected_title": "",
   "title_seal": "460473048a15a3488575095a19b68a23977e938f9be1a6f31fcf7c7712b2a91e",
   "tab_strip_seal": "6e09cd5336d4b24ce4fb384f0ab0d5e68f3affa833f066c29fa061f13b8c05e3",
+  "status": "exact",
+  "frozen": false,
   "client": [
     1360,
     725
   ],
   "sha256": "b59983712801ddc1d077a891a17343e67312df05597b1f84a4f945a96e341dd7",
-  "captured_at": "2026-11-09T16:43:47+00:00",
-  "status": "date-frozen",
-  "frozen": true,
-  "status_schema": 1,
-  "baseline_sha256": "b59983712801ddc1d077a891a17343e67312df05597b1f84a4f945a96e341dd7",
-  "frozen_reason": "contenuto dipende dalla data corrente; certificato congelato"
+  "captured_at": "2026-11-14T10:27:14+00:00"
 }

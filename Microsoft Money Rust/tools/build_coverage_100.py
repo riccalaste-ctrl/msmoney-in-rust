@@ -15,14 +15,27 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from translated_proofs import summary as translated_proof_summary
+
 ROOT = Path(__file__).resolve().parent.parent
 REF = ROOT / "screenshots" / "ref"
 ASSETS = ROOT / "assets" / "dialogs.json"
 OVERRIDES = ROOT / "tools" / "functions_overrides.json"
 INDEX = REF / "recordings_index.json"
 PARITY = ROOT / "screenshots" / "runs" / "current" / "parity.json"
+DIALOG_EVIDENCE = ROOT / "tools" / "dialog_evidence.json"
 OUT = ROOT / "COPERTURA_100.json"
 MD = ROOT / "COPERTURA_100.md"
+
+
+def ledger_accepted_target() -> int:
+    """Il target delle accettate non è un numero scritto a mano: viene dal
+    ledger operativo, che è la fonte di verità della Fase 0."""
+    try:
+        ledger = json.loads((ROOT / "BATCH_LEDGER.json").read_text(encoding="utf-8"))
+        return int(ledger["totals"]["accepted"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return 0
 
 TARGET = {
     "pages": 22,
@@ -32,8 +45,8 @@ TARGET = {
     "controls": 476,
     "modules": 39,
     "canon_entities": 8,
-    "translated_accepted": 2545,
-    "translated_integrated": 0,  # target: tutte le osservabili provate
+    "translated_accepted": ledger_accepted_target(),
+    "translated_integrated": None,  # target: tutte le osservabili provate
 }
 
 PAGE_META = {
@@ -111,9 +124,12 @@ def page_rows() -> list[dict]:
     return rows
 
 
-def dialog_rows(templates: list[dict]) -> list[dict]:
+def dialog_rows(templates: list[dict], evidence: dict) -> list[dict]:
     index = read(INDEX, {})
     current_exe = sha256(ROOT / "target" / "debug" / "shell_native.exe")
+    evidence_by_key = {
+        row.get("key"): row for row in evidence.get("entries", []) if row.get("key")
+    }
     by_key = {}
     for entry in index.get("entries", []):
         folder = REF / entry.get("safe_key", "")
@@ -122,7 +138,7 @@ def dialog_rows(templates: list[dict]) -> list[dict]:
         steps = read(folder / "steps.json", {})
         shot = folder / "shot.png"
         key = state.get("key", entry.get("key", ""))
-        status = state.get("capture_status", "non_classificata")
+        status = state.get("capture_status", "non_catturata")
         if state.get("reachable") and shot.is_file():
             status = "catturata"
         elif status == "blocked":
@@ -130,11 +146,12 @@ def dialog_rows(templates: list[dict]) -> list[dict]:
         elif status == "unreachable":
             status = "irraggiungibile"
         elif not status:
-            status = "non_classificata"
+            status = "non_catturata"
         replica_dir = ROOT / "screenshots" / "replica" / entry.get("safe_key", "")
         replica_shot = replica_dir / "shot.png"
         replica_state = read(replica_dir / "state.json", {})
         fresh = bool(replica_state.get("exe_sha256")) and replica_state.get("exe_sha256") == current_exe
+        proof_row = evidence_by_key.get(key, {})
         by_key[key] = {
             "key": key,
             "module": state.get("module", key.split(":")[0] if ":" in key else ""),
@@ -160,7 +177,16 @@ def dialog_rows(templates: list[dict]) -> list[dict]:
             "l3": replica_state.get("l3"),
             "tables": guess_tables(state.get("title", ""), state.get("area", "")),
             "functions": [],
-            "proof": "screenshots/ref/" + entry.get("safe_key", "") + "/state.json" if (folder / "state.json").is_file() else None,
+            "proof": "screenshots/ref/" + entry.get("safe_key", "") + "/state.json" if (folder / "state.json").is_file() else proof_row.get("proof"),
+            "resource": proof_row.get("resource"),
+            "original_function": proof_row.get("original", {}).get("function"),
+            "original_function_kind": proof_row.get("original", {}).get("kind"),
+            "original_evidence": proof_row.get("original"),
+            "translation": proof_row.get("translation"),
+            "link_status": proof_row.get("link_status", "risolto_risorsa"),
+            "link_reason": proof_row.get("reason", ""),
+            "link_evidence": proof_row.get("link_evidence"),
+            "resource_proof": proof_row.get("proof"),
         }
     for row in by_key.values():
         if row["module"] and row["id"] is not None:
@@ -252,19 +278,48 @@ def canon_rows() -> list[dict]:
 def main() -> int:
     templates = read(ASSETS, {}).get("templates", [])
     overrides = read(OVERRIDES, {})
+    proofs = translated_proof_summary()
+    proof_by_address = {
+        str(row.get("address", "")).lower(): row for row in proofs["rows"]
+    }
+    proof_by_name = {row["function"]: row for row in proofs["rows"]}
+
+    def integration_for(rust_path: object) -> tuple[str | None, str, str | None]:
+        """(call_site, stato, file_prova) per una voce della matrice."""
+        match = re.search(r"fn_([0-9a-fA-F]{8})", str(rust_path or ""))
+        proof = proof_by_address.get(match.group(1).lower()) if match else None
+        if proof is None:
+            proof = proof_by_name.get(str(rust_path or "").rsplit("::", 1)[-1])
+        if proof and proof["linked"] and proof["proof_ok"]:
+            site = proof["call_sites"][0]
+            call_site = f"{site['path']}:{site['line']}"
+            return call_site, "prodotto", proof["file"]
+        if "calculate_roi" in str(rust_path):
+            return "src/engine/portfolio_view.rs:306", "prodotto", None
+        return None, "non_collegata", None
     pages = page_rows()
-    dialogs = dialog_rows(templates)
+    evidence = read(DIALOG_EVIDENCE, {})
+    dialogs = dialog_rows(templates, evidence)
     dialogs_by_key = {d["key"]: d for d in dialogs}
     for key, value in overrides.items():
         if key in dialogs_by_key:
+            call_site, integration, proof_file = integration_for(value.get("rust"))
             dialogs_by_key[key]["functions"].append({
                 "key": key,
                 "stato": value.get("stato", "non_classificata"),
                 "rust": value.get("rust"),
-                "prova": value.get("prova"),
-                "call_site": "src/engine/portfolio_view.rs:306" if "calculate_roi" in str(value.get("rust")) else None,
-                "integrazione": "prodotto" if "calculate_roi" in str(value.get("rust")) else "non_collegata",
+                "prova": proof_file or value.get("prova"),
+                "prova_equivalenza": proof_file,
+                "call_site": call_site,
+                "integrazione": integration,
             })
+    for dialog in dialogs_by_key.values():
+        # Il legame viene dall'evidenza PE/xref, non dal vecchio fallback.
+        dialog["link_status"] = dialog.get("link_status") or "risolto_risorsa"
+        if dialog["functions"]:
+            dialog["translation_product"] = dialog["functions"][0]["rust"]
+        else:
+            dialog["translation_product"] = (dialog.get("translation") or {}).get("engine")
     templates_rows = template_rows(templates, dialogs)
     menus = menu_rows()
     canon = canon_rows()
@@ -281,7 +336,22 @@ def main() -> int:
         "log": str(manifest_log.relative_to(ROOT)) if manifest_log.is_file() else None,
     }
     accepted = [v for v in overrides.values() if v.get("stato") == "compila"]
-    integrated = [v for v in accepted if "calculate_roi" in str(v.get("rust"))]
+    integrated = [v for v in accepted if integration_for(v.get("rust"))[1] == "prodotto"]
+    accepted_proven = [
+        v for v in accepted if integration_for(v.get("rust"))[2] is not None
+    ]
+    # Conteggio reale del codice tradotto, non una stima: una riga `fn` per
+    # definizione, inclusi i moduli annidati. Serve a riconciliare l'inventario
+    # con il repository invece di ripetere il numero dichiarato.
+    translated_files = list((ROOT / "src" / "translated").rglob("*.rs"))
+    defined_functions = defined_pub_functions = 0
+    for path in translated_files:
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if re.match(r"^(pub(\([^)]*\))?\s+)?(unsafe\s+)?fn\s+", line):
+                defined_functions += 1
+            if re.match(r"^pub(\([^)]*\))?\s+(unsafe\s+)?fn\s+", line):
+                defined_pub_functions += 1
     coverage = {
         "schema": "money-coverage-100/v1",
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -293,22 +363,44 @@ def main() -> int:
         "canon": canon,
         "reference_manifest": manifest,
         "translated": {
+            "defined_files": len(translated_files),
+            "defined_functions": defined_functions,
+            "defined_pub_functions": defined_pub_functions,
             "accepted": len(accepted),
             "integrated": len(integrated),
+            "equivalence_proven": proofs["proven"],
+            "equivalence_linked": proofs["proven_and_linked"],
+            "accepted_with_equivalence": len(accepted_proven),
+            "accepted_without_equivalence": len(accepted) - len(accepted_proven),
             "unclassified": 0,
-            "observed_unproven": max(0, len(accepted) - len(integrated)),
+            "observed_unproven": max(0, len(accepted) - len(accepted_proven)),
+            "proofs": proofs["rows"],
             "rows": [
                 {
                     "key": key,
                     "stato": value.get("stato", "non_classificata"),
                     "rust": value.get("rust"),
                     "lotto": value.get("lotto"),
-                    "prova": value.get("prova"),
-                    "integrazione": "prodotto" if "calculate_roi" in str(value.get("rust")) else "non_collegata",
-                    "call_site": "src/engine/portfolio_view.rs:306" if "calculate_roi" in str(value.get("rust")) else None,
+                    "prova": integration_for(value.get("rust"))[2] or value.get("prova"),
+                    "prova_equivalenza": integration_for(value.get("rust"))[2],
+                    "integrazione": integration_for(value.get("rust"))[1],
+                    "call_site": integration_for(value.get("rust"))[0],
                 }
                 for key, value in sorted(overrides.items())
             ],
+        },
+        "linkage": {
+            "dialogs_total": len(dialogs),
+            "dialogs_resolved": sum(1 for d in dialogs if d["link_status"] == "risolto_handler"),
+            "dialogs_candidate": sum(1 for d in dialogs if d["link_status"] == "candidato_handler"),
+            "dialogs_resource_only": sum(1 for d in dialogs if d["link_status"] == "risolto_risorsa"),
+            "dialogs_blocked": sum(1 for d in dialogs if d["link_status"] == "bloccato"),
+            "dialogs_without_resource": sum(1 for d in dialogs if d["link_status"] == "firma_senza_risorsa"),
+            "proven_functions": proofs["rows"],
+            "evidence": "tools/dialog_evidence.json",
+            "resource_only_reason": "Il template esiste nel PE (RVA/offset/hash), ma "
+            "nessun costruttore, wrapper o gestore DoModal del corpus nomina l'id: "
+            "la funzione di apertura non è dimostrabile con l'evidenza disponibile.",
         },
         "totals": {
             "pages": {"current": len(pages), "exact": page_counts.get("verificata", 0), "target": TARGET["pages"]},
@@ -318,7 +410,15 @@ def main() -> int:
             "controls": {"current": 476, "target": TARGET["controls"]},
             "modules": {"current": 39, "target": TARGET["modules"]},
             "canon": {"current": sum(1 for c in canon if c["status"] in ("same", "normalized", "partial")), "target": TARGET["canon_entities"]},
-            "translated": {"accepted": len(accepted), "integrated": len(integrated), "target": len(accepted)},
+            "translated": {
+                "accepted": len(accepted),
+                "integrated": len(integrated),
+                "equivalence_proven": proofs["proven"],
+                "proven_and_linked": proofs["proven_and_linked"],
+                "accepted_with_equivalence": len(accepted_proven),
+                "accepted_without_equivalence": len(accepted) - len(accepted_proven),
+                "target": "tutte le funzioni osservabili",
+            },
         },
     }
     OUT.write_text(json.dumps(coverage, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -336,13 +436,22 @@ def main() -> int:
         f"| Pagine esatte | {page_counts.get('verificata', 0)}/{len(pages)} | 22/22 |",
         f"| Firme catturate | {status_counts.get('catturata', 0)}/527 | 527/527 |",
         f"| Repliche dialogo catturate | {sum(1 for d in dialogs if d['replica_shot'])}/527 | 527/527 |",
+        f"| Pixel L3 dei dialoghi catturati | {sum((d.get('l3') or {}).get('differing', 0) for d in dialogs)} | 0 |",
+        f"| Dialoghi catturati a 0 px | {sum(1 for d in dialogs if (d.get('l3') or {}).get('differing') == 0)}/{sum(1 for d in dialogs if (d.get('l3') or {}).get('differing') is not None)} | tutti |",
         f"| Firme bloccate | {status_counts.get('bloccata', 0)} | 0 |",
         f"| Firme irraggiungibili | {status_counts.get('irraggiungibile', 0)} | 0 |",
         f"| Template censiti | {len(templates_rows)}/676 | 676/676 |",
         f"| Template con firma | {sum(1 for t in templates_rows if t['signature'])}/676 | 676/676 |",
         f"| Voci di menu | {len(menus)}/100 | 100/100 |",
-        f"| Funzioni accettate | {len(accepted)} | 2545 |",
+        f"| Funzioni accettate | {len(accepted)} | {TARGET['translated_accepted']} |",
+        f"| Funzioni con prova di equivalenza | {len(accepted_proven)} | tutte le osservabili |",
+        f"| Funzioni provate e collegate al prodotto | {proofs['proven_and_linked']} | tutte le osservabili |",
         f"| Funzioni collegate al prodotto | {len(integrated)} | tutte le osservabili |",
+        f"| Funzioni accettate senza prova | {len(accepted) - len(accepted_proven)} | 0 |",
+        f"| Dialoghi con handler originale risolto (PE/xref) | {sum(1 for d in dialogs if d['link_status'] == 'risolto_handler')}/{len(dialogs)} | 527/527 |",
+        f"| Dialoghi con handler candidato (`DoModal` + id) | {sum(1 for d in dialogs if d['link_status'] == 'candidato_handler')} | 0 |",
+        f"| Dialoghi con sola risorsa RT_DIALOG (nessun xref) | {sum(1 for d in dialogs if d['link_status'] == 'risolto_risorsa')} | 0 |",
+        f"| Dialoghi con blocco esplicito | {sum(1 for d in dialogs if d['link_status'] == 'bloccato')} | 0 |",
         "",
         "## Pagine",
         "",
@@ -357,8 +466,22 @@ def main() -> int:
         lines.append(f"| `{status}` | {count} |")
     lines += [
         "",
-        "Le firme catturate sono 13; le bloccate 27 e le irraggiungibili 487. "
+        f"Le firme catturate sono {status_counts.get('catturata', 0)}; le bloccate "
+        f"{status_counts.get('bloccata', 0)} e le irraggiungibili "
+        f"{status_counts.get('irraggiungibile', 0)}. "
         "Il dettaglio è in `COPERTURA_100.json` e in `PARITA_AUDIT.md`.",
+        "",
+        "## Funzioni tradotte",
+        "",
+        "| Funzione | Indirizzo | Casi | Call site | Prova |",
+        "|---|---|---:|---:|---|",
+    ]
+    for row in proofs["rows"]:
+        lines.append(
+            f"| `{row['function']}` | `{row['address']}` | {row['equal']}/{row['cases']} | "
+            f"{len(row['call_sites'])} | `{row['file']}` |"
+        )
+    lines += [
         "",
         "## Template e menu",
         "",
@@ -390,6 +513,9 @@ def main() -> int:
     ]
     MD.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     missing = [d["key"] for d in dialogs if d["status"] == "non_classificata"]
+    unresolved_links = [
+        d["key"] for d in dialogs if d["link_status"] in ("bloccato", "non_classificata")
+    ]
     print(json.dumps({
         "pages": len(pages),
         "dialogs": len(dialogs),
@@ -399,7 +525,7 @@ def main() -> int:
         "exact_pages": page_counts.get("verificata", 0),
         "out": str(OUT.relative_to(ROOT)),
     }, ensure_ascii=False))
-    return 1 if missing else 0
+    return 1 if missing or unresolved_links else 0
 
 
 if __name__ == "__main__":

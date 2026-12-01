@@ -1,0 +1,17 @@
+{
+  "area": "investimenti",
+  "atteso": 40,
+  "equal": true,
+  "extra": {
+    "regola": "un solo arrotondamento ai centesimi"
+  },
+  "fonte": "investment_tx degli archivi originali: importo scritto dall'originale = prezzo × quote",
+  "generato_da": "src/bin/calcoli_prove.rs",
+  "id": "investments__prezzo_per_quote",
+  "input": {
+    "archivi": 8,
+    "righe_confrontabili": 40
+  },
+  "kind": "fixture",
+  "ottenuto": 40
+}

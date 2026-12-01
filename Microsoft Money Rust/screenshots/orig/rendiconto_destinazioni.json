@@ -1,7 +1,7 @@
 {
-  "tool": "golden.py v2",
+  "tool": "golden.py v3",
   "archive": {
-    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference_aggiornato.mny",
     "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
   },
   "binaries": {
@@ -81,19 +81,16 @@
     "Altro"
   ],
   "page": "rendiconto_destinazioni",
-  "method": "WM_COMMAND 159 + LB_SETCURSEL 0 («Destinazioni di spesa») + BM_CLICK su «Vai a rendic./grafico»",
+  "method": "WM_COMMAND 159 + BM_CLICK sul gruppo «Spese personali» + LB_SETCURSEL 0 («Destinazioni di spesa») + BM_CLICK su «Vai a rendic./grafico»",
   "expected_title": "Destinazioni di spesa",
   "title_seal": "d80600677eddc74fdff4173da85e483f95dac4f7cc1b58ba84587058da6d394e",
   "tab_strip_seal": "6e09cd5336d4b24ce4fb384f0ab0d5e68f3affa833f066c29fa061f13b8c05e3",
+  "status": "exact",
+  "frozen": false,
   "client": [
     1360,
     725
   ],
-  "sha256": "11b4c40e725312d0771ad0fb5f7cc346e3a9bea3ceb7da4f00f04f49c805b669",
-  "captured_at": "2026-11-09T16:42:08+00:00",
-  "status": "date-frozen",
-  "frozen": true,
-  "status_schema": 1,
-  "baseline_sha256": "11b4c40e725312d0771ad0fb5f7cc346e3a9bea3ceb7da4f00f04f49c805b669",
-  "frozen_reason": "contenuto dipende dalla data corrente; certificato congelato"
+  "sha256": "32a7c19ba6e31a530177d8fac743640916c345cdaf14adb7a02eaac15fb22f9c",
+  "captured_at": "2026-11-14T10:27:34+00:00"
 }

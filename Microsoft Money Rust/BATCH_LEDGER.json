@@ -1,15 +1,15 @@
 {
-  "generated": "2026-11-13",
+  "generated": "2026-11-14",
   "manifest": "corpus\\pcode_bench\\massive\\batches\\manifest.json",
   "manifest_sha256": "a2b7b64c68d3b672dce3f634ba82c902fd35bc45a4e53d14b4fd49b101493e0a",
   "overrides": "tools\\functions_overrides.json",
-  "overrides_sha256": "ce9245256e7a3169464b2bb0fc791b047047a827359f4c7c37a0c1d4a1b1f033",
+  "overrides_sha256": "510b40f83a6d850c38835a5a7e19dc9a55bc630c5c1e7686f9c14dfbac5bfc5f",
   "batch_dir": "corpus\\pcode_bench\\massive\\batches",
   "artifacts_dir": "corpus\\pcode_bench\\massive\\run\\artifacts",
   "totals": {
     "batches": 314,
     "functions": 130629,
-    "accepted": 2545,
+    "accepted": 2547,
     "unsupported_functions": 78,
     "compiled_batches": 314,
     "semantic": {
@@ -74,7 +74,7 @@
       "inv7": {
         "batches": 11,
         "functions": 5183,
-        "accepted": 199,
+        "accepted": 201,
         "unsupported": 6
       },
       "itircl": {
@@ -563,7 +563,9 @@
         "accepted": 1,
         "unsupported": 3
       }
-    }
+    },
+    "equivalence_proven": 12,
+    "equivalence_linked": 12
   },
   "batches": [
     {
@@ -1055,7 +1057,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/461 accettate nella matrice",
-      "batch_sha256": "330622393dcbbe1a35799950c5997ee6b7689109cf1b72519446fa8ed113b340"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_cabinet_0000.raw",
@@ -1313,7 +1317,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 2/228 accettate nella matrice",
-      "batch_sha256": "fc2f189e8f34c8db5036f86c66e679ec213a12300a49368e39a5435f1b36a0d1"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_calutil_0000.raw",
@@ -1626,7 +1632,9 @@
         "src/translated/calutil.rs; cargo check --all-targets; wrapper QueryInterface con IID e uscita nulla"
       ],
       "notes": "P-Code compilato; 26/279 accettate nella matrice",
-      "batch_sha256": "81b6a45ffc46fbd16b7cfa1c0260c9e4dfa9844864f5cb3a064fbdc28a712c42"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_compdll_0000.raw",
@@ -1877,7 +1885,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/219 accettate nella matrice",
-      "batch_sha256": "bf8698bdb565f95beddbd1dc52910d8fd4d79e380125adc1830c9520e76df07a"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_dbcnv99_0000.raw",
@@ -2407,7 +2417,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "3f0ee2ab61257218516c81ae5e73dfbf88f1ed69ba5747d76b11f8300df0437a"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_dbcnv99_0001.raw",
@@ -2938,7 +2950,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 13/500 accettate nella matrice",
-      "batch_sha256": "06c63644625b1112a402bcb8e3ec305be1bf0bcc35791bd2c6cc5d9c68d1832c"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_dbcnv99_0002.raw",
@@ -3466,7 +3480,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "fea8dcf5ee9ef579c06b6001b3b1e84e794a34c261ed483d46de3022906887ac"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_dbcnv99_0003.raw",
@@ -3856,7 +3872,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "dde514df551a2a05ea75edc75092d56d6fecc21732513abfaa4dad83e71c6071"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_eulareg_0000.raw",
@@ -3977,7 +3995,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "f5515f916b3d23d665d14f014856a88a65c6fc04e78748f8ec1f1a6c42bf0ae4"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_hhctrl_0000.raw",
@@ -4508,7 +4528,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 3/500 accettate nella matrice",
-      "batch_sha256": "2b1e77ca9c86df5235f6f5a0b32ec40de636fcc1aa847d736d601257129cde3d"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_hhctrl_0001.raw",
@@ -5039,7 +5061,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 9/500 accettate nella matrice",
-      "batch_sha256": "dec8b4615697e7b7b1fc3f9c702d723806c44b4a1408d36b7138cbc088a311c7"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_hhctrl_0002.raw",
@@ -5572,7 +5596,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "9fab1bdd1b20882db15409523f4de42e050e618cd1c2ff892a154fe3c3dace4b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_hhctrl_0003.raw",
@@ -6035,7 +6061,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "70785e39697be65a68bcf62317f6c12dfe356132dac9161c06fe5f578d063e82"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_imagehlp_0000.raw",
@@ -6347,7 +6375,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "2247a0f1d6ab681faa98ffd211a6c8a1c858d4db9268701989b5e3dd2d93afef"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_imgwalk_0000.raw",
@@ -6427,7 +6457,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "e12263b9482457f0341f6c9861884828cb7ae60c2294e5181252ae1b53071946"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_inv7_0000.raw",
@@ -6961,7 +6993,9 @@
         "src/translated/inv7.rs; generato dal decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 10/500 accettate nella matrice",
-      "batch_sha256": "08f3a28d40383aac936b41d1ce0860b13319d51cbe2b3f07985c1f4b06fe6cbb"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_inv7_0001.raw",
@@ -7492,7 +7526,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 9/500 accettate nella matrice",
-      "batch_sha256": "19468eafd191feeb6fbc71f631ecc86dcebad655be30bb76421fc6d8371ae1a1"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_inv7_0002.raw",
@@ -8026,7 +8062,9 @@
         "test inv7_corretto_0002; cargo test --lib inv7_corretto_0002"
       ],
       "notes": "P-Code compilato; 72/500 accettate nella matrice",
-      "batch_sha256": "b0cdb44c194c92d8f3d60b4ca594965a28e6c846e4bb8d032e7bd89c28fdd48a"
+      "equivalence_proofs": 1,
+      "equivalence_linked": 1,
+      "equivalence_cases": 8
     },
     {
       "batch": "batch_inv7_0003.raw",
@@ -8560,7 +8598,9 @@
         "src/translated/inv7_1b83.rs; generato dal decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 8/500 accettate nella matrice",
-      "batch_sha256": "c46a79e470b8e3b78d0b243dadacd6667908d1ecf7cb23222ccb832bcec6081e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_inv7_0004.raw",
@@ -9094,7 +9134,9 @@
         "src/translated/inv7.rs; generato dal decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 15/500 accettate nella matrice",
-      "batch_sha256": "72bf7b755294baf8eca260bed46c737b116c9922554ab218383b1265578dff15"
+      "equivalence_proofs": 2,
+      "equivalence_linked": 2,
+      "equivalence_cases": 25
     },
     {
       "batch": "batch_inv7_0005.raw",
@@ -9625,7 +9667,9 @@
         "src/translated/inv7_1b82.rs; generato dal decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 6/500 accettate nella matrice",
-      "batch_sha256": "953104cb06c0ea7f3cdcd28878d7ffd36345736550b4d6bb034f0259d2d2b77e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_inv7_0006.raw",
@@ -10156,7 +10200,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 30/500 accettate nella matrice",
-      "batch_sha256": "66e81c0733530a039fc0b97a0106096ea2d5b82696ef33f9bb152f8de939d116"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_inv7_0007.raw",
@@ -10689,7 +10735,9 @@
         "src/translated/inv7_1b82.rs; generato dal decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 5/500 accettate nella matrice",
-      "batch_sha256": "715d61054feecf055605fcaf7f9a7b9d7fd5cb39ead2d7c10c10f93b4708e89e"
+      "equivalence_proofs": 1,
+      "equivalence_linked": 1,
+      "equivalence_cases": 7
     },
     {
       "batch": "batch_inv7_0008.raw",
@@ -11201,8 +11249,8 @@
       "pcode_ops": 136629,
       "unsupported_functions": 0,
       "unsupported_by_opcode": {},
-      "accepted": 7,
-      "accepted_percent": 1.4,
+      "accepted": 8,
+      "accepted_percent": 1.6,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::inv7",
       "prerequisites": {
@@ -11214,7 +11262,7 @@
         "ui_com": 157,
         "large": 17
       },
-      "proof_count": 6,
+      "proof_count": 7,
       "proofs": [
         "src/translated/inv7_1b83.rs; generato dal decompilato; cargo check --all-targets",
         "src/translated/inv7_1b82.rs; generato dal decompilato; cargo check --all-targets",
@@ -11222,8 +11270,10 @@
         "src/translated/inv7_1b80.rs; generato dal decompilato; cargo check --all-targets",
         "src/translated/inv7.rs; generato dal decompilato; cargo check --all-targets"
       ],
-      "notes": "P-Code compilato; 7/500 accettate nella matrice",
-      "batch_sha256": "ae04ebdc8e41d8568d8bd44e8c4ebf3ff06d3afe745daacd935a586a7535339b"
+      "notes": "P-Code compilato; 8/500 accettate nella matrice",
+      "equivalence_proofs": 1,
+      "equivalence_linked": 1,
+      "equivalence_cases": 16
     },
     {
       "batch": "batch_inv7_0009.raw",
@@ -11738,8 +11788,8 @@
         "ROUND": 1,
         "CALLOTHER": 5
       },
-      "accepted": 28,
-      "accepted_percent": 5.6,
+      "accepted": 29,
+      "accepted_percent": 5.8,
       "semantic_status": "in_lavorazione",
       "module_target": "translated::inv7",
       "prerequisites": {
@@ -11751,16 +11801,18 @@
         "ui_com": 94,
         "large": 3
       },
-      "proof_count": 6,
+      "proof_count": 7,
       "proofs": [
+        "proofs/translated/inv7__600bd7d9__valid_date_params.json",
         "src/translated/inv7_1b79.rs; generato dal decompilato; cargo check --all-targets",
         "src/translated/inv7.rs; generato dal decompilato; cargo check --all-targets",
         "src/translated/inv7_1b82.rs; generato dal decompilato; cargo check --all-targets",
-        "src/translated/inv7_1b80.rs; generato dal decompilato; cargo check --all-targets",
-        "src/translated/inv7_1b81.rs; generato dal decompilato; cargo check --all-targets"
+        "src/translated/inv7_1b80.rs; generato dal decompilato; cargo check --all-targets"
       ],
-      "notes": "P-Code compilato; 28/500 accettate nella matrice",
-      "batch_sha256": "fb2015c16e3c047df9590572d2de0494ebcd5efcadcf1ad9280c894f90582821"
+      "notes": "P-Code compilato; 29/500 accettate nella matrice",
+      "equivalence_proofs": 7,
+      "equivalence_linked": 7,
+      "equivalence_cases": 72
     },
     {
       "batch": "batch_inv7_0010.raw",
@@ -11976,7 +12028,9 @@
         "src/translated/inv7_1b81.rs; generato dal decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 9/183 accettate nella matrice",
-      "batch_sha256": "f1f834991186201931f4c4bd655807678011decd9b5fe801eb23f74492652e5c"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_itircl_0000.raw",
@@ -12506,7 +12560,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 3/500 accettate nella matrice",
-      "batch_sha256": "756f1592f951a2e968a0aaeb67a2a542857dd43f63d6fd2ab302445fe1fa9d63"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_itircl_0001.raw",
@@ -12759,7 +12815,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 1/223 accettate nella matrice",
-      "batch_sha256": "0ddfc20a3279815ea0c13bd89976f1d923d619ffeb81d14f1834f9277e0c8f33"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_itss_0000.raw",
@@ -13289,7 +13347,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 3/500 accettate nella matrice",
-      "batch_sha256": "0015cfaee5ec2e8fb7132db93f8c7995f3e52f6ce67fae0b104935bde4c5e48e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_itss_0001.raw",
@@ -13452,7 +13512,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "7f1e91f931e6afd6828ac43c1b8e999e29251ee06d220bad7707113e185cfecf"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_j3cvt_0000.raw",
@@ -13982,7 +14044,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 4/500 accettate nella matrice",
-      "batch_sha256": "c4480a5ec83782ffd88ee12e89e298d65251d6d79e8bde16543d9e9a769c6d06"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_j3cvt_0001.raw",
@@ -14119,7 +14183,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "1fdf6594496d0bce96ed102be343cd4c54b6e0280644c1e49022bf7cbc79064b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mcshdlr_0000.raw",
@@ -14264,7 +14330,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "b5ea169f8f4e6dc57060f5171b7749347115a6a55218f8ba580b034a001afce8"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mcsync_0000.raw",
@@ -14794,7 +14862,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "febfddc00f6f09ee1408c86167e43d1ccec41bd70ec8b5ec45cea09290f7ab1e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mcsync_0001.raw",
@@ -14886,7 +14956,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "e6eb2414bf2b4f360ee177baba3d5cedcfa93eeec7855e1f3071eb25f0999585"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0000.raw",
@@ -15416,7 +15488,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "390718f2892e201a66f3528d3493e0cc975a326ac3e2b6c047895f7d83705d23"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0001.raw",
@@ -15944,7 +16018,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "ff2885d425f9c04723a04ef640869bc6c55bfd8b782ad8c537a323cb1193288f"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0002.raw",
@@ -16472,7 +16548,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "106001a6a8697d5e1f167ff4da10746374ac0bdaeb85ca6e51d5ab4c4ac2bdcb"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0003.raw",
@@ -17000,7 +17078,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "039359837f1dddd53130f7ef1a4ce5bf69ac322feefb79ddc647eba0c34f7b08"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0004.raw",
@@ -17530,7 +17610,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "91d16ece2d8f2d911014da4493cf34784f42c68431cc6b9949b1f4338958c304"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0005.raw",
@@ -18058,7 +18140,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "256df757dc630d31867ff255d39467cafd768c29201a039a9c2046e71c385e7b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0006.raw",
@@ -18586,7 +18670,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "ed9662439521e9d566ba96772b889123f15a250352e83c4f937947e465f8746f"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0007.raw",
@@ -19114,7 +19200,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "f273d7e4afff3db1808dca0c5c96315c0bb6d363c1d4fb2a2c77ef2b37242958"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0008.raw",
@@ -19642,7 +19730,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "5640b2575c651c43a3d6b6f74b8d8112686a58f6e8838d510ebd6d4c42f04a83"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0009.raw",
@@ -20170,7 +20260,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "65da32360e629a9e695da7a5640104ee4771a1bb1ff42ec67d41569931ecc6d2"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0010.raw",
@@ -20698,7 +20790,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "e7c22564bfaf1bfc25ac06023becb99568d2c6647ac0afa4b69860966756f368"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0011.raw",
@@ -21230,7 +21324,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "382551ed213cd62cdf0ae57ade59a671efc1644ee275d06e503e8e683fab8328"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0012.raw",
@@ -21758,7 +21854,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "3940b3326f8cd9d1e76db21467237179442d078ad01a69821a26e4af7f81fdc7"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0013.raw",
@@ -22288,7 +22386,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "9c31b57d76e122fedc5f3888d15df83e4a8868344d238f154f50a14a9dacc2ee"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0014.raw",
@@ -22816,7 +22916,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "99d4df7f48f329a40642f8b72125f4bc414021c12ca45b741fc43cbd0b123bbd"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0015.raw",
@@ -23344,7 +23446,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "9b9b3c72953cc5509fcad74db37ace4a4a022ad3d9aafcec6f75fbfc3dab7c27"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0016.raw",
@@ -23872,7 +23976,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "ecc8b708289c443dfd1f26e35113e90b319cf4cbd998307be59db66ce4949e93"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mfc42_0017.raw",
@@ -23969,7 +24075,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "29ea4c084b2e7bc031879860984810ab1cede3e08ca322d882f96f187830313d"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyadv_0000.raw",
@@ -24499,7 +24607,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 2/500 accettate nella matrice",
-      "batch_sha256": "54e14648233600a1dd054bf5a766ca8d42ffdb41b5e4d85f5ced267cee8a3ff9"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyadv_0001.raw",
@@ -24726,7 +24836,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "1aa3a575c73014c05d778a5d7bf281809e91fc3c729f82e74c2eabed2f410272"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyagent_0000.raw",
@@ -25257,7 +25369,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 2/500 accettate nella matrice",
-      "batch_sha256": "70ce5c9ffbe3cba2172db38f11184125052f20118b80792c85975290c4e3838b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyagent_0001.raw",
@@ -25298,7 +25412,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "656ada4299384419df1fbe9a2cc64fc8afa21d23888e6779cdd0a50c0f8e4fe7"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnycore_0000.raw",
@@ -25515,7 +25631,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "a4da1b0127f4180483c753396937beb25cdb55293b09b1fb8877c10d620e0b83"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyimprt_0000.raw",
@@ -25547,7 +25665,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "63aca7528fdb4e156ce74be2d0faf6c48cf32ea51caab3bddd9ffff7f007726d"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyinet_0000.raw",
@@ -25943,7 +26063,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 3/366 accettate nella matrice",
-      "batch_sha256": "a9b158520cd5eb91f255e6c8d398b770c5412981f22be845f989999e7c179279"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0000.raw",
@@ -26473,7 +26595,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 174/500 accettate nella matrice",
-      "batch_sha256": "14bcf050bd8c23c45765e03f51e1a160fb19630c72a841f0e4dd26cfa45fc590"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0001.raw",
@@ -27003,7 +27127,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 251/500 accettate nella matrice",
-      "batch_sha256": "cd8420c84e02682e78d8b7eabbe51797a3ec81c859861e6cc74c0cc8f10a7aed"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0002.raw",
@@ -27533,7 +27659,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 40/500 accettate nella matrice",
-      "batch_sha256": "de833cc32593d5ef94db17b71efbf83ab9382410575b5bde77812fdc340bd6ee"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0003.raw",
@@ -28063,7 +28191,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 5/500 accettate nella matrice",
-      "batch_sha256": "9ddd3496bfbeca60dac23d6c06f957986f64c8d6d935b8b2795767fdeb08793b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0004.raw",
@@ -28593,7 +28723,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 12/500 accettate nella matrice",
-      "batch_sha256": "b697480c6a0bcc35cb1ba5b5ee937b168f217456f92d5f119f932556dcc7fdd1"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0005.raw",
@@ -29123,7 +29255,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 20/500 accettate nella matrice",
-      "batch_sha256": "2e2526695af73a18f8b25e2477eae91870f600e4ef8ce681932e55b2f1bdb73f"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0006.raw",
@@ -29653,7 +29787,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 5/500 accettate nella matrice",
-      "batch_sha256": "3feff91adaa61e1f63cbbc7f86ae121cfe09fa5e58433af13d357a1da947b937"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0007.raw",
@@ -30183,7 +30319,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 14/500 accettate nella matrice",
-      "batch_sha256": "39cae04a92997336cfe4ab0cabce9b40aaa1dce92eb5d9d947639f68ba9538a5"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0008.raw",
@@ -30713,7 +30851,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 26/500 accettate nella matrice",
-      "batch_sha256": "acdbce23304e5f555998b97ccd055fecd3c5f2690e1c19255915178d2b46d3c0"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0009.raw",
@@ -31243,7 +31383,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 33/500 accettate nella matrice",
-      "batch_sha256": "bb24b1337c34e96149467734f4875af386a513d7b64e6b241e6766efdce10f9a"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0010.raw",
@@ -31773,7 +31915,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 3/500 accettate nella matrice",
-      "batch_sha256": "23fffa092c7effb02a85ad1cb36c0673cc64c688b8d4c7806c7f945b41852072"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0011.raw",
@@ -32303,7 +32447,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 3/500 accettate nella matrice",
-      "batch_sha256": "588efc1185874a9f5497ad5396c5cc6d2902e0e43601841c8e9913e88f3d4ad8"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0012.raw",
@@ -32833,7 +32979,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 12/500 accettate nella matrice",
-      "batch_sha256": "f308eeb992dad41e2b6eeab5d12bd4fdceac66e3086f27f94701fc62bcb0f4a0"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0013.raw",
@@ -33363,7 +33511,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 7/500 accettate nella matrice",
-      "batch_sha256": "ed780a524db78e7db16486768be0ab14103a2d222f95a4a17b52310ca16c1b5d"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0014.raw",
@@ -33893,7 +34043,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 4/500 accettate nella matrice",
-      "batch_sha256": "db6a2f21afbc1c87542de58af4cb3af30653c721df869d642d770ccde0a90dfa"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0015.raw",
@@ -34423,7 +34575,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 3/500 accettate nella matrice",
-      "batch_sha256": "7b8a643defc393cd29ac743eef7497bea1863b364bb30ad060321c86fff56ad4"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0016.raw",
@@ -34953,7 +35107,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 10/500 accettate nella matrice",
-      "batch_sha256": "495302269d2e3a51eb01699f5e2ef1c9e723c3d6f77e7a33ed27b9276cb98f35"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0017.raw",
@@ -35483,7 +35639,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 10/500 accettate nella matrice",
-      "batch_sha256": "5f4eed5771eefa3b95385c062ea08912b1f4e475fbd7600270e31524af583fe7"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0018.raw",
@@ -36013,7 +36171,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 12/500 accettate nella matrice",
-      "batch_sha256": "a6a217b6ef33fd6cc7b0fe5a63750f3ae78770d05874885739e2fbf0fbbec2b2"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0019.raw",
@@ -36543,7 +36703,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 13/500 accettate nella matrice",
-      "batch_sha256": "43c6c145493bc22426cdc707fbb6a61b1a91c43ba75513ec0ed9eb7ca0c85092"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0020.raw",
@@ -37073,7 +37235,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 4/500 accettate nella matrice",
-      "batch_sha256": "93268c1f541a330218a87b19ec8ce6a6466cc7da5f6c314c472b9b04f3c20488"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0021.raw",
@@ -37603,7 +37767,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 25/500 accettate nella matrice",
-      "batch_sha256": "ce5d0bb7accd99cb7039084ef0cd83adf777eb896977e1778622ef6f643df251"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0022.raw",
@@ -38133,7 +38299,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 15/500 accettate nella matrice",
-      "batch_sha256": "4e8444ad7ef48658d379466ee419225542a5f38e1aa91a22b59d06a615f71e7f"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0023.raw",
@@ -38663,7 +38831,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 33/500 accettate nella matrice",
-      "batch_sha256": "2b4ecb3888c4046ccecb9ff8927beac4c380672d7ac4cfffa850f68cb2b38904"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0024.raw",
@@ -39193,7 +39363,9 @@
         "src/translated/mnyob99.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 10/500 accettate nella matrice",
-      "batch_sha256": "40545e8a4f6f31e36ff2fc200b97a710de2b950189f3458d21a83003097536cb"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0025.raw",
@@ -39721,7 +39893,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "88e9f12a3f85cf76468777782f6ebbb06efe87809c063c4e3fd08ef2b9781789"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0026.raw",
@@ -40249,7 +40423,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "764d1695b8a40d553ed3ed40cbcd4e512257eb3b7970d601cb2864b7dae4a231"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0027.raw",
@@ -40777,7 +40953,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "6ea961d484658ffffc464aa8b2af19ad6df26cd5f9e453277544d9cec341069f"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0028.raw",
@@ -41305,7 +41483,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "deaaa64b6a811bb7eea6036426aa0549d21f3fc877e88165db6b7cd14c1fe6c9"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0029.raw",
@@ -41833,7 +42013,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "4f7219c669e67a834a35fddd097992a7d44aa3bd0f293376102d8c60f5fe1164"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0030.raw",
@@ -42361,7 +42543,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "d1b730989c954afef2156adbf8386018c029439fe51c387cb6fab1fcaeb47950"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0031.raw",
@@ -42889,7 +43073,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "504a7437e9225059f9e7b9e979c9f3d63cdb1c304b42262cb8fad081b5ad6fc3"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0032.raw",
@@ -43417,7 +43603,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "6779b9015418623861d4a5658de5aac1b521999007038f1b55556da9f1408395"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0033.raw",
@@ -43945,7 +44133,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "d34a1202f6f061de345452de88b7dcbfb6d1dcc968133cf9d2aaedbae2a391a8"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0034.raw",
@@ -44473,7 +44663,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "41a4b9e5a32201cca8bd00c8f91b8b23cd636938a0cb55de4ba3e4d82463b47d"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0035.raw",
@@ -45001,7 +45193,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "b72256cdc6579bde39c31832be329ce3ac6d8a92f3892e2515a272cce790c7df"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0036.raw",
@@ -45529,7 +45723,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "20058e08526dfde9095fd0b0f42edf50303cbe577bab472e6ceaf700b5a23d86"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0037.raw",
@@ -46057,7 +46253,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "8406f37c82ba82595da4c4de3b5e953a9cd624b4dedb81cb989a299d5360fd2f"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0038.raw",
@@ -46585,7 +46783,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "85f43bb19adf62965dcfc55b75bfc16d33454a8e6ec6f892e7cb8e95f941a05e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0039.raw",
@@ -47113,7 +47313,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "a76a2ffaf4ac59076f8cf92ffafe0398baeb07c1820750d182f67e49b6e48d42"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0040.raw",
@@ -47641,7 +47843,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "e162bebaa17fe3408e79a429429cf966ad6e45ce99e6654111c6000ea767b078"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0041.raw",
@@ -48169,7 +48373,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "9fbfdd2c8eb6a958f1a1e605dcd7c8edf1eca0faa2136adceee024202a35a690"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0042.raw",
@@ -48697,7 +48903,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "01a1e9fd2c223d98934ffb7ea3567cf2813b445f692ef8dc8608be6fc7e83cef"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0043.raw",
@@ -49225,7 +49433,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "c1a4d5f6e8557af3049b16786a49f94b292713adc4db46b9d6a050d115449d59"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0044.raw",
@@ -49753,7 +49963,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "8dbb9325ed935791d59b1887323e03aefc7ef40cd71c138732f20d731b14b41f"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0045.raw",
@@ -50281,7 +50493,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "fdf6a5cc72f5cf2a963adf8e9b0d08105a91d92219c7c7da5c66f213c7c29718"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0046.raw",
@@ -50809,7 +51023,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "d21061af6eece458f3a700957f4deaeaccc073ec860f961bf6bc3231a0f6ed24"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0047.raw",
@@ -51337,7 +51553,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "857d48d4b855ec2c65963d054854bff0523827e9544b0fae7a107e79136ff91b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0048.raw",
@@ -51865,7 +52083,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "64a86400bf65290f7cbe50ec169eadf2fd83bdf91ff9bec754849649566d41cf"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0049.raw",
@@ -52393,7 +52613,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "13e5f9d9e5efae577f415496c2f577b9dcd8b6c0a0cfd772eea329a4c5d1f0ea"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0050.raw",
@@ -52921,7 +53143,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "5c871952e2b35229301c4df23e36caca486943d077cd86d4b6149a41a641b486"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyob99_0051.raw",
@@ -53095,7 +53319,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "289d65701dbe9c8d7d8e3d16d15ea39c853e6174fbb9e37471c104971c65c22b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyolinv_0000.raw",
@@ -53605,7 +53831,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "a544e4c80ae1060a2d2af4d57d73b9833d6a74fdc3fbcb2f606ddd0b8cb6e212"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyonl_0000.raw",
@@ -54133,7 +54361,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "e0ab9c475c8fb6644c250b7536fcefae8f1e67cab1020bd06db9cc3b3412fba9"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyonl_0001.raw",
@@ -54661,7 +54891,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "6ab6e60d9f384c1607b0cbd7cf45791c0a99a7466584f415ed326cd3944edd2b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyonl_0002.raw",
@@ -54840,7 +55072,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "ece005f6364cef0b39e4861da4a93a57dedffc866a379a3c21f7adf0136b977b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyui_0000.raw",
@@ -55367,7 +55601,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 4/497 accettate nella matrice",
-      "batch_sha256": "da67fbacd1125b1bd7c8f7645edd1923d368503e00473338f8dd0b1d0cb44645"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyutil_0000.raw",
@@ -55901,7 +56137,9 @@
         "src/translated/mnyutil.rs; cargo check --all-targets; CPipe::SetMultiThreaded, dword a +0x14"
       ],
       "notes": "P-Code compilato; 7/500 accettate nella matrice",
-      "batch_sha256": "eeb5c63b616c6113fff1b40d8d887b5221db8930781ca6fe48d17cbac04bea43"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyutil_0001.raw",
@@ -56435,7 +56673,9 @@
         "src/translated/mnyutil.rs; cargo check --all-targets; CVtabCtl::OnGetFnts, dword a 0xe4"
       ],
       "notes": "P-Code compilato; 56/500 accettate nella matrice",
-      "batch_sha256": "7e4759e547048ca8806f059fdf5fa19cfdad80c0547ed8393cf935683fb4bad9"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyutil_0002.raw",
@@ -56963,7 +57203,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "1c49b6b8b595598fba74b43af78deaa411904e9d475cb7ef339061c2952ae71e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyutil_0003.raw",
@@ -57193,7 +57435,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "a2608e445ab710e2fea032a7a9b90e32e2c88692cf61891c62742369dfdc0c87"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mnyxml_0000.raw",
@@ -57274,7 +57518,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "8db348ca74ec6948697cc120376c2a5152e17a51515cba2206d5aaa420fedbda"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_moneyreg_0000.raw",
@@ -57512,7 +57758,9 @@
         "src/translated/moneyreg.rs; cargo check --all-targets; strncpy DBCS con riempimento"
       ],
       "notes": "P-Code compilato; 40/202 accettate nella matrice",
-      "batch_sha256": "871c029f10eb3bcd7c8ab19edaac550c449c149de20f47879805494acab43c14"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpacct_0000.raw",
@@ -58043,7 +58291,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 3/500 accettate nella matrice",
-      "batch_sha256": "3e5734aefd979bf468c97f8dd04b173cc7f2dce01d87e5281157c69e49ad2872"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpacct_0001.raw",
@@ -58337,7 +58587,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "9612f693806f9a83693e6eb692c7e46bb4d49cd5ea928831821203380b5e0dd7"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpamgr_0000.raw",
@@ -58868,7 +59120,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 5/500 accettate nella matrice",
-      "batch_sha256": "a21b67427392140fe0040d982d9835a2314c5c1557f4e40b474fa23989891781"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpamgr_0001.raw",
@@ -59075,7 +59329,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "4a5a6149da57c96821a7531f8b4530b16ff0bdb1f9ac5336653bb7c338e38f6b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpbank_0000.raw",
@@ -59605,7 +59861,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "7a438db6ef88c188c3e2dfb5eb96b8b96977075210a1d0498b1754f086a11d67"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpbank_0001.raw",
@@ -60135,7 +60393,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "5e03fce5f05c40a5672fcb1eb8061827fd0afb80473908bcb53f8077c8b6b9d2"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpbank_0002.raw",
@@ -60663,7 +60923,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "d11b685972657ace6c6e5357852c2e74e521ae5b8e069fe5d313ef351d694390"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpbank_0003.raw",
@@ -60693,7 +60955,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "22f4df587139155fa3bbe08d19ee384d1710cb0ce6599b1d389cc4b0175c9ad4"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpbdgt_0000.raw",
@@ -61224,7 +61488,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 7/500 accettate nella matrice",
-      "batch_sha256": "08cc0b9021cbd01398c04a586df7dcb378285649c036c8e08e718fde9c336ccc"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpbdgt_0001.raw",
@@ -61581,7 +61847,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "b398a951c14027a0df8d77de1fd623885dbdc497b785e1812c268792a5140379"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpbill_0000.raw",
@@ -62112,7 +62380,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 6/500 accettate nella matrice",
-      "batch_sha256": "362d216a1d88f6829e8fa1a350e15f0966aa4ed91125d3d609aafa6794f2a46e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpbill_0001.raw",
@@ -62404,7 +62674,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "704def1a258bdaff129243078d171f4cbb47e7fba9490dd1141b9032c96223f2"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpcarhm_0000.raw",
@@ -62681,7 +62953,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/247 accettate nella matrice",
-      "batch_sha256": "0ca0092642bc04ef3b81bea82d13774b452bd06bbd00bd2b206bd5e57241bfef"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpcont_0000.raw",
@@ -63062,7 +63336,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/351 accettate nella matrice",
-      "batch_sha256": "1a0dddaa759ad56dc9f9cb1027e404f459cf0c8b60e09ede51511823a76bd517"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpcshfn_0000.raw",
@@ -63593,7 +63869,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 4/500 accettate nella matrice",
-      "batch_sha256": "dcf9475860d56db2515571dc3ded1748436c04da166aca88cc5f45656a1df375"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpcshfn_0001.raw",
@@ -63904,7 +64182,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "326df6a3131e1c77f7f1249a53d2e702b66503f64aaee030852fb42b84e5a2b3"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpctcls_0000.raw",
@@ -64165,7 +64445,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/231 accettate nella matrice",
-      "batch_sha256": "163e4da3215bf5ac5f308edbe7d6f79a8af3a9d7f76d8b01ce3727a855213eb8"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpdtval_0000.raw",
@@ -64422,7 +64704,9 @@
         "src/translated/mpdtval.rs; cargo check --all-targets; inizializzazione del globale DAT_004090b0"
       ],
       "notes": "P-Code compilato; 40/223 accettate nella matrice",
-      "batch_sha256": "2e94e2da5ed3e48b4e81f313a97f99ffa4f32abce942ab4cab0b9304564afdcc"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpguide_0000.raw",
@@ -64599,7 +64883,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 2/147 accettate nella matrice",
-      "batch_sha256": "df0f234c93f336932f413b079127ac5df0e4936315d900aa12f120e513295f9e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpiad_0000.raw",
@@ -65129,7 +65415,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "5bef14fa7f8e0c2632bb7cddd7696147c811e27dff9100047456d779033c7275"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpiad_0001.raw",
@@ -65617,7 +65905,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "6c848a419db6b6b042d6eecdc18f3c36b252a4c4abace4abfd6728e1e5fa8751"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpinv_0000.raw",
@@ -66147,7 +66437,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "a087c7d0f29f8182e96e9fcfc045564b071298a958c82ad98da70ea5738aa1fe"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpinv_0001.raw",
@@ -66216,7 +66508,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "b0cf513c54236f51726097c17c5581c1c3f1190258cbc8aa2d3243a75fd8d544"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpinvtr_0000.raw",
@@ -66389,7 +66683,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/143 accettate nella matrice",
-      "batch_sha256": "a583bce150e9474e521ec90e24c4954a5e42861fd17d7c97a6e49559cb909fd0"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpitint_0000.raw",
@@ -66917,7 +67213,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "3bd1dde457d551abca11d8bc9cd420202e03e0822df853b96ba464804b098f18"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpitint_0001.raw",
@@ -66967,7 +67265,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "8878d55dadddc96aab4c212f34169e4beb9eed11b08d58c69e4f7709e5c335fb"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpiue_0000.raw",
@@ -67497,7 +67797,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 2/500 accettate nella matrice",
-      "batch_sha256": "4a4f50c2480357accd337afd40ba7e420dff5de8b6df4b6846106a184db6b982"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpiue_0001.raw",
@@ -68027,7 +68329,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 2/500 accettate nella matrice",
-      "batch_sha256": "83df56fc719be6644275f050627edf1b4f7a811e22485fec2958f689c8bc0914"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpiue_0002.raw",
@@ -68332,7 +68636,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "e59939b400711a4c07cc7bb2a4e79d43996d2ef5645b6cb8150102222e67df84"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mploan_0000.raw",
@@ -68643,7 +68949,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 2/280 accettate nella matrice",
-      "batch_sha256": "2f0efa14b1ac7638b61067974e377d580e63590c0d468c84b110b39be7f84575"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mplplan_0000.raw",
@@ -69171,7 +69479,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "83af7794d52ca0699072614bb2d84a2d36bf9b735816438d566e789a0b266641"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mplplan_0001.raw",
@@ -69701,7 +70011,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "63f001c2f32232cdaa886985c3a1f322ead3a0e8cb309d988811cf115f6f0dc6"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mplplan_0002.raw",
@@ -70229,7 +70541,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "f7ccdce7364cdddd468db414770cad26ab7bf02961d82a2db9db3a121413b9cd"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mplplan_0003.raw",
@@ -70757,7 +71071,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "6f74cc3e8de5cbe499cf0cd49b84dc6baec8d02e07f68576ea8c28c2941f34cc"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mplplan_0004.raw",
@@ -71285,7 +71601,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "dad1d161cfba46d1371c49bd29ea79d06219d5fc71d3506c6fe3a0d37eb82813"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mplplan_0005.raw",
@@ -71813,7 +72131,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "31e50c5ca31959fce7f51a79a6dfc9cea8a9626f1b9101374c2f316aeb1a9502"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mplplan_0006.raw",
@@ -71878,7 +72198,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "dd99c4da073156c3c64f082896ceff74896b58c2042855b99a14df4cd8761eb3"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mplst_0000.raw",
@@ -72270,7 +72592,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/362 accettate nella matrice",
-      "batch_sha256": "3d3ee496f8cae1006bfe99cdbb538eac7d3377d9cda56db057602cb737817bd8"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mppay_0000.raw",
@@ -72460,7 +72784,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/160 accettate nella matrice",
-      "batch_sha256": "02076903ce33a2da99eb957da191df62315ab9477d059719654f0254545f6bc4"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpplan_0000.raw",
@@ -72991,7 +73317,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 2/500 accettate nella matrice",
-      "batch_sha256": "f8693491572ae637a8306f2c86b6951e60dcdf9d32e6b8c7b91258b22fd0b400"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpplan_0001.raw",
@@ -73089,7 +73417,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "a6318eb84103516fdb6947fdb4718c914a354a66b1c8bc632b430a2210ad1c04"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpport_0000.raw",
@@ -73619,7 +73949,9 @@
         "src/translated/mpport.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 13/500 accettate nella matrice",
-      "batch_sha256": "952fa9d124c7a0d05ebdb486f8f6457817bfc957c9a268ac85f3262c37803984"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpport_0001.raw",
@@ -74149,7 +74481,9 @@
         "src/translated/mpport.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 13/500 accettate nella matrice",
-      "batch_sha256": "803f58dbd7d518b663cd93dd2d7495a0aef98646d9fdd9e46b46db5c22e3cab5"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpport_0002.raw",
@@ -74679,7 +75013,9 @@
         "src/translated/mpport.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 4/500 accettate nella matrice",
-      "batch_sha256": "7aef5aa12fc2d7ae2c9beedb128ebd5dd78f67cb31c413b187882a2d5f45d906"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpport_0003.raw",
@@ -75207,7 +75543,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "379274381617ad56aa176f3ea70d96e9af725d5087e3d4f95cd99954fe4eb7ca"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpport_0004.raw",
@@ -75487,7 +75825,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "5b75f6d2d757e32d60c3233693373c95e9263a5d9f67c921dd9009eee77e5314"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mprpt_0000.raw",
@@ -76017,7 +76357,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "2012fc9b894ceb281075a5d0e832216328c36ada6c7de81c4554701ab0bc9a08"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mprpt_0001.raw",
@@ -76326,7 +76668,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "ccd863855db347784d10530e8b8df92577496fdfb8edbf1a2d3fa94ae614ddd0"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpukbiz_0000.raw",
@@ -76854,7 +77198,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "dcb7fe0969edf11e2ab56e937f93a6681ab5b64137bc3a4fcefb1a03096ccd22"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpukbiz_0001.raw",
@@ -77382,7 +77728,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "4f1c4031408b1eb65869ec23fa85aa5a83606e56881bb40a7ec6376136184c76"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpukbiz_0002.raw",
@@ -77912,7 +78260,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "c0680e45541d7860bdb11a2620bac3bcde36944d23957e1fef479f8ce77f8775"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpukbiz_0003.raw",
@@ -78440,7 +78790,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "4cb01907bc694187a51fc31221f74affc72d40bb068b69946913b30232bdf55f"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpukbiz_0004.raw",
@@ -78968,7 +79320,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "8679dc865bc556d3701442429712efa767dc3f1ede33004a32f8ad5144e3b73b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpukbiz_0005.raw",
@@ -79496,7 +79850,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "6e890b5cd1271dff03b84aae75dcbe066a06400e9ec571e9cc6597e4431de5c5"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpukbiz_0006.raw",
@@ -79990,7 +80346,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "5eb07dec4c2ee940c9712bc3f82f181ebed43d54d659c9a9317684ce2db1fb4c"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpweb_0000.raw",
@@ -80177,7 +80535,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 2/156 accettate nella matrice",
-      "batch_sha256": "bfe4b398e507229d5610c9357552699a93e594004278858c343fcb9ed65bbd89"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpwshm_0000.raw",
@@ -80452,7 +80812,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/245 accettate nella matrice",
-      "batch_sha256": "72098c9275fd62eb4c3e61d1bf7f67ac97c5db996a9601a77ba76f953452ffb1"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mpwsln_0000.raw",
@@ -80787,7 +81149,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/305 accettate nella matrice",
-      "batch_sha256": "68efcadc7aef5865b797c9737966ad3b80f56baa32629709c7afc61718011547"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mscofd_0000.raw",
@@ -81315,7 +81679,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "6e5daf0fdd36e2ce52c379af94184c602e74cf8e349e72b0139a92a45cac666e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mscofd_0001.raw",
@@ -81843,7 +82209,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "f503c0b6bd43854303ff9ad3750cfe948b64f2b13f5e5e1d3462b2a58783d617"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mscofd_0002.raw",
@@ -82371,7 +82739,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "ef758ae8374cf263f49db00d2f5e74f191499144d75cdd127c1a0d01072ebcc4"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mscofd_0003.raw",
@@ -82899,7 +83269,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "2a425f9f2e10a4a462f7b37a24812890f909f524531706bc88411a5e7ecb3ef1"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mscofd_0004.raw",
@@ -83427,7 +83799,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "fdd79310db83c99a5206e3de624f64225490a73339f05727d3ab73d72dcb427e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mscofd_0005.raw",
@@ -83955,7 +84329,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "cc6b9dcda79baab677a42457b1646b86021227cd536e3d65317143829b4986b3"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mscofd_0006.raw",
@@ -84483,7 +84859,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "eaee249a4063661f8518e18f79fd54e53e07441440258a542372633110bfe9c3"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mscofd_0007.raw",
@@ -85011,7 +85389,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "7ee90dd23f4d4f848b4f55b75c423bec9eb6527a995309f768dd4cbadae463c6"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mscofd_0008.raw",
@@ -85531,7 +85911,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "3da3e606edd24632619a8ab5f9ab248740cb766dd6b9402b847a3cbbe487a139"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mscps_0000.raw",
@@ -85856,7 +86238,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/293 accettate nella matrice",
-      "batch_sha256": "6bb09f2c7f1438a8d5c218c0d6a4a57b217b8969b1d19bf652df27b05f0b622a"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msfdpb_0000.raw",
@@ -86215,7 +86599,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/329 accettate nella matrice",
-      "batch_sha256": "d28d28ed9aa81e6ca8160500ac25a6fa40975894d5c7350aa5eedf0e285e97a9"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msinfo32_0000.raw",
@@ -86745,7 +87131,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "926376926a88659ebd18a779b6e119f3a3eb67aa8f3344700633fba6940bd668"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msinfo32_0001.raw",
@@ -87278,7 +87666,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "47ac316f377e02d270f71f8daa1ce1f3d97e1d5e2ae5322cde3f250bc88f8f0b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msinfo32_0002.raw",
@@ -87806,7 +88196,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "59eec7fa7c6b83f6368eca568d6cbf0af84429f6fa6fe47c5be1af319d434042"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msinfo32_0003.raw",
@@ -88215,7 +88607,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 2/378 accettate nella matrice",
-      "batch_sha256": "cd96d7b1bf06bbf9f3c30acbe567d0bbbe96d4415eec04a75e9326c9de7cbcb2"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msisam10_0000.raw",
@@ -88746,7 +89140,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 20/500 accettate nella matrice",
-      "batch_sha256": "c6640b5fd74467586020de529dd744c8d9aabcbfbbac62fd22aa7461b689a3ee"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msisam10_0001.raw",
@@ -89276,7 +89672,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 5/500 accettate nella matrice",
-      "batch_sha256": "8deb05d40caa64fcb63971110c9e95f4d812878976af6b09ebf47a0b3a752a5a"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msisam10_0002.raw",
@@ -89422,7 +89820,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "2afc7ec734f7d2e7a7f1c9ef09ac6714977a178bf2d7fa594d576f1db0bcd218"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msjet35_0000.raw",
@@ -89952,7 +90352,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 16/500 accettate nella matrice",
-      "batch_sha256": "6160c494e407d03705ec1d8d9cf90e19e979fb4923f9123f76b4d4296489d3d6"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msjet35_0001.raw",
@@ -90482,7 +90884,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 3/500 accettate nella matrice",
-      "batch_sha256": "21d7ab82f191b11a2e5f48e9adc7388c73ecea2f9ddc748acce157d037d3a8cc"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msjet35_0002.raw",
@@ -91012,7 +91416,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "ee3d6c986810af059dd9976a804ccc5d7fd6c482e3ad4d170ab27dcf20ab25fd"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msjet35_0003.raw",
@@ -91542,7 +91948,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 4/500 accettate nella matrice",
-      "batch_sha256": "079f5059cfe2d8bfd4c8d1a98e214831119b6626a3e19793f7a7b9e24c6fd9e7"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msjet35_0004.raw",
@@ -92076,7 +92484,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 11/500 accettate nella matrice",
-      "batch_sha256": "37ff655db97b96b7e1bd84f7658a1dc56dc65c43f7b66fce2365a66f51675510"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msjet35_0005.raw",
@@ -92607,7 +93017,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 13/500 accettate nella matrice",
-      "batch_sha256": "4313c8ad62ed0063331d46408aabddae0d7864bb8abfd018ad295f0e9ffe4a2c"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msjet35_0006.raw",
@@ -93137,7 +93549,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "c16a25bbd4e9a65963d2483ea89340aa380bdb8e2deaa0b30d6e292d04d0167c"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msjet35_0007.raw",
@@ -93221,7 +93635,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "0b08dc5369d7c92b15b1ff5650d75c77abb8203fe2bb3440b58fc7a8cf04e3d4"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msjint35_0000.raw",
@@ -93283,7 +93699,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "1016543abc56329d41bf39e5198d7281275886a9cb5ab0dd2f8e9fb26e2588e0"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msjter35_0000.raw",
@@ -93363,7 +93781,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "8693f56210f314aee5cd3a9b9bf06494201f32aac63afc673dc852a89ae2b8e2"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msmoney_0000.raw",
@@ -93402,7 +93822,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "62019160d58f6f23e7e15437ab8c30c0019981dd149ce1aa45de2d965c55c96c"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0000.raw",
@@ -93936,7 +94358,9 @@
         "src/translated/msofd.rs; corpo diretto verificato contro il decompilato; dati/costanti letti dal PE; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 170/500 accettate nella matrice",
-      "batch_sha256": "e77d30de0c42ff6747847fa8fff66b310dc1b6a8307b73245e56cc3ed5170ae2"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0001.raw",
@@ -94470,7 +94894,9 @@
         "src/translated/msofd.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 145/500 accettate nella matrice",
-      "batch_sha256": "f9679307d40ee56b6e458fdbf6cec7d683be05805aa140ef51c6f196f99b2a44"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0002.raw",
@@ -95004,7 +95430,9 @@
         "src/translated/msofd.rs; wrapper verificato contro il decompilato; IID DAT_299409a0; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 19/500 accettate nella matrice",
-      "batch_sha256": "4ae16b72fc6b83d150def7efe53db9c86a5b315e97df695c366e5c69424f4f08"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0003.raw",
@@ -95538,7 +95966,9 @@
         "src/translated/msofd.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 35/500 accettate nella matrice",
-      "batch_sha256": "57af3984e0e33b8ab3db1405ea7e687b9d6777afa5e81c2183310a6a2efd0e8e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0004.raw",
@@ -96072,7 +96502,9 @@
         "src/translated/msofd.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 26/500 accettate nella matrice",
-      "batch_sha256": "ae199a7bf2471111f56f625f5d0c1cf1c30501ccf412f45d23d40a8521396efb"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0005.raw",
@@ -96606,7 +97038,9 @@
         "src/translated/msofd.rs; wrapper verificato contro il decompilato; IID DAT_29940400; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 19/500 accettate nella matrice",
-      "batch_sha256": "03f7a9d1259196f3d653aa6a0a6eec73427e96d726b5caa5fbaee8a7c3644837"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0006.raw",
@@ -97140,7 +97574,9 @@
         "src/translated/msofd_array.rs; generato dal decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 21/500 accettate nella matrice",
-      "batch_sha256": "45930bde419b4d1c584d97efa34254e56efe74a53d3625d1d24045ad9dfb1104"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0007.raw",
@@ -97674,7 +98110,9 @@
         "src/translated/msofd.rs; wrapper verificato contro il decompilato; IID DAT_29940890; controllo +0x5c; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 10/500 accettate nella matrice",
-      "batch_sha256": "1ee8353a26b3b09b1d39db0332e331351e1532d170693e2aa2943391accefbb4"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0008.raw",
@@ -98208,7 +98646,9 @@
         "src/translated/msofd.rs; wrapper verificato contro il decompilato; IID DAT_29940b10; controllo +0x5c; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 12/500 accettate nella matrice",
-      "batch_sha256": "8f3263ea55383a35c8b71c914aa554e1535fae877f4b15830101860f4f92ada8"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0009.raw",
@@ -98742,7 +99182,9 @@
         "src/translated/msofd_auto.rs; generato dal decompilato; IID DAT_29940520; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 12/500 accettate nella matrice",
-      "batch_sha256": "8b81d1ec307c5320d56b506cbb9e14b8bc24d96ec61cc825029c036e6e9839b9"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0010.raw",
@@ -99276,7 +99718,9 @@
         "src/translated/msofd.rs; corpo diretto verificato contro il decompilato; chiamate interne risolte; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 17/500 accettate nella matrice",
-      "batch_sha256": "cd60d0dcfcb21728eb9132f492dd7561ea1366af8dbb0000c4c984b41749f11e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0011.raw",
@@ -99810,7 +100254,9 @@
         "src/translated/msofd_auto.rs; generato dal decompilato; IID DAT_299404d0; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 89/500 accettate nella matrice",
-      "batch_sha256": "5462458770253a33b1cf8d4af6956697d758b72d9e289902c4ad64f45fab1cb2"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0012.raw",
@@ -100344,7 +100790,9 @@
         "src/translated/msofd.rs; corpo diretto verificato contro il decompilato; distruttore gia tradotto; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 75/500 accettate nella matrice",
-      "batch_sha256": "66392558a93e25b4b65600356f8cffa60206ea909744e7ca3780035ddb586c74"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0013.raw",
@@ -100880,7 +101328,9 @@
         "src/translated/msofd_1b70.rs; trascritto dal decompilato; cargo check --all-targets; lotto 1B-70"
       ],
       "notes": "P-Code compilato; 217/500 accettate nella matrice",
-      "batch_sha256": "77fe1f652c458fecf0cd38ce1800179082138f3dba889b4b4e3f8a4ff5b26de5"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0014.raw",
@@ -101417,7 +101867,9 @@
         "src/translated/msofd_auto.rs; generato dal decompilato; IID DAT_29940480; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 96/500 accettate nella matrice",
-      "batch_sha256": "abc00ddae4c5cd325b7687212492b0bd34e03b99cdfa6adb827b8aae347dd862"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0015.raw",
@@ -101945,7 +102397,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "ceab28be345492076992fa68e738c0b63905d0f80359a2c7d5ba47cd94bcc354"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0016.raw",
@@ -102473,7 +102927,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "5fc1f0e8630675d2afeccdeb53fa61b29d411363dca6672f06fd3ded0d9a160c"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0017.raw",
@@ -103001,7 +103457,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "5e45197bf9e028dcd59a67d48bdac0a9afdd303385bea2c3c62a9742fb893109"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0018.raw",
@@ -103529,7 +103987,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "0d5c155c8bd53af0b118a68c5d71be2b027d85215f302b8964f99e10be94ba95"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0019.raw",
@@ -104057,7 +104517,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "08bf3575296ed4a2a0ea263b84d92797cf97993b771af920a12ce2bde4398704"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0020.raw",
@@ -104585,7 +105047,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "b98b0737f5d1dd12a3aa06bcbb55a3c7d226bb3b68f60084b3b29bf0a4564182"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0021.raw",
@@ -105113,7 +105577,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "bf3995cd576ce3d3b059c11dc41bf51cf57169b2b94f19759e27bc17ace149b4"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0022.raw",
@@ -105641,7 +106107,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "e214557416d4254d76537967a38c82e0802f1ea5bc04dcff1cabb3ba199dc46c"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0023.raw",
@@ -106169,7 +106637,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "d3aea8c17179ff3ff75e92a4b774cb4825060807d5be7166d274376690f303a6"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0024.raw",
@@ -106697,7 +107167,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "93b8d757893c723f2547d2b36d3c6d38c99315bb4196d622c1675231c70476dd"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0025.raw",
@@ -107225,7 +107697,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "5baa0c0421fbb7b3645f1b45dbb84a23d0d0c9151b9aa7d4a41c47934bf33b4b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0026.raw",
@@ -107753,7 +108227,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "89382c72ea5f3980b987e76d8d568be7ac3c4121226e63850198fabddcd95758"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0027.raw",
@@ -108281,7 +108757,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "64ecf66b6fb66bc4165ec5eda6b23027bb50013fb308429f96ceec80eef74ee4"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msofd_0028.raw",
@@ -108599,7 +109077,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "c85a75d334b3ff2b9f9888aca28eb5c0fdb88e29f985fbee96ab4ef870c7f680"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mspfctl0_0000.raw",
@@ -109127,7 +109607,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "5dfa5d589821d124cd0ada9a041a9b9ee7a56608b87ae181c09992eb55b885f4"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mspfctl0_0001.raw",
@@ -109243,7 +109725,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "38496b3f6d99e46118590bdf5a0ea7503f9cd0b823147d504734ecb15f7a7887"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_mspfctl1_0000.raw",
@@ -109398,7 +109882,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "57832ead851626dd839105d069287b2e22913d81c0c7e014a415fcd720d9818b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msrepl35_0000.raw",
@@ -109926,7 +110412,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "4c806128876d67b6541700e17c26a1b6ad49a6c15dedbbcc6d7747c5a004ea75"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msrepl35_0001.raw",
@@ -110254,7 +110742,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 2/296 accettate nella matrice",
-      "batch_sha256": "9ccf379237ea1d1573f23fc734c1076717bb733974b6d7728b5a0f5298935194"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msuni10_0000.raw",
@@ -110302,7 +110792,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "c932afec9e41b9c7dfffd4678182ab2fa4013fbdf67bcd7b09c95141b4db1c60"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msvcirt_0000.raw",
@@ -110825,7 +111317,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "893b5b237a4ed0a681625e6cfc6cd2d8979a9446b403c9ed3ac8567e01566b43"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msvcrt_0000.raw",
@@ -111358,7 +111852,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "21f8d0dd0dccc53f18680d7f783f7fe15309f9592f91e1a9fe0357b8d6363279"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msvcrt_0001.raw",
@@ -111888,7 +112384,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "78220e15feff7303bb034ddd7e9bcf865fb2c38dc6c4e59c75ba2ef3c3e6acce"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_msvcrt_0002.raw",
@@ -112094,7 +112592,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "2ccc9cb06e1212c4b01bc99f1882ea8d4ad8cc6dc7b23f83cb19d05e6ea2dbf2"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ocvt_0000.raw",
@@ -112625,7 +113125,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 31/500 accettate nella matrice",
-      "batch_sha256": "65cc459d9ee9772ccd937c9716f92fa1f509105c6384b48b9bc7c93272e2eae6"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ocvt_0001.raw",
@@ -113155,7 +113657,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 3/500 accettate nella matrice",
-      "batch_sha256": "5ac44898d4c347e95d02e10cd23155f22d30b5a7552f5f8c473d2ac99ac2da50"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ocvt_0002.raw",
@@ -113683,7 +114187,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "75930a2686869cdf60f36de17b58c1d26eae841dd2103a6d5658647b6cbcedbd"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ocvt_0003.raw",
@@ -114088,7 +114594,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "0c75cf559a2c72af8a6ee195c5aa1bad2ee4848bb110ebf21e76323d7c84924e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ofcimp_0000.raw",
@@ -114306,7 +114814,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "8240acbd8772876541d756bd8c8e39ea127a43c5d16ec33eb623e2dfcc04ba30"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ofdutil_0000.raw",
@@ -114840,7 +115350,9 @@
         "src/translated/ofdutil.rs; cargo check --all-targets; CSzCatReserved::MoveNext, reset oltre 0xc e flag a 0x0"
       ],
       "notes": "P-Code compilato; 27/500 accettate nella matrice",
-      "batch_sha256": "c4ee297e983b3a10ceb1be1f0561d07de2f94d81ec8dbf584b18d200dec8e124"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ofdutil_0001.raw",
@@ -115374,7 +115886,9 @@
         "src/translated/ofdutil.rs; cargo check --all-targets; CPmtDist::CPmtGet, dword a +0x38"
       ],
       "notes": "P-Code compilato; 22/500 accettate nella matrice",
-      "batch_sha256": "a49c25e2f02763203ce7180b7d3059f9b47b7d01092bafe742e4ec2d8cfa2352"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ofdutil_0002.raw",
@@ -115908,7 +116422,9 @@
         "src/translated/ofdutil.rs; cargo check --all-targets; CAmt::CAmt(CAmt const&), copia delle tre dword"
       ],
       "notes": "P-Code compilato; 39/500 accettate nella matrice",
-      "batch_sha256": "d129004bbb701179be5372553b04b8a29dab37e951a2376986fc97662e93851c"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ofdutil_0003.raw",
@@ -116155,7 +116671,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "67a9d92e776646c4a3e04174db7a96f61f7b2b332791a766cd32ec20cbe90d7b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ofx_0000.raw",
@@ -116683,7 +117201,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "870fc115fc7d4764401530ee646148614749b84935cd88fd168234ca11906143"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ofx_0001.raw",
@@ -117211,7 +117731,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "c9abd431351f4c6131da1d030e09163d3bab8bfac89b6e556104e4a5d74bc00a"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ofx_0002.raw",
@@ -117739,7 +118261,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "c81aac39261b34a9403a766cfeda55925942644068753c116d146c13c2b3b3bf"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ofx_0003.raw",
@@ -118267,7 +118791,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "ae6e078d2ecb2aebd8a4c09e77bf5820fa9dd00db3d7586d2bcc12048df51866"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_ofx_0004.raw",
@@ -118471,7 +118997,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "c3622c388b9f4357d3a8b3e1ff0429b7e3c6b96f7dfea569637a1401397c9ce8"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_olfi_0000.raw",
@@ -118894,7 +119422,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "2ec178709607c2adee011ed955c80e8435d89075b2497d3da0c7c6ba2c590438"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_olshared_0000.raw",
@@ -118974,7 +119504,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "3c1e17cf8142d3a67b524aa89e45a13a1fff41bf805264608744e9fd1354c207"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_olutdll_0000.raw",
@@ -119502,7 +120034,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "682641a4d28e6da04823cfe231d6ae10b22a3c4a7a5544d026237a9575a1677d"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_olutdll_0001.raw",
@@ -119922,7 +120456,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "7b3e81d6379541f7eccfd416ac5719f18dfaa933aa3d6949294aec7f8b166bbd"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_onlsetup_0000.raw",
@@ -120452,7 +120988,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "73ba4a75228122014fc50b0b8f00b8119f9489956735ce585aed5db0111db152"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_onlsetup_0001.raw",
@@ -120980,7 +121518,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "aefc631afad728e42a9b248861f9d7420f197411cb3af242b55f84e4717bd174"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_onlsetup_0002.raw",
@@ -121290,7 +121830,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "15649b140a4aaf825831fab58fcf4d088c5dd4ee0be23c0faa8bb299cab921ef"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_pfcplan_0000.raw",
@@ -121818,7 +122360,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "c6127dbf31956bf5a2b60f79141d048849b2c2be3d72033dc47bdfd575110d8e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_pfcplan_0001.raw",
@@ -122124,7 +122668,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "f37bacb9a5216df1909db6692061dfa75fb8c3c224d023847e9b7859f8079464"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_pfplan_0000.raw",
@@ -122657,7 +123203,9 @@
         "src/translated/pfplan.rs; test coppie_di_campi_preservano_il_resto; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 27/500 accettate nella matrice",
-      "batch_sha256": "95db47e333da765e06189e286db837d61d79639cff3b4cf51bc77947adcaf018"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_pfplan_0001.raw",
@@ -123191,7 +123739,9 @@
         "src/translated/pfplan_1b84.rs; generato dal decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 11/500 accettate nella matrice",
-      "batch_sha256": "f722f892abc4909134b205c173f14cb8e8a1dbfb01490adf3bd02e8beacb7f8a"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_pfplan_0002.raw",
@@ -123726,7 +124276,9 @@
         "src/translated/pfplan_1b84.rs; generato dal decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 26/500 accettate nella matrice",
-      "batch_sha256": "dc14c3a75a9eeaa2f6be2340d9fc5acf763d3bc47f563d8566ab0cec2189782a"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_pfplan_0003.raw",
@@ -124259,7 +124811,9 @@
         "src/translated/pfplan.rs; corpo leaf verificato contro il decompilato; cargo check --all-targets"
       ],
       "notes": "P-Code compilato; 7/500 accettate nella matrice",
-      "batch_sha256": "5085bbb56a265b22b4131591e33821e7e120d8c7be45564e57d771beed845e6b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_pfplan_0004.raw",
@@ -124787,7 +125341,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "5596be6d74c31d8fc7ca16bde1b41ff89ffa19d474eec9e67779f66f34cf91cb"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_pfplan_0005.raw",
@@ -125042,7 +125598,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "e5f2756f84ac55b420fce16a5a7df42b58b37f836031f3e94cef6f3653ceea65"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0000.raw",
@@ -125572,7 +126130,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 2/500 accettate nella matrice",
-      "batch_sha256": "d542fe341afda629588bdd87d9cb404ca2fb5303ef9cae65aea193213b0bff39"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0001.raw",
@@ -126102,7 +126662,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 3/500 accettate nella matrice",
-      "batch_sha256": "1cbe449d0e93491d3504b86da4e2a340197969df224b03b646652b0adc685b5a"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0002.raw",
@@ -126633,7 +127195,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 6/500 accettate nella matrice",
-      "batch_sha256": "9860574072a32983ba41089583e53c3a90fa4fbb6d4efda6fb39c63e21dc7ba1"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0003.raw",
@@ -127164,7 +127728,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 3/500 accettate nella matrice",
-      "batch_sha256": "deb2c6450fa11ba05379790de0a811ec08c8b834510876a4c62355077de47525"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0004.raw",
@@ -127692,7 +128258,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "0fb2d7054bde38c1f2daf0a6066bbf5ca7fa4990ad31309f05dd41a602539ed9"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0005.raw",
@@ -128220,7 +128788,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "b6883709a3b88439609b2c35d202107cc5856e7ba63f73b3f1d4ec5500721bb0"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0006.raw",
@@ -128748,7 +129318,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "4f6ce92e0928a8acc741fd920a1a47cddb222ec816357bce3ff19d323071711e"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0007.raw",
@@ -129276,7 +129848,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "981e9089eb73c58a052e1c10ea2a147f834f2a8f09d2ebe8c93f9e10514faa3b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0008.raw",
@@ -129804,7 +130378,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "8b85dc19f60080ac5d89295abbf2c8085bb9c6f602ec0f6640c8a8e5a15c8237"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0009.raw",
@@ -130332,7 +130908,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "f0f180feb5108b1d9252914928d068dd64658229504102eb7ff265dc63aeff5a"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0010.raw",
@@ -130860,7 +131438,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "ec24820d6df4e7182151729db2e0750487f4a00587fd7f8bd5f9db705e573202"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0011.raw",
@@ -131388,7 +131968,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "161a62a694e7fc288b88f8de5e9d9a3654228b364241aca498b50dc80057e7a4"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0012.raw",
@@ -131916,7 +132498,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "ec63d0e559ee5a40832d83a1f558550b1094eeee48ae5c6d1b964b3751e26891"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0013.raw",
@@ -132444,7 +133028,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "c536d7a9f7470a0f3aa8bff8bf00538bb9e0f380885949f59c5cab90c473bbf7"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0014.raw",
@@ -132972,7 +133558,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "bfade033983172f36951cf6b34e5bf72f191a623ff05a0e8cb8459ede1bfc853"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0015.raw",
@@ -133500,7 +134088,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "433ffa98f008507f8d8ff32e1999956ac73a2e465d21a1b9e421b9c1946ff508"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0016.raw",
@@ -134028,7 +134618,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "993c4eb62f1efdf05344ef100ca10809a44bc612e2152c59c33e3fbf66a744e8"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0017.raw",
@@ -134556,7 +135148,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "ca48663c8c49fbfb0962c39d1ca0d15bb92294e4e637c8dce24f16eaf6942201"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_planui_0018.raw",
@@ -134655,7 +135249,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "ad2c3d5e14a4633da668cc4a226734b963bcb723f4d596f65eb1a873b9ef8d93"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_q2mny_0000.raw",
@@ -135183,7 +135779,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "266bfbdd03bc14699dc0341ac087f164cd2f8eb3d86ec92c65f524fc30c1fcc2"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_q2mny_0001.raw",
@@ -135713,7 +136311,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "d9a581786bf26c435a597c26b667014e6130a0e5e2f6e80d09c1dda6ae77b0e6"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_q2mny_0002.raw",
@@ -135813,7 +136413,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "eeb326dc816b0254bec777ae67afa3810480718db4e1e1bc810920b43f6015a1"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_qif_0000.raw",
@@ -135948,7 +136550,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "a03d346a3802d4b374a07ce2f549812af9d19e4084972b5b545182ebddd01a10"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_qread_0000.raw",
@@ -136478,7 +137082,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 3/500 accettate nella matrice",
-      "batch_sha256": "42ce70adf8cdbcca269033631bb3b968178d7596ae053d534e251125f7684580"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_qread_0001.raw",
@@ -137008,7 +137614,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "0579d9a62e28655716d6167b788947afe113a4a9984568d8a782fb90b4262d74"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_qread_0002.raw",
@@ -137541,7 +138149,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "487766cb844a9403f4f5e3748ee54e743c5c064adf5db2bc22738357d39577fd"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_qread_0003.raw",
@@ -138071,7 +138681,9 @@
         "test field_wave; cargo test --lib translated::field_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "3c67b09de7344020005d3f9d9a59ec7e4b54a1bb323f01b24e302480bda041d3"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_qread_0004.raw",
@@ -138601,7 +139213,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/500 accettate nella matrice",
-      "batch_sha256": "5a0f412ee069057461a6c3f17d64c06eb5c9469dde3d1cc077baf802b4bbb3ae"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_qread_0005.raw",
@@ -139077,7 +139691,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "7d403e51420a701f184c0bd8619fa731dcc5acec7b8c67a7fe289f1eb92f6392"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_rnaph_0000.raw",
@@ -139134,7 +139750,9 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/27 accettate nella matrice",
-      "batch_sha256": "cdcc1eb5dd132e391c25e5a758f454f8891a5c71f58a0bb78a7e6855faa6f332"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_smrtconn_0000.raw",
@@ -139302,7 +139920,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "90fcc45558b0e742bbf4b09d6e5565e36eaf6e9c8f18eaca9e9a43ba3ed38fdd"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_smrtinet_0000.raw",
@@ -139546,7 +140166,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "b46073b49240dc4458f5e4e2dc8b9beb2ba5ba184f8007fed594e9afc7459e9f"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_smrtsync_0000.raw",
@@ -139598,7 +140220,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "4fe625af7274912cc35b8e00b073b1ec61380c20ddb0f17ffccdeed3799d26ec"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_taxutil_0000.raw",
@@ -140132,7 +140756,9 @@
         "src/translated/taxutil.rs; cargo check --all-targets; CTaxCal::SetRegisterDirty, campi 0x278/0x270/0x26c"
       ],
       "notes": "P-Code compilato; 31/500 accettate nella matrice",
-      "batch_sha256": "ad3c389c4481cda78a71a27d940704296788160a30180f7de1ebcc3a4895343b"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_taxutil_0001.raw",
@@ -140277,7 +140903,9 @@
       "proof_count": 0,
       "proofs": [],
       "notes": "P-Code compilato; lavoro semantico non iniziato",
-      "batch_sha256": "5737fbb13daac2f80c80c7c6bac7d8d9040fb1d6ae5aa27c6a0dcc448e9bd923"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     },
     {
       "batch": "batch_workssvc_0000.raw",
@@ -140482,7 +141110,252 @@
         "test predicate_wave; cargo test --lib translated::predicate_wave"
       ],
       "notes": "P-Code compilato; 1/173 accettate nella matrice",
-      "batch_sha256": "8130bd61ef3e63760a0ae19e8c83f020a2ff8f7e77fb463b016c4d6ee726b7d0"
+      "equivalence_proofs": 0,
+      "equivalence_linked": 0,
+      "equivalence_cases": 0
     }
-  ]
+  ],
+  "equivalence": {
+    "functions": 12,
+    "proven": 12,
+    "linked": 12,
+    "proven_and_linked": 12,
+    "accepted_without_equivalence": 2535,
+    "rows": [
+      {
+        "function": "between",
+        "address": "6006985a",
+        "file": "proofs/translated/inv7__6006985a__between.json",
+        "cases": 10,
+        "equal": 10,
+        "proof_ok": true,
+        "call_sites": [
+          {
+            "path": "src/ui/shell/format.rs",
+            "line": 71,
+            "text": "api::between(d.month() as i32, 1, 12),"
+          },
+          {
+            "path": "src/ui/shell/format.rs",
+            "line": 84,
+            "text": "let index = api::between(m, 1, 12) as usize - 1;"
+          },
+          {
+            "path": "src/ui/shell/format.rs",
+            "line": 99,
+            "text": "let m = api::between("
+          },
+          {
+            "path": "src/ui/shell/format.rs",
+            "line": 116,
+            "text": "api::between("
+          }
+        ],
+        "linked": true,
+        "status": "provata_collegata"
+      },
+      {
+        "function": "calculate_roi",
+        "address": "6003f44d",
+        "file": "proofs/translated/inv7__6003f44d__calculate_roi.json",
+        "cases": 8,
+        "equal": 8,
+        "proof_ok": true,
+        "call_sites": [
+          {
+            "path": "src/engine/portfolio_view.rs",
+            "line": 306,
+            "text": "crate::translated::api::calculate_roi(cost.units(), self.market_value.units()) * 100.0"
+          }
+        ],
+        "linked": true,
+        "status": "provata_collegata"
+      },
+      {
+        "function": "days_in_month_original",
+        "address": "600bd0ac",
+        "file": "proofs/translated/inv7__600bd0ac__days_in_month_original.json",
+        "cases": 16,
+        "equal": 16,
+        "proof_ok": true,
+        "call_sites": [
+          {
+            "path": "src/ui/shell/format.rs",
+            "line": 107,
+            "text": "let days = api::days_in_month_original(m, year);"
+          }
+        ],
+        "linked": true,
+        "status": "provata_collegata"
+      },
+      {
+        "function": "is_alpha",
+        "address": "600be24c",
+        "file": "proofs/translated/inv7__600be24c__is_alpha.json",
+        "cases": 9,
+        "equal": 9,
+        "proof_ok": true,
+        "call_sites": [
+          {
+            "path": "src/engine/currency.rs",
+            "line": 43,
+            "text": "if code.len() != 3 || !code.bytes().all(|b| api::is_alpha(b as i8)) {"
+          }
+        ],
+        "linked": true,
+        "status": "provata_collegata"
+      },
+      {
+        "function": "is_digit",
+        "address": "600be267",
+        "file": "proofs/translated/inv7__600be267__is_digit.json",
+        "cases": 8,
+        "equal": 8,
+        "proof_ok": true,
+        "call_sites": [
+          {
+            "path": "src/ui/shell/forms.rs",
+            "line": 301,
+            "text": ".any(|part| part.bytes().any(|b| !api::is_digit(b as i8)))"
+          }
+        ],
+        "linked": true,
+        "status": "provata_collegata"
+      },
+      {
+        "function": "is_leap_year",
+        "address": "600bdcad",
+        "file": "proofs/translated/inv7__600bdcad__is_leap_year.json",
+        "cases": 12,
+        "equal": 12,
+        "proof_ok": true,
+        "call_sites": [
+          {
+            "path": "src/ui/shell/format.rs",
+            "line": 108,
+            "text": "if m == 2 && api::is_leap_year(year) {"
+          }
+        ],
+        "linked": true,
+        "status": "provata_collegata"
+      },
+      {
+        "function": "is_space",
+        "address": "600be231",
+        "file": "proofs/translated/inv7__600be231__is_space.json",
+        "cases": 8,
+        "equal": 8,
+        "proof_ok": true,
+        "call_sites": [
+          {
+            "path": "src/ui/shell/forms.rs",
+            "line": 281,
+            "text": "part.trim_matches(|c: char| c.is_ascii() && api::is_space(c as i8))"
+          }
+        ],
+        "linked": true,
+        "status": "provata_collegata"
+      },
+      {
+        "function": "is_valid_currency_id",
+        "address": "6009877b",
+        "file": "proofs/translated/inv7__6009877b__is_valid_currency_id.json",
+        "cases": 7,
+        "equal": 7,
+        "proof_ok": true,
+        "call_sites": [
+          {
+            "path": "src/engine/currency.rs",
+            "line": 50,
+            "text": "if !api::is_valid_currency_id(index as i32) {"
+          }
+        ],
+        "linked": true,
+        "status": "provata_collegata"
+      },
+      {
+        "function": "is_valid_date_char",
+        "address": "6006faed",
+        "file": "proofs/translated/inv7__6006faed__is_valid_date_char.json",
+        "cases": 15,
+        "equal": 15,
+        "proof_ok": true,
+        "call_sites": [
+          {
+            "path": "src/ui/shell/forms.rs",
+            "line": 293,
+            "text": ".any(|part| part.bytes().any(|b| !api::is_valid_date_char(b as i8)))"
+          }
+        ],
+        "linked": true,
+        "status": "provata_collegata"
+      },
+      {
+        "function": "make_four_digit_year",
+        "address": "600bd92d",
+        "file": "proofs/translated/inv7__600bd92d__make_four_digit_year.json",
+        "cases": 15,
+        "equal": 15,
+        "proof_ok": true,
+        "call_sites": [
+          {
+            "path": "src/ui/shell/format.rs",
+            "line": 72,
+            "text": "api::make_four_digit_year(d.year())"
+          },
+          {
+            "path": "src/ui/shell/format.rs",
+            "line": 85,
+            "text": "format!(\"{} {}\", NAMES[index], api::make_four_digit_year(year))"
+          },
+          {
+            "path": "src/ui/shell/forms.rs",
+            "line": 307,
+            "text": "let y = api::make_four_digit_year(y_text.parse::<i32>().ok()?);"
+          }
+        ],
+        "linked": true,
+        "status": "provata_collegata"
+      },
+      {
+        "function": "upper_ascii",
+        "address": "600bfb55",
+        "file": "proofs/translated/inv7__600bfb55__upper_ascii.json",
+        "cases": 8,
+        "equal": 8,
+        "proof_ok": true,
+        "call_sites": [
+          {
+            "path": "src/engine/currency.rs",
+            "line": 83,
+            "text": "let code = api::upper_ascii_str(code.trim());"
+          },
+          {
+            "path": "src/engine/currency.rs",
+            "line": 93,
+            "text": "let code = api::upper_ascii_str(code.trim());"
+          }
+        ],
+        "linked": true,
+        "status": "provata_collegata"
+      },
+      {
+        "function": "valid_date_params",
+        "address": "600bd7d9",
+        "file": "proofs/translated/inv7__600bd7d9__valid_date_params.json",
+        "cases": 12,
+        "equal": 12,
+        "proof_ok": true,
+        "call_sites": [
+          {
+            "path": "src/ui/shell/forms.rs",
+            "line": 308,
+            "text": "if !api::valid_date_params(y, m as i32, d as i32) {"
+          }
+        ],
+        "linked": true,
+        "status": "provata_collegata"
+      }
+    ]
+  }
 }

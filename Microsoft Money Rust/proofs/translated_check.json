@@ -1,0 +1,242 @@
+{
+  "total": 12,
+  "proven": 12,
+  "linked": 12,
+  "proven_and_linked": 12,
+  "rows": [
+    {
+      "function": "between",
+      "address": "6006985a",
+      "file": "proofs/translated/inv7__6006985a__between.json",
+      "cases": 10,
+      "equal": 10,
+      "proof_ok": true,
+      "call_sites": [
+        {
+          "path": "src/ui/shell/format.rs",
+          "line": 71,
+          "text": "api::between(d.month() as i32, 1, 12),"
+        },
+        {
+          "path": "src/ui/shell/format.rs",
+          "line": 84,
+          "text": "let index = api::between(m, 1, 12) as usize - 1;"
+        },
+        {
+          "path": "src/ui/shell/format.rs",
+          "line": 99,
+          "text": "let m = api::between("
+        },
+        {
+          "path": "src/ui/shell/format.rs",
+          "line": 116,
+          "text": "api::between("
+        }
+      ],
+      "linked": true,
+      "status": "provata_collegata"
+    },
+    {
+      "function": "calculate_roi",
+      "address": "6003f44d",
+      "file": "proofs/translated/inv7__6003f44d__calculate_roi.json",
+      "cases": 8,
+      "equal": 8,
+      "proof_ok": true,
+      "call_sites": [
+        {
+          "path": "src/engine/portfolio_view.rs",
+          "line": 306,
+          "text": "crate::translated::api::calculate_roi(cost.units(), self.market_value.units()) * 100.0"
+        }
+      ],
+      "linked": true,
+      "status": "provata_collegata"
+    },
+    {
+      "function": "days_in_month_original",
+      "address": "600bd0ac",
+      "file": "proofs/translated/inv7__600bd0ac__days_in_month_original.json",
+      "cases": 16,
+      "equal": 16,
+      "proof_ok": true,
+      "call_sites": [
+        {
+          "path": "src/ui/shell/format.rs",
+          "line": 107,
+          "text": "let days = api::days_in_month_original(m, year);"
+        }
+      ],
+      "linked": true,
+      "status": "provata_collegata"
+    },
+    {
+      "function": "is_alpha",
+      "address": "600be24c",
+      "file": "proofs/translated/inv7__600be24c__is_alpha.json",
+      "cases": 9,
+      "equal": 9,
+      "proof_ok": true,
+      "call_sites": [
+        {
+          "path": "src/engine/currency.rs",
+          "line": 43,
+          "text": "if code.len() != 3 || !code.bytes().all(|b| api::is_alpha(b as i8)) {"
+        }
+      ],
+      "linked": true,
+      "status": "provata_collegata"
+    },
+    {
+      "function": "is_digit",
+      "address": "600be267",
+      "file": "proofs/translated/inv7__600be267__is_digit.json",
+      "cases": 8,
+      "equal": 8,
+      "proof_ok": true,
+      "call_sites": [
+        {
+          "path": "src/ui/shell/forms.rs",
+          "line": 301,
+          "text": ".any(|part| part.bytes().any(|b| !api::is_digit(b as i8)))"
+        }
+      ],
+      "linked": true,
+      "status": "provata_collegata"
+    },
+    {
+      "function": "is_leap_year",
+      "address": "600bdcad",
+      "file": "proofs/translated/inv7__600bdcad__is_leap_year.json",
+      "cases": 12,
+      "equal": 12,
+      "proof_ok": true,
+      "call_sites": [
+        {
+          "path": "src/ui/shell/format.rs",
+          "line": 108,
+          "text": "if m == 2 && api::is_leap_year(year) {"
+        }
+      ],
+      "linked": true,
+      "status": "provata_collegata"
+    },
+    {
+      "function": "is_space",
+      "address": "600be231",
+      "file": "proofs/translated/inv7__600be231__is_space.json",
+      "cases": 8,
+      "equal": 8,
+      "proof_ok": true,
+      "call_sites": [
+        {
+          "path": "src/ui/shell/forms.rs",
+          "line": 281,
+          "text": "part.trim_matches(|c: char| c.is_ascii() && api::is_space(c as i8))"
+        }
+      ],
+      "linked": true,
+      "status": "provata_collegata"
+    },
+    {
+      "function": "is_valid_currency_id",
+      "address": "6009877b",
+      "file": "proofs/translated/inv7__6009877b__is_valid_currency_id.json",
+      "cases": 7,
+      "equal": 7,
+      "proof_ok": true,
+      "call_sites": [
+        {
+          "path": "src/engine/currency.rs",
+          "line": 50,
+          "text": "if !api::is_valid_currency_id(index as i32) {"
+        }
+      ],
+      "linked": true,
+      "status": "provata_collegata"
+    },
+    {
+      "function": "is_valid_date_char",
+      "address": "6006faed",
+      "file": "proofs/translated/inv7__6006faed__is_valid_date_char.json",
+      "cases": 15,
+      "equal": 15,
+      "proof_ok": true,
+      "call_sites": [
+        {
+          "path": "src/ui/shell/forms.rs",
+          "line": 293,
+          "text": ".any(|part| part.bytes().any(|b| !api::is_valid_date_char(b as i8)))"
+        }
+      ],
+      "linked": true,
+      "status": "provata_collegata"
+    },
+    {
+      "function": "make_four_digit_year",
+      "address": "600bd92d",
+      "file": "proofs/translated/inv7__600bd92d__make_four_digit_year.json",
+      "cases": 15,
+      "equal": 15,
+      "proof_ok": true,
+      "call_sites": [
+        {
+          "path": "src/ui/shell/format.rs",
+          "line": 72,
+          "text": "api::make_four_digit_year(d.year())"
+        },
+        {
+          "path": "src/ui/shell/format.rs",
+          "line": 85,
+          "text": "format!(\"{} {}\", NAMES[index], api::make_four_digit_year(year))"
+        },
+        {
+          "path": "src/ui/shell/forms.rs",
+          "line": 307,
+          "text": "let y = api::make_four_digit_year(y_text.parse::<i32>().ok()?);"
+        }
+      ],
+      "linked": true,
+      "status": "provata_collegata"
+    },
+    {
+      "function": "upper_ascii",
+      "address": "600bfb55",
+      "file": "proofs/translated/inv7__600bfb55__upper_ascii.json",
+      "cases": 8,
+      "equal": 8,
+      "proof_ok": true,
+      "call_sites": [
+        {
+          "path": "src/engine/currency.rs",
+          "line": 83,
+          "text": "let code = api::upper_ascii_str(code.trim());"
+        },
+        {
+          "path": "src/engine/currency.rs",
+          "line": 93,
+          "text": "let code = api::upper_ascii_str(code.trim());"
+        }
+      ],
+      "linked": true,
+      "status": "provata_collegata"
+    },
+    {
+      "function": "valid_date_params",
+      "address": "600bd7d9",
+      "file": "proofs/translated/inv7__600bd7d9__valid_date_params.json",
+      "cases": 12,
+      "equal": 12,
+      "proof_ok": true,
+      "call_sites": [
+        {
+          "path": "src/ui/shell/forms.rs",
+          "line": 308,
+          "text": "if !api::valid_date_params(y, m as i32, d as i32) {"
+        }
+      ],
+      "linked": true,
+      "status": "provata_collegata"
+    }
+  ]
+}

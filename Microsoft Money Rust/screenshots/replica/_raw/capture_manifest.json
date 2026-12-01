@@ -1,349 +1,41 @@
 {
   "tool": "shell_pages.py",
-  "started_at": "2026-11-13T20:24:03+00:00",
+  "started_at": "2026-11-16T21:25:12+00:00",
   "exe": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\target\\debug\\shell_native.exe",
-  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
+  "exe_sha256": "4266cb2fa38f4b42362f699bf26a0be6ee48b895f831fb8c64b218704d36b2e6",
   "archive": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\record_replica.mny",
-  "archive_sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155",
+  "archive_sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1",
   "home": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\target-gnu\\record_replica_home",
   "db": "",
   "args": [],
   "captures": [
     {
-      "name": "r058",
-      "png": "screenshots\\replica\\_raw\\r058.png",
-      "sha256": "c77cabaf26163ce75bf205ab07cc9ed2d09e51a075fe63520d4dc1601bebf2e5",
-      "client": [
-        1360,
-        725
-      ],
-      "crop": [
-        399,
-        159,
-        562,
-        406
-      ],
-      "png_size": [
-        562,
-        406
-      ],
-      "window_rect": [
-        0,
-        0,
-        1376,
-        784
-      ],
-      "title": "record_replica.mny - Microsoft Money",
-      "class": "MoneyShellNative",
-      "captured_at": "2026-11-13T20:24:05+00:00"
-    },
-    {
-      "name": "r078",
-      "png": "screenshots\\replica\\_raw\\r078.png",
-      "sha256": "2429d2647ba78b1612090a742ec8a02a5f727a2b985b7b6b522d1f3bcf2d40bd",
-      "client": [
-        1360,
-        725
-      ],
-      "crop": [
-        561,
-        290,
-        238,
-        145
-      ],
-      "png_size": [
-        238,
-        145
-      ],
-      "window_rect": [
-        0,
-        0,
-        1376,
-        784
-      ],
-      "title": "record_replica.mny - Microsoft Money",
-      "class": "MoneyShellNative",
-      "captured_at": "2026-11-13T20:24:06+00:00"
-    },
-    {
-      "name": "r093",
-      "png": "screenshots\\replica\\_raw\\r093.png",
-      "sha256": "d7d2332a51ad0de72fd9253b77f5cf825dbc9accdd8d58daa45f2da6d455b2e1",
-      "client": [
-        1360,
-        725
-      ],
-      "crop": [
-        479,
-        227,
-        402,
-        270
-      ],
-      "png_size": [
-        402,
-        270
-      ],
-      "window_rect": [
-        0,
-        0,
-        1376,
-        784
-      ],
-      "title": "record_replica.mny - Microsoft Money",
-      "class": "MoneyShellNative",
-      "captured_at": "2026-11-13T20:24:07+00:00"
-    },
-    {
-      "name": "r173",
-      "png": "screenshots\\replica\\_raw\\r173.png",
-      "sha256": "8ae3cc96e017912ba4a3ad3236d5aad153dae9b2bdb004beaa8b447e9ba662bf",
-      "client": [
-        1360,
-        725
-      ],
-      "crop": [
-        438,
-        261,
-        483,
-        202
-      ],
-      "png_size": [
-        483,
-        202
-      ],
-      "window_rect": [
-        0,
-        0,
-        1376,
-        784
-      ],
-      "title": "record_replica.mny - Microsoft Money",
-      "class": "MoneyShellNative",
-      "captured_at": "2026-11-13T20:24:08+00:00"
-    },
-    {
-      "name": "r210",
-      "png": "screenshots\\replica\\_raw\\r210.png",
-      "sha256": "28807c4ba2690ea9cd4746421c3fc6973ae52aed96a8044e0e6963bda1f690ba",
-      "client": [
-        1360,
-        725
-      ],
-      "crop": [
-        483,
-        257,
-        393,
-        210
-      ],
-      "png_size": [
-        393,
-        210
-      ],
-      "window_rect": [
-        0,
-        0,
-        1376,
-        784
-      ],
-      "title": "record_replica.mny - Microsoft Money",
-      "class": "MoneyShellNative",
-      "captured_at": "2026-11-13T20:24:09+00:00"
-    },
-    {
-      "name": "r233",
-      "png": "screenshots\\replica\\_raw\\r233.png",
-      "sha256": "727a67199d014afd1b0179bf8370981f70c1fcdf7f8c115b80c5eaa01c15a018",
-      "client": [
-        1360,
-        725
-      ],
-      "crop": [
-        474,
-        221,
-        411,
-        282
-      ],
-      "png_size": [
-        411,
-        282
-      ],
-      "window_rect": [
-        0,
-        0,
-        1376,
-        784
-      ],
-      "title": "record_replica.mny - Microsoft Money",
-      "class": "MoneyShellNative",
-      "captured_at": "2026-11-13T20:24:11+00:00"
-    },
-    {
-      "name": "r254",
-      "png": "screenshots\\replica\\_raw\\r254.png",
-      "sha256": "1f64e0e6753574f14b521afc677f2446cd374f9069ac670010a3c5dbd20b21bf",
-      "client": [
-        1360,
-        725
-      ],
-      "crop": [
-        474,
-        221,
-        411,
-        282
-      ],
-      "png_size": [
-        411,
-        282
-      ],
-      "window_rect": [
-        0,
-        0,
-        1376,
-        784
-      ],
-      "title": "record_replica.mny - Microsoft Money",
-      "class": "MoneyShellNative",
-      "captured_at": "2026-11-13T20:24:12+00:00"
-    },
-    {
-      "name": "r255",
-      "png": "screenshots\\replica\\_raw\\r255.png",
-      "sha256": "50d4061536b49cde643a4de52f4920ebb3c6b757d93ad7cb24898d8e25ba91ac",
-      "client": [
-        1360,
-        725
-      ],
-      "crop": [
-        474,
-        221,
-        411,
-        282
-      ],
-      "png_size": [
-        411,
-        282
-      ],
-      "window_rect": [
-        0,
-        0,
-        1376,
-        784
-      ],
-      "title": "record_replica.mny - Microsoft Money",
-      "class": "MoneyShellNative",
-      "captured_at": "2026-11-13T20:24:13+00:00"
-    },
-    {
-      "name": "r256",
-      "png": "screenshots\\replica\\_raw\\r256.png",
-      "sha256": "5b764596a501a3dc9d6a9f46ad05dbdbfe210cf1b2f0dde7750dc1b516df645d",
-      "client": [
-        1360,
-        725
-      ],
-      "crop": [
-        474,
-        221,
-        411,
-        282
-      ],
-      "png_size": [
-        411,
-        282
-      ],
-      "window_rect": [
-        0,
-        0,
-        1376,
-        784
-      ],
-      "title": "record_replica.mny - Microsoft Money",
-      "class": "MoneyShellNative",
-      "captured_at": "2026-11-13T20:24:14+00:00"
-    },
-    {
-      "name": "r257",
-      "png": "screenshots\\replica\\_raw\\r257.png",
-      "sha256": "5b1c2c0fa9b3eefe7799c7781d11ba792ff6d0403ef3e9bd366cdeaa80067935",
-      "client": [
-        1360,
-        725
-      ],
-      "crop": [
-        474,
-        221,
-        411,
-        282
-      ],
-      "png_size": [
-        411,
-        282
-      ],
-      "window_rect": [
-        0,
-        0,
-        1376,
-        784
-      ],
-      "title": "record_replica.mny - Microsoft Money",
-      "class": "MoneyShellNative",
-      "captured_at": "2026-11-13T20:24:15+00:00"
-    },
-    {
       "name": "r339",
       "png": "screenshots\\replica\\_raw\\r339.png",
-      "sha256": "7065f115347a1b7d5d7c530ec9a19dae9deaef56ea933ad4bc582985437fa91c",
+      "sha256": "93eeef92d95881f00e159fc8f04ac5e3beae5868c95fb7285db84020d93f4ea6",
       "client": [
         1360,
         725
       ],
       "crop": [
-        439,
-        243,
-        481,
-        238
+        421,
+        213,
+        517,
+        298
       ],
       "png_size": [
-        481,
-        238
+        517,
+        298
       ],
       "window_rect": [
+        2000,
         0,
-        0,
-        1376,
+        3376,
         784
       ],
       "title": "record_replica.mny - Microsoft Money",
       "class": "MoneyShellNative",
-      "captured_at": "2026-11-13T20:24:16+00:00"
-    },
-    {
-      "name": "r392",
-      "png": "screenshots\\replica\\_raw\\r392.png",
-      "sha256": "52695a48f7e542bbde5170c7c9dc256a4fcde6d498faf3b070c73bb3c7f1cc0c",
-      "client": [
-        1360,
-        725
-      ],
-      "crop": [
-        516,
-        315,
-        328,
-        94
-      ],
-      "png_size": [
-        328,
-        94
-      ],
-      "window_rect": [
-        0,
-        0,
-        1376,
-        784
-      ],
-      "title": "record_replica.mny - Microsoft Money",
-      "class": "MoneyShellNative",
-      "captured_at": "2026-11-13T20:24:17+00:00"
+      "captured_at": "2026-11-16T21:25:17+00:00"
     }
   ]
 }

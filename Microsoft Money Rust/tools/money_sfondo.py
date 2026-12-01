@@ -124,6 +124,17 @@ def premi_con_comando(testo: str) -> bool:
     return False
 
 
+def spegni_tutto(giri: int = 3) -> None:
+    """Spegne ogni istanza di Money rimasta viva.
+
+    Un'istanza viva intercetta le conversazioni DDE e le finestre della
+    misura successiva: prima di aprire si riparte sempre da zero.
+    """
+    for _ in range(giri):
+        subprocess.run(["taskkill", "/IM", "msmoney.exe", "/F"], capture_output=True)
+        time.sleep(2)
+
+
 def chiudi(pid: int) -> None:
     for _ in range(20):
         frame = frame_di(pid)

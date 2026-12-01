@@ -1,4 +1,4 @@
-//! Compila l'icona di Microsoft Money e la collega ai binari Windows.
+//! Compila l'icona e il manifest di Cifra e li collega ai binari Windows.
 //!
 //! `windres` non è nel PATH quando Cargo parte dal prompt di Windows: si
 //! cercano prima i percorsi noti di MSYS2, poi il PATH. Su altri sistemi la
@@ -8,16 +8,16 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn main() {
-    println!("cargo:rerun-if-changed=assets/money.rc");
-    println!("cargo:rerun-if-changed=assets/money.ico");
-    println!("cargo:rerun-if-changed=assets/money.manifest");
+    println!("cargo:rerun-if-changed=assets/cifra.rc");
+    println!("cargo:rerun-if-changed=assets/cifra.ico");
+    println!("cargo:rerun-if-changed=assets/cifra.manifest");
     if std::env::var("CARGO_CFG_TARGET_OS").ok().as_deref() != Some("windows") {
         return;
     }
 
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
-    let rc = manifest.join("assets").join("money.rc");
-    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("money.res.o");
+    let rc = manifest.join("assets").join("cifra.rc");
+    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("cifra.res.o");
     let windres = find_windres();
     let status = Command::new(&windres)
         .arg("-O")

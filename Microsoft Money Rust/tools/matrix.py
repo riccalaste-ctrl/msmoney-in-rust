@@ -31,6 +31,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DIALOGS = ROOT / "assets" / "dialogs.json"
 OVERRIDES = ROOT / "tools" / "matrix_overrides.json"
 OUT = ROOT / "PIANO_1_1.md"
+COMMANDS_OUT = ROOT / "COMANDI_1_1.md"
+WINDOW_RS = ROOT / "src" / "ui" / "shell" / "window.rs"
 
 STATI = ["non disponibile", "non-iniziato", "scheletro", "cablate", "verificato", "irraggiungibile"]
 
@@ -464,17 +466,61 @@ def build() -> tuple[str, dict]:
     return "\n".join(lines), {"rows": len(rows), "by_status": by_status, "by_area": by_area}
 
 
+def build_commands() -> tuple[str, int]:
+    """Matrice dei comandi di menu, letta dalla tabella Rust, non da un totale."""
+    source = WINDOW_RS.read_text(encoding="utf-8")
+    start = source.index("pub(super) fn menu_spec()")
+    block = source[start:]
+    block = block[:block.index("\n}\n", block.index("vec!["))]
+    entries = re.findall(r'\(\s*(\d+)\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)', block)
+    lines = [
+        "# Matrice dei comandi",
+        "",
+        "> Generato da `tools/matrix.py` leggendo `window::menu_spec`; non si modifica a mano.",
+        "> Il test di riferimento è `ui::shell::fase1a9::tests::lotto_1a9_ha_un_handler_per_ogni_comando`.",
+        "",
+        f"Comandi di menu storici: **{len(entries)}**. Ogni id è tradotto da "
+        "`commands::menu_action`; le voci del catalogo delle finestre sono generate a parte.",
+        "",
+        "| # | ID | Testo | Handler | Prova |",
+        "|---:|---:|---|---|---|",
+    ]
+    seen = set()
+    for number, (raw_id, label) in enumerate(entries, 1):
+        command_id = int(raw_id)
+        if command_id in seen:
+            continue
+        seen.add(command_id)
+        safe = label.replace("|", "\\|")
+        lines.append(
+            f"| {number} | {command_id} | {safe} | `commands::menu_action` | "
+            "`ui::shell::fase1a9::tests::lotto_1a9_ha_un_handler_per_ogni_comando` |"
+        )
+    lines.append("")
+    return "\n".join(lines), len(seen)
+
+
 def main() -> int:
     text, stats = build()
+    commands, command_count = build_commands()
     if "--check" in sys.argv:
         current = OUT.read_text(encoding="utf-8") if OUT.is_file() else ""
         if current != text:
             print("PIANO_1_1.md non aggiornato: eseguire tools/matrix.py")
             return 1
+        current_commands = (
+            COMMANDS_OUT.read_text(encoding="utf-8") if COMMANDS_OUT.is_file() else ""
+        )
+        if current_commands != commands:
+            print("COMANDI_1_1.md non aggiornato: eseguire tools/matrix.py")
+            return 1
         print(f"PIANO_1_1.md aggiornato: {stats['rows']} firme")
+        print(f"COMANDI_1_1.md aggiornato: {command_count} comandi")
         return 0
     OUT.write_text(text, encoding="utf-8", newline="\n")
+    COMMANDS_OUT.write_text(commands, encoding="utf-8", newline="\n")
     print(f"scritto {OUT.name}: {stats['rows']} firme")
+    print(f"scritto {COMMANDS_OUT.name}: {command_count} comandi")
     print("stati:", dict(stats["by_status"]))
     return 0
 

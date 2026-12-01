@@ -1,0 +1,19 @@
+{
+  "area": "prestiti",
+  "atteso": 11,
+  "equal": true,
+  "extra": {
+    "prima_rata_interessi": 4166667
+  },
+  "fonte": "ripartizione «Interessi» di ogni movimento «Capitale» del conto prestito nell'archivio originale",
+  "generato_da": "src/bin/calcoli_prove.rs",
+  "id": "loans__interesse_rata",
+  "input": {
+    "archivio": ".parity/loan_session3.mny",
+    "conto": 12,
+    "rate_confrontate": 11,
+    "rate_spezzate": 11
+  },
+  "kind": "fixture",
+  "ottenuto": 11
+}

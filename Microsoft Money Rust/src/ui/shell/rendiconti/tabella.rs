@@ -85,27 +85,90 @@ pub(super) struct Foglio<'a> {
     pub misure: Misure,
 }
 
+impl Foglio<'_> {
+    /// Vero quando il foglio ha righe di dati: un totale fisso da solo non
+    /// conta, come nello Scadenzario vuoto e nel Valore per conto.
+    pub(super) fn ha_dati(&self) -> bool {
+        self.righe.iter().any(|r| {
+            matches!(
+                r,
+                Riga::Gruppo(_) | Riga::Valori(_) | Riga::Subtotale { .. }
+            )
+        })
+    }
+}
+
 pub(super) fn dipingi(c: &Canvas, f: &Foglio) {
     let m = &f.misure;
+    let panel_left = m.filetto_sinistra.max(12);
+    let panel_right = f
+        .colonne
+        .iter()
+        .map(|colonna| colonna.x + 90)
+        .max()
+        .unwrap_or(panel_left + 320)
+        .min(1328);
+    // La testata è una fascia della scheda, non una riga del vecchio foglio:
+    // il corpo resta sulle quote certificate, cambia il croma attorno.
+    let header = Rect {
+        left: panel_left,
+        top: (m.testata_y - 6).max(106),
+        right: panel_right,
+        bottom: m.testata_y + 16,
+    };
+    c.round_rect(header, 7, SURFACE_MUTED, SURFACE_MUTED);
+    c.fill(
+        Rect {
+            left: header.left + 10,
+            top: header.top,
+            right: header.left + 42,
+            bottom: header.top + 2,
+        },
+        ACCENT,
+    );
     if let Some(filtro) = f.filtro {
-        c.text(m.margine, m.filtro_y, filtro, m.corpo, INK);
+        c.text_clipped(m.margine, m.filtro_y, filtro, m.corpo, INK);
     }
-    c.text(m.margine, m.data_y, &f.data, m.corpo, INK);
+    c.text_clipped_from(m.margine - 1, m.margine, m.data_y, &f.data, m.corpo, INK);
 
     if m.testata_alta_y != 0 {
         for testata in f.testata_alta {
             if testata.destra {
-                c.text_right(testata.x, m.testata_alta_y, testata.testo, m.testata, m.inchiostro_testata);
+                c.text_right_clipped(
+                    testata.x,
+                    m.testata_alta_y,
+                    testata.testo,
+                    m.testata,
+                    m.inchiostro_testata,
+                );
             } else {
-                c.text(testata.x, m.testata_alta_y, testata.testo, m.testata, m.inchiostro_testata);
+                c.text_clipped(
+                    testata.x,
+                    m.testata_alta_y,
+                    testata.testo,
+                    m.testata,
+                    m.inchiostro_testata,
+                );
             }
         }
     }
     for colonna in f.colonne {
         if colonna.destra {
-            c.text_right(colonna.x, m.testata_y, colonna.titolo, m.testata, m.inchiostro_testata);
+            c.text_right_clipped(
+                colonna.x,
+                m.testata_y,
+                colonna.titolo,
+                m.testata,
+                m.inchiostro_testata,
+            );
         } else {
-            c.text(colonna.x, m.testata_y, colonna.titolo, m.testata, m.inchiostro_testata);
+            c.text_clipped(
+                colonna.x,
+                m.testata_y,
+                colonna.titolo,
+                m.testata,
+                m.inchiostro_testata,
+            );
         }
     }
 
@@ -114,33 +177,63 @@ pub(super) fn dipingi(c: &Canvas, f: &Foglio) {
     }
 
     let mut y = m.prima_riga;
+    let mut slot = 0usize;
     for riga in &f.righe {
         match riga {
             Riga::Gruppo(testo) => {
-                c.text(f.colonne[0].x, y, testo, m.testata, INK);
+                if slot % 2 == 1 {
+                    c.fill(
+                        Rect {
+                            left: panel_left,
+                            top: y - 2,
+                            right: panel_right,
+                            bottom: y + m.passo - 2,
+                        },
+                        SURFACE_MUTED,
+                    );
+                }
+                c.text_clipped(f.colonne[0].x, y, testo, m.testata, INK);
+                c.hline(f.colonne[0].x, panel_right - 12, y + m.passo - 4, BORDER);
                 y += m.passo;
             }
             Riga::Valori(celle) => {
+                if slot % 2 == 1 {
+                    c.fill(
+                        Rect {
+                            left: panel_left,
+                            top: y - 2,
+                            right: panel_right,
+                            bottom: y + m.passo - 2,
+                        },
+                        SURFACE_MUTED,
+                    );
+                }
                 for (colonna, testo) in f.colonne.iter().zip(celle) {
                     if colonna.destra {
-                        c.text_right(colonna.x, y, testo, m.corpo, INK);
+                        c.text_right_clipped(colonna.x, y, testo, m.corpo, INK);
                     } else {
-                        c.text(colonna.x, y, testo, m.corpo, INK);
+                        c.text_clipped(colonna.x, y, testo, m.corpo, INK);
                     }
                 }
                 y += m.passo;
             }
             Riga::Subtotale { etichetta, importo } => {
-                c.text(m.subtotale_x, y, etichetta, m.corpo, NAVY);
-                c.text_right(importo_x(f), y, &amount_text(*importo), m.corpo, NAVY);
+                c.text_clipped(m.subtotale_x, y, etichetta, m.corpo, NAVY);
+                c.text_right_clipped(importo_x(f), y, &amount_text(*importo), m.corpo, NAVY);
                 y += m.passo + m.salto_gruppo;
             }
             Riga::Fissa { y, celle } => {
                 for cella in celle {
                     if cella.destra {
-                        c.text_right(cella.x, *y, &cella.testo, cella.stile, cella.inchiostro);
+                        c.text_right_clipped(
+                            cella.x,
+                            *y,
+                            &cella.testo,
+                            cella.stile,
+                            cella.inchiostro,
+                        );
                     } else {
-                        c.text(cella.x, *y, &cella.testo, cella.stile, cella.inchiostro);
+                        c.text_clipped(cella.x, *y, &cella.testo, cella.stile, cella.inchiostro);
                     }
                 }
             }
@@ -148,14 +241,21 @@ pub(super) fn dipingi(c: &Canvas, f: &Foglio) {
                 c.hline(m.filetto_sinistra, importo_x(f), y - 4, TOTAL_RULE);
                 for cella in celle {
                     if cella.destra {
-                        c.text_right(cella.x, y, &cella.testo, cella.stile, cella.inchiostro);
+                        c.text_right_clipped(
+                            cella.x,
+                            y,
+                            &cella.testo,
+                            cella.stile,
+                            cella.inchiostro,
+                        );
                     } else {
-                        c.text(cella.x, y, &cella.testo, cella.stile, cella.inchiostro);
+                        c.text_clipped(cella.x, y, &cella.testo, cella.stile, cella.inchiostro);
                     }
                 }
                 y += m.passo;
             }
         }
+        slot += 1;
     }
 }
 
@@ -171,16 +271,34 @@ fn importo_x(f: &Foglio) -> i32 {
 
 impl Cella {
     pub(super) fn testo(x: i32, testo: &str, stile: Style, inchiostro: u32) -> Self {
-        Cella { testo: testo.to_string(), x, destra: false, stile, inchiostro }
+        Cella {
+            testo: testo.to_string(),
+            x,
+            destra: false,
+            stile,
+            inchiostro,
+        }
     }
 
     pub(super) fn importo(x: i32, valore: Money, stile: Style, inchiostro: u32) -> Self {
-        Cella { testo: amount_text(valore), x, destra: true, stile, inchiostro }
+        Cella {
+            testo: amount_text(valore),
+            x,
+            destra: true,
+            stile,
+            inchiostro,
+        }
     }
 
     /// Un numero già scritto (una percentuale): allineato a destra come un
     /// importo.
     pub(super) fn numero(x: i32, testo: &str, stile: Style, inchiostro: u32) -> Self {
-        Cella { testo: testo.to_string(), x, destra: true, stile, inchiostro }
+        Cella {
+            testo: testo.to_string(),
+            x,
+            destra: true,
+            stile,
+            inchiostro,
+        }
     }
 }

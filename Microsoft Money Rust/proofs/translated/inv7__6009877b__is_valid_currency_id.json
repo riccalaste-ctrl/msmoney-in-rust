@@ -1,0 +1,93 @@
+{
+  "schema": "money/translated-equivalence/v1",
+  "generated": "2026-11-14T16:50:32+00:00",
+  "module": "inv7",
+  "original_address": "6009877b",
+  "function": "is_valid_currency_id",
+  "signature": "i1",
+  "original_dll": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Money2000_Aggiornato\\System\\inv7.ocx",
+  "original_dll_sha256": "406e2d282a8fc7f44282c9a5c3047e76f8048b7170cd34e7387f12f8e03e2b45",
+  "oracle": "target\\oracle\\inv7_oracle.exe",
+  "oracle_sha256": "53b44577c7b76a47ecea815b4f36bb0ed954e97392ebcf7205a5a34bcf834454",
+  "replica_source": "src/translated/api.rs",
+  "replica_probe": "target\\debug\\translated_probe.exe",
+  "call_sites": [
+    {
+      "path": "src/engine/currency.rs",
+      "line": 50,
+      "text": "if !api::is_valid_currency_id(index as i32) {"
+    }
+  ],
+  "linked": true,
+  "cases": [
+    {
+      "case": 0,
+      "input": {
+        "id": -1
+      },
+      "original_output": "0",
+      "replica_output": "0",
+      "equal": true
+    },
+    {
+      "case": 1,
+      "input": {
+        "id": 0
+      },
+      "original_output": "1",
+      "replica_output": "1",
+      "equal": true
+    },
+    {
+      "case": 2,
+      "input": {
+        "id": 1
+      },
+      "original_output": "1",
+      "replica_output": "1",
+      "equal": true
+    },
+    {
+      "case": 3,
+      "input": {
+        "id": 44
+      },
+      "original_output": "1",
+      "replica_output": "1",
+      "equal": true
+    },
+    {
+      "case": 4,
+      "input": {
+        "id": 45
+      },
+      "original_output": "0",
+      "replica_output": "0",
+      "equal": true
+    },
+    {
+      "case": 5,
+      "input": {
+        "id": 100
+      },
+      "original_output": "0",
+      "replica_output": "0",
+      "equal": true
+    },
+    {
+      "case": 6,
+      "input": {
+        "id": 2147483647
+      },
+      "original_output": "0",
+      "replica_output": "0",
+      "equal": true
+    }
+  ],
+  "summary": {
+    "cases": 7,
+    "equal": 7,
+    "all_equal": true,
+    "has_call_site": true
+  }
+}

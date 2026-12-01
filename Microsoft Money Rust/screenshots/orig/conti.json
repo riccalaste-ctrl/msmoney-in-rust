@@ -1,7 +1,7 @@
 {
-  "tool": "golden.py v2",
+  "tool": "golden.py v3",
   "archive": {
-    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference.mny",
+    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\reference_aggiornato.mny",
     "sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155"
   },
   "binaries": {
@@ -25,7 +25,7 @@
     1360,
     768
   ],
-  "driver": "nav v1: DDE MoneyApp/OpenURL + WM_COMMAND + clic postato, finestra fuori schermo",
+  "driver": "nav v2: DDE MoneyApp/OpenURL + WM_COMMAND + LB_SETCURSEL/BM_CLICK + clic postato, finestra fuori schermo",
   "offscreen": true,
   "tabs": {
     "Conti": [
@@ -85,14 +85,12 @@
   "expected_title": "Selezionare un conto da utilizzare",
   "title_seal": "393abcf89a4e36fa47687bf410db4d7d93406ff7e75fc4d980258ae806e83f6f",
   "tab_strip_seal": "b21aac3dafbf1e5f03435bfd40ff0edd7a64ad6b3da256fb84e00452b4b26025",
+  "status": "exact",
+  "frozen": false,
   "client": [
     1360,
     725
   ],
   "sha256": "b4e43cfc83a29c725f1eb7a02f87d601da8a704210a3b1c7f46417b904cc871c",
-  "captured_at": "2026-11-09T16:24:33+00:00",
-  "status": "exact",
-  "frozen": false,
-  "status_schema": 1,
-  "baseline_sha256": "b4e43cfc83a29c725f1eb7a02f87d601da8a704210a3b1c7f46417b904cc871c"
+  "captured_at": "2026-11-14T10:22:28+00:00"
 }

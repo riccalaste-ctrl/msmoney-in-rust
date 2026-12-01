@@ -1,0 +1,187 @@
+{
+  "schema": "money-p0.3/mnyagent-controls",
+  "key": "mnyagent:130",
+  "source": "EnumChildWindows original",
+  "elements": [
+    {
+      "index": 0,
+      "id": null,
+      "class": "ClassMoneyColorBox",
+      "text": "",
+      "rect": [
+        0,
+        276,
+        512,
+        36
+      ]
+    },
+    {
+      "index": 1,
+      "id": null,
+      "class": "ClassMoneyPushbutton",
+      "text": "&Chiudi",
+      "rect": [
+        71,
+        284,
+        69,
+        20
+      ]
+    },
+    {
+      "index": 2,
+      "id": null,
+      "class": "ClassMoneyPushbutton",
+      "text": "&Opzioni",
+      "rect": [
+        146,
+        284,
+        69,
+        20
+      ]
+    },
+    {
+      "index": 3,
+      "id": null,
+      "class": "ClassMoneyColorBox",
+      "text": "",
+      "rect": [
+        0,
+        0,
+        512,
+        42
+      ]
+    },
+    {
+      "index": 4,
+      "id": null,
+      "class": "ClassMoneyPushbutton",
+      "text": "",
+      "rect": [
+        6,
+        10,
+        57,
+        33
+      ]
+    },
+    {
+      "index": 5,
+      "id": null,
+      "class": "ClassMoneyColorBox",
+      "text": "",
+      "rect": [
+        63,
+        5,
+        2,
+        33
+      ]
+    },
+    {
+      "index": 6,
+      "id": null,
+      "class": "ClassMoneyStatic",
+      "text": "Money Express",
+      "rect": [
+        71,
+        16,
+        129,
+        20
+      ]
+    },
+    {
+      "index": 7,
+      "id": null,
+      "class": "ClassMoneyStatic",
+      "text": "Per immettere un'operazione direttamente in Money:",
+      "rect": [
+        236,
+        8,
+        138,
+        33
+      ]
+    },
+    {
+      "index": 8,
+      "id": null,
+      "class": "ClassMoneyPushbutton",
+      "text": "&Nuova operazione",
+      "rect": [
+        386,
+        11,
+        122,
+        20
+      ]
+    },
+    {
+      "index": 9,
+      "id": null,
+      "class": "#32770",
+      "text": "",
+      "rect": [
+        0,
+        42,
+        512,
+        234
+      ]
+    },
+    {
+      "index": 10,
+      "id": null,
+      "class": "ClassMoneyColorBox",
+      "text": "",
+      "rect": [
+        0,
+        42,
+        495,
+        286
+      ]
+    },
+    {
+      "index": 11,
+      "id": null,
+      "class": "ClassMoneyHtmlLite",
+      "text": "",
+      "rect": [
+        70,
+        42,
+        409,
+        275
+      ]
+    },
+    {
+      "index": 12,
+      "id": null,
+      "class": "MoneyHLLinkProxy",
+      "text": "",
+      "rect": [
+        70,
+        42,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 13,
+      "id": null,
+      "class": "MoneyHLLinkProxy",
+      "text": "",
+      "rect": [
+        70,
+        42,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 14,
+      "id": null,
+      "class": "MoneyHLLinkProxy",
+      "text": "",
+      "rect": [
+        70,
+        42,
+        1,
+        1
+      ]
+    }
+  ]
+}

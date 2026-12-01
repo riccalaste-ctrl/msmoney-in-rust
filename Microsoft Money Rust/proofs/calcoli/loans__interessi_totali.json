@@ -1,0 +1,16 @@
+{
+  "area": "prestiti",
+  "atteso": 42421062,
+  "equal": true,
+  "extra": {
+    "rate_confrontate": 11
+  },
+  "fonte": "somma delle ripartizioni «Interessi» di tutte le rate dell'archivio originale",
+  "generato_da": "src/bin/calcoli_prove.rs",
+  "id": "loans__interessi_totali",
+  "input": {
+    "rate": 11
+  },
+  "kind": "fixture",
+  "ottenuto": 42421062
+}

@@ -1,0 +1,17 @@
+{
+  "area": "fatture",
+  "atteso": 2196000000000,
+  "equal": true,
+  "extra": {
+    "pagamenti": 61,
+    "pagamenti_attesi": 61
+  },
+  "fonte": "hUKInvPayments del campione originale: 61 pagamenti, 219.600.000,00 ITL",
+  "generato_da": "src/bin/calcoli_prove.rs",
+  "id": "invoices__pagamenti_campione",
+  "input": {
+    "archivio": "assets/sample.mny"
+  },
+  "kind": "fixture",
+  "ottenuto": 2196000000000
+}

@@ -5,8 +5,8 @@
     "rect": [
       0,
       0,
-      238,
-      145
+      239,
+      128
     ]
   },
   "elements": [
@@ -17,9 +17,9 @@
       "text": "",
       "rect": [
         12,
-        12,
+        13,
         128,
-        18
+        20
       ]
     },
     {
@@ -29,9 +29,9 @@
       "text": "",
       "rect": [
         12,
-        36,
+        39,
         144,
-        18
+        20
       ]
     },
     {
@@ -41,9 +41,9 @@
       "text": "OK",
       "rect": [
         166,
-        12,
+        13,
         60,
-        18
+        20
       ]
     },
     {
@@ -53,21 +53,21 @@
       "text": "Annulla",
       "rect": [
         166,
-        36,
+        39,
         60,
-        18
+        20
       ]
     },
     {
       "index": 4,
       "id": 16282,
       "class": "STATIC",
-      "text": "Per rimuovere la password di protezione, lasciare vuota la casella della password e scegliere OK.",
+      "text": "Per accedere al file di Money, scegliere una password di non più di 14 caratteri, facile da ricordare, ma difficile da scoprire.",
       "rect": [
         12,
-        66,
+        72,
         214,
-        39
+        42
       ]
     }
   ],

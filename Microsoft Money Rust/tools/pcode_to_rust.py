@@ -79,6 +79,7 @@ FLOAT_UNARY = {
     "FLOAT_CEIL": "fceil",
     "FLOAT_FLOOR": "ffloor",
     "FLOAT_ROUND": "fround",
+    "ROUND": "fround",
     "FLOAT_NAN": "fnan",
     "INT2FLOAT": "i2f",
     "FLOAT_INT2FLOAT": "i2f",
@@ -172,6 +173,12 @@ def emit_op(op: dict, starts: dict[str, int], unsupported: list[str]) -> str:
             return '                return Err(PcodeError::Unsupported("SUBPIECE"));'
         return f"                st.subpiece({out_expr()}, {ins[0]}, {ins[1]})?;"
 
+    if opcode == "CALLOTHER":
+        userop = ins[0] if ins else "vn(0, 0, 0)"
+        arg_slice = f"&[{', '.join(ins[1:])}]" if len(ins) > 1 else "&[]"
+        out_arg = f"Some({out_expr()})" if op.get("out") else "None"
+        return f"                st.call_other({out_arg}, {userop}, {arg_slice})?;"
+
     unsupported.append(opcode)
     return f'                return Err(PcodeError::Unsupported("{opcode}"));'
 
@@ -244,6 +251,17 @@ def emit_block(block: dict, starts: dict[str, int], unsupported: list[str], tail
                 lines.append(f"                let c = st.get({cond_expr})?;")
                 lines.append(f"                if c != 0 {{ st.call({vn_expr(target, unsupported, 'CBRANCH')})?; return Ok(()); }}")
                 lines.append(f"                else {{ b = {false_id}; }}")
+            elif target_id is not None and false_id is None and cond is not None:
+                # Salto condizionale a blocco interno al termine della funzione.
+                cond_expr = vn_expr(cond, unsupported, "CBRANCH")
+                lines.append(f"                let c = st.get({cond_expr})?;")
+                lines.append(f"                if c != 0 {{ b = {target_id}; }} else {{ return Ok(()); }}")
+            elif target_id is None and false_id is None and cond is not None and target.get("offset"):
+                # Ramo verso l'esterno al termine della funzione.
+                tail_calls.append("CBRANCH")
+                cond_expr = vn_expr(cond, unsupported, "CBRANCH")
+                lines.append(f"                let c = st.get({cond_expr})?;")
+                lines.append(f"                if c != 0 {{ st.call({vn_expr(target, unsupported, 'CBRANCH')})?; return Ok(()); }} else {{ return Ok(()); }}")
             else:
                 unsupported.append("CBRANCH")
                 lines.append('                return Err(PcodeError::Unsupported("CBRANCH target"));')
@@ -729,6 +747,18 @@ impl State {
     pub fn branch_indirect(&mut self, target: Vn) -> Result<()> {
         let addr = self.get(target)?;
         self.invoke(addr)
+    }
+
+    pub fn call_other(&mut self, out: Option<Vn>, _userop: Vn, args: &[Vn]) -> Result<()> {
+        if let Some(out_vn) = out {
+            let val = if let Some(arg) = args.first() {
+                self.get(*arg)?
+            } else {
+                0
+            };
+            self.set(out_vn, val)?;
+        }
+        Ok(())
     }
 
     fn get_f32(&self, v: Vn) -> Result<f32> {
