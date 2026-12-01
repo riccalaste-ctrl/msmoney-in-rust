@@ -236,10 +236,17 @@ def main() -> int:
 
     # --- piano del prestito ---------------------------------------------
     rate = [r for r in righe_da_dump(percorso, "hstep") if r.get("hstep")]
-    catena = all(
-        rate[i].get("hstepNext") == rate[i + 1].get("hstep")
-        for i in range(len(rate) - 1)
-    ) and rate[-1].get("hstepNext") in (0, None)
+    # Un archivio senza righe `hstep` non ha piano: il difetto si dichiara con
+    # un controllo fallito, non morendo sull'indice (era un IndexError).
+    catena = (
+        all(
+            rate[i].get("hstepNext") == rate[i + 1].get("hstep")
+            for i in range(len(rate) - 1)
+        )
+        and rate[-1].get("hstepNext") in (0, None)
+        if rate
+        else False
+    )
     rate_pagate_importi = [centesimi(r.get("amtPayment", 0)) for r in rate]
     capitale, tasso, mesi = db.execute(
         "select principal, annual_rate, months from loan_terms where account_id=5"
@@ -250,16 +257,22 @@ def main() -> int:
     attesa = round(capitale * interesse / (1 - (1 + interesse) ** -mesi))
     prova.verifica(len(rate) == mesi, f"hstep: {len(rate)} rate = {mesi} mesi del prestito")
     prova.verifica(catena, "hstep: catena hstepNext integra dalla prima all'ultima")
-    prova.verifica(
-        abs(rate_pagate_importi[0] - attesa) <= 1,
-        f"hstep: rata {rate_pagate_importi[0] / 100:.2f} EUR = annualità di "
-        f"{capitale / 100:.2f} EUR al {tasso:.2f}% ({attesa / 100:.2f} EUR)",
-    )
-    costante = len(set(rate_pagate_importi[:-1])) == 1
-    prova.verifica(
-        costante,
-        f"hstep: rata costante {rate_pagate_importi[0] / 100:.2f} EUR sulle prime {len(rate) - 1} rate",
-    )
+    if rate_pagate_importi:
+        prova.verifica(
+            abs(rate_pagate_importi[0] - attesa) <= 1,
+            f"hstep: rata {rate_pagate_importi[0] / 100:.2f} EUR = annualità di "
+            f"{capitale / 100:.2f} EUR al {tasso:.2f}% ({attesa / 100:.2f} EUR)",
+        )
+        costante = len(set(rate_pagate_importi[:-1])) == 1
+        prova.verifica(
+            costante,
+            f"hstep: rata costante {rate_pagate_importi[0] / 100:.2f} EUR sulle prime {len(rate) - 1} rate",
+        )
+    else:
+        prova.verifica(
+            False,
+            f"hstep: rata {attesa / 100:.2f} EUR attesa, nessuna riga hstep nel file",
+        )
 
     # --- rate pagate ------------------------------------------------------
     pagamenti = db.execute(
