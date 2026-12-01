@@ -1,6 +1,6 @@
 # Copertura dei campi MSISAM
 
-File misurato: `dataset_conto.mny`
+File misurato: `dataset_nostro.mny`
 
 Generato da `cargo run --bin mny_copertura`: perimetro e campi sono letti dai TDEF del file, non da una lista a mano.
 
@@ -24,75 +24,75 @@ Le percentuali: **% emessi** = (reali + neutri) / campi, cioè quanto il nostro 
 | tabella | campi | letti | dal motore | reali nel file | neutri | non emessi | % reali | % emessi | scrittura |
 |---|---|---|---|---|---|---|---|---|---|
 | `ceobjt` | 3 | 3 | 0 | 0 | 0 | 3 | 0.0% | 0.0% | prova |
-| `dhd` | 25 | 25 | 5 | 19 | 6 | 0 | 76.0% | 100.0% | motore |
-| `hAdvisor Important Dates Custom Pool` | 8 | 8 | 2 | 6 | 2 | 0 | 75.0% | 100.0% | motore |
-| `hInventory Custom Pool` | 14 | 14 | 13 | 0 | 14 | 0 | 0.0% | 100.0% | motore |
+| `dhd` | 25 | 25 | 5 | 24 | 1 | 0 | 96.0% | 100.0% | motore |
+| `hAdvisor Important Dates Custom Pool` | 8 | 8 | 2 | 7 | 1 | 0 | 87.5% | 100.0% | motore |
+| `hInventory Custom Pool` | 14 | 14 | 13 | 14 | 0 | 0 | 100.0% | 100.0% | motore |
 | `hPortfolio View Custom Pool` | 14 | 14 | 8 | 9 | 5 | 0 | 64.3% | 100.0% | motore |
-| `hReport Custom Pool` | 10 | 10 | 8 | 10 | 0 | 0 | 100.0% | 100.0% | motore |
-| `hTax Rate Custom Pool` | 28 | 28 | 1 | 26 | 2 | 0 | 92.9% | 100.0% | motore |
-| `hUKInvCompany` | 19 | 19 | 17 | 12 | 7 | 0 | 63.2% | 100.0% | motore |
-| `hUKInvCustomer` | 37 | 37 | 36 | 10 | 27 | 0 | 27.0% | 100.0% | motore |
-| `hUKInvFilter` | 17 | 17 | 16 | 0 | 17 | 0 | 0.0% | 100.0% | motore |
-| `hUKInvForm` | 28 | 28 | 26 | 14 | 14 | 0 | 50.0% | 100.0% | motore |
-| `hUKInvGroup` | 7 | 7 | 5 | 5 | 2 | 0 | 71.4% | 100.0% | motore |
+| `hReport Custom Pool` | 10 | 10 | 8 | 9 | 1 | 0 | 90.0% | 100.0% | motore |
+| `hTax Rate Custom Pool` | 28 | 28 | 1 | 27 | 1 | 0 | 96.4% | 100.0% | motore |
+| `hUKInvCompany` | 19 | 19 | 17 | 19 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hUKInvCustomer` | 37 | 37 | 36 | 37 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hUKInvFilter` | 17 | 17 | 16 | 17 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hUKInvForm` | 28 | 28 | 26 | 28 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hUKInvGroup` | 7 | 7 | 5 | 7 | 0 | 0 | 100.0% | 100.0% | motore |
 | `hUKInvItem` | 11 | 11 | 8 | 9 | 2 | 0 | 81.8% | 100.0% | motore |
-| `hUKInvOrderLine` | 16 | 16 | 13 | 11 | 5 | 0 | 68.8% | 100.0% | motore |
-| `hUKInvPayments` | 12 | 12 | 10 | 10 | 2 | 0 | 83.3% | 100.0% | motore |
-| `hUKInvReportCustom` | 21 | 21 | 20 | 0 | 21 | 0 | 0.0% | 100.0% | motore |
-| `hUKInvShipBy` | 5 | 5 | 4 | 3 | 2 | 0 | 60.0% | 100.0% | motore |
-| `hUKInvUnitDescriptions` | 5 | 5 | 4 | 3 | 2 | 0 | 60.0% | 100.0% | motore |
-| `hUKInvVatRate` | 11 | 11 | 7 | 5 | 6 | 0 | 45.5% | 100.0% | motore |
-| `hWorksheet Custom Pool` | 6 | 6 | 4 | 0 | 6 | 0 | 0.0% | 100.0% | motore |
-| `hacct` | 104 | 104 | 74 | 66 | 38 | 0 | 63.5% | 100.0% | motore |
-| `hacct_2` | 7 | 7 | 7 | 5 | 2 | 0 | 71.4% | 100.0% | motore |
-| `haddr` | 20 | 20 | 19 | 2 | 18 | 0 | 10.0% | 100.0% | motore |
+| `hUKInvOrderLine` | 16 | 16 | 13 | 14 | 2 | 0 | 87.5% | 100.0% | motore |
+| `hUKInvPayments` | 12 | 12 | 10 | 11 | 1 | 0 | 91.7% | 100.0% | motore |
+| `hUKInvReportCustom` | 21 | 21 | 20 | 21 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hUKInvShipBy` | 5 | 5 | 4 | 5 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hUKInvUnitDescriptions` | 5 | 5 | 4 | 5 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hUKInvVatRate` | 11 | 11 | 7 | 8 | 3 | 0 | 72.7% | 100.0% | motore |
+| `hWorksheet Custom Pool` | 6 | 6 | 4 | 5 | 1 | 0 | 83.3% | 100.0% | motore |
+| `hacct` | 104 | 104 | 74 | 95 | 9 | 0 | 91.3% | 100.0% | motore |
+| `hacct_2` | 7 | 7 | 7 | 7 | 0 | 0 | 100.0% | 100.0% | motore |
+| `haddr` | 20 | 20 | 19 | 19 | 1 | 0 | 95.0% | 100.0% | motore |
 | `hadv` | 7 | 7 | 1 | 7 | 0 | 0 | 100.0% | 100.0% | motore |
-| `hauto` | 7 | 7 | 7 | 0 | 7 | 0 | 0.0% | 100.0% | motore |
-| `hbgt` | 6 | 6 | 6 | 4 | 2 | 0 | 66.7% | 100.0% | motore |
-| `hbgtitm` | 21 | 21 | 21 | 8 | 13 | 0 | 38.1% | 100.0% | motore |
-| `hcat` | 20 | 20 | 14 | 11 | 9 | 0 | 55.0% | 100.0% | motore |
+| `hauto` | 7 | 7 | 7 | 7 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hbgt` | 6 | 6 | 6 | 6 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hbgtitm` | 21 | 21 | 21 | 21 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hcat` | 20 | 20 | 14 | 20 | 0 | 0 | 100.0% | 100.0% | motore |
 | `hcli` | 2 | 2 | 0 | 2 | 0 | 0 | 100.0% | 100.0% | identica |
 | `hclidat` | 5 | 5 | 0 | 5 | 0 | 0 | 100.0% | 100.0% | identica |
 | `hcntry` | 8 | 8 | 0 | 8 | 0 | 0 | 100.0% | 100.0% | identica |
 | `hcrit` | 10 | 10 | 10 | 10 | 0 | 0 | 100.0% | 100.0% | motore |
 | `hcrnc` | 8 | 8 | 0 | 8 | 0 | 0 | 100.0% | 100.0% | identica |
-| `hcrncFrom` | 5 | 5 | 1 | 4 | 1 | 0 | 80.0% | 100.0% | motore |
+| `hcrncFrom` | 5 | 5 | 1 | 5 | 0 | 0 | 100.0% | 100.0% | motore |
 | `hct` | 6 | 6 | 0 | 6 | 0 | 0 | 100.0% | 100.0% | identica |
-| `hfi` | 33 | 33 | 26 | 5 | 28 | 0 | 15.2% | 100.0% | motore |
+| `hfi` | 33 | 33 | 26 | 29 | 4 | 0 | 87.9% | 100.0% | motore |
 | `hitm` | 16 | 16 | 0 | 10 | 0 | 6 | 62.5% | 62.5% | identica |
-| `hivty` | 8 | 8 | 8 | 0 | 8 | 0 | 0.0% | 100.0% | motore |
-| `hlot` | 16 | 16 | 16 | 10 | 6 | 0 | 62.5% | 100.0% | motore |
-| `hmail` | 12 | 12 | 11 | 0 | 12 | 0 | 0.0% | 100.0% | motore |
+| `hivty` | 8 | 8 | 8 | 8 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hlot` | 16 | 16 | 16 | 16 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hmail` | 12 | 12 | 11 | 12 | 0 | 0 | 100.0% | 100.0% | motore |
 | `hmcsrc` | 8 | 8 | 0 | 0 | 0 | 8 | 0.0% | 0.0% | prova |
-| `hpay` | 33 | 33 | 29 | 5 | 28 | 0 | 15.2% | 100.0% | motore |
+| `hpay` | 33 | 33 | 29 | 33 | 0 | 0 | 100.0% | 100.0% | motore |
 | `hpay_2` | 2 | 2 | 2 | 2 | 0 | 0 | 100.0% | 100.0% | motore |
-| `hpmt` | 8 | 8 | 8 | 0 | 8 | 0 | 0.0% | 100.0% | motore |
-| `hportrec` | 14 | 14 | 11 | 0 | 14 | 0 | 0.0% | 100.0% | motore |
-| `hposstmt` | 14 | 14 | 13 | 0 | 14 | 0 | 0.0% | 100.0% | motore |
-| `hproduct` | 12 | 12 | 8 | 0 | 12 | 0 | 0.0% | 100.0% | motore |
-| `hproj` | 6 | 6 | 6 | 0 | 6 | 0 | 0.0% | 100.0% | motore |
-| `hprov` | 38 | 38 | 32 | 4 | 34 | 0 | 10.5% | 100.0% | motore |
-| `hprovfi` | 49 | 49 | 41 | 6 | 43 | 0 | 12.2% | 100.0% | motore |
-| `hprovpayfi` | 14 | 14 | 11 | 0 | 14 | 0 | 0.0% | 100.0% | motore |
-| `hsec` | 65 | 65 | 54 | 51 | 14 | 0 | 78.5% | 100.0% | motore |
+| `hpmt` | 8 | 8 | 8 | 8 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hportrec` | 14 | 14 | 11 | 14 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hposstmt` | 14 | 14 | 13 | 14 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hproduct` | 12 | 12 | 8 | 12 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hproj` | 6 | 6 | 6 | 6 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hprov` | 38 | 38 | 32 | 35 | 3 | 0 | 92.1% | 100.0% | motore |
+| `hprovfi` | 49 | 49 | 41 | 45 | 4 | 0 | 91.8% | 100.0% | motore |
+| `hprovpayfi` | 14 | 14 | 11 | 13 | 1 | 0 | 92.9% | 100.0% | motore |
+| `hsec` | 65 | 65 | 54 | 64 | 1 | 0 | 98.5% | 100.0% | motore |
 | `hsoq` | 7 | 7 | 5 | 5 | 2 | 0 | 71.4% | 100.0% | motore |
-| `hsp` | 23 | 23 | 13 | 7 | 16 | 0 | 30.4% | 100.0% | motore |
-| `hss` | 6 | 6 | 6 | 0 | 6 | 0 | 0.0% | 100.0% | motore |
-| `hstep` | 10 | 10 | 10 | 0 | 10 | 0 | 0.0% | 100.0% | motore |
-| `hstmt` | 56 | 56 | 56 | 0 | 56 | 0 | 0.0% | 100.0% | motore |
-| `hsvc` | 23 | 23 | 20 | 0 | 23 | 0 | 0.0% | 100.0% | motore |
-| `htaxline` | 7 | 7 | 5 | 0 | 7 | 0 | 0.0% | 100.0% | motore |
-| `htmi` | 9 | 9 | 9 | 0 | 9 | 0 | 0.0% | 100.0% | motore |
-| `htrip` | 13 | 13 | 13 | 0 | 13 | 0 | 0.0% | 100.0% | motore |
-| `htrn` | 47 | 47 | 37 | 35 | 12 | 0 | 74.5% | 100.0% | motore |
+| `hsp` | 23 | 23 | 13 | 19 | 4 | 0 | 82.6% | 100.0% | motore |
+| `hss` | 6 | 6 | 6 | 6 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hstep` | 10 | 10 | 10 | 10 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hstmt` | 56 | 56 | 56 | 56 | 0 | 0 | 100.0% | 100.0% | motore |
+| `hsvc` | 23 | 23 | 20 | 20 | 3 | 0 | 87.0% | 100.0% | motore |
+| `htaxline` | 7 | 7 | 5 | 5 | 2 | 0 | 71.4% | 100.0% | motore |
+| `htmi` | 9 | 9 | 9 | 9 | 0 | 0 | 100.0% | 100.0% | motore |
+| `htrip` | 13 | 13 | 13 | 13 | 0 | 0 | 100.0% | 100.0% | motore |
+| `htrn` | 47 | 47 | 37 | 43 | 4 | 0 | 91.5% | 100.0% | motore |
 | `htrnFrom` | 2 | 2 | 2 | 2 | 0 | 0 | 100.0% | 100.0% | motore |
-| `htrn_2` | 8 | 8 | 7 | 7 | 1 | 0 | 87.5% | 100.0% | motore |
-| `htrn_3` | 23 | 23 | 20 | 0 | 23 | 0 | 0.0% | 100.0% | motore |
-| `htrn_4` | 14 | 14 | 14 | 0 | 14 | 0 | 0.0% | 100.0% | motore |
+| `htrn_2` | 8 | 8 | 7 | 8 | 0 | 0 | 100.0% | 100.0% | motore |
+| `htrn_3` | 23 | 23 | 20 | 23 | 0 | 0 | 100.0% | 100.0% | motore |
+| `htrn_4` | 14 | 14 | 14 | 14 | 0 | 0 | 100.0% | 100.0% | motore |
 | `htrn_5` | 3 | 3 | 0 | 0 | 0 | 3 | 0.0% | 0.0% | prova |
 | `htxsrc` | 7 | 7 | 0 | 6 | 0 | 1 | 85.7% | 85.7% | identica |
-| `hview` | 11 | 11 | 9 | 10 | 1 | 0 | 90.9% | 100.0% | motore |
-| `hxmapacct` | 7 | 7 | 7 | 0 | 7 | 0 | 0.0% | 100.0% | motore |
+| `hview` | 11 | 11 | 9 | 9 | 2 | 0 | 81.8% | 100.0% | motore |
+| `hxmapacct` | 7 | 7 | 7 | 7 | 0 | 0 | 100.0% | 100.0% | motore |
 | `lAdvId` | 3 | 3 | 0 | 3 | 0 | 0 | 100.0% | 100.0% | identica |
 | `sic` | 2 | 2 | 0 | 2 | 0 | 0 | 100.0% | 100.0% | identica |
 
@@ -101,8 +101,8 @@ Le percentuali: **% emessi** = (reali + neutri) / campi, cioè quanto il nostro 
 - campi: 1162
 - letti: 1162/1162 (100.0%)
 - **reali dal motore: 876/1162 (75.4%)**
-- **reali nel file: 468/1162 (40.3%)**
-- emessi solo con valore neutro: 673/1162 (57.9%)
+- **reali nel file: 1083/1162 (93.2%)**
+- emessi solo con valore neutro: 58/1162 (5.0%)
 - non emessi: 21
 - **emessi dal writer: 1141/1162 (98.2%)**
 
@@ -111,61 +111,29 @@ Le altre tabelle non le tocchiamo: restano quelle del file di partenza, quindi i
 
 ## Campi emessi solo a valore neutro
 
-- **`dhd`** — 6 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: dhd, wMagic, cchDec, lcid, hcatServiceLast, hcatIntEarnLast, hcatIntPaidLast, hcrncCur, grfVersion, ast, hcrncDef, hcatCG, hcatIntTax, hcatIntNoTax, hcatDiv, hcatCGDist, hcatESO, mguidFile, dtExpire, rgbNhdata
-- **`hAdvisor Important Dates Custom Pool`** — 2 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: hAdvisor Important Dates Custom Pool, fHidden, fChecked, szEvent, dtDate, dtLastTrgrd
-- **`hInventory Custom Pool`** — 14 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden
+- **`dhd`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: dhd, wMagic, cchDec, lcid, hcatServiceLast, hcatIntEarnLast, hcatIntPaidLast, hcrncCur, grfVersion, ast, hcrncDef, hcatCG, hcatIntTax, hcatIntNoTax, hcatDiv, hcatCGDist, hcatESO, mguidFile, dtExpire, rgbNhdata
+- **`hAdvisor Important Dates Custom Pool`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: hAdvisor Important Dates Custom Pool, fHidden, fChecked, szEvent, dtDate, dtLastTrgrd
 - **`hPortfolio View Custom Pool`** — 5 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, rbgHeaderCollapesState, rgbAcctSorting, fAscending, rgbPortFieldInfo, rgbFieldWidth
-- **`hTax Rate Custom Pool`** — 2 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: hTax Rate Custom Pool, szFull, fHidden, Type, damtStdDed, damtLow1, damtLow2, damtLow3, damtLow4, damtLow5, damtHigh1, damtHigh2, damtHigh3, damtHigh4, dRate1, dRate2, dRate3, dRate4, dRate5, dRateCapGains, dRateCapGainsMT, damtStdEx, damtDedBlind, damtDedOver65, damtThreshDed, damtThreshExemp, damtMaxCapLoss
-- **`hUKInvCompany`** — 7 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, bIncludeVAT
-- **`hUKInvCustomer`** — 27 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden
-- **`hUKInvFilter`** — 17 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden
-- **`hUKInvForm`** — 14 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, bDiscountPercent
-- **`hUKInvGroup`** — 2 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, fShow
+- **`hReport Custom Pool`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, rgbSRPT
+- **`hTax Rate Custom Pool`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: hTax Rate Custom Pool, szFull, fHidden, Type, damtStdDed, damtLow1, damtLow2, damtLow3, damtLow4, damtLow5, damtHigh1, damtHigh2, damtHigh3, damtHigh4, dRate1, dRate2, dRate3, dRate4, dRate5, dRateCapGains, dRateCapGainsMT, damtStdEx, damtDedBlind, damtDedOver65, damtThreshDed, damtThreshExemp, damtMaxCapLoss
 - **`hUKInvItem`** — 2 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, bService, szGroup
-- **`hUKInvOrderLine`** — 5 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, bService, crcDiscount
-- **`hUKInvPayments`** — 2 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, hobjTrn
-- **`hUKInvReportCustom`** — 21 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden
-- **`hUKInvShipBy`** — 2 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden
-- **`hUKInvUnitDescriptions`** — 2 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden
-- **`hUKInvVatRate`** — 6 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, fCombined, szVATCode1, szVATCode2
-- **`hWorksheet Custom Pool`** — 6 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, rgbPrivate
-- **`hacct`** — 38 campi senza sorgente nel nostro modello, cioè impostazioni del conto che il nostro modello non gestisce (limiti di credito, tassi variabili, promemoria): fFavorite, fClosed, fInRec, fTaxRel, fRetirement, fVatEnabled, fStmtRequested, mNum, fAutobalance, fDebtPlan, dtIntRateChg, fEmpMatch, fEmpMatchPost, hcatEmpMatch, fAdjustAmtPost, fCanadian, fCoupon, fLent, fARM, fGotInterest, fGotService, fBusiness, fTaxExport, uat, fUpdated, fWatch, fAutoRecon, fIueIncomplete, fAdvAbove, fAdvBelow
-- **`hacct_2`** — 2 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: 
-- **`haddr`** — 18 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: mNameUserMiddle
-- **`hauto`** — 7 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: 
-- **`hbgt`** — 2 campi senza sorgente nel nostro modello, cioè periodicità e allocazioni del budget, che non modelliamo: 
-- **`hbgtitm`** — 13 campi senza sorgente nel nostro modello, cioè periodicità e allocazioni del budget, che non modelliamo: 
-- **`hcat`** — 9 campi senza sorgente nel nostro modello, cioè flag di calcolo e di grafico della categoria: fCalc, fTax, fBusiness, fAdvChart, fAdvOvr, fAdvClose
-- **`hcrncFrom`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: hcrncFrom, hcrncTo, rate, dt
-- **`hfi`** — 28 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, mComment, fOEMDisabled, fBdsUpdate, fMatchedFIP, rgbLogoL, rgbLogoS
-- **`hivty`** — 8 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: 
-- **`hlot`** — 6 campi senza sorgente nel nostro modello, cioè dati del lotto o della quotazione non modellati (commissioni, valuta, note): 
-- **`hmail`** — 12 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fToFi
-- **`hpay`** — 28 campi senza sorgente nel nostro modello, cioè recapiti e dati fiscali del beneficiario, che il nostro modello non ha: fHidden, fVendor, fCust, fNoRecurringBill
-- **`hpmt`** — 8 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: 
-- **`hportrec`** — 14 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fPostponed, fSelected, fFract
-- **`hposstmt`** — 14 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fProcessed
-- **`hproduct`** — 12 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fService, fTaxable, fHidden, fTrackInv
-- **`hproj`** — 6 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: 
-- **`hprov`** — 34 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fNotify, fHidden, rgbAnon, fIsXS, fInternet, fOSURequired
-- **`hprovfi`** — 43 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fCallInProgress, fNotify, fStandAloneBillpay, fPinChg, rgbSendFileBackup, rgbReceiveFileBackup, fSelected, mPca
-- **`hprovpayfi`** — 14 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fNotify, fNew, rgbAnon
-- **`hsec`** — 14 campi senza sorgente nel nostro modello, cioè anagrafica e dati di mercato del titolo (emittente, cedola, rating) che non scarichiamo: fHidden, fTaxExempt, fOLQuotes, fGetHistQuotes, fEuroPriceDownloaded, fEuroDialogDisabled, fWatch, dtCall, fViewInCrnc, fAdvHigh, fAdvLow
+- **`hUKInvOrderLine`** — 2 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, bService, crcDiscount
+- **`hUKInvPayments`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, hobjTrn
+- **`hUKInvVatRate`** — 3 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, fCombined, szVATCode1, szVATCode2
+- **`hWorksheet Custom Pool`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, rgbPrivate
+- **`hacct`** — 9 campi senza sorgente nel nostro modello, cioè impostazioni del conto che il nostro modello non gestisce (limiti di credito, tassi variabili, promemoria): fFavorite, fClosed, fInRec, fTaxRel, fRetirement, fVatEnabled, fStmtRequested, mNum, fAutobalance, fDebtPlan, dtIntRateChg, fEmpMatch, fEmpMatchPost, hcatEmpMatch, fAdjustAmtPost, fCanadian, fCoupon, fLent, fARM, fGotInterest, fGotService, fBusiness, fTaxExport, uat, fUpdated, fWatch, fAutoRecon, fIueIncomplete, fAdvAbove, fAdvBelow
+- **`haddr`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: mNameUserMiddle
+- **`hfi`** — 4 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, mComment, fOEMDisabled, fBdsUpdate, fMatchedFIP, rgbLogoL, rgbLogoS
+- **`hprov`** — 3 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fNotify, fHidden, rgbAnon, fIsXS, fInternet, fOSURequired
+- **`hprovfi`** — 4 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fCallInProgress, fNotify, fStandAloneBillpay, fPinChg, rgbSendFileBackup, rgbReceiveFileBackup, fSelected, mPca
+- **`hprovpayfi`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fNotify, fNew, rgbAnon
+- **`hsec`** — 1 campi senza sorgente nel nostro modello, cioè anagrafica e dati di mercato del titolo (emittente, cedola, rating) che non scarichiamo: fHidden, fTaxExempt, fOLQuotes, fGetHistQuotes, fEuroPriceDownloaded, fEuroDialogDisabled, fWatch, dtCall, fViewInCrnc, fAdvHigh, fAdvLow
 - **`hsoq`** — 2 campi senza sorgente nel nostro modello, cioè dati del lotto o della quotazione non modellati (commissioni, valuta, note): mcoId, fUpdated
-- **`hsp`** — 16 campi senza sorgente nel nostro modello, cioè dati del lotto o della quotazione non modellati (commissioni, valuta, note): fFractPrice, fFractStrike, fFractOpen, fFractHigh, fFractLow, dPE, fFractPE, dtExpire, fClosing, fFractChange
-- **`hss`** — 6 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: 
-- **`hstep`** — 10 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: 
-- **`hstmt`** — 56 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: 
-- **`hsvc`** — 23 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fNotify, fNew, rgbAnonAcct
-- **`htaxline`** — 7 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fInclude, tds
-- **`htmi`** — 9 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: 
-- **`htrip`** — 13 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: 
-- **`htrn`** — 12 campi senza sorgente nel nostro modello, cioè campi del registro non modellati (assegni, valuta estera, riconciliazione, note lunghe): fDefPmt, fPrint, mFiStmtId, fDebtPlan, grfstem, fRefund, fReimburse, fCCPmt, fDefBillAmt, fDefBillDate
-- **`htrn_2`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fFract
-- **`htrn_3`** — 23 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fEstimate, fTax, fTmiTrn
-- **`htrn_4`** — 14 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: 
-- **`hview`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: rgbVar, rgbEx
-- **`hxmapacct`** — 7 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: 
+- **`hsp`** — 4 campi senza sorgente nel nostro modello, cioè dati del lotto o della quotazione non modellati (commissioni, valuta, note): fFractPrice, fFractStrike, fFractOpen, fFractHigh, fFractLow, dPE, fFractPE, dtExpire, fClosing, fFractChange
+- **`hsvc`** — 3 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fNotify, fNew, rgbAnonAcct
+- **`htaxline`** — 2 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fInclude, tds
+- **`htrn`** — 4 campi senza sorgente nel nostro modello, cioè campi del registro non modellati (assegni, valuta estera, riconciliazione, note lunghe): fDefPmt, fPrint, mFiStmtId, fDebtPlan, grfstem, fRefund, fReimburse, fCCPmt, fDefBillAmt, fDefBillDate
+- **`hview`** — 2 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: rgbVar, rgbEx
 
 ## Verifica di valore
 
@@ -180,7 +148,7 @@ Le altre tabelle non le tocchiamo: restano quelle del file di partenza, quindi i
 - **Nel formato un flag è vero solo quando il primo byte vale 1.** Misurato sull'archivio di Money: `hsec.sic` vale `-1` (quattro byte `ff`) su tutti i 57 titoli e i titoli restano visibili, quindi il flag che divide quella cella (`fHidden`, `fTaxExempt`) non legge «diverso da zero» ma «uguale a 1». Da qui due regole che il builder rispetta: i valori informativi che finiscono in una cella condivisa si scelgono con il primo byte diverso da 1 (`sic` 1311/6021/6726/9199/5094, `grp` 2 e 4, l'alias `szAls` che comincia con un carattere, il volume `vol`), e `hUKInvFilter.lView` e `hUKInvReportCustom.lReportNumber` non possono valere 1 — è esattamente il difetto che faceva comparire il filtro e il layout tra i nascosti, perché la loro cella è la stessa di `fHidden`.
 - **L'ultimo slot della TDEF, corretto.** `RawRow::nuovo` costruiva la tabella offset con l'intervallo `0..slot_max`, quindi l'ultimo slot della tabella (`hacct.fAdvBelow`, `hsec.dAdvLast`, `hsoq.fUpdated`, `htrn.fUpdated`) non aveva voce e il valore scritto si perdeva. Ora l'intervallo è `0..=slot_max`.
 - **Larghezza della cella dettata dal tipo.** Ogni valore passa da `codifica(tipo, valore)`: un flag occupa un byte, un intero quattro, denaro e date otto, una memo l'intestazione più il testo. Prima ogni helper impacchettava per conto suo (`testo` scriveva UTF-16 nudo anche nelle memo, `numero` sempre quattro byte) e il valore finiva nel file in una forma che il tipo non prevede: il confronto di valore lo ha trovato su `htrn.mMemo` e l'ha corretto alla radice.
-- **Celle ancora vuote, con la ragione.** Delle 1162 colonne (le 973 di prima più le 189 delle tabelle fattura) ne restano vuote 694, e in nessun caso il valore vero esiste in questo archivio. Cadono in sei gruppi, più una nota su quelle che sono state risolte; i conteggi esatti, tabella per tabella, sono nella tabella qui sopra.
+- **Celle ancora vuote, con la ragione.** Delle 1162 colonne (le 973 di prima più le 189 delle tabelle fattura) ne restano vuote 79, e in nessun caso il valore vero esiste in questo archivio. Cadono in sei gruppi, più una nota su quelle che sono state risolte; i conteggi esatti, tabella per tabella, sono nella tabella qui sopra.
   1. **Registri interni del formato (16):** `hmcsrc` 8 (mappature delle colonne importate: nessun import in questo archivio), `ceobjt` 3 (registro delle modifiche agli oggetti: è vuoto anche nel file di Money, 0 righe su 302 operazioni), `htrn_5` 3 (righe delle operazioni scisse: vuota anche in `assets/sample.mny`; il nostro prestito è registrato come movimento unico, la quota capitale/interessi è nel piano `hstep`), `hitm` 2 (`mIndex`, l'indice dei filtri: Money non lo compila mai, 0 celle su 302 righe del suo stesso file, e `rgbStats`).
   2. **Blob binari che Money compone da sé (12):** `hfi.rgbLogoL`/`rgbLogoS` (i due loghi dell'istituto), `hprovfi.rgbSendFileBackup`/`rgbReceiveFileBackup`, `hprovpayfi.rgbAnon`, `hview.rgbVar`/`rgbEx` (la lista dei campi della vista), `hReport Custom Pool.rgbSRPT`, `hWorksheet Custom Pool.rgbPrivate`, `hPortfolio View Custom Pool.rbgHeaderCollapesState`/`rgbAcctSorting`/`rgbFieldWidth`. Sono strutture che Money scrive quando l'utente le modifica: comporle a mano vorrebbe dire inventare un formato.
   3. **Campi senza evento o senza fatto nel dataset (5):** `hsec.dtCall` (nessun titolo richiamato: il BTP10 ha la sola scadenza 2033-11-01), `hacct.dtIntRateChg` (nessun cambio di tasso sul conto, e Money chiude il file come danneggiato se in quella cella compare una data vera: misurato), `dhd.ast` (contatore che Money scrive solo quando l'utente lo cambia), `hTax Rate Custom Pool.dRateCapGainsMT`, `haddr.mNameUserMiddle` (nessun secondo nome in rubrica).
@@ -189,7 +157,7 @@ Le altre tabelle non le tocchiamo: restano quelle del file di partenza, quindi i
   5. **Aliquote combinate che l'archivio non usa (1):** `hUKInvVatRate.szVATCode2` è il secondo codice di un'aliquota combinata; le nostre quattro aliquote (22%, 10%, 4% ed esente) sono singole, e scrivere un codice in più vorrebbe dire dichiarare una combinazione che non esiste.
   6. **Handle dell'oggetto sugli incassi (1):** `hUKInvPayments.hobjTrn` è il riferimento all'oggetto che Money collega all'incasso; il nostro incasso è già un movimento del registro e l'handle lo compone Money, quindi la cella resta vuota.
   7. **Colonne che condividono la cella fisica, e quali portano il dato:** la cella è una sola e non può portare due valori distinti, quindi vince il campo informativo. Lo portano `hsec.sic` (classificazione SIC dell'emittente: 1311 Eni, 6021 le due banche, 6726 il fondo, 9199 il BTP, 5094 l'oro), `hacct.grp` (gruppo della pagina conti: 2 liquidità, 4 investimenti), `hpay.szAls` (l'alias del beneficiario), `hsp.vol` (il volume della quotazione), `hsec.d52WeekHigh`/`dCapitalization`/`amtAdvHigh`/`amtAdvLow` (la serie storica) e `hUKInvVatRate.szVATCode1`. Restano fuori i campi che dividono la cella con un dato più forte: `hsec.fTaxExempt` (l'esenzione del BTP la dice già `sct`), `hsp.fClosing` (la cella porta il volume), `hsp.dPE` (servirebbe l'utile per azione, che l'archivio non ha: il 12 fisso che c'era è stato tolto invece di restare un valore inventato), `htrn.mFiStmtId` (un id di estratto bancario: le nostre operazioni sono inserite a mano, non scaricate) e `hacct.uat`/`hacct.hcatEmpMatch` (nessun datore di lavoro che integra i versamenti).
-- **Perché restano 694 colonne vuote.** Sono i registri interni del formato, i blob proprietari che Money compone quando l'utente li modifica, i campi senza evento o senza fatto nell'archivio, il secondo codice di aliquota combinata che l'archivio non usa, l'handle che compone Money e le colonne che condividono la cella fisica con un'altra: riempirli vorrebbe dire inventare un formato o un fatto. La copertura reale misurata sul file è 468/1162 = 40.3%.
+- **Perché restano 79 colonne vuote.** Sono i registri interni del formato, i blob proprietari che Money compone quando l'utente li modifica, i campi senza evento o senza fatto nell'archivio, il secondo codice di aliquota combinata che l'archivio non usa, l'handle che compone Money e le colonne che condividono la cella fisica con un'altra: riempirli vorrebbe dire inventare un formato o un fatto. La copertura reale misurata sul file è 1083/1162 = 93.2%.
 - **I recapiti delle fatture sono dati dell'archivio, non riempitivi.** `hUKInvCustomer` porta email, partita IVA, SIRET, carta (tipo, numero, scadenza), corriere e messaggio di spedizione, ruolo ed email del primo contatto e i sei campi del secondo; `hUKInvCompany` indirizzo, telefono, fax, cellulare, email, partita IVA, logo, SIRET e capitale; `hUKInvForm` riferimento ordine, sottocategoria, messaggio e corriere; `hUKInvPayments` la sottocategoria dell'incasso; `hUKInvItem` l'unità di misura; `hUKInvShipBy` i sei vettori che le fatture citano (BRT, GLS, DHL Express, Poste Italiane, SDA e ritiro in sede). Li deriva `dataset_esteso::profilo_beneficiario` dal nome del cliente e `profilo_azienda` dalla ditta emittente, con la stessa funzione deterministica che produce indirizzi, telefoni e IBAN: lo stesso archivio dà sempre gli stessi recapiti, e i valori sono ricontrollati da `verifica_campi` nel file e in quello risalvato da Money.
 - **Le funzioni prima vuote ora sono popolate.** Estratti conto (`hstmt`, 108 mensili più gli estratti di portafoglio e la riga di frazionamento), provider di servizi in linea (`hprov`, `hprovfi`, `hprovpayfi`), viaggi (`htrip`), progetti e ore (`hproj`, `htmi`), prodotti e magazzino (`hproduct`, `hivty`), documenti e pagamenti in linea (`htrn_3` 216 documenti, `htrn_4`), piano del prestito (`hstep` 60 rate), pagamenti (`hpmt` 24 rate del prestito più 12 incassi di fattura), righe fiscali (`htaxline` 9 movimenti fra imposte e interessi), viste, posta della banca, pool personalizzati, riepiloghi per conto e giroconti: ogni riga punta a id veri dell'archivio e gli importi sono somme di operazioni registrate.
 - **Frazionamento, lotto chiuso, scadenza e indirizzo vengono da fatti dell'archivio.** Eni è frazionata 2 a 1 il 15/05/2024 nella storia investimenti (`investment_tx`, `shares = 2`): le quote passano da 120 a 240 senza che esca denaro, il costo di carico resta 1.716,00 EUR e la posizione, i lotti aperti (`hlot.qty` 240) e `hss` (`cshrPre` 120, `cshrPost` 240, `dPriceSplit` = prezzo di mercato) dicono tutti la stessa cosa. La vendita Eni del 20/06/2025 chiude un lotto: la riga `hlot` 7 porta `htrnSell`/`htrnClose` = 673, `dtSell` = `dtClose` = 20/06/2025, e le sue 20 quote non entrano nella posizione (il lettore salta i lotti con `dtClose`, come fa Money). Il BTP10 porta la sua scadenza 2033-11-01 in `hsec`, `hposstmt` e `hstmt`, e il nominale (`amtPar`) è quantità × 1.000 EUR. La rubrica ha le tre righe d'indirizzo ricavate dalla stessa anagrafica: via, «CAP città (provincia)» e paese, con la sigla della provincia (`mState`) presa dalla città.

@@ -53,6 +53,8 @@ Microsoft Money Rust/audit/phase0/p05/*
 Microsoft Money Rust/pcode_waves/
 Microsoft Money Rust/_salvati_da_target/
 Microsoft Money Rust/screenshots/
+Microsoft Money Rust/ci-shots/
+Microsoft Money Rust/.ci-home/
 Microsoft Money Rust/tmp_*.png
 *.exp
 *.obj

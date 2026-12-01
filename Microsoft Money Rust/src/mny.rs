@@ -333,9 +333,16 @@ impl MnyDatabase {
                 }
                 raw_slots.push(u16::from_le_bytes([p[at], p[at + 1]]));
             }
+            // I confini delle righe si calcolano su **tutti** gli slot, anche
+            // quelli marcati cancellati: i byte di una riga cancellata restano
+            // nella pagina e la riga viva che le sta sopra finisce dove comincia
+            // la cancellata, non dove comincia la prossima viva. Filtrando prima
+            // del calcolo, la riga viva accanto assorbiva i byte della cancellata
+            // e si leggeva come spazzatura (misurato: quattro righe `hsoq` con
+            // quote 7,6e294 e `hacct` vuoto dopo la marcatura delle righe dei
+            // conti 1..3).
             let mut offsets: Vec<usize> = raw_slots
                 .iter()
-                .filter(|s| *s & 0x8000 == 0)
                 .map(|s| (s & 0x1FFF) as usize)
                 .collect();
             offsets.sort_unstable();
@@ -345,18 +352,80 @@ impl MnyDatabase {
                     continue;
                 }
                 let start = (slot & 0x1FFF) as usize;
-                let Some(idx) = offsets.iter().position(|o| *o == start) else { continue };
-                let end = offsets.get(idx + 1).copied().unwrap_or(PAGE_SIZE);
-                if end <= start || end > PAGE_SIZE {
-                    continue;
-                }
-                if let Some(row) = decode(&p[start..end], tbl) {
-                    out.push(row);
+                // Il confine è il primo offset successivo che lascia la coda
+                // della riga coerente. Sui file scritti da Money è subito la
+                // riga dopo (anche cancellata); sui nostri, dove il writer
+                // riusa lo spazio e uno slot cancellato può cadere dentro la
+                // riga viva, si allunga fino al primo confine che torna.
+                let candidati = offsets
+                    .iter()
+                    .copied()
+                    .filter(|o| *o > start)
+                    .chain(std::iter::once(PAGE_SIZE));
+                for end in candidati {
+                    if end <= start || end > PAGE_SIZE {
+                        continue;
+                    }
+                    let Some(bytes) = p.get(start..end) else { continue };
+                    if offset_vari(bytes, tbl.cols.len()).is_none() {
+                        continue;
+                    }
+                    if let Some(row) = decode(bytes, tbl) {
+                        out.push(row);
+                    }
+                    break;
                 }
             }
         }
         Ok(out)
     }
+}
+
+/// Gli offset variabili di una riga, letti dalla sua coda.
+///
+/// `None` se la coda non torna: numero di colonne diverso da quello della
+/// tabella, tabella inversa non crescente o offset fuori dalla riga. Serve a
+/// distinguere il confine vero di una riga da uno slot cancellato che le cade
+/// in mezzo (il writer riusa lo spazio, Money no).
+fn offset_vari(bytes: &[u8], colonne: usize) -> Option<Vec<usize>> {
+    if bytes.len() < 6 {
+        return None;
+    }
+    let num_cols = u16::from_le_bytes([bytes[0], bytes[1]]) as usize;
+    if num_cols != colonne {
+        return None;
+    }
+    let null_len = (num_cols + 7) / 8;
+    if bytes.len() <= null_len + 2 {
+        return None;
+    }
+    let var_end = bytes.len() - null_len - 2;
+    let var_len = u16::from_le_bytes([bytes[var_end], bytes[var_end + 1]]) as usize;
+    let var_start = var_end as isize - ((var_len + 1) * 2) as isize;
+    if var_start < 2 {
+        return None;
+    }
+    let var_start = var_start as usize;
+    let mut raw = Vec::with_capacity(var_len + 1);
+    for i in 0..=var_len {
+        let at = var_start + i * 2;
+        if at + 2 > bytes.len() {
+            return None;
+        }
+        raw.push(u16::from_le_bytes([bytes[at], bytes[at + 1]]) as usize);
+    }
+    raw.reverse(); // gli offset variabili sono memorizzati in ordine inverso
+    let mut precedente = 0usize;
+    for (i, offset) in raw.iter().enumerate() {
+        if i > 0 && *offset < precedente {
+            return None;
+        }
+        if *offset > var_start {
+            return None;
+        }
+        precedente = *offset;
+    }
+    Some(raw)
 }
 
 fn decode_row(bytes: &[u8], tbl: &MnyTable) -> Option<Row> {
@@ -1403,6 +1472,13 @@ pub fn import_mny_with_password(
 
     // Sostituzione atomica dei dati.
     let tx = db.conn.transaction()?;
+    // I vincoli si controllano alla fine, non riga per riga: l'archivio di
+    // Money ha conti che si citano fra loro (`hacctRel`, per esempio la
+    // «Società Finanziaria Inve» e la sua cassa), e inserendo il primo dei due
+    // il genitore non c'è ancora. Con i vincoli immediati l'import moriva con
+    // «FOREIGN KEY constraint failed» su un file che, controllato a fine
+    // import, non ha nessun riferimento orfano.
+    tx.execute_batch("PRAGMA defer_foreign_keys = ON;")?;
     // L'import sostituisce l'intero file personale: si svuotano anche le
     // tabelle collegate (fatture, scadenze, prestiti, estratti) perché i loro
     // riferimenti ai conti cancellati resterebbero appesi.

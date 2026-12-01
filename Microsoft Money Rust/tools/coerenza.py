@@ -30,7 +30,16 @@ import sys
 from pathlib import Path
 
 RADICE = Path(__file__).resolve().parent.parent
-DUMP = RADICE / "target/debug/mny_dump.exe"
+def _binario(nome: str):
+    """Il binario di debug, con o senza `.exe` secondo il sistema."""
+    for suffisso in (".exe", ""):
+        percorso = RADICE / "target" / "debug" / f"{nome}{suffisso}"
+        if percorso.exists():
+            return percorso
+    return RADICE / "target" / "debug" / f"{nome}.exe"
+
+
+DUMP = _binario("mny_dump")
 
 CELLA = re.compile(r"([A-Za-z0-9_ ]+?)=(Int|Float|Date|Text)\((.*?)\)(?=\s+[A-Za-z0-9_ ]+=|$)")
 

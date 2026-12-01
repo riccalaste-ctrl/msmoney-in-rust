@@ -90,16 +90,18 @@ jobs:
         env:
           STEPS: ${{ github.event.inputs.steps || 'cmd:9000 cap:dlg9000 cmd:9003 cap:dlg9003' }}
         run: |
-          mkdir -p .ci-shots
+          mkdir -p ci-shots
           # shellcheck disable=SC2086
-          python tools/shell_pages.py --home=.ci-home --out=.ci-shots $STEPS
+          python tools/shell_pages.py --home=.ci-home --out=ci-shots $STEPS
 
       - name: Conserva le catture
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: dialoghi-png
-          path: Microsoft Money Rust/.ci-shots
+          # upload-artifact salta i file nascosti: la cartella non deve iniziare
+          # con un punto, altrimenti l'artefatto esce vuoto.
+          path: Microsoft Money Rust/ci-shots
           if-no-files-found: warn
 
       - name: Conserva il log della suite
