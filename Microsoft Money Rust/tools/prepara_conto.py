@@ -215,9 +215,58 @@ def main() -> int:
         return esito
     posizioni.unlink(missing_ok=True)
 
+    # 4b. Il conto 1 è di Money. «Monitoraggio investimenti» è un conto
+    #     speciale: l'indice `ACCT` non lo tratta come una banca e qualunque
+    #     riga messa al suo posto mostra «## err ##» nel saldo, anche con i
+    #     dati di un conto che funziona (misurato: scrivendo la riga di
+    #     «Risparmio» nello slot 1 l'errore resta sul primo slot). I nostri
+    #     sette conti passano quindi negli slot 2..8 con le chiavi 2..8, i
+    #     riferimenti delle altre tabelle si spostano di uno, e lo slot 1
+    #     torna alla riga di `sample.mny`, che Money sa leggere.
+    spostati = uscita.with_name(uscita.stem + "_spostati.mny")
+    spostati.unlink(missing_ok=True)
+    esito = esegui(
+        viste,
+        ["--slot", "--chiavi", str(registro), str(BASE), str(spostati), "hacct"],
+        {"MNY_DA_CHIAVE": "1", "MNY_MAX_RIGHE": "1"},
+    )
+    if esito != 0:
+        return esito
+    esito = esegui(
+        viste,
+        ["--slot", "--chiavi", str(spostati), str(NOSTRO), str(registro), "hacct"],
+        {
+            "MNY_DA_CHIAVE": "2",
+            "MNY_MAX_RIGHE": "7",
+            "MNY_SALDO_IN_APERTURA": "1",
+        },
+    )
+    if esito != 0:
+        return esito
+    # I riferimenti ai conti viaggiano con le chiavi: si spostano dal più alto
+    # al più basso, altrimenti 7→8 verrebbe poi riletto come 6→7 e così via.
+    spostamento = ",".join(f"hacct={n}:{n + 1}" for n in range(7, 0, -1))
+    for tabella in ("htrn", "hlot", "hsoq"):
+        esito = esegui(
+            viste,
+            ["--sostituisci", str(registro), str(registro), str(spostati), tabella],
+            {"MNY_SOSTITUISCI": spostamento},
+        )
+        if esito != 0:
+            return esito
+        spostati.replace(registro)
+    esito = esegui(
+        viste,
+        ["--slot", "--chiavi", str(registro), str(NOSTRO), str(spostati), "hacct_2"],
+        {"MNY_DA_CHIAVE": "2", "MNY_MAX_RIGHE": "7", "MNY_TIENI": "szIdMost"},
+    )
+    if esito != 0:
+        return esito
+
     # 5. Il contatore di chiusura pulita, per ultimo.
-    segna_chiusura_pulita(registro)
-    registro.replace(uscita)
+    segna_chiusura_pulita(spostati)
+    spostati.replace(uscita)
+    registro.unlink(missing_ok=True)
     intermedio.unlink(missing_ok=True)
     print(f"scritto {uscita}")
     return 0
