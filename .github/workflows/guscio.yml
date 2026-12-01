@@ -76,6 +76,12 @@ jobs:
           fi
           exit "$status"
 
+      - name: Pillow per le catture
+        shell: bash
+        # shell_pages.py legge e ritaglia i PNG con Pillow, che sul runner non è
+        # installato di serie.
+        run: python -m pip install --disable-pip-version-check --quiet pillow
+
       - name: Cattura le finestre
         # Su un runner senza desktop la finestra può non comparire: la cattura è
         # best-effort, il fallimento non nasconde l'esito di build e test.
