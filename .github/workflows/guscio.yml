@@ -1,0 +1,87 @@
+name: Guscio (dialoghi)
+
+# Serve al lavoro di disegno: un run Windows compila il guscio nativo, esegue la
+# suite ui::shell e cattura le finestre del catalogo come PNG. Così una modifica
+# al cromo dei dialoghi si giudica guardando l'artefatto, anche senza il PC.
+
+on:
+  push:
+    branches: [salvataggio-pc-2026-12-01, "design/**"]
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "Tappe di tools/shell_pages.py (separate da spazi)"
+        required: false
+        default: "cmd:9000 cap:dlg9000 cmd:9003 cap:dlg9003"
+
+permissions:
+  contents: read
+
+jobs:
+  dialoghi:
+    name: build + test + catture
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Microsoft Money Rust
+    env:
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache di cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            Microsoft Money Rust/target
+          key: guscio-${{ runner.os }}-${{ hashFiles('Microsoft Money Rust/Cargo.lock') }}
+          restore-keys: guscio-${{ runner.os }}-
+
+      - name: Compila il guscio nativo
+        shell: bash
+        run: cargo build --bin shell_native
+
+      - name: Suite del guscio
+        shell: bash
+        # Lo stato di uscita di cargo resta quello del passo: l'output va su file
+        # e in console restano solo i nomi dei test falliti.
+        run: |
+          set +e
+          cargo test --lib ui::shell > "$RUNNER_TEMP/shell.log" 2>&1
+          status=$?
+          grep -aE "^test result|^failures:$" "$RUNNER_TEMP/shell.log" | head -5
+          if [ "$status" -ne 0 ]; then
+            sed -n '/^failures:$/,/^$/p' "$RUNNER_TEMP/shell.log" | head -10
+          fi
+          exit "$status"
+
+      - name: Cattura le finestre
+        # Su un runner senza desktop la finestra può non comparire: la cattura è
+        # best-effort, il fallimento non nasconde l'esito di build e test.
+        continue-on-error: true
+        shell: bash
+        env:
+          STEPS: ${{ github.event.inputs.steps || 'cmd:9000 cap:dlg9000 cmd:9003 cap:dlg9003' }}
+        run: |
+          mkdir -p .ci-shots
+          # shellcheck disable=SC2086
+          python tools/shell_pages.py --home=.ci-home --out=.ci-shots $STEPS
+
+      - name: Conserva le catture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dialoghi-png
+          path: Microsoft Money Rust/.ci-shots
+          if-no-files-found: warn
+
+      - name: Conserva il log della suite
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: suite-shell-log
+          path: ${{ runner.temp }}/shell.log
+          if-no-files-found: warn
