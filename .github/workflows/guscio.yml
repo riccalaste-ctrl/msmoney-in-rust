@@ -40,6 +40,24 @@ jobs:
           key: guscio-${{ runner.os }}-${{ hashFiles('Microsoft Money Rust/Cargo.lock') }}
           restore-keys: guscio-${{ runner.os }}-
 
+      - name: windres per la risorsa dell'icona
+        shell: bash
+        # build.rs compila assets/cifra.rc con windres. Sul runner il "windres"
+        # presente non trova il suo gcc e la preprocessing fallisce: si fornisce
+        # la toolchain mingw-w64 e si passa il binario esatto a build.rs.
+        run: |
+          W=/c/msys64/ucrt64/bin/windres.exe
+          if [ ! -f "$W" ]; then
+            choco install mingw --no-progress -y >/dev/null
+            W=/c/ProgramData/mingw64/mingw64/bin/windres.exe
+          fi
+          if [ ! -f "$W" ]; then
+            echo "windres non trovato"
+            exit 1
+          fi
+          echo "WINDRES=$(cygpath -w "$W")" >> "$GITHUB_ENV"
+          "$W" --version | head -1
+
       - name: Compila il guscio nativo
         shell: bash
         run: cargo build --bin shell_native
