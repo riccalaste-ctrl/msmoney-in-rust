@@ -237,7 +237,34 @@ fn tutta_zeri(cella: &[u8]) -> bool {
 /// negli otto slot di pagina 35 di `sample.mny`. Il dataset completo resta
 /// quello di `mny_dataset`: questa è solo la forma che si trapianta.
 pub fn compatta(tabella: &crate::mny::MnyTable, riga: &[u8]) -> Option<Vec<u8>> {
-    compatta_con(tabella, riga, &["szFull"])
+    compatta_con(tabella, riga, &["szFull"], &["amtOpen"])
+}
+
+/// Porta il saldo calcolato (`amtBalance`) nell'apertura (`amtOpen`).
+///
+/// Serve al trapianto: in `dataset_conto.mny` i movimenti sono quelli del file
+/// di Money (i nostri non ci sono), quindi il saldo che Money legge alla fine
+/// coincide con l'apertura. Scrivendo lì il saldo del motore il conto mostra il
+/// nostro numero invece di 0,00.
+///
+/// Restituisce `None` quando la tabella non ha i due campi o la riga non si
+/// legge: chi chiama tiene la riga com'e'.
+pub fn saldo_in_apertura(tabella: &crate::mny::MnyTable, riga: &[u8]) -> Option<Vec<u8>> {
+    let mut r = RawRow::parse(riga)?;
+    let cerca = |nome: &str| {
+        tabella
+            .cols
+            .iter()
+            .position(|c| c.name.eq_ignore_ascii_case(nome))
+            .map(|i| (i as u16, tabella.cols[i].off_v as u16))
+    };
+    let (ordinale_apertura, slot_apertura) = cerca("amtOpen")?;
+    let (_, slot_saldo) = cerca("amtBalance")?;
+    let valore = r.cella(slot_saldo)?.to_vec();
+    r.estendi_fino_a(slot_apertura.max(slot_saldo));
+    r.imposta(slot_apertura, Some(&valore), ordinale_apertura as usize)
+        .ok()?;
+    Some(r.bytes())
 }
 
 /// La stessa riga compatta, tenendo i testi elencati in `tieni`.
@@ -249,6 +276,7 @@ pub fn compatta_con(
     tabella: &crate::mny::MnyTable,
     riga: &[u8],
     tieni: &[&str],
+    zero_utili: &[&str],
 ) -> Option<Vec<u8>> {
     let mut r = RawRow::parse(riga)?;
     let voci = r.offsets.len().saturating_sub(1);
@@ -289,7 +317,18 @@ pub fn compatta_con(
                 }
             }
         }
-        if r.cella(slot as u16).is_some_and(tutta_zeri) {
+        // Una cella a zero si butta, **tranne** quando il suo zero è un fatto:
+        // `hacct.amtOpen` a zero dice «questo conto parte da zero», e senza la
+        // cella Money non ha nulla da cui aprire il saldo e l'area Conti scrive
+        // «## err ##» (misurato: i tre conti senza apertura).
+        // `"*"` tiene **tutte** le celle a zero: le righe tornano lunghe come
+        // quelle di Money (43-48 celle invece di 32) e i flag che l'archivio
+        // scrive sempre, anche a zero, restano al loro posto.
+        let zero_significa = zero_utili.iter().any(|z| *z == "*")
+            || condivise
+                .iter()
+                .any(|c| zero_utili.iter().any(|z| c.name.eq_ignore_ascii_case(z)));
+        if !zero_significa && r.cella(slot as u16).is_some_and(tutta_zeri) {
             r.imposta(slot as u16, None, slot).ok()?;
         }
     }
@@ -426,6 +465,44 @@ impl MnyWrite {
             }
         }
         Ok(righe)
+    }
+
+    /// Le chiavi delle righe raggruppate per pagina di dati, nell'ordine del
+    /// file. Serve a sapere **dove** vive una riga: Money legge le pagine in
+    /// ordine e l'indice punta a `(pagina, slot)`.
+    pub fn chiavi_per_pagina(&self, table: &str) -> Result<Vec<(usize, Vec<u32>)>> {
+        if !self.tables.contains_key(table) {
+            return Err(anyhow!("tabella '{table}' non trovata"));
+        }
+        let mut out = Vec::new();
+        for pg in self.pages_of(table) {
+            let p = self.page(pg);
+            let n = u16::from_le_bytes([p[12], p[13]]) as usize;
+            let mut tutti: Vec<usize> = (0..n)
+                .map(|i| {
+                    let s = u16::from_le_bytes([p[PAGE_HEADER + i * 2], p[PAGE_HEADER + i * 2 + 1]]);
+                    (s & 0x1FFF) as usize
+                })
+                .collect();
+            tutti.sort_unstable();
+            let mut chiavi = Vec::new();
+            for i in 0..n {
+                let s = u16::from_le_bytes([p[PAGE_HEADER + i * 2], p[PAGE_HEADER + i * 2 + 1]]);
+                if s & 0x8000 != 0 {
+                    continue;
+                }
+                let start = (s & 0x1FFF) as usize;
+                let Some(pos) = tutti.iter().position(|o| *o == start) else {
+                    continue;
+                };
+                let end = tutti.get(pos + 1).copied().unwrap_or(PAGE_SIZE);
+                if end > start {
+                    chiavi.push(MnyWrite::chiave_riga(&p[start..end]));
+                }
+            }
+            out.push((pg, chiavi));
+        }
+        Ok(out)
     }
 
     /// Riscrive le righe di una tabella nelle sue pagine di dati e dice quante
@@ -748,6 +825,191 @@ impl MnyWrite {
                 if grezza.len() >= 2
                     && u16::from_le_bytes([grezza[0], grezza[1]]) as usize == colonne
                     && con_cella(grezza)
+                {
+                    chiavi.push(MnyWrite::chiave_riga(grezza));
+                }
+            }
+        }
+        let cancellate = chiavi.len();
+        for pg in self.pagine_dati(table)? {
+            let p = self.page_mut(pg);
+            let n = u16::from_le_bytes([p[12], p[13]]) as usize;
+            for i in 0..n {
+                let at = PAGE_HEADER + i * 2;
+                let slot = u16::from_le_bytes([p[at], p[at + 1]]);
+                if slot & 0x8000 != 0 {
+                    continue;
+                }
+                let inizio = (slot & 0x1FFF) as usize;
+                if inizio + 4 <= p.len() && chiavi.contains(&MnyWrite::chiave_riga(&p[inizio..])) {
+                    p[at..at + 2].copy_from_slice(&(slot | 0x8000).to_le_bytes());
+                }
+            }
+        }
+        Ok(cancellate)
+    }
+
+    /// Marca cancellati gli slot della tabella in cui il campo `campo` vale uno
+    /// dei `valori` dati (interi a 4 byte, il tipo dei riferimenti come
+    /// `hacct`).
+    ///
+    /// A differenza di [`MnyWrite::elimina_righe_con_campo`], che toglie tutte
+    /// le righe con la cella piena, questa lascia stare le righe che citano
+    /// altri conti: e' il modo per togliere dai nostri conti i movimenti che il
+    /// template ci ha lasciato sopra senza toccare quelli dei conti sani.
+    /// La riga non si riscrive: si alza il bit `0x8000` dello slot, come fa
+    /// MSISAM quando accorcia un'anagrafica, quindi gli offset, lo spazio
+    /// libero e il conteggio della TDEF restano quelli di partenza.
+    pub fn elimina_righe_con_valori(
+        &mut self,
+        table: &str,
+        campo: &str,
+        valori: &[u32],
+    ) -> Result<usize> {
+        let colonne = match self.tables.get(table) {
+            Some(schema) => schema.cols.len(),
+            None => return Ok(0),
+        };
+        let slot_campo = match self.tables[table]
+            .cols
+            .iter()
+            .position(|c| c.name.eq_ignore_ascii_case(campo))
+        {
+            Some(i) => i as u16,
+            None => return Ok(0),
+        };
+        let da_togliere = |grezza: &[u8]| -> bool {
+            let Some(riga) = RawRow::parse(grezza) else {
+                return false;
+            };
+            let Some(cella) = riga.cella(slot_campo) else {
+                return false;
+            };
+            if cella.len() < 4 {
+                return false;
+            }
+            let v = u32::from_le_bytes([cella[0], cella[1], cella[2], cella[3]]);
+            valori.contains(&v)
+        };
+        // Come per `elimina_righe_con_campo`: prima si raccolgono le chiavi, poi
+        // si marca, così ogni pagina si tocca una volta sola.
+        let mut chiavi: Vec<u32> = Vec::new();
+        for pg in self.pagine_dati(table)? {
+            let p = self.page(pg);
+            let n = u16::from_le_bytes([p[12], p[13]]) as usize;
+            let mut tutti: Vec<usize> = Vec::new();
+            let mut alti: Vec<usize> = Vec::new();
+            for i in 0..n {
+                let at = PAGE_HEADER + i * 2;
+                let slot = u16::from_le_bytes([p[at], p[at + 1]]);
+                let offset = (slot & 0x1FFF) as usize;
+                tutti.push(offset);
+                if slot & 0x8000 == 0 {
+                    alti.push(offset);
+                }
+            }
+            tutti.sort_unstable();
+            alti.sort_unstable();
+            for inizio in alti {
+                let posizione = tutti.iter().position(|o| *o == inizio).unwrap_or(0);
+                let fine = tutti.get(posizione + 1).copied().unwrap_or(PAGE_SIZE);
+                if inizio >= fine || fine > p.len() {
+                    continue;
+                }
+                let grezza = &p[inizio..fine];
+                if grezza.len() >= 2
+                    && u16::from_le_bytes([grezza[0], grezza[1]]) as usize == colonne
+                    && da_togliere(grezza)
+                {
+                    chiavi.push(MnyWrite::chiave_riga(grezza));
+                }
+            }
+        }
+        let cancellate = chiavi.len();
+        for pg in self.pagine_dati(table)? {
+            let p = self.page_mut(pg);
+            let n = u16::from_le_bytes([p[12], p[13]]) as usize;
+            for i in 0..n {
+                let at = PAGE_HEADER + i * 2;
+                let slot = u16::from_le_bytes([p[at], p[at + 1]]);
+                if slot & 0x8000 != 0 {
+                    continue;
+                }
+                let inizio = (slot & 0x1FFF) as usize;
+                if inizio + 4 <= p.len() && chiavi.contains(&MnyWrite::chiave_riga(&p[inizio..])) {
+                    p[at..at + 2].copy_from_slice(&(slot | 0x8000).to_le_bytes());
+                }
+            }
+        }
+        Ok(cancellate)
+    }
+
+    /// Marca cancellati gli slot della tabella in cui il campo `campo` **non**
+    /// vale nessuno dei `valori` dati.
+    ///
+    /// Serve alle giacenze del template: `hsoq` e `hlot` citano i titoli 1..57
+    /// di `sample.mny`, che il trapianto sostituisce con i nostri 58..62. Le
+    /// righe rimaste citano un titolo che nel file non esiste piu' e l'area
+    /// Conti, che somma il valore dei titoli di ogni conto, va in «## err ##»
+    /// sui conti che le portavano.
+    pub fn elimina_righe_tranne_valori(
+        &mut self,
+        table: &str,
+        campo: &str,
+        valori: &[u32],
+    ) -> Result<usize> {
+        let colonne = match self.tables.get(table) {
+            Some(schema) => schema.cols.len(),
+            None => return Ok(0),
+        };
+        let slot_campo = match self.tables[table]
+            .cols
+            .iter()
+            .position(|c| c.name.eq_ignore_ascii_case(campo))
+        {
+            Some(i) => i as u16,
+            None => return Ok(0),
+        };
+        let da_togliere = |grezza: &[u8]| -> bool {
+            let Some(riga) = RawRow::parse(grezza) else {
+                return false;
+            };
+            let Some(cella) = riga.cella(slot_campo) else {
+                return false;
+            };
+            if cella.len() < 4 {
+                return false;
+            }
+            let v = u32::from_le_bytes([cella[0], cella[1], cella[2], cella[3]]);
+            !valori.contains(&v)
+        };
+        let mut chiavi: Vec<u32> = Vec::new();
+        for pg in self.pagine_dati(table)? {
+            let p = self.page(pg);
+            let n = u16::from_le_bytes([p[12], p[13]]) as usize;
+            let mut tutti: Vec<usize> = Vec::new();
+            let mut alti: Vec<usize> = Vec::new();
+            for i in 0..n {
+                let at = PAGE_HEADER + i * 2;
+                let slot = u16::from_le_bytes([p[at], p[at + 1]]);
+                let offset = (slot & 0x1FFF) as usize;
+                tutti.push(offset);
+                if slot & 0x8000 == 0 {
+                    alti.push(offset);
+                }
+            }
+            tutti.sort_unstable();
+            alti.sort_unstable();
+            for inizio in alti {
+                let posizione = tutti.iter().position(|o| *o == inizio).unwrap_or(0);
+                let fine = tutti.get(posizione + 1).copied().unwrap_or(PAGE_SIZE);
+                if inizio >= fine || fine > p.len() {
+                    continue;
+                }
+                let grezza = &p[inizio..fine];
+                if grezza.len() >= 2
+                    && u16::from_le_bytes([grezza[0], grezza[1]]) as usize == colonne
+                    && da_togliere(grezza)
                 {
                     chiavi.push(MnyWrite::chiave_riga(grezza));
                 }

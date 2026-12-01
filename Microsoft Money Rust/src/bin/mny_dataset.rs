@@ -466,6 +466,17 @@ impl<'a> Riga<'a> {
         self.valore(nome, Valore::Numero(valore))
     }
 
+    /// Come [`Riga::numero`], ma la cella si scrive **anche quando vale zero**.
+    ///
+    /// Serve ai campi che portano un tipo di conto (`at`, `ast`): un conto banca
+    /// ha tipo 0 e senza la cella Money legge un valore che nel file non c'e' e
+    /// lo tratta come un prestito, chiedendone il piano di rimborso. E' il
+    /// motivo per cui l'area Conti scriveva «## err ##» sul Conto corrente.
+    fn numero_sempre(&mut self, nome: &str, valore: i64) -> &mut Self {
+        let byte = (valore as i32).to_le_bytes().to_vec();
+        self.metti_con(nome, byte, Some(format!("i{valore}")))
+    }
+
     fn testo(&mut self, nome: &str, valore: &str) -> &mut Self {
         self.valore(nome, Valore::Testo(valore.to_string()))
     }
@@ -936,13 +947,36 @@ fn main() -> Result<()> {
         // `sample.mny` hanno at=5, ast=1 sulle tre anagrafiche di
         // investimento). Con un valore diverso l'area Portafoglio resta
         // bianca: non riconosce il conto come di investimento.
+        // `at` è il tipo del conto e Money lo legge per decidere come trattarlo:
+        // 0 banca, 1 prestito, 3 carta di credito, 4 contanti, 5 investimento
+        // (sono i valori delle righe di `sample.mny`). Un conto banca scritto
+        // come prestito fa chiedere a Money il piano di rimborso e l'area Conti
+        // scrive «## err ##» al posto del saldo: era il caso del Conto corrente,
+        // l'unico dei conti banca con un saldo diverso da zero.
         let tipo = match conto["kind"].as_str().unwrap_or("") {
             "credit" => 3,
             "cash" => 4,
             "investment" => 5,
-            _ => 1,
+            "loan" => 1,
+            _ => 0,
         };
-        riga.numero("at", tipo).numero("ast", 1);
+        // `at` e `ast` possono condividere la stessa cella fisica: scrivendoli
+        // uno dopo l'altro il secondo cancella il primo, e il tipo del conto
+        // sparisce dalla riga. Si scrive `ast` solo quando ha una cella sua.
+        riga.numero_sempre("at", tipo);
+        let cella_at = tabella_hacct
+            .cols
+            .iter()
+            .find(|c| c.name.eq_ignore_ascii_case("at"))
+            .map(|c| c.off_v);
+        let cella_ast = tabella_hacct
+            .cols
+            .iter()
+            .find(|c| c.name.eq_ignore_ascii_case("ast"))
+            .map(|c| c.off_v);
+        if cella_at != cella_ast {
+            riga.numero("ast", 1);
+        }
         if let Some(collegato) = collegati.get(&id) {
             riga.numero("hacctRel", *collegato);
         }

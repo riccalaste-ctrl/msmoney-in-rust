@@ -75,7 +75,20 @@ fn main() -> anyhow::Result<()> {
         // borsa del template). La riga non si riscrive: si alza il bit `0x8000`.
         if std::env::args().any(|a| a == "--cancella-campo") {
             let campo = std::env::var("MNY_CANCELLA_CAMPO").unwrap_or_else(|_| "hsec".to_string());
-            let cancellate = archivio.elimina_righe_con_campo(tabella, &campo)?;
+            // `MNY_CANCELLA_VALORI=1,2,3`: toglie solo le righe in cui il campo
+            // vale uno di questi interi (i riferimenti come `hacct` sono a 4
+            // byte). Senza, la modalità toglie tutte le righe con la cella
+            // piena.
+            let filtrati: Vec<u32> = std::env::var("MNY_CANCELLA_VALORI")
+                .unwrap_or_default()
+                .split(',')
+                .filter_map(|v| v.trim().parse().ok())
+                .collect();
+            let cancellate = if filtrati.is_empty() {
+                archivio.elimina_righe_con_campo(tabella, &campo)?
+            } else {
+                archivio.elimina_righe_con_valori(tabella, &campo, &filtrati)?
+            };
             println!("  {tabella}: {cancellate} righe con {campo} marcate cancellate");
             continue;
         }
@@ -158,6 +171,44 @@ fn main() -> anyhow::Result<()> {
                 }
             }
         }
+        // `MNY_FILTRO_VALORI=hacct:1,2,3`: si **scartano** le righe in cui quel
+        // campo vale uno dei valori elencati (interi a 4 byte, little-endian).
+        // Serve a togliere dai movimenti le operazioni del template che vivono
+        // sui nostri id conto: Money calcola il saldo come `amtOpen` piu' i
+        // movimenti del conto, e quelle somme uscivano dal formato
+        // («## err ##» nell'area Conti).
+        if let Ok(spec) = std::env::var("MNY_FILTRO_VALORI") {
+            if let (Some((nome_campo, valori)), Some(schema)) =
+                (spec.split_once(':'), donatore.tables.get(tabella))
+            {
+                if let Some(colonna) = schema
+                    .cols
+                    .iter()
+                    .find(|c| c.name.eq_ignore_ascii_case(nome_campo))
+                {
+                    let esclusi: Vec<i32> = valori
+                        .split(',')
+                        .filter_map(|v| v.trim().parse().ok())
+                        .collect();
+                    let slot = colonna.off_v;
+                    righe.retain(|grezza| {
+                        let Some(riga) = microsoft_money_rust::mny_write::RawRow::parse(grezza)
+                        else {
+                            return false;
+                        };
+                        let Some(cella) = riga.cella(slot) else {
+                            return true;
+                        };
+                        if cella.len() < 4 {
+                            return true;
+                        }
+                        let valore = i32::from_le_bytes([cella[0], cella[1], cella[2], cella[3]]);
+                        !esclusi.contains(&valore)
+                    });
+                    println!("  {tabella}: restano {} righe dopo il filtro {nome_campo}", righe.len());
+                }
+            }
+        }
         // `MNY_MANCA=idData,oft`: si accodano soltanto le righe del donatore la
         // cui chiave non esiste già nella base. Serve a trapiantare **solo i
         // record mancanti** (le impostazioni del documento in `hclidat`), senza
@@ -229,11 +280,33 @@ fn main() -> anyhow::Result<()> {
                 .filter(|v| !v.is_empty())
                 .collect();
             let tieni: Vec<&str> = tieni.iter().map(|v| v.as_str()).collect();
+            let zero: Vec<String> = std::env::var("MNY_TIENI_ZERO")
+                .unwrap_or_else(|_| "amtOpen".into())
+                .split(',')
+                .map(|v| v.trim().to_string())
+                .filter(|v| !v.is_empty())
+                .collect();
+            let zero: Vec<&str> = zero.iter().map(|v| v.as_str()).collect();
+            // `MNY_SALDO_IN_APERTURA=1`: il saldo calcolato del donatore passa
+            // nell'apertura del conto. Nel file trapiantato i nostri movimenti
+            // non ci sono, quindi il saldo che Money mostra alla fine e' proprio
+            // l'apertura: senza questo passaggio i conti senza movimenti
+            // mostrerebbero 0,00 invece del nostro saldo.
+            let saldo_in_apertura = std::env::var("MNY_SALDO_IN_APERTURA").is_ok();
             let nostre: Vec<Vec<u8>> = match archivio.tables.get(tabella) {
                 Some(schema) if compattare => righe
                     .iter()
                     .map(|r| {
-                        mny_write::compatta_con(schema, r, &tieni).unwrap_or_else(|| r.clone())
+                        let r = if saldo_in_apertura {
+                            mny_write::saldo_in_apertura(schema, r).unwrap_or_else(|| r.clone())
+                        } else {
+                            r.clone()
+                        };
+                        // `MNY_TIENI_ZERO=*`: tiene tutte le celle a zero (le
+                        // righe tornano lunghe come quelle di Money);
+                        // predefinito: solo l'apertura del conto.
+                        mny_write::compatta_con(schema, &r, &tieni, &zero)
+                            .unwrap_or(r)
                     })
                     .collect(),
                 _ => righe.clone(),

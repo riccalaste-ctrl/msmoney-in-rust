@@ -124,7 +124,19 @@ def main() -> int:
     esito = esegui(
         viste,
         ["--slot", "--chiavi", str(BASE), str(donatore), str(intermedio), "hacct"],
-        {"MNY_DA_CHIAVE": CONTIA[0], "MNY_MAX_RIGHE": CONTIA[1]},
+        {
+            "MNY_DA_CHIAVE": CONTIA[0],
+            "MNY_MAX_RIGHE": CONTIA[1],
+            # Il file trapiantato non porta i nostri movimenti: il saldo del
+            # motore va scritto nell'apertura, altrimenti i conti che vivono di
+            # operazioni mostrano 0,00 (o «## err ##» quando la cella manca).
+            "MNY_SALDO_IN_APERTURA": "1",
+            # Le celle a zero restano: sono i flag che l'archivio di Money scrive
+            # sempre (`fAutobalance`, `grfAdvice`, `uat`) e che l'area Conti e la
+            # Pianificazione leggono. Senza, le nostre righe avevano 32 celle
+            # contro le 43-48 delle sue.
+            "MNY_TIENI_ZERO": "amtOpen,at,grfAdvice,fAutobalance,uat,lCB,olatHint",
+        },
     )
     if esito != 0:
         return esito
@@ -132,10 +144,15 @@ def main() -> int:
     # 2. I titoli: chiavi 58..62, gli slot che il Portafoglio mostra.
     esito = esegui(
         viste,
+        # **Senza `--cancella-resto`**: i titoli 1..57 sono gli indici di mercato
+        # che l'archivio si porta dietro, e marcarli cancellati faceva comparire
+        # «## err ##» nel saldo di tre conti su sette (misurato: il file con i
+        # soli conti non ha un errore, lo stesso file piu' i titoli cancellati
+        # ne ha tre). I nostri cinque entrano negli slot 58..62 e gli altri
+        # restano dove sono.
         [
             "--slot",
             "--chiavi",
-            "--cancella-resto",
             str(intermedio),
             str(donatore),
             str(titoli),
@@ -158,9 +175,49 @@ def main() -> int:
     if esito != 0:
         return esito
 
-    # 4. Il contatore di chiusura pulita, per ultimo.
-    segna_chiusura_pulita(titoli)
-    titoli.replace(uscita)
+    # 3b. Le giacenze del template rimaste sui conti 1..3. Sono posizioni su
+    #     titoli che stanno su conti non di investimento: Money prova a
+    #     sommarle al saldo del conto e il conto finisce in «## err ##»
+    #     (misurato: restava solo il Conto corrente, l'unico con due giacenze
+    #     addosso). Si marcano cancellati i loro slot; le posizioni vere stanno
+    #     sulle operazioni di borsa dei conti 6 e 7.
+    posizioni = uscita.with_name(uscita.stem + "_posizioni.mny")
+    posizioni.unlink(missing_ok=True)
+    esito = esegui(
+        viste,
+        ["--slot", "--chiavi", "--cancella-campo", str(titoli), str(titoli), str(posizioni), "hsoq"],
+        {"MNY_CANCELLA_CAMPO": "hacct", "MNY_CANCELLA_VALORI": "1,2,3"},
+    )
+    if esito != 0:
+        return esito
+    titoli.unlink(missing_ok=True)
+
+    # 4. I movimenti del template sui conti che abbiamo appena riempito. Money
+    #    calcola il saldo di un conto come `amtOpen` piu' la somma dei movimenti
+    #    che citano quel conto: le operazioni del template che vivono sui nostri
+    #    stessi id (1, 2, 3) portavano la somma fuori dal formato e l'area Conti
+    #    mostrava «## err ##» su Conto corrente, Risparmio e Carta di credito.
+    #    Si tolgono **marcando cancellati** i loro slot — la pagina non si
+    #    riscrive, gli offset e lo spazio libero restano quelli di MSISAM — e
+    #    solo per i conti che abbiamo riempito: le posizioni dei conti 6 e 7
+    #    (gli acquisti che il Portafoglio legge) restano intatte.
+    registro = uscita.with_name(uscita.stem + "_registro.mny")
+    registro.unlink(missing_ok=True)
+    esito = esegui(
+        viste,
+        ["--slot", "--chiavi", "--cancella-campo", str(posizioni), str(posizioni), str(registro), "htrn"],
+        {
+            "MNY_CANCELLA_CAMPO": "hacct",
+            "MNY_CANCELLA_VALORI": "1,2,3",
+        },
+    )
+    if esito != 0:
+        return esito
+    posizioni.unlink(missing_ok=True)
+
+    # 5. Il contatore di chiusura pulita, per ultimo.
+    segna_chiusura_pulita(registro)
+    registro.replace(uscita)
     intermedio.unlink(missing_ok=True)
     print(f"scritto {uscita}")
     return 0
