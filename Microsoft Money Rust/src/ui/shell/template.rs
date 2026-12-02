@@ -2201,6 +2201,19 @@ pub(super) fn paint_template_dialog(
                             vec![ellipsis_tipped(label, hdc, fonts, Style::DialogSmall, room)],
                         )
                     });
+                // Il predefinito ha l'etichetta in grassetto quando entra: il
+                // peso del carattere, non solo il colore del fondo, dice qual è
+                // l'azione consigliata. Il corpo non cambia, quindi il testo
+                // resta centrato dov'era.
+                let (button_style, lines) = if is_default
+                    && matches!(button_style, Style::Dialog)
+                    && lines.len() == 1
+                    && measure(hdc, fonts, Style::DialogBold, &lines[0]) <= room
+                {
+                    (Style::DialogBold, lines)
+                } else {
+                    (button_style, lines)
+                };
                 // Nel footer del wizard il testo nativo è centrato sul
                 // pixel intero successivo: Tahoma -11 viene disegnato da
                 // TextOut con l'origine a +1,+1 rispetto al bordo del
@@ -2408,14 +2421,47 @@ pub(super) fn paint_template_dialog(
                         elided,
                         room,
                     );
-                    // Gerarchia del testo: titolo di passo in accento, testo di
-                    // aiuto su più righe in inchiostro morbido, etichette in
-                    // inchiostro pieno.
+                    // Gerarchia del testo: titolo di passo in accento, prosa e
+                    // testo di aiuto in inchiostro morbido, etichette dei campi
+                    // in inchiostro pieno. La prosa si riconosce dal fatto che
+                    // va su più righe o è lunga: una frase di due parole non è
+                    // un discorso, un'etichetta non è mai una frase.
+                    // La prosa scende di un gradino tipografico rispetto alle
+                    // etichette dei campi: 10 px contro 11. Senza perdere
+                    // parole: se il corpo ridotto non contiene tutto il testo,
+                    // resta quello del corpo normale.
+                    let (draw_style, lines) = if !heading
+                        && !radio
+                        && !body
+                        && matches!(draw_style, Style::Dialog)
+                        && (lines.len() > 1 || label.chars().count() > 70)
+                    {
+                        let piccole = wrap_lines_style(
+                            hdc,
+                            fonts,
+                            label,
+                            room,
+                            max_lines,
+                            Style::DialogSmall,
+                        );
+                        let complete = piccole
+                            .join(" ")
+                            .split_whitespace()
+                            .eq(label.split_whitespace());
+                        if complete && !piccole.is_empty() {
+                            (Style::DialogSmall, piccole)
+                        } else {
+                            (draw_style, lines)
+                        }
+                    } else {
+                        (draw_style, lines)
+                    };
+                    let prosa = lines.len() > 1 || label.chars().count() > 70;
                     let ink = if template.id == 12324 && matches!(control.id, 13119 | 13121) {
                         0x00C0_C0C0
                     } else if heading {
                         ACCENT_DARK
-                    } else if lines.len() > 1 || body || radio {
+                    } else if prosa || body || radio {
                         INK_SOFT
                     } else {
                         INK
@@ -3863,10 +3909,17 @@ fn side_caption(id: i64) -> (&'static str, &'static str) {
 /// predefinito in accento. Restituisce il colore dell'inchiostro da usare per
 /// l'etichetta, così i diversi renderer non duplicano la regola.
 fn dialog_button_face(hdc: Hdc, rect: Rect, default: bool, enabled: bool) -> u32 {
+    // Tre pesi visivi distinti: il predefinito è l'unico pieno d'accento, il
+    // secondario è una superficie chiara con il bordo freddo, lo spento non ha
+    // rilievo. Prima predefinito e secondario avevano lo stesso peso e in
+    // «Esegui backup» / «Non eseguire» non si leggeva quale fosse l'azione
+    // consigliata.
     let (face, edge, ink) = if !enabled {
         (SURFACE_MUTED, BORDER, MUTED)
     } else if default {
-        (ACCENT, ACCENT_DARK, WHITE)
+        // Pieno scuro, non accento chiaro: sul foglio bianco il primario deve
+        // essere il punto più scuro della finestra dopo il titolo.
+        (ACCENT_DARK, ACCENT_DARK, WHITE)
     } else {
         (SURFACE, BORDER_STRONG, INK)
     };
@@ -3881,15 +3934,22 @@ fn dialog_button_face(hdc: Hdc, rect: Rect, default: bool, enabled: bool) -> u32
         DeleteObject(pen);
         DeleteObject(brush);
     }
-    // Luce in cima: il pulsante predefinito è pieno d'accento con un filo più
-    // chiaro, il secondario è una superficie bianca con il bordo freddo.
+    // Luce in cima e ombra sul fondo dentro il bordo: il pulsante acquista
+    // spessore restando nel suo rettangolo, quindi i controlli non si muovono.
     if enabled {
         hline(
             hdc,
             rect.left + 5,
             rect.right - 5,
             rect.top + 1,
-            if default { ACCENT_LIGHT } else { SURFACE_MUTED },
+            if default { ACCENT } else { WHITE },
+        );
+        hline(
+            hdc,
+            rect.left + 5,
+            rect.right - 5,
+            rect.bottom - 2,
+            if default { ACCENT_DARK } else { BORDER },
         );
     }
     ink
