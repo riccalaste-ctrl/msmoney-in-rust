@@ -1522,7 +1522,7 @@ pub(super) fn paint_template_dialog(
         dialog_header(
             hdc,
             fonts,
-            &clean_title(&template.title),
+            &dialog_window_title(template),
             Rect {
                 left: origin.left,
                 top: frame_top,
@@ -1604,7 +1604,19 @@ pub(super) fn paint_template_dialog(
                     && !dialog.hidden[index]
                     && control.class.eq_ignore_ascii_case("classbarnpict")
             });
-        let suppressed = suppress_overlaps(template, dialog);
+        let mut suppressed = suppress_overlaps(template, dialog);
+        // Il nome ricavato dall'intestazione del corpo non si ripete sotto la
+        // fascia: una volta che il passo si chiama lì, la stessa riga nel
+        // modulo sarebbe la stessa etichetta scritta due volte.
+        if clean_title(&template.title).is_empty() {
+            if let Some(index) = indice_intestazione(template) {
+                if pulisci_etichetta(template.id, &template.controls[index])
+                    == dialog_window_title(template)
+                {
+                    suppressed[index] = true;
+                }
+            }
+        }
         // Pulsanti alternativi (Indietro/Avanti/Principale) hanno lo stesso
         // rettangolo a video dopo l'ancoraggio al footer: si disegna il primo.
         let mut painted_buttons: Vec<Rect> = Vec::new();
@@ -3096,8 +3108,10 @@ fn dialog_accent(hdc: Hdc, origin: Rect) {
 }
 
 /// Nome della finestra per la fascia del titolo. Il titolo della risorsa basta
-/// quasi sempre; dove manca (o è solo un segnaposto) si usa il nome che Money
-/// mostrava in quella finestra.
+/// quasi sempre; dove manca (o è solo un segnaposto) il nome lo dà
+/// l'intestazione del template: prima il testo che la risorsa marca come
+/// titolo del passo (`{{fnts=6}}`), poi la prima etichetta breve del modulo,
+/// poi la sua prima riga. Meglio di una fascia vuota, e senza inventare nomi.
 fn dialog_window_title(template: &DialogTemplate) -> String {
     let titolo = clean_title(&template.title);
     if !titolo.is_empty() {
@@ -3107,7 +3121,90 @@ fn dialog_window_title(template: &DialogTemplate) -> String {
     if template.module == "mnyagent" && template.id == 130 {
         return "Money Express".to_string();
     }
-    String::new()
+    let ordinate = ordinate_etichette(template);
+    if let Some((_, control)) = ordinate
+        .iter()
+        .find(|(_, control)| control.text.contains("{{fnts=6}}"))
+    {
+        let testo = pulisci_etichetta(template.id, control);
+        if !testo.is_empty() {
+            return accorcia_nome(&testo);
+        }
+    }
+    if let Some(testo) = ordinate
+        .iter()
+        .map(|(_, control)| pulisci_etichetta(template.id, control))
+        .find(|testo| !testo.is_empty() && testo.chars().count() <= 40 && !testo.ends_with('.'))
+    {
+        return accorcia_nome(&testo);
+    }
+    ordinate
+        .iter()
+        .map(|(_, control)| pulisci_etichetta(template.id, control))
+        .find(|testo| !testo.is_empty())
+        .map(|testo| accorcia_nome(&testo))
+        .unwrap_or_default()
+}
+
+/// Etichette del corpo in ordine di lettura, con il loro indice: servono a
+/// ricavare il nome della finestra quando la risorsa non ne ha uno.
+fn ordinate_etichette(template: &DialogTemplate) -> Vec<(usize, &TemplateControl)> {
+    let mut ordinate: Vec<(usize, &TemplateControl)> = template
+        .controls
+        .iter()
+        .enumerate()
+        .filter(|(_, control)| {
+            control.style_bits & WS_VISIBLE != 0 && control.y >= 0 && control.x >= 0
+        })
+        .filter(|(_, control)| {
+            let class = control.class.to_lowercase();
+            class.contains("static") || class.contains("moneytitle")
+        })
+        .collect();
+    ordinate.sort_by_key(|(_, control)| (control.y, control.x));
+    ordinate
+}
+
+/// Testo dell'etichetta senza acceleratore, segnaposto e due punti finali: la
+/// sintassi dell'etichetta, non parte del nome.
+fn pulisci_etichetta(template_id: i64, control: &TemplateControl) -> String {
+    strip_template_tokens(&resolved_text(template_id, control))
+        .replace('&', "")
+        .trim()
+        .trim_end_matches(':')
+        .trim()
+        .to_string()
+}
+
+/// Indice dell'etichetta che la risorsa marca come intestazione del passo
+/// (`{{fnts=6}}`). È l'unica che si può togliere dal corpo senza perdere
+/// contenuto: la fascia la ripete per intero.
+fn indice_intestazione(template: &DialogTemplate) -> Option<usize> {
+    ordinate_etichette(template)
+        .into_iter()
+        .find(|(_, control)| control.text.contains("{{fnts=6}}"))
+        .map(|(index, _)| index)
+}
+
+/// Nome della finestra entro la misura della fascia: si chiude alla prima
+/// parola che sfora, con i puntini, invece di finire tagliato a metà parola.
+fn accorcia_nome(testo: &str) -> String {
+    const MAX: usize = 64;
+    if testo.chars().count() <= MAX {
+        return testo.to_string();
+    }
+    let mut out = String::new();
+    for parola in testo.split_whitespace() {
+        let largo = out.chars().count() + if out.is_empty() { 0 } else { 1 } + parola.chars().count();
+        if !out.is_empty() && largo > MAX {
+            break;
+        }
+        if !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(parola);
+    }
+    format!("{}…", out.trim_end_matches(['.', ',', ';']))
 }
 
 /// Cromo delle finestre con un disegno dedicato (Informazioni, riepilogo
