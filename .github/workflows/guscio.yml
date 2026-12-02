@@ -110,9 +110,14 @@ jobs:
         if: always()
         shell: bash
         env:
-          SOGLIA: "2.0"
-          # macOS e Linux usano un rendering diverso: qui interessa il runner
-          # Windows, che è l'unico che cattura.
+          # Misurata, non scelta a occhio: sul runner il confronto ha dato zero
+          # pixel oltre la tolleranza (nessuna immagine di diff prodotta),
+          # mentre un blocco di 300x60 px cambiato pesa l'1,9% e una riga di
+          # testo spostata qualche decimo. Con lo 0,5% il rumore dei caratteri
+          # resta fuori e un difetto visibile entra.
+          SOGLIA: "0.5"
+          # I caratteri del runner non hanno lo stesso antialiasing del PC: sotto
+          # questa distanza per canale il pixel è rumore, non contenuto.
           TOLLERANZA: "32"
         run: |
           python tools/diff_shots.py \
