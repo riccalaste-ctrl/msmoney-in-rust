@@ -2298,6 +2298,14 @@ pub(super) fn paint_template_dialog(
                     // più righe che invade la colonna dei pulsanti finirebbe
                     // sotto di loro (visto nella finestra «Inizio backup»).
                     let wide_label = (rect.bottom - rect.top) <= dialog_line_h + 2
+                        // Un'etichetta che finisce con i due punti nomina un
+                        // campo: va su una riga sola anche quando il riquadro
+                        // DLU è più alto di una riga. In 12088 «Salva copia di
+                        // backup in:» occupava 10 DLU (16 px) e si spezzava in
+                        // «Salva copia di backup» / «in:», mentre in Money sta
+                        // su una riga. Lo spazio resta limitato dal campo o dal
+                        // controllo che ha accanto.
+                        || label.trim_end().ends_with(':')
                         // La riga «Saldo finale» ha un riquadro largo 8 DLU, ma
                         // il valore accanto lascia spazio: l'etichetta può
                         // arrivarci senza puntini.
