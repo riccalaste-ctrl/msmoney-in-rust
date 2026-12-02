@@ -43,7 +43,7 @@ Le percentuali: **% emessi** = (reali + neutri) / campi, cioè quanto il nostro 
 | `hUKInvUnitDescriptions` | 5 | 5 | 4 | 5 | 0 | 0 | 100.0% | 100.0% | motore |
 | `hUKInvVatRate` | 11 | 11 | 7 | 8 | 3 | 0 | 72.7% | 100.0% | motore |
 | `hWorksheet Custom Pool` | 6 | 6 | 4 | 5 | 1 | 0 | 83.3% | 100.0% | motore |
-| `hacct` | 104 | 104 | 23 | 95 | 9 | 0 | 91.3% | 100.0% | motore |
+| `hacct` | 104 | 104 | 74 | 95 | 9 | 0 | 91.3% | 100.0% | motore |
 | `hacct_2` | 7 | 7 | 7 | 7 | 0 | 0 | 100.0% | 100.0% | motore |
 | `haddr` | 20 | 20 | 19 | 19 | 1 | 0 | 95.0% | 100.0% | motore |
 | `hadv` | 7 | 7 | 1 | 7 | 0 | 0 | 100.0% | 100.0% | motore |
@@ -100,7 +100,7 @@ Le percentuali: **% emessi** = (reali + neutri) / campi, cioè quanto il nostro 
 
 - campi: 1162
 - letti: 1162/1162 (100.0%)
-- **reali dal motore: 825/1162 (71.0%)**
+- **reali dal motore: 876/1162 (75.4%)**
 - **reali nel file: 1083/1162 (93.2%)**
 - emessi solo con valore neutro: 58/1162 (5.0%)
 - non emessi: 21
@@ -121,7 +121,7 @@ Le altre tabelle non le tocchiamo: restano quelle del file di partenza, quindi i
 - **`hUKInvPayments`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, hobjTrn
 - **`hUKInvVatRate`** — 3 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, fCombined, szVATCode1, szVATCode2
 - **`hWorksheet Custom Pool`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, rgbPrivate
-- **`hacct`** — 9 campi senza sorgente nel nostro modello, cioè impostazioni del conto che il nostro modello non gestisce (limiti di credito, tassi variabili, promemoria): szAls, hacctRel, haddr, amtLimit, amtOpenRec, amtEndRec, dtEndRec, dtOpenRec, fFavorite, fClosed, fInRec, fTaxRel, fRetirement, mComment, hfi, mContact, mFax, mVoice, hcrnc, fVatEnabled, grp, fStmtRequested, mNum, fAutobalance, fDebtPlan, dtIntRateChg, dIntRateChg, dPayRateMin, hcatInterest, hcatPrincipal, hcatService, hcatOpenAdj, hcatEndAdj, fEmpMatch, fEmpMatchPost, hcatEmpMatch, hcatEmpMatchPost, fAdjustAmtPost, frq, cFrqInst, frqCpd, cFrqInstCpd, fCanadian, fCoupon, fLent, fARM, dtNextAdj, frqAdj, cFrqInstAdj, fGotInterest, fGotService, szIdPrint, mIntraSyncToken, mRecIntraSyncToken, mBankMailSyncToken, mPmtSyncToken, mRecPmtSyncToken, mInvMailSyncToken, lDebtHtrn, dtClose, grfAdvice, dtCBPost, lCB, olatHint, dtCBCut, lHcrncOrig, fBusiness, lHacctBonus, fTaxExport, uat, dtSerial, fUpdated, fWatch, fAutoRecon, fIueIncomplete, amtOpenSaved, lHcrncOpenSaved, fAdvAbove, amtAdvAbove, fAdvBelow, amtAdvBelow
+- **`hacct`** — 9 campi senza sorgente nel nostro modello, cioè impostazioni del conto che il nostro modello non gestisce (limiti di credito, tassi variabili, promemoria): fFavorite, fClosed, fInRec, fTaxRel, fRetirement, fVatEnabled, fStmtRequested, mNum, fAutobalance, fDebtPlan, dtIntRateChg, fEmpMatch, fEmpMatchPost, hcatEmpMatch, fAdjustAmtPost, fCanadian, fCoupon, fLent, fARM, fGotInterest, fGotService, fBusiness, fTaxExport, uat, fUpdated, fWatch, fAutoRecon, fIueIncomplete, fAdvAbove, fAdvBelow
 - **`haddr`** — 1 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: mNameUserMiddle
 - **`hfi`** — 4 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fHidden, mComment, fOEMDisabled, fBdsUpdate, fMatchedFIP, rgbLogoL, rgbLogoS
 - **`hprov`** — 3 campi senza sorgente nel nostro modello, cioè il nostro modello dati non ha una sorgente per questo campo: fNotify, fHidden, rgbAnon, fIsXS, fInternet, fOSURequired
@@ -138,7 +138,7 @@ Le altre tabelle non le tocchiamo: restano quelle del file di partenza, quindi i
 ## Verifica di valore
 
 - `dataset/mny/campi_attesi.json` contiene, riga per riga, il valore che il builder ha dato a ogni campo: `{tabella: {id_riga: {campo: valore}}}`.
-- `cargo run --bin verifica_campi` riapre il file, ritrova ogni riga dal suo id, rilegge la cella grezza e la decodifica con `mny_write::canonico`: **825 campi** su 1162 devono tornare con il valore atteso, altrimenti il comando esce con codice 1. Il controllo gira sia sul file generato sia su quello risalvato da Money 2000.
+- `cargo run --bin verifica_campi` riapre il file, ritrova ogni riga dal suo id, rilegge la cella grezza e la decodifica con `mny_write::canonico`: **876 campi** su 1162 devono tornare con il valore atteso, altrimenti il comando esce con codice 1. Il controllo gira sia sul file generato sia su quello risalvato da Money 2000.
 - La colonna «reali nel file» è misurata leggendo il file: conta le colonne che hanno almeno una cella piena, non quelle che il writer dichiara di saper scrivere. L'elenco campo per campo è in `dataset/mny/campi_letti.json`.
 
 ## Limiti documentati
