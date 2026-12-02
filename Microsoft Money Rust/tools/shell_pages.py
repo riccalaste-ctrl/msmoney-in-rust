@@ -605,6 +605,15 @@ def main():
             # finestra, quindi non serve attendere quasi un secondo per voce.
             u.PostMessageW(hwnd, 0x0111, int(step[5:], 0), 0)
             time.sleep(0.12)
+        elif step.startswith("eachq:"):
+            # eachq:primo:ultimo — apre in fila le finestre del catalogo, una per
+            # comando. Serve al giro di controllo del rapporto etichette
+            # (MONEY_LABEL_LOG): la finestra si dipinge appena aperta, quindi
+            # non c'è da fotografare nulla.
+            primo, ultimo = (int(v) for v in step[6:].split(":"))
+            for comando in range(primo, ultimo + 1):
+                u.PostMessageW(hwnd, 0x0111, comando, 0)
+                time.sleep(0.12)
         elif step.startswith("wheel:"):
             # Uno scatto di rotella: positivo scorre avanti (righe successive),
             # negativo torna indietro. Il guscio legge solo il delta, la

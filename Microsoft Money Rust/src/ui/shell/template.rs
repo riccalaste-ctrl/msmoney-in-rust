@@ -2399,6 +2399,15 @@ pub(super) fn paint_template_dialog(
                     let (draw_style, lines) = fitted.unwrap_or_else(|| {
                         (style, vec![ellipsis_tipped(label, hdc, fonts, style, room)])
                     });
+                    report_label(
+                        template,
+                        control,
+                        label,
+                        lines.len(),
+                        rect_lines,
+                        elided,
+                        room,
+                    );
                     // Gerarchia del testo: titolo di passo in accento, testo di
                     // aiuto su più righe in inchiostro morbido, etichette in
                     // inchiostro pieno.
@@ -3112,6 +3121,62 @@ fn dialog_accent(hdc: Hdc, origin: Rect) {
             bottom: origin.top + 2,
         },
         ACCENT,
+    );
+}
+
+/// Rapporto delle etichette che non entrano come nel dump: quelle che vanno a
+/// capo con più righe della risorsa e quelle che finiscono con i puntini. Le
+/// righe del dump sono un a capo editoriale (`\n`), non una misura, quindi si
+/// confrontano i conteggi. Scrive una riga TSV per caso su `MONEY_LABEL_LOG`;
+/// senza la variabile non fa nulla. Il giro del catalogo lo usa per trovare in
+/// blocco i difetti di impaginazione invece di scoprirli uno alla volta.
+fn report_label(
+    template: &DialogTemplate,
+    control: &TemplateControl,
+    label: &str,
+    righe: usize,
+    stanno: usize,
+    elided: bool,
+    room: i32,
+) {
+    use std::io::Write as _;
+    let Ok(path) = std::env::var("MONEY_LABEL_LOG") else {
+        return;
+    };
+    let righe_dump = label.split('\n').count().max(1);
+    // `straripa` è il caso che conta: il testo occupa più righe di quelle che
+    // stanno nel riquadro DLU del controllo, quindi esce dal proprio spazio.
+    // `acapo` invece è solo la metrica del nostro carattere più larga di quella
+    // dell'originale, dentro lo spazio che il controllo ha comunque a
+    // disposizione.
+    let motivo = if elided {
+        "puntini"
+    } else if righe > stanno {
+        "straripa"
+    } else if righe > righe_dump {
+        "acapo"
+    } else {
+        return;
+    };
+    let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    else {
+        return;
+    };
+    let _ = writeln!(
+        file,
+        "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+        template.module,
+        template.id,
+        control.id,
+        motivo,
+        righe_dump,
+        stanno,
+        righe,
+        room,
+        label.replace(['\t', '\n'], " ")
     );
 }
 
