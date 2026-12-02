@@ -5753,6 +5753,10 @@ fn agent_button(
 }
 
 fn template_layout(template: &DialogTemplate, client: Rect) -> TemplateLayout {
+    // Striscia del nome della finestra. Esiste per tutte le finestre del
+    // catalogo: prima i dialoghi con cliente certificato la saltavano e il
+    // nome finiva nel corpo, lasciando in alto una fascia vuota.
+    const HEADER_H: i32 = 30;
     if template.module == "mnyagent" && template.id == 130 {
         // Money Express è un cliente 512×312: 341 DLU orizzontali a 1,5 px
         // e 192 verticali a 1,625 px. La scala verticale diversa è la
@@ -5772,7 +5776,7 @@ fn template_layout(template: &DialogTemplate, client: Rect) -> TemplateLayout {
             },
             body_top: top,
             footer_y: top + height - 20,
-            frame_top: top,
+            frame_top: top - HEADER_H,
         };
     }
     // Se una cattura certificata ha misurato il cliente della finestra
@@ -5794,14 +5798,13 @@ fn template_layout(template: &DialogTemplate, client: Rect) -> TemplateLayout {
             },
             body_top: top,
             footer_y: top + height - 20,
-            frame_top: top,
+            frame_top: top - HEADER_H,
         };
     }
     // I dialoghi originali a 96 DPI usano 1,5 px per DLU (Tahoma 8).
     // La barra del titolo non fa parte del cliente catturato; il footer
     // originale è di 27 px e contiene i pulsanti del template.
     const FOOTER_H: i32 = 27;
-    const HEADER_H: i32 = 30;
     let max_w = (client.right - 80).max(200) as f32;
     let max_h = (client.bottom - 100 - HEADER_H).max(160) as f32;
     let by_w = max_w / template.w.max(1) as f32;

@@ -92,7 +92,9 @@ jobs:
         run: |
           mkdir -p ci-shots
           # shellcheck disable=SC2086
-          python tools/shell_pages.py --home=.ci-home --out=ci-shots $STEPS
+          # Stesso cliente del PC: senza, sul runner la finestra si adatta allo
+          # schermo da 1024 px e le catture non sono confrontabili.
+          python tools/shell_pages.py --home=.ci-home --out=ci-shots --size=1360x725 $STEPS
 
       - name: Conserva le catture
         if: always()

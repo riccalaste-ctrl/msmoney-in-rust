@@ -62,6 +62,10 @@ CWD = ROOT
 ARGS: list[str] = []
 ENV = os.environ.copy()
 ARCHIVE: Path | None = None
+# Dimensione del cliente, in pixel, di ogni cattura. È quella del PC: se la
+# finestra si adattasse allo schermo, sul runner del cloud (1024 px) uscirebbe
+# 1028×725 invece di 1360×725 e le due immagini non sarebbero confrontabili.
+SIZE = (1360, 725)
 MANIFEST: list[dict] = []
 STARTED_AT = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -343,13 +347,34 @@ def foreground(h):
     SWP_NOSIZE = 0x0001
     SWP_NOZORDER = 0x0004
     SWP_NOACTIVATE = 0x0010
+    SWP_NOMOVE = 0x0002
     u.SetWindowPos(h, 0, 2000, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE)
+    time.sleep(0.6)
+    # Cliente della stessa misura su ogni macchina. Il margine della cornice si
+    # ricava dal confronto fra rettangolo esterno e cliente attuali: così vale
+    # sia per la finestra MSVC del PC sia per quella del runner.
+    win = wt.RECT()
+    cli = wt.RECT()
+    u.GetWindowRect(h, ctypes.byref(win))
+    u.GetClientRect(h, ctypes.byref(cli))
+    cornice_w = (win.right - win.left) - cli.right
+    cornice_h = (win.bottom - win.top) - cli.bottom
+    larghezza, altezza = SIZE
+    u.SetWindowPos(
+        h,
+        0,
+        0,
+        0,
+        larghezza + cornice_w,
+        altezza + cornice_h,
+        SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE,
+    )
     time.sleep(0.6)
 
 
 def read_options(argv: list[str]) -> list[str]:
     """Stacca dalle tappe le opzioni `--nome=valore` e prepara il processo."""
-    global EXE, OUT, CWD, ARCHIVE
+    global EXE, OUT, CWD, ARCHIVE, SIZE
     rest = []
     for arg in argv:
         if arg.startswith("--steps-file="):
@@ -370,6 +395,9 @@ def read_options(argv: list[str]) -> list[str]:
         elif arg.startswith("--env="):
             key, _, value = arg[6:].partition("=")
             ENV[key] = value
+        elif arg.startswith("--size="):
+            larghezza, _, altezza = arg[7:].partition("x")
+            SIZE = (int(larghezza), int(altezza))
         elif arg.startswith("--out="):
             OUT = Path(arg[6:]).resolve()
         else:
