@@ -100,6 +100,36 @@ jobs:
           # schermo da 1024 px e le catture non sono confrontabili.
           python tools/shell_pages.py --home=.ci-home --out=ci-shots --size=1360x725 $STEPS
 
+      - name: Confronta le catture con la baseline
+        # Il verde di questo passo non dice più solo «il comando è uscito
+        # pulito»: dice che le finestre sono ancora quelle di riferimento.
+        # La soglia perdona il modo di disegnare i caratteri del runner (che non
+        # è quello del PC), la tolleranza perdona l'antialiasing dei bordi; una
+        # finestra cambiata muove molte migliaia di pixel e passa comunque la
+        # soglia. Le immagini di diff dicono dove, non solo quanto.
+        if: always()
+        shell: bash
+        env:
+          SOGLIA: "2.0"
+          # macOS e Linux usano un rendering diverso: qui interessa il runner
+          # Windows, che è l'unico che cattura.
+          TOLLERANZA: "32"
+        run: |
+          python tools/diff_shots.py \
+            --base=tests/baseline \
+            --new=ci-shots \
+            --out=ci-diff \
+            --threshold="$SOGLIA" \
+            --tolerance="$TOLLERANZA"
+
+      - name: Conserva il diff delle catture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dialoghi-diff
+          path: Microsoft Money Rust/ci-diff
+          if-no-files-found: ignore
+
       - name: Conserva le catture
         if: always()
         uses: actions/upload-artifact@v4
