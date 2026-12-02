@@ -1481,27 +1481,37 @@ pub(super) fn paint_template_dialog(
         let footer_y = layout.footer_y;
         let frame_top = layout.frame_top;
 
+        // Le finestre con un disegno dedicato tengono il loro contenuto, ma il
+        // cromo è lo stesso di tutte le altre: fascia con il nome della
+        // finestra sopra il cliente. Senza, restava una striscia vuota e il
+        // nome finiva nel corpo come un'etichetta qualunque.
         if template.module == "mnyagent" && template.id == 130 {
+            special_chrome(hdc, fonts, template, origin, frame_top, hits);
             paint_money_express(hdc, origin, dialog, hits, fonts);
             return;
         }
         if template.id == 12454 {
+            special_chrome(hdc, fonts, template, origin, frame_top, hits);
             paint_money_advice(hdc, origin, dialog, hits, fonts);
             return;
         }
         if template.id == 12072 {
+            special_chrome(hdc, fonts, template, origin, frame_top, hits);
             paint_import_report(hdc, origin, dialog, hits, fonts);
             return;
         }
         if template.id == 12233 {
+            special_chrome(hdc, fonts, template, origin, frame_top, hits);
             paint_printer_setup(hdc, origin, dialog, hits, fonts);
             return;
         }
         if template.id == 12000 {
+            special_chrome(hdc, fonts, template, origin, frame_top, hits);
             paint_about(hdc, origin, hits, fonts);
             return;
         }
         if template.id == 12346 {
+            special_chrome(hdc, fonts, template, origin, frame_top, hits);
             paint_loan_summary(hdc, origin, dialog, hits, fonts);
             return;
         }
@@ -3082,6 +3092,48 @@ fn dialog_accent(hdc: Hdc, origin: Rect) {
             bottom: origin.top + 2,
         },
         ACCENT,
+    );
+}
+
+/// Nome della finestra per la fascia del titolo. Il titolo della risorsa basta
+/// quasi sempre; dove manca (o è solo un segnaposto) si usa il nome che Money
+/// mostrava in quella finestra.
+fn dialog_window_title(template: &DialogTemplate) -> String {
+    let titolo = clean_title(&template.title);
+    if !titolo.is_empty() {
+        return titolo;
+    }
+    // La finestra di Money Express non ha un titolo nella risorsa.
+    if template.module == "mnyagent" && template.id == 130 {
+        return "Money Express".to_string();
+    }
+    String::new()
+}
+
+/// Cromo delle finestre con un disegno dedicato (Informazioni, riepilogo
+/// prestito, importazione, stampa, Suggerimenti, Money Express). Loro
+/// disegnano il contenuto a partire dal cliente: qui si aggiungono ombra,
+/// superficie, barra d'accento e fascia con il nome della finestra.
+fn special_chrome(
+    hdc: Hdc,
+    fonts: Fonts,
+    template: &DialogTemplate,
+    origin: Rect,
+    frame_top: i32,
+    hits: &mut Hits,
+) {
+    dialog_frame(hdc, origin, frame_top);
+    dialog_header(
+        hdc,
+        fonts,
+        &dialog_window_title(template),
+        Rect {
+            left: origin.left,
+            top: frame_top,
+            right: origin.right,
+            bottom: origin.top - 1,
+        },
+        hits,
     );
 }
 
