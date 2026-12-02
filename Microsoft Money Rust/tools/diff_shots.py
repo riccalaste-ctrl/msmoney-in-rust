@@ -9,11 +9,15 @@ si scosta oltre `--tolerance`, e il file passa se i pixel diversi restano sotto
 Uso:
     python tools/diff_shots.py --base=tests/baseline --new=ci-shots --out=ci-diff
 
-Esce con 0 se tutto è entro soglia (o se non ci sono catture da confrontare),
-1 se una finestra è cambiata, manca dalla nuova serie o ha cambiato misura.
+Esce con 0 se tutto è entro soglia, 1 se una finestra è cambiata o ha
+cambiato misura, 2 se non c'è nulla da confrontare. Il «non posso» è un
+errore, non un verde: un confronto saltato e un confronto riuscito devono
+distinguersi, altrimenti il verde torna a dire solo che il comando è uscito
+pulito. Il riepilogo finisce sempre in `<out>/riepilogo.txt`.
 """
 
 import argparse
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -50,30 +54,50 @@ def main() -> int:
     base = Path(args.base)
     nuova = Path(args.new)
     uscita = Path(args.out)
+    uscita.mkdir(parents=True, exist_ok=True)
+    
+    def annota(righe: list[str]) -> None:
+        """Il riepilogo viaggia con l'artefatto: dice cosa è stato confrontato."""
+        testo = "\n".join(righe)
+        (uscita / "riepilogo.txt").write_text(testo + "\n", encoding="utf-8")
+        riepilogo = Path(os.environ.get("GITHUB_STEP_SUMMARY", uscita / "riepilogo.md"))
+        if riepilogo.parent.exists():
+            riepilogo.write_text("```\n" + testo + "\n```\n", encoding="utf-8")
+
     immagini = sorted(nuova.glob("*.png")) if nuova.is_dir() else []
     if not immagini:
-        print(f"nessuna cattura in {nuova}: confronto saltato")
-        return 0
+        messaggio = f"nessuna cattura in {nuova}: niente da confrontare (fallisce di proposito)"
+        print(messaggio)
+        annota([messaggio])
+        return 2
 
     if args.write_baseline:
         base.mkdir(parents=True, exist_ok=True)
         for percorso in immagini:
             shutil.copy2(percorso, base / percorso.name)
-        print(f"baseline scritta in {base}: {len(immagini)} immagini")
+        messaggio = f"baseline scritta in {base}: {len(immagini)} immagini"
+        print(messaggio)
+        annota([messaggio])
         return 0
 
-    uscita.mkdir(parents=True, exist_ok=True)
     mancanti = sorted(p.name for p in base.glob("*.png")) if base.is_dir() else []
     if not mancanti:
-        print(f"baseline assente in {base}: confronto saltato")
-        print("creala con --write-baseline sulle catture di riferimento")
-        return 0
+        messaggio = (
+            f"baseline assente in {base}: confronto impossibile (fallisce di proposito); "
+            "creala con --write-baseline sulle catture di riferimento"
+        )
+        print(messaggio)
+        annota([messaggio])
+        return 2
 
     fallimenti = []
     presenti = {p.name for p in immagini}
+    report: list[str] = []
     for nome in mancanti:
         if nome not in presenti:
-            print(f"{nome:26} assente dalle catture di oggi")
+            riga = f"{nome:26} assente dalle catture di oggi"
+            print(riga)
+            report.append(riga)
             fallimenti.append(nome)
 
     for percorso in immagini:
@@ -84,10 +108,12 @@ def main() -> int:
         vecchia = Image.open(riferimento).convert("RGB")
         nuova_immagine = Image.open(percorso).convert("RGB")
         if vecchia.size != nuova_immagine.size:
-            print(
+            riga = (
                 f"{percorso.name:26} misura diversa: "
                 f"{nuova_immagine.size} invece di {vecchia.size}"
             )
+            print(riga)
+            report.append(riga)
             fallimenti.append(percorso.name)
             continue
         maschera = maschera_differenze(vecchia, nuova_immagine, args.tolerance)
@@ -95,17 +121,25 @@ def main() -> int:
         totale = nuova_immagine.size[0] * nuova_immagine.size[1]
         quota = 100.0 * diversi / totale
         stato = "ok" if quota <= args.threshold else "OLTRE SOGLIA"
-        print(f"{percorso.name:26} {quota:6.3f}% ({diversi:6} px) {stato}")
+        riga = f"{percorso.name:26} {quota:6.3f}% ({diversi:6} px) {stato}"
+        print(riga)
+        report.append(riga)
         if quota > args.threshold:
             fallimenti.append(percorso.name)
         if diversi:
             immagine_diff(vecchia, maschera).save(uscita / f"diff_{percorso.name}")
 
     if fallimenti:
-        print(f"\n{len(fallimenti)} finestre cambiate: {', '.join(fallimenti)}")
-        print(f"soglia {args.threshold}%, tolleranza {args.tolerance} per canale")
+        coda = (
+            f"{len(fallimenti)} finestre cambiate: {', '.join(fallimenti)} "
+            f"(soglia {args.threshold}%, tolleranza {args.tolerance} per canale)"
+        )
+        print(f"\n{coda}")
+        annota(report + ["", coda])
         return 1
-    print(f"\ntutte le finestre entro la soglia del {args.threshold}%")
+    coda = f"tutte le finestre entro la soglia del {args.threshold}% (tolleranza {args.tolerance})"
+    print(f"\n{coda}")
+    annota(report + ["", coda])
     return 0
 
 
