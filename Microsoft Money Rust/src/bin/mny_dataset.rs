@@ -3572,18 +3572,11 @@ fn main() -> Result<()> {
                     )),
                 )?;
                 imposta_campo(&mut riga, &tabella, "htrnIdLast", n(ultimo_trn))?;
-                // Un estratto per ogni mese in cui il conto ha movimenti,
-                // come le righe `hstmt` scritte poco sopra.
-                let mesi: std::collections::BTreeSet<(i32, u32)> = operazioni
-                    .iter()
-                    .filter(|o| o["account_id"].as_i64() == Some(id))
-                    .filter_map(|o| {
-                        NaiveDate::parse_from_str(o["date"].as_str()?, "%Y-%m-%d")
-                            .ok()
-                            .map(|g| (g.year(), g.month()))
-                    })
-                    .collect();
-                imposta_campo(&mut riga, &tabella, "cstmt", n(mesi.len() as i64))?;
+                // `cstmt` conta le operazioni dell'estratto conto ancora da
+                // leggere (Money: «Operazioni da leggere: N»), non i mesi:
+                // `sample.mny` lo lascia a 0 e Money lo riempie quando scarica
+                // l'estratto conto, non nel nostro import.
+                imposta_campo(&mut riga, &tabella, "cstmt", n(0))?;
                 righe.push((id, riga.bytes()));
             }
             // Le righe del template che non sono conti dell'archivio restano.
