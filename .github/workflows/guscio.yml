@@ -12,7 +12,7 @@ on:
       steps:
         description: "Tappe di tools/shell_pages.py (separate da spazi)"
         required: false
-        default: "cmd:9000 cap:dlg9000 cmd:9003 cap:dlg9003"
+        default: "cmd:9000 cap:dlg9000 cmd:9003 cap:dlg9003 cmd:9058 cap:dlgInformazioni cmd:9255 cap:dlgRiepilogo cmd:9029 cap:dlgSenzaTitolo"
 
 permissions:
   contents: read
@@ -88,7 +88,11 @@ jobs:
         continue-on-error: true
         shell: bash
         env:
-          STEPS: ${{ github.event.inputs.steps || 'cmd:9000 cap:dlg9000 cmd:9003 cap:dlg9003' }}
+          # Oltre alle due finestre di partenza: 12000 «Informazioni» e 12346
+          # «Riepilogo prestito» hanno un disegno dedicato, 3500 non ha titolo
+          # nella risorsa (fascia ricavata dall'intestazione). Così le catture
+          # coprono i tre rami del cromo e una regressione si vede al push.
+          STEPS: ${{ github.event.inputs.steps || 'cmd:9000 cap:dlg9000 cmd:9003 cap:dlg9003 cmd:9058 cap:dlgInformazioni cmd:9255 cap:dlgRiepilogo cmd:9029 cap:dlgSenzaTitolo' }}
         run: |
           mkdir -p ci-shots
           # shellcheck disable=SC2086
