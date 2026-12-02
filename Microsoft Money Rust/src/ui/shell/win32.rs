@@ -305,6 +305,7 @@ pub(super) const WM_MOUSEMOVE: u32 = 0x0200;
 pub(super) const WM_LBUTTONDOWN: u32 = 0x0201;
 pub(super) const WM_MOUSEWHEEL: u32 = 0x020A;
 pub(super) const WM_SETCURSOR: u32 = 0x0020;
+pub(super) const WM_GETMINMAXINFO: u32 = 0x0024;
 pub(super) const WM_KEYDOWN: u32 = 0x0100;
 pub(super) const WM_SYSKEYDOWN: u32 = 0x0104;
 pub(super) const WM_CHAR: u32 = 0x0102;

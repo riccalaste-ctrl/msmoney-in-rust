@@ -350,6 +350,12 @@ def foreground(h):
     SWP_NOMOVE = 0x0002
     u.SetWindowPos(h, 0, 2000, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE)
     time.sleep(0.6)
+    # La finestra nasce massimizzata: una finestra massimizzata ignora qualsiasi
+    # misura che non sia quella dell'area di lavoro, e sul runner da 1024 px la
+    # cattura uscirebbe larga 1028. Si ripristina prima di imporre la misura.
+    SW_RESTORE = 9
+    u.ShowWindow(h, SW_RESTORE)
+    time.sleep(0.3)
     # Cliente della stessa misura su ogni macchina. Il margine della cornice si
     # ricava dal confronto fra rettangolo esterno e cliente attuali: così vale
     # sia per la finestra MSVC del PC sia per quella del runner.

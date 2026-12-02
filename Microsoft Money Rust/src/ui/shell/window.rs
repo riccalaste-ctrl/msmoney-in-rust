@@ -44,6 +44,24 @@ pub(super) fn shortcut_command(key: usize, ctrl: bool, shift: bool, alt: bool) -
 
 /// Copia un'immagine BGRA a 32 bit: stesso percorso che usava Money per i
 /// propri pulsanti, quindi stessi pixel.
+/// Dimensioni massime di traccia della finestra (`MINMAXINFO`). Windows le
+/// ricava dallo schermo; qui il campo `traccia_max` viene allargato perché una
+/// finestra più grande del desktop è legittima e serve alle catture: sul runner
+/// del cloud lo schermo è 1024 px e il cliente richiesto è 1360.
+#[repr(C)]
+struct MinMaxInfo {
+    riservato_x: i32,
+    riservato_y: i32,
+    massimo_x: i32,
+    massimo_y: i32,
+    posizione_x: i32,
+    posizione_y: i32,
+    minimo_x: i32,
+    minimo_y: i32,
+    traccia_max_x: i32,
+    traccia_max_y: i32,
+}
+
 unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: isize) -> isize {
     match msg {
         WM_PAINT => {
@@ -54,6 +72,14 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, wparam: usize, lparam: 
             0
         }
         WM_ERASEBKGND => 1,
+        WM_GETMINMAXINFO => {
+            let info = lparam as *mut MinMaxInfo;
+            if !info.is_null() {
+                (*info).traccia_max_x = 8192;
+                (*info).traccia_max_y = 8192;
+            }
+            0
+        }
         WM_MOUSEMOVE => {
             let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Shell;
             if !ptr.is_null() {
