@@ -92,6 +92,7 @@ Griglia stile foglio di calcolo: celle modificabili in linea, **virtualizzata** 
 - In Privacy Mode si mascherano rendimenti, differenza e valori; i selettori e le etichette restano leggibili.
 
 ## 7. Altri elementi trasversali
+- **Soglie degli insight (Impostazioni):** campo numerico intero 1–100 con etichetta sempre visibile, pulsante «Salva soglia» e note in `--text-muted`; esito in `--pos` con `role="status"`, errore di intervallo in `--neg` con `role="alert"`. La soglia controlla solo l'avviso di concentrazione, non genera raccomandazioni e non modifica il portafoglio.
 - **Command Palette** (`Ctrl+K`): registra un movimento, cerca beneficiario/titolo, salta a conto/pagina, esegui azioni. Navigabile solo da tastiera.
 - **Privacy Mode** (icona occhio, `Ctrl+Shift+P`): cifre offuscate; l'offuscamento è applicato ai dati della vista, non solo con blur CSS.
 - **Formati italiani:** `1.234,56 €`, date `gg/mm/aaaa`, percentuali `12,3 %`; tutti i testi in file di traduzione (`i18n`) dal giorno 1, mai stringhe nel JSX; formattazione tramite `Intl`.

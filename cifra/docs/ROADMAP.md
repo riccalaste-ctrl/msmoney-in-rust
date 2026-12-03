@@ -109,7 +109,7 @@ state eseguite in questa sessione, salvo M0-15.
 | M3-10 | `returns.rs` ha `yield_on_cost`; mancano calendario dividendi/cedole e previsione 12 mesi | Sì |
 | M4-01 | `Wealth.tsx` e `WealthDto` hanno storia 24 mesi e valutazioni datate; `real_value` esiste in `cifra-invest` ma non è collegato al patrimonio | Sì |
 | M4-02 | `analysis.rs` ha allocazione, HHI e TER; non ci sono area/settore/look-through | Sì |
-| M4-08 | Gli insight v1 coprono abbonamenti/anomalie; non ci sono concentrazione o soglie utente | Sì |
+| M4-08 | Insight v2: avviso di concentrazione per posizione sopra la soglia scelta dall'utente (default 25%), persistita e modificabile da Impostazioni; gli insight restano silenziabili e spiegati | Sì, chiuso |
 | M4-09 | Le schermate Analisi/Patrimonio/Pianificazione esistono; non ogni grafico ha la tabella alternativa | Sì |
 | M5-01 | `cifra-report` produce CSV e PDF; non ci sono Excel né report trimestrali/annuali | Sì |
 | M5-02 | Manca il threat model e la revisione crittografica terza; il fuzz target del lettore legacy `.mny` esiste (M1-09), quello dei parser import CSV/QIF/OFX no | No: **[CONFERMA]** + Gate L |
@@ -305,7 +305,12 @@ state eseguite in questa sessione, salvo M0-15.
 - [x] **M4-05 (M) Obiettivi, tasso di risparmio, fondo di emergenza.**
 - [x] **M4-06 (M) Monte Carlo e FIRE** con seme riproducibile e sensibilità.
 - [x] **M4-07 (M) Mutui:** ammortamento, estinzioni anticipate, tasso variabile. *Fatto quando:* golden 10.1.
-- [ ] **M4-08 (S) Insight v2:** concentrazione e avvisi su soglie dell'utente.
+- [x] **M4-08 (S) Insight v2:** concentrazione e avvisi su soglie dell'utente. (commit `860a245`)
+  - [x] Il motore espone `InsightKind::Concentration`; l'API aggiunge un avviso per ogni posizione il cui peso, calcolato da `cifra-invest` sul valore di mercato in valuta base, raggiunge la soglia scelta. Titolo, dettaglio e motivo dichiarano il dato senza raccomandazioni.
+  - [x] Soglia utente intera 1–100 persistita in `app_meta` (`insights.concentration_percent`, default 25), validata e restituita nel bundle; Impostazioni la modifica con esito ed errore annunciati. Nessun valore inventato se il portafoglio è vuoto.
+  - [x] Gli ID `conc:<strumento>` sono ammessi dal silenziamento esistente; la UI localizza titolo, percentuale e motivo in italiano e inglese, con Privacy Mode che nasconde l'importo.
+  - [x] Test API: comparsa sopra soglia, scomparsa alzando la soglia, rifiuto di 0/101, ripristino, silenziamento; test UI per traduzione della percentuale e per la card delle soglie; demo.json e binding rigenerati.
+  - [x] Verifica finale: `cargo test --workspace` **185 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **89 pass**, `tsc -b`, build, `ladle:build` e Playwright **32/32** (matrice visiva 176 riferimenti e axe).
 - [~] **M4-09 (L→2×M) UI di Analisi, Patrimonio e Pianificazione** con tabella alternativa per ogni grafico.
 
 ## M5 — Report, hardening, installer, Gate L
