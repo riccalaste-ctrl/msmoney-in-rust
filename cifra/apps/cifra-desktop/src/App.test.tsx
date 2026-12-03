@@ -106,6 +106,13 @@ describe("shell di navigazione", () => {
     }
   });
 
+  test("Portafoglio espone performance realizzata e del periodo", () => {
+    const page = render("portfolio");
+    expect(page).toContain("Plusvalenza realizzata");
+    expect(page).toContain("Rendimento del periodo");
+    expect(page).toContain("Flussi netti");
+  });
+
   test("Portafoglio espone tutte le operazioni titoli con campi etichettati", () => {
     const page = render("portfolio");
     expect(page).toContain("Operazioni titoli");

@@ -12,13 +12,13 @@ import {
 } from "../lib/format";
 import { it, tr } from "../lib/i18n";
 
-export function Portfolio({ bundle, privacy, section = "positions", onBundle }: ScreenProps) {
+export function Portfolio({ bundle, period, privacy, section = "positions", onBundle }: ScreenProps) {
   const portfolio = bundle.portfolio;
   const allocation = section === "allocation";
   return (
     <div className="grid grid-cols-12 gap-4">
       <Card className="col-span-12" title={it.portfolio.title} hint={`${it.portfolio.positions} · ${formatDate(portfolio.as_of)}`}>
-        <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-6 md:grid-cols-3 xl:grid-cols-5">
           <Stat label={it.portfolio.value} value={<Money value={portfolio.total_value} privacy={privacy} />} />
           <Stat label={it.portfolio.cost} value={<Money value={portfolio.total_cost} privacy={privacy} />} />
           <Stat
@@ -27,7 +27,13 @@ export function Portfolio({ bundle, privacy, section = "positions", onBundle }: 
             tone={portfolio.unrealized_gain.minor >= 0 ? "pos" : "neg"}
           />
           <Stat
-            label={tr("Rendimento")}
+            label={it.portfolio.realizedGain}
+            value={<Money value={portfolio.realized_gain} privacy={privacy} tone="signed" />}
+            tone={portfolio.realized_gain.minor >= 0 ? "pos" : "neg"}
+            note={it.portfolio.realizedHint}
+          />
+          <Stat
+            label={it.portfolio.returnOnCost}
             value={
               privacy
                 ? "•••••"
@@ -37,6 +43,27 @@ export function Portfolio({ bundle, privacy, section = "positions", onBundle }: 
             }
             note={tr("Non realizzato, al lordo di imposte")}
           />
+        </div>
+        <div className="mt-5 border-t border-line pt-4">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <Stat
+              label={it.portfolio.periodReturn}
+              value={privacy ? "•••••" : period.performance.return_rate ?? "—"}
+              note={it.portfolio.performanceHint}
+            />
+            <Stat
+              label={it.portfolio.periodStart}
+              value={<Money value={period.performance.start_value} privacy={privacy} />}
+            />
+            <Stat
+              label={it.portfolio.netFlows}
+              value={<Money value={period.performance.net_flows} privacy={privacy} tone="signed" />}
+            />
+            <Stat
+              label={it.portfolio.periodEnd}
+              value={<Money value={period.performance.end_value} privacy={privacy} />}
+            />
+          </div>
         </div>
         <p className="mt-4 flex items-center gap-1.5 text-[11px] text-muted">
           <Icon name="alert" size={13} />

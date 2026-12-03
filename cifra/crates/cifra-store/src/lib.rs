@@ -34,6 +34,7 @@ mod planning;
 mod schema;
 
 pub use accounts::AccountBalance;
+pub use assets::SecurityMovement;
 pub use catalog::CategoryUsage;
 pub use entries::{EntryFilter, PostingDetail};
 pub use migration::{dry_run as dry_run_legacy_migration, MigrationReport};

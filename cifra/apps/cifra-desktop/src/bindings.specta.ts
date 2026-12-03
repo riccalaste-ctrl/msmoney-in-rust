@@ -612,6 +612,7 @@ export type PeriodBundle = {
 	ledger: LedgerRowDto[],
 	analysis: AnalysisDto,
 	report: ReportDto,
+	performance: PortfolioPeriodDto,
 };
 
 /**  Pianificazione: prestiti, obiettivi, FIRE, fondo di emergenza. */
@@ -639,7 +640,23 @@ export type PortfolioDto = {
 	total_value: MoneyDto,
 	total_cost: MoneyDto,
 	unrealized_gain: MoneyDto,
+	realized_gain: MoneyDto,
 	allocation: AllocationSliceDto[],
+};
+
+/**  Rendimento del portafoglio in un periodo (Modified Dietz). */
+export type PortfolioPeriodDto = {
+	start: string,
+	end: string,
+	start_value: MoneyDto,
+	end_value: MoneyDto,
+	net_flows: MoneyDto,
+	realized_gain: MoneyDto,
+	/**
+	 *  Percentuale già formattata; `None` se il capitale iniziale non è
+	 *  positivo e la UI mostra "—".
+	 */
+	return_rate: string | null,
 };
 
 /**  Posizione in portafoglio. */

@@ -29,6 +29,7 @@ use cifra_market as market;
 use cifra_money::{Currency, Money, MoneyError};
 use cifra_report::{Report, Section, Table};
 use cifra_store::{Store, StoreError};
+use rust_decimal::prelude::ToPrimitive;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
@@ -512,7 +513,22 @@ pub struct PortfolioDto {
     pub total_value: MoneyDto,
     pub total_cost: MoneyDto,
     pub unrealized_gain: MoneyDto,
+    pub realized_gain: MoneyDto,
     pub allocation: Vec<AllocationSliceDto>,
+}
+
+/// Rendimento del portafoglio in un periodo (Modified Dietz).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct PortfolioPeriodDto {
+    pub start: String,
+    pub end: String,
+    pub start_value: MoneyDto,
+    pub end_value: MoneyDto,
+    pub net_flows: MoneyDto,
+    pub realized_gain: MoneyDto,
+    /// Percentuale già formattata; `None` se il capitale iniziale non è
+    /// positivo e la UI mostra "—".
+    pub return_rate: Option<String>,
 }
 
 /// Anagrafica essenziale di uno strumento finanziario.
@@ -2521,7 +2537,23 @@ impl Api {
             total_value: MoneyDto::from(&summary.total_value),
             total_cost: MoneyDto::from(&summary.total_cost),
             unrealized_gain: MoneyDto::from(&summary.unrealized_gain),
+            realized_gain: MoneyDto::from(&summary.realized_gain),
             allocation,
+        })
+    }
+
+    /// Rendimento del periodo selezionato: Modified Dietz sui valori del solo
+    /// portafoglio titoli, con acquisti e vendite come flussi esterni.
+    pub fn portfolio_period(&self, period: Period) -> Result<PortfolioPeriodDto, ApiError> {
+        let performance = invest_portfolio::period_performance(&self.store, period, self.base)?;
+        Ok(PortfolioPeriodDto {
+            start: format_date(performance.start),
+            end: format_date(performance.end),
+            start_value: MoneyDto::from(&performance.start_value),
+            end_value: MoneyDto::from(&performance.end_value),
+            net_flows: MoneyDto::from(&performance.net_flows),
+            realized_gain: MoneyDto::from(&performance.realized_gain),
+            return_rate: performance.return_rate.map(percent),
         })
     }
 
@@ -2772,15 +2804,29 @@ impl Api {
             postings,
         )?;
         self.store.insert_entry(&entry)?;
-        for slice in &outcome.slices {
+        let mut allocated_minor = 0_i64;
+        let mut cumulative_qty = Decimal::ZERO;
+        for (index, slice) in outcome.slices.iter().enumerate() {
             let lot_id = uuid::Uuid::parse_str(&slice.lot_id)
                 .map_err(|_| ApiError::Invalid("lotto non valido".into()))?;
+            // Il ricavo va ripartito tra gli scarichi in proporzione alla
+            // quantità; l'ultimo prende il resto così la somma resta esatta.
+            cumulative_qty += slice.qty;
+            let proceeds = if index + 1 == outcome.slices.len() {
+                Money::from_minor(gross.minor() - allocated_minor, gross.currency())
+            } else {
+                let exact = Decimal::from(gross.minor()) * cumulative_qty / outcome.qty;
+                let rounded = exact.round().to_i64().unwrap_or(0);
+                let slice_minor = rounded - allocated_minor;
+                allocated_minor += slice_minor;
+                Money::from_minor(slice_minor, gross.currency())
+            };
             self.store.insert_disposal(&LotDisposal {
                 id: uuid::Uuid::now_v7(),
                 lot_id: LotId::from_uuid(lot_id),
                 entry_id: Some(entry_id),
                 qty: slice.qty,
-                proceeds: gross,
+                proceeds,
                 method,
                 disposed_on: date,
             })?;
@@ -4858,6 +4904,7 @@ pub struct PeriodBundle {
     pub ledger: Vec<LedgerRowDto>,
     pub analysis: AnalysisDto,
     pub report: ReportDto,
+    pub performance: PortfolioPeriodDto,
 }
 
 /// Busta completa per l'anteprima statica (nessun calcolo in TypeScript).
@@ -4925,6 +4972,7 @@ pub fn bundle_for(api: &Api, as_of: NaiveDate) -> Result<DemoBundle, ApiError> {
             ledger: api.ledger(period, None, usize::MAX)?,
             analysis: api.analysis(period)?,
             report: api.report(period)?,
+            performance: api.portfolio_period(period)?,
         });
     }
     Ok(DemoBundle {
@@ -6030,6 +6078,19 @@ mod tests {
             etf_before + Decimal::from(6)
         );
         balanced(&entry(&api, "E2E vendita"));
+        let sale = entry(&api, "E2E vendita");
+        let sale_cost = sale
+            .postings
+            .iter()
+            .find(|posting| posting.account_id == broker.id)
+            .unwrap()
+            .amount
+            .minor();
+        assert_eq!(
+            api.portfolio(as_of).unwrap().realized_gain.minor,
+            36_000 + sale_cost,
+            "P/L realizzato = ricavo lordo − costo"
+        );
         assert_eq!(
             api.store()
                 .disposals()

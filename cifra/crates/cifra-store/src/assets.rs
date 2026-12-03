@@ -39,6 +39,16 @@ fn kind_from_str(text: &str) -> rusqlite::Result<SecurityKind> {
     }
 }
 
+/// Gamba titoli di una scrittura: quantità e prezzo originali, importo in
+/// valuta del titolo. È la forma compatta usata per P/L realizzato e flussi.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SecurityMovement {
+    pub on: NaiveDate,
+    pub amount: Money,
+    pub quantity: Decimal,
+    pub unit_price: Decimal,
+}
+
 fn method_to_str(method: CostMethod) -> &'static str {
     match method {
         CostMethod::Fifo => "fifo",
@@ -281,6 +291,35 @@ impl Store {
             .connection()
             .prepare("SELECT * FROM lot_disposal ORDER BY disposed_on, id")?;
         let rows = stmt.query_map([], map_disposal)?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Movimenti con una gamba su un conto titoli fino alla data indicata.
+    /// Evita di caricare l'intero registro (e i suoi posting) per calcolare il
+    /// P/L realizzato su archivi grandi.
+    pub fn security_movements(
+        &self,
+        end: Option<NaiveDate>,
+    ) -> Result<Vec<SecurityMovement>, StoreError> {
+        let mut stmt = self.connection().prepare(
+            "SELECT e.booked_on, p.amount_minor, p.currency, p.quantity, p.unit_price \
+             FROM posting p \
+             JOIN journal_entry e ON e.id = p.entry_id \
+             JOIN account a ON a.id = p.account_id \
+             WHERE a.kind = 'security_holding' \
+               AND p.quantity IS NOT NULL AND p.unit_price IS NOT NULL \
+               AND (?1 IS NULL OR e.booked_on <= ?1) \
+             ORDER BY e.booked_on, p.id",
+        )?;
+        let rows = stmt.query_map(params![end.map(fmt_date)], |row| {
+            let currency = parse_currency(&row.get::<_, String>(2)?)?;
+            Ok(SecurityMovement {
+                on: parse_date(&row.get::<_, String>(0)?)?,
+                amount: Money::from_minor(row.get(1)?, currency),
+                quantity: parse_decimal(&row.get::<_, String>(3)?)?,
+                unit_price: parse_decimal(&row.get::<_, String>(4)?)?,
+            })
+        })?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
