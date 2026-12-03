@@ -104,7 +104,7 @@ state eseguite in questa sessione, salvo M0-15.
 | M3-05 | `Portfolio.tsx` mostra posizioni, valore e P/L non realizzato; non mostra P/L realizzato né rendimento per periodo | Sì |
 | M3-06 | `rules/IT/*.toml` non hanno `verified_on`/`verified_by`; `TaxRules::is_verified` esiste ma non c'è il simulatore «se vendo oggi» | No: **[CONFERMA]** commercialista |
 | M3-07 | `tax.rs` calcola bollo/IVAFE/IVIE; manca il report fiscale con fonti in UI | Sì, dopo M3-06 |
-| M3-08 | `analysis.rs` ha `Attribution` e l'identità di DOMAIN §6; manca il confronto con un benchmark e la UI | Sì |
+| M3-08 | Schema v6 con benchmark importati, confronto replicato con gli stessi flussi, API/Tauri e card «Confronto benchmark»; `Attribution` mantiene l'identità di DOMAIN §6 nei test | Sì, chiuso |
 | M3-09 | Nessun tipo/operazione cripto nel core né nella UI | Sì |
 | M3-10 | `returns.rs` ha `yield_on_cost`; mancano calendario dividendi/cedole e previsione 12 mesi | Sì |
 | M4-01 | `Wealth.tsx` e `WealthDto` hanno storia 24 mesi e valutazioni datate; `real_value` esiste in `cifra-invest` ma non è collegato al patrimonio | Sì |
@@ -285,7 +285,14 @@ state eseguite in questa sessione, salvo M0-15.
   - [ ] Limite noto: il rendimento del periodo è sul solo portafoglio titoli e non include dividendi, cedole, commissioni né imposte; l'attribuzione completa resta M3-08.
 - [~] **M3-06 (L→M) Regole fiscali come dati + simulatore "se vendo oggi" + minusvalenze.** *Fatto quando:* loader per anno; senza regola verificata la UI dice "non disponibile". **[CONFERMA]** (valori validati dal commercialista)
 - [~] **M3-07 (M) Bollo, IVAFE e report di supporto alla dichiarazione** con banner e fonti.
-- [~] **M3-08 (M) Attribuzione performance + benchmark.** *Fatto quando:* l'identità di DOMAIN §6 vale nei test.
+- [x] **M3-08 (M) Attribuzione performance + benchmark.** *Fatto quando:* l'identità di DOMAIN §6 vale nei test. (commit `edb68c1`)
+  - [x] Schema v6: tabelle `benchmark` e `benchmark_point` con nome univoco senza distinzione di maiuscole, valuta, serie sostituita atomicamente a ogni import e migrazione dagli archivi precedenti.
+  - [x] Import CSV `data;valore` (header `data`/`date`, virgola o punto decimale, ultima riga vince sulle date duplicate); valori non positivi e date invalide sono rifiutati. Il benchmark resta nell'archivio cifrato, nessuna richiesta di rete.
+  - [x] Motore `benchmark_comparison`: il benchmark parte dallo stesso capitale del portafoglio e riceve gli stessi acquisti/vendite alle stesse date; Modified Dietz usa gli stessi flussi. Prezzi del benchmark convertiti nella valuta base alla data del punto usato.
+  - [x] Casi limite deterministici: portafoglio vuoto o base non positiva → rendimento e differenza `None`, mai inventati; storia benchmark più corta → `BenchmarkMissingPoint` esplicito; cambio mancante → errore esplicito; valuta diversa → conversione al punto.
+  - [x] API `GET /api/benchmarks`, `POST /api/benchmarks/import`, `POST /api/benchmarks/compare`, comandi Tauri e bridge TypeScript; UI Portafoglio con selettore, rendimenti, differenza, valori iniziale/finale, import inline, esiti ed errori, i18n IT/EN e mascheramento Privacy Mode.
+  - [x] Test: parser CSV, persistenza e migrazione, motore con flussi, storia corta, valuta USD, portafoglio vuoto, API import/confronto/reimport, SSR della card; verifica live su archivio nuovo: indice 100→105 = `5,0%`, portafoglio `0,4%`, differenza `-4,5%`, valori `26.544,00 €`→`27.871,20 €`, e gli stessi numeri dopo riavvio del dev server.
+  - [x] Verifica finale: `cargo test --workspace` **184 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **87 pass / 380 expect**, `tsc -b`, build, `ladle:build` e Playwright **32/32** (5,6 min, compresa la matrice visiva 176 riferimenti e axe).
 - [~] **M3-09 (M) Cripto:** quantità frazionarie, permute, regole dedicate.
 - [~] **M3-10 (M) Reddito passivo:** calendario dividendi/cedole/scadenze, yield on cost, previsione a 12 mesi.
 

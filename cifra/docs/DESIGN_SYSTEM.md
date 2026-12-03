@@ -84,6 +84,13 @@ Griglia stile foglio di calcolo: celle modificabili in linea, **virtualizzata** 
 - Esito inline: successo in `--pos`, errore in `--neg` con `role="status"`/`role="alert"`; il pulsante resta disabilitato durante l'invio. Le note sui limiti (commissioni come spesa, split senza scarichi, trasferimento dell'intera posizione) stanno sotto il form in `--text-muted`.
 - La testata del Portafoglio separa P/L latente, P/L realizzato e rendimento sul costo; sotto, una riga con rendimento del periodo, valore iniziale/finale e flussi netti. Il rendimento è già formattato dal motore, con "—" quando la base non è positiva.
 
+### Benchmark (Portafoglio)
+- Card «Confronto benchmark» a tutta larghezza, sotto «Prezzi e dati»: selettore dell'indice importato, periodo globale corrente e cifre calcolate solo dal motore Rust.
+- Riga dei risultati: rendimento del portafoglio, rendimento del benchmark, differenza (portafoglio meno benchmark), valore del benchmark a inizio e fine periodo. La differenza usa `--pos`/`--neg` ed è sempre accompagnata dal segno; con base non positiva o storia insufficiente compare "—", mai un rendimento inventato.
+- Import inline: nome, valuta, CSV `data;valore`; l'esito dichiara punti e ultima data, gli errori sono in `role="alert"`. I dati restano nell'archivio cifrato: nessuna richiesta di rete.
+- Il benchmark è replicato con gli stessi acquisti e vendite del portafoglio alle stesse date; la nota lo dichiara. Storia più corta del periodo o cambio mancante sono errori espliciti, non valori a zero.
+- In Privacy Mode si mascherano rendimenti, differenza e valori; i selettori e le etichette restano leggibili.
+
 ## 7. Altri elementi trasversali
 - **Command Palette** (`Ctrl+K`): registra un movimento, cerca beneficiario/titolo, salta a conto/pagina, esegui azioni. Navigabile solo da tastiera.
 - **Privacy Mode** (icona occhio, `Ctrl+Shift+P`): cifre offuscate; l'offuscamento è applicato ai dati della vista, non solo con blur CSS.

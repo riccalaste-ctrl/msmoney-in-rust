@@ -16,4 +16,5 @@ Idee fuori ambito rispetto al task corrente. Restano qui finché non vengono pro
 
 ## Investimenti
 
+- [ ] **Benchmark total return e ribilanciamento dell'indice.** M3-08 importa una serie di prezzi e replica l'indice con gli stessi acquisti/vendite del portafoglio; dividendi e cedole dell'indice non sono reinvestiti e non c'è ribilanciamento. Servirebbe una serie total return o i proventi dell'indice; promuovere solo se il master lo richiederà.
 - [ ] **Split e trasferimenti parziali su lotti già scaricati.** M3-01 limita split e trasferimento ai lotti senza scarichi e trasferisce l'intera posizione. Per superare il limite serve una storia delle quantità per lotto e data (o snapshot dei lotti a ogni scarico), così il rapporto e la quantità parziale non riscrivono il passato. Promuovere solo se il master richiederà trasferimenti parziali.
