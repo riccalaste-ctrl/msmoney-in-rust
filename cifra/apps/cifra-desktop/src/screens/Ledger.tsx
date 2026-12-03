@@ -1,17 +1,33 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent, UIEvent } from "react";
 import type { ScreenProps } from "../App";
-import type { ReconciliationDto } from "../bindings.specta";
-import type { ReconciliationRowDto } from "../bindings.specta";
+import type {
+  DemoBundle,
+  LedgerRowDto,
+  ReconciliationDto,
+  ReconciliationRowDto,
+} from "../bindings.specta";
 import { Card } from "../components/Card";
 import { Icon } from "../components/Icons";
 import { Money } from "../components/Money";
-import { loadReconciliation, updateReconciliation } from "../lib/backend";
+import {
+  addTransaction,
+  loadReconciliation,
+  redoTransaction,
+  undoTransaction,
+  updateReconciliation,
+  updateTransaction,
+} from "../lib/backend";
 import { formatDate, formatNumber } from "../lib/format";
 import { isDesktop } from "../lib/tauri";
 import { it, tr } from "../lib/i18n";
 
 function amountText(minor: number): string {
   return formatNumber(minor / 100, undefined, 2);
+}
+
+function amountInput(minor: number): string {
+  return (minor / 100).toFixed(2).replace(".", ",");
 }
 
 function parseAmount(text: string): number | null | undefined {
@@ -28,16 +44,60 @@ function parseAmount(text: string): number | null | undefined {
   return Number.isFinite(value) ? Math.round(value * 100) : undefined;
 }
 
+interface EditValues {
+  id: string;
+  date: string;
+  payee: string;
+  category: string;
+  memo: string;
+  account: string;
+  amount: string;
+}
+
+const DRAFT_ID = "__new__";
+
+function valuesFor(row: LedgerRowDto): EditValues {
+  return {
+    id: row.id,
+    date: row.date,
+    payee: row.payee,
+    category: row.category,
+    memo: row.memo,
+    account: row.account,
+    amount: amountInput(row.amount.minor),
+  };
+}
+
+function findRow(bundle: DemoBundle, id: string): LedgerRowDto | null {
+  for (const period of bundle.periods) {
+    const row = period.ledger.find((entry) => entry.id === id);
+    if (row) return row;
+  }
+  return null;
+}
+
 export function Ledger({
   bundle,
   period,
   privacy,
+  density,
   query,
   onQuery,
+  onBundle,
 }: ScreenProps & { query: string; onQuery: (value: string) => void }) {
   const [kind, setKind] = useState<"all" | "expense" | "income">("all");
   const [selected, setSelected] = useState<string | null>(null);
   const [cursor, setCursor] = useState(0);
+  const [column, setColumn] = useState(1);
+  const [editing, setEditing] = useState<EditValues | null>(null);
+  const [draft, setDraft] = useState<EditValues | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [actionMessage, setActionMessage] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+  const [windowStart, setWindowStart] = useState(0);
+  const [viewport, setViewport] = useState(480);
   const [reconcileOpen, setReconcileOpen] = useState(false);
   const [reconcileAccount, setReconcileAccount] = useState(() => {
     const preferred = bundle.accounts.find((account) => account.name === "Conto corrente");
@@ -49,9 +109,32 @@ export function Ledger({
   const [reconcileBusy, setReconcileBusy] = useState(false);
   const [reconcileError, setReconcileError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const editInputRef = useRef<HTMLInputElement>(null);
+
+  const rowHeight = density === "compact" ? 28 : 36;
+  // La finestra è molto più grande del viewport: lo scroll normale non fa
+  // render React, si sposta solo quando il viewport si avvicina al bordo.
+  const windowSize = 1200;
+  const edgeBuffer = 120;
 
   const reconcileAccounts = bundle.accounts.filter(
     (account) => account.kind === "asset" || account.kind === "liability",
+  );
+
+  const editableAccounts = bundle.accounts.filter(
+    (account) => account.kind === "asset" || account.kind === "liability",
+  );
+
+  const payees = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          bundle.periods
+            .flatMap((item) => item.ledger.map((row) => row.payee))
+            .filter(Boolean),
+        ),
+      ).sort((left, right) => left.localeCompare(right, "it")),
+    [bundle.periods],
   );
 
   const applyReconciliation = (data: ReconciliationDto) => {
@@ -145,37 +228,427 @@ export function Ledger({
   useEffect(() => {
     setCursor(0);
     setSelected(null);
+    setEditing(null);
+    setDraft(null);
+    setWindowStart(0);
+    if (listRef.current) listRef.current.scrollTop = 0;
   }, [query, kind, period.start]);
 
-  const active = rows[cursor];
+  useEffect(() => {
+    if (cursor >= rows.length) setCursor(Math.max(0, rows.length - 1));
+  }, [rows.length, cursor]);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
-      if (event.key === "ArrowDown") {
-        event.preventDefault();
-        setCursor((current) => Math.min(rows.length - 1, current + 1));
+    if (editing && !findRow(bundle, editing.id)) setEditing(null);
+  }, [bundle, editing]);
+
+  useLayoutEffect(() => {
+    const element = listRef.current;
+    if (!element) return;
+    const update = () => setViewport(element.clientHeight || 480);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const element = listRef.current;
+    if (!element) return;
+    const top = cursor * rowHeight;
+    if (top < element.scrollTop) {
+      element.scrollTo({ top });
+    } else if (top + rowHeight > element.scrollTop + element.clientHeight) {
+      element.scrollTo({ top: top - element.clientHeight + rowHeight });
+    }
+  }, [cursor, rowHeight]);
+
+  useEffect(() => {
+    if (editing || draft) editInputRef.current?.focus();
+  }, [editing?.id, draft?.id]);
+
+  const active = rows[cursor] ?? null;
+  const start = Math.min(windowStart, Math.max(0, rows.length - windowSize));
+  const end = Math.min(rows.length, start + windowSize);
+  const visibleRows = rows.slice(start, end);
+  const pageSize = Math.max(1, Math.floor(viewport / rowHeight) - 1);
+
+  const onScroll = (event: UIEvent<HTMLDivElement>) => {
+    const top = event.currentTarget.scrollTop;
+    const first = Math.floor(top / rowHeight);
+    const last = Math.ceil((top + event.currentTarget.clientHeight) / rowHeight);
+    if (first < start + edgeBuffer || last > end - edgeBuffer) {
+      setWindowStart(Math.max(0, Math.min(rows.length - 1, first - edgeBuffer)));
+    }
+  };
+
+  const moveCursor = (next: number) => {
+    setCursor(Math.max(0, Math.min(rows.length - 1, next)));
+  };
+
+  const startEdit = (row: LedgerRowDto) => {
+    setSelected(null);
+    setDraft(null);
+    setActionMessage(null);
+    setEditing(valuesFor(row));
+  };
+
+  const startNew = (source: DemoBundle = bundle) => {
+    const account =
+      editableAccounts.find((item) => item.name === "Conto corrente") ??
+      editableAccounts.find((item) => item.kind === "asset") ??
+      editableAccounts[0];
+    const category =
+      source.categories.find((item) => item.kind === "expense") ?? source.categories[0];
+    if (!account || !category) {
+      setActionMessage({ kind: "error", text: it.ledger.editUnavailable });
+      return;
+    }
+    setEditing(null);
+    setActionMessage(null);
+    setDraft({
+      id: DRAFT_ID,
+      date: period.end,
+      payee: "",
+      category: category.name,
+      memo: "",
+      account: account.name,
+      amount: "",
+    });
+    if (listRef.current) listRef.current.scrollTop = 0;
+    setWindowStart(0);
+  };
+
+  const saveDraft = async () => {
+    if (!draft || saving) return;
+    const amount = parseAmount(draft.amount);
+    if (amount === null || amount === undefined || amount === 0) {
+      setActionMessage({ kind: "error", text: it.ledger.invalidAmount });
+      return;
+    }
+    const account = editableAccounts.find((item) => item.name === draft.account);
+    const category = bundle.categories.find((item) => item.name === draft.category);
+    if (!account || !category) {
+      setActionMessage({ kind: "error", text: it.ledger.editUnavailable });
+      return;
+    }
+    setSaving(true);
+    setActionMessage(null);
+    try {
+      const next = await addTransaction({
+        date: draft.date,
+        amount_minor: amount,
+        account_id: account.id,
+        category_id: category.id,
+        memo: draft.memo,
+        payee: draft.payee,
+      });
+      onBundle(next);
+      setDraft(null);
+      setCursor(0);
+      setActionMessage({ kind: "ok", text: it.ledger.created });
+    } catch (error) {
+      setActionMessage({
+        kind: "error",
+        text: `${it.ledger.saveError}: ${error instanceof Error ? error.message : it.ledger.editUnavailable}`,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveEdit = async (startAnother = false, moveDown = false) => {
+    if (!editing || saving) return;
+    const amount = parseAmount(editing.amount);
+    if (amount === null || amount === undefined || amount === 0) {
+      setActionMessage({ kind: "error", text: it.ledger.invalidAmount });
+      return;
+    }
+    const account = editableAccounts.find((item) => item.name === editing.account);
+    const category = bundle.categories.find((item) => item.name === editing.category);
+    if (!account || !category) {
+      setActionMessage({ kind: "error", text: it.ledger.editUnavailable });
+      return;
+    }
+    setSaving(true);
+    setActionMessage(null);
+    try {
+      const next = await updateTransaction({
+        id: editing.id,
+        date: editing.date,
+        amount_minor: amount,
+        account_id: account.id,
+        category_id: category.id,
+        memo: editing.memo,
+        payee: editing.payee,
+      });
+      const updated = findRow(next, editing.id);
+      onBundle(next);
+      setEditing(null);
+      setActionMessage({ kind: "ok", text: it.ledger.updated });
+      if (updated) {
+        const updatedRows = next.periods.find((item) => item.start === period.start)?.ledger ?? [];
+        const index = updatedRows.findIndex((row) => row.id === updated.id);
+        if (index >= 0) {
+          setCursor(moveDown ? Math.min(updatedRows.length - 1, index + 1) : index);
+        }
       }
-      if (event.key === "ArrowUp") {
-        event.preventDefault();
-        setCursor((current) => Math.max(0, current - 1));
+      if (startAnother) startNew(next);
+    } catch (error) {
+      setActionMessage({
+        kind: "error",
+        text: `${it.ledger.saveError}: ${error instanceof Error ? error.message : it.ledger.editUnavailable}`,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const duplicate = async () => {
+    if (!active || saving) return;
+    const account = editableAccounts.find((item) => item.name === active.account);
+    const category = bundle.categories.find((item) => item.name === active.category);
+    if (!account || !category) {
+      setActionMessage({ kind: "error", text: it.ledger.editUnavailable });
+      return;
+    }
+    setSaving(true);
+    setActionMessage(null);
+    try {
+      const next = await addTransaction({
+        date: active.date,
+        amount_minor: active.amount.minor,
+        account_id: account.id,
+        category_id: category.id,
+        memo: active.memo,
+        payee: active.payee,
+      });
+      onBundle(next);
+      setActionMessage({ kind: "ok", text: it.ledger.duplicate });
+    } catch (error) {
+      setActionMessage({
+        kind: "error",
+        text: `${it.ledger.saveError}: ${error instanceof Error ? error.message : it.ledger.editUnavailable}`,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const runHistory = async (direction: "undo" | "redo") => {
+    if (saving) return;
+    setSaving(true);
+    setActionMessage(null);
+    try {
+      const result =
+        direction === "undo" ? await undoTransaction() : await redoTransaction();
+      if (!result.applied) {
+        setActionMessage({ kind: "ok", text: it.ledger.historyEmpty });
+        return;
       }
-      if (event.key === "Enter" && active) {
+      onBundle(result.bundle);
+      setEditing(null);
+      setDraft(null);
+      setSelected(null);
+      setActionMessage({
+        kind: "ok",
+        text: direction === "undo" ? it.ledger.undone : it.ledger.redone,
+      });
+    } catch (error) {
+      setActionMessage({
+        kind: "error",
+        text: `${it.ledger.saveError}: ${error instanceof Error ? error.message : it.ledger.editUnavailable}`,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const onGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (draft) {
+      if (event.key === "Escape") {
         event.preventDefault();
-        setSelected(active.id);
+        setDraft(null);
       }
-      if (event.key === "Escape") setSelected(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [rows.length, active]);
+      if (event.key === "Enter") {
+        event.preventDefault();
+        void saveDraft();
+      }
+      return;
+    }
+    if (editing) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      void runHistory("undo");
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") {
+      event.preventDefault();
+      void runHistory("redo");
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d") {
+      event.preventDefault();
+      void duplicate();
+      return;
+    }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      moveCursor(cursor + 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      moveCursor(cursor - 1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      setColumn((value) => Math.min(5, value + 1));
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      setColumn((value) => Math.max(0, value - 1));
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      moveCursor(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      moveCursor(rows.length - 1);
+    } else if (event.key === "PageDown") {
+      event.preventDefault();
+      moveCursor(cursor + pageSize);
+    } else if (event.key === "PageUp") {
+      event.preventDefault();
+      moveCursor(cursor - pageSize);
+    } else if (event.key === "F2" && active) {
+      event.preventDefault();
+      startEdit(active);
+    } else if (event.key === "Enter" && active) {
+      event.preventDefault();
+      setSelected(active.id);
+    } else if (event.key === "Escape") {
+      setSelected(null);
+    }
+  };
+
+  const editRow = (values: EditValues, isDraft: boolean, key: string) => (
+    <tr
+      key={key}
+      data-draft={isDraft ? "true" : undefined}
+      className="bg-brand-soft/40"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          if (isDraft) setDraft(null);
+          else setEditing(null);
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          if (isDraft) void saveDraft();
+          else void saveEdit(event.ctrlKey || event.metaKey, true);
+        }
+      }}
+    >
+      <td>
+        <input
+          ref={editInputRef}
+          className="field h-7 w-full text-[12px]"
+          type="date"
+          value={values.date}
+          onChange={(event) =>
+            isDraft
+              ? setDraft({ ...values, date: event.target.value })
+              : setEditing({ ...values, date: event.target.value })
+          }
+          aria-label={it.ledger.date}
+        />
+      </td>
+      <td>
+        <input
+          className="field h-7 w-full text-[12px]"
+          list="ledger-payees"
+          value={values.payee}
+          onChange={(event) =>
+            isDraft
+              ? setDraft({ ...values, payee: event.target.value })
+              : setEditing({ ...values, payee: event.target.value })
+          }
+          aria-label={it.ledger.payee}
+        />
+      </td>
+      <td>
+        <select
+          className="field h-7 w-full text-[12px]"
+          value={values.category}
+          onChange={(event) =>
+            isDraft
+              ? setDraft({ ...values, category: event.target.value })
+              : setEditing({ ...values, category: event.target.value })
+          }
+          aria-label={it.ledger.category}
+        >
+          {bundle.categories.map((category) => (
+            <option key={category.id} value={category.name}>
+              {category.name}
+            </option>
+          ))}
+        </select>
+      </td>
+      <td>
+        <input
+          className="field h-7 w-full text-[12px]"
+          value={values.memo}
+          onChange={(event) =>
+            isDraft
+              ? setDraft({ ...values, memo: event.target.value })
+              : setEditing({ ...values, memo: event.target.value })
+          }
+          aria-label={it.ledger.memo}
+        />
+      </td>
+      <td>
+        <select
+          className="field h-7 w-full text-[12px]"
+          value={values.account}
+          onChange={(event) =>
+            isDraft
+              ? setDraft({ ...values, account: event.target.value })
+              : setEditing({ ...values, account: event.target.value })
+          }
+          aria-label={it.ledger.account}
+        >
+          {editableAccounts.map((account) => (
+            <option key={account.id} value={account.name}>
+              {account.name}
+            </option>
+          ))}
+        </select>
+      </td>
+      <td>
+        <input
+          className="field h-7 w-full text-right text-[12px] tnum"
+          inputMode="decimal"
+          value={values.amount}
+          onChange={(event) =>
+            isDraft
+              ? setDraft({ ...values, amount: event.target.value })
+              : setEditing({ ...values, amount: event.target.value })
+          }
+          aria-label={it.ledger.amount}
+        />
+      </td>
+    </tr>
+  );
 
   const detail = rows.find((row) => row.id === selected) ?? null;
+  const focusCell = (index: number, cell: number) =>
+    index === cursor && column === cell
+      ? { outline: "1px solid var(--brand-600)", outlineOffset: "-1px" }
+      : undefined;
 
   return (
     <div className="grid grid-cols-12 gap-4">
-      <Card className="col-span-12" title={`${it.ledger.title} · ${formatNumber(rows.length)} ${it.ledger.count}`} hint={it.ledger.hint}>
+      <Card
+        className="col-span-12"
+        title={`${it.ledger.title} · ${formatNumber(rows.length)} ${it.ledger.count}`}
+        hint={it.ledger.hint}
+      >
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="relative min-w-[240px] flex-1">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
@@ -198,10 +671,43 @@ export function Ledger({
                 onClick={() => setKind(value)}
                 aria-pressed={kind === value}
               >
-                {value === "all" ? it.actions.all : value === "expense" ? it.actions.expenses : it.actions.income}
+                {value === "all"
+                  ? it.actions.all
+                  : value === "expense"
+                    ? it.actions.expenses
+                    : it.actions.income}
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            className="btn h-8 text-[12px]"
+            onClick={() => startNew()}
+            disabled={saving || editableAccounts.length === 0}
+          >
+            <Icon name="plus" size={14} />
+            {it.ledger.newEntry}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost h-8 px-2"
+            onClick={() => void runHistory("undo")}
+            disabled={saving}
+            aria-label={it.actions.undo}
+            title={it.actions.undo}
+          >
+            <Icon name="undo" size={14} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost h-8 px-2"
+            onClick={() => void runHistory("redo")}
+            disabled={saving}
+            aria-label={it.actions.redo}
+            title={it.actions.redo}
+          >
+            <Icon name="redo" size={14} />
+          </button>
           <button
             type="button"
             className="btn h-8 text-[12px]"
@@ -222,13 +728,35 @@ export function Ledger({
           </button>
         </div>
 
+        {actionMessage && (
+          <p
+            className={`mb-3 rounded-[6px] border px-3 py-2 text-[12px] ${
+              actionMessage.kind === "error"
+                ? "border-neg/30 bg-neg-soft text-neg"
+                : "border-pos/30 bg-pos-soft text-pos"
+            }`}
+            role={actionMessage.kind === "error" ? "alert" : "status"}
+          >
+            {actionMessage.text}
+          </p>
+        )}
+
         <div
           ref={listRef}
           className="max-h-[62vh] overflow-auto rounded-[8px] border border-line"
           role="region"
           aria-label={tr("Movimenti del periodo")}
           tabIndex={0}
+          onKeyDown={onGridKeyDown}
+          onScroll={onScroll}
+          data-ledger-scroll
+          data-active-row={active ? cursor : undefined}
         >
+          <datalist id="ledger-payees">
+            {payees.map((payee) => (
+              <option key={payee} value={payee} />
+            ))}
+          </datalist>
           <table className="grid" aria-label={tr("Movimenti del periodo")}>
             <thead>
               <tr>
@@ -241,39 +769,79 @@ export function Ledger({
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 && (
+              {rows.length === 0 && !draft && (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-[13px] text-muted">
                     {it.ledger.empty}
                   </td>
                 </tr>
               )}
-              {rows.map((row, index) => (
-                <tr
-                  key={row.id}
-                  aria-selected={index === cursor}
-                  className={`cursor-pointer ${index === cursor ? "bg-brand-soft/70" : ""}`}
-                  onClick={() => {
-                    setCursor(index);
-                    setSelected(row.id);
-                  }}
-                >
-                  <td className="tnum text-[12px] text-ink-2">{formatDate(row.date)}</td>
-                  <td className="max-w-[190px] truncate text-[13px]">{row.payee || "—"}</td>
-                  <td className="text-[12px] text-ink-2">{row.category}</td>
-                  <td className="max-w-[260px] truncate text-[12px] text-muted">{row.memo}</td>
-                  <td className="text-[12px] text-ink-2">{row.account}</td>
-                  <td className="text-right">
-                    <Money value={row.amount} privacy={privacy} tone="signed" className="text-[13px]" />
-                  </td>
+              {start > 0 && (
+                <tr aria-hidden="true">
+                  <td colSpan={6} style={{ height: start * rowHeight, padding: 0, border: 0 }} />
                 </tr>
-              ))}
+              )}
+              {draft && editRow(draft, true, "draft")}
+              {visibleRows.map((row, offset) => {
+                const index = start + offset;
+                if (editing?.id === row.id) return editRow(editing, false, editing.id);
+                return (
+                  <tr
+                    key={row.id}
+                    id={`ledger-row-${index}`}
+                    aria-selected={index === cursor}
+                    className={`cursor-pointer ${index === cursor ? "bg-brand-soft/70" : ""}`}
+                    data-ledger-row
+                    onClick={() => {
+                      setCursor(index);
+                      setSelected(row.id);
+                      listRef.current?.focus();
+                    }}
+                    onDoubleClick={() => {
+                      setCursor(index);
+                      startEdit(row);
+                    }}
+                  >
+                    <td className="tnum text-[12px] text-ink-2" style={focusCell(index, 0)}>
+                      {formatDate(row.date)}
+                    </td>
+                    <td className="max-w-[190px] truncate text-[13px]" style={focusCell(index, 1)}>
+                      {row.payee || "—"}
+                    </td>
+                    <td className="text-[12px] text-ink-2" style={focusCell(index, 2)}>
+                      {row.category}
+                    </td>
+                    <td className="max-w-[260px] truncate text-[12px] text-muted" style={focusCell(index, 3)}>
+                      {row.memo}
+                    </td>
+                    <td className="text-[12px] text-ink-2" style={focusCell(index, 4)}>
+                      {row.account}
+                    </td>
+                    <td className="text-right" style={focusCell(index, 5)}>
+                      <Money
+                        value={row.amount}
+                        privacy={privacy}
+                        tone="signed"
+                        className="text-[13px]"
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+              {end < rows.length && (
+                <tr aria-hidden="true">
+                  <td
+                    colSpan={6}
+                    style={{ height: (rows.length - end) * rowHeight, padding: 0, border: 0 }}
+                  />
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
         <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted">
-          <Icon name="alert" size={13} />
-          {it.ledger.addUnavailable}
+          <Icon name={saving ? "alert" : "ledger"} size={13} />
+          {saving ? it.ledger.saving : it.ledger.hint}
         </p>
       </Card>
 
@@ -319,14 +887,22 @@ export function Ledger({
                 aria-label={it.ledger.reconcileStatement}
               />
             </label>
-            <button type="button" className="btn h-8 text-[12px]" onClick={refreshReconciliation} disabled={reconcileBusy}>
+            <button
+              type="button"
+              className="btn h-8 text-[12px]"
+              onClick={refreshReconciliation}
+              disabled={reconcileBusy}
+            >
               {it.ledger.reconcileUpdate}
             </button>
           </div>
           <p className="mt-2 text-[11px] text-muted">{it.ledger.reconcileBookHint}</p>
 
           {reconcileError && (
-            <p className="mt-3 rounded-[6px] border border-neg/30 bg-neg-soft px-3 py-2 text-[12px] text-neg" role="alert">
+            <p
+              className="mt-3 rounded-[6px] border border-neg/30 bg-neg-soft px-3 py-2 text-[12px] text-neg"
+              role="alert"
+            >
               {it.ledger.reconcileError}: {reconcileError}
             </p>
           )}
@@ -345,10 +921,18 @@ export function Ledger({
                   { label: it.ledger.reconcileReconciled, value: reconciliation.reconciled },
                   { label: it.ledger.reconcileStatementShort, value: reconciliation.statement },
                 ].map((stat) => (
-                  <div key={stat.label} className="rounded-[7px] border border-line bg-base/50 px-3 py-2">
+                  <div
+                    key={stat.label}
+                    className="rounded-[7px] border border-line bg-base/50 px-3 py-2"
+                  >
                     <dt className="label">{stat.label}</dt>
                     <dd className="mt-1">
-                      <Money value={stat.value} privacy={privacy} tone="signed" className="text-[13px]" />
+                      <Money
+                        value={stat.value}
+                        privacy={privacy}
+                        tone="signed"
+                        className="text-[13px]"
+                      />
                     </dd>
                   </div>
                 ))}
@@ -361,15 +945,20 @@ export function Ledger({
                 >
                   <dt className="label">{it.ledger.reconcileDifference}</dt>
                   <dd className="mt-1">
-                    <Money value={reconciliation.difference} privacy={privacy} tone="signed" className="text-[13px] font-560" />
+                    <Money
+                      value={reconciliation.difference}
+                      privacy={privacy}
+                      tone="signed"
+                      className="text-[13px] font-560"
+                    />
                   </dd>
                 </div>
               </dl>
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="text-[12px] text-ink-2">
-                  {it.ledger.reconcileRows} · {formatNumber(reconciliation.reconciled_count)}/{formatNumber(reconciliation.rows.length)}{" "}
-                  {it.ledger.reconcileCount}
+                  {it.ledger.reconcileRows} · {formatNumber(reconciliation.reconciled_count)}/
+                  {formatNumber(reconciliation.rows.length)} {it.ledger.reconcileCount}
                 </div>
                 <div className="flex gap-1.5">
                   <button
@@ -426,10 +1015,17 @@ export function Ledger({
                           </td>
                           <td className="tnum text-[12px] text-ink-2">{formatDate(row.date)}</td>
                           <td className="max-w-[300px] truncate text-[12px]">{row.memo}</td>
-                          <td className="max-w-[150px] truncate text-[12px] text-ink-2">{row.payee || "—"}</td>
+                          <td className="max-w-[150px] truncate text-[12px] text-ink-2">
+                            {row.payee || "—"}
+                          </td>
                           <td className="text-[12px] text-ink-2">{row.category}</td>
                           <td className="text-right">
-                            <Money value={row.amount} privacy={privacy} tone="signed" className="text-[12px]" />
+                            <Money
+                              value={row.amount}
+                              privacy={privacy}
+                              tone="signed"
+                              className="text-[12px]"
+                            />
                           </td>
                         </tr>
                       );
@@ -447,7 +1043,12 @@ export function Ledger({
           className="col-span-12 xl:col-span-6"
           title={it.ledger.detail}
           action={
-            <button type="button" className="btn btn-ghost h-7 px-2" onClick={() => setSelected(null)} aria-label={it.actions.close}>
+            <button
+              type="button"
+              className="btn btn-ghost h-7 px-2"
+              onClick={() => setSelected(null)}
+              aria-label={it.actions.close}
+            >
               <Icon name="close" size={14} />
             </button>
           }
@@ -496,7 +1097,17 @@ export function Ledger({
   );
 }
 
-async function copyCsv(period: { label: string; ledger: { date: string; account: string; category: string; payee: string; memo: string; amount: { text: string } }[] }) {
+async function copyCsv(period: {
+  label: string;
+  ledger: {
+    date: string;
+    account: string;
+    category: string;
+    payee: string;
+    memo: string;
+    amount: { text: string };
+  }[];
+}) {
   if (!isDesktop()) return;
   const { desktop } = await import("../lib/tauri");
   await desktop.exportCsv(period.label);

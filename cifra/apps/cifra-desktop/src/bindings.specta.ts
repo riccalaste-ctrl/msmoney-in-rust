@@ -32,9 +32,11 @@ export const commands = {
 	recoveryRotate: (request: CurrentPasswordRequest, options?: InvokeOptions) => __TAURI_INVOKE<RecoveryKeyDto>("recovery_rotate", { request }, options),
 	recoveryUnlock: (request: RecoveryUnlockRequest, options?: InvokeOptions) => __TAURI_INVOKE<RecoveryUnlockDto>("recovery_unlock", { request }, options),
 	lock: (options?: InvokeOptions) => __TAURI_INVOKE<null>("lock", undefined, options),
-	addTransaction: (input: NewTransaction, options?: InvokeOptions) => __TAURI_INVOKE<string>("add_transaction", { input }, options),
-	undo: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("undo", undefined, options),
-	redo: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("redo", undefined, options),
+	addTransaction: (input: NewTransaction, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("add_transaction", { input }, options),
+	updateTransaction: (input: UpdateTransaction, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("update_transaction", { input }, options),
+	deleteTransaction: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("delete_transaction", { id }, options),
+	undo: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryActionDto>("undo", undefined, options),
+	redo: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryActionDto>("redo", undefined, options),
 	save: (options?: InvokeOptions) => __TAURI_INVOKE<null>("save", undefined, options),
 	backupExport: (request: BackupExportRequest, options?: InvokeOptions) => __TAURI_INVOKE<BackupExportDto>("backup_export", { request }, options),
 	backupRestore: (request: BackupRestoreRequest, options?: InvokeOptions) => __TAURI_INVOKE<BackupRestoreDto>("backup_restore", { request }, options),
@@ -286,6 +288,15 @@ export type GoalDto = {
 	target_on: string,
 	progress: string,
 	months_left: number,
+};
+
+/**
+ *  Esito di undo/redo: il client riceve sempre il bundle aggiornato e sa se la
+ *  storia aveva davvero un passo da applicare.
+ */
+export type HistoryActionDto = {
+	applied: boolean,
+	bundle: DemoBundle,
 };
 
 /**  Punto storico del patrimonio. */
@@ -810,6 +821,17 @@ export type UpcomingDto = {
 	amount: MoneyDto,
 	days: number,
 	cadence: string,
+};
+
+/**  Modifica di un movimento già registrato. */
+export type UpdateTransaction = {
+	id: string,
+	date: string,
+	amount_minor: number,
+	account_id: string,
+	category_id: string,
+	memo: string,
+	payee: string,
 };
 
 /**  Patrimonio dettagliato. */

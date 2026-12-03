@@ -17,6 +17,7 @@ import type { ImportMappingDto } from "../bindings.specta";
 import type { ImportPreviewDto } from "../bindings.specta";
 import type { ImportResultDto } from "../bindings.specta";
 import type { ImportUndoResultDto } from "../bindings.specta";
+import type { HistoryActionDto } from "../bindings.specta";
 import type { InsightSilenceRequest } from "../bindings.specta";
 import type { InvoicePayDto } from "../bindings.specta";
 import type { NewInvoiceDto } from "../bindings.specta";
@@ -25,10 +26,12 @@ import type { ReconciliationRequest } from "../bindings.specta";
 import type { ReconciliationUpdateRequest } from "../bindings.specta";
 import type { RuleInputDto } from "../bindings.specta";
 import type { NewAccountDto } from "../bindings.specta";
+import type { NewTransaction } from "../bindings.specta";
 import type { PasswordChangeRequest } from "../bindings.specta";
 import type { RecoveryKeyDto } from "../bindings.specta";
 import type { RecoveryUnlockRequest } from "../bindings.specta";
 import type { SecurityStateDto } from "../bindings.specta";
+import type { UpdateTransaction } from "../bindings.specta";
 import { demo } from "./demo";
 import { messageForPayload } from "./errors";
 import { tr } from "./i18n";
@@ -143,6 +146,31 @@ export async function updateReconciliation(
 ): Promise<ReconciliationDto> {
   if (isDesktop()) return desktop.reconciliationStatus(request);
   return post<ReconciliationDto>("/api/reconciliation/status", request);
+}
+
+export async function addTransaction(request: NewTransaction): Promise<DemoBundle> {
+  if (isDesktop()) return desktop.addTransaction(request);
+  return post<DemoBundle>("/api/transactions/add", request);
+}
+
+export async function updateTransaction(request: UpdateTransaction): Promise<DemoBundle> {
+  if (isDesktop()) return desktop.updateTransaction(request);
+  return post<DemoBundle>("/api/transactions/update", request);
+}
+
+export async function deleteTransaction(id: string): Promise<DemoBundle> {
+  if (isDesktop()) return desktop.deleteTransaction(id);
+  return post<DemoBundle>("/api/transactions/delete", { id });
+}
+
+export async function undoTransaction(): Promise<HistoryActionDto> {
+  if (isDesktop()) return desktop.undo();
+  return post<HistoryActionDto>("/api/transactions/undo", {});
+}
+
+export async function redoTransaction(): Promise<HistoryActionDto> {
+  if (isDesktop()) return desktop.redo();
+  return post<HistoryActionDto>("/api/transactions/redo", {});
 }
 
 export async function loadCurrency(): Promise<CurrencyStateDto> {

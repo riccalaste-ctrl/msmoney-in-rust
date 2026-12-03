@@ -5,11 +5,17 @@ import { allStories } from "./stories";
 
 const themes = ["light", "dark"] as const;
 
+// Banco sintetico del benchmark M1-06a: non è una schermata di prodotto e
+// non entra nella matrice axe, che copre solo le storie in `allStories`.
+const stressStory = "schermate--registro100k";
+
 test("la copertura axe elenca tutte le storie Ladle", async ({ request }) => {
   const response = await request.get("/meta.json");
   expect(response.ok()).toBe(true);
   const meta = (await response.json()) as { stories: Record<string, unknown> };
-  expect(Object.keys(meta.stories).sort()).toEqual([...allStories].sort());
+  expect(Object.keys(meta.stories).filter((story) => story !== stressStory).sort()).toEqual(
+    [...allStories].sort(),
+  );
 });
 
 for (const story of allStories) {

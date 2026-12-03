@@ -2,16 +2,30 @@ import { getLocale, localeTag, type Locale } from "./i18n";
 
 const NBSP = /\u00a0/g;
 
+// I formatter Intl sono costosi da costruire. La griglia virtualizzata li usa
+// per ogni cella visibile a ogni frame: senza cache lo scroll scende sotto i
+// 60 fps. Le chiavi includono lingua e valuta, quindi il cambio lingua resta
+// corretto.
+const currencyDigitsCache = new Map<string, number>();
+const moneyFormatCache = new Map<string, Intl.NumberFormat>();
+const numberFormatCache = new Map<string, Intl.NumberFormat>();
+const dateFormatCache = new Map<string, Intl.DateTimeFormat>();
+
 function normalized(text: string): string {
   return text.replace(NBSP, " ");
 }
 
 function currencyDigits(currency: string, locale: Locale): number {
+  const key = `${locale}:${currency}`;
+  const cached = currencyDigitsCache.get(key);
+  if (cached !== undefined) return cached;
   try {
-    return new Intl.NumberFormat(localeTag(locale), {
+    const digits = new Intl.NumberFormat(localeTag(locale), {
       style: "currency",
       currency,
     }).resolvedOptions().maximumFractionDigits ?? 2;
+    currencyDigitsCache.set(key, digits);
+    return digits;
   } catch {
     return 2;
   }
@@ -22,14 +36,20 @@ export function formatMoney(minor: number, currency: string, locale: Locale = ge
   try {
     const digits = currencyDigits(currency, locale);
     const amount = minor / 10 ** digits;
-    return normalized(
-      new Intl.NumberFormat(localeTag(locale), {
+    const key = `${locale}:${currency}:${digits}`;
+    let formatter = moneyFormatCache.get(key);
+    if (!formatter) {
+      formatter = new Intl.NumberFormat(localeTag(locale), {
         style: "currency",
         currency,
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
         useGrouping: true,
-      }).format(amount),
+      });
+      moneyFormatCache.set(key, formatter);
+    }
+    return normalized(
+      formatter.format(amount),
     );
   } catch {
     return `${minor} ${currency}`;
@@ -42,13 +62,17 @@ export function formatNumber(
   locale: Locale = getLocale(),
   digits = 2,
 ): string {
-  return normalized(
-    new Intl.NumberFormat(localeTag(locale), {
+  const key = `${locale}:${digits}`;
+  let formatter = numberFormatCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(localeTag(locale), {
       minimumFractionDigits: 0,
       maximumFractionDigits: digits,
       useGrouping: true,
-    }).format(value),
-  );
+    });
+    numberFormatCache.set(key, formatter);
+  }
+  return normalized(formatter.format(value));
 }
 
 /** Interpreta un numero italiano o inglese senza perdere i decimali. */
@@ -142,14 +166,18 @@ function utcDate(text: string): Date | null {
 export function formatDate(text: string, locale: Locale = getLocale()): string {
   const date = utcDate(text);
   if (!date) return text;
-  return normalized(
-    new Intl.DateTimeFormat(localeTag(locale), {
+  const key = `${locale}:date`;
+  let formatter = dateFormatCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(localeTag(locale), {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
       timeZone: "UTC",
-    }).format(date),
-  );
+    });
+    dateFormatCache.set(key, formatter);
+  }
+  return normalized(formatter.format(date));
 }
 
 /** «novembre 2026» / «November 2026». */

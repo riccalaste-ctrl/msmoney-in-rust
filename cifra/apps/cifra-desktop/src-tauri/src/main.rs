@@ -10,11 +10,12 @@ use cifra_api::{
     bundle_for, seed_demo, Api, AutoLockRequest, BackupExportDto, BackupExportRequest,
     BackupRestoreDto, BackupRestoreRequest, CategoryRuleDto, ConversionInputDto,
     ConversionOutcomeDto, CurrencyStateDto, DemoBundle, FxFetchResultDto, FxRateInputDto,
-    ImportBatchDto, ImportMappingDto, ImportPreviewDto, ImportResultDto, ImportUndoResultDto,
+    HistoryActionDto, ImportBatchDto, ImportMappingDto, ImportPreviewDto, ImportResultDto,
+    ImportUndoResultDto,
     InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto, NewTransaction,
     PasswordChangeRequest, PrivacyModeRequest, ReconciliationDto, ReconciliationRequest,
     ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto, RecoveryUnlockRequest,
-    RuleInputDto, SecurityStateDto, SecurityVault,
+    RuleInputDto, SecurityStateDto, SecurityVault, UpdateTransaction,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -597,36 +598,82 @@ fn lock(session: State<'_, Session>, pending: State<'_, PendingRecovery>) -> Res
 
 #[tauri::command]
 #[specta::specta]
-fn add_transaction(input: NewTransaction, session: State<'_, Session>) -> Result<String, String> {
+fn add_transaction(
+    input: NewTransaction,
+    session: State<'_, Session>,
+) -> Result<DemoBundle, String> {
     let mut guard = session
         .0
         .lock()
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_mut().ok_or("sessione non sbloccata")?;
     api.add_transaction(&input)
-        .map_err(|error| error.to_string())
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    loaded_bundle(api)
 }
 
 #[tauri::command]
 #[specta::specta]
-fn undo(session: State<'_, Session>) -> Result<bool, String> {
+fn update_transaction(
+    input: UpdateTransaction,
+    session: State<'_, Session>,
+) -> Result<DemoBundle, String> {
     let mut guard = session
         .0
         .lock()
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_mut().ok_or("sessione non sbloccata")?;
-    api.undo().map_err(|error| error.to_string())
+    api.update_transaction(&input)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    loaded_bundle(api)
 }
 
 #[tauri::command]
 #[specta::specta]
-fn redo(session: State<'_, Session>) -> Result<bool, String> {
+fn delete_transaction(id: String, session: State<'_, Session>) -> Result<DemoBundle, String> {
     let mut guard = session
         .0
         .lock()
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_mut().ok_or("sessione non sbloccata")?;
-    api.redo().map_err(|error| error.to_string())
+    api.delete_transaction(&id)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    loaded_bundle(api)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn undo(session: State<'_, Session>) -> Result<HistoryActionDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let applied = api.undo().map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(HistoryActionDto {
+        applied,
+        bundle: loaded_bundle(api)?,
+    })
+}
+
+#[tauri::command]
+#[specta::specta]
+fn redo(session: State<'_, Session>) -> Result<HistoryActionDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let applied = api.redo().map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(HistoryActionDto {
+        applied,
+        bundle: loaded_bundle(api)?,
+    })
 }
 
 #[tauri::command]
@@ -754,6 +801,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             recovery_unlock,
             lock,
             add_transaction,
+            update_transaction,
+            delete_transaction,
             undo,
             redo,
             save,

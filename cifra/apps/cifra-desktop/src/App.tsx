@@ -66,6 +66,7 @@ export interface AppProps {
   initialUnlocked?: boolean;
   initialTheme?: Theme;
   initialDensity?: Density;
+  initialBundle?: DemoBundle;
 }
 
 const defaultSecurity: SecurityStateDto = {
@@ -108,9 +109,10 @@ export function App({
   initialUnlocked = false,
   initialTheme,
   initialDensity,
+  initialBundle,
 }: AppProps = {}) {
   const [unlocked, setUnlocked] = useState(initialUnlocked);
-  const [bundle, setBundle] = useState<DemoBundle>(demo);
+  const [bundle, setBundle] = useState<DemoBundle>(initialBundle ?? demo);
   const [screen, setScreen] = useState<ScreenId>(initialScreen);
   const [periodIndex, setPeriodIndex] = useState(0);
   const [ledgerQuery, setLedgerQuery] = useState("");
@@ -131,6 +133,13 @@ export function App({
   useEffect(() => {
     setLocale(locale);
   }, [locale]);
+
+  useEffect(() => {
+    // Le storie Ladle partono sbloccate: se il server di anteprima c'è,
+    // allinea gli ID al motore Rust. Senza server resta il demo statico.
+    if (!initialUnlocked || initialBundle || isDesktop()) return;
+    void loadBundle().then(setBundle).catch(() => undefined);
+  }, [initialUnlocked, initialBundle]);
 
   const applySecurity = useCallback((state: SecurityStateDto) => {
     setSecurity(state);

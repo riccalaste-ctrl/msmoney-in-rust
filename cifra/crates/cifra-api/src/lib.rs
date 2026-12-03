@@ -2275,7 +2275,9 @@ impl Api {
                 }
             }
             rows.push(LedgerRowDto {
-                id: detail.posting_id.to_string(),
+                // L'ID della riga è quello della scrittura: update/delete
+                // lavorano sulla scrittura, non sul posting contabile.
+                id: detail.entry_id.to_string(),
                 date: format_date(detail.booked_on),
                 account: detail.account_name,
                 category: detail.category_name.unwrap_or_else(|| "—".into()),
@@ -4000,7 +4002,10 @@ pub fn bundle_for(api: &Api, as_of: NaiveDate) -> Result<DemoBundle, ApiError> {
             start: format_date(period.start),
             end: format_date(period.end),
             overview: api.overview(period)?,
-            ledger: api.ledger(period, None, 200)?,
+            // Il Registro virtualizzato deve ricevere tutte le righe: il limite
+            // a 200 era un residuo della prima shell e rendeva impossibile il
+            // requisito M1-06 (100.000 righe).
+            ledger: api.ledger(period, None, usize::MAX)?,
             analysis: api.analysis(period)?,
             report: api.report(period)?,
         });
@@ -4996,6 +5001,45 @@ mod tests {
         assert_eq!(bundle.periods[0].report.comparison.label, "ottobre 2026");
         assert!(json.len() > 10000);
     }
+
+    #[test]
+    fn ledger_row_id_can_be_used_for_update_transaction() {
+        let mut api = demo_api();
+        let period = Period::month(2026, 11).unwrap();
+        let row = api
+            .ledger(period, None, usize::MAX)
+            .unwrap()
+            .into_iter()
+            .find(|row| row.category == "Stipendio")
+            .unwrap();
+        let category = api
+            .store()
+            .categories()
+            .unwrap()
+            .into_iter()
+            .find(|category| category.name == "Stipendio")
+            .unwrap()
+            .id
+            .to_string();
+        api.update_transaction(&UpdateTransaction {
+            id: row.id.clone(),
+            date: "2026-11-27".into(),
+            amount_minor: row.amount.minor,
+            account_id: checking_account(&api),
+            category_id: category,
+            memo: row.memo.clone(),
+            payee: "Prova ID scrittura".into(),
+        })
+        .unwrap();
+        let updated = api
+            .ledger(period, None, usize::MAX)
+            .unwrap()
+            .into_iter()
+            .find(|entry| entry.id == row.id)
+            .expect("la riga modificata resta nel registro");
+        assert_eq!(updated.payee, "Prova ID scrittura");
+    }
+
     fn checking_account(api: &Api) -> String {
         api.store()
             .accounts()
