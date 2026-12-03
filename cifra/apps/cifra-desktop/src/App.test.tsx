@@ -149,4 +149,11 @@ describe("shell di navigazione", () => {
     expect(page).toContain("Nessun indice importato");
     expect(page).toContain("Confronta il portafoglio con un indice importato");
   });
+
+  test("Impostazioni espone la soglia degli insight", () => {
+    const page = render("settings");
+    expect(page).toContain("Soglie degli insight");
+    expect(page).toContain("Soglia di concentrazione");
+    expect(page).toContain("Salva soglia");
+  });
 });

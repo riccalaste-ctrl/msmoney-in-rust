@@ -22,6 +22,7 @@ import {
   restoreBackup,
   saveFxRate,
   saveRule,
+  setInsightSettings,
   rotateRecovery,
   setAutoLock,
   setBaseCurrency,
@@ -186,6 +187,34 @@ export function Settings({
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupError, setBackupError] = useState<string | null>(null);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const [threshold, setThreshold] = useState(
+    String(bundle.insight_settings.concentration_percent),
+  );
+  const [thresholdBusy, setThresholdBusy] = useState(false);
+  const [thresholdError, setThresholdError] = useState<string | null>(null);
+  const [thresholdNotice, setThresholdNotice] = useState<string | null>(null);
+
+  const saveThreshold = async () => {
+    const value = Number(threshold.replace(/\s/g, "").replace(",", "."));
+    if (!Number.isInteger(value) || value < 1 || value > 100) {
+      setThresholdError(it.settings.thresholdRange);
+      return;
+    }
+    setThresholdBusy(true);
+    setThresholdError(null);
+    setThresholdNotice(null);
+    try {
+      onBundle(await setInsightSettings({ concentration_percent: value }));
+      setThreshold(String(value));
+      setThresholdNotice(it.settings.thresholdSaved);
+    } catch (error) {
+      setThresholdError(
+        error instanceof Error ? error.message : it.settings.thresholdError,
+      );
+    } finally {
+      setThresholdBusy(false);
+    }
+  };
 
   const submitPassword = async () => {
     setSecurityError(null);
@@ -1390,6 +1419,46 @@ export function Settings({
             </section>
           </div>
         </div>
+      </Card>
+
+      <Card
+        className="col-span-12 xl:col-span-6"
+        title={it.settings.insightThresholds}
+        hint={it.settings.insightThresholdsHint}
+      >
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="min-w-[220px] flex-1">
+            <span className="label">{it.settings.concentrationThreshold}</span>
+            <input
+              type="number"
+              min={1}
+              max={100}
+              step={1}
+              className="field mt-1 h-8 w-full tnum"
+              value={threshold}
+              onChange={(event) => setThreshold(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn btn-primary h-8 text-[12px]"
+            disabled={thresholdBusy}
+            onClick={() => void saveThreshold()}
+          >
+            {it.settings.saveThreshold}
+          </button>
+        </div>
+        <p className="mt-2 text-[11px] text-muted">{it.settings.concentrationThresholdHint}</p>
+        {thresholdNotice && (
+          <p role="status" className="mt-2 text-[12px] text-pos">
+            {thresholdNotice}
+          </p>
+        )}
+        {thresholdError && (
+          <p role="alert" className="mt-2 text-[12px] text-neg">
+            {thresholdError}
+          </p>
+        )}
       </Card>
 
       <Card className="col-span-12" title={it.settings.about}>

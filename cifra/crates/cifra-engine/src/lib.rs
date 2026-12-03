@@ -1230,6 +1230,7 @@ pub fn budget_progress(
 pub enum InsightKind {
     Subscription,
     Anomaly,
+    Concentration,
 }
 
 /// Insight generato localmente, sempre con il motivo e i dati a supporto.

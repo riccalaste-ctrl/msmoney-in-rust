@@ -10,8 +10,8 @@ use cifra_api::{
     bundle_for, seed_demo, AmountParseRequest, Api, AutoLockRequest, BackupExportRequest,
     BackupRestoreRequest, BenchmarkComparisonRequest, BenchmarkImportRequest, ConversionInputDto,
     ConversionOutcomeDto, DemoBundle, FxRateInputDto, HistoryActionDto, ImportMappingDto,
-    InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto, NewTransaction,
-    PasswordChangeRequest, PriceImportRequest, PriceInputDto, PrivacyModeRequest,
+    InsightSettingsDto, InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto,
+    NewTransaction, PasswordChangeRequest, PriceImportRequest, PriceInputDto, PrivacyModeRequest,
     ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, RuleInputDto,
     SavedLedgerFilterInput, SecurityOperationInput, SecurityVault, UpdateTransaction,
     VerifyPasswordRequest,
@@ -1052,6 +1052,39 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 }
                 Err(error) => respond_error(&mut stream, error),
             }
+        }
+        ("POST", "/api/insights/settings") => {
+            let request: InsightSettingsDto = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            let bundle = match guard.set_insight_settings(&request) {
+                Ok(bundle) => bundle,
+                Err(error) => return respond_error(&mut stream, error),
+            };
+            if let Err(error) = guard.save() {
+                return respond_error(&mut stream, error);
+            }
+            respond_json(&mut stream, 200, &bundle)
         }
         ("POST", "/api/billing/create") => {
             let request: NewInvoiceDto = match serde_json::from_slice(&body) {

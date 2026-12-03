@@ -1,5 +1,5 @@
 import type { InsightDto } from "../bindings.specta";
-import { formatDate, formatMoney, parseLocalizedNumber } from "./format";
+import { formatDate, formatMoney, formatPercentText, parseLocalizedNumber } from "./format";
 import { tr } from "./i18n";
 
 function splitTitle(title: string): [string, string] | null {
@@ -18,6 +18,7 @@ export function insightTitle(insight: InsightDto): string {
   const [prefix, name] = parts;
   if (prefix === "Addebito ricorrente") return `${tr(prefix)}: ${name}`;
   if (prefix === "Spesa sopra la norma") return `${tr(prefix)}: ${name}`;
+  if (prefix === "Concentrazione") return `${tr(prefix)}: ${name}`;
   return insight.title;
 }
 
@@ -48,6 +49,12 @@ export function insightDetail(insight: InsightDto): string {
           average: formatMoney(Math.round(average * 100), insight.amount.currency),
         });
       }
+    }
+  }
+  if (insight.kind === "concentration") {
+    const match = /^(.+) del portafoglio$/.exec(insight.detail);
+    if (match?.[1]) {
+      return tr("{share} del portafoglio", { share: formatPercentText(match[1]) });
     }
   }
   return insight.detail;

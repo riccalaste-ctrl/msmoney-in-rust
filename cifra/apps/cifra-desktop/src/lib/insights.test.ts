@@ -20,6 +20,15 @@ const anomaly = {
   amount: { minor: 139612, currency: "EUR", text: "1.396,12 €" },
 };
 
+const concentration = {
+  id: "conc:etf",
+  kind: "concentration",
+  title: "Concentrazione: ETF globale",
+  detail: "63,0% del portafoglio",
+  because: "peso della posizione sopra la soglia di concentrazione configurata",
+  amount: { minor: 1682100, currency: "EUR", text: "16.821,00 €" },
+};
+
 describe("insight", () => {
   test("traduce abbonamenti con date e importo per lingua", () => {
     setLocale("it");
@@ -58,5 +67,17 @@ describe("insight", () => {
     expect(insightTitle(custom)).toBe("Messaggio");
     expect(insightDetail(custom)).toBe("Testo");
     expect(insightBecause(custom)).toBe("Perché");
+  });
+
+  test("traduce la concentrazione e riallinea la percentuale", () => {
+    setLocale("it");
+    expect(insightTitle(concentration)).toBe("Concentrazione: ETF globale");
+    expect(insightDetail(concentration)).toBe("63 % del portafoglio");
+    setLocale("en");
+    expect(insightTitle(concentration)).toBe("Concentration: ETF globale");
+    expect(insightDetail(concentration)).toBe("63% of the portfolio");
+    expect(insightBecause(concentration)).toBe(
+      "position weight above the configured concentration threshold",
+    );
   });
 });

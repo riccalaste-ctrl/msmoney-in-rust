@@ -26,6 +26,7 @@ export const commands = {
 	fxFetch: (request: FetchRatesRequest, options?: InvokeOptions) => __TAURI_INVOKE<FxFetchResultDto>("fx_fetch", { request }, options),
 	accountCreate: (request: NewAccountDto, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("account_create", { request }, options),
 	insightSilence: (request: InsightSilenceRequest, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("insight_silence", { request }, options),
+	insightSettingsSet: (request: InsightSettingsDto, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("insight_settings_set", { request }, options),
 	invoiceCreate: (request: NewInvoiceDto, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("invoice_create", { request }, options),
 	invoicePay: (request: InvoicePayDto, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("invoice_pay", { request }, options),
 	currencyConvert: (request: ConversionInputDto, options?: InvokeOptions) => __TAURI_INVOKE<ConversionOutcomeDto>("currency_convert", { request }, options),
@@ -294,6 +295,7 @@ export type DeleteRuleRequest = {
 /**  Busta completa per l'anteprima statica (nessun calcolo in TypeScript). */
 export type DemoBundle = {
 	state: AppStateDto,
+	insight_settings: InsightSettingsDto,
 	periods: PeriodBundle[],
 	portfolio: PortfolioDto,
 	wealth: WealthDto,
@@ -474,6 +476,12 @@ export type InsightDto = {
 	detail: string,
 	because: string,
 	amount: MoneyDto,
+};
+
+/**  Soglie scelte dall'utente per gli insight locali. */
+export type InsightSettingsDto = {
+	/**  Peso massimo di una singola posizione prima dell'avviso (1–100). */
+	concentration_percent: number,
 };
 
 /**  Richiesta di silenziamento: `id` null ripristina tutte le osservazioni. */

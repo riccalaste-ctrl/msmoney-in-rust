@@ -509,6 +509,15 @@ const itBase = {
     rulesHint:
       "Regole deterministiche, applicate in ordine di priorità. L'anteprima dell'import mostra il motivo della proposta.",
     rulesEmpty: "Nessuna regola: i movimenti importati restano senza categoria finché non ne crei una.",
+    insightThresholds: "Soglie degli insight",
+    insightThresholdsHint: "Gli avvisi sono calcolati in locale sui pesi del portafoglio.",
+    concentrationThreshold: "Soglia di concentrazione (%)",
+    concentrationThresholdHint:
+      "Una posizione che supera questa quota del portafoglio genera un avviso. Nessuna raccomandazione.",
+    saveThreshold: "Salva soglia",
+    thresholdSaved: "Soglia salvata.",
+    thresholdError: "Soglia non salvata",
+    thresholdRange: "Inserisci un numero intero tra 1 e 100.",
     ruleNew: "Nuova regola",
     ruleEditing: "Modifica regola",
     rulePattern: "Testo da cercare",
@@ -1113,6 +1122,15 @@ const enBase = {
     rulesHint:
       "Deterministic rules applied by priority. The import preview shows why a proposal was made.",
     rulesEmpty: "No rules: imported entries stay uncategorised until you create one.",
+    insightThresholds: "Insight thresholds",
+    insightThresholdsHint: "Alerts are computed locally from portfolio weights.",
+    concentrationThreshold: "Concentration threshold (%)",
+    concentrationThresholdHint:
+      "A position above this share of the portfolio raises an alert. No recommendation.",
+    saveThreshold: "Save threshold",
+    thresholdSaved: "Threshold saved.",
+    thresholdError: "Threshold not saved",
+    thresholdRange: "Enter a whole number between 1 and 100.",
     ruleNew: "New rule",
     ruleEditing: "Edit rule",
     rulePattern: "Text to match",
@@ -1521,6 +1539,10 @@ const phrasesEn: Record<string, string> = {
   "1 rata": "1 payment",
   "Addebito ricorrente": "Recurring charge",
   "Spesa sopra la norma": "Spending above normal",
+  Concentrazione: "Concentration",
+  "{share} del portafoglio": "{share} of the portfolio",
+  "peso della posizione sopra la soglia di concentrazione configurata":
+    "position weight above the configured concentration threshold",
   "{n} addebiti tra {from} e {to}, importo medio {amount}":
     "{n} charges between {from} and {to}, average amount {amount}",
   "stessa controparte, importo entro ±5 %, almeno 3 occorrenze":

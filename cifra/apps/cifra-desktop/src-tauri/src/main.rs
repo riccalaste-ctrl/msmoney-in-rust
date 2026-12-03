@@ -13,7 +13,8 @@ use cifra_api::{
     ConversionOutcomeDto, CurrencyStateDto, DemoBundle, FxFetchResultDto, FxRateInputDto,
     HistoryActionDto, ImportBatchDto, ImportMappingDto, ImportPreviewDto, ImportResultDto,
     ImportUndoResultDto,
-    InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto, NewTransaction,
+    InsightSettingsDto, InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto,
+    NewTransaction,
     PasswordChangeRequest, PrivacyModeRequest, ReconciliationDto, ReconciliationRequest,
     ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto, RecoveryUnlockRequest,
     MoneyDto, PriceImportOutcomeDto, PriceImportRequest, PriceInputDto, RuleInputDto,
@@ -489,6 +490,24 @@ fn insight_silence(
 
 #[tauri::command]
 #[specta::specta]
+fn insight_settings_set(
+    request: InsightSettingsDto,
+    session: State<'_, Session>,
+) -> Result<DemoBundle, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let bundle = api
+        .set_insight_settings(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(bundle)
+}
+
+#[tauri::command]
+#[specta::specta]
 fn invoice_create(
     request: NewInvoiceDto,
     session: State<'_, Session>,
@@ -955,6 +974,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             fx_fetch,
             account_create,
             insight_silence,
+            insight_settings_set,
             invoice_create,
             invoice_pay,
             currency_convert,

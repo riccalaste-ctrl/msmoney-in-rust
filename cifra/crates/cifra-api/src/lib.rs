@@ -393,8 +393,19 @@ pub struct InsightSilenceRequest {
     pub silenced: bool,
 }
 
+/// Soglie scelte dall'utente per gli insight locali.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct InsightSettingsDto {
+    /// Peso massimo di una singola posizione prima dell'avviso (1–100).
+    pub concentration_percent: u32,
+}
+
 /// Chiave `app_meta` delle osservazioni silenziate.
 const SILENCED_INSIGHTS_KEY: &str = "insights.silenced";
+
+/// Chiave `app_meta` della soglia di concentrazione scelta dall'utente.
+const INSIGHT_CONCENTRATION_KEY: &str = "insights.concentration_percent";
+const DEFAULT_CONCENTRATION_PERCENT: u32 = 25;
 
 /// Chiave `app_meta` dei filtri salvati del registro.
 const SAVED_LEDGER_FILTERS_KEY: &str = "ledger.saved_filters";
@@ -2282,6 +2293,72 @@ impl Api {
             .unwrap_or_default())
     }
 
+    /// Soglia di concentrazione persistita; un valore corrotto torna al default.
+    pub fn insight_settings(&self) -> Result<InsightSettingsDto, ApiError> {
+        let percent = self
+            .store
+            .meta_get(INSIGHT_CONCENTRATION_KEY)?
+            .and_then(|raw| raw.parse::<u32>().ok())
+            .filter(|value| (1..=100).contains(value))
+            .unwrap_or(DEFAULT_CONCENTRATION_PERCENT);
+        Ok(InsightSettingsDto {
+            concentration_percent: percent,
+        })
+    }
+
+    /// Salva la soglia scelta dall'utente e restituisce il bundle aggiornato.
+    pub fn set_insight_settings(
+        &mut self,
+        request: &InsightSettingsDto,
+    ) -> Result<DemoBundle, ApiError> {
+        if !(1..=100).contains(&request.concentration_percent) {
+            return Err(ApiError::Invalid(
+                "la soglia di concentrazione deve essere tra 1 e 100".into(),
+            ));
+        }
+        self.store.meta_set(
+            INSIGHT_CONCENTRATION_KEY,
+            &request.concentration_percent.to_string(),
+        )?;
+        bundle_for(self, chrono::Utc::now().date_naive())
+    }
+
+    /// Aggiunge gli avvisi di concentrazione del portafoglio agli insight del
+    /// motore. Il peso è quello già calcolato da `cifra-invest`, in valuta base.
+    fn concentration_insights(&self, period: Period) -> Result<Vec<engine::Insight>, ApiError> {
+        let threshold = Decimal::from(self.insight_settings()?.concentration_percent);
+        let summary = invest_portfolio::portfolio(&self.store, period.end, self.base)?;
+        let mut out = Vec::new();
+        if summary.total_value.minor() <= 0 {
+            return Ok(out);
+        }
+        for position in summary.positions {
+            if position.weight * Decimal::from(100) < threshold {
+                continue;
+            }
+            out.push(engine::Insight {
+                id: format!("conc:{}", position.security_id),
+                kind: engine::InsightKind::Concentration,
+                title: format!("Concentrazione: {}", position.name),
+                detail: format!("{} del portafoglio", percent(position.weight)),
+                because: "peso della posizione sopra la soglia di concentrazione configurata"
+                    .into(),
+                amount: position.market_value,
+            });
+        }
+        Ok(out)
+    }
+
+    fn insights_with_concentration(
+        &self,
+        period: Period,
+    ) -> Result<Vec<engine::Insight>, ApiError> {
+        let mut insights = engine::insights(&self.store, period, self.base)?;
+        insights.extend(self.concentration_insights(period)?);
+        insights.sort_by_key(|item| std::cmp::Reverse(item.amount.minor()));
+        Ok(insights)
+    }
+
     /// Silenzia una singola osservazione o, con `id: None`, le ripristina tutte.
     pub fn set_insight_silenced(
         &mut self,
@@ -2299,7 +2376,9 @@ impl Api {
             (Some(id), true) => {
                 let valid = !id.is_empty()
                     && id.len() <= 512
-                    && (id.starts_with("sub:") || id.starts_with("anomaly:"));
+                    && (id.starts_with("sub:")
+                        || id.starts_with("anomaly:")
+                        || id.starts_with("conc:"));
                 if !valid {
                     return Err(ApiError::Invalid("osservazione non valida".into()));
                 }
@@ -2326,7 +2405,7 @@ impl Api {
         let statement = engine::income_statement(&self.store, period, self.base)?;
         let sankey = engine::sankey(&self.store, period, self.base)?;
         let budgets = engine::budget_progress(&self.store, period, self.base)?;
-        let insights = engine::insights(&self.store, period, self.base)?;
+        let insights = self.insights_with_concentration(period)?;
         let silenced = self.silenced_insight_ids()?;
         let upcoming = engine::upcoming(&self.store, period.end, 30)?;
         let monthly = engine::monthly_flows(&self.store, period.end, 12, self.base)?;
@@ -3308,7 +3387,7 @@ impl Api {
     pub fn analysis(&self, period: Period) -> Result<AnalysisDto, ApiError> {
         let statement = engine::income_statement(&self.store, period, self.base)?;
         let monthly = engine::monthly_flows(&self.store, period.end, 12, self.base)?;
-        let insights = engine::insights(&self.store, period, self.base)?;
+        let insights = self.insights_with_concentration(period)?;
         let silenced = self.silenced_insight_ids()?;
         let mut top: Vec<CategoryDto> = statement
             .expenses
@@ -4927,6 +5006,7 @@ fn insight_dto(insight: &engine::Insight) -> InsightDto {
         kind: match insight.kind {
             engine::InsightKind::Subscription => "subscription",
             engine::InsightKind::Anomaly => "anomaly",
+            engine::InsightKind::Concentration => "concentration",
         }
         .into(),
         title: insight.title.clone(),
@@ -5172,6 +5252,7 @@ pub struct PeriodBundle {
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct DemoBundle {
     pub state: AppStateDto,
+    pub insight_settings: InsightSettingsDto,
     pub periods: Vec<PeriodBundle>,
     pub portfolio: PortfolioDto,
     pub wealth: WealthDto,
@@ -5238,6 +5319,7 @@ pub fn bundle_for(api: &Api, as_of: NaiveDate) -> Result<DemoBundle, ApiError> {
     }
     Ok(DemoBundle {
         state: api.app_state()?,
+        insight_settings: api.insight_settings()?,
         periods: bundles,
         portfolio: api.portfolio(as_of)?,
         wealth: api.wealth(as_of)?,
@@ -5627,6 +5709,70 @@ mod tests {
             .map(|link| link.amount.minor)
             .sum();
         assert_eq!(sum_in, sum_out, "il Sankey non mente mai");
+    }
+
+    #[test]
+    fn concentration_insight_uses_the_user_threshold_and_can_be_silenced() {
+        let mut api = demo_api();
+        let period = Period::month(2026, 11).unwrap();
+        let overview = api.overview(period).unwrap();
+        let concentration = overview
+            .insights
+            .iter()
+            .find(|insight| insight.kind == "concentration")
+            .expect("ETF oltre la soglia predefinita")
+            .clone();
+        assert!(concentration.detail.ends_with("del portafoglio"));
+        assert_eq!(
+            api.insight_settings().unwrap().concentration_percent,
+            DEFAULT_CONCENTRATION_PERCENT
+        );
+
+        let raised = api
+            .set_insight_settings(&InsightSettingsDto {
+                concentration_percent: 70,
+            })
+            .unwrap();
+        assert!(!raised.periods[0]
+            .overview
+            .insights
+            .iter()
+            .any(|insight| insight.kind == "concentration"));
+
+        assert!(api
+            .set_insight_settings(&InsightSettingsDto {
+                concentration_percent: 0,
+            })
+            .is_err());
+        assert!(api
+            .set_insight_settings(&InsightSettingsDto {
+                concentration_percent: 101,
+            })
+            .is_err());
+
+        let lowered = api
+            .set_insight_settings(&InsightSettingsDto {
+                concentration_percent: 25,
+            })
+            .unwrap();
+        assert_eq!(lowered.insight_settings.concentration_percent, 25);
+        assert!(lowered.periods[0]
+            .overview
+            .insights
+            .iter()
+            .any(|insight| insight.id == concentration.id));
+
+        api.set_insight_silenced(&InsightSilenceRequest {
+            id: Some(concentration.id.clone()),
+            silenced: true,
+        })
+        .unwrap();
+        let silenced = api.overview(period).unwrap();
+        assert!(!silenced
+            .insights
+            .iter()
+            .any(|insight| insight.id == concentration.id));
+        assert!(silenced.silenced_insights.contains(&concentration.id));
     }
 
     #[test]

@@ -12,6 +12,7 @@ import type {
   BenchmarkDto,
   BenchmarkImportRequest,
 } from "../bindings.specta";
+import type { InsightSettingsDto } from "../bindings.specta";
 import type { DemoBundle } from "../bindings.specta";
 import type { ConversionInputDto } from "../bindings.specta";
 import type { ConversionOutcomeDto } from "../bindings.specta";
@@ -350,6 +351,13 @@ export async function setInsightSilenced(
 ): Promise<DemoBundle> {
   if (isDesktop()) return desktop.insightSilence(request);
   return post<DemoBundle>("/api/insights/silence", request);
+}
+
+export async function setInsightSettings(
+  request: InsightSettingsDto,
+): Promise<DemoBundle> {
+  if (isDesktop()) return desktop.insightSettingsSet(request);
+  return post<DemoBundle>("/api/insights/settings", request);
 }
 
 export async function createInvoice(request: NewInvoiceDto): Promise<DemoBundle> {
