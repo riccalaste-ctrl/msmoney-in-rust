@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Ladle compila il CSS prima di caricare le storie: senza una sorgente
+   esplicita Tailwind non vede le classi della shell. */
+@source "../";
+
 @theme inline {
   --color-base: var(--bg-base);
   --color-panel: var(--bg-panel);

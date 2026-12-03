@@ -42,11 +42,11 @@ export function Portfolio({ bundle, privacy }: ScreenProps) {
         </p>
       </Card>
 
-      <Card className="col-span-12 xl:col-span-8" title={it.portfolio.positions}>
+      <Card className="col-span-12 2xl:col-span-8" title={it.portfolio.positions}>
         {portfolio.positions.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-muted">{it.portfolio.empty}</p>
         ) : (
-          <div className="overflow-auto">
+          <div className="overflow-auto" role="region" aria-label={tr("Posizioni in portafoglio")} tabIndex={0}>
             <table className="grid" aria-label={tr("Posizioni in portafoglio")}>
               <thead>
                 <tr>
@@ -110,7 +110,7 @@ export function Portfolio({ bundle, privacy }: ScreenProps) {
         )}
       </Card>
 
-      <Card className="col-span-12 xl:col-span-4" title={it.portfolio.allocation}>
+      <Card className="col-span-12 2xl:col-span-4" title={it.portfolio.allocation}>
         <ul className="space-y-4">
           {portfolio.allocation.map((slice, index) => (
             <li key={slice.label}>

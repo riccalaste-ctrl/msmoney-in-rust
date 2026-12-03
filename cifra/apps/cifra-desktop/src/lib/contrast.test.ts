@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** Token del Sankey misurati: testo, focus, stato negativo e nodi (1.4.3/1.4.11). */
+/** Token UI misurati: testo (1.4.3) e grafica (1.4.11). */
 const css = readFileSync(join(import.meta.dir, "../styles/main.css"), "utf8");
 
 function tokensFor(selector: string): Record<string, string> {
@@ -44,23 +44,46 @@ const themes: [string, string][] = [
   ["scuro", '[data-theme="dark"]'],
 ];
 
-describe("contrasto dei token del Sankey", () => {
+const textTokens = ["--text-primary", "--text-secondary", "--text-muted"];
+const surfaces = ["--bg-base", "--bg-panel", "--bg-raised"];
+const graphicTokens = ["--brand-600", "--pos", "--neg", "--warn", "--info"];
+
+describe("contrasto dei token UI", () => {
   for (const [theme, selector] of themes) {
     test(`${theme}: testo e grafica raggiungono la soglia WCAG`, () => {
       const tokens = tokensFor(selector);
-      const panel = tokens["--bg-panel"];
-      expect(panel).toBeDefined();
-      // 1.4.3: etichette dei nodi e riga di scala.
-      expect(contrast(tokens["--text-secondary"], panel)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(tokens["--text-muted"], panel)).toBeGreaterThanOrEqual(4.5);
-      // 1.4.3: legenda del disavanzo, valori positivi e negativi.
-      expect(contrast(tokens["--pos"], panel)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(tokens["--neg"], panel)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(tokens["--warn"], panel)).toBeGreaterThanOrEqual(4.5);
-      // 1.4.11: anello di focus e riempimenti dei nodi.
-      expect(contrast(tokens["--brand-600"], panel)).toBeGreaterThanOrEqual(3);
+      expect(tokens["--bg-panel"]).toBeDefined();
+
+      for (const surface of surfaces) {
+        for (const text of textTokens) {
+          expect(
+            contrast(tokens[text], tokens[surface]),
+            `${theme}: ${text} su ${surface}`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+
+      // La selezione della palette usa testo primario/secondario su brand-soft.
+      expect(contrast(tokens["--text-primary"], tokens["--brand-100"])).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(tokens["--text-secondary"], tokens["--brand-100"])).toBeGreaterThanOrEqual(4.5);
+
+      // Azione primaria e stato positivo/negativo anche come testo.
+      expect(contrast(tokens["--on-brand"], tokens["--brand-600"])).toBeGreaterThanOrEqual(4.5);
+      for (const status of ["--pos", "--neg", "--warn", "--info"]) {
+        expect(contrast(tokens[status], tokens["--bg-panel"]), `${theme}: ${status}`).toBeGreaterThanOrEqual(4.5);
+      }
+
+      // Anello di focus, nodi del Sankey e barre: soglia grafica 3:1.
+      expect(contrast(tokens["--brand-600"], tokens["--bg-panel"])).toBeGreaterThanOrEqual(3);
+      expect(contrast(tokens["--brand-700"], tokens["--brand-100"])).toBeGreaterThanOrEqual(3);
+      for (const graphic of graphicTokens) {
+        expect(contrast(tokens[graphic], tokens["--bg-panel"]), `${theme}: ${graphic}`).toBeGreaterThanOrEqual(3);
+      }
       for (let index = 1; index <= 8; index += 1) {
-        expect(contrast(tokens[`--cat-${index}`], panel)).toBeGreaterThanOrEqual(3);
+        expect(
+          contrast(tokens[`--cat-${index}`], tokens["--bg-panel"]),
+          `${theme}: --cat-${index}`,
+        ).toBeGreaterThanOrEqual(3);
       }
     });
   }

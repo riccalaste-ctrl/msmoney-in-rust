@@ -7,7 +7,7 @@ export default {
 };
 
 export const Base: Story = () => (
-  <div className="grid max-w-xl gap-4">
+  <div className="grid max-w-xl gap-4 p-8">
     <Card title="Budget" hint="Novembre 2026">
       <div className="grid grid-cols-2 gap-6">
         <Stat label="Speso" value="1.234,56 €" note="su 2.000,00 €" />

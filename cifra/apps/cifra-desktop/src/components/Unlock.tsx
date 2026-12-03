@@ -79,16 +79,16 @@ export function Unlock({ onUnlock, onRecover, onDemo }: UnlockProps) {
           </h1>
           <p className="mt-6 max-w-[46ch] text-[15px] leading-relaxed text-ink-2">{it.unlock.lead}</p>
 
-          <dl className="mt-12 max-w-[52ch] space-y-3">
+          <ul className="mt-12 max-w-[52ch] space-y-3">
             {[it.unlock.fact1, it.unlock.fact2, it.unlock.fact3].map((fact) => (
-              <div key={fact} className="flex items-start gap-3 text-[13px] text-ink-2">
+              <li key={fact} className="flex items-start gap-3 text-[13px] text-ink-2">
                 <span className="mt-0.5 text-brand">
                   <Icon name="check" size={15} />
                 </span>
                 {fact}
-              </div>
+              </li>
             ))}
-          </dl>
+          </ul>
         </div>
         <p className="mt-12 text-[11px] text-muted">{it.unlock.footer}</p>
       </section>

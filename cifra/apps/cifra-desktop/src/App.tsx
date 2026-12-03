@@ -61,6 +61,13 @@ export interface ScreenProps {
   onLocale: (locale: Locale) => void;
 }
 
+export interface AppProps {
+  initialScreen?: ScreenId;
+  initialUnlocked?: boolean;
+  initialTheme?: Theme;
+  initialDensity?: Density;
+}
+
 const defaultSecurity: SecurityStateDto = {
   auto_lock_minutes: 5,
   privacy_mode: false,
@@ -96,18 +103,23 @@ function readDensity(): Density {
   return localStorage.getItem("cifra.density") === "compact" ? "compact" : "comfortable";
 }
 
-export function App() {
-  const [unlocked, setUnlocked] = useState(false);
+export function App({
+  initialScreen = "overview",
+  initialUnlocked = false,
+  initialTheme,
+  initialDensity,
+}: AppProps = {}) {
+  const [unlocked, setUnlocked] = useState(initialUnlocked);
   const [bundle, setBundle] = useState<DemoBundle>(demo);
-  const [screen, setScreen] = useState<ScreenId>("overview");
+  const [screen, setScreen] = useState<ScreenId>(initialScreen);
   const [periodIndex, setPeriodIndex] = useState(0);
   const [ledgerQuery, setLedgerQuery] = useState("");
   const [privacy, setPrivacy] = useState(false);
   const [security, setSecurity] = useState<SecurityStateDto>(defaultSecurity);
   const [newRecovery, setNewRecovery] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [theme, setTheme] = useState<Theme>(readTheme);
-  const [density, setDensity] = useState<Density>(readDensity);
+  const [theme, setTheme] = useState<Theme>(() => initialTheme ?? readTheme());
+  const [density, setDensity] = useState<Density>(() => initialDensity ?? readDensity());
   const [locale, setLocaleState] = useState<Locale>(readLocale);
   const nav = navItems();
 
@@ -332,7 +344,7 @@ export function App() {
           type="button"
           className="flex items-center gap-2.5 rounded-md pr-2 text-left"
           onClick={() => setScreen("overview")}
-          aria-label={tr("Cifra, torna alla panoramica")}
+          title={tr("Cifra, torna alla panoramica")}
         >
           <span className="grid h-7 w-7 place-items-center rounded-[8px] bg-brand text-on-brand">
             <span className="hero-figure text-[15px] leading-none">C</span>
@@ -401,7 +413,7 @@ export function App() {
           type="button"
           className="btn btn-ghost h-8 px-2 text-[12px] text-ink-2"
           onClick={() => setPaletteOpen(true)}
-          aria-label={it.actions.palette}
+          aria-label={`${it.actions.palette} Ctrl K`}
         >
           <Icon name="search" size={16} />
           <kbd className="hidden rounded border border-line px-1 text-[10px] text-muted lg:inline">Ctrl K</kbd>
@@ -511,7 +523,7 @@ export function App() {
       </div>
 
       <footer
-        className="flex h-8 items-center gap-4 border-t border-line bg-panel px-4 text-[11px] text-muted"
+        className="sticky bottom-0 z-20 flex h-8 items-center gap-4 border-t border-line bg-panel px-4 text-[11px] text-muted"
         data-print="hide"
       >
         <span className="flex items-center gap-1.5">

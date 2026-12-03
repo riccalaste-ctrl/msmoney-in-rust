@@ -98,7 +98,9 @@ export function CommandPalette({
                 onClick={() => select(index)}
               >
                 <span>{command.label}</span>
-                <span className="text-[11px] text-muted">{command.group}</span>
+                <span className={`text-[11px] ${index === active ? "text-ink-2" : "text-muted"}`}>
+                  {command.group}
+                </span>
               </button>
             </li>
           ))}

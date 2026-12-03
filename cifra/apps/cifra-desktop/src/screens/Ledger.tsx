@@ -222,7 +222,13 @@ export function Ledger({
           </button>
         </div>
 
-        <div ref={listRef} className="max-h-[62vh] overflow-auto rounded-[8px] border border-line">
+        <div
+          ref={listRef}
+          className="max-h-[62vh] overflow-auto rounded-[8px] border border-line"
+          role="region"
+          aria-label={tr("Movimenti del periodo")}
+          tabIndex={0}
+        >
           <table className="grid" aria-label={tr("Movimenti del periodo")}>
             <thead>
               <tr>

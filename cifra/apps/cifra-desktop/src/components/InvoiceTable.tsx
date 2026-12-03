@@ -75,7 +75,7 @@ export function InvoiceTable({
                 <td className="tnum whitespace-nowrap py-2.5 pr-3">
                   {formatDate(invoice.due_on)}
                 </td>
-                <td className="py-2.5 pr-3 text-right">
+                <td className="tnum whitespace-nowrap py-2.5 pr-3 text-right">
                   <Money value={invoice.amount} privacy={privacy} />
                 </td>
                 <td className="whitespace-nowrap py-2.5 pr-3">
@@ -86,11 +86,11 @@ export function InvoiceTable({
                     </span>
                   )}
                 </td>
-                <td className="py-2.5 text-right">
+                <td className="whitespace-nowrap py-2.5 text-right">
                   {invoice.status !== "paid" && onPay && (
                     <button
                       type="button"
-                      className="btn btn-ghost h-7 px-2 text-[11px] text-brand"
+                      className="btn btn-ghost h-7 whitespace-nowrap px-2 text-[11px] text-brand"
                       onClick={() => onPay(invoice.id)}
                       disabled={disabled}
                     >

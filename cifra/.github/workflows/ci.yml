@@ -58,6 +58,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
+      - name: Test front-end (inclusi contrasti token)
+        run: bun test src
       - run: bun run build
       - run: bun run ladle:build
       - run: bun x playwright install chromium
