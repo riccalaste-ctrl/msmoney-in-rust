@@ -6,6 +6,12 @@ import type { BackupExportDto } from "../bindings.specta";
 import type { AmountParseRequest } from "../bindings.specta";
 import type { BackupRestoreDto } from "../bindings.specta";
 import type { BackupRestoreRequest } from "../bindings.specta";
+import type {
+  BenchmarkComparisonDto,
+  BenchmarkComparisonRequest,
+  BenchmarkDto,
+  BenchmarkImportRequest,
+} from "../bindings.specta";
 import type { DemoBundle } from "../bindings.specta";
 import type { ConversionInputDto } from "../bindings.specta";
 import type { ConversionOutcomeDto } from "../bindings.specta";
@@ -248,6 +254,31 @@ export async function importSecurityPrices(
 ): Promise<PriceImportOutcomeDto> {
   if (isDesktop()) return desktop.securityPricesImport(request);
   return post<PriceImportOutcomeDto>("/api/securities/prices/import", request);
+}
+
+export async function listBenchmarks(): Promise<BenchmarkDto[]> {
+  if (isDesktop()) return desktop.benchmarks();
+  try {
+    const response = await fetch("/api/benchmarks");
+    if (!response.ok) return [];
+    return (await response.json()) as BenchmarkDto[];
+  } catch {
+    return [];
+  }
+}
+
+export async function importBenchmark(
+  request: BenchmarkImportRequest,
+): Promise<BenchmarkDto> {
+  if (isDesktop()) return desktop.benchmarkImport(request);
+  return post<BenchmarkDto>("/api/benchmarks/import", request);
+}
+
+export async function compareBenchmark(
+  request: BenchmarkComparisonRequest,
+): Promise<BenchmarkComparisonDto> {
+  if (isDesktop()) return desktop.benchmarkCompare(request);
+  return post<BenchmarkComparisonDto>("/api/benchmarks/compare", request);
 }
 
 export async function createCurrencyAccount(request: NewAccountDto): Promise<DemoBundle> {

@@ -3,7 +3,7 @@
 use crate::{
     conversion_error, fmt_date, parse_currency, parse_date, parse_decimal, Store, StoreError,
 };
-use chrono::NaiveDate;
+use chrono::{NaiveDate, Utc};
 use cifra_domain::{
     AccountId, CostMethod, EntryId, FxPoint, Lot, LotDisposal, LotId, PricePoint, Security,
     SecurityId, SecurityKind,
@@ -49,6 +49,23 @@ pub struct SecurityMovement {
     pub unit_price: Decimal,
 }
 
+/// Indice di riferimento importato dall'utente.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Benchmark {
+    pub id: Uuid,
+    pub name: String,
+    pub currency: cifra_money::Currency,
+}
+
+/// Punto di chiusura di un benchmark.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BenchmarkPoint {
+    pub on: NaiveDate,
+    pub value: Decimal,
+    pub source: String,
+    pub fetched_at: Option<String>,
+}
+
 fn method_to_str(method: CostMethod) -> &'static str {
     match method {
         CostMethod::Fifo => "fifo",
@@ -82,6 +99,24 @@ fn map_security(row: &Row<'_>) -> rusqlite::Result<Security> {
             .map(|value| parse_decimal(&value))
             .transpose()?,
         domicile: row.get("domicile")?,
+    })
+}
+
+fn map_benchmark(row: &Row<'_>) -> rusqlite::Result<Benchmark> {
+    let id: String = row.get(0)?;
+    Ok(Benchmark {
+        id: Uuid::parse_str(&id).map_err(conversion_error)?,
+        name: row.get(1)?,
+        currency: parse_currency(&row.get::<_, String>(2)?)?,
+    })
+}
+
+fn map_benchmark_point(row: &Row<'_>) -> rusqlite::Result<BenchmarkPoint> {
+    Ok(BenchmarkPoint {
+        on: parse_date(&row.get::<_, String>(0)?)?,
+        value: parse_decimal(&row.get::<_, String>(1)?)?,
+        source: row.get(2)?,
+        fetched_at: row.get(3)?,
     })
 }
 
@@ -391,6 +426,103 @@ impl Store {
             })
         })?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    pub fn insert_benchmark(&mut self, benchmark: &Benchmark) -> Result<(), StoreError> {
+        self.connection().execute(
+            "INSERT INTO benchmark (id, name, currency, created_at) VALUES (?1, ?2, ?3, ?4)",
+            params![
+                benchmark.id.to_string(),
+                &benchmark.name,
+                benchmark.currency.code(),
+                Utc::now().to_rfc3339()
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn benchmarks(&self) -> Result<Vec<Benchmark>, StoreError> {
+        let mut stmt = self
+            .connection()
+            .prepare("SELECT id, name, currency FROM benchmark ORDER BY name COLLATE NOCASE")?;
+        let rows = stmt.query_map([], map_benchmark)?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    pub fn benchmark(&self, id: Uuid) -> Result<Option<Benchmark>, StoreError> {
+        Ok(self
+            .connection()
+            .query_row(
+                "SELECT id, name, currency FROM benchmark WHERE id = ?1",
+                [id.to_string()],
+                map_benchmark,
+            )
+            .optional()?)
+    }
+
+    pub fn benchmark_by_name(&self, name: &str) -> Result<Option<Benchmark>, StoreError> {
+        Ok(self
+            .connection()
+            .query_row(
+                "SELECT id, name, currency FROM benchmark WHERE name = ?1 COLLATE NOCASE",
+                [name.trim()],
+                map_benchmark,
+            )
+            .optional()?)
+    }
+
+    /// Sostituisce l'intera serie del benchmark (un import = una fotografia).
+    pub fn replace_benchmark_points(
+        &mut self,
+        id: Uuid,
+        points: &[BenchmarkPoint],
+    ) -> Result<(), StoreError> {
+        let tx = self.connection_mut().transaction()?;
+        tx.execute(
+            "DELETE FROM benchmark_point WHERE benchmark_id = ?1",
+            [id.to_string()],
+        )?;
+        for point in points {
+            tx.execute(
+                "INSERT INTO benchmark_point (benchmark_id, on_date, value, source, fetched_at) \
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    id.to_string(),
+                    fmt_date(point.on),
+                    point.value.to_string(),
+                    &point.source,
+                    point.fetched_at.as_deref()
+                ],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn benchmark_points(&self, id: Uuid) -> Result<Vec<BenchmarkPoint>, StoreError> {
+        let mut stmt = self.connection().prepare(
+            "SELECT on_date, value, source, fetched_at FROM benchmark_point \
+             WHERE benchmark_id = ?1 ORDER BY on_date",
+        )?;
+        let rows = stmt.query_map([id.to_string()], map_benchmark_point)?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Ultimo punto entro la data; `None` se il benchmark non ha storia utile.
+    pub fn benchmark_point_at(
+        &self,
+        id: Uuid,
+        on: NaiveDate,
+    ) -> Result<Option<BenchmarkPoint>, StoreError> {
+        Ok(self
+            .connection()
+            .query_row(
+                "SELECT on_date, value, source, fetched_at FROM benchmark_point \
+                 WHERE benchmark_id = ?1 AND on_date <= ?2 ORDER BY on_date DESC LIMIT 1",
+                params![id.to_string(), fmt_date(on)],
+                map_benchmark_point,
+            )
+            .optional()?)
     }
 
     pub fn upsert_fx(&mut self, point: &FxPoint) -> Result<(), StoreError> {

@@ -253,6 +253,51 @@ pub fn parse_price_csv(text: &str) -> Result<Vec<CsvPrice>, MarketError> {
     Ok(out)
 }
 
+/// Riga di un CSV benchmark: `data;valore`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BenchmarkCsvRow {
+    pub on: NaiveDate,
+    pub value: Decimal,
+}
+
+/// Interpreta il CSV di un indice importato. Intestazione `data`/`date`
+/// ignorata; le righe malformate sono un errore esplicito.
+pub fn parse_benchmark_csv(text: &str) -> Result<Vec<BenchmarkCsvRow>, MarketError> {
+    let mut out = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let cells: Vec<&str> = line.split(';').map(str::trim).collect();
+        if index == 0
+            && cells.first().is_some_and(|cell| {
+                cell.eq_ignore_ascii_case("data") || cell.eq_ignore_ascii_case("date")
+            })
+        {
+            continue;
+        }
+        if cells.len() < 2 {
+            return Err(MarketError::Invalid(format!(
+                "riga {}: servono data;valore",
+                index + 1
+            )));
+        }
+        let on = NaiveDate::parse_from_str(cells[0], "%Y-%m-%d")
+            .map_err(|_| MarketError::Invalid(format!("data «{}»", cells[0])))?;
+        let value = Decimal::from_str(&cells[1].replace(',', "."))
+            .map_err(|_| MarketError::Invalid(format!("valore «{}»", cells[1])))?;
+        if value <= Decimal::ZERO {
+            return Err(MarketError::Invalid(format!(
+                "valore non positivo alla riga {}",
+                index + 1
+            )));
+        }
+        out.push(BenchmarkCsvRow { on, value });
+    }
+    Ok(out)
+}
+
 /// Tassi di riferimento BCE: un CSV con `Date,USD,JPY,...` (base EUR).
 #[derive(Debug, Clone, Default)]
 pub struct EcbProvider {
@@ -632,6 +677,16 @@ mod tests {
         assert_eq!(rows[1].value, Decimal::from_str("11.00").unwrap());
         assert!(parse_price_csv("ABC;2026-02-01;0;EUR").is_err());
         assert!(parse_price_csv("ABC;data;10;EUR").is_err());
+    }
+
+    #[test]
+    fn benchmark_csv_parses_dates_and_values() {
+        let rows = parse_benchmark_csv("Data;Valore\n2026-01-01;100,5\n2026-02-01;101\n").unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].on, date(2026, 1, 1));
+        assert_eq!(rows[0].value, Decimal::from_str("100.5").unwrap());
+        assert!(parse_benchmark_csv("2026-02-01;0").is_err());
+        assert!(parse_benchmark_csv("2026-13-01;10").is_err());
     }
 
     #[test]

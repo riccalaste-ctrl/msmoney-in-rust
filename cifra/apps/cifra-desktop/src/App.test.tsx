@@ -141,4 +141,12 @@ describe("shell di navigazione", () => {
     expect(page).toContain("Simboli nel portafoglio");
     expect(page).toContain("Cache offline");
   });
+
+  test("Portafoglio espone il confronto benchmark e l'import", () => {
+    const page = render("portfolio");
+    expect(page).toContain("Confronto benchmark");
+    expect(page).toContain("Importa indice");
+    expect(page).toContain("Nessun indice importato");
+    expect(page).toContain("Confronta il portafoglio con un indice importato");
+  });
 });

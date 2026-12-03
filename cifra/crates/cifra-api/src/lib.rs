@@ -531,6 +531,51 @@ pub struct PortfolioPeriodDto {
     pub return_rate: Option<String>,
 }
 
+/// Indice importato disponibile per il confronto.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct BenchmarkDto {
+    pub id: String,
+    pub name: String,
+    pub currency: String,
+    pub points: u32,
+    pub first_date: Option<String>,
+    pub last_date: Option<String>,
+}
+
+/// CSV benchmark `data;valore`, senza simboli né rete.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct BenchmarkImportRequest {
+    pub name: String,
+    pub currency: String,
+    pub text: String,
+}
+
+/// Periodo e indice scelti per il confronto.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct BenchmarkComparisonRequest {
+    pub benchmark_id: String,
+    pub start: String,
+    pub end: String,
+}
+
+/// Confronto già calcolato dal motore: percentuali formattate, importi in valuta base.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct BenchmarkComparisonDto {
+    pub benchmark_id: String,
+    pub name: String,
+    pub currency: String,
+    pub start: String,
+    pub end: String,
+    pub portfolio_start_value: MoneyDto,
+    pub portfolio_end_value: MoneyDto,
+    pub benchmark_start_value: MoneyDto,
+    pub benchmark_end_value: MoneyDto,
+    pub net_flows: MoneyDto,
+    pub portfolio_return: Option<String>,
+    pub benchmark_return: Option<String>,
+    pub difference: Option<String>,
+}
+
 /// Anagrafica essenziale di uno strumento finanziario.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct SecurityDto {
@@ -2580,6 +2625,111 @@ impl Api {
             net_flows: MoneyDto::from(&performance.net_flows),
             realized_gain: MoneyDto::from(&performance.realized_gain),
             return_rate: performance.return_rate.map(percent),
+        })
+    }
+
+    /// Elenco degli indici importati, senza dati di mercato remoti.
+    pub fn benchmarks(&self) -> Result<Vec<BenchmarkDto>, ApiError> {
+        self.store
+            .benchmarks()?
+            .iter()
+            .map(|benchmark| self.benchmark_dto(benchmark))
+            .collect()
+    }
+
+    fn benchmark_dto(&self, benchmark: &cifra_store::Benchmark) -> Result<BenchmarkDto, ApiError> {
+        let points = self.store.benchmark_points(benchmark.id)?;
+        Ok(BenchmarkDto {
+            id: benchmark.id.to_string(),
+            name: benchmark.name.clone(),
+            currency: benchmark.currency.code().to_string(),
+            points: points.len() as u32,
+            first_date: points.first().map(|point| format_date(point.on)),
+            last_date: points.last().map(|point| format_date(point.on)),
+        })
+    }
+
+    /// Importa (o sostituisce) la serie di un indice scelto dall'utente.
+    pub fn import_benchmark(
+        &mut self,
+        request: &BenchmarkImportRequest,
+    ) -> Result<BenchmarkDto, ApiError> {
+        let name = request.name.trim();
+        if name.is_empty() {
+            return Err(ApiError::Invalid("nome del benchmark mancante".into()));
+        }
+        let currency = Currency::from_code(request.currency.trim())
+            .map_err(|_| ApiError::Invalid("valuta del benchmark non valida".into()))?;
+        let rows = market::parse_benchmark_csv(&request.text)
+            .map_err(|error| ApiError::Invalid(error.to_string()))?;
+        if rows.is_empty() {
+            return Err(ApiError::Invalid("benchmark senza righe".into()));
+        }
+        let benchmark = match self.store.benchmark_by_name(name)? {
+            Some(existing) => {
+                if existing.currency != currency {
+                    return Err(ApiError::Invalid(format!(
+                        "il benchmark «{}» usa già {}",
+                        existing.name,
+                        existing.currency.code()
+                    )));
+                }
+                existing
+            }
+            None => {
+                let benchmark = cifra_store::Benchmark {
+                    id: uuid::Uuid::now_v7(),
+                    name: name.to_string(),
+                    currency,
+                };
+                self.store.insert_benchmark(&benchmark)?;
+                benchmark
+            }
+        };
+        // Un CSV può ripetere una data: l'ultima riga vince, come una
+        // correzione manuale della serie.
+        let mut by_date = std::collections::BTreeMap::new();
+        for row in rows {
+            by_date.insert(row.on, row.value);
+        }
+        let fetched_at = chrono::Utc::now().to_rfc3339();
+        let points: Vec<cifra_store::BenchmarkPoint> = by_date
+            .into_iter()
+            .map(|(on, value)| cifra_store::BenchmarkPoint {
+                on,
+                value,
+                source: "CSV".into(),
+                fetched_at: Some(fetched_at.clone()),
+            })
+            .collect();
+        self.store.replace_benchmark_points(benchmark.id, &points)?;
+        self.benchmark_dto(&benchmark)
+    }
+
+    /// Confronto con un benchmark importato, stesso periodo e stessi flussi.
+    pub fn compare_benchmark(
+        &self,
+        request: &BenchmarkComparisonRequest,
+    ) -> Result<BenchmarkComparisonDto, ApiError> {
+        let benchmark_id = uuid::Uuid::parse_str(request.benchmark_id.trim())
+            .map_err(|_| ApiError::Invalid("benchmark non valido".into()))?;
+        let period = Period::new(parse_date(&request.start)?, parse_date(&request.end)?)?;
+        let comparison =
+            invest_portfolio::benchmark_comparison(&self.store, benchmark_id, period, self.base)?;
+        Ok(BenchmarkComparisonDto {
+            benchmark_id: comparison.benchmark_id.to_string(),
+            name: comparison.name,
+            currency: comparison.currency.code().to_string(),
+            start: format_date(comparison.portfolio.start),
+            end: format_date(comparison.portfolio.end),
+            portfolio_start_value: MoneyDto::from(&comparison.portfolio.start_value),
+            portfolio_end_value: MoneyDto::from(&comparison.portfolio.end_value),
+            benchmark_start_value: MoneyDto::from(&comparison.benchmark_start_value),
+            benchmark_end_value: MoneyDto::from(&comparison.benchmark_end_value),
+            net_flows: MoneyDto::from(&comparison.portfolio.net_flows),
+            portfolio_return: comparison.portfolio.return_rate.map(percent),
+            benchmark_return: comparison.benchmark_return.map(percent),
+            difference: comparison.difference.map(percent),
         })
     }
 
@@ -6441,6 +6591,97 @@ mod tests {
             .find(|position| position.security_id == etf_id)
             .unwrap();
         assert_eq!(position.price, "120");
+    }
+
+    #[test]
+    fn benchmark_import_and_comparison_are_reproducible() {
+        let mut api = demo_api();
+        let imported = api
+            .import_benchmark(&BenchmarkImportRequest {
+                name: "Indice di prova".into(),
+                currency: "EUR".into(),
+                text: "Data;Valore\n2026-10-31;100\n2026-11-30;110\n".into(),
+            })
+            .unwrap();
+        assert_eq!(imported.points, 2);
+        assert_eq!(imported.first_date.as_deref(), Some("31/10/2026"));
+        let comparison = api
+            .compare_benchmark(&BenchmarkComparisonRequest {
+                benchmark_id: imported.id.clone(),
+                start: "2026-11-01".into(),
+                end: "2026-11-30".into(),
+            })
+            .unwrap();
+        assert_eq!(comparison.name, "Indice di prova");
+        assert_eq!(comparison.benchmark_return.as_deref(), Some("10,0%"));
+        assert!(comparison.difference.is_some());
+        assert_eq!(comparison.portfolio_start_value.currency, "EUR");
+
+        // Reimportare lo stesso nome sostituisce la serie, senza duplicare
+        // l'anagrafica del benchmark.
+        let replaced = api
+            .import_benchmark(&BenchmarkImportRequest {
+                name: "indice di prova".into(),
+                currency: "EUR".into(),
+                text: "2026-10-31;100\n2026-11-30;105\n".into(),
+            })
+            .unwrap();
+        assert_eq!(replaced.id, imported.id);
+        assert_eq!(replaced.points, 2);
+        assert_eq!(api.benchmarks().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn benchmark_comparison_reports_short_history_and_missing_fx() {
+        let mut api = demo_api();
+        let short = api
+            .import_benchmark(&BenchmarkImportRequest {
+                name: "Solo fine periodo".into(),
+                currency: "EUR".into(),
+                text: "2026-11-30;100\n".into(),
+            })
+            .unwrap();
+        let error = api
+            .compare_benchmark(&BenchmarkComparisonRequest {
+                benchmark_id: short.id,
+                start: "2026-11-01".into(),
+                end: "2026-11-30".into(),
+            })
+            .unwrap_err();
+        assert!(error.to_string().contains("benchmark senza una quotazione"));
+
+        let usd = api
+            .import_benchmark(&BenchmarkImportRequest {
+                name: "Indice in dollari".into(),
+                currency: "USD".into(),
+                text: "2026-10-31;100\n2026-11-30;110\n".into(),
+            })
+            .unwrap();
+        let converted = api
+            .compare_benchmark(&BenchmarkComparisonRequest {
+                benchmark_id: usd.id,
+                start: "2026-11-01".into(),
+                end: "2026-11-30".into(),
+            })
+            .unwrap();
+        assert_eq!(converted.currency, "USD");
+        assert!(converted.benchmark_return.is_some());
+
+        let gbp = api
+            .import_benchmark(&BenchmarkImportRequest {
+                name: "Indice senza cambio".into(),
+                currency: "GBP".into(),
+                text: "2026-10-31;100\n2026-11-30;110\n".into(),
+            })
+            .unwrap();
+        let error = api
+            .compare_benchmark(&BenchmarkComparisonRequest {
+                benchmark_id: gbp.id,
+                start: "2026-11-01".into(),
+                end: "2026-11-30".into(),
+            })
+            .unwrap_err();
+        assert!(error.to_string().contains("cambio mancante"));
     }
 
     #[test]

@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 5;
+pub const SCHEMA_VERSION: u32 = 6;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -14,6 +14,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (3, MIGRATION_3),
     (4, MIGRATION_4),
     (5, MIGRATION_5),
+    (6, MIGRATION_6),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -551,4 +552,25 @@ SELECT e.booked_on,
   FROM posting p JOIN journal_entry e ON e.id = p.entry_id
  GROUP BY e.booked_on, p.account_id, COALESCE(p.category_id, ''),
           COALESCE(e.payee_id, ''), p.currency;
+"#;
+
+/// v6 — benchmark importati dall'utente per il confronto di performance.
+pub const MIGRATION_6: &str = r#"
+CREATE TABLE benchmark (
+    id         TEXT PRIMARY KEY,
+    name       TEXT NOT NULL,
+    currency   TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX idx_benchmark_name ON benchmark (name COLLATE NOCASE);
+
+CREATE TABLE benchmark_point (
+    benchmark_id TEXT NOT NULL REFERENCES benchmark(id) ON DELETE CASCADE,
+    on_date      TEXT NOT NULL,
+    value        TEXT NOT NULL,
+    source       TEXT NOT NULL,
+    fetched_at   TEXT,
+    PRIMARY KEY (benchmark_id, on_date, source)
+);
+CREATE INDEX idx_benchmark_point_date ON benchmark_point (benchmark_id, on_date);
 "#;

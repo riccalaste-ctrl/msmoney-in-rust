@@ -8,7 +8,8 @@
 use chrono::{NaiveDate, Utc};
 use cifra_api::{
     bundle_for, seed_demo, AmountParseRequest, Api, AutoLockRequest, BackupExportDto, BackupExportRequest,
-    BackupRestoreDto, BackupRestoreRequest, CategoryRuleDto, ConversionInputDto,
+    BackupRestoreDto, BackupRestoreRequest, BenchmarkComparisonDto, BenchmarkComparisonRequest,
+    BenchmarkDto, BenchmarkImportRequest, CategoryRuleDto, ConversionInputDto,
     ConversionOutcomeDto, CurrencyStateDto, DemoBundle, FxFetchResultDto, FxRateInputDto,
     HistoryActionDto, ImportBatchDto, ImportMappingDto, ImportPreviewDto, ImportResultDto,
     ImportUndoResultDto,
@@ -731,6 +732,50 @@ fn security_prices_import(
 
 #[tauri::command]
 #[specta::specta]
+fn benchmarks(session: State<'_, Session>) -> Result<Vec<BenchmarkDto>, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.benchmarks().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn benchmark_import(
+    request: BenchmarkImportRequest,
+    session: State<'_, Session>,
+) -> Result<BenchmarkDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let benchmark = api
+        .import_benchmark(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(benchmark)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn benchmark_compare(
+    request: BenchmarkComparisonRequest,
+    session: State<'_, Session>,
+) -> Result<BenchmarkComparisonDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.compare_benchmark(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
 fn update_transaction(
     input: UpdateTransaction,
     session: State<'_, Session>,
@@ -924,6 +969,9 @@ fn specta_builder() -> Builder<tauri::Wry> {
             security_operation,
             security_price,
             security_prices_import,
+            benchmarks,
+            benchmark_import,
+            benchmark_compare,
             update_transaction,
             delete_transaction,
             undo,

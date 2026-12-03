@@ -20,6 +20,10 @@ pub enum PortfolioError {
     Money(#[from] MoneyError),
     #[error("cambio mancante {0}→{1} al {2}")]
     MissingFx(String, String, NaiveDate),
+    #[error("benchmark non trovato")]
+    BenchmarkNotFound,
+    #[error("benchmark senza una quotazione entro il {0}")]
+    BenchmarkMissingPoint(NaiveDate),
 }
 
 /// Posizione su uno strumento.
@@ -65,6 +69,20 @@ pub struct PeriodPerformance {
     pub realized_gain: Money,
     /// None quando il capitale iniziale non è positivo: nessun valore inventato.
     pub return_rate: Option<Decimal>,
+}
+
+/// Confronto del portafoglio con un indice importato, replicato con gli
+/// stessi flussi del portafoglio e valutato nella valuta base.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BenchmarkComparison {
+    pub benchmark_id: uuid::Uuid,
+    pub name: String,
+    pub currency: Currency,
+    pub benchmark_start_value: Money,
+    pub benchmark_end_value: Money,
+    pub benchmark_return: Option<Decimal>,
+    pub portfolio: PeriodPerformance,
+    pub difference: Option<Decimal>,
 }
 
 fn to_base(
@@ -278,6 +296,86 @@ pub fn period_performance(
         net_flows,
         realized_gain: realized,
         return_rate,
+    })
+}
+
+fn benchmark_price(
+    store: &Store,
+    benchmark: &cifra_store::Benchmark,
+    on: NaiveDate,
+    base: Currency,
+) -> Result<Decimal, PortfolioError> {
+    let point = store
+        .benchmark_point_at(benchmark.id, on)?
+        .ok_or(PortfolioError::BenchmarkMissingPoint(on))?;
+    let price = Money::from_major(point.value, benchmark.currency, RoundingPolicy::HalfEven)?;
+    Ok(to_base(store, price, base, point.on)?.to_decimal())
+}
+
+/// Confronta il rendimento del portafoglio con un benchmark importato.
+///
+/// Il benchmark parte dallo stesso capitale del portafoglio e riceve gli
+/// stessi acquisti/vendite alle stesse date; i proventi non sono reinvestiti
+/// perché non sono movimenti titoli. Le quotazioni sono convertite nella
+/// valuta base alla data del punto usato, con cambio esplicito.
+pub fn benchmark_comparison(
+    store: &Store,
+    benchmark_id: uuid::Uuid,
+    period: Period,
+    base: Currency,
+) -> Result<BenchmarkComparison, PortfolioError> {
+    let benchmark = store
+        .benchmark(benchmark_id)?
+        .ok_or(PortfolioError::BenchmarkNotFound)?;
+    let portfolio = period_performance(store, period, base)?;
+    let start_before = period.start.pred_opt().unwrap_or(period.start);
+    let start_price = benchmark_price(store, &benchmark, start_before, base)?;
+    let end_price = benchmark_price(store, &benchmark, period.end, base)?;
+    let mut units = if start_price.is_zero() {
+        Decimal::ZERO
+    } else {
+        portfolio.start_value.to_decimal() / start_price
+    };
+    let mut flows = Vec::new();
+    for movement in store.security_movements(Some(period.end))? {
+        if movement.on < period.start {
+            continue;
+        }
+        let gross = movement_gross(&movement)?;
+        let flow = if movement.amount.minor() > 0 {
+            gross
+        } else {
+            gross.checked_neg()?
+        };
+        let flow = to_base(store, flow, base, movement.on)?;
+        let price = benchmark_price(store, &benchmark, movement.on, base)?;
+        if !price.is_zero() {
+            units += flow.to_decimal() / price;
+        }
+        flows.push(crate::returns::CashFlow::new(movement.on, flow));
+    }
+    let benchmark_end_value = Money::from_major(units * end_price, base, RoundingPolicy::HalfEven)?;
+    let benchmark_return = crate::returns::modified_dietz(
+        portfolio.start_value,
+        benchmark_end_value,
+        &flows,
+        start_before,
+        period.end,
+    )
+    .ok();
+    let difference = match (portfolio.return_rate, benchmark_return) {
+        (Some(portfolio), Some(benchmark)) => Some(portfolio - benchmark),
+        _ => None,
+    };
+    Ok(BenchmarkComparison {
+        benchmark_id,
+        name: benchmark.name,
+        currency: benchmark.currency,
+        benchmark_start_value: portfolio.start_value,
+        benchmark_end_value,
+        benchmark_return,
+        portfolio,
+        difference,
     })
 }
 
@@ -518,5 +616,314 @@ mod tests {
         let rate = performance.return_rate.unwrap();
         assert!(rate > Decimal::from_str("0.26").unwrap());
         assert!(rate < Decimal::from_str("0.27").unwrap());
+    }
+
+    fn benchmark_store() -> (Store, uuid::Uuid) {
+        let mut store = Store::in_memory(SecretKey::from_bytes([9_u8; 32])).unwrap();
+        let broker = Account::new(
+            AccountKind::SecurityHolding,
+            "Titoli",
+            Currency::EUR,
+            date(2025, 1, 1),
+        );
+        store.insert_account(&broker).unwrap();
+        let security = Security::new("ETF", SecurityKind::Etf, Currency::EUR);
+        store.insert_security(&security).unwrap();
+        let mut lot = Lot::new(
+            security.id,
+            broker.id,
+            Decimal::from(10),
+            Decimal::from(100),
+            Currency::EUR,
+            date(2025, 12, 1),
+        );
+        lot.fees = Money::zero(Currency::EUR);
+        store.insert_lot(&lot).unwrap();
+        for (on, value) in [(date(2025, 12, 31), 100), (date(2026, 1, 31), 110)] {
+            store
+                .upsert_price(&cifra_domain::PricePoint {
+                    security_id: security.id,
+                    on,
+                    value: Decimal::from(value),
+                    currency: Currency::EUR,
+                    source: "test".into(),
+                    fetched_at: None,
+                })
+                .unwrap();
+        }
+        let id = uuid::Uuid::now_v7();
+        store
+            .insert_benchmark(&cifra_store::Benchmark {
+                id,
+                name: "Indice test".into(),
+                currency: Currency::EUR,
+            })
+            .unwrap();
+        store
+            .replace_benchmark_points(
+                id,
+                &[
+                    cifra_store::BenchmarkPoint {
+                        on: date(2025, 12, 31),
+                        value: Decimal::from(200),
+                        source: "CSV".into(),
+                        fetched_at: None,
+                    },
+                    cifra_store::BenchmarkPoint {
+                        on: date(2026, 1, 31),
+                        value: Decimal::from(210),
+                        source: "CSV".into(),
+                        fetched_at: None,
+                    },
+                ],
+            )
+            .unwrap();
+        (store, id)
+    }
+
+    #[test]
+    fn benchmark_replicates_flows_and_compares_returns() {
+        let (store, benchmark_id) = benchmark_store();
+        let period = Period::new(date(2026, 1, 1), date(2026, 1, 31)).unwrap();
+        let comparison = benchmark_comparison(&store, benchmark_id, period, Currency::EUR).unwrap();
+        assert_eq!(comparison.portfolio.start_value.minor(), 100_000);
+        assert_eq!(comparison.portfolio.end_value.minor(), 110_000);
+        assert_eq!(comparison.benchmark_start_value.minor(), 100_000);
+        assert_eq!(comparison.benchmark_end_value.minor(), 105_000);
+        assert_eq!(
+            comparison.portfolio.return_rate.unwrap(),
+            Decimal::from_str("0.1").unwrap()
+        );
+        assert_eq!(
+            comparison.benchmark_return.unwrap(),
+            Decimal::from_str("0.05").unwrap()
+        );
+        assert_eq!(
+            comparison.difference.unwrap(),
+            Decimal::from_str("0.05").unwrap()
+        );
+    }
+
+    #[test]
+    fn benchmark_with_short_history_is_an_explicit_error() {
+        let (mut store, benchmark_id) = benchmark_store();
+        store
+            .replace_benchmark_points(
+                benchmark_id,
+                &[cifra_store::BenchmarkPoint {
+                    on: date(2026, 1, 31),
+                    value: Decimal::from(210),
+                    source: "CSV".into(),
+                    fetched_at: None,
+                }],
+            )
+            .unwrap();
+        let period = Period::new(date(2026, 1, 1), date(2026, 1, 31)).unwrap();
+        let error = benchmark_comparison(&store, benchmark_id, period, Currency::EUR).unwrap_err();
+        assert!(matches!(
+            error,
+            PortfolioError::BenchmarkMissingPoint(on) if on == date(2025, 12, 31)
+        ));
+    }
+
+    #[test]
+    fn benchmark_converts_a_foreign_currency_at_the_point_date() {
+        let (mut store, _) = benchmark_store();
+        let benchmark_id = uuid::Uuid::now_v7();
+        store
+            .insert_benchmark(&cifra_store::Benchmark {
+                id: benchmark_id,
+                name: "Indice test USD".into(),
+                currency: Currency::USD,
+            })
+            .unwrap();
+        store
+            .replace_benchmark_points(
+                benchmark_id,
+                &[
+                    cifra_store::BenchmarkPoint {
+                        on: date(2025, 12, 31),
+                        value: Decimal::from(100),
+                        source: "CSV".into(),
+                        fetched_at: None,
+                    },
+                    cifra_store::BenchmarkPoint {
+                        on: date(2026, 1, 31),
+                        value: Decimal::from(110),
+                        source: "CSV".into(),
+                        fetched_at: None,
+                    },
+                ],
+            )
+            .unwrap();
+        for on in [date(2025, 12, 31), date(2026, 1, 31)] {
+            store
+                .upsert_fx(&cifra_domain::FxPoint {
+                    on,
+                    base: Currency::USD,
+                    quote: Currency::EUR,
+                    value: Decimal::from_str("0.9").unwrap(),
+                    source: "test".into(),
+                })
+                .unwrap();
+        }
+        let period = Period::new(date(2026, 1, 1), date(2026, 1, 31)).unwrap();
+        let comparison = benchmark_comparison(&store, benchmark_id, period, Currency::EUR).unwrap();
+        assert_eq!(comparison.benchmark_start_value.minor(), 100_000);
+        assert_eq!(comparison.benchmark_end_value.minor(), 110_000);
+    }
+
+    #[test]
+    fn benchmark_replicates_the_portfolio_flows_at_their_dates() {
+        let mut store = Store::in_memory(SecretKey::from_bytes([11_u8; 32])).unwrap();
+        let broker = Account::new(
+            AccountKind::SecurityHolding,
+            "Titoli",
+            Currency::EUR,
+            date(2025, 1, 1),
+        );
+        let cash = Account::new(
+            AccountKind::Asset,
+            "Contanti",
+            Currency::EUR,
+            date(2025, 1, 1),
+        );
+        store.insert_account(&broker).unwrap();
+        store.insert_account(&cash).unwrap();
+        let security = Security::new("ETF", SecurityKind::Etf, Currency::EUR);
+        store.insert_security(&security).unwrap();
+        let mut first = Lot::new(
+            security.id,
+            broker.id,
+            Decimal::from(10),
+            Decimal::from(100),
+            Currency::EUR,
+            date(2025, 12, 1),
+        );
+        first.fees = Money::zero(Currency::EUR);
+        store.insert_lot(&first).unwrap();
+        for (on, value) in [
+            (date(2025, 12, 31), 100),
+            (date(2026, 1, 15), 100),
+            (date(2026, 1, 31), 120),
+        ] {
+            store
+                .upsert_price(&cifra_domain::PricePoint {
+                    security_id: security.id,
+                    on,
+                    value: Decimal::from(value),
+                    currency: Currency::EUR,
+                    source: "test".into(),
+                    fetched_at: None,
+                })
+                .unwrap();
+        }
+        let buy = entry(
+            date(2026, 1, 15),
+            "Acquisto",
+            vec![
+                Posting::new(
+                    EntryId::new(),
+                    broker.id,
+                    Money::from_minor(100_000, Currency::EUR),
+                )
+                .with_security(Decimal::from(10), Decimal::from(100), None),
+                Posting::new(
+                    EntryId::new(),
+                    cash.id,
+                    Money::from_minor(-100_000, Currency::EUR),
+                ),
+            ],
+        );
+        store.insert_entry(&buy).unwrap();
+        let mut second = Lot::new(
+            security.id,
+            broker.id,
+            Decimal::from(10),
+            Decimal::from(100),
+            Currency::EUR,
+            date(2026, 1, 15),
+        );
+        second.fees = Money::zero(Currency::EUR);
+        store.insert_lot(&second).unwrap();
+
+        let id = uuid::Uuid::now_v7();
+        store
+            .insert_benchmark(&cifra_store::Benchmark {
+                id,
+                name: "Indice flussi".into(),
+                currency: Currency::EUR,
+            })
+            .unwrap();
+        store
+            .replace_benchmark_points(
+                id,
+                &[
+                    cifra_store::BenchmarkPoint {
+                        on: date(2025, 12, 31),
+                        value: Decimal::from(200),
+                        source: "CSV".into(),
+                        fetched_at: None,
+                    },
+                    cifra_store::BenchmarkPoint {
+                        on: date(2026, 1, 15),
+                        value: Decimal::from(200),
+                        source: "CSV".into(),
+                        fetched_at: None,
+                    },
+                    cifra_store::BenchmarkPoint {
+                        on: date(2026, 1, 31),
+                        value: Decimal::from(250),
+                        source: "CSV".into(),
+                        fetched_at: None,
+                    },
+                ],
+            )
+            .unwrap();
+        let period = Period::new(date(2026, 1, 1), date(2026, 1, 31)).unwrap();
+        let comparison = benchmark_comparison(&store, id, period, Currency::EUR).unwrap();
+        assert_eq!(comparison.portfolio.net_flows.minor(), 100_000);
+        assert_eq!(comparison.portfolio.end_value.minor(), 240_000);
+        assert_eq!(comparison.benchmark_end_value.minor(), 250_000);
+        assert!(comparison.benchmark_return.unwrap() > comparison.portfolio.return_rate.unwrap());
+        assert!(comparison.difference.unwrap() < Decimal::ZERO);
+    }
+
+    #[test]
+    fn benchmark_on_an_empty_portfolio_has_no_invented_return() {
+        let mut store = Store::in_memory(SecretKey::from_bytes([10_u8; 32])).unwrap();
+        let id = uuid::Uuid::now_v7();
+        store
+            .insert_benchmark(&cifra_store::Benchmark {
+                id,
+                name: "Indice vuoto".into(),
+                currency: Currency::EUR,
+            })
+            .unwrap();
+        store
+            .replace_benchmark_points(
+                id,
+                &[
+                    cifra_store::BenchmarkPoint {
+                        on: date(2025, 12, 31),
+                        value: Decimal::from(100),
+                        source: "CSV".into(),
+                        fetched_at: None,
+                    },
+                    cifra_store::BenchmarkPoint {
+                        on: date(2026, 1, 31),
+                        value: Decimal::from(110),
+                        source: "CSV".into(),
+                        fetched_at: None,
+                    },
+                ],
+            )
+            .unwrap();
+        let period = Period::new(date(2026, 1, 1), date(2026, 1, 31)).unwrap();
+        let comparison = benchmark_comparison(&store, id, period, Currency::EUR).unwrap();
+        assert_eq!(comparison.benchmark_start_value.minor(), 0);
+        assert_eq!(comparison.benchmark_end_value.minor(), 0);
+        assert_eq!(comparison.benchmark_return, None);
+        assert_eq!(comparison.difference, None);
     }
 }

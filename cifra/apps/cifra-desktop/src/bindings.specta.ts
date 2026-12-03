@@ -40,6 +40,9 @@ export const commands = {
 	securityOperation: (input: SecurityOperationInput, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("security_operation", { input }, options),
 	securityPrice: (input: PriceInputDto, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("security_price", { input }, options),
 	securityPricesImport: (request: PriceImportRequest, options?: InvokeOptions) => __TAURI_INVOKE<PriceImportOutcomeDto>("security_prices_import", { request }, options),
+	benchmarks: (options?: InvokeOptions) => __TAURI_INVOKE<BenchmarkDto[]>("benchmarks", undefined, options),
+	benchmarkImport: (request: BenchmarkImportRequest, options?: InvokeOptions) => __TAURI_INVOKE<BenchmarkDto>("benchmark_import", { request }, options),
+	benchmarkCompare: (request: BenchmarkComparisonRequest, options?: InvokeOptions) => __TAURI_INVOKE<BenchmarkComparisonDto>("benchmark_compare", { request }, options),
 	updateTransaction: (input: UpdateTransaction, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("update_transaction", { input }, options),
 	deleteTransaction: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("delete_transaction", { id }, options),
 	undo: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryActionDto>("undo", undefined, options),
@@ -146,6 +149,47 @@ export type BackupRestoreRequest = {
 	file_name: string,
 	content_base64: string,
 	password: string,
+};
+
+/**  Confronto già calcolato dal motore: percentuali formattate, importi in valuta base. */
+export type BenchmarkComparisonDto = {
+	benchmark_id: string,
+	name: string,
+	currency: string,
+	start: string,
+	end: string,
+	portfolio_start_value: MoneyDto,
+	portfolio_end_value: MoneyDto,
+	benchmark_start_value: MoneyDto,
+	benchmark_end_value: MoneyDto,
+	net_flows: MoneyDto,
+	portfolio_return: string | null,
+	benchmark_return: string | null,
+	difference: string | null,
+};
+
+/**  Periodo e indice scelti per il confronto. */
+export type BenchmarkComparisonRequest = {
+	benchmark_id: string,
+	start: string,
+	end: string,
+};
+
+/**  Indice importato disponibile per il confronto. */
+export type BenchmarkDto = {
+	id: string,
+	name: string,
+	currency: string,
+	points: number,
+	first_date: string | null,
+	last_date: string | null,
+};
+
+/**  CSV benchmark `data;valore`, senza simboli né rete. */
+export type BenchmarkImportRequest = {
+	name: string,
+	currency: string,
+	text: string,
 };
 
 /**  Situazione della fatturazione: partite aperte, scadute e incassate. */
@@ -675,7 +719,7 @@ export type PositionDto = {
 	priced: boolean,
 };
 
-/**  Esito dell'import: il portafoglio aggiornato e le righe non applicate. */
+/**  Esito dell'import: il bundle aggiornato e le righe non applicate. */
 export type PriceImportOutcomeDto = {
 	bundle: DemoBundle,
 	imported: number,

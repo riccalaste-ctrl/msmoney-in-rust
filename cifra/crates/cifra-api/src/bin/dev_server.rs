@@ -8,11 +8,12 @@
 
 use cifra_api::{
     bundle_for, seed_demo, AmountParseRequest, Api, AutoLockRequest, BackupExportRequest,
-    BackupRestoreRequest, ConversionInputDto, ConversionOutcomeDto, DemoBundle, FxRateInputDto,
-    HistoryActionDto, ImportMappingDto, InsightSilenceRequest, InvoicePayDto, NewAccountDto,
-    NewInvoiceDto, NewTransaction, PasswordChangeRequest, PriceImportRequest, PriceInputDto,
-    PrivacyModeRequest, ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest,
-    RuleInputDto, SavedLedgerFilterInput, SecurityOperationInput, SecurityVault, UpdateTransaction,
+    BackupRestoreRequest, BenchmarkComparisonRequest, BenchmarkImportRequest, ConversionInputDto,
+    ConversionOutcomeDto, DemoBundle, FxRateInputDto, HistoryActionDto, ImportMappingDto,
+    InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto, NewTransaction,
+    PasswordChangeRequest, PriceImportRequest, PriceInputDto, PrivacyModeRequest,
+    ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, RuleInputDto,
+    SavedLedgerFilterInput, SecurityOperationInput, SecurityVault, UpdateTransaction,
     VerifyPasswordRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
@@ -547,6 +548,84 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 return respond_error(&mut stream, error);
             }
             respond_json(&mut stream, 200, &outcome)
+        }
+        ("GET", "/api/benchmarks") => {
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.benchmarks() {
+                Ok(benchmarks) => respond_json(&mut stream, 200, &benchmarks),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/benchmarks/import") => {
+            let request: BenchmarkImportRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            let benchmark = match guard.import_benchmark(&request) {
+                Ok(benchmark) => benchmark,
+                Err(error) => return respond_error(&mut stream, error),
+            };
+            if let Err(error) = guard.save() {
+                return respond_error(&mut stream, error);
+            }
+            respond_json(&mut stream, 200, &benchmark)
+        }
+        ("POST", "/api/benchmarks/compare") => {
+            let request: BenchmarkComparisonRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.compare_benchmark(&request) {
+                Ok(comparison) => respond_json(&mut stream, 200, &comparison),
+                Err(error) => respond_error(&mut stream, error),
+            }
         }
         ("GET", "/api/security") => {
             let guard = match api.lock() {

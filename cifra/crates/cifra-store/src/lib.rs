@@ -34,7 +34,7 @@ mod planning;
 mod schema;
 
 pub use accounts::AccountBalance;
-pub use assets::SecurityMovement;
+pub use assets::{Benchmark, BenchmarkPoint, SecurityMovement};
 pub use catalog::CategoryUsage;
 pub use entries::{EntryFilter, PostingDetail};
 pub use migration::{dry_run as dry_run_legacy_migration, MigrationReport};
@@ -1018,7 +1018,12 @@ mod tests {
                 .unwrap();
             store
                 .conn
-                .execute("DELETE FROM schema_migration WHERE version = 5", [])
+                .execute("DROP TABLE benchmark_point", [])
+                .unwrap();
+            store.conn.execute("DROP TABLE benchmark", []).unwrap();
+            store
+                .conn
+                .execute("DELETE FROM schema_migration WHERE version >= 5", [])
                 .unwrap();
             let entry = JournalEntry::transfer(
                 date(2025, 5, 6),

@@ -17,7 +17,10 @@ pub use analysis::{
     Allocation, Attribution, RebalanceLine,
 };
 pub use lots::{dispose, dispose_specific, DisposalOutcome, LotPosition};
-pub use portfolio::{period_performance, portfolio, PeriodPerformance, PortfolioSummary, Position};
+pub use portfolio::{
+    benchmark_comparison, period_performance, portfolio, BenchmarkComparison, PeriodPerformance,
+    PortfolioSummary, Position,
+};
 pub use returns::{
     modified_dietz, real_return, real_value, ter_cost, twr, xirr, yield_on_cost, CashFlow,
     Valuation,
