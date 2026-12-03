@@ -18,6 +18,7 @@ export default defineConfig({
       testIgnore: [
         /ledger\.keyboard\.spec\.ts/,
         /ledger\.perf\.spec\.ts/,
+        /import\.spec\.ts/,
         /shell\.visual\.spec\.ts/,
       ],
       use: { ...devices["Desktop Chrome"] },
@@ -28,11 +29,19 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // L'import scrive sullo stesso archivio e2e: parte dopo le mutazioni
+      // del registro e ripristina lo stato prima della matrice visiva.
+      name: "imports",
+      testMatch: /import\.spec\.ts/,
+      dependencies: ["mutations"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       // Nome storico del progetto: mantiene il suffisso degli snapshot
       // `-chromium-win32` già committati.
       name: "chromium",
       testMatch: /shell\.visual\.spec\.ts/,
-      dependencies: ["mutations"],
+      dependencies: ["mutations", "imports"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],

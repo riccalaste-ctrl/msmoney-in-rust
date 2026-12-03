@@ -32,7 +32,7 @@ manca almeno una verifica richiesta dal «Fatto quando».
 | M1-05 | `[x]` | shell, temi, densità, palette e barra di stato; visual QA §11 verde: 14 storie Ladle, 176 riferimenti Playwright (11 schermate × 16 combinazioni), axe 28 scansioni senza violazioni serie/critiche, contrasti token 70 expect; audit in `docs/audit/08-shell-visual-qa.md` |
 | M1-06 | `[x]` | registro virtualizzato a finestra, modifica in linea e cronologia; 100k righe con frame di scroll a 16 ms di mediana, test Playwright da sola tastiera |
 | M1-07 | `[x]` | split con quote bilanciate, autocomplete da storico, calcolo in linea nel core Rust e filtri salvabili persistenti; test Rust e Playwright end-to-end |
-| M1-08 | `[x]` | CSV, QIF e OFX end-to-end in preview: mappatura con profilo, anteprima duplicati/scarti/totali, commit atomico, deduplica e undo batch atomico |
+| M1-08 | `[x]` | CSV, QIF e OFX end-to-end in preview: mappatura con profilo, anteprima duplicati/scarti/totali, commit atomico, deduplica e undo batch atomico; 2 test Playwright con axe sulle aree scrollabili |
 | M1-10 | `[x]` | deduplica, regole spiegabili con priorità/intervalli e riconciliazione dalla UI, con stato persistente e test |
 | M1-11 | `[x]` | valuta base, conti in valuta, tassi con data e fonte, BCE opt-in con fetch reale, conversioni double-entry e totali convertiti verificati in preview |
 | M1-12 | `[x]` | sblocco con password e recovery monouso, cambio password verificato, auto-lock 1–120 minuti, Privacy Mode persistita e mascherata in tutte le viste; 187 test Rust |
@@ -174,6 +174,8 @@ state eseguite in questa sessione, salvo M0-15.
   - [x] Anteprima con nuovi movimenti, duplicati espliciti, righe scartate con motivo e totali.
   - [x] Commit in un'unica transazione, deduplica al secondo import e registro/saldi aggiornati.
   - [x] Annullamento dell'intero batch dalla UI: atomico, con ripristino di registro, saldi e change log; secondo tentativo rifiutato.
+  - [x] **Prova end-to-end:** `cd cifra/apps/cifra-desktop && bun run e2e --project=imports` → **2 test passati**. Il primo copre CSV, mappatura sporca/ricalcolo, totali, riga scartata, profilo `Banca E2E` riapplicato dopo reload, zero nuovi al secondo passaggio, undo batch e ritorno al conteggio scritture iniziale via API; il secondo copre QIF e OFX con commit e undo separati. Entrambi scansionano l'anteprima con axe: nessuna violazione seria o critica.
+  - [x] **Difetti corretti durante M1-08.** Nella preview Ladle il bundle demo viene sostituito dal motore Rust dopo il mount: il conto iniziale poteva restare l'ID demo e l'API rispondeva «Elemento non trovato»; ora la UI usa il primo conto disponibile nel bundle corrente. Le due aree scrollabili dell'anteprima (movimenti e righe scartate) non erano raggiungibili da tastiera: hanno `role="region"`, etichetta e `tabIndex={0}`.
 - [x] **M1-09 (M) Import OFX, QIF, CAMT.053.** *Fatto quando:* fixture per ogni formato; fuzzing dei parser senza panic.
 - [x] **M1-10 (M) Deduplica, riconciliazione, regole di categorizzazione** (spiegabili, deterministiche).
   - [x] Impronta normalizzata su data, importo, descrizione e conto; duplicati evidenziati nell'anteprima e zero nuovi al secondo import.

@@ -61,6 +61,11 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
   );
   const preferred = accounts.find((account) => account.name === "Conto corrente") ?? accounts[0];
   const [accountId, setAccountId] = useState(preferred?.id ?? "");
+  // In preview il bundle demo viene sostituito da quello del motore Rust dopo
+  // il mount: il conto iniziale può non esistere più nell'archivio reale.
+  const selectedAccount =
+    accounts.find((account) => account.id === accountId) ?? preferred ?? accounts[0];
+  const effectiveAccountId = selectedAccount?.id ?? "";
   const [file, setFile] = useState<{ name: string; content: string } | null>(null);
   const [preview, setPreview] = useState<ImportPreviewDto | null>(null);
   const [mapping, setMapping] = useState<ImportMappingDto | null>(null);
@@ -85,7 +90,7 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
   async function analyze(
     nextFile: { name: string; content: string } | null = file,
     nextMapping: ImportMappingDto | null = mapping,
-    nextAccount: string = accountId,
+    nextAccount: string = effectiveAccountId,
   ) {
     if (!nextFile) return;
     if (!nextAccount) {
@@ -159,7 +164,7 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
     setError(null);
     try {
       const imported = await commitImport({
-        account_id: accountId,
+        account_id: effectiveAccountId,
         file_name: file.name,
         content: file.content,
         mapping,
@@ -373,7 +378,7 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
               <span className="label mb-1.5 block">{it.import.account}</span>
               <select
                 className="field w-full"
-                value={accountId}
+                value={effectiveAccountId}
                 onChange={(event) => {
                   setAccountId(event.target.value);
                   if (file) void analyze(file, mapping, event.target.value);
@@ -723,7 +728,12 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
               </div>
             </div>
 
-            <div className="mt-4 max-h-[46vh] overflow-auto rounded-[8px] border border-line">
+            <div
+              className="mt-4 max-h-[46vh] overflow-auto rounded-[8px] border border-line"
+              role="region"
+              aria-label={it.import.previewTitle}
+              tabIndex={0}
+            >
               <table className="grid" aria-label={it.import.previewTitle}>
                 <thead>
                   <tr>
@@ -777,7 +787,12 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
                   <div className="text-[12px] font-560">{it.import.rejectedTitle}</div>
                   <div className="text-[11px] text-muted">{it.import.rejectedHint}</div>
                 </div>
-                <div className="mt-2 max-h-[24vh] overflow-auto rounded-[8px] border border-neg/30">
+                <div
+                  className="mt-2 max-h-[24vh] overflow-auto rounded-[8px] border border-neg/30"
+                  role="region"
+                  aria-label={it.import.rejectedTitle}
+                  tabIndex={0}
+                >
                   <table className="grid" aria-label={it.import.rejectedTitle}>
                     <thead>
                       <tr>
