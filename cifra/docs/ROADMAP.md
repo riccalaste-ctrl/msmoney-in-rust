@@ -271,7 +271,13 @@ state eseguite in questa sessione, salvo M0-15.
 - [~] **M3-02 (M) Provider dati:** manuale, CSV, tassi BCE; cache offline; UI di consenso rete con elenco dei simboli.
 - [x] **M3-03 (M) Lotti:** FIFO, LIFO, costo medio, lotto specifico. *Fatto quando:* golden 5.1 esatto.
 - [x] **M3-04 (M) XIRR, TWR, Modified Dietz.** *Fatto quando:* golden 4.1–4.3; proptest (XIRR di flussi con tasso noto ritrova il tasso).
-- [~] **M3-05 (M) Portafoglio UI:** posizioni, valore, P/L realizzato e latente, rendimento per periodo.
+- [x] **M3-05 (M) Portafoglio UI:** posizioni, valore, P/L realizzato e latente, rendimento per periodo. *Fatto quando:* la schermata mostra valori e P/L coerenti con lotti e scritture, e il rendimento del periodo selezionato è calcolato dal motore (commit `12910cc`).
+  - [x] Posizioni e valore di mercato restano calcolati sui lotti; i lotti acquistati dopo la data di valutazione non entrano nel valore storico.
+  - [x] P/L realizzato all-time = ricavo lordo delle vendite − costo di acquisto, ricavato dalle gambe titoli delle scritture (funziona anche con costo medio); P/L latente resta valore − costo.
+  - [x] Rendimento del periodo selezionato con Modified Dietz, usando acquisti e vendite come flussi esterni; dividendi, cedole e commissioni sono dichiarati fuori dal perimetro del solo portafoglio titoli.
+  - [x] UI: card Portafoglio con P/L realizzato, rendimento, valore iniziale/finale e flussi netti del periodo; demo.json e binding rigenerati.
+  - [x] Test: unitari su P/L realizzato e Modified Dietz con acquisto infragiornaliero, asserzione API sul P/L realizzato, test SSR delle nuove etichette; `cargo test --workspace` 174 pass, clippy, fmt, `bun test` 85 pass, `tsc`, build e Ladle verdi; suite Playwright completa 32/32.
+  - [ ] Limite noto: il rendimento del periodo è sul solo portafoglio titoli e non include dividendi, cedole, commissioni né imposte; l'attribuzione completa resta M3-08.
 - [~] **M3-06 (L→M) Regole fiscali come dati + simulatore "se vendo oggi" + minusvalenze.** *Fatto quando:* loader per anno; senza regola verificata la UI dice "non disponibile". **[CONFERMA]** (valori validati dal commercialista)
 - [~] **M3-07 (M) Bollo, IVAFE e report di supporto alla dichiarazione** con banner e fonti.
 - [~] **M3-08 (M) Attribuzione performance + benchmark.** *Fatto quando:* l'identità di DOMAIN §6 vale nei test.
