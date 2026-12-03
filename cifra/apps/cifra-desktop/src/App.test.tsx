@@ -67,6 +67,15 @@ describe("shell di navigazione", () => {
     expect(portfolio).not.toContain("Registro");
   });
 
+  test("Panoramica espone calendario, rendimento per strumento e previsione", () => {
+    const page = render("overview");
+    expect(page).toContain("Reddito passivo");
+    expect(page).toContain("Prossimi 12 mesi");
+    expect(page).toContain("Rendimento per strumento");
+    expect(page).toContain("Yield on cost");
+    expect(page).toContain("Affitto garage");
+  });
+
   test("Patrimonio espone Sintesi e Voci patrimoniali senza duplicare il top", () => {
     const page = render("wealth");
     const top = topNavigation(page);

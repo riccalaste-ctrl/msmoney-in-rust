@@ -52,6 +52,32 @@ impl Security {
     }
 }
 
+/// Tipo di provento registrato nel calendario del reddito passivo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IncomeEventKind {
+    Dividend,
+    Coupon,
+    Rent,
+    Other,
+}
+
+/// Provento datato, lordo. La ritenuta e il netto dipendono dalle regole
+/// fiscali verificate e non sono calcolati qui (M3-06).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IncomeEvent {
+    pub id: Uuid,
+    /// Assente per affitti e proventi non collegati a uno strumento.
+    pub security_id: Option<SecurityId>,
+    pub account_id: AccountId,
+    /// Scrittura contabile che ha generato il provento, se esiste.
+    pub entry_id: Option<EntryId>,
+    pub kind: IncomeEventKind,
+    pub paid_on: NaiveDate,
+    pub gross: Money,
+    pub memo: String,
+}
+
 /// Metodo di scarico dei lotti. Il metodo "fiscale" è un parametro delle regole
 /// per anno, non una preferenza del codice (DOMAIN §5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]

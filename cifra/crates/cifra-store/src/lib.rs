@@ -28,6 +28,7 @@ mod billing;
 mod catalog;
 mod entries;
 mod importing;
+mod income;
 pub mod migration;
 mod overview;
 mod planning;
@@ -1021,6 +1022,7 @@ mod tests {
                 .execute("DROP TABLE benchmark_point", [])
                 .unwrap();
             store.conn.execute("DROP TABLE benchmark", []).unwrap();
+            store.conn.execute("DROP TABLE income_event", []).unwrap();
             store
                 .conn
                 .execute("DELETE FROM schema_migration WHERE version >= 5", [])

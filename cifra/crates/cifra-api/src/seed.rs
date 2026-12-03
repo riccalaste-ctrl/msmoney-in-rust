@@ -5,10 +5,11 @@
 //! all'anteprima web (`demo.json`).
 
 use super::{first_of_month, ApiError};
-use chrono::{Months, NaiveDate};
+use chrono::{Datelike, Months, NaiveDate};
 use cifra_domain::{
     Account, AccountKind, Budget, Cadence, Category, CategoryId, CategoryKind, CategoryRule,
-    Invoice, JournalEntry, Loan, LoanKind, RuleKind, Security, SecurityKind, ValuationKind,
+    IncomeEvent, IncomeEventKind, Invoice, JournalEntry, Loan, LoanKind, RuleKind, Security,
+    SecurityKind, ValuationKind,
 };
 use cifra_money::{Currency, Money};
 use cifra_store::Store;
@@ -359,6 +360,132 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
             currency: Currency::EUR,
             source: "demo".into(),
             fetched_at: None,
+        })?;
+    }
+
+    // Proventi datati: il calendario usa dati inseriti, non stime di tassi.
+    for (security, kind, month, day, minor, memo) in [
+        (
+            &etf,
+            IncomeEventKind::Dividend,
+            11,
+            15,
+            42_000,
+            "Dividendo ETF",
+        ),
+        (
+            &etf,
+            IncomeEventKind::Dividend,
+            8,
+            16,
+            45_000,
+            "Dividendo ETF",
+        ),
+        (
+            &etf,
+            IncomeEventKind::Dividend,
+            5,
+            15,
+            47_000,
+            "Dividendo ETF",
+        ),
+        (
+            &etf,
+            IncomeEventKind::Dividend,
+            2,
+            15,
+            48_000,
+            "Dividendo ETF",
+        ),
+        (
+            &bond,
+            IncomeEventKind::Coupon,
+            10,
+            15,
+            60_000,
+            "Cedola obbligazione",
+        ),
+        (
+            &bond,
+            IncomeEventKind::Coupon,
+            4,
+            15,
+            60_000,
+            "Cedola obbligazione",
+        ),
+    ] {
+        let paid_on = first_of_month(today)?
+            .checked_sub_months(Months::new(month))
+            .and_then(|date| date.with_day(day))
+            .ok_or_else(|| ApiError::Invalid("data provento".into()))?;
+        let entry_id = if paid_on <= today {
+            let mut entry = JournalEntry::transfer(
+                paid_on,
+                checking.id,
+                income.id,
+                Money::from_minor(minor, Currency::EUR),
+                memo,
+            )?;
+            entry.payee_id = Some(store.ensure_payee("Depositaria Titoli")?);
+            for posting in &mut entry.postings {
+                posting.category_id = Some(dividends_category);
+            }
+            store.insert_entry(&entry)?;
+            Some(entry.id)
+        } else {
+            None
+        };
+        store.insert_income_event(&IncomeEvent {
+            id: uuid::Uuid::now_v7(),
+            security_id: Some(security.id),
+            account_id: checking.id,
+            entry_id,
+            kind,
+            paid_on,
+            gross: Money::from_minor(minor, Currency::EUR),
+            memo: memo.into(),
+        })?;
+    }
+    for (months_ahead, minor, memo) in [
+        (0_i64, 35_000, "Affitto garage"),
+        (1, 35_000, "Affitto garage"),
+        (2, 35_000, "Affitto garage"),
+    ] {
+        let paid_on = first_of_month(today)?
+            .checked_add_months(Months::new(months_ahead as u32 + 1))
+            .ok_or_else(|| ApiError::Invalid("data affitto".into()))?;
+        store.insert_income_event(&IncomeEvent {
+            id: uuid::Uuid::now_v7(),
+            security_id: None,
+            account_id: checking.id,
+            entry_id: None,
+            kind: IncomeEventKind::Rent,
+            paid_on,
+            gross: Money::from_minor(minor, Currency::EUR),
+            memo: memo.into(),
+        })?;
+    }
+    for (month, minor, memo) in [
+        (12_u32, 50_000, "Dividendo ETF previsto"),
+        (7, 60_000, "Cedola obbligazione prevista"),
+    ] {
+        let paid_on = first_of_month(today)?
+            .checked_add_months(Months::new(month))
+            .and_then(|date| date.with_day(15))
+            .ok_or_else(|| ApiError::Invalid("data provento futuro".into()))?;
+        store.insert_income_event(&IncomeEvent {
+            id: uuid::Uuid::now_v7(),
+            security_id: Some(if month == 12 { etf.id } else { bond.id }),
+            account_id: checking.id,
+            entry_id: None,
+            kind: if month == 12 {
+                IncomeEventKind::Dividend
+            } else {
+                IncomeEventKind::Coupon
+            },
+            paid_on,
+            gross: Money::from_minor(minor, Currency::EUR),
+            memo: memo.into(),
         })?;
     }
 

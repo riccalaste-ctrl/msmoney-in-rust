@@ -16,17 +16,18 @@ use cifra_crypto::{sha256, CryptoError};
 use cifra_domain::Period;
 use cifra_domain::{
     Account, AccountId, AccountKind, Cadence, Category, CategoryId, CategoryKind, CategoryRule,
-    CostMethod, EntryStatus, FxPoint, JournalEntry, Loan, Lot, LotDisposal, LotId, Posting,
-    PricePoint, RuleKind, Security, SecurityId, SecurityKind,
+    CostMethod, EntryStatus, FxPoint, IncomeEvent, IncomeEventKind, JournalEntry, Loan, Lot,
+    LotDisposal, LotId, Posting, PricePoint, RuleKind, Security, SecurityId, SecurityKind,
 };
 use cifra_engine as engine;
 use cifra_import::{BankProfile, ColumnMap, Format};
+use cifra_invest::yield_on_cost;
 use cifra_invest::{
     lots::{dispose, DisposalOutcome, LotPosition},
     portfolio as invest_portfolio, Position,
 };
 use cifra_market as market;
-use cifra_money::{Currency, Money, MoneyError};
+use cifra_money::{Currency, Money, MoneyError, RoundingPolicy};
 use cifra_report::{Report, Section, Table};
 use cifra_store::{Store, StoreError};
 use rust_decimal::prelude::ToPrimitive;
@@ -450,6 +451,46 @@ pub struct PassiveIncomeDto {
     pub trailing: MoneyDto,
     pub monthly_average: MoneyDto,
     pub forecast_12m: MoneyDto,
+    /// `history` se la previsione usa solo i 12 mesi trascorsi; `scheduled` se
+    /// esistono proventi futuri inseriti che superano lo storico.
+    pub forecast_basis: String,
+    /// Rendimento sul costo dell'intero portafoglio, assente senza costo.
+    pub yield_on_cost: Option<String>,
+    /// Rendimento corrente sul valore di mercato, assente senza valore.
+    pub current_yield: Option<String>,
+    pub instruments: Vec<InstrumentIncomeDto>,
+    pub calendar: Vec<IncomeCalendarItemDto>,
+    /// Voci escluse dai totali perché manca il cambio alla data.
+    pub missing_fx: Vec<String>,
+}
+
+/// Rendimento dei proventi per singolo strumento.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct InstrumentIncomeDto {
+    pub security_id: String,
+    pub name: String,
+    pub kind_label: String,
+    pub trailing_income: MoneyDto,
+    pub cost: MoneyDto,
+    pub market_value: MoneyDto,
+    /// Assente quando non ci sono proventi o il costo non è positivo.
+    pub yield_on_cost: Option<String>,
+    /// Assente quando non ci sono proventi o il valore non è positivo.
+    pub current_yield: Option<String>,
+    pub event_count: u32,
+}
+
+/// Voce del calendario dei proventi.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct IncomeCalendarItemDto {
+    pub date: String,
+    pub label: String,
+    pub kind: String,
+    pub kind_label: String,
+    pub gross: MoneyDto,
+    /// Vero per una data successiva alla fine del periodo scelto.
+    pub scheduled: bool,
+    pub security_id: Option<String>,
 }
 
 /// Tutto ciò che serve alla Panoramica, in una sola risposta.
@@ -2422,7 +2463,7 @@ impl Api {
         let silenced = self.silenced_insight_ids()?;
         let upcoming = engine::upcoming(&self.store, period.end, 30)?;
         let monthly = engine::monthly_flows(&self.store, period.end, 12, self.base)?;
-        let passive = engine::passive_income(&self.store, period, self.base)?;
+        let passive = passive_income_dto(self, period)?;
 
         Ok(OverviewDto {
             period_label: period.label_it(),
@@ -2498,11 +2539,7 @@ impl Api {
                 })
                 .collect(),
             monthly: monthly.iter().map(flow_dto).collect(),
-            passive: PassiveIncomeDto {
-                trailing: MoneyDto::from(&passive.trailing),
-                monthly_average: MoneyDto::from(&passive.monthly_average),
-                forecast_12m: MoneyDto::from(&passive.forecast_12m),
-            },
+            passive,
         })
     }
 
@@ -3360,8 +3397,22 @@ impl Api {
             SecurityOperationKind::Dividend => "Dividendo",
             _ => "Cedola",
         };
-        let entry = self.security_entry(entry_id, date, &memo_or(&input.memo, label), postings)?;
+        let memo = memo_or(&input.memo, label);
+        let entry = self.security_entry(entry_id, date, &memo, postings)?;
         self.store.insert_entry(&entry)?;
+        self.store.insert_income_event(&IncomeEvent {
+            id: uuid::Uuid::now_v7(),
+            security_id: Some(security.id),
+            account_id: account.id,
+            entry_id: Some(entry_id),
+            kind: match input.kind {
+                SecurityOperationKind::Dividend => IncomeEventKind::Dividend,
+                _ => IncomeEventKind::Coupon,
+            },
+            paid_on: date,
+            gross: amount,
+            memo,
+        })?;
         Ok(())
     }
 
@@ -5138,6 +5189,233 @@ fn loan_dto(loan: &Loan, as_of: NaiveDate) -> Result<LoanDto, ApiError> {
         remaining_balance: MoneyDto::from(&remaining),
         paid_installments: paid,
     })
+}
+
+fn passive_income_dto(api: &Api, period: Period) -> Result<PassiveIncomeDto, ApiError> {
+    let passive = engine::passive_income(&api.store, period, api.base)?;
+    let calendar_start = first_of_month(period.end)?
+        .checked_sub_months(Months::new(11))
+        .unwrap_or(period.end);
+    let future_end = period
+        .end
+        .checked_add_months(Months::new(12))
+        .unwrap_or(period.end);
+    let events = api.store.income_events(calendar_start, future_end, None)?;
+    let securities = api.store.securities()?;
+    let security_names = securities
+        .iter()
+        .map(|security| (security.id, security.name.clone()))
+        .collect::<HashMap<_, _>>();
+    let categories = api.store.categories()?;
+    let category_names = categories
+        .iter()
+        .map(|category| (category.id, category.name.clone()))
+        .collect::<HashMap<_, _>>();
+    let linked_entries = events
+        .iter()
+        .filter_map(|event| event.entry_id)
+        .collect::<BTreeSet<_>>();
+    let mut missing_fx = BTreeSet::new();
+    let mut calendar = Vec::new();
+    for event in &events {
+        let name = event
+            .security_id
+            .and_then(|id| security_names.get(&id).cloned())
+            .unwrap_or_else(|| {
+                if event.memo.trim().is_empty() {
+                    "Provento".into()
+                } else {
+                    event.memo.clone()
+                }
+            });
+        let (kind, kind_label) = match event.kind {
+            IncomeEventKind::Dividend => ("dividend", "Dividendo"),
+            IncomeEventKind::Coupon => ("coupon", "Cedola"),
+            IncomeEventKind::Rent => ("rent", "Affitto"),
+            IncomeEventKind::Other => ("other", "Altro provento"),
+        };
+        calendar.push(IncomeCalendarItemDto {
+            date: event.paid_on.to_string(),
+            label: name,
+            kind: kind.into(),
+            kind_label: kind_label.into(),
+            gross: MoneyDto::from(&event.gross),
+            scheduled: event.paid_on > period.end,
+            security_id: event.security_id.map(|id| id.to_string()),
+        });
+    }
+    // Proventi da affitti/interessi registrati nel libro ma non collegati a uno
+    // strumento: entrano nel calendario una sola volta, senza duplicare le
+    // cedole e i dividendi già salvati come `income_event`.
+    let range = Period::new(calendar_start, future_end)?;
+    for entry in api.store.entries(&cifra_store::EntryFilter {
+        period: Some(range),
+        ..Default::default()
+    })? {
+        if linked_entries.contains(&entry.id) {
+            continue;
+        }
+        for posting in &entry.postings {
+            let Some(category_id) = posting.category_id else {
+                continue;
+            };
+            let Some(name) = category_names.get(&category_id) else {
+                continue;
+            };
+            if !engine::is_passive_income_label(name) || posting.amount.minor() >= 0 {
+                continue;
+            }
+            calendar.push(IncomeCalendarItemDto {
+                date: entry.booked_on.to_string(),
+                label: name.clone(),
+                kind: "other".into(),
+                kind_label: "Altro provento".into(),
+                gross: MoneyDto::from(&posting.amount.checked_neg()?),
+                scheduled: entry.booked_on > period.end,
+                security_id: None,
+            });
+        }
+    }
+    calendar.sort_by(|left, right| {
+        left.date
+            .cmp(&right.date)
+            .then(left.label.cmp(&right.label))
+    });
+
+    let portfolio = invest_portfolio::portfolio(&api.store, period.end, api.base)?;
+    let mut instruments = Vec::new();
+    for position in &portfolio.positions {
+        let annual = events
+            .iter()
+            .filter(|event| event.security_id == Some(position.security_id))
+            .filter(|event| event.paid_on >= calendar_start && event.paid_on <= period.end)
+            .filter_map(|event| {
+                match money_to_base(&api.store, event.gross, api.base, event.paid_on) {
+                    Ok(Some(amount)) => Some(Ok(amount)),
+                    Ok(None) => {
+                        missing_fx.insert(format!(
+                            "{} · {}",
+                            security_names
+                                .get(&position.security_id)
+                                .cloned()
+                                .unwrap_or_else(|| position.name.clone()),
+                            format_date(event.paid_on)
+                        ));
+                        None
+                    }
+                    Err(error) => Some(Err(error)),
+                }
+            })
+            .collect::<Result<Vec<_>, ApiError>>()?
+            .into_iter()
+            .try_fold(Money::zero(api.base), |total, amount| {
+                total.checked_add(amount).map_err(ApiError::from)
+            })?;
+        let event_count = events
+            .iter()
+            .filter(|event| event.security_id == Some(position.security_id))
+            .filter(|event| event.paid_on >= calendar_start && event.paid_on <= period.end)
+            .count() as u32;
+        let yield_on_cost_value = (annual.is_positive() && position.cost.is_positive())
+            .then(|| yield_on_cost(annual, position.cost).ok().map(percent))
+            .flatten();
+        let current_yield =
+            (annual.is_positive() && position.market_value.is_positive()).then(|| {
+                percent(
+                    Decimal::from(annual.minor()) / Decimal::from(position.market_value.minor()),
+                )
+            });
+        instruments.push(InstrumentIncomeDto {
+            security_id: position.security_id.to_string(),
+            name: position.name.clone(),
+            kind_label: security_kind_label(position.kind).into(),
+            trailing_income: MoneyDto::from(&annual),
+            cost: MoneyDto::from(&position.cost),
+            market_value: MoneyDto::from(&position.market_value),
+            yield_on_cost: yield_on_cost_value,
+            current_yield,
+            event_count,
+        });
+    }
+    let scheduled = events
+        .iter()
+        .filter(|event| event.paid_on > period.end && event.paid_on <= future_end)
+        .filter_map(
+            |event| match money_to_base(&api.store, event.gross, api.base, event.paid_on) {
+                Ok(Some(amount)) => Some(Ok(amount)),
+                Ok(None) => {
+                    missing_fx.insert(format!(
+                        "{} · {}",
+                        security_names
+                            .get(
+                                &event
+                                    .security_id
+                                    .unwrap_or_else(|| SecurityId::from_uuid(uuid::Uuid::nil()))
+                            )
+                            .cloned()
+                            .unwrap_or_else(|| "Provento".into()),
+                        format_date(event.paid_on)
+                    ));
+                    None
+                }
+                Err(error) => Some(Err(error)),
+            },
+        )
+        .collect::<Result<Vec<_>, ApiError>>()?
+        .into_iter()
+        .try_fold(Money::zero(api.base), |total, amount| {
+            total.checked_add(amount).map_err(ApiError::from)
+        })?;
+    let (forecast, basis) = if scheduled.minor() > passive.trailing.minor() {
+        (scheduled, "scheduled".to_string())
+    } else {
+        (passive.trailing, "history".to_string())
+    };
+    let portfolio_yield = (passive.trailing.is_positive() && portfolio.total_cost.is_positive())
+        .then(|| {
+            yield_on_cost(passive.trailing, portfolio.total_cost)
+                .ok()
+                .map(percent)
+        })
+        .flatten();
+    let portfolio_current = (passive.trailing.is_positive() && portfolio.total_value.is_positive())
+        .then(|| {
+            percent(
+                Decimal::from(passive.trailing.minor())
+                    / Decimal::from(portfolio.total_value.minor()),
+            )
+        });
+    Ok(PassiveIncomeDto {
+        trailing: MoneyDto::from(&passive.trailing),
+        monthly_average: MoneyDto::from(&passive.monthly_average),
+        forecast_12m: MoneyDto::from(&forecast),
+        forecast_basis: basis,
+        yield_on_cost: portfolio_yield,
+        current_yield: portfolio_current,
+        instruments,
+        calendar,
+        missing_fx: missing_fx.into_iter().collect(),
+    })
+}
+
+fn money_to_base(
+    store: &Store,
+    amount: Money,
+    base: Currency,
+    on: NaiveDate,
+) -> Result<Option<Money>, ApiError> {
+    if amount.currency() == base {
+        return Ok(Some(amount));
+    }
+    let Some(rate) = store.fx_at(amount.currency(), base, on)? else {
+        return Ok(None);
+    };
+    Ok(Some(cifra_domain::convert(
+        amount,
+        rate,
+        base,
+        RoundingPolicy::HalfEven,
+    )?))
 }
 
 fn position_dto(position: &Position) -> PositionDto {
@@ -7045,6 +7323,221 @@ mod tests {
         assert!(redone.positions.iter().any(
             |position| position.security_id == eth.id.to_string() && position.quantity == "0,1"
         ));
+    }
+
+    #[test]
+    fn passive_income_calendar_and_yields_are_explicit() {
+        let api = demo_api();
+        let period = Period::month(2026, 11).unwrap();
+        let passive = api.overview(period).unwrap().passive;
+        assert_eq!(passive.trailing.minor, 320_000);
+        assert_eq!(passive.forecast_12m.minor, 320_000);
+        assert_eq!(passive.forecast_basis, "history");
+        assert_eq!(passive.yield_on_cost.as_deref(), Some("12,9%"));
+        assert_eq!(passive.current_yield.as_deref(), Some("11,9%"));
+        assert!(passive.missing_fx.is_empty());
+
+        let etf = passive
+            .instruments
+            .iter()
+            .find(|item| item.name == "ETF globale azionario")
+            .unwrap();
+        assert_eq!(etf.trailing_income.minor, 182_000);
+        assert_eq!(etf.yield_on_cost.as_deref(), Some("12,2%"));
+        assert_eq!(etf.event_count, 4);
+        let bond = passive
+            .instruments
+            .iter()
+            .find(|item| item.name == "Obbligazione governativa")
+            .unwrap();
+        assert_eq!(bond.trailing_income.minor, 120_000);
+        assert_eq!(bond.yield_on_cost.as_deref(), Some("12,2%"));
+        assert_eq!(bond.event_count, 2);
+
+        assert_eq!(passive.calendar.len(), 15);
+        assert_eq!(
+            passive
+                .calendar
+                .iter()
+                .filter(|item| item.scheduled)
+                .count(),
+            5
+        );
+        assert!(passive
+            .calendar
+            .iter()
+            .any(|item| item.label == "Affitto garage"
+                && item.kind == "rent"
+                && item.gross.minor == 35_000));
+        assert_eq!(passive.calendar.first().unwrap().date, "2025-12-15");
+        assert_eq!(passive.calendar.last().unwrap().date, "2027-11-15");
+    }
+
+    #[test]
+    fn passive_income_is_empty_without_history_and_without_income() {
+        let mut api = demo_api();
+        let quiet = Security::new("Fondo senza proventi", SecurityKind::Fund, Currency::EUR);
+        api.store.insert_security(&quiet).unwrap();
+        api.store
+            .insert_lot(&Lot::new(
+                quiet.id,
+                api.store
+                    .accounts_of_kind(AccountKind::SecurityHolding)
+                    .unwrap()[0]
+                    .id,
+                Decimal::from(10),
+                Decimal::from(100),
+                Currency::EUR,
+                NaiveDate::from_ymd_opt(2026, 1, 15).unwrap(),
+            ))
+            .unwrap();
+
+        let empty = api
+            .overview(Period::month(2020, 1).unwrap())
+            .unwrap()
+            .passive;
+        assert_eq!(empty.trailing.minor, 0);
+        assert_eq!(empty.forecast_12m.minor, 0);
+        assert!(empty.yield_on_cost.is_none());
+        assert!(empty.calendar.is_empty());
+        assert!(empty
+            .instruments
+            .iter()
+            .all(|item| item.event_count == 0 && item.yield_on_cost.is_none()));
+
+        let current = api
+            .overview(Period::month(2026, 11).unwrap())
+            .unwrap()
+            .passive;
+        let quiet = current
+            .instruments
+            .iter()
+            .find(|item| item.name == "Fondo senza proventi")
+            .unwrap();
+        assert_eq!(quiet.trailing_income.minor, 0);
+        assert!(quiet.yield_on_cost.is_none());
+        assert!(quiet.current_yield.is_none());
+        assert_eq!(quiet.event_count, 0);
+    }
+
+    #[test]
+    fn passive_income_forecast_uses_entered_future_events_when_higher() {
+        let mut api = demo_api();
+        let etf = api
+            .store
+            .securities()
+            .unwrap()
+            .into_iter()
+            .find(|security| security.name == "ETF globale azionario")
+            .unwrap();
+        let broker = api
+            .store
+            .accounts_of_kind(AccountKind::SecurityHolding)
+            .unwrap()[0]
+            .id;
+        api.store
+            .insert_income_event(&IncomeEvent {
+                id: uuid::Uuid::now_v7(),
+                security_id: Some(etf.id),
+                account_id: broker,
+                entry_id: None,
+                kind: IncomeEventKind::Dividend,
+                paid_on: NaiveDate::from_ymd_opt(2027, 6, 15).unwrap(),
+                gross: Money::from_minor(500_000, Currency::EUR),
+                memo: "Provento futuro straordinario".into(),
+            })
+            .unwrap();
+        let passive = api
+            .overview(Period::month(2026, 11).unwrap())
+            .unwrap()
+            .passive;
+        assert_eq!(passive.forecast_12m.minor, 715_000, "2.150 + 5.000");
+        assert_eq!(passive.forecast_basis, "scheduled");
+        assert_eq!(passive.trailing.minor, 320_000, "lo storico non cambia");
+    }
+
+    #[test]
+    fn passive_income_converts_foreign_events_and_reports_missing_fx() {
+        let mut api = demo_api();
+        let usd = Security::new("Titolo USA", SecurityKind::Stock, Currency::USD);
+        api.store.insert_security(&usd).unwrap();
+        let broker = api
+            .store
+            .accounts_of_kind(AccountKind::SecurityHolding)
+            .unwrap()[0]
+            .id;
+        api.store
+            .insert_lot(&Lot::new(
+                usd.id,
+                broker,
+                Decimal::from(10),
+                Decimal::from(100),
+                Currency::USD,
+                NaiveDate::from_ymd_opt(2026, 1, 15).unwrap(),
+            ))
+            .unwrap();
+        api.store
+            .upsert_fx(&cifra_domain::FxPoint {
+                on: NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
+                base: Currency::USD,
+                quote: Currency::EUR,
+                value: Decimal::new(9, 1),
+                source: "test".into(),
+            })
+            .unwrap();
+        api.store
+            .upsert_fx(&cifra_domain::FxPoint {
+                on: NaiveDate::from_ymd_opt(2026, 6, 14).unwrap(),
+                base: Currency::USD,
+                quote: Currency::EUR,
+                value: Decimal::new(9, 1),
+                source: "test".into(),
+            })
+            .unwrap();
+        api.store
+            .upsert_price(&cifra_domain::PricePoint {
+                security_id: usd.id,
+                on: NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
+                value: Decimal::from(110),
+                currency: Currency::USD,
+                source: "test".into(),
+                fetched_at: None,
+            })
+            .unwrap();
+        api.store
+            .insert_income_event(&IncomeEvent {
+                id: uuid::Uuid::now_v7(),
+                security_id: Some(usd.id),
+                account_id: broker,
+                entry_id: None,
+                kind: IncomeEventKind::Dividend,
+                paid_on: NaiveDate::from_ymd_opt(2026, 6, 15).unwrap(),
+                gross: Money::from_minor(10_000, Currency::USD),
+                memo: "Dividendo USA".into(),
+            })
+            .unwrap();
+
+        let passive = api
+            .overview(Period::month(2026, 11).unwrap())
+            .unwrap()
+            .passive;
+        let position = passive
+            .instruments
+            .iter()
+            .find(|item| item.name == "Titolo USA")
+            .unwrap();
+        assert_eq!(position.trailing_income.minor, 9_000, "100 USD × 0,9");
+        assert_eq!(position.yield_on_cost.as_deref(), Some("10,0%"));
+        assert_eq!(position.current_yield.as_deref(), Some("9,0%"));
+
+        let missing = money_to_base(
+            &api.store,
+            Money::from_minor(1_000, Currency::GBP),
+            Currency::EUR,
+            NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
+        )
+        .unwrap();
+        assert!(missing.is_none());
     }
 
     #[test]

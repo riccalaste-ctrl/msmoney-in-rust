@@ -20,6 +20,20 @@ export function Overview({ bundle, period, privacy, onNavigate, onOpenLedger, on
   const positions = bundle.portfolio.positions.slice(0, 4);
   const invoices = bundle.billing.invoices.slice(0, 3);
   const topExpenses = overview.statement.expenses.slice(0, 3);
+  const passive = overview.passive;
+  const scheduledIncome = passive.calendar.filter((item) => item.scheduled);
+  const incomeKindLabel = (kind: string) => {
+    switch (kind) {
+      case "dividend":
+        return tr("Dividendo");
+      case "coupon":
+        return tr("Cedola");
+      case "rent":
+        return tr("Affitto");
+      default:
+        return tr("Altro provento");
+    }
+  };
   const monthlySavings = overview.monthly.map((flow) => ({
     date: flow.month,
     label: flow.label,
@@ -343,24 +357,120 @@ export function Overview({ bundle, period, privacy, onNavigate, onOpenLedger, on
       </Card>
 
       <Card className="col-span-12" title={it.overview.passive} hint={it.overview.passiveHint}>
-        <div className="grid gap-5 sm:grid-cols-3 sm:gap-6">
+        <div className="grid gap-5 sm:grid-cols-3 xl:grid-cols-5 xl:gap-6">
           <Stat
             label={tr("Ultimi 12 mesi")}
-            value={<Money value={overview.passive.trailing} privacy={privacy} />}
+            value={<Money value={passive.trailing} privacy={privacy} />}
           />
           <Stat
             label={tr("Media mensile")}
-            value={<Money value={overview.passive.monthly_average} privacy={privacy} />}
+            value={<Money value={passive.monthly_average} privacy={privacy} />}
           />
           <div className="sm:border-l sm:border-line sm:pl-6">
-            <div className="label">{tr("Previsione 12 mesi, su base storica")}</div>
+            <div className="label">
+              {passive.forecast_basis === "scheduled"
+                ? tr("Previsione 12 mesi, dati inseriti")
+                : tr("Previsione 12 mesi, su base storica")}
+            </div>
             <div className="mt-1 text-[26px]">
-              <Money value={overview.passive.forecast_12m} privacy={privacy} tone="signed" />
+              <Money value={passive.forecast_12m} privacy={privacy} tone="signed" />
             </div>
           </div>
+          <Stat
+            label={tr("Yield on cost")}
+            value={privacy ? "•••••" : passive.yield_on_cost ?? "—"}
+            note={tr("Proventi 12 mesi sul costo")}
+          />
+          <Stat
+            label={tr("Yield corrente")}
+            value={privacy ? "•••••" : passive.current_yield ?? "—"}
+            note={tr("Proventi 12 mesi sul valore")}
+          />
+        </div>
+
+        <div className="mt-5 grid gap-5 border-t border-line pt-4 lg:grid-cols-2">
+          <section aria-labelledby="passive-calendar">
+            <h3 id="passive-calendar" className="label">
+              {tr("Prossimi 12 mesi")}
+            </h3>
+            {scheduledIncome.length === 0 ? (
+              <p className="mt-3 text-[12px] text-muted">
+                {tr("Nessun provento futuro inserito.")}
+              </p>
+            ) : (
+              <div className="mt-2 overflow-auto" role="region" aria-label={tr("Calendario proventi")} tabIndex={0}>
+                <table className="grid" aria-label={tr("Calendario proventi")}>
+                  <thead>
+                    <tr>
+                      <th>{tr("Data")}</th>
+                      <th>{tr("Provento")}</th>
+                      <th className="text-right">{tr("Lordo")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {scheduledIncome.map((item) => (
+                      <tr key={`${item.date}-${item.label}-${item.kind}`}>
+                        <td className="tnum text-[12px]">{formatDate(item.date)}</td>
+                        <td>
+                          <div className="text-[12px] font-520">{item.label}</div>
+                          <div className="text-[11px] text-muted">{incomeKindLabel(item.kind)}</div>
+                        </td>
+                        <td className="text-right">
+                          <Money value={item.gross} privacy={privacy} className="text-[12px]" />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+          <section aria-labelledby="passive-instruments">
+            <h3 id="passive-instruments" className="label">
+              {tr("Rendimento per strumento")}
+            </h3>
+            {passive.instruments.length === 0 ? (
+              <p className="mt-3 text-[12px] text-muted">{tr("Nessuno strumento in portafoglio.")}</p>
+            ) : (
+              <div className="mt-2 overflow-auto" role="region" aria-label={tr("Rendimento per strumento")} tabIndex={0}>
+                <table className="grid" aria-label={tr("Rendimento per strumento")}>
+                  <thead>
+                    <tr>
+                      <th>{tr("Strumento")}</th>
+                      <th className="text-right">{tr("Proventi 12 mesi")}</th>
+                      <th className="text-right">{tr("Yield on cost")}</th>
+                      <th className="text-right">{tr("Yield corrente")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {passive.instruments.map((item) => (
+                      <tr key={item.security_id}>
+                        <td>
+                          <div className="text-[12px] font-520">{item.name}</div>
+                          <div className="text-[11px] text-muted">{tr(item.kind_label)}</div>
+                        </td>
+                        <td className="text-right">
+                          <Money value={item.trailing_income} privacy={privacy} className="text-[12px]" />
+                        </td>
+                        <td className="tnum text-right text-[12px]">
+                          {privacy ? "•••••" : item.yield_on_cost ?? "—"}
+                        </td>
+                        <td className="tnum text-right text-[12px]">
+                          {privacy ? "•••••" : item.current_yield ?? "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
         </div>
         <p className="hairline mt-4 pt-3 text-[11px] leading-relaxed text-muted">
-          {tr("Proventi individuati per parola chiave (dividendi, cedole, interessi, affitti, rendite): è una stima, non un consiglio.")}
+          {tr("Proventi individuati per parola chiave (dividendi, cedole, interessi, affitti, rendite): è una stima, non un consiglio. Gli importi sono lordi; la ritenuta dipende da regole fiscali verificate e non è calcolata.")}
+          {passive.missing_fx.length > 0 && (
+            <> {tr("Esclusi per cambio mancante: {items}.", { items: passive.missing_fx.join(", ") })}</>
+          )}
         </p>
       </Card>
     </div>

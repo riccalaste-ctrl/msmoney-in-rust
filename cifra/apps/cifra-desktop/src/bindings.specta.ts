@@ -468,6 +468,18 @@ export type ImportUndoResultDto = {
 	bundle: DemoBundle,
 };
 
+/**  Voce del calendario dei proventi. */
+export type IncomeCalendarItemDto = {
+	date: string,
+	label: string,
+	kind: string,
+	kind_label: string,
+	gross: MoneyDto,
+	/**  Vero per una data successiva alla fine del periodo scelto. */
+	scheduled: boolean,
+	security_id: string | null,
+};
+
 /**  Insight locale con motivazione visibile. */
 export type InsightDto = {
 	id: string,
@@ -498,6 +510,21 @@ export type InstallmentDto = {
 	interest: MoneyDto,
 	principal: MoneyDto,
 	balance: MoneyDto,
+};
+
+/**  Rendimento dei proventi per singolo strumento. */
+export type InstrumentIncomeDto = {
+	security_id: string,
+	name: string,
+	kind_label: string,
+	trailing_income: MoneyDto,
+	cost: MoneyDto,
+	market_value: MoneyDto,
+	/**  Assente quando non ci sono proventi o il costo non è positivo. */
+	yield_on_cost: string | null,
+	/**  Assente quando non ci sono proventi o il valore non è positivo. */
+	current_yield: string | null,
+	event_count: number,
 };
 
 /**  Partita di fatturazione gestionale (non fiscale). */
@@ -649,6 +676,19 @@ export type PassiveIncomeDto = {
 	trailing: MoneyDto,
 	monthly_average: MoneyDto,
 	forecast_12m: MoneyDto,
+	/**
+	 *  `history` se la previsione usa solo i 12 mesi trascorsi; `scheduled` se
+	 *  esistono proventi futuri inseriti che superano lo storico.
+	 */
+	forecast_basis: string,
+	/**  Rendimento sul costo dell'intero portafoglio, assente senza costo. */
+	yield_on_cost: string | null,
+	/**  Rendimento corrente sul valore di mercato, assente senza valore. */
+	current_yield: string | null,
+	instruments: InstrumentIncomeDto[],
+	calendar: IncomeCalendarItemDto[],
+	/**  Voci escluse dai totali perché manca il cambio alla data. */
+	missing_fx: string[],
 };
 
 /**  Cambio password: la password attuale viene verificata contro il portachiavi. */

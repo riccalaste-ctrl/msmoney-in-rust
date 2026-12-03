@@ -1698,16 +1698,20 @@ pub fn passive_income(
     period: Period,
     base: Currency,
 ) -> Result<PassiveIncome, EngineError> {
-    let statement = income_statement(store, period, base)?;
+    // Il dato "ultimi 12 mesi" non dipende dal periodo scelto in UI: si ancora
+    // alla fine del periodo e parte dall'inizio del mese 11 mesi prima.
+    let end = period.end;
+    let start = end
+        .with_day(1)
+        .ok_or_else(|| EngineError::Invalid("data di fine periodo non valida".into()))?
+        .checked_sub_months(Months::new(11))
+        .unwrap_or(end);
+    let trailing_period = Period::new(start, end)?;
+    let statement = income_statement(store, trailing_period, base)?;
     let mut trailing = Money::zero(base);
     for item in &statement.income {
         let label = item.name.to_lowercase();
-        if [
-            "dividend", "cedol", "interess", "affitt", "rendit", "locazion",
-        ]
-        .iter()
-        .any(|needle| label.contains(needle))
-        {
+        if is_passive_income_label(&label) {
             trailing = trailing.checked_add(item.total)?;
         }
     }
@@ -1718,6 +1722,16 @@ pub fn passive_income(
         monthly_average,
         forecast_12m: Money::from_minor(monthly_minor * 12, base),
     })
+}
+
+/// Riconosce le categorie di provento usate dal motore e dal calendario.
+pub fn is_passive_income_label(label: &str) -> bool {
+    let label = label.to_lowercase();
+    [
+        "dividend", "cedol", "interess", "affitt", "rendit", "locazion",
+    ]
+    .iter()
+    .any(|needle| label.contains(needle))
 }
 
 /// Riga di esportazione del registro.

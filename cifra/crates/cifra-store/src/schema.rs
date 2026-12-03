@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 6;
+pub const SCHEMA_VERSION: u32 = 7;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -15,6 +15,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (4, MIGRATION_4),
     (5, MIGRATION_5),
     (6, MIGRATION_6),
+    (7, MIGRATION_7),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -573,4 +574,22 @@ CREATE TABLE benchmark_point (
     PRIMARY KEY (benchmark_id, on_date, source)
 );
 CREATE INDEX idx_benchmark_point_date ON benchmark_point (benchmark_id, on_date);
+"#;
+
+/// v7 — proventi datati per il calendario del reddito passivo.
+pub const MIGRATION_7: &str = r#"
+CREATE TABLE income_event (
+    id            TEXT PRIMARY KEY,
+    security_id   TEXT REFERENCES security(id) ON DELETE CASCADE,
+    account_id    TEXT NOT NULL REFERENCES account(id) ON DELETE RESTRICT,
+    entry_id      TEXT REFERENCES journal_entry(id) ON DELETE SET NULL,
+    kind          TEXT NOT NULL CHECK (kind IN ('dividend', 'coupon', 'rent', 'other')),
+    paid_on       TEXT NOT NULL,
+    gross_minor   INTEGER NOT NULL CHECK (gross_minor > 0),
+    currency      TEXT NOT NULL,
+    memo          TEXT NOT NULL DEFAULT '',
+    created_at    TEXT NOT NULL
+);
+CREATE INDEX idx_income_event_date ON income_event (paid_on);
+CREATE INDEX idx_income_event_security ON income_event (security_id, paid_on);
 "#;
