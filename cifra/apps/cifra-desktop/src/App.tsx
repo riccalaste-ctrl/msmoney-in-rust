@@ -16,6 +16,14 @@ import {
 } from "./lib/backend";
 import { formatDate, formatMonthYear } from "./lib/format";
 import { it, readLocale, setLocale, tr, type Locale } from "./lib/i18n";
+import {
+  defaultLeafFor,
+  navigationModel,
+  type Division,
+  type NavigationLeaf,
+  type ScreenId,
+  type ScreenSection,
+} from "./lib/navigation";
 import { desktop, isDesktop } from "./lib/tauri";
 import { Billing } from "./screens/Billing";
 import { Overview } from "./screens/Overview";
@@ -28,17 +36,7 @@ import { Planning } from "./screens/Planning";
 import { Settings } from "./screens/Settings";
 import { Import as ImportScreen } from "./screens/Import";
 
-export type ScreenId =
-  | "overview"
-  | "import"
-  | "ledger"
-  | "billing"
-  | "portfolio"
-  | "wealth"
-  | "reports"
-  | "analysis"
-  | "planning"
-  | "settings";
+export type { ScreenId, ScreenSection } from "./lib/navigation";
 export type Theme = "light" | "dark" | "system";
 export type Density = "comfortable" | "compact";
 
@@ -46,6 +44,7 @@ export interface ScreenProps {
   bundle: DemoBundle;
   period: PeriodBundle;
   privacy: boolean;
+  section?: ScreenSection;
   onNavigate: (screen: ScreenId) => void;
   onOpenLedger: (query: string) => void;
   theme: Theme;
@@ -75,26 +74,6 @@ const defaultSecurity: SecurityStateDto = {
   password_min_length: 8,
 };
 
-function navItems(): {
-  id: ScreenId;
-  label: string;
-  icon: Parameters<typeof Icon>[0]["name"];
-  group: string;
-}[] {
-  return [
-    { id: "overview", label: it.nav.overview, icon: "overview", group: it.nav.groupDaily },
-    { id: "import", label: it.nav.import, icon: "upload", group: it.nav.groupDaily },
-    { id: "ledger", label: it.nav.ledger, icon: "ledger", group: it.nav.groupDaily },
-    { id: "billing", label: it.nav.billing, icon: "ledger", group: it.nav.groupDaily },
-    { id: "portfolio", label: it.nav.portfolio, icon: "portfolio", group: it.nav.groupCapital },
-    { id: "wealth", label: it.nav.wealth, icon: "wealth", group: it.nav.groupCapital },
-    { id: "reports", label: it.nav.reports, icon: "analysis", group: it.nav.groupDecisions },
-    { id: "analysis", label: it.nav.analysis, icon: "analysis", group: it.nav.groupDecisions },
-    { id: "planning", label: it.nav.planning, icon: "planning", group: it.nav.groupDecisions },
-    { id: "settings", label: it.nav.settings, icon: "settings", group: it.nav.groupDecisions },
-  ];
-}
-
 function readTheme(): Theme {
   const stored = localStorage.getItem("cifra.theme");
   return stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
@@ -113,7 +92,7 @@ export function App({
 }: AppProps = {}) {
   const [unlocked, setUnlocked] = useState(initialUnlocked);
   const [bundle, setBundle] = useState<DemoBundle>(initialBundle ?? demo);
-  const [screen, setScreen] = useState<ScreenId>(initialScreen);
+  const [leafId, setLeafId] = useState(() => defaultLeafFor(initialScreen));
   const [periodIndex, setPeriodIndex] = useState(0);
   const [ledgerQuery, setLedgerQuery] = useState("");
   const [privacy, setPrivacy] = useState(false);
@@ -123,7 +102,18 @@ export function App({
   const [theme, setTheme] = useState<Theme>(() => initialTheme ?? readTheme());
   const [density, setDensity] = useState<Density>(() => initialDensity ?? readDensity());
   const [locale, setLocaleState] = useState<Locale>(readLocale);
-  const nav = navItems();
+  const { leaves, divisions } = useMemo(navigationModel, [locale]);
+  const current: NavigationLeaf = leaves.find((entry) => entry.id === leafId) ?? leaves[0]!;
+  const activeDivision: Division =
+    divisions.find((division) => division.leaves.some((leaf) => leaf.id === current.id)) ??
+    divisions[0]!;
+  const screen = current.screen;
+  const openDivision = useCallback((division: Division) => {
+    setLeafId(division.leaves[0]!.id);
+  }, []);
+  const openScreen = useCallback((next: ScreenId) => {
+    setLeafId(defaultLeafFor(next));
+  }, []);
 
   const handleLocale = useCallback((value: Locale) => {
     setLocale(value);
@@ -237,11 +227,11 @@ export function App({
   const period = periods[Math.min(periodIndex, Math.max(0, periods.length - 1))];
 
   const commands = useMemo<Command[]>(() => {
-    const items: Command[] = nav.map((entry) => ({
+    const items: Command[] = leaves.map((entry) => ({
       id: `nav-${entry.id}`,
       label: entry.label,
       group: tr("Vai a"),
-      run: () => setScreen(entry.id),
+      run: () => setLeafId(entry.id),
     }));
     items.push(
       {
@@ -258,11 +248,11 @@ export function App({
       },
     );
     return items;
-  }, [privacy, theme, handlePrivacy, locale]);
+  }, [leaves, privacy, theme, handlePrivacy, locale]);
 
   const openLedger = useCallback((query: string) => {
     setLedgerQuery(query);
-    setScreen("ledger");
+    setLeafId("ledger");
   }, []);
 
   const handleUnlock = async (password: string) => {
@@ -326,7 +316,8 @@ export function App({
     bundle,
     period,
     privacy,
-    onNavigate: setScreen,
+    section: current.section,
+    onNavigate: openScreen,
     onOpenLedger: openLedger,
     theme,
     density,
@@ -341,8 +332,6 @@ export function App({
     onLocale: handleLocale,
   };
 
-  const current = nav.find((entry) => entry.id === screen) ?? nav[0];
-
   return (
     <div className="flex min-h-screen flex-col">
       <header
@@ -352,7 +341,7 @@ export function App({
         <button
           type="button"
           className="flex items-center gap-2.5 rounded-md pr-2 text-left"
-          onClick={() => setScreen("overview")}
+          onClick={() => setLeafId(defaultLeafFor("overview"))}
           title={tr("Cifra, torna alla panoramica")}
         >
           <span className="grid h-7 w-7 place-items-center rounded-[8px] bg-brand text-on-brand">
@@ -362,37 +351,39 @@ export function App({
         </button>
 
         <span className="hidden h-5 w-px bg-line sm:block" />
-        <nav aria-label={tr("Macro-aree")} className="hidden items-center gap-1 xl:flex">
-          {(["overview", "import", "ledger", "billing", "portfolio", "wealth", "reports"] as ScreenId[]).map((id) => {
-            const entry = nav.find((item) => item.id === id);
-            if (!entry) return null;
-            return (
-              <button
-                key={id}
-                type="button"
-                className={`btn btn-ghost h-8 px-2.5 text-[12px] ${screen === id ? "bg-brand-soft text-brand-strong" : "text-ink-2"}`}
-                onClick={() => setScreen(id)}
-                aria-current={screen === id ? "page" : undefined}
-              >
-                {entry.label}
-              </button>
-            );
-          })}
+        <nav
+          aria-label={tr("Divisioni principali")}
+          className="hidden items-center gap-1 xl:flex"
+        >
+          {divisions.map((division) => (
+            <button
+              key={division.id}
+              type="button"
+              className={`btn btn-ghost h-8 px-2.5 text-[12px] ${activeDivision.id === division.id ? "bg-brand-soft text-brand-strong" : "text-ink-2"}`}
+              onClick={() => openDivision(division)}
+              aria-current={activeDivision.id === division.id ? "page" : undefined}
+            >
+              {division.label}
+            </button>
+          ))}
         </nav>
 
         <div className="flex min-w-0 items-center xl:hidden">
-          <label className="sr-only" htmlFor="section">
-            {tr("Sezione")}
+          <label className="sr-only" htmlFor="division">
+            {tr("Divisione")}
           </label>
           <select
-            id="section"
+            id="division"
             className="h-8 max-w-[150px] rounded-[6px] border border-line bg-raised px-2 text-[12px]"
-            value={screen}
-            onChange={(event) => setScreen(event.target.value as ScreenId)}
+            value={activeDivision.id}
+            onChange={(event) => {
+              const division = divisions.find((entry) => entry.id === event.target.value);
+              if (division) openDivision(division);
+            }}
           >
-            {nav.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.label}
+            {divisions.map((division) => (
+              <option key={division.id} value={division.id}>
+                {division.label}
               </option>
             ))}
           </select>
@@ -454,37 +445,55 @@ export function App({
         </button>
       </header>
 
+      <nav
+        aria-label={`${tr("Navigazione rapida")} · ${activeDivision.label}`}
+        className="flex gap-1 overflow-x-auto border-b border-line bg-panel px-4 py-2 lg:hidden"
+        data-print="hide"
+      >
+        {activeDivision.leaves.map((leaf) => (
+          <button
+            key={leaf.id}
+            type="button"
+            className={`btn btn-ghost h-8 shrink-0 px-2.5 text-[12px] ${
+              leafId === leaf.id ? "bg-brand-soft text-brand-strong" : "text-ink-2"
+            }`}
+            onClick={() => setLeafId(leaf.id)}
+            aria-current={leafId === leaf.id ? "page" : undefined}
+          >
+            <Icon name={leaf.icon} size={14} />
+            {leaf.label}
+          </button>
+        ))}
+      </nav>
+
       <div className="flex flex-1">
         <aside
+          aria-label={`${tr("Sezioni di")} ${activeDivision.label}`}
           className="hidden w-[208px] shrink-0 border-r border-line bg-panel px-2.5 py-4 lg:block"
           data-print="hide"
         >
-          {[it.nav.groupDaily, it.nav.groupCapital, it.nav.groupDecisions].map((group) => (
-            <div key={group} className="mb-5">
-              <div className="label px-2 pb-2">{group}</div>
-              <ul className="space-y-0.5">
-                {nav
-                  .filter((entry) => entry.group === group)
-                  .map((entry) => (
-                    <li key={entry.id}>
-                      <button
-                        type="button"
-                        onClick={() => setScreen(entry.id)}
-                        aria-current={screen === entry.id ? "page" : undefined}
-                        className={`flex w-full items-center gap-2.5 rounded-[7px] px-2 py-1.5 text-left text-[13px] transition-colors ${
-                          screen === entry.id
-                            ? "bg-brand-soft font-560 text-brand-strong"
-                            : "text-ink-2 hover:bg-base"
-                        }`}
-                      >
-                        <Icon name={entry.icon} size={16} />
-                        {entry.label}
-                      </button>
-                    </li>
-                  ))}
-              </ul>
-            </div>
-          ))}
+          <div className="mb-5">
+            <div className="label px-2 pb-2">{tr("Sezione")}</div>
+            <ul className="space-y-0.5">
+              {activeDivision.leaves.map((leaf) => (
+                <li key={leaf.id}>
+                  <button
+                    type="button"
+                    onClick={() => setLeafId(leaf.id)}
+                    aria-current={leafId === leaf.id ? "page" : undefined}
+                    className={`flex w-full items-center gap-2.5 rounded-[7px] px-2 py-1.5 text-left text-[13px] transition-colors ${
+                      leafId === leaf.id
+                        ? "bg-brand-soft font-560 text-brand-strong"
+                        : "text-ink-2 hover:bg-base"
+                    }`}
+                  >
+                    <Icon name={leaf.icon} size={16} />
+                    {leaf.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
 
           <div className="mt-8 rounded-[8px] border border-line bg-base p-3">
             <div className="label">{tr("Archivio")}</div>
@@ -505,7 +514,13 @@ export function App({
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <div className="label">{it.app.demo}</div>
-                <h1 className="mt-1 text-[24px] font-semibold tracking-tight">{current?.label ?? it.nav.overview}</h1>
+                <h1 className="mt-1 text-[24px] font-semibold tracking-tight">
+                  {activeDivision.label}{" "}
+                  <span className="mx-1.5 text-muted" aria-hidden="true">
+                    /
+                  </span>{" "}
+                  {current.label}
+                </h1>
               </div>
               <div className="flex items-center gap-2 text-[12px] text-muted">
                 <span className="chip">{formatMonthYear(period.start)}</span>

@@ -4,9 +4,12 @@ Idee fuori ambito rispetto al task corrente. Restano qui finché non vengono pro
 
 ## UI e navigazione
 
-- [ ] **Gerarchia di navigazione in stile Microsoft Money.**
-  - Il menu superiore mostra solo le **divisioni principali** (es. Panoramica, Registro, Portafoglio, Patrimonio, Analisi, Pianificazione).
-  - Il menu laterale sinistro mostra la **navigazione interna alla divisione selezionata**, non le stesse voci del menu superiore.
-  - Obiettivo: eliminare le ripetizioni attuali tra barra superiore e sidebar (es. «Patrimonio» e «Portafoglio» presenti in entrambe) e rendere evidente dove ci si trova.
-  - La selezione della divisione superiore deve aggiornare il contenuto della sidebar; la voce attiva va indicata in entrambi i livelli senza duplicare i comandi.
-  - Da pianificare quando si riapre la UI di portafoglio (M3-05) o la UI di analisi (M4-09), con verifica di accessibilità, responsive e Privacy Mode.
+- [x] **Gerarchia di navigazione in stile Microsoft Money.** Chiusa il 2026-12-03 in M1-05a.
+  - Il menu superiore mostra solo le cinque **divisioni principali**: Quotidiano, Portafoglio, Patrimonio, Decisioni, Sistema.
+  - La sidebar mostra solo le sezioni interne alla divisione attiva; nessuna etichetta è ripetuta tra i due livelli.
+  - Portafoglio e Patrimonio hanno viste interne proprie: Portafoglio → Posizioni/Allocazione, Patrimonio → Sintesi/Voci patrimoniali.
+  - Sotto 1024 px la navigazione interna resta raggiungibile con una barra compatta orizzontale; la divisione si sceglie dal selettore in testata.
+
+- [x] **Leggibilità dei rami finali del Sankey.** Chiusa il 2026-12-03 in M2-03.
+  - Le categorie sono raggruppate sotto il gruppo di spesa che le finanzia, così i flussi non si intervallano e non si sovrappongono nell'ultima colonna.
+  - Risparmio separato in cima e etichette con alone per restare leggibili sopra i flussi.

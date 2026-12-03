@@ -11,8 +11,9 @@ import {
 } from "../lib/format";
 import { it, tr } from "../lib/i18n";
 
-export function Portfolio({ bundle, privacy }: ScreenProps) {
+export function Portfolio({ bundle, privacy, section = "positions" }: ScreenProps) {
   const portfolio = bundle.portfolio;
+  const allocation = section === "allocation";
   return (
     <div className="grid grid-cols-12 gap-4">
       <Card className="col-span-12" title={it.portfolio.title} hint={`${it.portfolio.positions} · ${formatDate(portfolio.as_of)}`}>
@@ -42,7 +43,8 @@ export function Portfolio({ bundle, privacy }: ScreenProps) {
         </p>
       </Card>
 
-      <Card className="col-span-12 2xl:col-span-8" title={it.portfolio.positions}>
+      {!allocation && (
+      <Card className="col-span-12" title={it.portfolio.positions}>
         {portfolio.positions.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-muted">{it.portfolio.empty}</p>
         ) : (
@@ -109,8 +111,10 @@ export function Portfolio({ bundle, privacy }: ScreenProps) {
           </div>
         )}
       </Card>
+      )}
 
-      <Card className="col-span-12 2xl:col-span-4" title={it.portfolio.allocation}>
+      {allocation && (
+      <Card className="col-span-12" title={it.portfolio.allocation}>
         <ul className="space-y-4">
           {portfolio.allocation.map((slice, index) => (
             <li key={slice.label}>
@@ -141,6 +145,7 @@ export function Portfolio({ bundle, privacy }: ScreenProps) {
           {tr("La composizione usa i valori di mercato dei lotti. Nessun ribilanciamento automatico: gli obiettivi di allocazione sono scelte dell'utente.")}
         </div>
       </Card>
+      )}
     </div>
   );
 }

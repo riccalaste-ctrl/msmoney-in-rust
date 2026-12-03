@@ -4,6 +4,7 @@ import type { SankeyDto } from "../bindings.specta";
 import type { SankeyNodeDto } from "../bindings.specta";
 import { formatMoney } from "../lib/format";
 import { it, tr } from "../lib/i18n";
+import { sankeyNodeOrder } from "../lib/sankey-layout";
 import { layoutOrder, nextNodeId, type NavNode } from "../lib/sankey-nav";
 import { Icon } from "./Icons";
 
@@ -12,6 +13,7 @@ interface FlowNode {
   label: string;
   kind: string;
   amount: number;
+  order?: number;
   value?: number;
   x0?: number;
   x1?: number;
@@ -101,16 +103,24 @@ export function SankeyChart({
         value: link.amount.minor,
       }));
     if (nodes.length === 0 || links.length === 0) return null;
+    const order = sankeyNodeOrder(
+      nodes,
+      links.map((link) => ({ source: String(link.source), target: String(link.target) })),
+    );
     try {
       const layout = sankey<FlowNode, FlowLink>()
         .nodeId((node) => node.id)
         .nodeWidth(11)
         .nodePadding(15)
+        .nodeSort((a, b) => (a.order ?? 0) - (b.order ?? 0))
         .extent([
           [4, 8],
           [WIDTH - 178, HEIGHT - 8],
         ]);
-      return layout({ nodes: nodes.map((node) => ({ ...node })), links: links.map((link) => ({ ...link })) });
+      return layout({
+        nodes: nodes.map((node) => ({ ...node, order: order.get(node.id) ?? 0 })),
+        links: links.map((link) => ({ ...link })),
+      });
     } catch {
       return null;
     }
@@ -273,7 +283,10 @@ export function SankeyChart({
                       textAnchor={lastColumn ? "end" : "start"}
                       fontSize={10.5}
                       fill="var(--text-secondary)"
-                      style={{ fontFamily: "var(--font-sans)" }}
+                      stroke="var(--bg-panel)"
+                      strokeWidth={3}
+                      strokeLinejoin="round"
+                      style={{ fontFamily: "var(--font-sans)", paintOrder: "stroke" }}
                     >
                       {label}
                     </text>

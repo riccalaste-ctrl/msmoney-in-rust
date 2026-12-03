@@ -53,8 +53,9 @@ Regole: mai `#000000` né `#FFFFFF` come sfondo di pagina; positivo/negativo **s
 ## 4bis. Layout
 - Finestra minima 1100×680; ottimizzata 1366×768 → 2560×1440; scalatura Windows 100–200% testata.
 - **Struttura:** barra superiore (macro-aree, ricerca/Command Palette, Privacy Mode, blocco, periodo globale) · barra laterale contestuale (azioni rapide e sotto-sezioni, comprimibile) · area centrale. Barra di stato: stato cifratura, ultimo salvataggio, ultimo aggiornamento prezzi.
-- **Macro-aree:** Panoramica · Conti · Scadenze · Fatturazione · Portafoglio · Budget e pianificazione · Rendiconti · Patrimonio · Analisi.
-- Il layout deve ridursi con grazia sotto 1280 px e prevedere fin da ora lo slot "navigazione compatta" (utile poi per tablet), senza implementarlo.
+- **Divisioni principali:** Quotidiano · Portafoglio · Patrimonio · Decisioni · Sistema. Il menu superiore non ripete mai le voci della sidebar.
+- **Sidebar contestuale:** contiene solo le sezioni interne alla divisione attiva (es. Portafoglio → Posizioni · Allocazione; Patrimonio → Sintesi · Voci patrimoniali). Sotto 1024 px le stesse sezioni restano raggiungibili con una barra compatta orizzontale sotto la testata.
+- Il layout deve ridursi con grazia sotto 1280 px mantenendo la navigazione interna compatta.
 
 ## 5. Panoramica (schermata iniziale)
 Griglia a 12 colonne, gap 16 px.
@@ -69,7 +70,7 @@ Ogni card: titolo, cifra principale, una micro-visualizzazione, stato (ok/attenz
 - **Disavanzo:** se le uscite superano le entrate, nodo sorgente "Dal patrimonio" visibile e spiegato nel tooltip.
 - **Invariante:** Σ ingressi = Σ uscite per ogni nodo (i dati arrivano da `cifra-engine`, mai calcolati nel front-end). Test: il totale del Sankey coincide con il rendiconto.
 - Confronto periodi: nodi del periodo precedente come "ombra" con variazione in %; tooltip con importo, quota, variazione.
-- Libreria: `d3-sankey` (layout) + SVG proprio. Nodi minori sotto soglia raggruppati in "Altro". Etichette sempre leggibili (nessuna sovrapposizione), vista tabellare alternativa, modalità tastiera (frecce tra nodi, Invio = drill-down).
+- Libreria: `d3-sankey` (layout) + SVG proprio. Nodi minori sotto soglia raggruppati in "Altro". Ordine stabile per gruppo (categorie contigue sotto il gruppo che le finanzia, gruppi per importo) così i rami finali non si sovrappongono; etichette con alone sul fondo pannello. Vista tabellare alternativa, modalità tastiera (frecce tra nodi, Invio = drill-down).
 
 ## 6. Registro (cuore operativo)
 Griglia stile foglio di calcolo: celle modificabili in linea, **virtualizzata** (TanStack Table + Virtual), 100k righe fluide.

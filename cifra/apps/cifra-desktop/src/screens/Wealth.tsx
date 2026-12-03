@@ -73,8 +73,9 @@ function HistoryChart({ points, privacy }: { points: HistoryPointDto[]; privacy:
   );
 }
 
-export function Wealth({ bundle, privacy }: ScreenProps) {
+export function Wealth({ bundle, privacy, section = "summary" }: ScreenProps) {
   const wealth = bundle.wealth;
+  const assetsOnly = section === "assets";
   const net = wealth.net_worth;
   const slices = [
     { label: it.wealth.liquid, value: net.liquid, color: "var(--cat-2)" },
@@ -85,6 +86,8 @@ export function Wealth({ bundle, privacy }: ScreenProps) {
 
   return (
     <div className="grid grid-cols-12 gap-4">
+      {!assetsOnly && (
+      <>
       <Card className="col-span-12 xl:col-span-7" title={it.wealth.net} hint={formatDate(wealth.as_of)}>
         <div className="hero-figure text-[40px]">
           <Money value={net.net} privacy={privacy} />
@@ -122,7 +125,10 @@ export function Wealth({ bundle, privacy }: ScreenProps) {
           <Stat label={tr("Passività")} value={<Money value={net.liabilities} privacy={privacy} />} tone="neg" />
         </div>
       </Card>
+      </>
+      )}
 
+      {assetsOnly && (
       <Card className="col-span-12" title={it.wealth.assets} hint={tr("Valutazioni non transazionali")}>
         {wealth.assets.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-muted">{it.wealth.empty}</p>
@@ -153,6 +159,7 @@ export function Wealth({ bundle, privacy }: ScreenProps) {
           </table>
         )}
       </Card>
+      )}
     </div>
   );
 }
