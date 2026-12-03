@@ -962,9 +962,12 @@ export type SecurityDto = {
 };
 
 /**
- *  Richiesta di acquisto, vendita, dividendo, cedola, split, commissione o
- *  trasferimento. I campi non pertinenti al tipo sono ignorati; quelli
- *  necessari vengono validati dal motore.
+ *  Richiesta di acquisto, vendita, permuta, dividendo, cedola, split,
+ *  commissione o trasferimento. I campi non pertinenti al tipo sono ignorati;
+ *  quelli necessari vengono validati dal motore. Una permuta usa
+ *  `destination_security_id` e `destination_quantity`; se
+ *  `destination_account_id` manca, il titolo acquistato resta nello stesso
+ *  conto titoli.
  */
 export type SecurityOperationInput = {
 	kind: SecurityOperationKind,
@@ -973,7 +976,7 @@ export type SecurityOperationInput = {
 	/**  Strumento acquistato in una permuta. */
 	destination_security_id?: string | null,
 	/**
-	 *  Conto titoli per acquisto/vendita/split/trasferimento; per una
+	 *  Conto titoli per acquisto/vendita/permuta/split/trasferimento; per una
 	 *  commissione è il conto di liquidità da addebitare.
 	 */
 	account_id: string,
