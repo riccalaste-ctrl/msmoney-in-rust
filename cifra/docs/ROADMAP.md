@@ -105,7 +105,7 @@ state eseguite in questa sessione, salvo M0-15.
 | M3-06 | `rules/IT/*.toml` non hanno `verified_on`/`verified_by`; `TaxRules::is_verified` esiste ma non c'è il simulatore «se vendo oggi» | No: **[CONFERMA]** commercialista |
 | M3-07 | `tax.rs` calcola bollo/IVAFE/IVIE; manca il report fiscale con fonti in UI | Sì, dopo M3-06 |
 | M3-08 | Schema v6 con benchmark importati, confronto replicato con gli stessi flussi, API/Tauri e card «Confronto benchmark»; `Attribution` mantiene l'identità di DOMAIN §6 nei test | Sì, chiuso |
-| M3-09 | Nessun tipo/operazione cripto nel core né nella UI | Sì |
+| M3-09 | Cripto: quantità frazionarie a 18 decimali, permuta atomica tra strumenti con scarico lotti e nuovo lotto, commissioni separate; l'applicazione dell'aliquota resta in M3-06 (bloccata dalle conferme fiscali) | Sì, chiuso |
 | M3-10 | `returns.rs` ha `yield_on_cost`; mancano calendario dividendi/cedole e previsione 12 mesi | Sì |
 | M4-01 | `Wealth.tsx` e `WealthDto` hanno storia 24 mesi e valutazioni datate; `real_value` esiste in `cifra-invest` ma non è collegato al patrimonio | Sì |
 | M4-02 | `analysis.rs` ha allocazione, HHI e TER; non ci sono area/settore/look-through | Sì |
@@ -293,7 +293,14 @@ state eseguite in questa sessione, salvo M0-15.
   - [x] API `GET /api/benchmarks`, `POST /api/benchmarks/import`, `POST /api/benchmarks/compare`, comandi Tauri e bridge TypeScript; UI Portafoglio con selettore, rendimenti, differenza, valori iniziale/finale, import inline, esiti ed errori, i18n IT/EN e mascheramento Privacy Mode.
   - [x] Test: parser CSV, persistenza e migrazione, motore con flussi, storia corta, valuta USD, portafoglio vuoto, API import/confronto/reimport, SSR della card; verifica live su archivio nuovo: indice 100→105 = `5,0%`, portafoglio `0,4%`, differenza `-4,5%`, valori `26.544,00 €`→`27.871,20 €`, e gli stessi numeri dopo riavvio del dev server.
   - [x] Verifica finale: `cargo test --workspace` **184 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **87 pass / 380 expect**, `tsc -b`, build, `ladle:build` e Playwright **32/32** (5,6 min, compresa la matrice visiva 176 riferimenti e axe).
-- [~] **M3-09 (M) Cripto:** quantità frazionarie, permute, regole dedicate.
+- [x] **M3-09 (M) Cripto:** quantità frazionarie, permute, regole dedicate. (commit `5d6bf55`)
+  - [x] Quantità decimali già conservate a 18 decimali dai lotti; acquisto/vendita di frazioni senza arrotondamenti intermedi.
+  - [x] Nuova operazione atomica `swap`: cede una quantità dello strumento di partenza al prezzo dichiarato, scarica i lotti con il metodo scelto, crea il lotto dello strumento acquistato con costo pari al controvalore, registra plus/minusvalenza e commissioni. Nessun conto di liquidità viene movimentato per il controvalore; le commissioni sì.
+  - [x] Validazioni esplicite: strumenti diversi, stessa valuta, quantità positive, controvalore non nullo, conto di destinazione opzionale (default stesso conto), giacenza sufficiente. La scrittura resta bilanciata e l'undo ripristina lotti e scarichi.
+  - [x] UI: voce «Permuta», select «Strumento acquistato», «Quantità acquistata», metodo di scarico e nota; i18n IT/EN.
+  - [x] Regole dedicate: `IncomeKind::Crypto` e `crypto_rate` esistono già nei dati fiscali per anno, ma la loro applicazione e il simulatore restano in M3-06, che attende la verifica del commercialista; nessuna aliquota è stata inventata.
+  - [x] Test: permuta cripto con 0,5 BTC → 0,25 BTC/0,1 ETH, costo 7.500 €, plusvalenza 2.500 €, commissioni 5 €, liquidità invariata per il controvalore, scrittura bilanciata; test esistenti su 18 decimali.
+  - [x] Verifica finale: `cargo test --workspace` **186 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **89 pass**, `tsc -b`, build, `ladle:build` e Playwright **32/32**.
 - [~] **M3-10 (M) Reddito passivo:** calendario dividendi/cedole/scadenze, yield on cost, previsione a 12 mesi.
 
 ## M4 — Analisi e pianificazione

@@ -79,9 +79,9 @@ Griglia stile foglio di calcolo: celle modificabili in linea, **virtualizzata** 
 - Autocompletamento beneficiario/categoria da storico. Importi con parser italiano (`1.234,56`) e calcolo in linea (`=120+45,5`).
 
 ### Operazioni titoli (Portafoglio)
-- Una sola card contestuale: il tipo di operazione (acquisto, vendita, dividendo, cedola, split, commissione, trasferimento) mostra solo i campi necessari; griglia 1 colonna sotto 640 px, 2 fino a 1280 px, 4 sopra.
+- Una sola card contestuale: il tipo di operazione (acquisto, vendita, permuta, dividendo, cedola, split, commissione, trasferimento) mostra solo i campi necessari; griglia 1 colonna sotto 640 px, 2 fino a 1280 px, 4 sopra. La permuta aggiunge «Strumento acquistato» e «Quantità acquistata», riusa il conto titoli di partenza e mostra il metodo di scarico.
 - Etichette sempre visibili sopra il campo, importi con `tabular-nums` e parser italiano; il conto titoli e quello di liquidità si scelgono per nome, mai per ID.
-- Esito inline: successo in `--pos`, errore in `--neg` con `role="status"`/`role="alert"`; il pulsante resta disabilitato durante l'invio. Le note sui limiti (commissioni come spesa, split senza scarichi, trasferimento dell'intera posizione) stanno sotto il form in `--text-muted`.
+- Esito inline: successo in `--pos`, errore in `--neg` con `role="status"`/`role="alert"`; il pulsante resta disabilitato durante l'invio. Le note sui limiti (commissioni come spesa separata anche in permuta, split senza scarichi, trasferimento dell'intera posizione) stanno sotto il form in `--text-muted`.
 - La testata del Portafoglio separa P/L latente, P/L realizzato e rendimento sul costo; sotto, una riga con rendimento del periodo, valore iniziale/finale e flussi netti. Il rendimento è già formattato dal motore, con "—" quando la base non è positiva.
 
 ### Benchmark (Portafoglio)
