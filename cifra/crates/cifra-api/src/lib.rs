@@ -22,7 +22,7 @@ use cifra_domain::{
 use cifra_engine as engine;
 use cifra_import::{BankProfile, ColumnMap, Format};
 use cifra_invest::{
-    lots::{dispose, LotPosition},
+    lots::{dispose, DisposalOutcome, LotPosition},
     portfolio as invest_portfolio, Position,
 };
 use cifra_market as market;
@@ -606,6 +606,10 @@ pub struct SecurityDto {
 pub enum SecurityOperationKind {
     Buy,
     Sell,
+    /// Permuta: cede una quantità del titolo di partenza e acquista il titolo
+    /// di destinazione senza passare dalla liquidità (le commissioni restano
+    /// una spesa separata).
+    Swap,
     Dividend,
     Coupon,
     Split,
@@ -613,21 +617,30 @@ pub enum SecurityOperationKind {
     Transfer,
 }
 
-/// Richiesta di acquisto, vendita, dividendo, cedola, split, commissione o
-/// trasferimento. I campi non pertinenti al tipo sono ignorati; quelli
-/// necessari vengono validati dal motore.
+/// Richiesta di acquisto, vendita, permuta, dividendo, cedola, split,
+/// commissione o trasferimento. I campi non pertinenti al tipo sono ignorati;
+/// quelli necessari vengono validati dal motore. Una permuta usa
+/// `destination_security_id` e `destination_quantity`; se
+/// `destination_account_id` manca, il titolo acquistato resta nello stesso
+/// conto titoli.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct SecurityOperationInput {
     pub kind: SecurityOperationKind,
     pub date: String,
     pub security_id: Option<String>,
-    /// Conto titoli per acquisto/vendita/split/trasferimento; per una
+    /// Strumento acquistato in una permuta.
+    #[serde(default)]
+    pub destination_security_id: Option<String>,
+    /// Conto titoli per acquisto/vendita/permuta/split/trasferimento; per una
     /// commissione è il conto di liquidità da addebitare.
     pub account_id: String,
     pub cash_account_id: Option<String>,
     pub destination_account_id: Option<String>,
     /// Quantità in forma decimale canonica (`10`, `0.5`).
     pub quantity: Option<String>,
+    /// Quantità acquistata dello strumento di destinazione in una permuta.
+    #[serde(default)]
+    pub destination_quantity: Option<String>,
     /// Prezzo unitario in forma decimale canonica.
     pub unit_price: Option<String>,
     pub fees_minor: Option<i64>,
@@ -2912,6 +2925,7 @@ impl Api {
         match input.kind {
             SecurityOperationKind::Buy => self.security_buy(input, date, &account),
             SecurityOperationKind::Sell => self.security_sell(input, date, &account),
+            SecurityOperationKind::Swap => self.security_swap(input, date, &account),
             SecurityOperationKind::Dividend | SecurityOperationKind::Coupon => {
                 self.security_income(input, date, &account)
             }
@@ -3142,6 +3156,147 @@ impl Api {
             postings,
         )?;
         self.store.insert_entry(&entry)?;
+        self.record_disposals(&outcome, entry_id, date, gross, method)?;
+        Ok(())
+    }
+
+    /// Permuta due strumenti senza movimentare liquidità: il controvalore
+    /// della cessione diventa il costo del nuovo lotto, le commissioni sono
+    /// una spesa e la plusvalenza/minusvalenza resta quella realizzata.
+    fn security_swap(
+        &mut self,
+        input: &SecurityOperationInput,
+        date: NaiveDate,
+        account: &Account,
+    ) -> Result<(), ApiError> {
+        if account.kind != AccountKind::SecurityHolding {
+            return Err(ApiError::Invalid("conto titoli non valido".into()));
+        }
+        let security = self.load_security(input.security_id.as_deref())?;
+        let destination_security = self.load_security(input.destination_security_id.as_deref())?;
+        if destination_security.id == security.id {
+            return Err(ApiError::Invalid(
+                "i due strumenti della permuta coincidono".into(),
+            ));
+        }
+        if destination_security.currency != security.currency {
+            return Err(ApiError::Invalid(
+                "i due strumenti della permuta devono avere la stessa valuta".into(),
+            ));
+        }
+        let destination = match input.destination_account_id.as_deref() {
+            Some(id) => self.load_account(id)?,
+            None => account.clone(),
+        };
+        if destination.kind != AccountKind::SecurityHolding {
+            return Err(ApiError::Invalid(
+                "il conto di destinazione deve essere un conto titoli".into(),
+            ));
+        }
+        if destination.currency != security.currency {
+            return Err(ApiError::Invalid(
+                "titolo e conti devono avere la stessa valuta".into(),
+            ));
+        }
+        let quantity = parse_quantity(input.quantity.as_deref(), "quantità ceduta")?;
+        let destination_quantity =
+            parse_quantity(input.destination_quantity.as_deref(), "quantità acquistata")?;
+        let price = parse_non_negative(input.unit_price.as_deref(), "prezzo")?;
+        let fees = Money::from_minor(parse_fees(input.fees_minor)?, security.currency);
+        let gross = Money::from_major(
+            quantity * price,
+            security.currency,
+            cifra_money::RoundingPolicy::HalfEven,
+        )?;
+        if gross.is_zero() {
+            return Err(ApiError::Invalid("controvalore nullo".into()));
+        }
+        let method = parse_cost_method(input.method.as_deref())?;
+        let disposals = self.store.disposals()?;
+        let lots = self
+            .store
+            .lots(Some(security.id))?
+            .into_iter()
+            .filter(|lot| lot.account_id == account.id)
+            .filter_map(|lot| {
+                let remaining = lot.qty_open_at(date, &disposals);
+                (remaining > Decimal::ZERO).then(|| {
+                    LotPosition::new(
+                        lot.id.to_string(),
+                        lot.acquired_on,
+                        remaining,
+                        lot.unit_cost,
+                    )
+                })
+            })
+            .collect::<Vec<_>>();
+        let outcome = dispose(&lots, quantity, gross, method)
+            .map_err(|error| ApiError::Invalid(error.to_string()))?;
+        let cash = if fees.is_zero() {
+            None
+        } else {
+            Some(self.cash_account(input)?)
+        };
+        let category =
+            self.operation_category(input.category_id.as_deref(), CategoryKind::Expense)?;
+        // Il costo unitario deriva dal controvalore in centesimi: il lotto
+        // acquistato vale esattamente quanto la cessione, senza perdite di cent.
+        // Le commissioni sono pagate dalla liquidità e restano una spesa.
+        let unit_cost = Decimal::from(gross.minor()) / (Decimal::from(100) * destination_quantity);
+        let entry_id = cifra_domain::EntryId::new();
+        let lot = Lot {
+            id: LotId::new(),
+            security_id: destination_security.id,
+            account_id: destination.id,
+            opened_entry_id: Some(entry_id),
+            qty_open: destination_quantity,
+            unit_cost,
+            cost_currency: destination_security.currency,
+            acquired_on: date,
+            fees: Money::zero(destination_security.currency),
+        };
+        let mut postings = vec![
+            Posting::new(entry_id, destination.id, gross).with_security(
+                destination_quantity,
+                unit_cost,
+                Some(lot.id),
+            ),
+            Posting::new(entry_id, account.id, outcome.cost.checked_neg()?)
+                .with_security(quantity, price, None),
+        ];
+        if let Some(cash) = cash {
+            postings.push(Posting::new(entry_id, cash.id, fees.checked_neg()?));
+            let (expense, _) = self.system_account(AccountKind::Expense, security.currency)?;
+            let mut posting = Posting::new(entry_id, expense, fees);
+            if let Some(category) = &category {
+                posting = posting.with_category(category.id);
+            }
+            postings.push(posting);
+        }
+        if !outcome.gain.is_zero() {
+            let (income, _) = self.system_account(AccountKind::Income, security.currency)?;
+            postings.push(Posting::new(entry_id, income, outcome.gain.checked_neg()?));
+        }
+        let entry = self.security_entry(
+            entry_id,
+            date,
+            &memo_or(&input.memo, "Permuta titoli"),
+            postings,
+        )?;
+        self.store.insert_entry(&entry)?;
+        self.store.insert_lot(&lot)?;
+        self.record_disposals(&outcome, entry_id, date, gross, method)?;
+        Ok(())
+    }
+
+    fn record_disposals(
+        &mut self,
+        outcome: &DisposalOutcome,
+        entry_id: cifra_domain::EntryId,
+        date: NaiveDate,
+        gross: Money,
+        method: CostMethod,
+    ) -> Result<(), ApiError> {
         let mut allocated_minor = 0_i64;
         let mut cumulative_qty = Decimal::ZERO;
         for (index, slice) in outcome.slices.iter().enumerate() {
@@ -6440,6 +6595,8 @@ mod tests {
             kind: SecurityOperationKind::Buy,
             date: "2026-11-20".into(),
             security_id: Some(etf_id.clone()),
+            destination_security_id: None,
+            destination_quantity: None,
             account_id: broker_id.clone(),
             cash_account_id: Some(checking_id.clone()),
             destination_account_id: None,
@@ -6467,6 +6624,8 @@ mod tests {
             kind: SecurityOperationKind::Sell,
             date: "2026-11-21".into(),
             security_id: Some(etf_id.clone()),
+            destination_security_id: None,
+            destination_quantity: None,
             account_id: broker_id.clone(),
             cash_account_id: Some(checking_id.clone()),
             destination_account_id: None,
@@ -6530,6 +6689,8 @@ mod tests {
                 kind,
                 date: "2026-11-22".into(),
                 security_id: Some(etf_id.clone()),
+                destination_security_id: None,
+                destination_quantity: None,
                 account_id: broker_id.clone(),
                 cash_account_id: Some(checking_id.clone()),
                 destination_account_id: None,
@@ -6550,6 +6711,8 @@ mod tests {
             kind: SecurityOperationKind::Fee,
             date: "2026-11-23".into(),
             security_id: None,
+            destination_security_id: None,
+            destination_quantity: None,
             account_id: checking_id.clone(),
             cash_account_id: None,
             destination_account_id: None,
@@ -6576,6 +6739,8 @@ mod tests {
             kind: SecurityOperationKind::Split,
             date: "2026-11-24".into(),
             security_id: Some(bond_id.clone()),
+            destination_security_id: None,
+            destination_quantity: None,
             account_id: broker_id.clone(),
             cash_account_id: None,
             destination_account_id: None,
@@ -6617,6 +6782,8 @@ mod tests {
             kind: SecurityOperationKind::Transfer,
             date: "2026-11-25".into(),
             security_id: Some(bond_id.clone()),
+            destination_security_id: None,
+            destination_quantity: None,
             account_id: broker_id.clone(),
             cash_account_id: None,
             destination_account_id: Some(second.clone()),
@@ -6663,6 +6830,8 @@ mod tests {
                 kind: SecurityOperationKind::Sell,
                 date: "2026-11-26".into(),
                 security_id: Some(etf_id.clone()),
+                destination_security_id: None,
+                destination_quantity: None,
                 account_id: broker_id,
                 cash_account_id: Some(checking_id),
                 destination_account_id: None,
@@ -6737,6 +6906,145 @@ mod tests {
             .find(|position| position.security_id == etf_id)
             .unwrap();
         assert_eq!(position.price, "120");
+    }
+
+    #[test]
+    fn crypto_swap_moves_fractional_lots_and_realizes_gain() {
+        let mut api = demo_api();
+        let broker = api
+            .store
+            .accounts_of_kind(AccountKind::SecurityHolding)
+            .unwrap()
+            .into_iter()
+            .next()
+            .unwrap();
+        let checking = api
+            .store
+            .accounts_of_kind(AccountKind::Asset)
+            .unwrap()
+            .into_iter()
+            .find(|account| account.name == "Conto corrente")
+            .unwrap();
+        let expense = api
+            .store
+            .categories()
+            .unwrap()
+            .into_iter()
+            .find(|category| category.kind == CategoryKind::Expense)
+            .unwrap();
+        let btc = Security::new("Bitcoin", SecurityKind::Crypto, Currency::EUR);
+        let eth = Security::new("Ether", SecurityKind::Crypto, Currency::EUR);
+        api.store.insert_security(&btc).unwrap();
+        api.store.insert_security(&eth).unwrap();
+        let as_of = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
+        let realized_before = api.portfolio(as_of).unwrap().realized_gain.minor;
+        let cash_before = api.store.balance(checking.id, as_of).unwrap().minor();
+
+        api.execute_security_operation(&SecurityOperationInput {
+            kind: SecurityOperationKind::Buy,
+            date: "2026-11-20".into(),
+            security_id: Some(btc.id.to_string()),
+            destination_security_id: None,
+            destination_quantity: None,
+            account_id: broker.id.to_string(),
+            cash_account_id: Some(checking.id.to_string()),
+            destination_account_id: None,
+            quantity: Some("0.5".into()),
+            unit_price: Some("20000".into()),
+            fees_minor: Some(100),
+            amount_minor: None,
+            category_id: Some(expense.id.to_string()),
+            method: None,
+            ratio: None,
+            memo: "Acquisto BTC".into(),
+        })
+        .unwrap();
+        api.execute_security_operation(&SecurityOperationInput {
+            kind: SecurityOperationKind::Swap,
+            date: "2026-11-21".into(),
+            security_id: Some(btc.id.to_string()),
+            destination_security_id: Some(eth.id.to_string()),
+            destination_quantity: Some("0.1".into()),
+            account_id: broker.id.to_string(),
+            cash_account_id: Some(checking.id.to_string()),
+            destination_account_id: None,
+            quantity: Some("0.25".into()),
+            unit_price: Some("30000".into()),
+            fees_minor: Some(500),
+            amount_minor: None,
+            category_id: Some(expense.id.to_string()),
+            method: Some("fifo".into()),
+            ratio: None,
+            memo: "Permuta BTC-ETH".into(),
+        })
+        .unwrap();
+
+        let portfolio = api.portfolio(as_of).unwrap();
+        let btc_position = portfolio
+            .positions
+            .iter()
+            .find(|position| position.security_id == btc.id.to_string())
+            .unwrap();
+        let eth_position = portfolio
+            .positions
+            .iter()
+            .find(|position| position.security_id == eth.id.to_string())
+            .unwrap();
+        assert_eq!(btc_position.quantity, "0,25");
+        assert_eq!(eth_position.quantity, "0,1");
+        let eth_lot = api.store.lots(Some(eth.id)).unwrap().remove(0);
+        assert_eq!(eth_lot.qty_open, Decimal::new(1, 1));
+        assert_eq!(eth_lot.unit_cost, Decimal::from(75_000));
+        assert_eq!(
+            portfolio.realized_gain.minor - realized_before,
+            250_000,
+            "plusvalenza = 7.500 − 5.000"
+        );
+        assert_eq!(
+            api.store.balance(checking.id, as_of).unwrap().minor(),
+            cash_before - 1_000_100 - 500,
+            "la permuta non movimenta liquidità oltre le commissioni"
+        );
+        let swap_entry = api
+            .store
+            .entries(&cifra_store::EntryFilter {
+                search: Some("Permuta BTC-ETH".into()),
+                ..Default::default()
+            })
+            .unwrap()
+            .remove(0);
+        let total: i64 = swap_entry
+            .postings
+            .iter()
+            .map(|posting| posting.amount.minor())
+            .sum();
+        assert_eq!(total, 0, "partita doppia sbilanciata");
+        swap_entry.validate().unwrap();
+        assert!(
+            swap_entry
+                .postings
+                .iter()
+                .all(|posting| posting.amount.minor() != -745_000),
+            "il controvalore non passa da un conto di liquidità"
+        );
+
+        assert!(api.undo().unwrap());
+        let restored = api.portfolio(as_of).unwrap();
+        assert!(restored
+            .positions
+            .iter()
+            .any(
+                |position| position.security_id == btc.id.to_string() && position.quantity == "0,5"
+            ));
+        assert!(!restored
+            .positions
+            .iter()
+            .any(|position| position.security_id == eth.id.to_string()));
+        assert!(api.redo().unwrap());
+        let redone = api.portfolio(as_of).unwrap();
+        assert!(redone.positions.iter().any(
+            |position| position.security_id == eth.id.to_string() && position.quantity == "0,1"
+        ));
     }
 
     #[test]

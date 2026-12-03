@@ -12,6 +12,7 @@ type OperationKind = SecurityOperationInput["kind"];
 const OPERATIONS: OperationKind[] = [
   "buy",
   "sell",
+  "swap",
   "dividend",
   "coupon",
   "split",
@@ -55,10 +56,12 @@ export function SecurityOperations({
   const [kind, setKind] = useState<OperationKind>("buy");
   const [date, setDate] = useState(todayIso());
   const [securityId, setSecurityId] = useState("");
+  const [destinationSecurityId, setDestinationSecurityId] = useState("");
   const [accountId, setAccountId] = useState("");
   const [cashId, setCashId] = useState("");
   const [destinationId, setDestinationId] = useState("");
   const [quantity, setQuantity] = useState("1");
+  const [destinationQuantity, setDestinationQuantity] = useState("1");
   const [price, setPrice] = useState("");
   const [fees, setFees] = useState("");
   const [amount, setAmount] = useState("");
@@ -78,6 +81,7 @@ export function SecurityOperations({
   const labels: Record<OperationKind, string> = {
     buy: it.portfolio.operationBuy,
     sell: it.portfolio.operationSell,
+    swap: it.portfolio.operationSwap,
     dividend: it.portfolio.operationDividend,
     coupon: it.portfolio.operationCoupon,
     split: it.portfolio.operationSplit,
@@ -85,15 +89,24 @@ export function SecurityOperations({
     transfer: it.portfolio.operationTransfer,
   };
   const needsSecurity = kind !== "fee";
-  const needsCash = kind === "buy" || kind === "sell" || kind === "dividend" || kind === "coupon";
-  const needsQuantity = kind === "buy" || kind === "sell";
-  const needsPrice = kind === "buy" || kind === "sell";
-  const needsFees = kind === "buy" || kind === "sell";
+  const needsCash =
+    kind === "buy" ||
+    kind === "sell" ||
+    kind === "swap" ||
+    kind === "dividend" ||
+    kind === "coupon";
+  const needsQuantity = kind === "buy" || kind === "sell" || kind === "swap";
+  const needsPrice = kind === "buy" || kind === "sell" || kind === "swap";
+  const needsFees = kind === "buy" || kind === "sell" || kind === "swap";
   const needsAmount = kind === "dividend" || kind === "coupon" || kind === "fee";
   const needsCategory = kind !== "split" && kind !== "transfer";
   const securityAccount = accountId || holdingAccounts[0]?.id || "";
   const cashAccount = cashId || cashAccounts[0]?.id || "";
   const selectedSecurity = securityId || securities[0]?.id || "";
+  const swapDestinationSecurity =
+    destinationSecurityId ||
+    securities.find((security) => security.id !== selectedSecurity)?.id ||
+    "";
   const destination =
     destinationId ||
     holdingAccounts.find((account) => account.id !== securityAccount)?.id ||
@@ -128,6 +141,10 @@ export function SecurityOperations({
       setError(it.portfolio.operationNoAccount);
       return;
     }
+    if (kind === "swap" && !swapDestinationSecurity) {
+      setError(it.portfolio.operationNoSecurities);
+      return;
+    }
     const quantityValue = needsQuantity ? decimalFrom(quantity) : null;
     if (needsQuantity && quantityValue === null) {
       setError(it.portfolio.operationQuantity);
@@ -152,11 +169,20 @@ export function SecurityOperations({
       setError(it.portfolio.operationRatio);
       return;
     }
+    const destinationQuantityValue =
+      kind === "swap" ? decimalFrom(destinationQuantity) : null;
+    if (kind === "swap" && destinationQuantityValue === null) {
+      setError(it.portfolio.operationQuantity);
+      return;
+    }
 
     const request: SecurityOperationInput = {
       kind,
       date,
       security_id: needsSecurity ? selectedSecurity : null,
+      destination_security_id:
+        kind === "swap" ? swapDestinationSecurity : null,
+      destination_quantity: destinationQuantityValue,
       account_id: kind === "fee" ? cashAccount : securityAccount,
       cash_account_id: needsCash ? cashAccount : null,
       destination_account_id: kind === "transfer" ? destination : null,
@@ -165,7 +191,7 @@ export function SecurityOperations({
       fees_minor: feeValue,
       amount_minor: amountValue,
       category_id: needsCategory ? categoryId || defaultCategory || null : null,
-      method: kind === "sell" ? method : null,
+      method: kind === "sell" || kind === "swap" ? method : null,
       ratio: kind === "split" ? ratio : null,
       memo,
     };
@@ -258,6 +284,27 @@ export function SecurityOperations({
             </select>
           </label>
         )}
+        {kind === "swap" && (
+          <label className="block text-[11px] text-muted">
+            {it.portfolio.operationDestinationSecurity}
+            <select
+              className="field mt-1 h-8 w-full"
+              value={swapDestinationSecurity}
+              onChange={(event) => setDestinationSecurityId(event.target.value)}
+            >
+              {securities.length < 2 && (
+                <option value="">{it.portfolio.operationNoSecurities}</option>
+              )}
+              {securities
+                .filter((security) => security.id !== selectedSecurity)
+                .map((security) => (
+                  <option key={security.id} value={security.id}>
+                    {security.name} · {security.kind_label}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
         {kind !== "fee" && (
           <label className="block text-[11px] text-muted">
             {it.portfolio.operationSecurityAccount}
@@ -327,6 +374,18 @@ export function SecurityOperations({
             />
           </label>
         )}
+        {kind === "swap" && (
+          <label className="block text-[11px] text-muted">
+            {it.portfolio.operationDestinationQuantity}
+            <input
+              className="field mt-1 h-8 w-full tnum"
+              inputMode="decimal"
+              value={destinationQuantity}
+              onChange={(event) => setDestinationQuantity(event.target.value)}
+              required
+            />
+          </label>
+        )}
         {needsPrice && (
           <label className="block text-[11px] text-muted">
             {it.portfolio.operationPrice}
@@ -362,7 +421,7 @@ export function SecurityOperations({
             />
           </label>
         )}
-        {kind === "sell" && (
+        {(kind === "sell" || kind === "swap") && (
           <label className="block text-[11px] text-muted">
             {it.portfolio.operationMethod}
             <select
@@ -453,6 +512,7 @@ export function SecurityOperations({
         <p>{it.portfolio.operationFeeHint}</p>
         {kind === "split" && <p>{it.portfolio.operationSplitHint}</p>}
         {kind === "transfer" && <p>{it.portfolio.operationTransferHint}</p>}
+        {kind === "swap" && <p>{it.portfolio.operationSwapHint}</p>}
       </div>
       {notice && (
         <p role="status" className="mt-2 text-[12px] text-pos">

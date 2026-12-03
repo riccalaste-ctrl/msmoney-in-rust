@@ -128,7 +128,7 @@ describe("shell di navigazione", () => {
     ]) {
       expect(page).toContain(label);
     }
-    for (const operation of ["Acquisto", "Vendita", "Dividendo", "Cedola", "Split", "Commissione", "Trasferimento"]) {
+    for (const operation of ["Acquisto", "Vendita", "Permuta", "Dividendo", "Cedola", "Split", "Commissione", "Trasferimento"]) {
       expect(page).toContain(operation);
     }
   });

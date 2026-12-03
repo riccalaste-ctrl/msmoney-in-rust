@@ -970,6 +970,8 @@ export type SecurityOperationInput = {
 	kind: SecurityOperationKind,
 	date: string,
 	security_id: string | null,
+	/**  Strumento acquistato in una permuta. */
+	destination_security_id?: string | null,
 	/**
 	 *  Conto titoli per acquisto/vendita/split/trasferimento; per una
 	 *  commissione è il conto di liquidità da addebitare.
@@ -979,6 +981,8 @@ export type SecurityOperationInput = {
 	destination_account_id: string | null,
 	/**  Quantità in forma decimale canonica (`10`, `0.5`). */
 	quantity: string | null,
+	/**  Quantità acquistata dello strumento di destinazione in una permuta. */
+	destination_quantity?: string | null,
 	/**  Prezzo unitario in forma decimale canonica. */
 	unit_price: string | null,
 	fees_minor: number | null,
@@ -995,7 +999,13 @@ export type SecurityOperationInput = {
  *  Operazione su titoli. Le commissioni sono sempre una spesa separata: nessuna
  *  aliquota o imposta viene dedotta dal tipo di operazione.
  */
-export type SecurityOperationKind = "buy" | "sell" | "dividend" | "coupon" | "split" | "fee" | "transfer";
+export type SecurityOperationKind = "buy" | "sell" | 
+/**
+ *  Permuta: cede una quantità del titolo di partenza e acquista il titolo
+ *  di destinazione senza passare dalla liquidità (le commissioni restano
+ *  una spesa separata).
+ */
+"swap" | "dividend" | "coupon" | "split" | "fee" | "transfer";
 
 /**  Impostazioni di sicurezza persistite nell'archivio. */
 export type SecurityStateDto = {
