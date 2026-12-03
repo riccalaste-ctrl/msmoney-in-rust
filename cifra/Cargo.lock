@@ -226,6 +226,7 @@ dependencies = [
  "cifra-plan",
  "cifra-report",
  "cifra-store",
+ "proptest",
  "rust_decimal",
  "serde",
  "serde_json",

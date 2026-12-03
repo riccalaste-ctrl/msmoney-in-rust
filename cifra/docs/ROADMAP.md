@@ -28,7 +28,7 @@ manca almeno una verifica richiesta dal «Fatto quando».
 | M0-15 | `[x]` | misura release su 5 avvii: avvio fino alla finestra 55,3 ms di mediana (primo 78,9 ms); RAM 357,3 MiB di mediana; soglia RAM portata a 400 MB |
 | M0-16 | `[x]` | piano SQLite legacy → v2 in `docs/migrazione-legacy-v2.md`; dry-run sintetico in `cifra-store`, 4 test verdi, nessuna scrittura |
 | M1-03 | `[x]` | saldi giornalieri e fatti della Panoramica materializzati nello schema v5, backfill v4 e trigger nella transazione dei posting; benchmark 500k entro soglia |
-| M1-04 | `[~]` | CRUD e undo delle inserzioni di sessione; redo non ripristina le scritture; proptest non ancora |
+| M1-04 | `[x]` | CRUD conti/movimenti e undo/redo globale; il redo ricrea le scritture con gli stessi ID; test deterministico + `proptest` su una sequenza casuale che torna allo stato iniziale |
 | M1-05 | `[~]` | shell, temi, densità, palette e barra di stato presenti; visual QA non completo |
 | M1-06 | `[~]` | registro con navigazione da tastiera, senza virtualizzazione né modifica in linea |
 | M1-07 | `[~]` | ricerca e filtri; mancano split, calcolo in linea e filtri salvabili |
@@ -92,7 +92,7 @@ state eseguite in questa sessione, salvo M0-15.
 | M0-14 | `index.css` ha token/font e `contrast.test.ts` copre i contrasti; non ci sono Ladle/Storybook, Playwright né axe nel progetto | No: richiede nuove dipendenze (AGENTS §8) |
 | M0-16 | Nessun piano di migrazione `.mny` né dry-run nel workspace nuovo | No: Gate L + **[CONFERMA]** |
 | M1-02 | Nessun import legacy → schema v2 nel codice; `cifra-store` ha solo lo schema nuovo | No: Gate L |
-| M1-04 | `Api::add_transaction`/`create_account`/`convert_currency` esistono; `Change` contiene solo `inserted`, `redo()` restituisce sempre `false`; nessun proptest casuale | Sì, prima voce di prodotto apribile dopo M0-15 |
+| M1-04 | `Api` espone CRUD conti/movimenti, `Change` conserva gli stati prima/dopo e `redo()` ricrea le entità; `random_sequences_undo_and_redo_exactly` e il nuovo `proptest_transactions_undo_and_redo_exactly` sono verdi | Sì, chiuso |
 | M1-05 | `App.tsx` ha shell, temi, densità, palette e barra di stato; manca il visual QA completo di DESIGN_SYSTEM §11 | Sì |
 | M1-06 | `Ledger.tsx` renderizza `rows.map` senza virtualizzazione né modifica in linea; la tastiera è parziale | Sì |
 | M1-07 | `Ledger.tsx` ha ricerca/filtro; non ci sono split, calcolo in linea o filtri salvabili | Sì |
@@ -152,7 +152,7 @@ state eseguite in questa sessione, salvo M0-15.
   - [x] La Panoramica usa `daily_balance` per il patrimonio e `overview_fact` per conto economico, Sankey, budget, insight e flussi mensili; il percorso dettagliato resta fallback obbligatorio quando compare una valuta diversa dalla base o un beneficiario aggregato non equivalente.
   - [x] Test: `daily_balances_and_facts_follow_insert_update_delete_and_change_log`, `overview_aggregate_equals_direct_query_and_rebuild`, `daily_balances_survive_a_reopen_of_the_vault`, `existing_v4_archive_is_backfilled_when_reopened`; i saldi e i fatti materializzati coincidono con il calcolo diretto su un dataset misto EUR/USD, anche dopo `rebuild_materialized`.
   - [x] Benchmark release finale `overview_perf`: 10.000 posting **20,7 ms** (p95 23,1), 100.000 **20,2 ms** (p95 23,9), 500.000 **27,9 ms** (p95 28,3) contro la soglia **< 150 ms**; a 500k i fatti sono 6,6 ms su 730 righe e i saldi 0,4 ms su 3 righe. Il seed sintetico richiede 54,8 s. La misura pre-v5 era 22.566,4 ms a 500k.
-- [~] **M1-04 (M) API comandi** conti/movimenti CRUD + **undo/redo globale**. *Fatto quando:* sequenza casuale di operazioni+undo riporta allo stato iniziale (proptest).
+- [x] **M1-04 (M) API comandi** conti/movimenti CRUD + **undo/redo globale**. `add/update/delete_transaction` e `create/update/delete_account` registrano cambi invertibili; `redo` ricrea le scritture con gli stessi ID e riferimenti. *Fatto quando:* sequenza casuale di operazioni+undo riporta allo stato iniziale (proptest). **Prova:** `cd cifra && cargo test -p cifra-api undo_and_redo` (3 test verdi: sequenza deterministica, property `proptest` e sopravvivenza al salvataggio), incluso in `cargo xtask ci`.
 - [~] **M1-05 (M) Shell UI:** barra superiore, sidebar contestuale, tema light/dark, densità, scheletro Command Palette, barra di stato. *Fatto quando:* visual QA (DESIGN_SYSTEM §11) verde.
 - [~] **M1-06 (L→2×M) Registro:** griglia virtualizzata, modifica in linea, mappa tastiera completa. *Fatto quando:* 100k righe a 60 fps; test Playwright da sola tastiera.
 - [~] **M1-07 (M) Split, autocompletamento, calcolo in linea, filtri salvabili.**

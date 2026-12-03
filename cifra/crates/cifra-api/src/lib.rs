@@ -4021,6 +4021,7 @@ pub fn bundle_for(api: &Api, as_of: NaiveDate) -> Result<DemoBundle, ApiError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
 
     fn demo_api() -> Api {
         let mut store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([9_u8; 32])).unwrap();
@@ -4792,6 +4793,55 @@ mod tests {
             bounded.app_state().unwrap().redo_depth as usize,
             MAX_UNDO_DEPTH
         );
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(48))]
+
+        /// Una sequenza arbitraria di movimenti deve tornare allo stato
+        /// iniziale con undo e ricreare ogni stato intermedio con redo.
+        #[test]
+        fn proptest_transactions_undo_and_redo_exactly(
+            transactions in prop::collection::vec((-50_000i64..50_000, 1u32..29), 1..12),
+        ) {
+            let (mut api, categories) = property_api();
+            let category = categories[0].id.to_string();
+            let initial = domain_fingerprint(&api);
+            let mut expected = vec![initial.clone()];
+            let account = create_random_account(&mut api, &mut TestRng::new(11), "proptest");
+            expected.push(domain_fingerprint(&api));
+
+            for (index, (amount, day)) in transactions.into_iter().enumerate() {
+                let amount = if amount == 0 { 1 } else { amount };
+                api.add_transaction(&NewTransaction {
+                    date: format!("{day:02}/01/2026"),
+                    amount_minor: amount,
+                    account_id: account.clone(),
+                    category_id: category.clone(),
+                    memo: format!("Movimento proptest {index}"),
+                    payee: if index % 2 == 0 {
+                        "Forno Proptest".into()
+                    } else {
+                        String::new()
+                    },
+                })
+                .unwrap();
+                expected.push(domain_fingerprint(&api));
+            }
+
+            for fingerprint in expected.iter().rev().skip(1) {
+                prop_assert!(api.undo().unwrap());
+                prop_assert_eq!(domain_fingerprint(&api), fingerprint.clone());
+            }
+            prop_assert_eq!(domain_fingerprint(&api), initial);
+            prop_assert!(!api.undo().unwrap());
+
+            for fingerprint in expected.iter().skip(1) {
+                prop_assert!(api.redo().unwrap());
+                prop_assert_eq!(domain_fingerprint(&api), fingerprint.clone());
+            }
+            prop_assert!(!api.redo().unwrap());
+        }
     }
 
     #[test]
