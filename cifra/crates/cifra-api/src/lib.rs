@@ -1030,7 +1030,7 @@ pub struct PriceImportRequest {
     pub text: String,
 }
 
-/// Esito dell'import: il portafoglio aggiornato e le righe non applicate.
+/// Esito dell'import: il bundle aggiornato e le righe non applicate.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct PriceImportOutcomeDto {
     pub bundle: DemoBundle,
@@ -2583,7 +2583,7 @@ impl Api {
         })
     }
 
-    /// Salva un prezzo manuale e restituisce il portafoglio aggiornato.
+    /// Salva un prezzo manuale e restituisce il bundle aggiornato.
     pub fn save_security_price(&mut self, input: &PriceInputDto) -> Result<DemoBundle, ApiError> {
         self.snapshot_command(|api| api.save_security_price_inner(input))
     }
@@ -2603,7 +2603,7 @@ impl Api {
         bundle_for(self, chrono::Utc::now().date_naive())
     }
 
-    /// Importa un CSV prezzi e restituisce il portafoglio aggiornato. Le righe
+    /// Importa un CSV prezzi e restituisce il bundle aggiornato. Le righe
     /// con ticker/ISIN sconosciuto o valuta diversa sono dichiarate in `errors`.
     pub fn import_security_prices(
         &mut self,
