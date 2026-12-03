@@ -100,7 +100,7 @@ state eseguite in questa sessione, salvo M0-15.
 | M1-11 (storico tassi) | `EcbProvider`/`ecb_fx_points` leggono l'ultimo giorno del feed; non c'è una serie storica completa | Sì, ma il download storico richiede un provider aggiuntivo |
 | M1-14 | Non esiste il crate/feature `legacy-mny-import`; il formato è assente dal workspace nuovo | No: Gate L |
 | M3-01 | `cifra-store/src/assets.rs` ha security, lot e lot_disposal; l'API espone solo letture di portafoglio, non comandi di acquisto/vendita/dividendo/split | Sì |
-| M3-02 | `cifra-market` ha provider Manuale/CSV/BCE e `NetworkConsent`; manca la UI di elenco simboli per i titoli | Sì |
+| M3-02 | Prezzi manuali e CSV salvati in `price`, cache offline usata dal portafoglio; consenso BCE con elenco valute visibile prima della richiesta | Sì, chiuso |
 | M3-05 | `Portfolio.tsx` mostra posizioni, valore e P/L non realizzato; non mostra P/L realizzato né rendimento per periodo | Sì |
 | M3-06 | `rules/IT/*.toml` non hanno `verified_on`/`verified_by`; `TaxRules::is_verified` esiste ma non c'è il simulatore «se vendo oggi» | No: **[CONFERMA]** commercialista |
 | M3-07 | `tax.rs` calcola bollo/IVAFE/IVIE; manca il report fiscale con fonti in UI | Sì, dopo M3-06 |
@@ -268,7 +268,12 @@ state eseguite in questa sessione, salvo M0-15.
   - [x] Persistenza e audit: lotti, scarichi e aggiornamenti dei lotti scrivono nel `change_log`; il salvataggio cifrato conserva lo stato dopo riapertura.
   - [x] Verifica: `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`, `bun test src` (84 pass), `bun x tsc -b`, `bun run build`, `bun run ladle:build` e suite Playwright completa (32 test, 0 fail) verdi; snapshot Portafoglio aggiornati dopo l'aggiunta della card.
   - [ ] Limite noto, fuori ambito M3-01: split e trasferimento operano sull'intera posizione e solo su lotti senza scarichi; il trasferimento parziale richiede una storia delle quantità per lotto e data.
-- [~] **M3-02 (M) Provider dati:** manuale, CSV, tassi BCE; cache offline; UI di consenso rete con elenco dei simboli.
+- [x] **M3-02 (M) Provider dati:** manuale, CSV, tassi BCE; cache offline; UI di consenso rete con elenco dei simboli.
+  - [x] Prezzo manuale per strumento e data, salvato come `PricePoint` con fonte `Manuale`; la risposta aggiorna l'intero bundle (portafoglio e rendimento del periodo) e il valore di mercato usa subito la cache locale.
+  - [x] Import CSV `simbolo;data;prezzo;valuta` con ticker o ISIN, valuta verificata contro lo strumento, righe sconosciute dichiarate in `skipped`/`errors`; fonte `CSV` e timestamp di recupero.
+  - [x] UI Portafoglio «Prezzi e dati»: prezzo manuale, import CSV, esito e righe scartate, elenco dei simboli; nessun calcolo in TypeScript.
+  - [x] Consenso di rete BCE: elenco delle valute richieste visibile prima del consenso; la richiesta parte solo dopo la conferma esplicita e i tassi restano in cache nello store.
+  - [x] Verifica: `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`, `bun test src` (86 pass), `bun x tsc -b`, `bun run build`, `bun run ladle:build` e suite Playwright completa; verifica live API con salvataggio manuale, import CSV e persistenza dopo riavvio del server.
 - [x] **M3-03 (M) Lotti:** FIFO, LIFO, costo medio, lotto specifico. *Fatto quando:* golden 5.1 esatto.
 - [x] **M3-04 (M) XIRR, TWR, Modified Dietz.** *Fatto quando:* golden 4.1–4.3; proptest (XIRR di flussi con tasso noto ritrova il tasso).
 - [x] **M3-05 (M) Portafoglio UI:** posizioni, valore, P/L realizzato e latente, rendimento per periodo. *Fatto quando:* la schermata mostra valori e P/L coerenti con lotti e scritture, e il rendimento del periodo selezionato è calcolato dal motore (commit `12910cc`).
