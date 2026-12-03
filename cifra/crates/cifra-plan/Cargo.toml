@@ -1,0 +1,19 @@
+[package]
+name = "cifra-plan"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+cifra-money.workspace = true
+cifra-domain.workspace = true
+chrono.workspace = true
+rust_decimal.workspace = true
+rand_chacha.workspace = true
+rand_core.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+cifra-crypto.workspace = true

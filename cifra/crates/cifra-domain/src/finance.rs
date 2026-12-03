@@ -1,0 +1,583 @@
+//! Entità di investimento, pianificazione e import.
+//!
+//! Sono strutture dati pure: nessuna query, nessuna regola fiscale hard-coded.
+//! Le regole vivono in `rules/IT/AAAA.toml` (ADR 0006).
+
+use crate::{AccountId, CategoryId, EntryId, SecurityId};
+use chrono::{Datelike, NaiveDate};
+use cifra_money::{Currency, Money};
+use rust_decimal::Decimal;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+/// Classe dello strumento finanziario.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SecurityKind {
+    Stock,
+    Etf,
+    Bond,
+    Fund,
+    Crypto,
+    Other,
+}
+
+/// Strumento finanziario.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Security {
+    pub id: SecurityId,
+    pub isin: Option<String>,
+    pub ticker: Option<String>,
+    pub name: String,
+    pub kind: SecurityKind,
+    pub currency: Currency,
+    /// Total expense ratio annuo (es. 0,0020 = 0,20 %).
+    pub ter: Option<Decimal>,
+    /// Domicilio fiscale (ISO 3166-1 alpha-2), per IVAFE e ritenute.
+    pub domicile: Option<String>,
+}
+
+impl Security {
+    pub fn new(name: impl Into<String>, kind: SecurityKind, currency: Currency) -> Self {
+        Self {
+            id: SecurityId::new(),
+            isin: None,
+            ticker: None,
+            name: name.into(),
+            kind,
+            currency,
+            ter: None,
+            domicile: None,
+        }
+    }
+}
+
+/// Metodo di scarico dei lotti. Il metodo "fiscale" è un parametro delle regole
+/// per anno, non una preferenza del codice (DOMAIN §5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum CostMethod {
+    #[default]
+    Fifo,
+    Lifo,
+    Average,
+    Specific,
+}
+
+/// Lotto di acquisto.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Lot {
+    pub id: crate::LotId,
+    pub security_id: SecurityId,
+    pub account_id: AccountId,
+    pub opened_entry_id: Option<EntryId>,
+    pub qty_open: Decimal,
+    pub unit_cost: Decimal,
+    pub cost_currency: Currency,
+    pub acquired_on: NaiveDate,
+    /// Commissioni pagate all'acquisto, incluse nel costo fiscale.
+    pub fees: Money,
+}
+
+impl Lot {
+    pub fn new(
+        security_id: SecurityId,
+        account_id: AccountId,
+        qty: Decimal,
+        unit_cost: Decimal,
+        currency: Currency,
+        acquired_on: NaiveDate,
+    ) -> Self {
+        Self {
+            id: crate::LotId::new(),
+            security_id,
+            account_id,
+            opened_entry_id: None,
+            qty_open: qty,
+            unit_cost,
+            cost_currency: currency,
+            acquired_on,
+            fees: Money::zero(currency),
+        }
+    }
+
+    /// Costo totale del lotto, commissioni incluse.
+    pub fn total_cost(&self) -> Result<Money, cifra_money::MoneyError> {
+        let base = Money::from_major(
+            self.qty_open * self.unit_cost,
+            self.cost_currency,
+            cifra_money::RoundingPolicy::HalfEven,
+        )?;
+        base.checked_add(self.fees)
+    }
+}
+
+/// Scarico (vendita o rimborso) di un lotto.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LotDisposal {
+    pub id: Uuid,
+    pub lot_id: crate::LotId,
+    pub entry_id: Option<EntryId>,
+    pub qty: Decimal,
+    pub proceeds: Money,
+    pub method: CostMethod,
+    pub disposed_on: NaiveDate,
+}
+
+/// Prezzo puntuale di uno strumento, con fonte e istante di raccolta.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PricePoint {
+    pub security_id: SecurityId,
+    pub on: NaiveDate,
+    pub value: Decimal,
+    pub currency: Currency,
+    pub source: String,
+    pub fetched_at: Option<String>,
+}
+
+/// Tasso di cambio storico `1 base = value quote`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FxPoint {
+    pub on: NaiveDate,
+    pub base: Currency,
+    pub quote: Currency,
+    pub value: Decimal,
+    pub source: String,
+}
+
+/// Budget per categoria. `months` copre periodi mensili o annuali (12).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Budget {
+    pub id: Uuid,
+    pub category_id: CategoryId,
+    pub period_start: NaiveDate,
+    pub months: u32,
+    pub amount: Money,
+    pub carry_over: bool,
+}
+
+impl Budget {
+    pub fn new(
+        category_id: CategoryId,
+        period_start: NaiveDate,
+        months: u32,
+        amount: Money,
+    ) -> Self {
+        Self {
+            id: Uuid::now_v7(),
+            category_id,
+            period_start,
+            months: months.max(1),
+            amount,
+            carry_over: false,
+        }
+    }
+
+    pub fn period_end(&self) -> NaiveDate {
+        let mut year = self.period_start.year();
+        let mut month = self.period_start.month();
+        for _ in 1..self.months {
+            if month == 12 {
+                year += 1;
+                month = 1;
+            } else {
+                month += 1;
+            }
+        }
+        let last_day = match month {
+            1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+            4 | 6 | 9 | 11 => 30,
+            _ => {
+                if (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 {
+                    29
+                } else {
+                    28
+                }
+            }
+        };
+        NaiveDate::from_ymd_opt(year, month, last_day).unwrap_or(self.period_start)
+    }
+}
+
+/// Cadenza di una scadenza/ricorrenza.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Cadence {
+    Weekly,
+    Monthly,
+    Quarterly,
+    Yearly,
+}
+
+impl Cadence {
+    /// Numero di occorrenze in un anno (per le previsioni a 12 mesi).
+    pub fn per_year(self) -> u32 {
+        match self {
+            Self::Weekly => 52,
+            Self::Monthly => 12,
+            Self::Quarterly => 4,
+            Self::Yearly => 1,
+        }
+    }
+
+    pub fn months(self) -> u32 {
+        match self {
+            Self::Weekly => 0,
+            Self::Monthly => 1,
+            Self::Quarterly => 3,
+            Self::Yearly => 12,
+        }
+    }
+}
+
+/// Scadenza o ricorrenza (affitto, bolletta, rata, stipendio).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScheduledItem {
+    pub id: Uuid,
+    pub name: String,
+    pub amount: Money,
+    pub next_on: NaiveDate,
+    pub cadence: Cadence,
+    pub account_id: AccountId,
+    pub category_id: Option<CategoryId>,
+    pub automatic: bool,
+    pub active: bool,
+}
+
+impl ScheduledItem {
+    pub fn new(
+        name: impl Into<String>,
+        amount: Money,
+        next_on: NaiveDate,
+        cadence: Cadence,
+        account_id: AccountId,
+    ) -> Self {
+        Self {
+            id: Uuid::now_v7(),
+            name: name.into(),
+            amount,
+            next_on,
+            cadence,
+            account_id,
+            category_id: None,
+            automatic: false,
+            active: true,
+        }
+    }
+}
+
+/// Tipo di prestito.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LoanKind {
+    Mortgage,
+    Personal,
+    Auto,
+}
+
+impl LoanKind {
+    pub fn label_it(self) -> &'static str {
+        match self {
+            Self::Mortgage => "Mutuo",
+            Self::Personal => "Prestito personale",
+            Self::Auto => "Finanziamento auto",
+        }
+    }
+}
+
+/// Prestito con ammortamento alla francese.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Loan {
+    pub id: Uuid,
+    pub name: String,
+    pub kind: LoanKind,
+    pub principal: Money,
+    /// TAN annuo in forma decimale (0,036 = 3,6 %).
+    pub annual_rate: Decimal,
+    pub months: u32,
+    pub start_on: NaiveDate,
+    /// Rata d'ingresso/commissioni finanziate.
+    pub fees: Money,
+}
+
+impl Loan {
+    pub fn new(
+        name: impl Into<String>,
+        kind: LoanKind,
+        principal: Money,
+        annual_rate: Decimal,
+        months: u32,
+        start_on: NaiveDate,
+    ) -> Self {
+        Self {
+            id: Uuid::now_v7(),
+            name: name.into(),
+            kind,
+            principal,
+            annual_rate,
+            months,
+            start_on,
+            fees: Money::zero(principal.currency()),
+        }
+    }
+}
+
+/// Natura di una voce patrimoniale non transazionale.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ValuationKind {
+    Property,
+    Vehicle,
+    Pension,
+    Tfr,
+    Receivable,
+    Other,
+}
+
+impl ValuationKind {
+    pub fn label_it(self) -> &'static str {
+        match self {
+            Self::Property => "Immobile",
+            Self::Vehicle => "Veicolo",
+            Self::Pension => "Fondo pensione",
+            Self::Tfr => "TFR",
+            Self::Receivable => "Credito",
+            Self::Other => "Altro",
+        }
+    }
+}
+
+/// Valutazione datata di un'attività non transazionale (stato patrimoniale).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AssetValuation {
+    pub id: Uuid,
+    pub kind: ValuationKind,
+    pub label: String,
+    pub valued_on: NaiveDate,
+    pub value: Money,
+    pub source: String,
+}
+
+impl AssetValuation {
+    pub fn new(
+        kind: ValuationKind,
+        label: impl Into<String>,
+        valued_on: NaiveDate,
+        value: Money,
+    ) -> Self {
+        Self {
+            id: Uuid::now_v7(),
+            kind,
+            label: label.into(),
+            valued_on,
+            value,
+            source: "manuale".to_string(),
+        }
+    }
+}
+
+/// Obiettivo di pianificazione (casa, pensione, studi).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Goal {
+    pub id: Uuid,
+    pub name: String,
+    pub target: Money,
+    pub target_on: NaiveDate,
+    /// Risorse già assegnate all'obiettivo.
+    pub allocated: Money,
+    /// Versamento mensile previsto dall'utente.
+    pub monthly: Money,
+}
+
+impl Goal {
+    pub fn new(name: impl Into<String>, target: Money, target_on: NaiveDate) -> Self {
+        Self {
+            id: Uuid::now_v7(),
+            name: name.into(),
+            target,
+            target_on,
+            allocated: Money::zero(target.currency()),
+            monthly: Money::zero(target.currency()),
+        }
+    }
+
+    /// Quanto manca al traguardo (mai negativo).
+    pub fn gap(&self) -> Result<Money, cifra_money::MoneyError> {
+        let missing = self.target.checked_sub(self.allocated)?;
+        if missing.is_negative() {
+            Ok(Money::zero(self.target.currency()))
+        } else {
+            Ok(missing)
+        }
+    }
+}
+
+/// Peso target per il ribilanciamento (calcolo, non raccomandazione).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AllocationTarget {
+    pub id: Uuid,
+    pub label: String,
+    /// Peso in forma decimale (0,60 = 60 %).
+    pub weight: Decimal,
+}
+
+impl AllocationTarget {
+    pub fn new(label: impl Into<String>, weight: Decimal) -> Self {
+        Self {
+            id: Uuid::now_v7(),
+            label: label.into(),
+            weight,
+        }
+    }
+}
+
+/// Stato di un batch di import.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BatchStatus {
+    Draft,
+    Committed,
+    Undone,
+}
+
+/// Batch di import: annullabile come blocco (ARCHITECTURE §11).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportBatch {
+    pub id: Uuid,
+    pub source_name: String,
+    pub format: String,
+    pub imported_at: String,
+    pub row_count: u32,
+    pub status: BatchStatus,
+}
+
+/// Riga di anteprima di un import.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportRow {
+    pub id: Uuid,
+    pub batch_id: Uuid,
+    pub booked_on: NaiveDate,
+    pub amount: Money,
+    pub description: String,
+    pub payee: String,
+    pub candidate_category_id: Option<CategoryId>,
+    /// Impronta di deduplica (data + importo + descrizione normalizzata + conto).
+    pub fingerprint: String,
+    pub duplicate: bool,
+}
+
+/// Tipo di regola di categorizzazione.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RuleKind {
+    Contains,
+    StartsWith,
+    Exact,
+}
+
+/// Regola deterministica e spiegabile: nessuna euristica nascosta.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CategoryRule {
+    pub id: Uuid,
+    pub priority: i32,
+    pub kind: RuleKind,
+    pub pattern: String,
+    pub category_id: CategoryId,
+    pub min_minor: Option<i64>,
+    pub max_minor: Option<i64>,
+    pub enabled: bool,
+}
+
+impl CategoryRule {
+    /// Verifica la regola; il motivo del match è restituito per la UI
+    /// ("spiegabile": l'utente vede perché è stata proposta la categoria).
+    pub fn matches(&self, description: &str, amount: &Money) -> bool {
+        if !self.enabled {
+            return false;
+        }
+        if let Some(min) = self.min_minor {
+            if amount.minor() < min {
+                return false;
+            }
+        }
+        if let Some(max) = self.max_minor {
+            if amount.minor() > max {
+                return false;
+            }
+        }
+        let haystack = description.to_lowercase();
+        let needle = self.pattern.to_lowercase();
+        match self.kind {
+            RuleKind::Contains => haystack.contains(&needle),
+            RuleKind::StartsWith => haystack.starts_with(&needle),
+            RuleKind::Exact => haystack == needle,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::str::FromStr;
+
+    #[test]
+    fn budget_period_end_covers_months() {
+        let budget = Budget::new(
+            CategoryId::new(),
+            NaiveDate::from_ymd_opt(2026, 11, 1).unwrap(),
+            3,
+            Money::from_minor(50000, Currency::EUR),
+        );
+        assert_eq!(
+            budget.period_end(),
+            NaiveDate::from_ymd_opt(2027, 1, 31).unwrap()
+        );
+    }
+
+    #[test]
+    fn goal_gap_never_negative() {
+        let mut goal = Goal::new(
+            "Casa",
+            Money::from_minor(30000000, Currency::EUR),
+            NaiveDate::from_ymd_opt(2030, 1, 1).unwrap(),
+        );
+        goal.allocated = Money::from_minor(5000000, Currency::EUR);
+        assert_eq!(goal.gap().unwrap().minor(), 25000000);
+        goal.allocated = Money::from_minor(40000000, Currency::EUR);
+        assert_eq!(goal.gap().unwrap().minor(), 0);
+    }
+
+    #[test]
+    fn rules_are_deterministic_and_explainable() {
+        let rule = CategoryRule {
+            id: Uuid::now_v7(),
+            priority: 10,
+            kind: RuleKind::Contains,
+            pattern: "supermercato".into(),
+            category_id: CategoryId::new(),
+            min_minor: None,
+            max_minor: Some(0),
+            enabled: true,
+        };
+        assert!(rule.matches(
+            "SUPERMERCATO Esselunga",
+            &Money::from_minor(-4500, Currency::EUR)
+        ));
+        assert!(!rule.matches("Supermercato", &Money::from_minor(4500, Currency::EUR)));
+        assert!(!rule.matches("Farmacia", &Money::from_minor(-4500, Currency::EUR)));
+    }
+
+    #[test]
+    fn lot_total_cost_includes_fees() {
+        let mut lot = Lot::new(
+            SecurityId::new(),
+            AccountId::new(),
+            Decimal::from_str("10").unwrap(),
+            Decimal::from_str("100").unwrap(),
+            Currency::EUR,
+            NaiveDate::from_ymd_opt(2025, 1, 10).unwrap(),
+        );
+        lot.fees = Money::from_minor(500, Currency::EUR);
+        assert_eq!(lot.total_cost().unwrap().minor(), 100500);
+    }
+}

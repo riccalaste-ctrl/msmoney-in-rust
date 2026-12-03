@@ -1,0 +1,34 @@
+LICENZA PROPRIETARIA — CIFRA
+SPDX-License-Identifier: LicenseRef-Proprietary
+
+Copyright (c) 2026 — tutti i diritti riservati.
+
+Questo software e i suoi file sorgente sono forniti per uso personale del
+proprietario. Nessuna licenza è concessa, espressa o implicita, per:
+
+- distribuire, pubblicare, vendere, sublicenziare o rendere disponibile il
+  software a terzi, in tutto o in parte;
+- creare opere derivate destinate alla distribuzione;
+- rimuovere o alterare avvisi di copyright, marchi o note di licenza;
+- usare il nome o il marchio del prodotto per presentare versioni modificate.
+
+L'uso interno, lo studio e la modifica per uso personale sono consentiti al
+proprietario. Il software è fornito «così com'è», senza garanzia di alcun tipo,
+espressa o implicita, incluse le garanzie di commerciabilità, idoneità a uno
+scopo particolare e non violazione. In nessun caso gli autori sono responsabili
+di danni diretti, indiretti, incidentali o consequenziali derivanti dall'uso.
+
+I report fiscali prodotti dal software sono **stime di supporto** e non
+costituiscono consulenza fiscale, legale o finanziaria.
+
+Componenti di terze parti inclusi o usati dal progetto sono elencati in
+`DEPENDENCIES.md` e restano soggetti alle rispettive licenze. In particolare:
+
+- i font Instrument Sans e Newsreader sono distribuiti con SIL Open Font
+  License 1.1;
+- le librerie Rust e JavaScript elencate mantengono le licenze indicate.
+
+Il presente testo non sostituisce le licenze dei componenti di terze parti.
+
+Il nome «Cifra» è un nome di lavoro. La ricerca di anteriorità e la decisione
+sul marchio sono demandate al Gate L (M5-06) e non sono state eseguite.

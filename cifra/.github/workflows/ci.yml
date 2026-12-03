@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  core:
+    name: Core Rust
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cifra
+      - name: Formattazione
+        working-directory: cifra
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        working-directory: cifra
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - name: Test
+        working-directory: cifra
+        run: cargo test --workspace
+      - name: Grafo dipendenze
+        working-directory: cifra
+        run: cargo run -p xtask -- graph
+      - name: Licenze e advisory
+        working-directory: cifra
+        continue-on-error: true
+        run: |
+          cargo install cargo-deny --locked
+          cargo deny check
+
+  frontend:
+    name: Front-end
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: cifra/apps/cifra-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build

@@ -1,0 +1,20 @@
+[package]
+name = "cifra-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+cifra-money.workspace = true
+cifra-domain.workspace = true
+cifra-store.workspace = true
+chrono.workspace = true
+rust_decimal.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+cifra-crypto.workspace = true

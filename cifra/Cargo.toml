@@ -1,0 +1,70 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/cifra-money",
+    "crates/cifra-domain",
+    "crates/cifra-crypto",
+    "crates/cifra-store",
+    "crates/cifra-engine",
+    "crates/cifra-invest",
+    "crates/cifra-plan",
+    "crates/cifra-import",
+    "crates/cifra-market",
+    "crates/cifra-report",
+    "crates/cifra-api",
+    "xtask",
+]
+# Il guscio Tauri ha il proprio workspace: la CI del core non deve compilare
+# WebView2, e il core non deve dipendere dal front-end.
+exclude = ["apps/cifra-desktop/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "LicenseRef-Proprietary"
+authors = ["Cifra"]
+repository = "local"
+
+[workspace.dependencies]
+cifra-money = { path = "crates/cifra-money" }
+cifra-domain = { path = "crates/cifra-domain" }
+cifra-crypto = { path = "crates/cifra-crypto" }
+cifra-store = { path = "crates/cifra-store" }
+cifra-engine = { path = "crates/cifra-engine" }
+cifra-invest = { path = "crates/cifra-invest" }
+cifra-plan = { path = "crates/cifra-plan" }
+cifra-import = { path = "crates/cifra-import" }
+cifra-market = { path = "crates/cifra-market" }
+cifra-report = { path = "crates/cifra-report" }
+cifra-api = { path = "crates/cifra-api" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+uuid = { version = "1", features = ["v7", "serde"] }
+rust_decimal = { version = "1", features = ["serde-with-str"] }
+rusqlite = { version = "0.40", features = ["bundled", "serialize"] }
+toml = "0.8"
+quick-xml = "0.37"
+ureq = { version = "2.12", default-features = false, features = ["tls"] }
+argon2 = "0.5"
+chacha20poly1305 = "0.10"
+getrandom = "0.2"
+zeroize = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+rand_chacha = "0.3"
+rand_core = "0.6"
+ts-rs = { version = "10", features = ["serde-compat"] }
+proptest = "1"
+tempfile = "3"
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+strip = true
+
+[profile.dev]
+# Il core fa aritmetica esatta: debug veloce ma non inutilizzabile sui test.
+opt-level = 1

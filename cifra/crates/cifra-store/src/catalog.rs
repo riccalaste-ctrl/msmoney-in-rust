@@ -1,0 +1,226 @@
+//! Categorie analitiche e beneficiari.
+
+use crate::{conversion_error, fmt_date, Store, StoreError};
+use chrono::NaiveDate;
+use cifra_domain::{Category, CategoryId, CategoryKind, PayeeId};
+use rusqlite::{params, OptionalExtension, Row};
+
+/// Utilizzo di una categoria (guardia per l'eliminazione).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CategoryUsage {
+    pub postings: i64,
+}
+
+pub(crate) fn category_kind_to_str(kind: CategoryKind) -> &'static str {
+    match kind {
+        CategoryKind::Income => "income",
+        CategoryKind::Expense => "expense",
+        CategoryKind::Transfer => "transfer",
+        CategoryKind::Other => "other",
+    }
+}
+
+pub(crate) fn category_kind_from_str(text: &str) -> rusqlite::Result<CategoryKind> {
+    match text {
+        "income" => Ok(CategoryKind::Income),
+        "expense" => Ok(CategoryKind::Expense),
+        "transfer" => Ok(CategoryKind::Transfer),
+        "other" => Ok(CategoryKind::Other),
+        other => Err(conversion_error(format!("categoria sconosciuta: {other}"))),
+    }
+}
+
+fn map_category(row: &Row<'_>) -> rusqlite::Result<Category> {
+    let id: String = row.get("id")?;
+    let parent: Option<String> = row.get("parent_id")?;
+    Ok(Category {
+        id: CategoryId::from_uuid(uuid::Uuid::parse_str(&id).map_err(conversion_error)?),
+        parent_id: parent.and_then(|value| {
+            uuid::Uuid::parse_str(&value)
+                .ok()
+                .map(CategoryId::from_uuid)
+        }),
+        name: row.get("name")?,
+        kind: category_kind_from_str(&row.get::<_, String>("kind")?)?,
+        essential: row.get::<_, i64>("essential")? != 0,
+    })
+}
+
+impl Store {
+    pub fn insert_category(&mut self, category: &Category) -> Result<(), StoreError> {
+        self.connection().execute(
+            "INSERT INTO category (id, parent_id, name, kind, essential) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                category.id.to_string(),
+                category.parent_id.map(|value| value.to_string()),
+                &category.name,
+                category_kind_to_str(category.kind),
+                i64::from(category.essential)
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn categories(&self) -> Result<Vec<Category>, StoreError> {
+        let mut stmt = self
+            .connection()
+            .prepare("SELECT * FROM category ORDER BY kind, name")?;
+        let rows = stmt.query_map([], map_category)?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    pub fn category(&self, id: CategoryId) -> Result<Option<Category>, StoreError> {
+        Ok(self
+            .connection()
+            .query_row(
+                "SELECT * FROM category WHERE id = ?1",
+                [id.to_string()],
+                map_category,
+            )
+            .optional()?)
+    }
+
+    pub fn category_by_name(&self, name: &str) -> Result<Option<Category>, StoreError> {
+        Ok(self
+            .connection()
+            .query_row(
+                "SELECT * FROM category WHERE name = ?1 COLLATE NOCASE",
+                [name],
+                map_category,
+            )
+            .optional()?)
+    }
+
+    pub fn delete_category(&mut self, id: CategoryId) -> Result<(), StoreError> {
+        self.connection()
+            .execute("DELETE FROM category WHERE id = ?1", [id.to_string()])?;
+        Ok(())
+    }
+
+    /// Restituisce il beneficiario con quel nome, creandolo se manca.
+    /// Il nome è la chiave naturale: evita duplicati "Esselunga"/"esselunga".
+    pub fn ensure_payee(&mut self, name: &str) -> Result<PayeeId, StoreError> {
+        let trimmed = name.trim();
+        if trimmed.is_empty() {
+            return Err(StoreError::Conflict("nome del beneficiario vuoto".into()));
+        }
+        if let Some(existing) = self.payee_by_name(trimmed)? {
+            return Ok(existing);
+        }
+        let id = PayeeId::new();
+        self.connection().execute(
+            "INSERT INTO payee (id, name) VALUES (?1, ?2)",
+            params![id.to_string(), trimmed],
+        )?;
+        Ok(id)
+    }
+
+    pub fn payee_by_name(&self, name: &str) -> Result<Option<PayeeId>, StoreError> {
+        Ok(self
+            .connection()
+            .query_row(
+                "SELECT id FROM payee WHERE name = ?1 COLLATE NOCASE",
+                [name],
+                |row| row.get::<_, String>(0),
+            )
+            .optional()?
+            .and_then(|value| uuid::Uuid::parse_str(&value).ok())
+            .map(PayeeId::from_uuid))
+    }
+
+    pub fn payees(&self) -> Result<Vec<(PayeeId, String)>, StoreError> {
+        let mut stmt = self
+            .connection()
+            .prepare("SELECT id, name FROM payee ORDER BY name")?;
+        let rows = stmt.query_map([], |row| {
+            let id: String = row.get(0)?;
+            Ok((
+                PayeeId::from_uuid(uuid::Uuid::parse_str(&id).map_err(conversion_error)?),
+                row.get::<_, String>(1)?,
+            ))
+        })?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Inserisce un beneficiario con un ID già deciso: lo usa l'undo per
+    /// ricreare esattamente l'anagrafica che l'operazione aveva creato.
+    pub fn insert_payee(&mut self, id: PayeeId, name: &str) -> Result<(), StoreError> {
+        let trimmed = name.trim();
+        if trimmed.is_empty() {
+            return Err(StoreError::Conflict("nome del beneficiario vuoto".into()));
+        }
+        self.connection().execute(
+            "INSERT INTO payee (id, name) VALUES (?1, ?2)",
+            params![id.to_string(), trimmed],
+        )?;
+        Ok(())
+    }
+
+    /// Elimina un beneficiario solo se nessuna scrittura lo referenzia più:
+    /// l'ordine delle operazioni inverse garantisce che le scritture siano già
+    /// state ripristinate prima di questo passaggio.
+    pub fn delete_payee(&mut self, id: PayeeId) -> Result<(), StoreError> {
+        let used: i64 = self.connection().query_row(
+            "SELECT COUNT(*) FROM journal_entry WHERE payee_id = ?1",
+            [id.to_string()],
+            |row| row.get(0),
+        )?;
+        if used > 0 {
+            return Err(StoreError::Conflict(
+                "il beneficiario è ancora usato da una scrittura".into(),
+            ));
+        }
+        let changed = self
+            .connection()
+            .execute("DELETE FROM payee WHERE id = ?1", [id.to_string()])?;
+        if changed == 0 {
+            return Err(StoreError::MissingEntity(id.to_string()));
+        }
+        Ok(())
+    }
+
+    /// Conta le scritture che usano una categoria (guardia per l'eliminazione).
+    pub fn category_usage(&self, id: CategoryId) -> Result<CategoryUsage, StoreError> {
+        let postings = self.connection().query_row(
+            "SELECT COUNT(*) FROM posting WHERE category_id = ?1",
+            [id.to_string()],
+            |row| row.get(0),
+        )?;
+        Ok(CategoryUsage { postings })
+    }
+
+    /// Prima data con movimenti: serve per lo slider "macchina del tempo".
+    pub fn first_entry_date(&self) -> Result<Option<NaiveDate>, StoreError> {
+        let value: Option<String> = self
+            .connection()
+            .query_row("SELECT MIN(booked_on) FROM journal_entry", [], |row| {
+                row.get(0)
+            })
+            .optional()?
+            .flatten();
+        value
+            .map(|text| crate::parse_date(&text))
+            .transpose()
+            .map_err(StoreError::from)
+    }
+
+    /// Data dell'ultima scrittura registrata.
+    pub fn last_entry_date(&self) -> Result<Option<NaiveDate>, StoreError> {
+        let value: Option<String> = self
+            .connection()
+            .query_row("SELECT MAX(booked_on) FROM journal_entry", [], |row| {
+                row.get(0)
+            })
+            .optional()?
+            .flatten();
+        value
+            .map(|text| crate::parse_date(&text))
+            .transpose()
+            .map_err(StoreError::from)
+    }
+
+    /// Data formattata per la UI (gg/mm/aaaa).
+    pub fn format_date_it(date: NaiveDate) -> String {
+        fmt_date(date)
+    }
+}

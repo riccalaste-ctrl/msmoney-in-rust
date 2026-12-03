@@ -1,0 +1,20 @@
+!Type:Bank
+D03/11/2026
+T-18,50
+PPanificio
+MPane e focaccia
+^
+D04/11/2026
+T1.250,00
+PBonifico cliente
+MFattura 42
+^
+D05/11/2026
+T
+PRiga senza importo
+^
+D06/11/2026
+T-7,20
+PEdicola
+MGiornale
+^

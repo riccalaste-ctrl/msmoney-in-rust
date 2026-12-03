@@ -1,0 +1,72 @@
+# DEPENDENCIES.md — Cifra
+
+Ogni dipendenza ha uno scopo dichiarato e una licenza verificata. Licenze
+compatibili con un prodotto proprietario; nessuna dipendenza copyleft forte.
+
+## Core Rust (workspace `cifra/`)
+
+| Crate | Versione | Scopo | Licenza |
+|---|---|---|---|
+| `serde` | 1 | serializzazione DTO e file di configurazione | MIT OR Apache-2.0 |
+| `serde_json` | 1 | JSON (portachiavi, demo, report) | MIT OR Apache-2.0 |
+| `thiserror` | 2 | errori tipizzati | MIT OR Apache-2.0 |
+| `chrono` | 0.4 | date, mesi, fusi | MIT OR Apache-2.0 |
+| `uuid` | 1 | identificatori v7 ordinabili | Apache-2.0 OR MIT |
+| `rust_decimal` | 1 | decimali esatti per quantità e tassi | MIT |
+| `rusqlite` | 0.40 (`bundled`, `serialize`) | SQLite incorporato e serializzazione dell'immagine | MIT |
+| `toml` | 0.8 | regole fiscali come dati (`rules/IT/*.toml`) | MIT OR Apache-2.0 |
+| `quick-xml` | 0.37 | parsing CAMT.053 e feed XML BCE | MIT |
+| `ureq` | 2.12 (`tls`) | richiesta HTTPS opt-in del feed BCE (solo `cifra-market`) | MIT OR Apache-2.0 |
+| `argon2` | 0.5 | derivazione della chiave (Argon2id) | MIT OR Apache-2.0 |
+| `chacha20poly1305` | 0.10 | sigillo dell'immagine del database (XChaCha20-Poly1305) | MIT OR Apache-2.0 |
+| `getrandom` | 0.2 | entropia dal sistema operativo | MIT OR Apache-2.0 |
+| `zeroize` | 1 | cancellazione della memoria sensibile | MIT OR Apache-2.0 |
+| `sha2` | 0.10 | impronte di deduplica e hash dell'immagine | MIT OR Apache-2.0 |
+| `rand_chacha` | 0.3 | generatore deterministico per Monte Carlo | MIT OR Apache-2.0 |
+| `rand_core` | 0.6 | trait del generatore | MIT OR Apache-2.0 |
+| `ts-rs` | 10 | generazione dei tipi TypeScript dai DTO Rust | MIT |
+| `proptest` | 1 | test di proprietà (solo dev) | MIT OR Apache-2.0 |
+| `tempfile` | 3 | file temporanei nei test (solo dev) | MIT OR Apache-2.0 |
+| `tauri` | 2 | guscio desktop, WebView2 | MIT OR Apache-2.0 |
+| `tauri-build` | 2 | build script del guscio (solo build) | MIT OR Apache-2.0 |
+
+Nessuna dipendenza dal legacy (`translated`, `mny*`, `egui`, `windows`) è
+presente nel workspace nuovo. Verifica automatica: `cargo xtask graph`.
+
+## Front-end (`apps/cifra-desktop/`)
+
+| Pacchetto | Versione | Scopo | Licenza |
+|---|---|---|---|
+| `react`, `react-dom` | 19 | interfaccia | MIT |
+| `vite` | 6 | bundler e dev server | MIT |
+| `@vitejs/plugin-react` | 4 | supporto JSX/Fast Refresh | MIT |
+| `typescript` | 5.9 | tipi e controllo statico | Apache-2.0 |
+| `tailwindcss`, `@tailwindcss/vite` | 4 | token e utilità CSS | MIT |
+| `d3-sankey` | 0.12 | layout del diagramma di flusso | BSD-3-Clause |
+| `@types/d3-sankey` | 0.12 | tipi (solo dev) | MIT |
+| `@tauri-apps/api` | 2 | ponte con i comandi del guscio | MIT OR Apache-2.0 |
+| `@tauri-apps/cli` | 2 | comandi di sviluppo (solo dev) | MIT OR Apache-2.0 |
+| `@fontsource-variable/instrument-sans` | 5 | font UI in `woff2` locale | OFL-1.1 |
+| `@fontsource/newsreader` | 5 | font dei titoli in `woff2` locale | OFL-1.1 |
+
+## Asset
+
+- **Icone:** set originale disegnato per il progetto (SVG, viewBox 24, tratto
+  1,5). Nessuna icona di terzi.
+- **Icona applicazione:** generata dal progetto (`icons/icon.ico`), originale.
+- **Immagini:** nessuna immagine di terzi; i dati dimostrativi sono sintetici.
+
+## Strumenti di sviluppo (non distribuiti)
+
+| Strumento | Scopo | Licenza |
+|---|---|---|
+| `cargo-deny` | licenze e advisory | MIT OR Apache-2.0 |
+| `cargo-nextest` (opzionale) | esecuzione test | MIT OR Apache-2.0 |
+| `bun` | installazione dipendenze front-end | MIT |
+
+## Marchi
+
+Nessun marchio di terzi compare nel codice, nella UI, nei metadati o nei test
+del nuovo prodotto. I nomi delle banche e delle controparti nei dati
+dimostrativi sono inventati. Il nome «Cifra» è provvisorio: la ricerca di
+anteriorità è demandata al Gate L e non è stata eseguita.

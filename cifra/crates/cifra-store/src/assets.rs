@@ -1,0 +1,425 @@
+//! Strumenti, lotti, prezzi e cambi.
+
+use crate::{
+    conversion_error, fmt_date, parse_currency, parse_date, parse_decimal, Store, StoreError,
+};
+use chrono::NaiveDate;
+use cifra_domain::{
+    AccountId, CostMethod, EntryId, FxPoint, Lot, LotDisposal, LotId, PricePoint, Security,
+    SecurityId, SecurityKind,
+};
+use cifra_money::Money;
+use rusqlite::{params, OptionalExtension, Row};
+use rust_decimal::Decimal;
+use std::str::FromStr;
+use uuid::Uuid;
+
+fn kind_to_str(kind: SecurityKind) -> &'static str {
+    match kind {
+        SecurityKind::Stock => "stock",
+        SecurityKind::Etf => "etf",
+        SecurityKind::Bond => "bond",
+        SecurityKind::Fund => "fund",
+        SecurityKind::Crypto => "crypto",
+        SecurityKind::Other => "other",
+    }
+}
+
+fn kind_from_str(text: &str) -> rusqlite::Result<SecurityKind> {
+    match text {
+        "stock" => Ok(SecurityKind::Stock),
+        "etf" => Ok(SecurityKind::Etf),
+        "bond" => Ok(SecurityKind::Bond),
+        "fund" => Ok(SecurityKind::Fund),
+        "crypto" => Ok(SecurityKind::Crypto),
+        "other" => Ok(SecurityKind::Other),
+        other => Err(conversion_error(format!(
+            "tipo strumento sconosciuto: {other}"
+        ))),
+    }
+}
+
+fn method_to_str(method: CostMethod) -> &'static str {
+    match method {
+        CostMethod::Fifo => "fifo",
+        CostMethod::Lifo => "lifo",
+        CostMethod::Average => "average",
+        CostMethod::Specific => "specific",
+    }
+}
+
+fn method_from_str(text: &str) -> rusqlite::Result<CostMethod> {
+    match text {
+        "fifo" => Ok(CostMethod::Fifo),
+        "lifo" => Ok(CostMethod::Lifo),
+        "average" => Ok(CostMethod::Average),
+        "specific" => Ok(CostMethod::Specific),
+        other => Err(conversion_error(format!("metodo sconosciuto: {other}"))),
+    }
+}
+
+fn map_security(row: &Row<'_>) -> rusqlite::Result<Security> {
+    let id: String = row.get("id")?;
+    Ok(Security {
+        id: SecurityId::from_uuid(uuid::Uuid::parse_str(&id).map_err(conversion_error)?),
+        isin: row.get("isin")?,
+        ticker: row.get("ticker")?,
+        name: row.get("name")?,
+        kind: kind_from_str(&row.get::<_, String>("kind")?)?,
+        currency: parse_currency(&row.get::<_, String>("currency")?)?,
+        ter: row
+            .get::<_, Option<String>>("ter")?
+            .map(|value| parse_decimal(&value))
+            .transpose()?,
+        domicile: row.get("domicile")?,
+    })
+}
+
+fn map_lot(row: &Row<'_>) -> rusqlite::Result<Lot> {
+    let id: String = row.get("id")?;
+    let security: String = row.get("security_id")?;
+    let account: String = row.get("account_id")?;
+    let entry: Option<String> = row.get("opened_entry_id")?;
+    let currency = parse_currency(&row.get::<_, String>("cost_currency")?)?;
+    Ok(Lot {
+        id: LotId::from_uuid(uuid::Uuid::parse_str(&id).map_err(conversion_error)?),
+        security_id: SecurityId::from_uuid(
+            uuid::Uuid::parse_str(&security).map_err(conversion_error)?,
+        ),
+        account_id: AccountId::from_uuid(
+            uuid::Uuid::parse_str(&account).map_err(conversion_error)?,
+        ),
+        opened_entry_id: entry
+            .and_then(|value| uuid::Uuid::parse_str(&value).ok())
+            .map(EntryId::from_uuid),
+        qty_open: parse_decimal(&row.get::<_, String>("qty_open")?)?,
+        unit_cost: parse_decimal(&row.get::<_, String>("unit_cost")?)?,
+        cost_currency: currency,
+        acquired_on: parse_date(&row.get::<_, String>("acquired_on")?)?,
+        fees: Money::from_minor(row.get::<_, i64>("fees_minor")?, currency),
+    })
+}
+
+fn map_disposal(row: &Row<'_>) -> rusqlite::Result<LotDisposal> {
+    let id: String = row.get("id")?;
+    let lot: String = row.get("lot_id")?;
+    let entry: Option<String> = row.get("entry_id")?;
+    let currency = parse_currency(&row.get::<_, String>("currency")?)?;
+    Ok(LotDisposal {
+        id: Uuid::parse_str(&id).map_err(conversion_error)?,
+        lot_id: LotId::from_uuid(uuid::Uuid::parse_str(&lot).map_err(conversion_error)?),
+        entry_id: entry
+            .and_then(|value| uuid::Uuid::parse_str(&value).ok())
+            .map(EntryId::from_uuid),
+        qty: parse_decimal(&row.get::<_, String>("qty")?)?,
+        proceeds: Money::from_minor(row.get::<_, i64>("proceeds_minor")?, currency),
+        method: method_from_str(&row.get::<_, String>("method")?)?,
+        disposed_on: parse_date(&row.get::<_, String>("disposed_on")?)?,
+    })
+}
+
+impl Store {
+    pub fn insert_security(&mut self, security: &Security) -> Result<(), StoreError> {
+        self.connection().execute(
+            "INSERT INTO security (id, isin, ticker, name, kind, currency, ter, domicile) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                security.id.to_string(),
+                security.isin.as_deref(),
+                security.ticker.as_deref(),
+                &security.name,
+                kind_to_str(security.kind),
+                security.currency.code(),
+                security.ter.map(|value| value.to_string()),
+                security.domicile.as_deref()
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn securities(&self) -> Result<Vec<Security>, StoreError> {
+        let mut stmt = self
+            .connection()
+            .prepare("SELECT * FROM security ORDER BY name")?;
+        let rows = stmt.query_map([], map_security)?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    pub fn security(&self, id: SecurityId) -> Result<Option<Security>, StoreError> {
+        Ok(self
+            .connection()
+            .query_row(
+                "SELECT * FROM security WHERE id = ?1",
+                [id.to_string()],
+                map_security,
+            )
+            .optional()?)
+    }
+
+    pub fn insert_lot(&mut self, lot: &Lot) -> Result<(), StoreError> {
+        self.connection().execute(
+            "INSERT INTO lot (id, security_id, account_id, opened_entry_id, qty_open, unit_cost, \
+             cost_currency, acquired_on, fees_minor) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            params![
+                lot.id.to_string(),
+                lot.security_id.to_string(),
+                lot.account_id.to_string(),
+                lot.opened_entry_id.map(|value| value.to_string()),
+                lot.qty_open.to_string(),
+                lot.unit_cost.to_string(),
+                lot.cost_currency.code(),
+                fmt_date(lot.acquired_on),
+                lot.fees.minor()
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn lots(&self, security: Option<SecurityId>) -> Result<Vec<Lot>, StoreError> {
+        let (sql, args): (&str, Vec<String>) = match security {
+            Some(id) => (
+                "SELECT * FROM lot WHERE security_id = ?1 ORDER BY acquired_on, id",
+                vec![id.to_string()],
+            ),
+            None => ("SELECT * FROM lot ORDER BY acquired_on, id", Vec::new()),
+        };
+        let mut stmt = self.connection().prepare(sql)?;
+        let rows = stmt.query_map(rusqlite::params_from_iter(args.iter()), map_lot)?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    pub fn insert_disposal(&mut self, disposal: &LotDisposal) -> Result<(), StoreError> {
+        self.connection().execute(
+            "INSERT INTO lot_disposal (id, lot_id, entry_id, qty, proceeds_minor, currency, method, disposed_on) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                disposal.id.to_string(),
+                disposal.lot_id.to_string(),
+                disposal.entry_id.map(|value| value.to_string()),
+                disposal.qty.to_string(),
+                disposal.proceeds.minor(),
+                disposal.proceeds.currency().code(),
+                method_to_str(disposal.method),
+                fmt_date(disposal.disposed_on)
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn disposals(&self) -> Result<Vec<LotDisposal>, StoreError> {
+        let mut stmt = self
+            .connection()
+            .prepare("SELECT * FROM lot_disposal ORDER BY disposed_on, id")?;
+        let rows = stmt.query_map([], map_disposal)?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Salva (o sostituisce) un prezzo puntuale.
+    pub fn upsert_price(&mut self, point: &PricePoint) -> Result<(), StoreError> {
+        self.connection().execute(
+            "INSERT INTO price (security_id, on_date, value, currency, source, fetched_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
+             ON CONFLICT(security_id, on_date, source) DO UPDATE SET \
+             value = excluded.value, currency = excluded.currency, fetched_at = excluded.fetched_at",
+            params![
+                point.security_id.to_string(),
+                fmt_date(point.on),
+                point.value.to_string(),
+                point.currency.code(),
+                &point.source,
+                point.fetched_at.as_deref()
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Prezzo alla data (o l'ultimo precedente). Restituisce anche la data, così
+    /// la UI può segnalare un dato vecchio.
+    pub fn price_at(
+        &self,
+        security: SecurityId,
+        on: NaiveDate,
+    ) -> Result<Option<PricePoint>, StoreError> {
+        let mut stmt = self.connection().prepare(
+            "SELECT on_date, value, currency, source, fetched_at FROM price \
+             WHERE security_id = ?1 AND on_date <= ?2 ORDER BY on_date DESC LIMIT 1",
+        )?;
+        let mut rows = stmt.query(params![security.to_string(), fmt_date(on)])?;
+        if let Some(row) = rows.next()? {
+            let currency = parse_currency(&row.get::<_, String>(2)?)?;
+            return Ok(Some(PricePoint {
+                security_id: security,
+                on: parse_date(&row.get::<_, String>(0)?)?,
+                value: parse_decimal(&row.get::<_, String>(1)?)?,
+                currency,
+                source: row.get(3)?,
+                fetched_at: row.get(4)?,
+            }));
+        }
+        Ok(None)
+    }
+
+    pub fn latest_price(&self, security: SecurityId) -> Result<Option<PricePoint>, StoreError> {
+        self.price_at(security, NaiveDate::MAX)
+    }
+
+    pub fn prices_for(&self, security: SecurityId) -> Result<Vec<PricePoint>, StoreError> {
+        let mut stmt = self.connection().prepare(
+            "SELECT on_date, value, currency, source, fetched_at FROM price \
+             WHERE security_id = ?1 ORDER BY on_date",
+        )?;
+        let rows = stmt.query_map([security.to_string()], |row| {
+            let currency = parse_currency(&row.get::<_, String>(2)?)?;
+            Ok(PricePoint {
+                security_id: security,
+                on: parse_date(&row.get::<_, String>(0)?)?,
+                value: parse_decimal(&row.get::<_, String>(1)?)?,
+                currency,
+                source: row.get(3)?,
+                fetched_at: row.get(4)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    pub fn upsert_fx(&mut self, point: &FxPoint) -> Result<(), StoreError> {
+        if point.value <= Decimal::ZERO {
+            return Err(StoreError::InvalidFile(format!(
+                "tasso non positivo {}→{}: {}",
+                point.base, point.quote, point.value
+            )));
+        }
+        self.connection().execute(
+            "INSERT INTO fx_rate (on_date, base, quote, value, source) VALUES (?1, ?2, ?3, ?4, ?5) \
+             ON CONFLICT(on_date, base, quote, source) DO UPDATE SET value = excluded.value",
+            params![
+                fmt_date(point.on),
+                point.base.code(),
+                point.quote.code(),
+                point.value.to_string(),
+                &point.source
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Inserisce più tassi in un'unica transazione: un errore non lascia
+    /// metà del feed BCE scritto nell'archivio.
+    pub fn upsert_fx_many(&mut self, points: &[FxPoint]) -> Result<usize, StoreError> {
+        let tx = self.connection_mut().transaction()?;
+        let mut written = 0;
+        for point in points {
+            if point.value <= Decimal::ZERO {
+                return Err(StoreError::InvalidFile(format!(
+                    "tasso non positivo {}→{}: {}",
+                    point.base, point.quote, point.value
+                )));
+            }
+            tx.execute(
+                "INSERT INTO fx_rate (on_date, base, quote, value, source) VALUES (?1, ?2, ?3, ?4, ?5) \
+                 ON CONFLICT(on_date, base, quote, source) DO UPDATE SET value = excluded.value",
+                params![
+                    fmt_date(point.on),
+                    point.base.code(),
+                    point.quote.code(),
+                    point.value.to_string(),
+                    &point.source
+                ],
+            )?;
+            written += 1;
+        }
+        tx.commit()?;
+        Ok(written)
+    }
+
+    /// Tassi salvati, dal più recente. Alimenta la tabella della UI.
+    pub fn fx_rates(&self, limit: usize) -> Result<Vec<FxPoint>, StoreError> {
+        let mut stmt = self.connection().prepare(
+            "SELECT on_date, base, quote, value, source FROM fx_rate \
+             ORDER BY on_date DESC, base, quote LIMIT ?1",
+        )?;
+        let rows = stmt.query_map([limit as i64], |row| {
+            Ok(FxPoint {
+                on: parse_date(&row.get::<_, String>(0)?)?,
+                base: parse_currency(&row.get::<_, String>(1)?)?,
+                quote: parse_currency(&row.get::<_, String>(2)?)?,
+                value: Decimal::from_str(&row.get::<_, String>(3)?)
+                    .map_err(|_| conversion_error("tasso non decimale"))?,
+                source: row.get(4)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    fn fx_pair_at(
+        &self,
+        base: cifra_money::Currency,
+        quote: cifra_money::Currency,
+        on: NaiveDate,
+    ) -> Result<Option<Decimal>, StoreError> {
+        let direct: Option<String> = self
+            .connection()
+            .query_row(
+                "SELECT value FROM fx_rate WHERE base = ?1 AND quote = ?2 AND on_date <= ?3 \
+                 ORDER BY on_date DESC LIMIT 1",
+                params![base.code(), quote.code(), fmt_date(on)],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if let Some(value) = direct {
+            let rate = Decimal::from_str(&value)
+                .map_err(|_| StoreError::InvalidFile(format!("tasso non decimale: {value}")))?;
+            if rate > Decimal::ZERO {
+                return Ok(Some(rate));
+            }
+            return Ok(None);
+        }
+        let inverse: Option<String> = self
+            .connection()
+            .query_row(
+                "SELECT value FROM fx_rate WHERE base = ?1 AND quote = ?2 AND on_date <= ?3 \
+                 ORDER BY on_date DESC LIMIT 1",
+                params![quote.code(), base.code(), fmt_date(on)],
+                |row| row.get(0),
+            )
+            .optional()?;
+        match inverse {
+            Some(value) => {
+                let rate = Decimal::from_str(&value)
+                    .map_err(|_| StoreError::InvalidFile(format!("tasso non decimale: {value}")))?;
+                if rate > Decimal::ZERO {
+                    Ok(Some(Decimal::ONE / rate))
+                } else {
+                    Ok(None)
+                }
+            }
+            None => Ok(None),
+        }
+    }
+
+    /// Tasso `base → quote` alla data (o l'ultimo precedente). Prova anche
+    /// l'inverso: `1 / rate`.
+    pub fn fx_at(
+        &self,
+        base: cifra_money::Currency,
+        quote: cifra_money::Currency,
+        on: NaiveDate,
+    ) -> Result<Option<rust_decimal::Decimal>, StoreError> {
+        if base == quote {
+            return Ok(Some(rust_decimal::Decimal::ONE));
+        }
+        if let Some(rate) = self.fx_pair_at(base, quote, on)? {
+            return Ok(Some(rate));
+        }
+        // Triangolazione sulle reference rate BCE: ogni coppia passa da EUR.
+        if base != cifra_money::Currency::EUR && quote != cifra_money::Currency::EUR {
+            if let (Some(left), Some(right)) = (
+                self.fx_pair_at(base, cifra_money::Currency::EUR, on)?,
+                self.fx_pair_at(cifra_money::Currency::EUR, quote, on)?,
+            ) {
+                return Ok(Some(left * right));
+            }
+        }
+        Ok(None)
+    }
+}

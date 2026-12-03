@@ -1,0 +1,25 @@
+# Regole fiscali italiane — anno d'imposta 2026
+#
+# ATTENZIONE: questi valori sono un SEED da verificare con il commercialista
+# prima di qualunque uso reale. Finché `verified_on` e `verified_by` mancano,
+# Cifra mostra "non disponibile" e non calcola imposte.
+# TODO(verifica-commercialista): confermare aliquote, esenzioni e decorrenze.
+#
+# Riferimenti normativi citati (da verificare sul testo ufficiale):
+# - Imposta sostitutiva 26 % su redditi di capitale e diversi (TUIR, L. 205/2017).
+# - Titoli di Stato italiani e white list 12,5 %.
+# - Cripto-attività: 33 % dal 01/01/2026 (L. 207/2024; L. 199/2025).
+# - Imposta di bollo 0,20 % annuo sui prodotti finanziari.
+# - IVAFE 0,20 % annuo; IVIE 0,76 %.
+# - Riporto minusvalenze: 4 anni (da verificare per categoria di reddito).
+
+year = 2026
+capital_gains_rate = "0.26"
+government_bonds_rate = "0.125"
+crypto_rate = "0.33"
+stamp_duty_rate = "0.0020"
+ivafe_rate = "0.0020"
+ivie_rate = "0.0076"
+losses_carry_years = 4
+source = "seed di esempio — verificare su fonte ufficiale e con il commercialista"
+notes = "Valori seed. Non usare per dichiarazioni. TODO(verifica-commercialista)."

@@ -1,0 +1,606 @@
+//! Guscio desktop: espone l'archivio cifrato all'interfaccia.
+//!
+//! La password non viene mai salvata: sblocca il portachiavi, deriva la chiave
+//! dell'archivio e la tiene solo in memoria per la sessione.
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use chrono::{NaiveDate, Utc};
+use cifra_api::{
+    bundle_for, seed_demo, Api, AutoLockRequest, BackupExportDto, BackupExportRequest,
+    BackupRestoreDto, BackupRestoreRequest, CategoryRuleDto, ConversionInputDto,
+    ConversionOutcomeDto, CurrencyStateDto, DemoBundle, FxFetchResultDto, FxRateInputDto,
+    ImportBatchDto, ImportMappingDto, ImportPreviewDto, ImportResultDto, ImportUndoResultDto,
+    InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto, NewTransaction,
+    PasswordChangeRequest,
+    PrivacyModeRequest,
+    ReconciliationDto, ReconciliationRequest, ReconciliationUpdateRequest, RecoveryKeyDto,
+    RecoveryUnlockDto, RecoveryUnlockRequest, RuleInputDto, SecurityStateDto, SecurityVault,
+};
+use cifra_crypto::{Argon2Params, Keyring};
+use cifra_money::Currency;
+use std::path::PathBuf;
+use std::sync::Mutex;
+use tauri::State;
+
+struct Session(Mutex<Option<Api>>);
+
+/// Chiave di recupero generata alla creazione: mostrata una volta sola.
+struct PendingRecovery(Mutex<Option<String>>);
+
+fn data_dir() -> Result<PathBuf, String> {
+    let base = dirs_data_dir().ok_or_else(|| "cartella dati non disponibile".to_string())?;
+    std::fs::create_dir_all(&base).map_err(|error| error.to_string())?;
+    Ok(base)
+}
+
+fn dirs_data_dir() -> Option<PathBuf> {
+    let local = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("XDG_DATA_HOME").map(PathBuf::from))?;
+    Some(local.join("Cifra"))
+}
+
+fn today() -> NaiveDate {
+    Utc::now().date_naive()
+}
+
+fn open_or_create(password: &str) -> Result<(Api, Option<String>), String> {
+    if password.len() < 8 {
+        return Err("La password deve avere almeno 8 caratteri".into());
+    }
+    let dir = data_dir()?;
+    let keyring_path = dir.join("keys.json");
+    let vault_path = dir.join("cifra.vault");
+    let params = Argon2Params::default();
+
+    if keyring_path.exists() {
+        let text = std::fs::read_to_string(&keyring_path).map_err(|error| error.to_string())?;
+        let keyring = Keyring::from_json(&text).map_err(|_| "Portachiavi illeggibile".to_string())?;
+        let dek = keyring
+            .unlock_password(password)
+            .map_err(|_| "Password non corretta".to_string())?;
+        let api = Api::open(&vault_path, dek, Currency::EUR).map_err(|error| error.to_string())?;
+        Ok((api, None))
+    } else {
+        let (keyring, dek, recovery) =
+            Keyring::create(password, &Utc::now().to_rfc3339(), params).map_err(|error| error.to_string())?;
+        let mut api = Api::create(&vault_path, dek, Currency::EUR).map_err(|error| error.to_string())?;
+        std::fs::write(
+            &keyring_path,
+            keyring.to_json().map_err(|error| error.to_string())?,
+        )
+        .map_err(|error| error.to_string())?;
+        seed_demo(api.store_mut()).map_err(|error| error.to_string())?;
+        api.save().map_err(|error| error.to_string())?;
+        Ok((api, Some(recovery.to_human_string())))
+    }
+}
+
+#[tauri::command]
+fn unlock(
+    password: String,
+    session: State<'_, Session>,
+    pending: State<'_, PendingRecovery>,
+) -> Result<DemoBundle, String> {
+    let (api, recovery) = open_or_create(&password)?;
+    let bundle = bundle_for(&api, today()).map_err(|error| error.to_string())?;
+    let mut guard = session.0.lock().map_err(|_| "stato non disponibile".to_string())?;
+    *guard = Some(api);
+    if let Some(key) = recovery {
+        if let Ok(mut pending) = pending.0.lock() {
+            *pending = Some(key);
+        }
+    }
+    Ok(bundle)
+}
+
+#[tauri::command]
+fn take_recovery_key(pending: State<'_, PendingRecovery>) -> Result<Option<String>, String> {
+    let mut guard = pending.0.lock().map_err(|_| "stato non disponibile".to_string())?;
+    Ok(guard.take())
+}
+
+#[derive(serde::Deserialize)]
+struct ImportPreviewRequest {
+    account_id: String,
+    file_name: String,
+    content: String,
+    mapping: Option<ImportMappingDto>,
+}
+
+#[derive(serde::Deserialize)]
+struct ImportCommitRequest {
+    account_id: String,
+    file_name: String,
+    content: String,
+    mapping: Option<ImportMappingDto>,
+    profile_name: Option<String>,
+}
+
+#[derive(serde::Deserialize)]
+struct ImportUndoRequest {
+    batch_id: String,
+}
+
+#[derive(serde::Deserialize)]
+struct DeleteRuleRequest {
+    id: String,
+}
+
+#[derive(serde::Deserialize)]
+struct CurrencyRequest {
+    currency: String,
+}
+
+#[derive(serde::Deserialize)]
+struct FetchRatesRequest {
+    consent: bool,
+}
+
+#[derive(serde::Deserialize)]
+struct CurrentPasswordRequest {
+    current_password: String,
+}
+
+fn security_vault() -> Result<SecurityVault, String> {
+    Ok(SecurityVault::new(data_dir()?.join("keys.json")))
+}
+
+fn loaded_bundle(api: &Api) -> Result<DemoBundle, String> {
+    bundle_for(api, today()).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn import_preview(
+    request: ImportPreviewRequest,
+    session: State<'_, Session>,
+) -> Result<ImportPreviewDto, String> {
+    let guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.preview_import(
+        &request.account_id,
+        &request.file_name,
+        &request.content,
+        request.mapping.as_ref(),
+    )
+    .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn import_commit(
+    request: ImportCommitRequest,
+    session: State<'_, Session>,
+) -> Result<ImportResultDto, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let result = api
+        .commit_import(
+            &request.account_id,
+            &request.file_name,
+            &request.content,
+            request.mapping.as_ref(),
+            request.profile_name.as_deref(),
+        )
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(result)
+}
+
+#[tauri::command]
+fn import_batches(session: State<'_, Session>) -> Result<Vec<ImportBatchDto>, String> {
+    let guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.import_batches()
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn import_undo(
+    request: ImportUndoRequest,
+    session: State<'_, Session>,
+) -> Result<ImportUndoResultDto, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let result = api
+        .undo_import(&request.batch_id)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(result)
+}
+
+#[tauri::command]
+fn rules(session: State<'_, Session>) -> Result<Vec<CategoryRuleDto>, String> {
+    let guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.rules().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn rule_save(
+    request: RuleInputDto,
+    session: State<'_, Session>,
+) -> Result<Vec<CategoryRuleDto>, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let rules = api.save_rule(&request).map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(rules)
+}
+
+#[tauri::command]
+fn rule_delete(
+    request: DeleteRuleRequest,
+    session: State<'_, Session>,
+) -> Result<Vec<CategoryRuleDto>, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let rules = api.delete_rule(&request.id).map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(rules)
+}
+
+#[tauri::command]
+fn reconciliation(
+    request: ReconciliationRequest,
+    session: State<'_, Session>,
+) -> Result<ReconciliationDto, String> {
+    let guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.reconciliation(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn reconciliation_status(
+    request: ReconciliationUpdateRequest,
+    session: State<'_, Session>,
+) -> Result<ReconciliationDto, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let result = api
+        .set_reconciliation(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(result)
+}
+
+#[tauri::command]
+fn currency_state(session: State<'_, Session>) -> Result<CurrencyStateDto, String> {
+    let guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.currency_state().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn currency_base(
+    request: CurrencyRequest,
+    session: State<'_, Session>,
+) -> Result<DemoBundle, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let previous = api
+        .app_state()
+        .map_err(|error| error.to_string())?
+        .base_currency;
+    api.set_base_currency(&request.currency)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    match loaded_bundle(api) {
+        Ok(bundle) => Ok(bundle),
+        Err(error) => {
+            let _ = api.set_base_currency(&previous);
+            let _ = api.save();
+            Err(error)
+        }
+    }
+}
+
+#[tauri::command]
+fn fx_rate_save(
+    request: FxRateInputDto,
+    session: State<'_, Session>,
+) -> Result<CurrencyStateDto, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let state = api.save_fx_rate(&request).map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(state)
+}
+
+#[tauri::command]
+fn fx_fetch(
+    request: FetchRatesRequest,
+    session: State<'_, Session>,
+) -> Result<FxFetchResultDto, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let result = api
+        .fetch_ecb_rates(request.consent)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(result)
+}
+
+#[tauri::command]
+fn account_create(
+    request: NewAccountDto,
+    session: State<'_, Session>,
+) -> Result<DemoBundle, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.create_account(&request).map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    loaded_bundle(api)
+}
+
+#[tauri::command]
+fn insight_silence(
+    request: InsightSilenceRequest,
+    session: State<'_, Session>,
+) -> Result<DemoBundle, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.set_insight_silenced(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    loaded_bundle(api)
+}
+
+#[tauri::command]
+fn invoice_create(
+    request: NewInvoiceDto,
+    session: State<'_, Session>,
+) -> Result<DemoBundle, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.create_invoice(&request).map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    loaded_bundle(api)
+}
+
+#[tauri::command]
+fn invoice_pay(
+    request: InvoicePayDto,
+    session: State<'_, Session>,
+) -> Result<DemoBundle, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.pay_invoice(&request).map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    loaded_bundle(api)
+}
+
+#[tauri::command]
+fn currency_convert(
+    request: ConversionInputDto,
+    session: State<'_, Session>,
+) -> Result<ConversionOutcomeDto, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let result = api
+        .convert_currency(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    let bundle = loaded_bundle(api)?;
+    Ok(ConversionOutcomeDto { result, bundle })
+}
+
+#[tauri::command]
+fn security_state(session: State<'_, Session>) -> Result<SecurityStateDto, String> {
+    let guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.security_state().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn privacy_set(
+    request: PrivacyModeRequest,
+    session: State<'_, Session>,
+) -> Result<SecurityStateDto, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let state = api
+        .set_privacy_mode(request.enabled)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(state)
+}
+
+#[tauri::command]
+fn auto_lock_set(
+    request: AutoLockRequest,
+    session: State<'_, Session>,
+) -> Result<SecurityStateDto, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let state = api
+        .set_auto_lock_minutes(request.minutes)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(state)
+}
+
+#[tauri::command]
+fn password_change(
+    request: PasswordChangeRequest,
+    session: State<'_, Session>,
+) -> Result<SecurityStateDto, String> {
+    let vault = security_vault()?;
+    vault
+        .change_password(&request)
+        .map_err(|error| error.to_string())?;
+    let guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.security_state().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn recovery_rotate(
+    request: CurrentPasswordRequest,
+    _session: State<'_, Session>,
+) -> Result<RecoveryKeyDto, String> {
+    security_vault()?
+        .rotate_recovery(&request.current_password)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn recovery_unlock(
+    request: RecoveryUnlockRequest,
+    session: State<'_, Session>,
+) -> Result<RecoveryUnlockDto, String> {
+    let dir = data_dir()?;
+    let keyring_path = dir.join("keys.json");
+    let vault = SecurityVault::new(&keyring_path);
+    let next = vault.recover(&request).map_err(|error| error.to_string())?;
+    let keyring = Keyring::from_json(
+        &std::fs::read_to_string(&keyring_path).map_err(|error| error.to_string())?,
+    )
+    .map_err(|_| "Portachiavi illeggibile".to_string())?;
+    let dek = keyring
+        .unlock_password(&request.new_password)
+        .map_err(|_| "Nuova password non valida".to_string())?;
+    let api = Api::open(&dir.join("cifra.vault"), dek, Currency::EUR)
+        .map_err(|error| error.to_string())?;
+    let bundle = bundle_for(&api, today()).map_err(|error| error.to_string())?;
+    let mut guard = session.0.lock().map_err(|_| "stato non disponibile".to_string())?;
+    *guard = Some(api);
+    Ok(RecoveryUnlockDto {
+        bundle,
+        recovery_key: next.recovery_key,
+    })
+}
+
+#[tauri::command]
+fn lock(session: State<'_, Session>, pending: State<'_, PendingRecovery>) -> Result<(), String> {
+    let mut guard = session.0.lock().map_err(|_| "stato non disponibile".to_string())?;
+    if let Some(api) = guard.as_mut() {
+        let _ = api.save();
+    }
+    *guard = None;
+    if let Ok(mut pending) = pending.0.lock() {
+        *pending = None;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn add_transaction(input: NewTransaction, session: State<'_, Session>) -> Result<String, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.add_transaction(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn undo(session: State<'_, Session>) -> Result<bool, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.undo().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn redo(session: State<'_, Session>) -> Result<bool, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.redo().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn save(session: State<'_, Session>) -> Result<(), String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.save().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn backup_export(
+    request: BackupExportRequest,
+    session: State<'_, Session>,
+) -> Result<BackupExportDto, String> {
+    let guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.export_backup(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn backup_restore(
+    request: BackupRestoreRequest,
+    session: State<'_, Session>,
+) -> Result<BackupRestoreDto, String> {
+    let mut guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.restore_backup(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn export_csv(label: String, session: State<'_, Session>) -> Result<String, String> {
+    let guard = session.0.lock().map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    let (year, month, day) = parse_month_label(&label).ok_or("periodo non valido")?;
+    let period = cifra_domain::Period::month(year, month).map_err(|error| error.to_string())?;
+    let _ = day;
+    let bytes = api.export_ledger_csv(period).map_err(|error| error.to_string())?;
+    String::from_utf8(bytes).map_err(|error| error.to_string())
+}
+
+fn parse_month_label(label: &str) -> Option<(i32, u32, u32)> {
+    const MONTHS: [&str; 12] = [
+        "gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto",
+        "settembre", "ottobre", "novembre", "dicembre",
+    ];
+    let lower = label.to_lowercase();
+    let mut parts = lower.split_whitespace();
+    let month_name = parts.next()?;
+    let year: i32 = parts.next()?.parse().ok()?;
+    let month = MONTHS
+        .iter()
+        .position(|name| name.starts_with(&month_name[..month_name.len().min(3)]))?
+        as u32
+        + 1;
+    Some((year, month, 1))
+}
+
+fn main() {
+    tauri::Builder::default()
+        .manage(Session(Mutex::new(None)))
+        .manage(PendingRecovery(Mutex::new(None)))
+        .invoke_handler(tauri::generate_handler![
+            unlock,
+            take_recovery_key,
+            import_preview,
+            import_commit,
+            import_batches,
+            import_undo,
+            rules,
+            rule_save,
+            rule_delete,
+            reconciliation,
+            reconciliation_status,
+            currency_state,
+            currency_base,
+            fx_rate_save,
+            fx_fetch,
+            account_create,
+            insight_silence,
+            invoice_create,
+            invoice_pay,
+            currency_convert,
+            security_state,
+            privacy_set,
+            auto_lock_set,
+            password_change,
+            recovery_rotate,
+            recovery_unlock,
+            lock,
+            add_transaction,
+            undo,
+            redo,
+            save,
+            backup_export,
+            backup_restore,
+            export_csv
+        ])
+        .run(tauri::generate_context!())
+        .expect("avvio dell'applicazione");
+}

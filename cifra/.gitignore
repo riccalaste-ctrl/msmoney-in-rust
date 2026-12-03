@@ -1,0 +1,6 @@
+target/
+**/target/
+node_modules/
+apps/cifra-desktop/dist/
+*.log
+.cifra-dev/

@@ -1,0 +1,26 @@
+[package]
+name = "cifra-desktop"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "LicenseRef-Proprietary"
+description = "Cifra — finanze personali in locale"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+cifra-api = { path = "../../../crates/cifra-api" }
+cifra-crypto = { path = "../../../crates/cifra-crypto" }
+cifra-store = { path = "../../../crates/cifra-store" }
+cifra-domain = { path = "../../../crates/cifra-domain" }
+cifra-money = { path = "../../../crates/cifra-money" }
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

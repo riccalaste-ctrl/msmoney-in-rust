@@ -1,0 +1,273 @@
+# ROADMAP.md — Cifra (fase Desktop Windows)
+
+Legenda: `[ ]` da fare · `[~]` in corso · `[x]` fatto · **[CONFERMA]** = l'agente si ferma e attende l'OK del proprietario prima di procedere.
+Regola: un task = una sessione. Ogni task ha un "Fatto quando" verificabile. Niente date: conta l'ordine e i criteri.
+Taglie: S (poche ore) · M (una sessione piena) · L (da spezzare in più task prima di iniziare).
+
+**Gate L (legale/distribuzione):** nulla viene distribuito, pubblicato o venduto prima del completamento di M5-06. Fino ad allora il progetto resta ad uso personale e il repo privato.
+
+**Binario parallelo (umano, non agente):** validazione delle regole fiscali con il commercialista (alimenta M3-06/07) e parere legale su import `.mny` e marchio (alimenta M1-14 e M5-06).
+
+---
+
+## Registro di avanzamento (2026-12-03)
+
+Stato misurato dopo la chiusura di M0-15 sul workspace `cifra/` (2026-12-03).
+`[x]` = criterio soddisfatto e verificato; `[~]` = codice e test presenti ma
+manca almeno una verifica richiesta dal «Fatto quando».
+
+| Task | Stato | Cosa manca |
+|---|---|---|
+| M0-03 | `[~]` | report pronto; la conferma esplicita del proprietario resta pendente |
+| M0-04 | `[~]` | 228 test nuovi verdi; la suite legacy ha 910 funzioni `#[test]`; il target lib si ferma a 894 pass / 9 fail / 1 ignored (6 test di altri target non eseguiti): la baseline non è verde |
+| M0-05 | `[~]` | workspace creato ex novo, non per spostamento di `canon`/`model`; nessun cambio di output da confrontare |
+| M0-06 | `[~]` | quarantena logica (nessuna dipendenza, `xtask graph`); i file legacy non sono stati spostati |
+| M0-10 | `[~]` | cifratura e test verdi; SQLCipher sostituito dal vault (ADR 0009 **proposto**), Argon2 non calibrato |
+| M0-12 | `[~]` | il guscio Tauri compila e la finestra si apre (M0-15); mancano binding `tauri-specta` e check di rete in CI |
+| M0-14 | `[~]` | token, font e contrasti applicati a mano; mancano Storybook, Playwright e axe |
+| M0-15 | `[x]` | misura release su 5 avvii: avvio fino alla finestra 55,3 ms di mediana (primo 78,9 ms); RAM 357,3 MiB di mediana; soglia RAM portata a 400 MB |
+| M0-16 | `[ ]` | piano di migrazione `.mny` non redatto (dipende dal Gate L) |
+| M1-03 | `[x]` | saldi giornalieri e fatti della Panoramica materializzati nello schema v5, backfill v4 e trigger nella transazione dei posting; benchmark 500k entro soglia |
+| M1-04 | `[~]` | CRUD e undo delle inserzioni di sessione; redo non ripristina le scritture; proptest non ancora |
+| M1-05 | `[~]` | shell, temi, densità, palette e barra di stato presenti; visual QA non completo |
+| M1-06 | `[~]` | registro con navigazione da tastiera, senza virtualizzazione né modifica in linea |
+| M1-07 | `[~]` | ricerca e filtri; mancano split, calcolo in linea e filtri salvabili |
+| M1-08 | `[x]` | CSV, QIF e OFX end-to-end in preview: mappatura con profilo, anteprima duplicati/scarti/totali, commit atomico, deduplica e undo batch atomico |
+| M1-10 | `[x]` | deduplica, regole spiegabili con priorità/intervalli e riconciliazione dalla UI, con stato persistente e test |
+| M1-11 | `[x]` | valuta base, conti in valuta, tassi con data e fonte, BCE opt-in con fetch reale, conversioni double-entry e totali convertiti verificati in preview |
+| M1-12 | `[x]` | sblocco con password e recovery monouso, cambio password verificato, auto-lock 1–120 minuti, Privacy Mode persistita e mascherata in tutte le viste; 187 test Rust |
+| M1-13 | `[x]` | export/download `.cifrabak`, ripristino da UI con verifica e atomicità, route dev server e comandi Tauri allineati; 195 test Rust |
+| M1-14 | `[ ]` | bloccato dal parere legale (Gate L) |
+| M1-15 | `[x]` | italiano/inglese reali e persistenti, testi UI dal catalogo, importi/date/percentuali con `Intl`, 28 test frontend |
+| M2-03 | `[x]` | Sankey con drill-down, tooltip, frecce/Home/End, tabella alternativa e area 24×24; totale = rendiconto (test) e audit in `docs/audit/04-accessibilita-sankey.md` |
+| M2-05 | `[x]` | budget per categoria, mensile/annuale, riporto, avanzamento e avvisi; spesa sul periodo del budget |
+| M2-07 | `[x]` | fatturazione gestionale non fiscale: clienti, documenti, partite e incasso collegato a una scrittura; banner in UI |
+| M2-08 | `[x]` | rendiconti per categoria, beneficiario e conto con confronto tra periodi; audit in `docs/audit/05-accessibilita-rendiconti.md` |
+| M2-09 | `[x]` | insight con motivazione, silenziamento persistente e ripristino; audit in `docs/audit/06-accessibilita-insight.md` |
+| M3-06 | `[~]` | regole TOML con fonte; nessun valore verificato, quindi l'app non calcola imposte |
+| M3-07 | `[~]` | bollo/IVAFE/IVIE nel core; report fiscale con fonti non ancora in UI |
+| M4-01 | `[~]` | patrimonio e storia 24 mesi; valori reali al netto dell'inflazione assenti |
+| M4-02 | `[~]` | allocazione per classe e HHI/TER; look-through assente |
+| M4-09 | `[~]` | schermate Analisi, Patrimonio, Pianificazione; tabella alternativa presente per Sankey e serie mensile |
+| M5-01 | `[~]` | PDF e CSV senza dipendenze; Excel e report trimestrali/annuali assenti |
+
+## Residuo verificato sul codice (2026-12-03)
+
+Verifica eseguita sul workspace `cifra/` e sul repository legacy accanto. La
+baseline legacy è stata eseguita con `cargo test --quiet` in `Microsoft Money
+Rust/`: il target lib si è fermato a **894 pass, 9 fail, 1 ignored**; il
+conteggio complessivo è di 910 funzioni `#[test]`, quindi 6 test di altri
+target non sono stati eseguiti dopo il fallimento. I fallimenti sono in
+`canon::tests::*` e `mny*::tests::*` e richiedono il lavoro `.mny` bloccato da
+M1-14/Gate L. Le righe «Sì» sono apribili senza Gate L ma non sono
+state eseguite in questa sessione, salvo M0-15.
+
+| Task | Verifica sul codice | Apribile senza Gate L? |
+|---|---|---|
+| M0-03 | `docs/audit/03-classificazione.md` contiene la tabella A/B/C completa; manca solo la conferma del proprietario | No: **[CONFERMA]** |
+| M0-04 | Suite legacy non verde (9 fallimenti `canon`/`mny`/`mny_write`); i test di caratterizzazione nuovi non sostituiscono la baseline richiesta | No: dipende da M1-14/Gate L |
+| M0-05 | `Cargo.toml` del workspace e crate `cifra-domain`/`cifra-money` compilano; il workspace è stato creato ex novo, non spostando `canon`/`model`, quindi non esiste il confronto «nessun cambio di output» | No: presupposto storico non ricostruibile (non Gate L) |
+| M0-06 | `cifra/` non contiene `legacy/`; `cargo run -p xtask -- graph` è verde, ma la build legacy non è verde per gli stessi 9 fallimenti | No: M0-04/Gate L per la parte `.mny` |
+| M0-10 | `cifra-crypto` ha Argon2id, keyring e recovery; `Argon2Params::default()` non è calibrato e l'ADR 0009 è proposto | No: **[CONFERMA]** parametri |
+| M0-12 | `tauri.conf.json` ha CSP e capability `core:default`; `main.rs` espone i comandi e la finestra si apre (M0-15), ma non c'è `tauri-specta`, i binding sono `ts-rs` e la CI non li rigenera/verifica | No: richiede una dipendenza e verifica utente/CI |
+| M0-14 | `index.css` ha token/font e `contrast.test.ts` copre i contrasti; non ci sono Ladle/Storybook, Playwright né axe nel progetto | No: richiede nuove dipendenze (AGENTS §8) |
+| M0-16 | Nessun piano di migrazione `.mny` né dry-run nel workspace nuovo | No: Gate L + **[CONFERMA]** |
+| M1-02 | Nessun import legacy → schema v2 nel codice; `cifra-store` ha solo lo schema nuovo | No: Gate L |
+| M1-04 | `Api::add_transaction`/`create_account`/`convert_currency` esistono; `Change` contiene solo `inserted`, `redo()` restituisce sempre `false`; nessun proptest casuale | Sì, prima voce di prodotto apribile dopo M0-15 |
+| M1-05 | `App.tsx` ha shell, temi, densità, palette e barra di stato; manca il visual QA completo di DESIGN_SYSTEM §11 | Sì |
+| M1-06 | `Ledger.tsx` renderizza `rows.map` senza virtualizzazione né modifica in linea; la tastiera è parziale | Sì |
+| M1-07 | `Ledger.tsx` ha ricerca/filtro; non ci sono split, calcolo in linea o filtri salvabili | Sì |
+| M1-11 (storico tassi) | `EcbProvider`/`ecb_fx_points` leggono l'ultimo giorno del feed; non c'è una serie storica completa | Sì, ma il download storico richiede un provider aggiuntivo |
+| M1-14 | Non esiste il crate/feature `legacy-mny-import`; il formato è assente dal workspace nuovo | No: Gate L |
+| M3-01 | `cifra-store/src/assets.rs` ha security, lot e lot_disposal; l'API espone solo letture di portafoglio, non comandi di acquisto/vendita/dividendo/split | Sì |
+| M3-02 | `cifra-market` ha provider Manuale/CSV/BCE e `NetworkConsent`; manca la UI di elenco simboli per i titoli | Sì |
+| M3-05 | `Portfolio.tsx` mostra posizioni, valore e P/L non realizzato; non mostra P/L realizzato né rendimento per periodo | Sì |
+| M3-06 | `rules/IT/*.toml` non hanno `verified_on`/`verified_by`; `TaxRules::is_verified` esiste ma non c'è il simulatore «se vendo oggi» | No: **[CONFERMA]** commercialista |
+| M3-07 | `tax.rs` calcola bollo/IVAFE/IVIE; manca il report fiscale con fonti in UI | Sì, dopo M3-06 |
+| M3-08 | `analysis.rs` ha `Attribution` e l'identità di DOMAIN §6; manca il confronto con un benchmark e la UI | Sì |
+| M3-09 | Nessun tipo/operazione cripto nel core né nella UI | Sì |
+| M3-10 | `returns.rs` ha `yield_on_cost`; mancano calendario dividendi/cedole e previsione 12 mesi | Sì |
+| M4-01 | `Wealth.tsx` e `WealthDto` hanno storia 24 mesi e valutazioni datate; `real_value` esiste in `cifra-invest` ma non è collegato al patrimonio | Sì |
+| M4-02 | `analysis.rs` ha allocazione, HHI e TER; non ci sono area/settore/look-through | Sì |
+| M4-08 | Gli insight v1 coprono abbonamenti/anomalie; non ci sono concentrazione o soglie utente | Sì |
+| M4-09 | Le schermate Analisi/Patrimonio/Pianificazione esistono; non ogni grafico ha la tabella alternativa | Sì |
+| M5-01 | `cifra-report` produce CSV e PDF; non ci sono Excel né report trimestrali/annuali | Sì |
+| M5-02 | Non ci sono threat model, fuzz target o revisione crittografica terza | No: **[CONFERMA]** + Gate L |
+| M5-03 | M1-03 ha un benchmark release, ma non è in CI e non è bloccante | Sì |
+| M5-04 | Gli audit 04–07 coprono Sankey/rendiconti/insight/Panoramica; mancano lettore di schermo e scalatura 200% su tutte le viste | Sì |
+| M5-05 | `tauri.conf.json` ha `bundle.active=false`; non ci sono installer NSIS né aggiornamenti firmati | No: Gate L (firma/distribuzione) |
+| M5-06 | Il Gate L è solo documentato; non ci sono EULA, licenze third-party, SBOM o firma | No: Gate L |
+| M5-07 | Non esiste una build di prodotto separata da cui rimuovere il legacy | No: Gate L |
+| M5-08 | Non ci sono checklist di release né beta chiusa | No: Gate L |
+
+## M0 — Fondamenta, sicurezza, quarantena del legacy
+
+- [x] **M0-01 (S) Visibilità del repo remoto.** Verifica se `github.com/riccalaste-ctrl/msmoney-in-rust` è pubblico; elenca cosa espone (translated, .chm, template, asset). *Fatto quando:* report con esito e proposta (renderlo privato; valutare se serve ripulire la cronologia). **[CONFERMA]**
+- [x] **M0-02 (M) Inventario e grafo dipendenze.** Moduli, dipendenze interne (`cargo modules`/`cargo tree`), copertura reale di `translated` con `pcode_coverage` e `translated_probe`. *Fatto quando:* `docs/audit/inventario.md` con grafo e funzioni di `translated` effettivamente raggiunte.
+- [~] **M0-03 (M) Classificazione A/B/C.** Per ogni modulo: **A** originale · **B** derivato da translated · **C** translated. *Fatto quando:* tabella con motivazione e decisione (tenere / riscrivere da specifica / eliminare). **[CONFERMA]**
+- [~] **M0-04 (M) Rete di sicurezza.** Baseline: **910** funzioni `#[test]` (la stima iniziale di 908 era inferiore al conteggio reale); il target lib ha 894 pass / 9 fail / 1 ignored, mentre 6 test di altri target non sono stati eseguiti dopo il primo fallimento. Test di caratterizzazione (golden master) per `engine` e `storage` sui comportamenti che si vogliono preservare. *Fatto quando:* suite verde e riproducibile da CI locale.
+- [~] **M0-05 (M) Workspace Cargo.** Crea i crate vuoti, sposta `canon`/`model` in `cifra-domain`/`cifra-money` senza cambiare comportamento. *Fatto quando:* tutto compila, test verdi, nessun cambio di output.
+- [~] **M0-06 (M) Quarantena.** Sposta translated, egui, mny*, bin diagnostici e tools in `legacy/`; `apps/legacy-win32` congelato. *Fatto quando:* build legacy ancora funzionante; check CI "nessun `cifra-*` dipende da legacy" verde (e rosso se lo si viola, provato).
+- [x] **M0-07 (S) Rinomina e pulizia.** Crate `microsoft-money-rust` → `cifra-*`; rimozione di marchi di terzi da nomi, metadati, stringhe del nuovo codice; README e `LICENSE` provvisoria ("tutti i diritti riservati, uso personale"). *Fatto quando:* `rg -i` sui nomi vietati nel nuovo codice = 0.
+- [x] **M0-08 (S) CI locale/remota.** fmt, clippy `-D warnings`, nextest, deny, audit, controllo grafo. *Fatto quando:* un solo comando (`just ci` o `cargo xtask ci`) esegue tutto.
+- [x] **M0-09 (M) `cifra-money`.** `Money`, `Currency`, `RoundingPolicy`, parsing/formattazione italiana. *Fatto quando:* proptest su somma/ripartizione senza perdita di centesimi; esempi di DOMAIN §2.
+- [~] **M0-10 (L→M) `cifra-crypto` + SQLCipher.** Argon2id, DEK/KEK, recovery key, apertura/creazione DB cifrato, `zeroize`. *Fatto quando:* test di apertura con password giusta/sbagliata, cambio password che ri-cifra solo la DEK, recovery key funzionante; verifica che il file su disco non contenga testo in chiaro. **[CONFERMA]** parametri Argon2id.
+- [x] **M0-11 (M) `cifra-store` base.** Framework di migrazioni numerate, `app_meta`, `change_log` append-only, backup cifrato `.cifrabak` + restore. *Fatto quando:* round-trip backup→restore identico (hash), migrazioni idempotenti.
+- [~] **M0-12 (M) Scaffold Tauri v2.** Finestra, CSP rigorosa, capabilities minime, `tauri-specta`, schermata di sblocco. *Fatto quando:* l'app si avvia, nessuna richiesta di rete (verificato), binding TS generati in CI.
+- [x] **M0-13 (S) ADR e dipendenze.** Pubblica gli ADR 0001–0008 (già in bozza) e `DEPENDENCIES.md` iniziale. *Fatto quando:* ogni dipendenza ha scopo e licenza.
+- [~] **M0-14 (M) Spike design.** Font locali (Instrument Sans, Newsreader, fallback IBM Plex Mono), **prova cifre tabellari**, palette categorie `--cat-1…8` con simulazione daltonismo, token CSS, pipeline Storybook/Ladle + Playwright + axe + script contrasti. *Fatto quando:* una pagina di prova passa tutti i controlli in light/dark × 2 densità.
+- [x] **M0-15 (S) Baseline prestazioni.** Misura RAM (core + WebView2) e tempo di avvio dello scaffold; fissa le soglie reali in `ARCHITECTURE.md` §6bis. *Fatto quando:* numeri in tabella.
+  - [x] Misura della build `tauri build --no-bundle` (non `cargo build --release`, che lasciava `devUrl` e mostrava una pagina di errore) su HP 250 G7 (i5-8265U, 16 GB, Windows 11 26300), 5 avvii, WebView2 con cartella dati isolata e 3 s di assestamento: avvio fino alla finestra **55,3 ms** di mediana (primo avvio 78,9 ms; range 50,0–78,9 ms), **7 processi** nel tree, RAM **357,3 MiB** di mediana (range 352,4–357,5 MiB). La finestra è stata verificata con UI Automation: mostra il contenuto di sblocco («Cifra», password, «Sblocca», anteprima), non una pagina di errore. La soglia di avvio scaffold (< 2,0 s) è rispettata; il preliminare RAM < 250 MB **non** è rispettato e viene sostituito dal budget misurato di **400 MB**. La misura riguarda la finestra di sblocco, non l'apertura della Panoramica con 100k movimenti, che resta un target separato da misurare.
+- [ ] **M0-16 (M) Piano di migrazione dati.** Progetta la migrazione del DB legacy (~30 tabelle) verso lo schema v2: mappa tabella→tabella, perdite note, dry-run. *Fatto quando:* documento + prototipo di dry-run su dataset sintetico. **[CONFERMA]**
+
+**Uscita M0:** repo pulito, quarantena attiva, DB cifrato, scaffold sicuro, pipeline di qualità funzionante, report di audit approvato.
+
+## M1 — Conti, registro, import
+
+- [x] **M1-01 (M) Schema v2 completo** (account, journal_entry, posting, payee, categorie, regole) + invarianti partita doppia in proptest. *Fatto quando:* nessuna scrittura sbilanciata è possibile da API.
+- [ ] **M1-02 (M) Migrazione dati legacy → v2** con dry-run, report differenze e backup pre-migrazione. *Fatto quando:* su dataset sintetico i saldi per conto coincidono al centesimo.
+- [x] **M1-03 (M) Engine saldi** con saldi giornalieri materializzati e invalidazione da `change_log`. *Fatto quando:* benchmark entro soglia; test di coerenza saldi = Σ posting.
+  - [x] Schema v5: `daily_balance` conserva il delta per conto/valuta/giorno; `overview_fact` aggrega giorno/conto/categoria/beneficiario/valuta con conteggio, somma, minimo, massimo e date; `materialized_state` registra l'ultima sequenza del `change_log`. Migrazione e backfill dai posting per gli archivi v4 esistenti.
+  - [x] Invalidazione: trigger `AFTER INSERT/UPDATE/DELETE` sui posting mantengono entrambe le tabelle nella stessa transazione; la cancellazione della testata passa da un trigger `BEFORE DELETE` che rimuove prima i posting, così i metadati sono ancora leggibili; `update_entry` rimuove i posting prima di aggiornare data/beneficiario. Coperti inserimento, modifica, cancellazione, trasferimenti, import/undo, cancellazione del registro e aggiornamento dei conti (nome/tipo/valuta letti dal join, saldi per valuta nativa).
+  - [x] La Panoramica usa `daily_balance` per il patrimonio e `overview_fact` per conto economico, Sankey, budget, insight e flussi mensili; il percorso dettagliato resta fallback obbligatorio quando compare una valuta diversa dalla base o un beneficiario aggregato non equivalente.
+  - [x] Test: `daily_balances_and_facts_follow_insert_update_delete_and_change_log`, `overview_aggregate_equals_direct_query_and_rebuild`, `daily_balances_survive_a_reopen_of_the_vault`, `existing_v4_archive_is_backfilled_when_reopened`; i saldi e i fatti materializzati coincidono con il calcolo diretto su un dataset misto EUR/USD, anche dopo `rebuild_materialized`.
+  - [x] Benchmark release finale `overview_perf`: 10.000 posting **20,7 ms** (p95 23,1), 100.000 **20,2 ms** (p95 23,9), 500.000 **27,9 ms** (p95 28,3) contro la soglia **< 150 ms**; a 500k i fatti sono 6,6 ms su 730 righe e i saldi 0,4 ms su 3 righe. Il seed sintetico richiede 54,8 s. La misura pre-v5 era 22.566,4 ms a 500k.
+- [~] **M1-04 (M) API comandi** conti/movimenti CRUD + **undo/redo globale**. *Fatto quando:* sequenza casuale di operazioni+undo riporta allo stato iniziale (proptest).
+- [~] **M1-05 (M) Shell UI:** barra superiore, sidebar contestuale, tema light/dark, densità, scheletro Command Palette, barra di stato. *Fatto quando:* visual QA (DESIGN_SYSTEM §11) verde.
+- [~] **M1-06 (L→2×M) Registro:** griglia virtualizzata, modifica in linea, mappa tastiera completa. *Fatto quando:* 100k righe a 60 fps; test Playwright da sola tastiera.
+- [~] **M1-07 (M) Split, autocompletamento, calcolo in linea, filtri salvabili.**
+- [x] **M1-08 (M) Import CSV, QIF e OFX** con profili, mappatura, anteprima e annullamento per batch.
+  - [x] File locali CSV, QIF e OFX, con formato rilevato e righe/campi individuati.
+  - [x] Mappatura CSV correggibile; per QIF/OFX opzioni di formato (ordine data, segni) e campi standard mostrati.
+  - [x] Profilo salvato nel vault (schema v3) e riapplicato al secondo import dello stesso formato.
+  - [x] Anteprima con nuovi movimenti, duplicati espliciti, righe scartate con motivo e totali.
+  - [x] Commit in un'unica transazione, deduplica al secondo import e registro/saldi aggiornati.
+  - [x] Annullamento dell'intero batch dalla UI: atomico, con ripristino di registro, saldi e change log; secondo tentativo rifiutato.
+- [x] **M1-09 (M) Import OFX, QIF, CAMT.053.** *Fatto quando:* fixture per ogni formato; fuzzing dei parser senza panic.
+- [x] **M1-10 (M) Deduplica, riconciliazione, regole di categorizzazione** (spiegabili, deterministiche).
+  - [x] Impronta normalizzata su data, importo, descrizione e conto; duplicati evidenziati nell'anteprima e zero nuovi al secondo import.
+  - [x] Regole con testo, tipo di confronto, priorità, intervallo di importo e attivazione, gestite dalla UI e applicate in modo deterministico.
+  - [x] Motivo della proposta visibile nell'anteprima dell'import e categoria scritta nel registro dopo la conferma.
+  - [x] Riconciliazione per conto e periodo con saldo iniziale, movimenti spuntati, saldo dell'estratto conto e differenza residua.
+  - [x] Spunte persistenti, change log per ogni scrittura e aggiornamento multiplo atomico.
+- [x] **M1-11 (M) Multi-valuta base:** `fx_rate`, provider BCE opt-in, conti in valuta, conversioni a conti di conversione.
+  - [x] Valuta base persistita in `app_meta` e modificabile dalla UI: i totali e i report usano la valuta scelta, i movimenti non vengono riscritti.
+  - [x] Conti in valuta con codice ISO, saldo nella valuta nativa e controvalore nella valuta base; conti tecnici di conversione esclusi dai totali.
+  - [x] Tassi salvati nel vault con data, coppia e fonte; tassi positivi, al massimo 12 decimali, con cambio inverso e triangolazione via EUR.
+  - [x] Provider BCE **opt-in**: senza consenso nessuna richiesta; con consenso il dev server scarica il feed HTTPS reale e salva i tassi con fonte `BCE`.
+  - [x] Fallback onesto: un errore di rete restituisce un messaggio esplicito e lascia intatti i tassi già salvati (testato con endpoint irraggiungibile).
+  - [x] Conversione tra conti in valute diverse con quattro postings bilanciati per valuta e conti tecnici `Conversione EUR`/`Conversione USD`; il patrimonio netto resta invariato.
+  - [x] Test del percorso completo: tasso mancante, zero/negativo, data, valuta sconosciuta, stessa valuta, importo nullo dopo arrotondamento half-even, cambio incrociato e persistenza.
+  - [~] Storico dei tassi parziale: il feed BCE contiene l'ultimo giorno disponibile, non una serie storica completa. Per cambiare valuta base su periodi passati servono tassi con data già salvati; se mancano, l'app rifiuta con «cambio mancante» invece di inventare un tasso. Il seed dimostrativo include i punti storici necessari alla preview.
+- [x] **M1-12 (M) Sicurezza utente:** sblocco, cambio password, recovery key (UI), blocco automatico, Privacy Mode.
+  - [x] Sblocco con password dal portachiavi e recupero dalla schermata di blocco; errori espliciti per password errata e chiave di recupero non valida.
+  - [x] Cambio password con verifica della password attuale, nuova password minima di 8 caratteri e conferma; il file `keys.json` viene riscritto solo dopo aver costruito le nuove buste, con file temporaneo e rename atomico.
+  - [x] Recovery key generata e mostrata una sola volta; il recupero consuma la chiave, imposta la nuova password e restituisce una nuova chiave. Un secondo uso della vecchia chiave è rifiutato (testato nel core e in preview).
+  - [x] Blocco automatico configurabile da 1 a 120 minuti e persistito in `app_meta`; il timer azzera la sessione, la UI torna allo sblocco e l'attività riavvia il conteggio. Nel guscio Tauri il comando `lock` svuota la sessione; nella preview web il timer e lo sblocco sono verificati, mentre l'archivio demo resta aperto dal dev server.
+  - [x] Privacy Mode persistita in `app_meta`: maschera saldi, totali, importi delle regole, percentuali derivate, insight e testi con importi; toggle da barra, scorciatoia e impostazioni, verificato dopo reload e riavvio.
+  - [x] Test Rust per password attuale errata, nuova password debole/uguale, recovery errata, recovery già usata, nuova chiave valida, rotazione con password errata e persistenza di privacy/auto-lock ai bordi 1 e 120.
+- [x] **M1-13 (S) Backup/restore cifrato da UI** con test di ripristino automatico.
+  - [x] Export dell'archivio reale in un `.cifrabak` con password dedicata (minimo 8 caratteri), nome datato, dimensione e SHA-256; il download parte dalla card Impostazioni e il comando Tauri espone lo stesso DTO della route dev server.
+  - [x] Ripristino da file scelto dall'utente con conferma esplicita, apertura in un archivio di appoggio, verifica di password, intestazione, versione, immagine SQLite e migrazioni prima di sostituire il vault; valuta e impostazioni vengono ricalcolate dopo il restore.
+  - [x] Errori puliti e senza scritture parziali per password errata, file corrotto, troncato, formato estraneo e versione non supportata; ripristino idempotente e test su archivio diverso/vuoto.
+  - [x] Verifica in preview (Chrome headless sullo stesso dev server): file `cifra-backup-2026-12-03-022135.cifrabak` da 1.224.938 byte (SHA-256 `2768373a…`) scaricato e poi ripristinato dalla UI selezionando quel file; conto temporaneo e Privacy Mode annullati dal backup (da 12 a 11 conti, 353 scritture invariate), persistenza dopo riavvio del dev server; test Rust 195 verdi.
+- [ ] **M1-14 (M) Importer `.mny` opzionale** dietro feature `legacy-mny-import` (solo lettura, **spenta** nelle build distribuibili). **[CONFERMA]** (parere legale pendente)
+- [x] **M1-15 (S) i18n e formati italiani** (nessuna stringa nel JSX; `Intl`).
+  - [x] Catalogo italiano/inglese in `i18n.ts`; le schermate coperte non hanno testo utente hardcoded, e anche i messaggi d'errore (server, password, backup, ponte desktop), le etichette dei separatori CSV, gli attributi accessibili (`aria-label`, `placeholder`, `title`), `window.confirm` e `document.title` passano dal catalogo; il `<title>` statico di `index.html` contiene solo il brand e viene localizzato all'avvio. Gli errori del motore arrivano con un codice stabile (`ApiError::code()`): `lib/errors.ts` lo mappa su una frase del catalogo e usa un fallback localizzato per codici ignoti o assenti, così il testo del server non arriva mai al DOM. Restano fuori catalogo solo brand, versione, scorciatoie tecniche (`C`, `Cifra`, `Ctrl K`, `Esc`) e il comando `cargo run` mostrato quando mancano i dati demo.
+  - [x] Cambio lingua da Impostazioni, persistito in `localStorage` con chiave `cifra.locale`; `document.lang` e titolo della pagina seguono la lingua e la scelta sopravvive a reload e riavvio del dev server.
+  - [x] Formati con `Intl`: importi `1.234,56 €` / `€1,234.56`, date `03/12/2026` / `12/03/2026`, mesi, numeri e percentuali `18,4 %` / `18.4%`. I prezzi medi mantengono la precisione del motore (`82,7333 €`).
+  - [x] Percentuali, insight e tipi di sicurezza passano dal catalogo/`Intl`; nomi di conti, categorie, beneficiari, obiettivi e voci patrimoniali restano dati dell'utente e non vengono tradotti.
+  - [x] Test frontend per lingua, fallback, copertura delle frasi, persistenza, formattazione, parsing numerico e casi limite (date impossibili, importi negativi/zero, valute senza decimali); 47 test verdi con `bun test`.
+
+## M2 — Panoramica, Sankey, budget, rendiconti
+
+- [x] **M2-01 (M) Rendiconti engine:** entrate/uscite per categoria/periodo/beneficiario; coerenza con saldi.
+- [x] **M2-02 (M) Dati Sankey** con invarianti Σin=Σout, nodo "Dal patrimonio" per disavanzo, aggregazione "Altro", confronto periodi.
+- [x] **M2-03 (L→2×M) `SankeyChart` UI:** drill-down, filtro al clic, tooltip, tastiera, tabella alternativa. *Fatto quando:* totale Sankey = totale rendiconto (test); a11y verde.
+  - [x] `sankey_totals_match_income_statement` e `..._with_deficit`: Σ ingressi/uscite del grafo = rendiconto al centesimo, nei due casi avanzo e disavanzo (198 test Rust).
+  - [x] Tastiera completa: Tab sui nodi, frecce tra colonne con `sankey-nav.ts`, Home/End, Invio/Spazio = drill-down; spostamento reale del focus; anello 2 px `--brand-600` non più soppresso da `outline-none`; area di puntamento minima 24×24 px.
+  - [x] Tabella alternativa con `<caption>`, `scope="col"` e regione scorrevole focalizzabile; toggle con `aria-pressed`/`aria-controls`; etichette ARIA dei nodi dal catalogo (importo nascosto in Privacy Mode).
+  - [x] Audit formale in `docs/audit/04-accessibilita-sankey.md` con 60 test frontend (8 SSR sul Sankey, 6 navigazione/ordine, 2 contrasto); `layoutOrder` allinea DOM e tabella al disegno; axe-core 4.10.2 nel browser di anteprima: 0 violazioni su grafico e tabella, chiaro e scuro; contrasti misurati (testo ≥5,33:1, nodi ≥5,82:1). Restano aperti l'integrazione axe in CI (M0-14) e la revisione manuale con lettore di schermo/zoom nativo (M5-04).
+- [x] **M2-04 (M) Panoramica Bento** come da DESIGN_SYSTEM §5; ogni card apre il dettaglio.
+- [x] **M2-05 (M) Budget:** per categoria, mensile/annuale, riporto, avanzamento, avvisi.
+  - [x] La spesa è calcolata sul periodo del budget, non su quello mostrato: un budget annuale a marzo conta anche i mesi precedenti (`budget_annual_counts_the_whole_budget_period`).
+  - [x] Riporto in catena: il residuo dei periodi precedenti con riporto attivo entra nel disponibile, positivo o negativo; senza il flag resta fuori (`budget_carry_over_adds_previous_leftover`, `..._ignores_periods_without_the_flag`, `..._keeps_a_negative_difference`).
+  - [x] `BudgetLine`/`BudgetLineDto` espongono `carry`, `available`, `months` e `carry_over`; binding TypeScript e `demo.json` rigenerati.
+  - [x] UI `BudgetList`: percentuale localizzata, disponibile, etichetta mensile/annuale, avvisi «Restano», «Vicino al limite», «Sforato di» e riporto con segno; importi e percentuali nascosti in Privacy Mode; 4 test SSR (202 test Rust, 51 frontend).
+- [x] **M2-06 (M) Scadenze e ricorrenze** (riuso `engine` se classe A, altrimenti riscrittura da DOMAIN).
+- [x] **M2-07 (M) Fatturazione gestionale** con banner "non fiscale".
+  - [x] Schema v4 con `customer` e `invoice`: numero univoco e progressivo per anno, scadenza, stato aperto/pagato, categoria di entrata e collegamento alla scrittura di incasso.
+  - [x] `engine::billing` calcola partite aperte, scadute (con giorni di ritardo) e incassate; `pay_invoice` crea la scrittura di entrata e chiude la partita, `create_invoice` valida date, importo, categoria e numero.
+  - [x] UI Fatturazione con banner «non fiscale», indicatori, elenco accessibile, emissione e incasso; card in Panoramica e voce di navigazione; testi italiano/inglese dal catalogo; importi nascosti in Privacy Mode.
+  - [x] Seed con 3 clienti e 3 partite (una scaduta); `demo.json` e binding rigenerati; 210 test Rust, 60 frontend.
+- [x] **M2-08 (M) Rendiconti UI:** per categoria, beneficiario, conto, confronto tra periodi.
+  - [x] Motore: `Report` con `statement`, totali per beneficiario e per conto, categorie confrontate e periodo precedente; `comparison_period` usa il mese/anno di calendario per i periodi completi e la stessa durata immediatamente precedente per gli intervalli liberi. I trasferimenti tra conti restano fuori perché non hanno postings Income/Expense; la variazione percentuale è `None` quando la baseline è zero.
+  - [x] Attribuzione per conto: conto patrimoniale del movimento, preferendo un conto Asset e, a parità, l'importo assoluto maggiore; la rata del mutuo non finisce sul conto passività. Test dedicati su totali, trasferimenti, rimborsi negativi, periodo vuoto, baseline zero e categoria presente solo nel precedente (`cargo test -p cifra-engine`: 22 pass).
+  - [x] API e binding: `ReportDto`, `ReportPayeeDto`, `ReportAccountDto`, `ReportCategoryDto`, `ReportComparisonDto`; `PeriodBundle.report`; `demo.json` e binding TypeScript rigenerati (`cargo test -p cifra-api`: 99 pass).
+  - [x] UI `Reports`: card Entrate/Uscite/Saldo con delta e variazione, barre delle categorie, tabella categorie (periodo/precedente/variazione/%), tabella beneficiari (importo/quota/movimenti), tabella conti (entrate/uscite/saldo/movimenti), stati vuoti, navigazione e testi italiano/inglese, importi e percentuali mascherati in Privacy Mode. 6 test SSR in `Reports.test.tsx`; 66 test frontend, 231 expect, 10 file.
+  - [x] Verifica browser sui dati demo: novembre 2026 (€ 2.665,00 / € 2.514,32 / € 150,68, confronto ottobre 2026) e dicembre 2025–novembre 2026 (€ 31.500,00 / € 26.077,43 / € 5.422,57, confronto dicembre 2024–novembre 2025); tema chiaro e scuro; axe 4.10.2: 0 violazioni e 0 incompleti in entrambi; contrasto testo minimo 4,93:1 chiaro e 5,67:1 scuro; 3 tabelle con caption e regioni, DOM e posizione visiva monotoni. Dettagli in `docs/audit/05-accessibilita-rendiconti.md`.
+  - [x] Gate: `cargo test --workspace` 222 pass, clippy `-D warnings`, `cargo fmt --check`, `bun test` 66 pass, `tsc -b`, `bun run build` verdi. README aggiornato.
+- [x] **M2-09 (M) Insight v1:** abbonamenti ricorrenti, anomalie di spesa (con spiegazione e silenziamento).
+  - [x] Rilevazione esistente riusata: abbonamenti con stessa controparte, importo entro ±5 % e almeno 3 occorrenze; anomalie oltre media + 2σ degli ultimi 12 mesi. Ogni insight espone `because`, dettaglio numerico e importo (`subscriptions_are_explained`).
+  - [x] Silenziamento persistente nella chiave `app_meta` `insights.silenced`: `InsightSilenceRequest` con id singolo o `id: null` per ripristinare tutto; id non validi e silenziamento senza id rifiutati; filtro applicato sia a `overview` sia ad `analysis`. Test `insight_silencing_persists_and_filters_both_views` con salvataggio e riapertura dell'archivio.
+  - [x] UI condivisa `InsightList` in Panoramica e Analisi: pulsante «Silenzia» con nome accessibile, conteggio dei silenziati, «Ripristina», stato «Tutte le osservazioni sono silenziate», errore `role="alert"`, Privacy Mode; 5 test SSR dedicati.
+  - [x] End-to-end: route dev server `/api/insights/silence`, comando Tauri `insight_silence`, metodi `setInsightSilenced` nei bridge web/desktop; binding `InsightSilenceRequest` e `demo.json` rigenerati; `cargo check` del guscio Tauri verde.
+  - [x] Verifica browser sui dati demo: 7 osservazioni, silenziamento di Immobiliare Verdi → 6 con conteggio e ripristino, Panoramica aggiornata, persistenza dopo reload, ripristino → 7. axe 4.10.2: 0 violazioni e 0 incompleti in chiaro e scuro. Dettagli in `docs/audit/06-accessibilita-insight.md`.
+  - [x] Gate: `cargo test --workspace` 224 pass, clippy `-D warnings`, `cargo fmt --check`, `bun test` 71 pass/250 expect, `tsc -b`, `bun run build` verdi. README e audit aggiornati.
+- [x] **M2-10 (S) Revisione visiva e di prestazioni della Panoramica** (query < soglia, screenshot di riferimento).
+  - [x] Revisione visiva manuale chiusa con riferimenti reali: 1366×768 e 1920×1080 in chiaro e scuro, campione a densità compatta e reflow equivalente al 150% in `docs/audit/screenshots/m2-10-*`; riga 3 da 513 a 358 px a 1366 e da 491 a 344 px a 1920, Portafoglio/Fatturazione/Rendiconto riempiti con posizioni, partite, categorie e sparkline, Reddito passivo a tutta larghezza; nessun overflow orizzontale (1351/1366, 1905/1920, 896/911, 1265/1280). Dettagli e limiti in `docs/audit/07-panoramica.md`.
+  - [x] Accessibilità misurata dopo le correzioni: `axe-core` 4.10.2 sull'intera pagina, 0 violazioni in chiaro e scuro; resta 1 risultato incompleto per tema sul testo SVG del Sankey (contrasto su riempimenti stratificati non calcolabile da axe), coperto dai token e da `contrast.test.ts`; nuove liste semantiche, stati testuali, sparkline con `aria-label` e selettore di sezione etichettato. Matrice Playwright/Storybook e axe in CI restano M0-14.
+  - [x] **Query Panoramica:** benchmark release con 500.000 posting = **27,9 ms** di mediana (p95 28,3 ms) contro la soglia **< 150 ms** di ARCHITECTURE §6bis; 100.000 posting = 20,2 ms, 10.000 = 20,7 ms. Il salto è dovuto a M1-03: saldi giornalieri e fatti persistiti, non a una cache o a un ritocco della query sui posting. Il criterio è chiuso con la misura reale.
+  - [x] Verifica di non-regressione: stesso archivio dimostrativo prima/dopo la migrazione v5, `periods` e `overview` identici (inclusi 2.665,00 € entrate, 2.514,32 € uscite, 150,68 € risparmio, 184.115,41 € patrimonio netto); a 1366×768 documento 1351 px su 1366, a 1920×1080 1905 px su 1920, in chiaro e scuro; axe 4.10.2: 0 violazioni e 1 incompleto `color-contrast` per tema (24 nodi del Sankey a 1366, 16 a 1920).
+  - [x] Gate sull'albero finale: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` **228 pass**, `bun test` 71 pass/250 expect, `tsc -b`, `bun run build` verdi (restano i warning già noti su chunk > 500 kB e import dinamico di `tauri.ts`).
+
+## M3 — Investimenti
+
+- [~] **M3-01 (M) Schema e operazioni titoli:** acquisto, vendita, dividendo, cedola, split, commissioni, trasferimenti tra conti.
+- [~] **M3-02 (M) Provider dati:** manuale, CSV, tassi BCE; cache offline; UI di consenso rete con elenco dei simboli.
+- [x] **M3-03 (M) Lotti:** FIFO, LIFO, costo medio, lotto specifico. *Fatto quando:* golden 5.1 esatto.
+- [x] **M3-04 (M) XIRR, TWR, Modified Dietz.** *Fatto quando:* golden 4.1–4.3; proptest (XIRR di flussi con tasso noto ritrova il tasso).
+- [~] **M3-05 (M) Portafoglio UI:** posizioni, valore, P/L realizzato e latente, rendimento per periodo.
+- [~] **M3-06 (L→M) Regole fiscali come dati + simulatore "se vendo oggi" + minusvalenze.** *Fatto quando:* loader per anno; senza regola verificata la UI dice "non disponibile". **[CONFERMA]** (valori validati dal commercialista)
+- [~] **M3-07 (M) Bollo, IVAFE e report di supporto alla dichiarazione** con banner e fonti.
+- [~] **M3-08 (M) Attribuzione performance + benchmark.** *Fatto quando:* l'identità di DOMAIN §6 vale nei test.
+- [~] **M3-09 (M) Cripto:** quantità frazionarie, permute, regole dedicate.
+- [~] **M3-10 (M) Reddito passivo:** calendario dividendi/cedole/scadenze, yield on cost, previsione a 12 mesi.
+
+## M4 — Analisi e pianificazione
+
+- [~] **M4-01 (M) Stato patrimoniale** con "macchina del tempo", valori reali al netto dell'inflazione, valutazioni datate di immobili/veicoli/TFR.
+- [~] **M4-02 (M) Asset allocation** per classe/area/valuta/settore, HHI, TER, look-through se dati presenti.
+- [x] **M4-03 (M) Rischio:** volatilità, max drawdown, Sharpe, correlazioni, stress test storici.
+- [x] **M4-04 (M) Ribilanciamento.** *Fatto quando:* golden 9.1.
+- [x] **M4-05 (M) Obiettivi, tasso di risparmio, fondo di emergenza.**
+- [x] **M4-06 (M) Monte Carlo e FIRE** con seme riproducibile e sensibilità.
+- [x] **M4-07 (M) Mutui:** ammortamento, estinzioni anticipate, tasso variabile. *Fatto quando:* golden 10.1.
+- [ ] **M4-08 (S) Insight v2:** concentrazione e avvisi su soglie dell'utente.
+- [~] **M4-09 (L→2×M) UI di Analisi, Patrimonio e Pianificazione** con tabella alternativa per ogni grafico.
+
+## M5 — Report, hardening, installer, Gate L
+
+- [~] **M5-01 (M) Report PDF/Excel** trimestrali e annuali (spike: libreria PDF Rust vs Typst; `rust_xlsxwriter`).
+- [ ] **M5-02 (M) Hardening sicurezza:** threat model, fuzzing degli import, revisione della parte crittografica da parte di un terzo competente. **[CONFERMA]**
+- [ ] **M5-03 (S) Benchmark con soglie bloccanti in CI.**
+- [ ] **M5-04 (M) Audit di accessibilità completo** (tastiera, lettore di schermo, scalatura 200%).
+- [ ] **M5-05 (M) Installer** NSIS per-utente (senza UAC) con bundler Tauri; aggiornamenti firmati; disinstallatore. Sostituisce `make_installer.py`.
+- [ ] **M5-06 (L→più task) GATE L — Legale e distribuzione.**
+  - rimozione/sostituzione di `translated` e `eulareg.rs` dal prodotto; rifacimento degli asset originali (guida, template, terminologia, icone);
+  - ricerca di anteriorità del nome "Cifra" (UIBM, EUIPO, WIPO, app store, domini; classi 9 e 42) e decisione sul marchio;
+  - parere legale sull'importer `.mny` e sul suo stato (attivo/disattivo);
+  - EULA (legge italiana, diritti del consumatore, recesso, garanzia legale), informativa privacy, `THIRD_PARTY_LICENSES` (`cargo about`), SBOM;
+  - certificato di firma codice (Authenticode) e firma con timestamp;
+  - controllo requisiti Cyber Resilience Act (se vendi) e tutela del codice (marca temporale/deposito).
+  **[CONFERMA]**
+- [ ] **M5-07 (S) Rimozione del legacy dalla build di prodotto.**
+- [ ] **M5-08 (M) Beta chiusa** con dati sintetici e checklist di release.
+
+---
+
+## Regole di avanzamento
+- Un task chiuso ⇒ aggiornare lo stato qui, nello stesso commit.
+- Se un task cresce oltre una sessione ⇒ spezzarlo (`M1-06a`, `M1-06b`) **prima** di continuare.
+- Idee fuori ambito ⇒ `docs/BACKLOG.md`, mai nel task corrente.
+- Fuori ambito di questa fase: mobile, tablet, cloud/sync, SdI/fatturazione elettronica, consulenza personalizzata.

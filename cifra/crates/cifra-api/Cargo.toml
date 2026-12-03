@@ -1,0 +1,36 @@
+[package]
+name = "cifra-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "cifra_api"
+path = "src/lib.rs"
+
+[[bin]]
+name = "demo-export"
+path = "src/bin/demo_export.rs"
+
+[dependencies]
+cifra-money.workspace = true
+cifra-domain.workspace = true
+cifra-crypto.workspace = true
+cifra-store.workspace = true
+cifra-engine.workspace = true
+cifra-invest.workspace = true
+cifra-plan.workspace = true
+cifra-report.workspace = true
+cifra-import.workspace = true
+cifra-market.workspace = true
+chrono.workspace = true
+rust_decimal.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+ts-rs.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,18 @@
+# Regole fiscali italiane — anno d'imposta 2025
+#
+# ATTENZIONE: seed da verificare. Finché `verified_on`/`verified_by` mancano,
+# Cifra mostra "non disponibile". TODO(verifica-commercialista).
+#
+# Nota: per il 2025 la soglia di esenzione di 2.000 € sulle cripto-attività non
+# è più prevista (L. 207/2024), aliquota 26 % (33 % dal 2026). Da verificare.
+
+year = 2025
+capital_gains_rate = "0.26"
+government_bonds_rate = "0.125"
+crypto_rate = "0.26"
+stamp_duty_rate = "0.0020"
+ivafe_rate = "0.0020"
+ivie_rate = "0.0076"
+losses_carry_years = 4
+source = "seed di esempio — verificare su fonte ufficiale e con il commercialista"
+notes = "Valori seed. Non usare per dichiarazioni. TODO(verifica-commercialista)."
