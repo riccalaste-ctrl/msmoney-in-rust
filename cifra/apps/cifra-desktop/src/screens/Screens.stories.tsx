@@ -45,6 +45,7 @@ function stressBundle(): DemoBundle {
     return {
       ...row,
       id: `stress-${index}`,
+      posting_id: `stress-posting-${index}`,
       memo: `${row.memo} · ${index}`,
     };
   });

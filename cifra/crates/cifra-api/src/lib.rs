@@ -16,11 +16,15 @@ use cifra_crypto::{sha256, CryptoError};
 use cifra_domain::Period;
 use cifra_domain::{
     Account, AccountId, AccountKind, Cadence, Category, CategoryId, CategoryKind, CategoryRule,
-    EntryStatus, FxPoint, JournalEntry, Loan, Posting, RuleKind, SecurityKind,
+    CostMethod, EntryStatus, FxPoint, JournalEntry, Loan, Lot, LotDisposal, LotId, Posting,
+    RuleKind, Security, SecurityId, SecurityKind,
 };
 use cifra_engine as engine;
 use cifra_import::{BankProfile, ColumnMap, Format};
-use cifra_invest::{portfolio as invest_portfolio, Position};
+use cifra_invest::{
+    lots::{dispose, LotPosition},
+    portfolio as invest_portfolio, Position,
+};
 use cifra_market as market;
 use cifra_money::{Currency, Money, MoneyError};
 use cifra_report::{Report, Section, Table};
@@ -502,10 +506,65 @@ pub struct PositionDto {
 pub struct PortfolioDto {
     pub as_of: String,
     pub positions: Vec<PositionDto>,
+    /// Anagrafica completa: serve anche a comprare uno strumento che non è
+    /// ancora in portafoglio (dopo una vendita totale).
+    pub securities: Vec<SecurityDto>,
     pub total_value: MoneyDto,
     pub total_cost: MoneyDto,
     pub unrealized_gain: MoneyDto,
     pub allocation: Vec<AllocationSliceDto>,
+}
+
+/// Anagrafica essenziale di uno strumento finanziario.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct SecurityDto {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+    pub kind_label: String,
+    pub currency: String,
+}
+
+/// Operazione su titoli. Le commissioni sono sempre una spesa separata: nessuna
+/// aliquota o imposta viene dedotta dal tipo di operazione.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum SecurityOperationKind {
+    Buy,
+    Sell,
+    Dividend,
+    Coupon,
+    Split,
+    Fee,
+    Transfer,
+}
+
+/// Richiesta di acquisto, vendita, dividendo, cedola, split, commissione o
+/// trasferimento. I campi non pertinenti al tipo sono ignorati; quelli
+/// necessari vengono validati dal motore.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct SecurityOperationInput {
+    pub kind: SecurityOperationKind,
+    pub date: String,
+    pub security_id: Option<String>,
+    /// Conto titoli per acquisto/vendita/split/trasferimento; per una
+    /// commissione è il conto di liquidità da addebitare.
+    pub account_id: String,
+    pub cash_account_id: Option<String>,
+    pub destination_account_id: Option<String>,
+    /// Quantità in forma decimale canonica (`10`, `0.5`).
+    pub quantity: Option<String>,
+    /// Prezzo unitario in forma decimale canonica.
+    pub unit_price: Option<String>,
+    pub fees_minor: Option<i64>,
+    pub amount_minor: Option<i64>,
+    pub category_id: Option<String>,
+    /// `fifo`, `lifo` o `average`; assente vale `fifo`.
+    pub method: Option<String>,
+    /// Rapporto di split, es. `2`, `2:1` o `0.5`.
+    pub ratio: Option<String>,
+    #[serde(default)]
+    pub memo: String,
 }
 
 /// Fetta di allocazione.
@@ -1938,11 +1997,8 @@ impl Api {
         let kind = match input.kind.as_str() {
             "asset" => AccountKind::Asset,
             "liability" => AccountKind::Liability,
-            _ => {
-                return Err(ApiError::Invalid(
-                    "il conto deve essere un'attività o una passività".into(),
-                ))
-            }
+            "security_holding" => AccountKind::SecurityHolding,
+            _ => return Err(ApiError::Invalid("tipo di conto non valido".into())),
         };
         let currency = Currency::from_code(&input.currency)
             .map_err(|error| ApiError::Invalid(error.to_string()))?;
@@ -2461,11 +2517,453 @@ impl Api {
         Ok(PortfolioDto {
             as_of: format_date(summary.as_of),
             positions: summary.positions.iter().map(position_dto).collect(),
+            securities: self.store.securities()?.iter().map(security_dto).collect(),
             total_value: MoneyDto::from(&summary.total_value),
             total_cost: MoneyDto::from(&summary.total_cost),
             unrealized_gain: MoneyDto::from(&summary.unrealized_gain),
             allocation,
         })
+    }
+
+    /// Esegue un'operazione su titoli in modo atomico. Acquisto, vendita,
+    /// dividendo, cedola e commissione producono una scrittura bilanciata;
+    /// split e trasferimento aggiornano i lotti senza movimentare denaro.
+    /// L'undo ripristina l'immagine completa, lotti e scarichi compresi.
+    pub fn execute_security_operation(
+        &mut self,
+        input: &SecurityOperationInput,
+    ) -> Result<(), ApiError> {
+        self.snapshot_command(|api| api.security_operation_inner(input))
+    }
+
+    fn security_operation_inner(&mut self, input: &SecurityOperationInput) -> Result<(), ApiError> {
+        let date = parse_date(&input.date)?;
+        let account = self.load_account(&input.account_id)?;
+        match input.kind {
+            SecurityOperationKind::Buy => self.security_buy(input, date, &account),
+            SecurityOperationKind::Sell => self.security_sell(input, date, &account),
+            SecurityOperationKind::Dividend | SecurityOperationKind::Coupon => {
+                self.security_income(input, date, &account)
+            }
+            SecurityOperationKind::Fee => self.security_fee(input, date, &account),
+            SecurityOperationKind::Split => self.security_split(input, date, &account),
+            SecurityOperationKind::Transfer => self.security_transfer(input, date, &account),
+        }
+    }
+
+    fn load_account(&self, id: &str) -> Result<Account, ApiError> {
+        let uuid = uuid::Uuid::parse_str(id.trim())
+            .map_err(|_| ApiError::Invalid("conto non valido".into()))?;
+        self.store
+            .account(AccountId(uuid))?
+            .ok_or_else(|| ApiError::NotFound("conto".into()))
+    }
+
+    fn load_security(&self, id: Option<&str>) -> Result<Security, ApiError> {
+        let id = id
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| ApiError::Invalid("strumento mancante".into()))?;
+        let uuid = uuid::Uuid::parse_str(id)
+            .map_err(|_| ApiError::Invalid("strumento non valido".into()))?;
+        self.store
+            .security(SecurityId(uuid))?
+            .ok_or_else(|| ApiError::NotFound("strumento".into()))
+    }
+
+    fn cash_account(&self, input: &SecurityOperationInput) -> Result<Account, ApiError> {
+        let id = input
+            .cash_account_id
+            .as_deref()
+            .or_else(|| (input.kind == SecurityOperationKind::Fee).then_some(&input.account_id))
+            .ok_or_else(|| ApiError::Invalid("conto di liquidità mancante".into()))?;
+        let account = self.load_account(id)?;
+        if account.kind != AccountKind::Asset {
+            return Err(ApiError::Invalid(
+                "il conto di liquidità deve essere un conto patrimoniale".into(),
+            ));
+        }
+        Ok(account)
+    }
+
+    fn operation_category(
+        &self,
+        id: Option<&str>,
+        kind: CategoryKind,
+    ) -> Result<Option<Category>, ApiError> {
+        let Some(id) = id.map(str::trim).filter(|value| !value.is_empty()) else {
+            return Ok(None);
+        };
+        let uuid = uuid::Uuid::parse_str(id)
+            .map_err(|_| ApiError::Invalid("categoria non valida".into()))?;
+        let category = self
+            .store
+            .category(CategoryId(uuid))?
+            .ok_or_else(|| ApiError::NotFound("categoria".into()))?;
+        if category.kind != kind {
+            return Err(ApiError::Invalid(
+                "tipo di categoria non adatto all'operazione".into(),
+            ));
+        }
+        Ok(Some(category))
+    }
+
+    fn security_entry(
+        &self,
+        entry_id: cifra_domain::EntryId,
+        date: NaiveDate,
+        memo: &str,
+        postings: Vec<Posting>,
+    ) -> Result<JournalEntry, ApiError> {
+        let entry = JournalEntry {
+            id: entry_id,
+            booked_on: date,
+            value_on: date,
+            payee_id: None,
+            memo: memo.to_string(),
+            status: EntryStatus::Cleared,
+            source: cifra_domain::EntrySource::Manual,
+            import_batch_id: None,
+            postings,
+        };
+        entry.validate()?;
+        Ok(entry)
+    }
+
+    fn security_buy(
+        &mut self,
+        input: &SecurityOperationInput,
+        date: NaiveDate,
+        account: &Account,
+    ) -> Result<(), ApiError> {
+        if account.kind != AccountKind::SecurityHolding {
+            return Err(ApiError::Invalid("conto titoli non valido".into()));
+        }
+        let security = self.load_security(input.security_id.as_deref())?;
+        let cash = self.cash_account(input)?;
+        if security.currency != account.currency || security.currency != cash.currency {
+            return Err(ApiError::Invalid(
+                "titolo e conti devono avere la stessa valuta".into(),
+            ));
+        }
+        let quantity = parse_quantity(input.quantity.as_deref(), "quantità")?;
+        let price = parse_non_negative(input.unit_price.as_deref(), "prezzo")?;
+        let fees = Money::from_minor(parse_fees(input.fees_minor)?, security.currency);
+        let cost = Money::from_major(
+            quantity * price,
+            security.currency,
+            cifra_money::RoundingPolicy::HalfEven,
+        )?;
+        if cost.is_zero() {
+            return Err(ApiError::Invalid("controvalore nullo".into()));
+        }
+        let category =
+            self.operation_category(input.category_id.as_deref(), CategoryKind::Expense)?;
+        let entry_id = cifra_domain::EntryId::new();
+        let lot = Lot {
+            id: LotId::new(),
+            security_id: security.id,
+            account_id: account.id,
+            opened_entry_id: Some(entry_id),
+            qty_open: quantity,
+            unit_cost: price,
+            cost_currency: security.currency,
+            acquired_on: date,
+            fees,
+        };
+        let mut postings = vec![
+            Posting::new(entry_id, account.id, cost).with_security(quantity, price, Some(lot.id)),
+            Posting::new(entry_id, cash.id, cost.checked_add(fees)?.checked_neg()?),
+        ];
+        if !fees.is_zero() {
+            let (expense, _) = self.system_account(AccountKind::Expense, security.currency)?;
+            let mut posting = Posting::new(entry_id, expense, fees);
+            if let Some(category) = &category {
+                posting = posting.with_category(category.id);
+            }
+            postings.push(posting);
+        }
+        let entry = self.security_entry(
+            entry_id,
+            date,
+            &memo_or(&input.memo, "Acquisto titolo"),
+            postings,
+        )?;
+        self.store.insert_entry(&entry)?;
+        self.store.insert_lot(&lot)?;
+        Ok(())
+    }
+
+    fn security_sell(
+        &mut self,
+        input: &SecurityOperationInput,
+        date: NaiveDate,
+        account: &Account,
+    ) -> Result<(), ApiError> {
+        if account.kind != AccountKind::SecurityHolding {
+            return Err(ApiError::Invalid("conto titoli non valido".into()));
+        }
+        let security = self.load_security(input.security_id.as_deref())?;
+        let cash = self.cash_account(input)?;
+        if security.currency != account.currency || security.currency != cash.currency {
+            return Err(ApiError::Invalid(
+                "titolo e conti devono avere la stessa valuta".into(),
+            ));
+        }
+        let quantity = parse_quantity(input.quantity.as_deref(), "quantità")?;
+        let price = parse_non_negative(input.unit_price.as_deref(), "prezzo")?;
+        let fees = Money::from_minor(parse_fees(input.fees_minor)?, security.currency);
+        let method = parse_cost_method(input.method.as_deref())?;
+        let disposals = self.store.disposals()?;
+        let lots = self
+            .store
+            .lots(Some(security.id))?
+            .into_iter()
+            .filter(|lot| lot.account_id == account.id)
+            .filter_map(|lot| {
+                let remaining = lot.qty_open_at(date, &disposals);
+                (remaining > Decimal::ZERO).then(|| {
+                    LotPosition::new(
+                        lot.id.to_string(),
+                        lot.acquired_on,
+                        remaining,
+                        lot.unit_cost,
+                    )
+                })
+            })
+            .collect::<Vec<_>>();
+        let gross = Money::from_major(
+            quantity * price,
+            security.currency,
+            cifra_money::RoundingPolicy::HalfEven,
+        )?;
+        let net = gross.checked_sub(fees)?;
+        if net.is_negative() {
+            return Err(ApiError::Invalid(
+                "le commissioni superano il ricavo della vendita".into(),
+            ));
+        }
+        let outcome = dispose(&lots, quantity, gross, method)
+            .map_err(|error| ApiError::Invalid(error.to_string()))?;
+        let category =
+            self.operation_category(input.category_id.as_deref(), CategoryKind::Expense)?;
+        let entry_id = cifra_domain::EntryId::new();
+        let mut postings = vec![
+            Posting::new(entry_id, cash.id, net),
+            Posting::new(entry_id, account.id, outcome.cost.checked_neg()?)
+                .with_security(quantity, price, None),
+        ];
+        if !fees.is_zero() {
+            let (expense, _) = self.system_account(AccountKind::Expense, security.currency)?;
+            let mut posting = Posting::new(entry_id, expense, fees);
+            if let Some(category) = &category {
+                posting = posting.with_category(category.id);
+            }
+            postings.push(posting);
+        }
+        if !outcome.gain.is_zero() {
+            let (income, _) = self.system_account(AccountKind::Income, security.currency)?;
+            postings.push(Posting::new(entry_id, income, outcome.gain.checked_neg()?));
+        }
+        let entry = self.security_entry(
+            entry_id,
+            date,
+            &memo_or(&input.memo, "Vendita titolo"),
+            postings,
+        )?;
+        self.store.insert_entry(&entry)?;
+        for slice in &outcome.slices {
+            let lot_id = uuid::Uuid::parse_str(&slice.lot_id)
+                .map_err(|_| ApiError::Invalid("lotto non valido".into()))?;
+            self.store.insert_disposal(&LotDisposal {
+                id: uuid::Uuid::now_v7(),
+                lot_id: LotId::from_uuid(lot_id),
+                entry_id: Some(entry_id),
+                qty: slice.qty,
+                proceeds: gross,
+                method,
+                disposed_on: date,
+            })?;
+        }
+        Ok(())
+    }
+
+    fn security_income(
+        &mut self,
+        input: &SecurityOperationInput,
+        date: NaiveDate,
+        account: &Account,
+    ) -> Result<(), ApiError> {
+        if account.kind != AccountKind::SecurityHolding {
+            return Err(ApiError::Invalid("conto titoli non valido".into()));
+        }
+        let security = self.load_security(input.security_id.as_deref())?;
+        let cash = self.cash_account(input)?;
+        if security.currency != cash.currency {
+            return Err(ApiError::Invalid(
+                "titolo e conto di liquidità devono avere la stessa valuta".into(),
+            ));
+        }
+        let amount = Money::from_minor(
+            parse_positive_amount(input.amount_minor, "importo")?,
+            security.currency,
+        );
+        let category =
+            self.operation_category(input.category_id.as_deref(), CategoryKind::Income)?;
+        let entry_id = cifra_domain::EntryId::new();
+        let (income, _) = self.system_account(AccountKind::Income, security.currency)?;
+        let mut credit = Posting::new(entry_id, income, amount.checked_neg()?);
+        if let Some(category) = &category {
+            credit = credit.with_category(category.id);
+        }
+        let postings = vec![Posting::new(entry_id, cash.id, amount), credit];
+        let label = match input.kind {
+            SecurityOperationKind::Dividend => "Dividendo",
+            _ => "Cedola",
+        };
+        let entry = self.security_entry(entry_id, date, &memo_or(&input.memo, label), postings)?;
+        self.store.insert_entry(&entry)?;
+        Ok(())
+    }
+
+    fn security_fee(
+        &mut self,
+        input: &SecurityOperationInput,
+        date: NaiveDate,
+        account: &Account,
+    ) -> Result<(), ApiError> {
+        if account.kind != AccountKind::Asset {
+            return Err(ApiError::Invalid(
+                "la commissione si addebita su un conto di liquidità".into(),
+            ));
+        }
+        let fees = Money::from_minor(
+            parse_positive_amount(input.amount_minor, "importo")?,
+            account.currency,
+        );
+        let category =
+            self.operation_category(input.category_id.as_deref(), CategoryKind::Expense)?;
+        let entry_id = cifra_domain::EntryId::new();
+        let (expense, _) = self.system_account(AccountKind::Expense, account.currency)?;
+        let mut debit = Posting::new(entry_id, expense, fees);
+        if let Some(category) = &category {
+            debit = debit.with_category(category.id);
+        }
+        let postings = vec![
+            Posting::new(entry_id, account.id, fees.checked_neg()?),
+            debit,
+        ];
+        let entry = self.security_entry(
+            entry_id,
+            date,
+            &memo_or(&input.memo, "Commissioni titoli"),
+            postings,
+        )?;
+        self.store.insert_entry(&entry)?;
+        Ok(())
+    }
+
+    fn security_split(
+        &mut self,
+        input: &SecurityOperationInput,
+        _date: NaiveDate,
+        account: &Account,
+    ) -> Result<(), ApiError> {
+        if account.kind != AccountKind::SecurityHolding {
+            return Err(ApiError::Invalid("conto titoli non valido".into()));
+        }
+        let security = self.load_security(input.security_id.as_deref())?;
+        let ratio = parse_split_ratio(input.ratio.as_deref())?;
+        if ratio <= Decimal::ZERO || ratio == Decimal::ONE {
+            return Err(ApiError::Invalid(
+                "il rapporto di split deve essere positivo e diverso da uno".into(),
+            ));
+        }
+        let lots = self
+            .store
+            .lots(Some(security.id))?
+            .into_iter()
+            .filter(|lot| lot.account_id == account.id)
+            .collect::<Vec<_>>();
+        if lots.is_empty() {
+            return Err(ApiError::NotFound("lotti da dividere".into()));
+        }
+        let lot_ids = lots.iter().map(|lot| lot.id).collect::<BTreeSet<_>>();
+        if self
+            .store
+            .disposals()?
+            .iter()
+            .any(|disposal| lot_ids.contains(&disposal.lot_id))
+        {
+            return Err(ApiError::Conflict(
+                "lo split è disponibile solo su lotti senza vendite registrate".into(),
+            ));
+        }
+        for mut lot in lots {
+            lot.qty_open *= ratio;
+            lot.unit_cost /= ratio;
+            self.store.update_lot(&lot)?;
+        }
+        Ok(())
+    }
+
+    fn security_transfer(
+        &mut self,
+        input: &SecurityOperationInput,
+        _date: NaiveDate,
+        source: &Account,
+    ) -> Result<(), ApiError> {
+        if source.kind != AccountKind::SecurityHolding {
+            return Err(ApiError::Invalid(
+                "conto titoli di partenza non valido".into(),
+            ));
+        }
+        let destination_id = input
+            .destination_account_id
+            .as_deref()
+            .ok_or_else(|| ApiError::Invalid("conto titoli di destinazione mancante".into()))?;
+        let destination = self.load_account(destination_id)?;
+        if destination.kind != AccountKind::SecurityHolding {
+            return Err(ApiError::Invalid(
+                "il conto di destinazione deve essere un conto titoli".into(),
+            ));
+        }
+        if destination.id == source.id {
+            return Err(ApiError::Invalid(
+                "origine e destinazione coincidono".into(),
+            ));
+        }
+        if destination.currency != source.currency {
+            return Err(ApiError::Invalid(
+                "i due conti titoli devono avere la stessa valuta".into(),
+            ));
+        }
+        let security = self.load_security(input.security_id.as_deref())?;
+        let lots = self
+            .store
+            .lots(Some(security.id))?
+            .into_iter()
+            .filter(|lot| lot.account_id == source.id)
+            .collect::<Vec<_>>();
+        if lots.is_empty() {
+            return Err(ApiError::NotFound("lotti da trasferire".into()));
+        }
+        let lot_ids = lots.iter().map(|lot| lot.id).collect::<BTreeSet<_>>();
+        if self
+            .store
+            .disposals()?
+            .iter()
+            .any(|disposal| lot_ids.contains(&disposal.lot_id))
+        {
+            return Err(ApiError::Conflict(
+                "il trasferimento è disponibile solo per lotti senza vendite registrate".into(),
+            ));
+        }
+        for mut lot in lots {
+            lot.account_id = destination.id;
+            self.store.update_lot(&lot)?;
+        }
+        Ok(())
     }
 
     pub fn wealth(&self, as_of: NaiveDate) -> Result<WealthDto, ApiError> {
@@ -4039,7 +4537,11 @@ impl Api {
 /// Riempie lo store con dati dimostrativi coerenti (usato dal comando `demo`
 /// e dal file statico per l'anteprima web).
 fn position_kind_label(position: &Position) -> String {
-    match position.kind {
+    security_kind_label(position.kind).to_string()
+}
+
+fn security_kind_label(kind: SecurityKind) -> &'static str {
+    match kind {
         SecurityKind::Stock => "Azioni",
         SecurityKind::Etf => "ETF",
         SecurityKind::Bond => "Obbligazioni",
@@ -4047,7 +4549,16 @@ fn position_kind_label(position: &Position) -> String {
         SecurityKind::Crypto => "Cripto",
         SecurityKind::Other => "Altro",
     }
-    .to_string()
+}
+
+fn security_dto(security: &Security) -> SecurityDto {
+    SecurityDto {
+        id: security.id.to_string(),
+        name: security.name.clone(),
+        kind: security_kind_label(security.kind).to_lowercase(),
+        kind_label: security_kind_label(security.kind).to_string(),
+        currency: security.currency.code().to_string(),
+    }
 }
 
 fn loan_dto(loan: &Loan, as_of: NaiveDate) -> Result<LoanDto, ApiError> {
@@ -4216,6 +4727,93 @@ fn parse_date(text: &str) -> Result<NaiveDate, ApiError> {
     NaiveDate::parse_from_str(text.trim(), "%d/%m/%Y")
         .or_else(|_| NaiveDate::parse_from_str(text.trim(), "%Y-%m-%d"))
         .map_err(|_| ApiError::Invalid(format!("data non valida: {text}")))
+}
+
+fn parse_decimal_text(text: &str, label: &str) -> Result<Decimal, ApiError> {
+    let normalized = text.trim().replace(' ', "").replace(',', ".");
+    if normalized.is_empty() {
+        return Err(ApiError::Invalid(format!("{label} mancante")));
+    }
+    Decimal::from_str(&normalized)
+        .map_err(|_| ApiError::Invalid(format!("{label} non valido: {text}")))
+}
+
+fn parse_quantity(text: Option<&str>, label: &str) -> Result<Decimal, ApiError> {
+    let value = parse_decimal_text(text.unwrap_or_default(), label)?;
+    if value <= Decimal::ZERO {
+        return Err(ApiError::Invalid(format!("{label} deve essere positiva")));
+    }
+    Ok(value)
+}
+
+fn parse_non_negative(text: Option<&str>, label: &str) -> Result<Decimal, ApiError> {
+    let value = parse_decimal_text(text.unwrap_or_default(), label)?;
+    if value < Decimal::ZERO {
+        return Err(ApiError::Invalid(format!(
+            "{label} non può essere negativo"
+        )));
+    }
+    Ok(value)
+}
+
+fn parse_fees(minor: Option<i64>) -> Result<i64, ApiError> {
+    let fees = minor.unwrap_or(0);
+    if fees < 0 {
+        return Err(ApiError::Invalid(
+            "le commissioni non possono essere negative".into(),
+        ));
+    }
+    Ok(fees)
+}
+
+fn parse_positive_amount(minor: Option<i64>, label: &str) -> Result<i64, ApiError> {
+    let amount = minor.unwrap_or(0);
+    if amount <= 0 {
+        return Err(ApiError::Invalid(format!("{label} deve essere positivo")));
+    }
+    Ok(amount)
+}
+
+fn parse_cost_method(text: Option<&str>) -> Result<CostMethod, ApiError> {
+    match text.unwrap_or("fifo").trim().to_lowercase().as_str() {
+        "" | "fifo" => Ok(CostMethod::Fifo),
+        "lifo" => Ok(CostMethod::Lifo),
+        "average" | "media" => Ok(CostMethod::Average),
+        "specific" | "specifico" => Err(ApiError::Invalid(
+            "il lotto specifico richiede la scelta esplicita del lotto".into(),
+        )),
+        other => Err(ApiError::Invalid(format!(
+            "metodo di scarico sconosciuto: {other}"
+        ))),
+    }
+}
+
+fn parse_split_ratio(text: Option<&str>) -> Result<Decimal, ApiError> {
+    let text = text.unwrap_or_default().trim();
+    if text.is_empty() {
+        return Err(ApiError::Invalid("rapporto di split mancante".into()));
+    }
+    let (numerator, denominator) = match text.split_once(':') {
+        Some((left, right)) => (left, right),
+        None => (text, "1"),
+    };
+    let numerator = parse_decimal_text(numerator, "numeratore split")?;
+    let denominator = parse_decimal_text(denominator, "denominatore split")?;
+    if numerator <= Decimal::ZERO || denominator <= Decimal::ZERO {
+        return Err(ApiError::Invalid(
+            "il rapporto di split deve essere positivo".into(),
+        ));
+    }
+    Ok(numerator / denominator)
+}
+
+fn memo_or(memo: &str, fallback: &str) -> String {
+    let memo = memo.trim();
+    if memo.is_empty() {
+        fallback.to_string()
+    } else {
+        memo.to_string()
+    }
 }
 
 fn parse_rate(text: &str) -> Result<Decimal, ApiError> {
@@ -5302,6 +5900,315 @@ mod tests {
         assert!(planning.loans[0].payment.minor > 0);
         assert!(!planning.goals.is_empty());
         assert!(planning.fire_number.minor > 0);
+    }
+
+    #[test]
+    fn security_operations_are_balanced_and_keep_lots_coherent() {
+        fn quantity(api: &Api, security_id: &str, as_of: NaiveDate) -> Decimal {
+            api.portfolio(as_of)
+                .unwrap()
+                .positions
+                .iter()
+                .find(|position| position.security_id == security_id)
+                .map(|position| Decimal::from_str(&position.quantity.replace(',', ".")).unwrap())
+                .unwrap_or(Decimal::ZERO)
+        }
+        fn entry(api: &Api, memo: &str) -> JournalEntry {
+            let entries = api
+                .store()
+                .entries(&cifra_store::EntryFilter {
+                    search: Some(memo.into()),
+                    ..Default::default()
+                })
+                .unwrap();
+            assert_eq!(entries.len(), 1, "una sola scrittura per {memo}");
+            entries[0].clone()
+        }
+        fn balanced(entry: &JournalEntry) {
+            let total: i64 = entry
+                .postings
+                .iter()
+                .map(|posting| posting.amount.minor())
+                .sum();
+            assert_eq!(total, 0, "partita doppia sbilanciata: {}", entry.memo);
+            entry.validate().unwrap();
+        }
+
+        let mut api = demo_api();
+        let as_of = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
+        let securities = api.store().securities().unwrap();
+        let etf = securities
+            .iter()
+            .find(|security| security.kind == SecurityKind::Etf)
+            .unwrap();
+        let bond = securities
+            .iter()
+            .find(|security| security.kind == SecurityKind::Bond)
+            .unwrap();
+        let broker = api
+            .store()
+            .accounts_of_kind(AccountKind::SecurityHolding)
+            .unwrap()
+            .into_iter()
+            .next()
+            .unwrap();
+        let checking = api
+            .store()
+            .accounts_of_kind(AccountKind::Asset)
+            .unwrap()
+            .into_iter()
+            .find(|account| account.name == "Conto corrente")
+            .unwrap();
+        let expense = api
+            .store()
+            .categories()
+            .unwrap()
+            .into_iter()
+            .find(|category| category.kind == CategoryKind::Expense)
+            .unwrap();
+        let income = api
+            .store()
+            .categories()
+            .unwrap()
+            .into_iter()
+            .find(|category| category.kind == CategoryKind::Income)
+            .unwrap();
+        let etf_id = etf.id.to_string();
+        let bond_id = bond.id.to_string();
+        let broker_id = broker.id.to_string();
+        let checking_id = checking.id.to_string();
+        let etf_before = quantity(&api, &etf_id, as_of);
+        let bond_before = quantity(&api, &bond_id, as_of);
+        let cash_before = api.store().balance(checking.id, as_of).unwrap().minor();
+
+        api.execute_security_operation(&SecurityOperationInput {
+            kind: SecurityOperationKind::Buy,
+            date: "2026-11-20".into(),
+            security_id: Some(etf_id.clone()),
+            account_id: broker_id.clone(),
+            cash_account_id: Some(checking_id.clone()),
+            destination_account_id: None,
+            quantity: Some("10".into()),
+            unit_price: Some("80".into()),
+            fees_minor: Some(500),
+            amount_minor: None,
+            category_id: Some(expense.id.to_string()),
+            method: None,
+            ratio: None,
+            memo: "E2E acquisto".into(),
+        })
+        .unwrap();
+        assert_eq!(
+            quantity(&api, &etf_id, as_of),
+            etf_before + Decimal::from(10)
+        );
+        assert_eq!(
+            api.store().balance(checking.id, as_of).unwrap().minor(),
+            cash_before - 80_500
+        );
+        balanced(&entry(&api, "E2E acquisto"));
+
+        api.execute_security_operation(&SecurityOperationInput {
+            kind: SecurityOperationKind::Sell,
+            date: "2026-11-21".into(),
+            security_id: Some(etf_id.clone()),
+            account_id: broker_id.clone(),
+            cash_account_id: Some(checking_id.clone()),
+            destination_account_id: None,
+            quantity: Some("4".into()),
+            unit_price: Some("90".into()),
+            fees_minor: Some(200),
+            amount_minor: None,
+            category_id: Some(expense.id.to_string()),
+            method: Some("fifo".into()),
+            ratio: None,
+            memo: "E2E vendita".into(),
+        })
+        .unwrap();
+        assert_eq!(
+            quantity(&api, &etf_id, as_of),
+            etf_before + Decimal::from(6)
+        );
+        balanced(&entry(&api, "E2E vendita"));
+        assert_eq!(
+            api.store()
+                .disposals()
+                .unwrap()
+                .iter()
+                .map(|d| d.qty)
+                .sum::<Decimal>(),
+            Decimal::from(4)
+        );
+
+        // Lo snapshot dell'operazione comprende lotti e scarichi: undo e redo
+        // non lasciano una posizione fantasma.
+        assert!(api.undo().unwrap());
+        assert_eq!(
+            quantity(&api, &etf_id, as_of),
+            etf_before + Decimal::from(10)
+        );
+        assert!(api.store().disposals().unwrap().is_empty());
+        assert!(api.redo().unwrap());
+        assert_eq!(
+            quantity(&api, &etf_id, as_of),
+            etf_before + Decimal::from(6)
+        );
+
+        for (kind, amount, memo) in [
+            (SecurityOperationKind::Dividend, 1_250, "E2E dividendo"),
+            (SecurityOperationKind::Coupon, 725, "E2E cedola"),
+        ] {
+            api.execute_security_operation(&SecurityOperationInput {
+                kind,
+                date: "2026-11-22".into(),
+                security_id: Some(etf_id.clone()),
+                account_id: broker_id.clone(),
+                cash_account_id: Some(checking_id.clone()),
+                destination_account_id: None,
+                quantity: None,
+                unit_price: None,
+                fees_minor: None,
+                amount_minor: Some(amount),
+                category_id: Some(income.id.to_string()),
+                method: None,
+                ratio: None,
+                memo: memo.into(),
+            })
+            .unwrap();
+            balanced(&entry(&api, memo));
+        }
+
+        api.execute_security_operation(&SecurityOperationInput {
+            kind: SecurityOperationKind::Fee,
+            date: "2026-11-23".into(),
+            security_id: None,
+            account_id: checking_id.clone(),
+            cash_account_id: None,
+            destination_account_id: None,
+            quantity: None,
+            unit_price: None,
+            fees_minor: None,
+            amount_minor: Some(310),
+            category_id: Some(expense.id.to_string()),
+            method: None,
+            ratio: None,
+            memo: "E2E commissione".into(),
+        })
+        .unwrap();
+        balanced(&entry(&api, "E2E commissione"));
+
+        let bond_cost_before: Decimal = api
+            .store()
+            .lots(Some(bond.id))
+            .unwrap()
+            .iter()
+            .map(|lot| lot.qty_open * lot.unit_cost)
+            .sum();
+        api.execute_security_operation(&SecurityOperationInput {
+            kind: SecurityOperationKind::Split,
+            date: "2026-11-24".into(),
+            security_id: Some(bond_id.clone()),
+            account_id: broker_id.clone(),
+            cash_account_id: None,
+            destination_account_id: None,
+            quantity: None,
+            unit_price: None,
+            fees_minor: None,
+            amount_minor: None,
+            category_id: None,
+            method: None,
+            ratio: Some("2:1".into()),
+            memo: "E2E split".into(),
+        })
+        .unwrap();
+        assert_eq!(
+            quantity(&api, &bond_id, as_of),
+            bond_before * Decimal::from(2)
+        );
+        let bond_cost_after: Decimal = api
+            .store()
+            .lots(Some(bond.id))
+            .unwrap()
+            .iter()
+            .map(|lot| lot.qty_open * lot.unit_cost)
+            .sum();
+        assert_eq!(
+            bond_cost_after, bond_cost_before,
+            "lo split conserva il costo"
+        );
+
+        let second = api
+            .create_account(&NewAccountDto {
+                name: "Conto titoli trasferimento".into(),
+                kind: "security_holding".into(),
+                currency: "EUR".into(),
+                opened_on: Some("2026-01-01".into()),
+            })
+            .unwrap();
+        api.execute_security_operation(&SecurityOperationInput {
+            kind: SecurityOperationKind::Transfer,
+            date: "2026-11-25".into(),
+            security_id: Some(bond_id.clone()),
+            account_id: broker_id.clone(),
+            cash_account_id: None,
+            destination_account_id: Some(second.clone()),
+            quantity: None,
+            unit_price: None,
+            fees_minor: None,
+            amount_minor: None,
+            category_id: None,
+            method: None,
+            ratio: None,
+            memo: "E2E trasferimento".into(),
+        })
+        .unwrap();
+        assert_eq!(
+            quantity(&api, &bond_id, as_of),
+            bond_before * Decimal::from(2)
+        );
+        assert_eq!(
+            api.store()
+                .lots(Some(bond.id))
+                .unwrap()
+                .iter()
+                .filter(|lot| lot.account_id.to_string() == second)
+                .count(),
+            1
+        );
+        assert!(
+            api.store()
+                .lots(Some(bond.id))
+                .unwrap()
+                .iter()
+                .all(|lot| lot.account_id.to_string() != broker_id),
+            "il conto di partenza non conserva lotti dopo il trasferimento"
+        );
+        let changes = api.store().recent_changes(50).unwrap();
+        assert!(changes
+            .iter()
+            .any(|change| change.entity == "lot" && change.op == "update"));
+        assert!(changes.iter().any(|change| change.entity == "lot_disposal"));
+
+        let before_failure = quantity(&api, &etf_id, as_of);
+        assert!(api
+            .execute_security_operation(&SecurityOperationInput {
+                kind: SecurityOperationKind::Sell,
+                date: "2026-11-26".into(),
+                security_id: Some(etf_id.clone()),
+                account_id: broker_id,
+                cash_account_id: Some(checking_id),
+                destination_account_id: None,
+                quantity: Some("999".into()),
+                unit_price: Some("90".into()),
+                fees_minor: None,
+                amount_minor: None,
+                category_id: None,
+                method: None,
+                ratio: None,
+                memo: "E2E oversell".into(),
+            })
+            .is_err());
+        assert_eq!(quantity(&api, &etf_id, as_of), before_failure);
     }
 
     #[test]

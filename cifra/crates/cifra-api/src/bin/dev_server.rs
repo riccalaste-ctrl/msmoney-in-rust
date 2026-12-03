@@ -12,7 +12,8 @@ use cifra_api::{
     HistoryActionDto, ImportMappingDto, InsightSilenceRequest, InvoicePayDto, NewAccountDto,
     NewInvoiceDto, NewTransaction, PasswordChangeRequest, PrivacyModeRequest,
     ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, RuleInputDto,
-    SavedLedgerFilterInput, SecurityVault, UpdateTransaction, VerifyPasswordRequest,
+    SavedLedgerFilterInput, SecurityOperationInput, SecurityVault, UpdateTransaction,
+    VerifyPasswordRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -443,6 +444,41 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
             };
             match guard.currency_state() {
                 Ok(state) => respond_json(&mut stream, 200, &state),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/securities/operation") => {
+            let request: SecurityOperationInput = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            if let Err(error) = guard.execute_security_operation(&request) {
+                return respond_error(&mut stream, error);
+            }
+            if let Err(error) = guard.save() {
+                return respond_error(&mut stream, error);
+            }
+            match current_bundle(&guard) {
+                Ok(bundle) => respond_json(&mut stream, 200, &bundle),
                 Err(error) => respond_error(&mut stream, error),
             }
         }

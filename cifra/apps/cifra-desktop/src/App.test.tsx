@@ -105,4 +105,24 @@ describe("shell di navigazione", () => {
       expect(decisions).not.toContain(division);
     }
   });
+
+  test("Portafoglio espone tutte le operazioni titoli con campi etichettati", () => {
+    const page = render("portfolio");
+    expect(page).toContain("Operazioni titoli");
+    for (const label of [
+      "Tipo di operazione",
+      "Strumento",
+      "Conto titoli",
+      "Conto di liquidità",
+      "Quantità",
+      "Prezzo unitario",
+      "Commissioni",
+      "Data",
+    ]) {
+      expect(page).toContain(label);
+    }
+    for (const operation of ["Acquisto", "Vendita", "Dividendo", "Cedola", "Split", "Commissione", "Trasferimento"]) {
+      expect(page).toContain(operation);
+    }
+  });
 });

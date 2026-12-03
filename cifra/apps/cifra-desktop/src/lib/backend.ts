@@ -35,6 +35,7 @@ import type { PasswordChangeRequest } from "../bindings.specta";
 import type { RecoveryKeyDto } from "../bindings.specta";
 import type { RecoveryUnlockRequest } from "../bindings.specta";
 import type { SecurityStateDto } from "../bindings.specta";
+import type { SecurityOperationInput } from "../bindings.specta";
 import type { UpdateTransaction } from "../bindings.specta";
 import { demo } from "./demo";
 import { messageForPayload } from "./errors";
@@ -181,6 +182,13 @@ export async function updateReconciliation(
 export async function addTransaction(request: NewTransaction): Promise<DemoBundle> {
   if (isDesktop()) return desktop.addTransaction(request);
   return post<DemoBundle>("/api/transactions/add", request);
+}
+
+export async function executeSecurityOperation(
+  request: SecurityOperationInput,
+): Promise<DemoBundle> {
+  if (isDesktop()) return desktop.securityOperation(request);
+  return post<DemoBundle>("/api/securities/operation", request);
 }
 
 export async function updateTransaction(request: UpdateTransaction): Promise<DemoBundle> {

@@ -2,6 +2,7 @@ import type { ScreenProps } from "../App";
 import { Card, Stat } from "../components/Card";
 import { Icon } from "../components/Icons";
 import { Money } from "../components/Money";
+import { SecurityOperations } from "../components/SecurityOperations";
 import {
   formatCurrencyText,
   formatDate,
@@ -11,7 +12,7 @@ import {
 } from "../lib/format";
 import { it, tr } from "../lib/i18n";
 
-export function Portfolio({ bundle, privacy, section = "positions" }: ScreenProps) {
+export function Portfolio({ bundle, privacy, section = "positions", onBundle }: ScreenProps) {
   const portfolio = bundle.portfolio;
   const allocation = section === "allocation";
   return (
@@ -42,6 +43,8 @@ export function Portfolio({ bundle, privacy, section = "positions" }: ScreenProp
           {it.portfolio.demoPrices}
         </p>
       </Card>
+
+      {!allocation && <SecurityOperations bundle={bundle} onBundle={onBundle} />}
 
       {!allocation && (
       <Card className="col-span-12" title={it.portfolio.positions}>

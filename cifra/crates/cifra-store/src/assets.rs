@@ -157,7 +157,11 @@ impl Store {
     }
 
     pub fn insert_lot(&mut self, lot: &Lot) -> Result<(), StoreError> {
-        self.connection().execute(
+        let (stamp, created_at) = self.stamp();
+        let payload = serde_json::to_string(lot)?;
+        let device_id = self.device_id;
+        let tx = self.connection_mut().transaction()?;
+        tx.execute(
             "INSERT INTO lot (id, security_id, account_id, opened_entry_id, qty_open, unit_cost, \
              cost_currency, acquired_on, fees_minor) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             params![
@@ -172,6 +176,19 @@ impl Store {
                 lot.fees.minor()
             ],
         )?;
+        crate::log_change(
+            &tx,
+            device_id,
+            crate::ChangeLog {
+                entity: "lot",
+                entity_id: &lot.id.to_string(),
+                op: "insert",
+                payload: Some(&payload),
+                stamp: &stamp,
+                created_at: &created_at,
+            },
+        )?;
+        tx.commit()?;
         Ok(())
     }
 
@@ -188,8 +205,48 @@ impl Store {
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
+    /// Aggiorna quantità, costo unitario e conto di un lotto esistente.
+    /// Serve a split e trasferimenti: lo scarico continua a vivere in
+    /// `lot_disposal`, quindi la posizione resta calcolabile a ogni data.
+    pub fn update_lot(&mut self, lot: &Lot) -> Result<(), StoreError> {
+        let (stamp, created_at) = self.stamp();
+        let payload = serde_json::to_string(lot)?;
+        let device_id = self.device_id;
+        let tx = self.connection_mut().transaction()?;
+        let changed = tx.execute(
+            "UPDATE lot SET account_id = ?1, qty_open = ?2, unit_cost = ?3 WHERE id = ?4",
+            params![
+                lot.account_id.to_string(),
+                lot.qty_open.to_string(),
+                lot.unit_cost.to_string(),
+                lot.id.to_string()
+            ],
+        )?;
+        if changed == 0 {
+            return Err(StoreError::MissingEntity("lotto".into()));
+        }
+        crate::log_change(
+            &tx,
+            device_id,
+            crate::ChangeLog {
+                entity: "lot",
+                entity_id: &lot.id.to_string(),
+                op: "update",
+                payload: Some(&payload),
+                stamp: &stamp,
+                created_at: &created_at,
+            },
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn insert_disposal(&mut self, disposal: &LotDisposal) -> Result<(), StoreError> {
-        self.connection().execute(
+        let (stamp, created_at) = self.stamp();
+        let payload = serde_json::to_string(disposal)?;
+        let device_id = self.device_id;
+        let tx = self.connection_mut().transaction()?;
+        tx.execute(
             "INSERT INTO lot_disposal (id, lot_id, entry_id, qty, proceeds_minor, currency, method, disposed_on) \
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
@@ -203,6 +260,19 @@ impl Store {
                 fmt_date(disposal.disposed_on)
             ],
         )?;
+        crate::log_change(
+            &tx,
+            device_id,
+            crate::ChangeLog {
+                entity: "lot_disposal",
+                entity_id: &disposal.id.to_string(),
+                op: "insert",
+                payload: Some(&payload),
+                stamp: &stamp,
+                created_at: &created_at,
+            },
+        )?;
+        tx.commit()?;
         Ok(())
     }
 

@@ -86,14 +86,23 @@ pub fn invested_value(
     base: Currency,
 ) -> Result<Money, EngineError> {
     let mut total = Money::zero(base);
+    let disposals = store.disposals()?;
     for lot in store.lots(None)? {
+        let quantity = lot.qty_open_at(as_of, &disposals);
+        if quantity <= Decimal::ZERO {
+            continue;
+        }
         let price = store.price_at(lot.security_id, as_of)?;
         let value = match price {
             Some(point) => {
-                let major = lot.qty_open * point.value;
+                let major = quantity * point.value;
                 Money::from_major(major, point.currency, RoundingPolicy::HalfEven)?
             }
-            None => lot.total_cost()?,
+            None => Money::from_major(
+                quantity * lot.unit_cost,
+                lot.cost_currency,
+                RoundingPolicy::HalfEven,
+            )?,
         };
         let converted = to_base(store, value, base, as_of)?;
         total = total.checked_add(converted)?;

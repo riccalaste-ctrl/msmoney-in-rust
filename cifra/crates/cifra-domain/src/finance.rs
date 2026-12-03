@@ -110,6 +110,17 @@ impl Lot {
         )?;
         base.checked_add(self.fees)
     }
+
+    /// Quantità ancora aperta alla data: la giacenza iniziale meno gli scarichi
+    /// registrati fino a quel giorno. Gli scarichi successivi non contano.
+    pub fn qty_open_at(&self, as_of: NaiveDate, disposals: &[LotDisposal]) -> Decimal {
+        let disposed: Decimal = disposals
+            .iter()
+            .filter(|disposal| disposal.lot_id == self.id && disposal.disposed_on <= as_of)
+            .map(|disposal| disposal.qty)
+            .sum();
+        self.qty_open - disposed
+    }
 }
 
 /// Scarico (vendita o rimborso) di un lotto.
@@ -579,5 +590,35 @@ mod tests {
         );
         lot.fees = Money::from_minor(500, Currency::EUR);
         assert_eq!(lot.total_cost().unwrap().minor(), 100500);
+    }
+
+    #[test]
+    fn lot_quantity_at_date_subtracts_only_prior_disposals() {
+        let lot = Lot::new(
+            SecurityId::new(),
+            AccountId::new(),
+            Decimal::from_str("10").unwrap(),
+            Decimal::from_str("100").unwrap(),
+            Currency::EUR,
+            NaiveDate::from_ymd_opt(2025, 1, 10).unwrap(),
+        );
+        let disposal = |day, qty| LotDisposal {
+            id: Uuid::now_v7(),
+            lot_id: lot.id,
+            entry_id: None,
+            qty: Decimal::from_str(qty).unwrap(),
+            proceeds: Money::from_minor(0, Currency::EUR),
+            method: CostMethod::Fifo,
+            disposed_on: NaiveDate::from_ymd_opt(2025, 2, day).unwrap(),
+        };
+        let disposals = vec![disposal(10, "3"), disposal(20, "2")];
+        assert_eq!(
+            lot.qty_open_at(NaiveDate::from_ymd_opt(2025, 2, 15).unwrap(), &disposals),
+            Decimal::from(7)
+        );
+        assert_eq!(
+            lot.qty_open_at(NaiveDate::from_ymd_opt(2025, 2, 25).unwrap(), &disposals),
+            Decimal::from(5)
+        );
     }
 }

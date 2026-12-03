@@ -83,6 +83,7 @@ pub fn portfolio(
     base: Currency,
 ) -> Result<PortfolioSummary, PortfolioError> {
     let securities = store.securities()?;
+    let disposals = store.disposals()?;
     let mut by_security: BTreeMap<
         cifra_domain::SecurityId,
         (Decimal, Decimal, Currency, String, SecurityKind),
@@ -92,6 +93,10 @@ pub fn portfolio(
         let Some(security) = securities.iter().find(|item| item.id == lot.security_id) else {
             continue;
         };
+        let quantity = lot.qty_open_at(as_of, &disposals);
+        if quantity <= Decimal::ZERO {
+            continue;
+        }
         let entry = by_security.entry(lot.security_id).or_insert_with(|| {
             (
                 Decimal::ZERO,
@@ -101,8 +106,8 @@ pub fn portfolio(
                 security.kind,
             )
         });
-        entry.0 += lot.qty_open;
-        entry.1 += lot.qty_open * lot.unit_cost;
+        entry.0 += quantity;
+        entry.1 += quantity * lot.unit_cost;
     }
 
     let mut positions = Vec::new();

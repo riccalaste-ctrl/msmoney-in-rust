@@ -37,6 +37,7 @@ export const commands = {
 	recoveryUnlock: (request: RecoveryUnlockRequest, options?: InvokeOptions) => __TAURI_INVOKE<RecoveryUnlockDto>("recovery_unlock", { request }, options),
 	lock: (options?: InvokeOptions) => __TAURI_INVOKE<null>("lock", undefined, options),
 	addTransaction: (input: NewTransaction, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("add_transaction", { input }, options),
+	securityOperation: (input: SecurityOperationInput, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("security_operation", { input }, options),
 	updateTransaction: (input: UpdateTransaction, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("update_transaction", { input }, options),
 	deleteTransaction: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("delete_transaction", { id }, options),
 	undo: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryActionDto>("undo", undefined, options),
@@ -630,6 +631,11 @@ export type PlanningDto = {
 export type PortfolioDto = {
 	as_of: string,
 	positions: PositionDto[],
+	/**
+	 *  Anagrafica completa: serve anche a comprare uno strumento che non è
+	 *  ancora in portafoglio (dopo una vendita totale).
+	 */
+	securities: SecurityDto[],
 	total_value: MoneyDto,
 	total_cost: MoneyDto,
 	unrealized_gain: MoneyDto,
@@ -851,6 +857,51 @@ export type SavedLedgerFilterInput = {
 	from: string,
 	to: string,
 };
+
+/**  Anagrafica essenziale di uno strumento finanziario. */
+export type SecurityDto = {
+	id: string,
+	name: string,
+	kind: string,
+	kind_label: string,
+	currency: string,
+};
+
+/**
+ *  Richiesta di acquisto, vendita, dividendo, cedola, split, commissione o
+ *  trasferimento. I campi non pertinenti al tipo sono ignorati; quelli
+ *  necessari vengono validati dal motore.
+ */
+export type SecurityOperationInput = {
+	kind: SecurityOperationKind,
+	date: string,
+	security_id: string | null,
+	/**
+	 *  Conto titoli per acquisto/vendita/split/trasferimento; per una
+	 *  commissione è il conto di liquidità da addebitare.
+	 */
+	account_id: string,
+	cash_account_id: string | null,
+	destination_account_id: string | null,
+	/**  Quantità in forma decimale canonica (`10`, `0.5`). */
+	quantity: string | null,
+	/**  Prezzo unitario in forma decimale canonica. */
+	unit_price: string | null,
+	fees_minor: number | null,
+	amount_minor: number | null,
+	category_id: string | null,
+	/**  `fifo`, `lifo` o `average`; assente vale `fifo`. */
+	method: string | null,
+	/**  Rapporto di split, es. `2`, `2:1` o `0.5`. */
+	ratio: string | null,
+	memo?: string,
+};
+
+/**
+ *  Operazione su titoli. Le commissioni sono sempre una spesa separata: nessuna
+ *  aliquota o imposta viene dedotta dal tipo di operazione.
+ */
+export type SecurityOperationKind = "buy" | "sell" | "dividend" | "coupon" | "split" | "fee" | "transfer";
 
 /**  Impostazioni di sicurezza persistite nell'archivio. */
 export type SecurityStateDto = {

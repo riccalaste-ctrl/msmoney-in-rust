@@ -16,7 +16,7 @@ use cifra_api::{
     PasswordChangeRequest, PrivacyModeRequest, ReconciliationDto, ReconciliationRequest,
     ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto, RecoveryUnlockRequest,
     MoneyDto, RuleInputDto, SavedLedgerFilterDto, SavedLedgerFilterInput, SecurityStateDto,
-    SecurityVault, UpdateTransaction,
+    SecurityOperationInput, SecurityVault, UpdateTransaction,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -678,6 +678,23 @@ fn add_transaction(
 
 #[tauri::command]
 #[specta::specta]
+fn security_operation(
+    input: SecurityOperationInput,
+    session: State<'_, Session>,
+) -> Result<DemoBundle, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.execute_security_operation(&input)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    loaded_bundle(api)
+}
+
+#[tauri::command]
+#[specta::specta]
 fn update_transaction(
     input: UpdateTransaction,
     session: State<'_, Session>,
@@ -868,6 +885,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             recovery_unlock,
             lock,
             add_transaction,
+            security_operation,
             update_transaction,
             delete_transaction,
             undo,
