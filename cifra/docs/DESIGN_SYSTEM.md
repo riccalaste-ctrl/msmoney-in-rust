@@ -65,6 +65,11 @@ Griglia a 12 colonne, gap 16 px.
 4. **Riga 4:** Rendiconti rapidi (6) · Insight automatici (6).
 Ogni card: titolo, cifra principale, una micro-visualizzazione, stato (ok/attenzione), azione "Apri" su tutta la card. Hover = `e2`. Focus visibile e navigabile con frecce.
 
+### Reddito passivo (Panoramica)
+- Card a tutta larghezza: cinque indicatori in riga (ultimi 12 mesi, media mensile, previsione 12 mesi, yield on cost, yield corrente). La previsione dichiara se usa lo storico o i proventi futuri inseriti.
+- Sotto, due sezioni affiancate: calendario dei prossimi proventi (data, strumento/affitto, lordo) e rendimento per strumento (proventi 12 mesi, yield on cost, yield corrente). Tabelle con didascalia, intestazioni e regione focalizzabile; "—" quando non ci sono proventi o la base non è positiva.
+- Importi sempre lordi; la nota dice che la ritenuta dipende da regole fiscali verificate e non è calcolata. In Privacy Mode si mascherano importi e percentuali, non le etichette.
+
 ### Sankey (specifica)
 - Flusso: **Fonti di entrata → Entrate → Macro-categorie (spese fisse, spese variabili, imposte, risparmio, investimenti, …) → Sottocategorie** (drill-down al clic su un nodo; clic su un flusso = registro filtrato).
 - **Disavanzo:** se le uscite superano le entrate, nodo sorgente "Dal patrimonio" visibile e spiegato nel tooltip.

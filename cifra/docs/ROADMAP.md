@@ -106,7 +106,7 @@ state eseguite in questa sessione, salvo M0-15.
 | M3-07 | `tax.rs` calcola bollo/IVAFE/IVIE; manca il report fiscale con fonti in UI | Sì, dopo M3-06 |
 | M3-08 | Schema v6 con benchmark importati, confronto replicato con gli stessi flussi, API/Tauri e card «Confronto benchmark»; `Attribution` mantiene l'identità di DOMAIN §6 nei test | Sì, chiuso |
 | M3-09 | Cripto: quantità frazionarie a 18 decimali, permuta atomica tra strumenti con scarico lotti e nuovo lotto, commissioni separate; l'applicazione dell'aliquota resta in M3-06 (bloccata dalle conferme fiscali) | Sì, chiuso |
-| M3-10 | `returns.rs` ha `yield_on_cost`; mancano calendario dividendi/cedole e previsione 12 mesi | Sì |
+| M3-10 | Reddito passivo: calendario datato di dividendi/cedole/affitti, yield on cost e corrente per strumento, previsione 12 mesi da storico o dati inseriti; ritenuta netta resta in M3-06 | Sì, chiuso |
 | M4-01 | `Wealth.tsx` e `WealthDto` hanno storia 24 mesi e valutazioni datate; `real_value` esiste in `cifra-invest` ma non è collegato al patrimonio | Sì |
 | M4-02 | `analysis.rs` ha allocazione, HHI e TER; non ci sono area/settore/look-through | Sì |
 | M4-08 | Insight v2: avviso di concentrazione per posizione sopra la soglia scelta dall'utente (default 25%), persistita e modificabile da Impostazioni; gli insight restano silenziabili e spiegati | Sì, chiuso |
@@ -301,7 +301,14 @@ state eseguite in questa sessione, salvo M0-15.
   - [x] Regole dedicate: `IncomeKind::Crypto` e `crypto_rate` esistono già nei dati fiscali per anno, ma la loro applicazione e il simulatore restano in M3-06, che attende la verifica del commercialista; nessuna aliquota è stata inventata.
   - [x] Test: permuta cripto con 0,5 BTC → 0,25 BTC/0,1 ETH, costo 7.500 €, plusvalenza 2.500 €, commissioni 5 €, liquidità invariata per il controvalore, scrittura bilanciata; test esistenti su 18 decimali.
   - [x] Verifica finale: `cargo test --workspace` **186 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **89 pass**, `tsc -b`, build, `ladle:build` e Playwright **32/32**.
-- [~] **M3-10 (M) Reddito passivo:** calendario dividendi/cedole/scadenze, yield on cost, previsione a 12 mesi.
+- [x] **M3-10 (M) Reddito passivo:** calendario dividendi/cedole/scadenze, yield on cost, previsione a 12 mesi. (commit `5b123ff`)
+  - [x] Schema v7 con `income_event`: provento datato, lordo, collegato a strumento e scrittura; i dividendi/cedole registrati dalle operazioni titoli creano l'evento nella stessa transazione.
+  - [x] Calendario unisce eventi datati e proventi da registro non collegati (affitti/interessi), senza duplicare le scritture collegate; ordine cronologico stabile e flag `scheduled` per le date future.
+  - [x] Yield on cost e yield corrente per strumento e per portafoglio, calcolati con `yield_on_cost` del motore investimenti e valori di mercato; assenti quando non ci sono proventi o la base non è positiva. Conversioni valutarie alla data dell'evento, con elenco esplicito di quelle escluse per cambio mancante.
+  - [x] Previsione 12 mesi: usa il massimo tra storico 12 mesi e proventi futuri inseriti, dichiarando la base (`history`/`scheduled`); il motore ora ancora gli "ultimi 12 mesi" alla fine del periodo e non al mese scelto.
+  - [x] UI Panoramica: cinque indicatori (ultimi 12 mesi, media, previsione, yield on cost, yield corrente), calendario dei prossimi proventi e tabella per strumento, con Privacy Mode e nota "importi lordi, ritenuta non calcolata".
+  - [x] Test: calendario e yield demo, periodo vuoto, strumento senza proventi, conversione USD e cambio mancante; verifica live su archivio nuovo: 3.200,00 €, yield 12,9%, ETF 1.820,00 €/12,2%, 15 voci di calendario, poi dividendo futuro inserito → 16 voci/6 programmate, invariati dopo riavvio del dev server.
+  - [x] Verifica finale: `cargo test --workspace` **190 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **90 pass / 394 expect**, `tsc -b`, build, `ladle:build` e Playwright **32/32**.
 
 ## M4 — Analisi e pianificazione
 
