@@ -7,6 +7,7 @@
 //! - `test`      test dell'intero workspace
 //! - `bindings`  rigenera i binding TypeScript e verifica il drift
 //! - `graph`     verifica che nessun crate `cifra-*` dipenda dal legacy
+//! - `fuzz`      fuzz bounded del lettore legacy `.mny`
 //! - `deny`      controlla licenze e advisory (se `cargo-deny` è installato)
 //! - `demo`      rigenera `demo.json` per l'anteprima web
 
@@ -23,11 +24,12 @@ fn main() -> ExitCode {
         "clippy" => clippy(),
         "bindings" => bindings(),
         "graph" => graph(),
+        "fuzz" => fuzz(),
         "deny" => deny(),
         "demo" => run("cargo", &["run", "-p", "cifra-api", "--bin", "demo-export"]),
         _ => {
             println!(
-                "cifra xtask\n\n  ci        fmt --check, clippy -D warnings, test, binding, grafo\n  fmt       formatta il workspace\n  check     come ci, senza formattare\n  test      test del workspace\n  clippy    clippy con warning come errori\n  bindings  rigenera i binding TypeScript e verifica il drift\n  graph     nessuna dipendenza dei crate dal legacy\n  deny      licenze e advisory (cargo-deny)\n  demo      rigenera demo.json\n"
+                "cifra xtask\n\n  ci        fmt --check, clippy -D warnings, test, binding, grafo, fuzz\n  fmt       formatta il workspace\n  check     come ci, senza formattare\n  test      test del workspace\n  clippy    clippy con warning come errori\n  bindings  rigenera i binding TypeScript e verifica il drift\n  graph     nessuna dipendenza dei crate dal legacy\n  fuzz      fuzz bounded del lettore legacy .mny\n  deny      licenze e advisory (cargo-deny)\n  demo      rigenera demo.json\n"
             );
             Ok(())
         }
@@ -83,6 +85,7 @@ fn check() -> Result<(), String> {
     run("cargo", &["test", "--workspace"])?;
     bindings()?;
     graph()?;
+    fuzz()?;
     deny().or_else(|message| {
         println!("nota: cargo-deny non disponibile ({message}); passo saltato in locale");
         Ok(())
@@ -121,6 +124,46 @@ fn bindings() -> Result<(), String> {
     } else {
         Err("binding Tauri diversi da quelli committati: eseguire `cargo xtask bindings` e committare il file".into())
     }
+}
+
+/// Fuzz target bounded del parser legacy `.mny`. Il crate vive fuori dal
+/// workspace Cifra per non far dipendere il core dal legacy; qui viene solo
+/// compilato ed eseguito con parametri fissi e riproducibili.
+fn fuzz() -> Result<(), String> {
+    let manifest = root()
+        .parent()
+        .map(|parent| parent.join("Microsoft Money Rust/fuzz/Cargo.toml"))
+        .unwrap_or_else(|| PathBuf::from("../Microsoft Money Rust/fuzz/Cargo.toml"));
+    if !manifest.is_file() {
+        return Err(format!("fuzz target non trovato: {}", manifest.display()));
+    }
+    let manifest = manifest.to_string_lossy().into_owned();
+    run(
+        "cargo",
+        &["fmt", "--manifest-path", &manifest, "--", "--check"],
+    )?;
+    run(
+        "cargo",
+        &["test", "--quiet", "--locked", "--manifest-path", &manifest],
+    )?;
+    run(
+        "cargo",
+        &[
+            "run",
+            "--quiet",
+            "--locked",
+            "--manifest-path",
+            &manifest,
+            "--",
+            "--iterations",
+            "2000",
+            "--seed",
+            "0xC1F420261203",
+            "--timeout-ms",
+            "250",
+            "--no-progress",
+        ],
+    )
 }
 
 fn deny() -> Result<(), String> {

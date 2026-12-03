@@ -42,7 +42,7 @@ cifra/
   docs/              architettura, dominio, design system, roadmap, ADR, audit
   rules/IT/          regole fiscali come dati, con fonte e verifica
   fixtures/          estratti bancari sintetici per i test di import
-  xtask/             `cargo xtask ci | fmt | test | bindings | graph | deny | demo`
+  xtask/             `cargo xtask ci | fmt | test | bindings | graph | fuzz | deny | demo`
 ```
 
 ## Comandi
@@ -53,6 +53,9 @@ cargo xtask ci
 
 # test del solo core
 cargo test --workspace
+
+# fuzz bounded del lettore legacy .mny (corpus sintetico in Microsoft Money Rust/fuzz)
+cargo xtask fuzz
 
 # rigenera i tipi TypeScript dai DTO Rust
 cargo xtask bindings

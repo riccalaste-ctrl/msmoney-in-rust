@@ -1,0 +1,17 @@
+[package]
+name = "cifra-mny-fuzz"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+
+[[bin]]
+name = "mny-fuzz"
+path = "src/main.rs"
+
+[dependencies]
+microsoft-money-rust = { path = ".." }
+
+# Il crate è volutamente fuori dal workspace Cifra: il core non deve
+# dipendere dal legacy. La CI lo compila solo per il fuzz target.
+[workspace]

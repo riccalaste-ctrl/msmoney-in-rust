@@ -112,7 +112,7 @@ state eseguite in questa sessione, salvo M0-15.
 | M4-08 | Gli insight v1 coprono abbonamenti/anomalie; non ci sono concentrazione o soglie utente | Sì |
 | M4-09 | Le schermate Analisi/Patrimonio/Pianificazione esistono; non ogni grafico ha la tabella alternativa | Sì |
 | M5-01 | `cifra-report` produce CSV e PDF; non ci sono Excel né report trimestrali/annuali | Sì |
-| M5-02 | Non ci sono threat model, fuzz target o revisione crittografica terza | No: **[CONFERMA]** + Gate L |
+| M5-02 | Manca il threat model e la revisione crittografica terza; il fuzz target del lettore legacy `.mny` esiste (M1-09), quello dei parser import CSV/QIF/OFX no | No: **[CONFERMA]** + Gate L |
 | M5-03 | M1-03 ha un benchmark release, ma non è in CI e non è bloccante | Sì |
 | M5-04 | Gli audit 04–07 coprono Sankey/rendiconti/insight/Panoramica; mancano lettore di schermo e scalatura 200% su tutte le viste | Sì |
 | M5-05 | `tauri.conf.json` ha `bundle.active=false`; non ci sono installer NSIS né aggiornamenti firmati | No: Gate L (firma/distribuzione) |
@@ -177,6 +177,9 @@ state eseguite in questa sessione, salvo M0-15.
   - [x] **Prova end-to-end:** `cd cifra/apps/cifra-desktop && bun run e2e --project=imports` → **2 test passati**. Il primo copre CSV, mappatura sporca/ricalcolo, totali, riga scartata, profilo `Banca E2E` riapplicato dopo reload, zero nuovi al secondo passaggio, undo batch e ritorno al conteggio scritture iniziale via API; il secondo copre QIF e OFX con commit e undo separati. Entrambi scansionano l'anteprima con axe: nessuna violazione seria o critica.
   - [x] **Difetti corretti durante M1-08.** Nella preview Ladle il bundle demo viene sostituito dal motore Rust dopo il mount: il conto iniziale poteva restare l'ID demo e l'API rispondeva «Elemento non trovato»; ora la UI usa il primo conto disponibile nel bundle corrente. Le due aree scrollabili dell'anteprima (movimenti e righe scartate) non erano raggiungibili da tastiera: hanno `role="region"`, etichetta e `tabIndex={0}`.
 - [x] **M1-09 (M) Import OFX, QIF, CAMT.053.** *Fatto quando:* fixture per ogni formato; fuzzing dei parser senza panic.
+  - [x] **Fuzz target del lettore legacy `.mny`.** Crate fuori dal workspace Cifra in `Microsoft Money Rust/fuzz`: nessun crate `cifra-*` dipende dal legacy. Corpus sintetico versionato (`seeds/mny/`), mutatore deterministico, worker con `catch_unwind` e watchdog `recv_timeout`, artefatti su panic/hang. Esercita `from_bytes`/`from_bytes_with_password`, `read_table` e `read_table_exact` per ogni tabella; un `Err(anyhow::Error)` è un esito normale. Non è un importer e non sblocca M1-14: usa solo fixture sintetiche e non accede a `files/`.
+  - [x] **Regressioni deterministiche:** `cargo test` nel crate fuzz verifica i quattro seed (tabelle e righe attese), input vuoti/brevi/header sconosciuto e seed troncato senza panic. `cargo xtask fuzz` esegue le regressioni `cargo test` e un run bounded fisso (2.000 iterazioni, seed `0xC1F420261203`, timeout 250 ms) ed è incluso in `cargo xtask ci`.
+  - [x] **Prova:** `cd cifra && cargo xtask fuzz` → **2.000 iterazioni, 4 seed, zero panic/hang**; run esteso con seed `0x9E3779B97F4A7C15` → **100.000 iterazioni, zero panic/hang**; `cd "Microsoft Money Rust/fuzz" && cargo test` → **3 test verdi**.
 - [x] **M1-10 (M) Deduplica, riconciliazione, regole di categorizzazione** (spiegabili, deterministiche).
   - [x] Impronta normalizzata su data, importo, descrizione e conto; duplicati evidenziati nell'anteprima e zero nuovi al secondo import.
   - [x] Regole con testo, tipo di confronto, priorità, intervallo di importo e attivazione, gestite dalla UI e applicate in modo deterministico.
@@ -282,7 +285,7 @@ state eseguite in questa sessione, salvo M0-15.
 ## M5 — Report, hardening, installer, Gate L
 
 - [~] **M5-01 (M) Report PDF/Excel** trimestrali e annuali (spike: libreria PDF Rust vs Typst; `rust_xlsxwriter`).
-- [ ] **M5-02 (M) Hardening sicurezza:** threat model, fuzzing degli import, revisione della parte crittografica da parte di un terzo competente. **[CONFERMA]**
+- [ ] **M5-02 (M) Hardening sicurezza:** threat model, fuzzing degli import CSV/QIF/OFX, revisione della parte crittografica da parte di un terzo competente. Il fuzz target del lettore legacy `.mny` è già in M1-09; questo task resta aperto per gli altri ingressi e per la revisione esterna. **[CONFERMA]**
 - [ ] **M5-03 (S) Benchmark con soglie bloccanti in CI.**
 - [ ] **M5-04 (M) Audit di accessibilità completo** (tastiera, lettore di schermo, scalatura 200%).
 - [ ] **M5-05 (M) Installer** NSIS per-utente (senza UAC) con bundler Tauri; aggiornamenti firmati; disinstallatore. Sostituisce `make_installer.py`.
