@@ -146,3 +146,97 @@ test("M1-06b: modifica in linea, nuova riga, undo/redo e duplicazione da tastier
     .poll(async () => (await page.locator("#ledger-row-0 td").nth(1).textContent())?.trim())
     .toBe(original || "—");
 });
+
+test("M1-07: split, calcolo in linea, autocomplete e filtri salvabili", async ({ page }) => {
+  test.setTimeout(180_000);
+  await openStory(page, "schermate--registro");
+
+  const newEntry = page.getByRole("button", { name: "Nuovo movimento" });
+  await newEntry.click();
+  let draft = page.locator("tr[data-draft]");
+  await expect(draft).toBeVisible();
+
+  // Autocomplete categoria/beneficiario dallo storico, senza testi hardcoded.
+  await expect(draft.locator('input[aria-label="Categoria"]')).toHaveAttribute(
+    "list",
+    "ledger-categories",
+  );
+  await expect(draft.locator('input[aria-label="Beneficiario"]')).toHaveAttribute(
+    "list",
+    "ledger-payees",
+  );
+  expect(await page.locator("#ledger-categories option").count()).toBeGreaterThan(5);
+  expect(await page.locator("#ledger-payees option").count()).toBeGreaterThan(0);
+
+  await draft.locator('input[aria-label="Beneficiario"]').fill("M1-07 split");
+  await draft.locator('input[aria-label="Importo"]').fill("-42,00");
+  await draft.getByRole("button", { name: "Dividi" }).click();
+  const splitEditor = page.locator("tr[data-split-editor]");
+  await expect(splitEditor).toBeVisible();
+  const splitCategories = splitEditor.locator('input[aria-label^="Categoria quota"]');
+  const splitAmounts = splitEditor.locator('input[aria-label^="Importo quota"]');
+  await splitCategories.nth(0).fill("Spesa alimentare");
+  await splitAmounts.nth(0).fill("-12,00");
+  await splitCategories.nth(1).fill("Trasporti");
+  await splitAmounts.nth(1).fill("-30,00");
+  await expect(splitEditor.getByRole("status")).toContainText("Differenza: 0");
+  await splitAmounts.nth(1).press("Enter");
+
+  await expect(page.getByText("Movimento creato.")).toBeVisible({ timeout: 15_000 });
+  const splitRow = page.locator("[data-ledger-row]").filter({ hasText: "M1-07 split" }).first();
+  await expect(splitRow).toBeVisible();
+  await expect(splitRow.locator("td").nth(2)).toContainText("+1");
+
+  // Il calcolo in linea è eseguito dal motore Rust, non da JS.
+  await newEntry.click();
+  draft = page.locator("tr[data-draft]");
+  await draft.locator('input[aria-label="Beneficiario"]').fill("M1-07 calcolo");
+  await draft.locator('input[aria-label="Importo"]').fill("=10+2,34");
+  await draft.locator('input[aria-label="Importo"]').press("Enter");
+  await expect(page.getByText("Movimento creato.")).toBeVisible({ timeout: 15_000 });
+  const calcRow = page.locator("[data-ledger-row]").filter({ hasText: "M1-07 calcolo" }).first();
+  await expect(calcRow).toContainText("12,34");
+
+  // Riporta subito l'archivio e2e allo stato iniziale: gli altri test
+  // Playwright condividono lo stesso dev server e non devono vedere le righe.
+  await focusGrid(page);
+  await page.keyboard.press("Control+z");
+  await expect(page.getByText("Movimento annullato.")).toBeVisible({ timeout: 15_000 });
+  await focusGrid(page);
+  await page.keyboard.press("Control+z");
+  await expect(page.getByText("Movimento annullato.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator("[data-ledger-row]").filter({ hasText: "M1-07 split" })).toHaveCount(0);
+  await expect(page.locator("[data-ledger-row]").filter({ hasText: "M1-07 calcolo" })).toHaveCount(0);
+
+  // Filtro per categoria e salvataggio con nome; resta dopo il reload.
+  await page.getByLabel("Categoria", { exact: true }).selectOption("Spesa alimentare");
+  const visibleCategories = page.locator("[data-ledger-row] td:nth-child(3)");
+  await expect
+    .poll(async () => {
+      const texts = await visibleCategories.allTextContents();
+      return texts.length > 0 && texts.every((text) => text.includes("Spesa alimentare"));
+    })
+    .toBe(true);
+
+  await page.getByLabel("Nome del filtro").fill("M1-07 filtro");
+  await page.getByRole("button", { name: "Salva filtro" }).click();
+  await expect(page.getByText("Filtro salvato.")).toBeVisible({ timeout: 15_000 });
+
+  await page.reload();
+  await page.locator("#ladle-root [data-theme]").first().waitFor({ state: "visible" });
+  const savedFilter = page.getByLabel("Filtro salvato");
+  await expect(savedFilter.locator("option", { hasText: "M1-07 filtro" })).toHaveCount(1);
+  await savedFilter.selectOption({ label: "M1-07 filtro" });
+  await expect
+    .poll(async () => {
+      const texts = await page
+        .locator("[data-ledger-row] td:nth-child(3)")
+        .allTextContents();
+      return texts.length > 0 && texts.every((text) => text.includes("Spesa alimentare"));
+    })
+    .toBe(true);
+
+  await page.getByRole("button", { name: "Elimina filtro" }).click();
+  await expect(page.getByText("Filtro eliminato.")).toBeVisible({ timeout: 15_000 });
+  await expect(savedFilter.locator("option", { hasText: "M1-07 filtro" })).toHaveCount(0);
+});

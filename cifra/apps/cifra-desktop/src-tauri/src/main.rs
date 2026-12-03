@@ -7,7 +7,7 @@
 
 use chrono::{NaiveDate, Utc};
 use cifra_api::{
-    bundle_for, seed_demo, Api, AutoLockRequest, BackupExportDto, BackupExportRequest,
+    bundle_for, seed_demo, AmountParseRequest, Api, AutoLockRequest, BackupExportDto, BackupExportRequest,
     BackupRestoreDto, BackupRestoreRequest, CategoryRuleDto, ConversionInputDto,
     ConversionOutcomeDto, CurrencyStateDto, DemoBundle, FxFetchResultDto, FxRateInputDto,
     HistoryActionDto, ImportBatchDto, ImportMappingDto, ImportPreviewDto, ImportResultDto,
@@ -15,7 +15,8 @@ use cifra_api::{
     InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto, NewTransaction,
     PasswordChangeRequest, PrivacyModeRequest, ReconciliationDto, ReconciliationRequest,
     ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto, RecoveryUnlockRequest,
-    RuleInputDto, SecurityStateDto, SecurityVault, UpdateTransaction,
+    MoneyDto, RuleInputDto, SavedLedgerFilterDto, SavedLedgerFilterInput, SecurityStateDto,
+    SecurityVault, UpdateTransaction,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -278,6 +279,68 @@ fn rule_delete(
         .map_err(|error| error.to_string())?;
     api.save().map_err(|error| error.to_string())?;
     Ok(rules)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn amount_parse(
+    request: AmountParseRequest,
+    session: State<'_, Session>,
+) -> Result<MoneyDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.parse_amount(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn ledger_filters(session: State<'_, Session>) -> Result<Vec<SavedLedgerFilterDto>, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.saved_ledger_filters()
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn ledger_filter_save(
+    request: SavedLedgerFilterInput,
+    session: State<'_, Session>,
+) -> Result<Vec<SavedLedgerFilterDto>, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let filters = api
+        .save_ledger_filter(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(filters)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn ledger_filter_delete(
+    id: String,
+    session: State<'_, Session>,
+) -> Result<Vec<SavedLedgerFilterDto>, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let filters = api
+        .delete_ledger_filter(&id)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(filters)
 }
 
 #[tauri::command]
@@ -782,6 +845,10 @@ fn specta_builder() -> Builder<tauri::Wry> {
             rules,
             rule_save,
             rule_delete,
+            amount_parse,
+            ledger_filters,
+            ledger_filter_save,
+            ledger_filter_delete,
             reconciliation,
             reconciliation_status,
             currency_state,

@@ -12,7 +12,27 @@ export default defineConfig({
   },
   projects: [
     {
+      name: "a11y",
+      // Le mutazioni del registro usano il dev server condiviso: la matrice
+      // visiva parte solo dopo che hanno ripristinato l'archivio.
+      testIgnore: [
+        /ledger\.keyboard\.spec\.ts/,
+        /ledger\.perf\.spec\.ts/,
+        /shell\.visual\.spec\.ts/,
+      ],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "mutations",
+      testMatch: /ledger\.keyboard\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Nome storico del progetto: mantiene il suffisso degli snapshot
+      // `-chromium-win32` già committati.
       name: "chromium",
+      testMatch: /shell\.visual\.spec\.ts/,
+      dependencies: ["mutations"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],

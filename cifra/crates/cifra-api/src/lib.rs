@@ -22,7 +22,7 @@ use cifra_engine as engine;
 use cifra_import::{BankProfile, ColumnMap, Format};
 use cifra_invest::{portfolio as invest_portfolio, Position};
 use cifra_market as market;
-use cifra_money::{Currency, Money};
+use cifra_money::{Currency, Money, MoneyError};
 use cifra_report::{Report, Section, Table};
 use cifra_store::{Store, StoreError};
 use rust_decimal::Decimal;
@@ -391,6 +391,10 @@ pub struct InsightSilenceRequest {
 /// Chiave `app_meta` delle osservazioni silenziate.
 const SILENCED_INSIGHTS_KEY: &str = "insights.silenced";
 
+/// Chiave `app_meta` dei filtri salvati del registro.
+const SAVED_LEDGER_FILTERS_KEY: &str = "ledger.saved_filters";
+const MAX_SAVED_FILTERS: usize = 50;
+
 /// Scadenza imminente.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct UpcomingDto {
@@ -453,6 +457,9 @@ pub struct OverviewDto {
 /// Riga del registro.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct LedgerRowDto {
+    /// Identità stabile della riga (posting): un trasferimento ha due lati con
+    /// lo stesso `id` di scrittura ma posting distinti.
+    pub posting_id: String,
     pub id: String,
     pub date: String,
     pub account: String,
@@ -462,6 +469,17 @@ pub struct LedgerRowDto {
     pub amount: MoneyDto,
     pub kind: String,
     pub status: String,
+    /// Quote della scrittura. Una sola per i movimenti semplici; più di una
+    /// quando la riga è stata divisa fra categorie.
+    pub splits: Vec<LedgerSplitDto>,
+}
+
+/// Quota di una riga del registro, già ricondotta al segno del movimento.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct LedgerSplitDto {
+    pub category_id: String,
+    pub category: String,
+    pub amount: MoneyDto,
 }
 
 /// Posizione in portafoglio.
@@ -1268,6 +1286,14 @@ fn base64_decode(text: &str) -> Result<Vec<u8>, ApiError> {
     Ok(out)
 }
 
+/// Quota di una transazione divisa fra più categorie. Gli importi hanno lo
+/// stesso segno del totale e la loro somma deve coincidere con esso.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TransactionSplitInput {
+    pub category_id: String,
+    pub amount_minor: i64,
+}
+
 /// Nuova transazione inserita dalla UI.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct NewTransaction {
@@ -1277,6 +1303,9 @@ pub struct NewTransaction {
     pub category_id: String,
     pub memo: String,
     pub payee: String,
+    /// Vuoto per un movimento semplice; due o più quote per uno split.
+    #[serde(default)]
+    pub splits: Vec<TransactionSplitInput>,
 }
 
 /// Modifica di un movimento già registrato.
@@ -1289,6 +1318,45 @@ pub struct UpdateTransaction {
     pub category_id: String,
     pub memo: String,
     pub payee: String,
+    #[serde(default)]
+    pub splits: Vec<TransactionSplitInput>,
+}
+
+/// Filtro del registro salvato dall'utente. I campi vuoti non filtrano.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct SavedLedgerFilterDto {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+    pub search: String,
+    pub account: String,
+    pub category: String,
+    pub payee: String,
+    pub status: String,
+    pub from: String,
+    pub to: String,
+}
+
+/// Creazione o aggiornamento di un filtro. `id` assente crea.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct SavedLedgerFilterInput {
+    pub id: Option<String>,
+    pub name: String,
+    pub kind: String,
+    pub search: String,
+    pub account: String,
+    pub category: String,
+    pub payee: String,
+    pub status: String,
+    pub from: String,
+    pub to: String,
+}
+
+/// Testo dell'importo e valuta con cui interpretarlo (calcolo in linea).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct AmountParseRequest {
+    pub text: String,
+    pub currency: String,
 }
 
 /// Modifica dei dati modificabili di un conto. Tipo, valuta e data di apertura
@@ -1346,6 +1414,37 @@ impl Change {
             Self::Snapshot { before, after } => before == after,
         }
     }
+}
+
+/// Costruisce i posting di un movimento semplice o diviso. Le quote positive
+/// vivono sul conto economico con segno opposto; il conto patrimoniale resta
+/// l'unica riga mostrata nel registro.
+fn transaction_postings(
+    entry_id: cifra_domain::EntryId,
+    account: AccountId,
+    counterpart: AccountId,
+    amount: Money,
+    splits: &[(CategoryId, Money)],
+    ids: &[cifra_domain::PostingId],
+) -> Result<Vec<Posting>, ApiError> {
+    let mut postings = Vec::with_capacity(splits.len() + 1);
+    let mut account_posting = Posting::new(entry_id, account, amount);
+    if splits.len() == 1 {
+        account_posting.category_id = Some(splits[0].0);
+    }
+    if let Some(id) = ids.first() {
+        account_posting.id = *id;
+    }
+    postings.push(account_posting);
+    for (index, (category, part)) in splits.iter().enumerate() {
+        let mut posting =
+            Posting::new(entry_id, counterpart, part.checked_neg()?).with_category(*category);
+        if let Some(id) = ids.get(index + 1) {
+            posting.id = *id;
+        }
+        postings.push(posting);
+    }
+    Ok(postings)
 }
 
 /// API sincrona usata dai comandi Tauri e dai test.
@@ -2255,8 +2354,30 @@ impl Api {
         limit: usize,
     ) -> Result<Vec<LedgerRowDto>, ApiError> {
         let needle = search.map(|text| text.to_lowercase());
+        let details = self.store.postings_detail(Some(period))?;
+        // Le quote vivono nelle contropartite economiche: una sola query
+        // alimenta sia le righe sia il dettaglio dello split, senza N+1 sul
+        // registro da 100k righe.
+        let mut splits_by_entry: HashMap<String, Vec<LedgerSplitDto>> = HashMap::new();
+        for detail in &details {
+            if detail.account_kind.is_balance_sheet() || detail.amount.is_zero() {
+                continue;
+            }
+            let Some(category) = detail.category_id else {
+                continue;
+            };
+            let amount = detail.amount.checked_neg()?;
+            splits_by_entry
+                .entry(detail.entry_id.to_string())
+                .or_default()
+                .push(LedgerSplitDto {
+                    category_id: category.to_string(),
+                    category: detail.category_name.clone().unwrap_or_else(|| "—".into()),
+                    amount: MoneyDto::from(&amount),
+                });
+        }
         let mut rows = Vec::new();
-        for detail in self.store.postings_detail(Some(period))? {
+        for detail in details {
             // Una riga per movimento: si mostra il lato patrimoniale, non la
             // contropartita economica (che duplicherebbe il registro).
             if detail.amount.is_zero() || !detail.account_kind.is_balance_sheet() {
@@ -2274,13 +2395,21 @@ impl Api {
                     continue;
                 }
             }
+            let entry_id = detail.entry_id.to_string();
+            let splits = splits_by_entry.get(&entry_id).cloned().unwrap_or_default();
+            let category = if splits.len() > 1 {
+                splits[0].category.clone()
+            } else {
+                detail.category_name.unwrap_or_else(|| "—".into())
+            };
             rows.push(LedgerRowDto {
+                posting_id: detail.posting_id.to_string(),
                 // L'ID della riga è quello della scrittura: update/delete
                 // lavorano sulla scrittura, non sul posting contabile.
-                id: detail.entry_id.to_string(),
+                id: entry_id,
                 date: format_date(detail.booked_on),
                 account: detail.account_name,
-                category: detail.category_name.unwrap_or_else(|| "—".into()),
+                category,
                 payee: detail.payee_name.unwrap_or_default(),
                 memo: detail.memo,
                 amount: MoneyDto::from(&detail.amount),
@@ -2291,6 +2420,7 @@ impl Api {
                     cifra_domain::EntryStatus::Reconciled => "reconciled",
                 }
                 .into(),
+                splits,
             });
         }
         rows.sort_by(|a, b| b.date.cmp(&a.date));
@@ -3260,6 +3390,130 @@ impl Api {
         self.rules()
     }
 
+    /// Interpreta l'importo scritto nella cella, compreso il calcolo in linea.
+    /// Il parser è in `cifra-money`: il front-end non esegue aritmetica.
+    pub fn parse_amount(&self, request: &AmountParseRequest) -> Result<MoneyDto, ApiError> {
+        let currency = Currency::from_code(&request.currency)
+            .map_err(|error| ApiError::Invalid(error.to_string()))?;
+        let text = request.text.trim();
+        let money = if text.starts_with('=') {
+            Money::parse_expression_it(text, currency)?
+        } else {
+            Money::parse_it(text, currency)?
+        };
+        Ok(MoneyDto::from(&money))
+    }
+
+    /// Filtri salvabili del registro, letti da `app_meta`. Le preferenze non
+    /// modificano il ledger e quindi non entrano nella cronologia contabile.
+    pub fn saved_ledger_filters(&self) -> Result<Vec<SavedLedgerFilterDto>, ApiError> {
+        let Some(raw) = self.store.meta_get(SAVED_LEDGER_FILTERS_KEY)? else {
+            return Ok(Vec::new());
+        };
+        Ok(serde_json::from_str(&raw).unwrap_or_default())
+    }
+
+    pub fn save_ledger_filter(
+        &mut self,
+        input: &SavedLedgerFilterInput,
+    ) -> Result<Vec<SavedLedgerFilterDto>, ApiError> {
+        let name = input.name.trim();
+        if name.is_empty() {
+            return Err(ApiError::Invalid("il filtro deve avere un nome".into()));
+        }
+        if name.chars().count() > 80 {
+            return Err(ApiError::Invalid(
+                "il nome del filtro supera gli 80 caratteri".into(),
+            ));
+        }
+        if !matches!(input.kind.as_str(), "all" | "expense" | "income") {
+            return Err(ApiError::Invalid("tipo filtro non valido".into()));
+        }
+        if !matches!(
+            input.status.as_str(),
+            "" | "pending" | "cleared" | "reconciled"
+        ) {
+            return Err(ApiError::Invalid("stato filtro non valido".into()));
+        }
+        for value in [&input.from, &input.to] {
+            if !value.trim().is_empty()
+                && NaiveDate::parse_from_str(value.trim(), "%Y-%m-%d").is_err()
+            {
+                return Err(ApiError::Invalid("data filtro non valida".into()));
+            }
+        }
+        if !input.from.trim().is_empty()
+            && !input.to.trim().is_empty()
+            && input.from.trim() > input.to.trim()
+        {
+            return Err(ApiError::Invalid(
+                "la data iniziale non può superare quella finale".into(),
+            ));
+        }
+        let mut filters = self.saved_ledger_filters()?;
+        let id = match input
+            .id
+            .as_deref()
+            .map(str::trim)
+            .filter(|id| !id.is_empty())
+        {
+            Some(text) => {
+                uuid::Uuid::parse_str(text)
+                    .map_err(|_| ApiError::Invalid("filtro non valido".into()))?;
+                if !filters.iter().any(|filter| filter.id == text) {
+                    return Err(ApiError::NotFound("filtro".into()));
+                }
+                text.to_string()
+            }
+            None => {
+                if filters.len() >= MAX_SAVED_FILTERS {
+                    return Err(ApiError::Invalid(format!(
+                        "hai raggiunto il limite di {MAX_SAVED_FILTERS} filtri salvati"
+                    )));
+                }
+                uuid::Uuid::now_v7().to_string()
+            }
+        };
+        let next = SavedLedgerFilterDto {
+            id: id.clone(),
+            name: name.to_string(),
+            kind: input.kind.clone(),
+            search: input.search.trim().to_string(),
+            account: input.account.trim().to_string(),
+            category: input.category.trim().to_string(),
+            payee: input.payee.trim().to_string(),
+            status: input.status.clone(),
+            from: input.from.trim().to_string(),
+            to: input.to.trim().to_string(),
+        };
+        if let Some(existing) = filters.iter_mut().find(|filter| filter.id == id) {
+            *existing = next;
+        } else {
+            filters.push(next);
+        }
+        filters.sort_by_key(|left| left.name.to_lowercase());
+        let raw = serde_json::to_string(&filters)
+            .map_err(|error| ApiError::Invalid(format!("filtro non serializzabile: {error}")))?;
+        self.store.meta_set(SAVED_LEDGER_FILTERS_KEY, &raw)?;
+        Ok(filters)
+    }
+
+    pub fn delete_ledger_filter(
+        &mut self,
+        id: &str,
+    ) -> Result<Vec<SavedLedgerFilterDto>, ApiError> {
+        let mut filters = self.saved_ledger_filters()?;
+        let before = filters.len();
+        filters.retain(|filter| filter.id != id);
+        if filters.len() == before {
+            return Err(ApiError::NotFound("filtro".into()));
+        }
+        let raw = serde_json::to_string(&filters)
+            .map_err(|error| ApiError::Invalid(format!("filtro non serializzabile: {error}")))?;
+        self.store.meta_set(SAVED_LEDGER_FILTERS_KEY, &raw)?;
+        Ok(filters)
+    }
+
     /// Stato di riconciliazione di un conto: saldo iniziale, movimenti del
     /// periodo, spunte e differenza residua rispetto all'estratto conto.
     pub fn reconciliation(
@@ -3429,6 +3683,92 @@ impl Api {
         Ok((account.id, Some(account)))
     }
 
+    /// Valida le quote di uno split e restituisce la categoria principale con
+    /// le coppie categoria/importo. Un movimento semplice produce una sola
+    /// quota, così il percorso di scrittura resta unico.
+    fn prepare_transaction_splits(
+        &self,
+        inputs: &[TransactionSplitInput],
+        fallback_category: &str,
+        amount: Money,
+    ) -> Result<(Category, Vec<(CategoryId, Money)>), ApiError> {
+        if inputs.is_empty() {
+            let uuid = uuid::Uuid::parse_str(fallback_category)
+                .map_err(|_| ApiError::Invalid("categoria non valida".into()))?;
+            let category = self
+                .store
+                .category(CategoryId(uuid))?
+                .ok_or_else(|| ApiError::NotFound("categoria".into()))?;
+            return Ok((category.clone(), vec![(category.id, amount)]));
+        }
+        if inputs.len() < 2 {
+            return Err(ApiError::Invalid(
+                "uno split richiede almeno due categorie".into(),
+            ));
+        }
+        let mut prepared = Vec::with_capacity(inputs.len());
+        let mut total = 0_i64;
+        let mut first: Option<Category> = None;
+        let mut first_is_income = None;
+        for input in inputs {
+            let uuid = uuid::Uuid::parse_str(&input.category_id)
+                .map_err(|_| ApiError::Invalid("categoria non valida".into()))?;
+            let category = self
+                .store
+                .category(CategoryId(uuid))?
+                .ok_or_else(|| ApiError::NotFound("categoria".into()))?;
+            if input.amount_minor == 0 {
+                return Err(ApiError::Invalid(
+                    "ogni quota dello split deve avere un importo diverso da zero".into(),
+                ));
+            }
+            if input.amount_minor.signum() != amount.minor().signum() {
+                return Err(ApiError::Invalid(
+                    "le quote devono avere lo stesso segno del totale".into(),
+                ));
+            }
+            let is_income = category.kind == CategoryKind::Income;
+            if amount.is_negative() && is_income {
+                return Err(ApiError::Invalid(
+                    "un'uscita non può essere divisa su categorie di entrata".into(),
+                ));
+            }
+            if amount.is_positive() && category.kind == CategoryKind::Expense {
+                return Err(ApiError::Invalid(
+                    "un'entrata non può essere divisa su categorie di uscita".into(),
+                ));
+            }
+            if let Some(expected) = first_is_income {
+                if expected != is_income {
+                    return Err(ApiError::Invalid(
+                        "le quote devono appartenere allo stesso lato del conto economico".into(),
+                    ));
+                }
+            } else {
+                first_is_income = Some(is_income);
+            }
+            total = total
+                .checked_add(input.amount_minor)
+                .ok_or(MoneyError::Overflow)?;
+            if first.is_none() {
+                first = Some(category.clone());
+            }
+            prepared.push((
+                category.id,
+                Money::from_minor(input.amount_minor, amount.currency()),
+            ));
+        }
+        if total != amount.minor() {
+            return Err(ApiError::Invalid(
+                "la somma delle quote non coincide con l'importo del movimento".into(),
+            ));
+        }
+        Ok((
+            first.ok_or_else(|| ApiError::Invalid("split senza categorie".into()))?,
+            prepared,
+        ))
+    }
+
     /// Inserisce un movimento: importo negativo = denaro che esce dal conto.
     pub fn add_transaction(&mut self, input: &NewTransaction) -> Result<String, ApiError> {
         let date = parse_date(&input.date)?;
@@ -3436,14 +3776,6 @@ impl Api {
             uuid::Uuid::parse_str(&input.account_id)
                 .map_err(|_| ApiError::Invalid("conto non valido".into()))?,
         );
-        let category = CategoryId(
-            uuid::Uuid::parse_str(&input.category_id)
-                .map_err(|_| ApiError::Invalid("categoria non valida".into()))?,
-        );
-        let category_row = self
-            .store
-            .category(category)?
-            .ok_or_else(|| ApiError::NotFound("categoria".into()))?;
         let account_row = self
             .store
             .account(account)?
@@ -3457,6 +3789,12 @@ impl Api {
         if amount.is_zero() {
             return Err(ApiError::Invalid("importo nullo".into()));
         }
+        let (_, splits) =
+            self.prepare_transaction_splits(&input.splits, &input.category_id, amount)?;
+        let category_row = self
+            .store
+            .category(splits[0].0)?
+            .ok_or_else(|| ApiError::NotFound("categoria".into()))?;
         let payee_text = input.payee.trim();
         let payee_before = if payee_text.is_empty() {
             None
@@ -3490,11 +3828,7 @@ impl Api {
             status: cifra_domain::EntryStatus::Cleared,
             source: cifra_domain::EntrySource::Manual,
             import_batch_id: None,
-            postings: vec![
-                cifra_domain::Posting::new(entry_id, account, amount).with_category(category),
-                cifra_domain::Posting::new(entry_id, counterpart, amount.checked_neg()?)
-                    .with_category(category),
-            ],
+            postings: transaction_postings(entry_id, account, counterpart, amount, &splits, &[])?,
         };
         entry.validate()?;
         self.store.insert_entry(&entry)?;
@@ -3524,10 +3858,10 @@ impl Api {
         Ok(())
     }
 
-    /// Modifica un movimento manuale a due righe. L'entry conserva il proprio
+    /// Modifica un movimento manuale o diviso. L'entry conserva il proprio
     /// identificativo e quelli dei posting: l'inverso può quindi ricostruire
-    /// lo stato senza creare righe fantasma. Le scritture tecniche a quattro
-    /// righe (conversioni) non sono modificabili da qui: il rifiuto è esplicito.
+    /// lo stato senza creare righe fantasma. Le scritture tecniche con più
+    /// conti patrimoniali (conversioni) non sono modificabili da qui.
     pub fn update_transaction(&mut self, input: &UpdateTransaction) -> Result<(), ApiError> {
         let id = cifra_domain::EntryId(
             uuid::Uuid::parse_str(&input.id)
@@ -3537,7 +3871,18 @@ impl Api {
             .store
             .entry(id)?
             .ok_or_else(|| ApiError::NotFound("scrittura".into()))?;
-        if before.postings.len() != 2 {
+        let balance_sheet_postings = before
+            .postings
+            .iter()
+            .filter(|posting| {
+                self.store
+                    .account(posting.account_id)
+                    .ok()
+                    .flatten()
+                    .is_some_and(|account| account.kind.is_balance_sheet())
+            })
+            .count();
+        if balance_sheet_postings != 1 {
             return Err(ApiError::Invalid(
                 "una conversione multi-valuta non si modifica dal registro".into(),
             ));
@@ -3556,18 +3901,12 @@ impl Api {
                 "il conto del movimento deve essere patrimoniale".into(),
             ));
         }
-        let category_id = CategoryId(
-            uuid::Uuid::parse_str(&input.category_id)
-                .map_err(|_| ApiError::Invalid("categoria non valida".into()))?,
-        );
-        let category = self
-            .store
-            .category(category_id)?
-            .ok_or_else(|| ApiError::NotFound("categoria".into()))?;
         let amount = Money::from_minor(input.amount_minor, account.currency);
         if amount.is_zero() {
             return Err(ApiError::Invalid("importo nullo".into()));
         }
+        let (category_row, splits) =
+            self.prepare_transaction_splits(&input.splits, &input.category_id, amount)?;
         let payee_text = input.payee.trim();
         let payee_before = if payee_text.is_empty() {
             None
@@ -3583,7 +3922,7 @@ impl Api {
             (None, Some(new_id)) => Some((new_id, payee_text.to_string())),
             _ => None,
         };
-        let counterpart_kind = if category.kind == CategoryKind::Income {
+        let counterpart_kind = if category_row.kind == CategoryKind::Income {
             AccountKind::Income
         } else {
             AccountKind::Expense
@@ -3595,30 +3934,10 @@ impl Api {
         after.value_on = date;
         after.payee_id = payee_id;
         after.memo = input.memo.clone();
-        after.postings = vec![
-            Posting {
-                id: before.postings[0].id,
-                entry_id: id,
-                account_id,
-                amount,
-                quantity: None,
-                unit_price: None,
-                fx_rate: None,
-                lot_id: None,
-                category_id: Some(category_id),
-            },
-            Posting {
-                id: before.postings[1].id,
-                entry_id: id,
-                account_id: counterpart,
-                amount: amount.checked_neg()?,
-                quantity: None,
-                unit_price: None,
-                fx_rate: None,
-                lot_id: None,
-                category_id: Some(category_id),
-            },
-        ];
+        let posting_ids: Vec<cifra_domain::PostingId> =
+            before.postings.iter().map(|posting| posting.id).collect();
+        after.postings =
+            transaction_postings(id, account_id, counterpart, amount, &splits, &posting_ids)?;
         after.validate()?;
         self.store.update_entry(&after)?;
         let mut changes = Vec::new();
@@ -4502,6 +4821,7 @@ mod tests {
             category_id: groceries.id.to_string(),
             memo: "Pane e latte".into(),
             payee: "Forno".into(),
+            splits: Vec::new(),
         };
         api.add_transaction(&input).unwrap();
         assert_eq!(api.ledger(period, None, 500).unwrap().len(), before + 1);
@@ -4652,6 +4972,7 @@ mod tests {
             category_id,
             memo: format!("Movimento {label}"),
             payee,
+            splits: Vec::new(),
         }
     }
 
@@ -4692,6 +5013,7 @@ mod tests {
                         category_id: input.category_id,
                         memo: input.memo,
                         payee: input.payee,
+                        splits: input.splits,
                     })
                     .unwrap();
                 } else if choice < 90 && !entries.is_empty() {
@@ -4829,6 +5151,7 @@ mod tests {
                     } else {
                         String::new()
                     },
+                    splits: Vec::new(),
                 })
                 .unwrap();
                 expected.push(domain_fingerprint(&api));
@@ -4873,6 +5196,7 @@ mod tests {
             category_id: category.id.to_string(),
             memo: "Da annullare".into(),
             payee: "Negozio persistente".into(),
+            splits: Vec::new(),
         })
         .unwrap();
         api.save().unwrap();
@@ -4922,6 +5246,7 @@ mod tests {
             category_id: category.id.to_string(),
             memo: "Redo".into(),
             payee: "Negozio redo".into(),
+            splits: Vec::new(),
         })
         .unwrap();
         let after_add = domain_fingerprint(&api);
@@ -4940,6 +5265,7 @@ mod tests {
             category_id: category.id.to_string(),
             memo: "Da rifare".into(),
             payee: "Negozio redo".into(),
+            splits: Vec::new(),
         })
         .unwrap();
         assert!(api.undo().unwrap());
@@ -5029,6 +5355,7 @@ mod tests {
             category_id: category,
             memo: row.memo.clone(),
             payee: "Prova ID scrittura".into(),
+            splits: Vec::new(),
         })
         .unwrap();
         let updated = api
@@ -5832,5 +6159,322 @@ MGiornale\n\
         );
         let no_consent = api.fetch_ecb_rates(false).unwrap_err();
         assert!(matches!(no_consent, ApiError::Conflict(_)));
+    }
+
+    #[test]
+    fn split_transaction_balances_and_exposes_quotes_in_the_ledger() {
+        let mut api = demo_api();
+        let account = checking_account(&api);
+        let categories = api.store().categories().unwrap();
+        let food = categories
+            .iter()
+            .find(|category| category.name == "Spesa alimentare")
+            .unwrap();
+        let transport = categories
+            .iter()
+            .find(|category| category.name == "Trasporti")
+            .unwrap();
+        let period = Period::month(2026, 11).unwrap();
+        let transport_before = api
+            .report(period)
+            .unwrap()
+            .statement
+            .expenses
+            .into_iter()
+            .find(|category| category.name == "Trasporti")
+            .map(|category| category.total.minor)
+            .unwrap_or(0);
+        let id = api
+            .add_transaction(&NewTransaction {
+                date: "20/11/2026".into(),
+                amount_minor: -10_000,
+                account_id: account.clone(),
+                category_id: food.id.to_string(),
+                memo: "Spesa divisa".into(),
+                payee: "Supermercato".into(),
+                splits: vec![
+                    TransactionSplitInput {
+                        category_id: food.id.to_string(),
+                        amount_minor: -3_000,
+                    },
+                    TransactionSplitInput {
+                        category_id: transport.id.to_string(),
+                        amount_minor: -7_000,
+                    },
+                ],
+            })
+            .unwrap();
+        let entry = api
+            .store()
+            .entry(cifra_domain::EntryId(uuid::Uuid::parse_str(&id).unwrap()))
+            .unwrap()
+            .unwrap();
+        assert_eq!(entry.postings.len(), 3);
+        assert_eq!(
+            entry
+                .postings
+                .iter()
+                .map(|posting| posting.amount.minor())
+                .sum::<i64>(),
+            0
+        );
+        let row = api
+            .ledger(period, None, usize::MAX)
+            .unwrap()
+            .into_iter()
+            .find(|row| row.id == id)
+            .expect("la riga divisa resta nel registro");
+        assert_eq!(row.splits.len(), 2);
+        assert_eq!(
+            row.splits
+                .iter()
+                .map(|split| split.amount.minor)
+                .sum::<i64>(),
+            -10_000
+        );
+        assert!(row
+            .splits
+            .iter()
+            .any(|split| split.category == "Spesa alimentare"));
+        assert!(row.splits.iter().any(|split| split.category == "Trasporti"));
+        let report = api.report(period).unwrap();
+        assert_eq!(
+            report
+                .statement
+                .expenses
+                .iter()
+                .find(|category| category.name == "Trasporti")
+                .map(|category| category.total.minor),
+            Some(transport_before + 7_000)
+        );
+        assert!(api.undo().unwrap());
+        assert!(api
+            .store()
+            .entry(cifra_domain::EntryId(uuid::Uuid::parse_str(&id).unwrap()))
+            .unwrap()
+            .is_none());
+    }
+
+    #[test]
+    fn split_transaction_rejects_a_mismatched_total_without_writing() {
+        let mut api = demo_api();
+        let account = checking_account(&api);
+        let categories = api.store().categories().unwrap();
+        let food = categories
+            .iter()
+            .find(|category| category.name == "Spesa alimentare")
+            .unwrap();
+        let transport = categories
+            .iter()
+            .find(|category| category.name == "Trasporti")
+            .unwrap();
+        let before = api
+            .store()
+            .entries(&cifra_store::EntryFilter {
+                limit: Some(10_000),
+                ..Default::default()
+            })
+            .unwrap()
+            .len();
+        let error = api
+            .add_transaction(&NewTransaction {
+                date: "20/11/2026".into(),
+                amount_minor: -10_000,
+                account_id: account,
+                category_id: food.id.to_string(),
+                memo: "Split errato".into(),
+                payee: String::new(),
+                splits: vec![
+                    TransactionSplitInput {
+                        category_id: food.id.to_string(),
+                        amount_minor: -3_000,
+                    },
+                    TransactionSplitInput {
+                        category_id: transport.id.to_string(),
+                        amount_minor: -6_000,
+                    },
+                ],
+            })
+            .unwrap_err();
+        assert!(matches!(error, ApiError::Invalid(message) if message.contains("somma")));
+        assert_eq!(
+            api.store()
+                .entries(&cifra_store::EntryFilter {
+                    limit: Some(10_000),
+                    ..Default::default()
+                })
+                .unwrap()
+                .len(),
+            before
+        );
+    }
+
+    #[test]
+    fn update_transaction_can_turn_a_simple_entry_into_a_split_and_undo_it() {
+        let mut api = demo_api();
+        let account = checking_account(&api);
+        let categories = api.store().categories().unwrap();
+        let food = categories
+            .iter()
+            .find(|category| category.name == "Spesa alimentare")
+            .unwrap();
+        let transport = categories
+            .iter()
+            .find(|category| category.name == "Trasporti")
+            .unwrap();
+        let id = api
+            .add_transaction(&NewTransaction {
+                date: "20/11/2026".into(),
+                amount_minor: -10_000,
+                account_id: account.clone(),
+                category_id: food.id.to_string(),
+                memo: "Da dividere".into(),
+                payee: "Negozio".into(),
+                splits: Vec::new(),
+            })
+            .unwrap();
+        api.update_transaction(&UpdateTransaction {
+            id: id.clone(),
+            date: "20/11/2026".into(),
+            amount_minor: -10_000,
+            account_id: account,
+            category_id: food.id.to_string(),
+            memo: "Diviso dopo".into(),
+            payee: "Negozio".into(),
+            splits: vec![
+                TransactionSplitInput {
+                    category_id: food.id.to_string(),
+                    amount_minor: -4_000,
+                },
+                TransactionSplitInput {
+                    category_id: transport.id.to_string(),
+                    amount_minor: -6_000,
+                },
+            ],
+        })
+        .unwrap();
+        let entry_id = cifra_domain::EntryId(uuid::Uuid::parse_str(&id).unwrap());
+        assert_eq!(
+            api.store().entry(entry_id).unwrap().unwrap().postings.len(),
+            3
+        );
+        assert!(api.undo().unwrap());
+        let restored = api.store().entry(entry_id).unwrap().unwrap();
+        assert_eq!(restored.postings.len(), 2);
+        assert_eq!(restored.postings[0].category_id, Some(food.id));
+    }
+
+    #[test]
+    fn saved_filters_round_trip_and_validate_their_fields() {
+        let mut api = demo_api();
+        assert!(api.saved_ledger_filters().unwrap().is_empty());
+        let saved = api
+            .save_ledger_filter(&SavedLedgerFilterInput {
+                id: None,
+                name: "Spese alimentari".into(),
+                kind: "expense".into(),
+                search: "supermercato".into(),
+                account: "Conto corrente".into(),
+                category: "Spesa alimentare".into(),
+                payee: String::new(),
+                status: "cleared".into(),
+                from: "2026-11-01".into(),
+                to: "2026-11-30".into(),
+            })
+            .unwrap();
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved[0].name, "Spese alimentari");
+        let id = saved[0].id.clone();
+        let updated = api
+            .save_ledger_filter(&SavedLedgerFilterInput {
+                id: Some(id.clone()),
+                name: "Spese alimentari".into(),
+                kind: "all".into(),
+                search: String::new(),
+                account: String::new(),
+                category: String::new(),
+                payee: String::new(),
+                status: String::new(),
+                from: String::new(),
+                to: String::new(),
+            })
+            .unwrap();
+        assert_eq!(updated.len(), 1);
+        assert_eq!(updated[0].kind, "all");
+        assert!(api.delete_ledger_filter(&id).unwrap().is_empty());
+        assert!(matches!(
+            api.delete_ledger_filter(&id).unwrap_err(),
+            ApiError::NotFound(_)
+        ));
+        let invalid = api
+            .save_ledger_filter(&SavedLedgerFilterInput {
+                id: None,
+                name: String::new(),
+                kind: "expense".into(),
+                search: String::new(),
+                account: String::new(),
+                category: String::new(),
+                payee: String::new(),
+                status: String::new(),
+                from: String::new(),
+                to: String::new(),
+            })
+            .unwrap_err();
+        assert!(matches!(invalid, ApiError::Invalid(_)));
+    }
+
+    #[test]
+    fn saved_filters_survive_a_vault_reopen() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("filters.vault");
+        let key = cifra_crypto::SecretKey::from_bytes([33_u8; 32]);
+        let mut store = Store::create(&path, key.clone()).unwrap();
+        seed_demo(&mut store).unwrap();
+        let mut api = Api::new(store, Currency::EUR);
+        api.save_ledger_filter(&SavedLedgerFilterInput {
+            id: None,
+            name: "Da riaprire".into(),
+            kind: "income".into(),
+            search: "stipendio".into(),
+            account: "Conto corrente".into(),
+            category: String::new(),
+            payee: String::new(),
+            status: String::new(),
+            from: String::new(),
+            to: String::new(),
+        })
+        .unwrap();
+        api.save().unwrap();
+        drop(api);
+        let reopened = Api::open(&path, key, Currency::EUR).unwrap();
+        let filters = reopened.saved_ledger_filters().unwrap();
+        assert_eq!(filters.len(), 1);
+        assert_eq!(filters[0].name, "Da riaprire");
+        assert_eq!(filters[0].kind, "income");
+    }
+
+    #[test]
+    fn amount_input_uses_the_rust_expression_parser() {
+        let api = demo_api();
+        let parsed = api
+            .parse_amount(&AmountParseRequest {
+                text: "=120+45,5".into(),
+                currency: "EUR".into(),
+            })
+            .unwrap();
+        assert_eq!(parsed.minor, 16_550);
+        let plain = api
+            .parse_amount(&AmountParseRequest {
+                text: "1.234,56".into(),
+                currency: "EUR".into(),
+            })
+            .unwrap();
+        assert_eq!(plain.minor, 123_456);
+        assert!(api
+            .parse_amount(&AmountParseRequest {
+                text: "=1/0".into(),
+                currency: "EUR".into(),
+            })
+            .is_err());
     }
 }

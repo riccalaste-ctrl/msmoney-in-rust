@@ -514,6 +514,189 @@ impl Money {
         let value = if negative { -value } else { value };
         Money::from_major(value, currency, RoundingPolicy::HalfEven)
     }
+
+    /// Interpreta un importo scritto come espressione, per il calcolo in linea
+    /// del registro: `=120+45,5`, `=(1.000-250)*2`, `=-30/2`.
+    ///
+    /// Il parser accetta soltanto numeri, `+ - * /`, parentesi e spazi; i
+    /// numeri seguono la convenzione italiana (`1.234,56`). Il risultato viene
+    /// arrotondato **una sola volta** alla scala della valuta con half-even:
+    /// nessun arrotondamento intermedio e nessun `f64`.
+    pub fn parse_expression_it(text: &str, currency: Currency) -> Result<Self, MoneyError> {
+        let mut parser = ExpressionParser::new(text)?;
+        let value = parser.parse()?;
+        Money::from_major(value, currency, RoundingPolicy::HalfEven)
+    }
+}
+
+/// Parser ricorsivo di espressioni aritmetiche decimali. Non è un valutatore
+/// generico: l'alfabeto è chiuso e ogni token sconosciuto è un errore.
+struct ExpressionParser<'a> {
+    chars: Vec<char>,
+    position: usize,
+    currency: &'a str,
+}
+
+impl<'a> ExpressionParser<'a> {
+    fn new(text: &'a str) -> Result<Self, MoneyError> {
+        let trimmed = text.trim();
+        if trimmed.chars().count() > 200 {
+            return Err(MoneyError::InvalidAmount(text.to_string()));
+        }
+        let body = trimmed.strip_prefix('=').unwrap_or(trimmed).trim();
+        if body.is_empty() {
+            return Err(MoneyError::InvalidAmount(text.to_string()));
+        }
+        Ok(Self {
+            chars: body.chars().collect(),
+            position: 0,
+            currency: text,
+        })
+    }
+
+    fn error(&self) -> MoneyError {
+        MoneyError::InvalidAmount(self.currency.to_string())
+    }
+
+    fn peek(&self) -> Option<char> {
+        self.chars.get(self.position).copied()
+    }
+
+    fn skip_spaces(&mut self) {
+        while self.peek().is_some_and(char::is_whitespace) {
+            self.position += 1;
+        }
+    }
+
+    fn parse(&mut self) -> Result<Decimal, MoneyError> {
+        let value = self.expression()?;
+        self.skip_spaces();
+        if self.position != self.chars.len() {
+            return Err(self.error());
+        }
+        Ok(value)
+    }
+
+    fn expression(&mut self) -> Result<Decimal, MoneyError> {
+        let mut value = self.term()?;
+        loop {
+            self.skip_spaces();
+            match self.peek() {
+                Some('+') => {
+                    self.position += 1;
+                    value = value
+                        .checked_add(self.term()?)
+                        .ok_or(MoneyError::Overflow)?;
+                }
+                Some('-') => {
+                    self.position += 1;
+                    value = value
+                        .checked_sub(self.term()?)
+                        .ok_or(MoneyError::Overflow)?;
+                }
+                _ => return Ok(value),
+            }
+        }
+    }
+
+    fn term(&mut self) -> Result<Decimal, MoneyError> {
+        let mut value = self.factor()?;
+        loop {
+            self.skip_spaces();
+            match self.peek() {
+                Some('*') => {
+                    self.position += 1;
+                    value = value
+                        .checked_mul(self.factor()?)
+                        .ok_or(MoneyError::Overflow)?;
+                }
+                Some('/') => {
+                    self.position += 1;
+                    let divisor = self.factor()?;
+                    if divisor.is_zero() {
+                        return Err(self.error());
+                    }
+                    value = value.checked_div(divisor).ok_or(MoneyError::Overflow)?;
+                }
+                _ => return Ok(value),
+            }
+        }
+    }
+
+    fn factor(&mut self) -> Result<Decimal, MoneyError> {
+        self.skip_spaces();
+        match self.peek() {
+            Some('+') => {
+                self.position += 1;
+                self.factor()
+            }
+            Some('-') => {
+                self.position += 1;
+                Ok(-self.factor()?)
+            }
+            Some('(') => {
+                self.position += 1;
+                let value = self.expression()?;
+                self.skip_spaces();
+                if self.peek() != Some(')') {
+                    return Err(self.error());
+                }
+                self.position += 1;
+                Ok(value)
+            }
+            _ => self.number(),
+        }
+    }
+
+    fn number(&mut self) -> Result<Decimal, MoneyError> {
+        self.skip_spaces();
+        let start = self.position;
+        while self
+            .peek()
+            .is_some_and(|ch| ch.is_ascii_digit() || ch == '.' || ch == ',')
+        {
+            self.position += 1;
+        }
+        if start == self.position {
+            return Err(self.error());
+        }
+        let token: String = self.chars[start..self.position].iter().collect();
+        if !token.chars().any(|ch| ch.is_ascii_digit()) {
+            return Err(self.error());
+        }
+        let normalised = normalise_expression_number(&token).ok_or_else(|| self.error())?;
+        Decimal::from_str(&normalised).map_err(|_| self.error())
+    }
+}
+
+/// Converte un numero italiano in forma decimale canonica senza perdere cifre.
+fn normalise_expression_number(token: &str) -> Option<String> {
+    let last_comma = token.rfind(',');
+    let last_dot = token.rfind('.');
+    let decimal_sep = match (last_comma, last_dot) {
+        (Some(comma), Some(dot)) => Some(if comma > dot { ',' } else { '.' }),
+        (Some(_), None) => Some(','),
+        (None, Some(dot)) => {
+            let decimals = token.len() - dot - 1;
+            if decimals <= 2 {
+                Some('.')
+            } else {
+                None
+            }
+        }
+        (None, None) => None,
+    };
+    let separator_index = decimal_sep.and_then(|sep| token.rfind(sep));
+    let mut output = String::with_capacity(token.len());
+    for (index, ch) in token.char_indices() {
+        match ch {
+            ',' | '.' if Some(index) == separator_index => output.push('.'),
+            ',' | '.' => {}
+            ch if ch.is_ascii_digit() => output.push(ch),
+            _ => return None,
+        }
+    }
+    Some(output)
 }
 
 impl fmt::Display for Money {
@@ -582,6 +765,40 @@ mod tests {
         assert_eq!(Money::parse_it("0,5", eur).unwrap().minor(), 50);
         assert!(Money::parse_it("", eur).is_err());
         assert!(Money::parse_it("abc", eur).is_err());
+    }
+
+    #[test]
+    fn parses_inline_expressions_with_italian_numbers() {
+        let eur = Currency::EUR;
+        assert_eq!(
+            Money::parse_expression_it("=120+45,5", eur)
+                .unwrap()
+                .minor(),
+            16550
+        );
+        assert_eq!(
+            Money::parse_expression_it(" = (1.000 + 234,56) * 2 ", eur)
+                .unwrap()
+                .minor(),
+            246912
+        );
+        assert_eq!(
+            Money::parse_expression_it("=-30/2", eur).unwrap().minor(),
+            -1500
+        );
+        assert_eq!(
+            Money::parse_expression_it("=10/4", eur).unwrap().minor(),
+            250
+        );
+        assert_eq!(
+            Money::parse_expression_it("=2,345", eur).unwrap().minor(),
+            234
+        );
+        assert!(Money::parse_expression_it("=1/0", eur).is_err());
+        assert!(Money::parse_expression_it("=1+", eur).is_err());
+        assert!(Money::parse_expression_it("=(1+2", eur).is_err());
+        assert!(Money::parse_expression_it("=abc", eur).is_err());
+        assert!(Money::parse_expression_it("=2**3", eur).is_err());
     }
 
     #[test]

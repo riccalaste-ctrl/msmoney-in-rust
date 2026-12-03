@@ -14,6 +14,10 @@ export const commands = {
 	rules: (options?: InvokeOptions) => __TAURI_INVOKE<CategoryRuleDto[]>("rules", undefined, options),
 	ruleSave: (request: RuleInputDto, options?: InvokeOptions) => __TAURI_INVOKE<CategoryRuleDto[]>("rule_save", { request }, options),
 	ruleDelete: (request: DeleteRuleRequest, options?: InvokeOptions) => __TAURI_INVOKE<CategoryRuleDto[]>("rule_delete", { request }, options),
+	amountParse: (request: AmountParseRequest, options?: InvokeOptions) => __TAURI_INVOKE<MoneyDto>("amount_parse", { request }, options),
+	ledgerFilters: (options?: InvokeOptions) => __TAURI_INVOKE<SavedLedgerFilterDto[]>("ledger_filters", undefined, options),
+	ledgerFilterSave: (request: SavedLedgerFilterInput, options?: InvokeOptions) => __TAURI_INVOKE<SavedLedgerFilterDto[]>("ledger_filter_save", { request }, options),
+	ledgerFilterDelete: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<SavedLedgerFilterDto[]>("ledger_filter_delete", { id }, options),
 	reconciliation: (request: ReconciliationRequest, options?: InvokeOptions) => __TAURI_INVOKE<ReconciliationDto>("reconciliation", { request }, options),
 	reconciliationStatus: (request: ReconciliationUpdateRequest, options?: InvokeOptions) => __TAURI_INVOKE<ReconciliationDto>("reconciliation_status", { request }, options),
 	currencyState: (options?: InvokeOptions) => __TAURI_INVOKE<CurrencyStateDto>("currency_state", undefined, options),
@@ -61,6 +65,12 @@ export type AllocationSliceDto = {
 	label: string,
 	value: MoneyDto,
 	weight: string,
+};
+
+/**  Testo dell'importo e valuta con cui interpretarlo (calcolo in linea). */
+export type AmountParseRequest = {
+	text: string,
+	currency: string,
 };
 
 /**  Analisi: categorie, serie mensile, risparmio. */
@@ -460,6 +470,11 @@ export type InvoicePayDto = {
 
 /**  Riga del registro. */
 export type LedgerRowDto = {
+	/**
+	 *  Identità stabile della riga (posting): un trasferimento ha due lati con
+	 *  lo stesso `id` di scrittura ma posting distinti.
+	 */
+	posting_id: string,
 	id: string,
 	date: string,
 	account: string,
@@ -469,6 +484,18 @@ export type LedgerRowDto = {
 	amount: MoneyDto,
 	kind: string,
 	status: string,
+	/**
+	 *  Quote della scrittura. Una sola per i movimenti semplici; più di una
+	 *  quando la riga è stata divisa fra categorie.
+	 */
+	splits: LedgerSplitDto[],
+};
+
+/**  Quota di una riga del registro, già ricondotta al segno del movimento. */
+export type LedgerSplitDto = {
+	category_id: string,
+	category: string,
+	amount: MoneyDto,
 };
 
 /**  Prestito con piano calcolato. */
@@ -541,6 +568,8 @@ export type NewTransaction = {
 	category_id: string,
 	memo: string,
 	payee: string,
+	/**  Vuoto per un movimento semplice; due o più quote per uno split. */
+	splits?: TransactionSplitInput[],
 };
 
 /**  Tutto ciò che serve alla Panoramica, in una sola risposta. */
@@ -795,6 +824,34 @@ export type SankeyNodeDto = {
 	amount: MoneyDto,
 };
 
+/**  Filtro del registro salvato dall'utente. I campi vuoti non filtrano. */
+export type SavedLedgerFilterDto = {
+	id: string,
+	name: string,
+	kind: string,
+	search: string,
+	account: string,
+	category: string,
+	payee: string,
+	status: string,
+	from: string,
+	to: string,
+};
+
+/**  Creazione o aggiornamento di un filtro. `id` assente crea. */
+export type SavedLedgerFilterInput = {
+	id: string | null,
+	name: string,
+	kind: string,
+	search: string,
+	account: string,
+	category: string,
+	payee: string,
+	status: string,
+	from: string,
+	to: string,
+};
+
 /**  Impostazioni di sicurezza persistite nell'archivio. */
 export type SecurityStateDto = {
 	auto_lock_minutes: number,
@@ -811,6 +868,15 @@ export type StatementDto = {
 	net: MoneyDto,
 	/**  Risparmio sul reddito in percentuale, es. «18,4%». */
 	savings_rate: string,
+};
+
+/**
+ *  Quota di una transazione divisa fra più categorie. Gli importi hanno lo
+ *  stesso segno del totale e la loro somma deve coincidere con esso.
+ */
+export type TransactionSplitInput = {
+	category_id: string,
+	amount_minor: number,
 };
 
 /**  Scadenza imminente. */
@@ -832,6 +898,7 @@ export type UpdateTransaction = {
 	category_id: string,
 	memo: string,
 	payee: string,
+	splits?: TransactionSplitInput[],
 };
 
 /**  Patrimonio dettagliato. */

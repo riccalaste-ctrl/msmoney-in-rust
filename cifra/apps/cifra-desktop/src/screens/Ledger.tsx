@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, UIEvent } from "react";
 import type { ScreenProps } from "../App";
 import type {
@@ -6,14 +6,20 @@ import type {
   LedgerRowDto,
   ReconciliationDto,
   ReconciliationRowDto,
+  SavedLedgerFilterDto,
+  TransactionSplitInput,
 } from "../bindings.specta";
 import { Card } from "../components/Card";
 import { Icon } from "../components/Icons";
 import { Money } from "../components/Money";
 import {
   addTransaction,
+  deleteLedgerFilter,
+  loadLedgerFilters,
   loadReconciliation,
+  parseAmountInput,
   redoTransaction,
+  saveLedgerFilter,
   undoTransaction,
   updateReconciliation,
   updateTransaction,
@@ -44,6 +50,21 @@ function parseAmount(text: string): number | null | undefined {
   return Number.isFinite(value) ? Math.round(value * 100) : undefined;
 }
 
+/** Le espressioni sono calcolate dal motore Rust: qui non c'è aritmetica. */
+async function resolveAmount(text: string, currency: string): Promise<number | null | undefined> {
+  if (!text.trim().startsWith("=")) return parseAmount(text);
+  try {
+    return (await parseAmountInput({ text, currency })).minor;
+  } catch {
+    return undefined;
+  }
+}
+
+interface SplitValues {
+  category: string;
+  amount: string;
+}
+
 interface EditValues {
   id: string;
   date: string;
@@ -52,6 +73,7 @@ interface EditValues {
   memo: string;
   account: string;
   amount: string;
+  splits: SplitValues[];
 }
 
 const DRAFT_ID = "__new__";
@@ -65,6 +87,13 @@ function valuesFor(row: LedgerRowDto): EditValues {
     memo: row.memo,
     account: row.account,
     amount: amountInput(row.amount.minor),
+    splits:
+      (row.splits ?? []).length > 1
+        ? (row.splits ?? []).map((split) => ({
+            category: split.category,
+            amount: amountInput(split.amount.minor),
+          }))
+        : [],
   };
 }
 
@@ -74,6 +103,16 @@ function findRow(bundle: DemoBundle, id: string): LedgerRowDto | null {
     if (row) return row;
   }
   return null;
+}
+
+function normalizeName(value: string): string {
+  return value.trim().toLocaleLowerCase("it");
+}
+
+/** I campi data HTML vogliono ISO; il periodo usa il formato italiano. */
+function isoDate(text: string): string {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+  return match ? `${match[3]}-${match[2]}-${match[1]}` : text;
 }
 
 export function Ledger({
@@ -86,6 +125,20 @@ export function Ledger({
   onBundle,
 }: ScreenProps & { query: string; onQuery: (value: string) => void }) {
   const [kind, setKind] = useState<"all" | "expense" | "income">("all");
+  const [filterAccount, setFilterAccount] = useState("");
+  const [filterCategory, setFilterCategory] = useState("");
+  const [filterPayee, setFilterPayee] = useState("");
+  const [filterStatus, setFilterStatus] = useState("");
+  const [filterFrom, setFilterFrom] = useState("");
+  const [filterTo, setFilterTo] = useState("");
+  const [savedFilters, setSavedFilters] = useState<SavedLedgerFilterDto[]>([]);
+  const [savedFilterId, setSavedFilterId] = useState("");
+  const [filterName, setFilterName] = useState("");
+  const [filterMessage, setFilterMessage] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+  const [filterBusy, setFilterBusy] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [cursor, setCursor] = useState(0);
   const [column, setColumn] = useState(1);
@@ -136,6 +189,50 @@ export function Ledger({
       ).sort((left, right) => left.localeCompare(right, "it")),
     [bundle.periods],
   );
+
+  const categoryUsage = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of bundle.periods) {
+      for (const row of item.ledger) {
+        for (const name of [row.category, ...(row.splits ?? []).map((split) => split.category)]) {
+          if (!name || name === "—") continue;
+          counts.set(name, (counts.get(name) ?? 0) + 1);
+        }
+      }
+    }
+    return counts;
+  }, [bundle.periods]);
+
+  const categoryOptions = useMemo(() => {
+    const names = new Set(bundle.categories.map((category) => category.name));
+    for (const name of categoryUsage.keys()) names.add(name);
+    return [...names].sort(
+      (left, right) =>
+        (categoryUsage.get(right) ?? 0) - (categoryUsage.get(left) ?? 0) ||
+        left.localeCompare(right, "it"),
+    );
+  }, [bundle.categories, categoryUsage]);
+
+  // I filtri salvati possono riferirsi a conti o beneficiari assenti dal
+  // periodo corrente: le opzioni restano quelle dell'intero archivio.
+  const filterAccounts = useMemo(
+    () => bundle.accounts.map((account) => account.name).sort((a, b) => a.localeCompare(b, "it")),
+    [bundle.accounts],
+  );
+
+  useEffect(() => {
+    let mounted = true;
+    void loadLedgerFilters()
+      .then((filters) => {
+        if (mounted) setSavedFilters(filters);
+      })
+      .catch(() => {
+        // La preview statica non ha un archivio: i filtri restano vuoti.
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const applyReconciliation = (data: ReconciliationDto) => {
     setReconciliation(data);
@@ -220,10 +317,29 @@ export function Ledger({
       if (row.kind === "equity") return false;
       if (kind === "expense" && row.amount.minor >= 0) return false;
       if (kind === "income" && row.amount.minor <= 0) return false;
+      if (filterAccount && row.account !== filterAccount) return false;
+      if (filterPayee && row.payee !== filterPayee) return false;
+      if (filterStatus && row.status !== filterStatus) return false;
+      if (filterFrom && row.date < filterFrom) return false;
+      if (filterTo && row.date > filterTo) return false;
+      const categories = [row.category, ...(row.splits ?? []).map((split) => split.category)];
+      if (filterCategory && !categories.includes(filterCategory)) return false;
       if (!needle) return true;
-      return `${row.memo} ${row.category} ${row.payee} ${row.account}`.toLowerCase().includes(needle);
+      return `${row.memo} ${categories.join(" ")} ${row.payee} ${row.account}`
+        .toLowerCase()
+        .includes(needle);
     });
-  }, [period.ledger, query, kind]);
+  }, [
+    period.ledger,
+    query,
+    kind,
+    filterAccount,
+    filterCategory,
+    filterPayee,
+    filterStatus,
+    filterFrom,
+    filterTo,
+  ]);
 
   useEffect(() => {
     setCursor(0);
@@ -232,7 +348,7 @@ export function Ledger({
     setDraft(null);
     setWindowStart(0);
     if (listRef.current) listRef.current.scrollTop = 0;
-  }, [query, kind, period.start]);
+  }, [query, kind, filterAccount, filterCategory, filterPayee, filterStatus, filterFrom, filterTo, period.start]);
 
   useEffect(() => {
     if (cursor >= rows.length) setCursor(Math.max(0, rows.length - 1));
@@ -286,6 +402,112 @@ export function Ledger({
     setCursor(Math.max(0, Math.min(rows.length - 1, next)));
   };
 
+  const findCategory = (name: string) =>
+    bundle.categories.find((category) => normalizeName(category.name) === normalizeName(name));
+
+  const resolveSplits = async (
+    values: EditValues,
+    total: number,
+    currency: string,
+  ): Promise<{ payload: TransactionSplitInput[] } | { error: string }> => {
+    if (values.splits.length === 0) return { payload: [] };
+    if (values.splits.length < 2) return { error: it.ledger.splitMin };
+    let sum = 0;
+    const payload: TransactionSplitInput[] = [];
+    for (const split of values.splits) {
+      const category = findCategory(split.category);
+      if (!category) return { error: `${it.ledger.categoryUnknown}: ${split.category || "—"}` };
+      const amount = await resolveAmount(split.amount, currency);
+      if (amount === null || amount === undefined || amount === 0) {
+        return { error: it.ledger.splitInvalid };
+      }
+      sum += amount;
+      payload.push({ category_id: category.id, amount_minor: amount });
+    }
+    if (sum !== total) return { error: it.ledger.splitMismatch };
+    return { payload };
+  };
+
+  const applySavedFilter = (id: string) => {
+    setSavedFilterId(id);
+    const filter = savedFilters.find((item) => item.id === id);
+    if (!filter) return;
+    setFilterName(filter.name);
+    setKind(filter.kind as "all" | "expense" | "income");
+    setFilterAccount(filter.account);
+    setFilterCategory(filter.category);
+    setFilterPayee(filter.payee);
+    setFilterStatus(filter.status);
+    setFilterFrom(filter.from);
+    setFilterTo(filter.to);
+    onQuery(filter.search);
+    setFilterMessage(null);
+  };
+
+  const saveCurrentFilter = async () => {
+    if (filterBusy) return;
+    if (!filterName.trim()) {
+      setFilterMessage({ kind: "error", text: it.ledger.filterNameRequired });
+      return;
+    }
+    setFilterBusy(true);
+    setFilterMessage(null);
+    try {
+      const filters = await saveLedgerFilter({
+        id: savedFilterId || null,
+        name: filterName,
+        kind,
+        search: query,
+        account: filterAccount,
+        category: filterCategory,
+        payee: filterPayee,
+        status: filterStatus,
+        from: filterFrom,
+        to: filterTo,
+      });
+      setSavedFilters(filters);
+      const saved = filters.find((item) => normalizeName(item.name) === normalizeName(filterName));
+      if (saved) setSavedFilterId(saved.id);
+      setFilterMessage({ kind: "ok", text: it.ledger.filterSaved });
+    } catch (error) {
+      setFilterMessage({
+        kind: "error",
+        text: `${it.ledger.filterSaveError}: ${
+          error instanceof Error ? error.message : it.ledger.editUnavailable
+        }`,
+      });
+    } finally {
+      setFilterBusy(false);
+    }
+  };
+
+  const removeSavedFilter = async () => {
+    if (!savedFilterId || filterBusy) return;
+    setFilterBusy(true);
+    setFilterMessage(null);
+    try {
+      setSavedFilters(await deleteLedgerFilter(savedFilterId));
+      setSavedFilterId("");
+      setFilterName("");
+      setFilterMessage({ kind: "ok", text: it.ledger.filterDeleted });
+    } catch (error) {
+      setFilterMessage({
+        kind: "error",
+        text: `${it.ledger.filterSaveError}: ${
+          error instanceof Error ? error.message : it.ledger.editUnavailable
+        }`,
+      });
+    } finally {
+      setFilterBusy(false);
+    }
+  };
+
+  const newFilter = () => {
+    setSavedFilterId("");
+    setFilterName("");
+    setFilterMessage(null);
+  };
+
   const startEdit = (row: LedgerRowDto) => {
     setSelected(null);
     setDraft(null);
@@ -308,12 +530,13 @@ export function Ledger({
     setActionMessage(null);
     setDraft({
       id: DRAFT_ID,
-      date: period.end,
+      date: isoDate(period.end),
       payee: "",
       category: category.name,
       memo: "",
       account: account.name,
       amount: "",
+      splits: [],
     });
     if (listRef.current) listRef.current.scrollTop = 0;
     setWindowStart(0);
@@ -321,15 +544,24 @@ export function Ledger({
 
   const saveDraft = async () => {
     if (!draft || saving) return;
-    const amount = parseAmount(draft.amount);
+    const account = editableAccounts.find((item) => item.name === draft.account);
+    if (!account) {
+      setActionMessage({ kind: "error", text: it.ledger.editUnavailable });
+      return;
+    }
+    const category = findCategory(draft.category);
+    const amount = await resolveAmount(draft.amount, account.currency);
     if (amount === null || amount === undefined || amount === 0) {
       setActionMessage({ kind: "error", text: it.ledger.invalidAmount });
       return;
     }
-    const account = editableAccounts.find((item) => item.name === draft.account);
-    const category = bundle.categories.find((item) => item.name === draft.category);
-    if (!account || !category) {
-      setActionMessage({ kind: "error", text: it.ledger.editUnavailable });
+    const splitResult = await resolveSplits(draft, amount, account.currency);
+    if ("error" in splitResult) {
+      setActionMessage({ kind: "error", text: splitResult.error });
+      return;
+    }
+    if (!category && splitResult.payload.length === 0) {
+      setActionMessage({ kind: "error", text: it.ledger.categoryUnknown });
       return;
     }
     setSaving(true);
@@ -339,9 +571,10 @@ export function Ledger({
         date: draft.date,
         amount_minor: amount,
         account_id: account.id,
-        category_id: category.id,
+        category_id: category?.id ?? splitResult.payload[0]!.category_id,
         memo: draft.memo,
         payee: draft.payee,
+        splits: splitResult.payload,
       });
       onBundle(next);
       setDraft(null);
@@ -359,15 +592,24 @@ export function Ledger({
 
   const saveEdit = async (startAnother = false, moveDown = false) => {
     if (!editing || saving) return;
-    const amount = parseAmount(editing.amount);
+    const account = editableAccounts.find((item) => item.name === editing.account);
+    if (!account) {
+      setActionMessage({ kind: "error", text: it.ledger.editUnavailable });
+      return;
+    }
+    const category = findCategory(editing.category);
+    const amount = await resolveAmount(editing.amount, account.currency);
     if (amount === null || amount === undefined || amount === 0) {
       setActionMessage({ kind: "error", text: it.ledger.invalidAmount });
       return;
     }
-    const account = editableAccounts.find((item) => item.name === editing.account);
-    const category = bundle.categories.find((item) => item.name === editing.category);
-    if (!account || !category) {
-      setActionMessage({ kind: "error", text: it.ledger.editUnavailable });
+    const splitResult = await resolveSplits(editing, amount, account.currency);
+    if ("error" in splitResult) {
+      setActionMessage({ kind: "error", text: splitResult.error });
+      return;
+    }
+    if (!category && splitResult.payload.length === 0) {
+      setActionMessage({ kind: "error", text: it.ledger.categoryUnknown });
       return;
     }
     setSaving(true);
@@ -378,9 +620,10 @@ export function Ledger({
         date: editing.date,
         amount_minor: amount,
         account_id: account.id,
-        category_id: category.id,
+        category_id: category?.id ?? splitResult.payload[0]!.category_id,
         memo: editing.memo,
         payee: editing.payee,
+        splits: splitResult.payload,
       });
       const updated = findRow(next, editing.id);
       onBundle(next);
@@ -407,8 +650,18 @@ export function Ledger({
   const duplicate = async () => {
     if (!active || saving) return;
     const account = editableAccounts.find((item) => item.name === active.account);
-    const category = bundle.categories.find((item) => item.name === active.category);
-    if (!account || !category) {
+    const category = findCategory(active.category);
+    const activeSplits = (active.splits ?? []).length > 1 ? active.splits ?? [] : [];
+    const splits: TransactionSplitInput[] = [];
+    for (const split of activeSplits) {
+      const splitCategory = findCategory(split.category);
+      if (!splitCategory) {
+        setActionMessage({ kind: "error", text: it.ledger.categoryUnknown });
+        return;
+      }
+      splits.push({ category_id: splitCategory.id, amount_minor: split.amount.minor });
+    }
+    if (!account || (!category && splits.length === 0)) {
       setActionMessage({ kind: "error", text: it.ledger.editUnavailable });
       return;
     }
@@ -419,9 +672,10 @@ export function Ledger({
         date: active.date,
         amount_minor: active.amount.minor,
         account_id: account.id,
-        category_id: category.id,
+        category_id: category?.id ?? splits[0]!.category_id,
         memo: active.memo,
         payee: active.payee,
+        splits,
       });
       onBundle(next);
       setActionMessage({ kind: "ok", text: it.ledger.duplicate });
@@ -528,23 +782,104 @@ export function Ledger({
     }
   };
 
-  const editRow = (values: EditValues, isDraft: boolean, key: string) => (
-    <tr
-      key={key}
-      data-draft={isDraft ? "true" : undefined}
-      className="bg-brand-soft/40"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          if (isDraft) setDraft(null);
-          else setEditing(null);
-        } else if (event.key === "Enter") {
-          event.preventDefault();
-          if (isDraft) void saveDraft();
-          else void saveEdit(event.ctrlKey || event.metaKey, true);
-        }
-      }}
-    >
+  const changeValues = (values: EditValues, isDraft: boolean) => {
+    if (isDraft) setDraft(values);
+    else setEditing(values);
+  };
+
+  const toggleSplit = (values: EditValues, isDraft: boolean) => {
+    if (values.splits.length > 0) {
+      changeValues({ ...values, splits: [] }, isDraft);
+      return;
+    }
+    const total = parseAmount(values.amount);
+    const amount = typeof total === "number" && total !== 0 ? total : 0;
+    const firstHalf = Math.trunc(amount / 2);
+    const other =
+      categoryOptions.find((name) => normalizeName(name) !== normalizeName(values.category)) ??
+      values.category;
+    changeValues(
+      {
+        ...values,
+        splits: [
+          { category: values.category, amount: amountInput(firstHalf) },
+          { category: other, amount: amountInput(amount - firstHalf) },
+        ],
+      },
+      isDraft,
+    );
+  };
+
+  const updateSplit = (
+    values: EditValues,
+    isDraft: boolean,
+    index: number,
+    patch: Partial<SplitValues>,
+  ) => {
+    changeValues(
+      {
+        ...values,
+        splits: values.splits.map((split, item) =>
+          item === index ? { ...split, ...patch } : split,
+        ),
+      },
+      isDraft,
+    );
+  };
+
+  const addSplit = (values: EditValues, isDraft: boolean) => {
+    const total = parseAmount(values.amount) ?? 0;
+    const used = values.splits.reduce((sum, split) => {
+      const value = parseAmount(split.amount);
+      return sum + (typeof value === "number" ? value : 0);
+    }, 0);
+    const category =
+      categoryOptions.find(
+        (name) => !values.splits.some((split) => normalizeName(split.category) === normalizeName(name)),
+      ) ?? values.category;
+    changeValues(
+      {
+        ...values,
+        splits: [...values.splits, { category, amount: amountInput(total - used) }],
+      },
+      isDraft,
+    );
+  };
+
+  const removeSplit = (values: EditValues, isDraft: boolean, index: number) => {
+    if (values.splits.length <= 2) return;
+    changeValues(
+      { ...values, splits: values.splits.filter((_, item) => item !== index) },
+      isDraft,
+    );
+  };
+
+  const editRow = (values: EditValues, isDraft: boolean, key: string) => {
+    const total = parseAmount(values.amount);
+    const parts = values.splits.map((split) => parseAmount(split.amount));
+    const splitSum = parts.every((part) => typeof part === "number")
+      ? parts.reduce<number>((sum, part) => sum + (part as number), 0)
+      : null;
+    const remaining =
+      typeof total === "number" && splitSum !== null ? total - splitSum : null;
+    return (
+      <Fragment key={key}>
+        <tr
+          data-draft={isDraft ? "true" : undefined}
+          className="bg-brand-soft/40"
+          onKeyDown={(event) => {
+            const target = event.target as HTMLElement;
+            if (event.key === "Escape") {
+              event.preventDefault();
+              if (isDraft) setDraft(null);
+              else setEditing(null);
+            } else if (event.key === "Enter" && target.tagName !== "BUTTON") {
+              event.preventDefault();
+              if (isDraft) void saveDraft();
+              else void saveEdit(event.ctrlKey || event.metaKey, true);
+            }
+          }}
+        >
       <td>
         <input
           ref={editInputRef}
@@ -572,24 +907,25 @@ export function Ledger({
           aria-label={it.ledger.payee}
         />
       </td>
-      <td>
-        <select
-          className="field h-7 w-full text-[12px]"
-          value={values.category}
-          onChange={(event) =>
-            isDraft
-              ? setDraft({ ...values, category: event.target.value })
-              : setEditing({ ...values, category: event.target.value })
-          }
-          aria-label={it.ledger.category}
-        >
-          {bundle.categories.map((category) => (
-            <option key={category.id} value={category.name}>
-              {category.name}
-            </option>
-          ))}
-        </select>
-      </td>
+          <td>
+            {values.splits.length > 0 ? (
+              <span className="text-[12px] text-brand-strong">
+                {it.ledger.split} · {values.splits.length}
+              </span>
+            ) : (
+              <input
+                className="field h-7 w-full text-[12px]"
+                list="ledger-categories"
+                value={values.category}
+                onChange={(event) =>
+                  isDraft
+                    ? setDraft({ ...values, category: event.target.value })
+                    : setEditing({ ...values, category: event.target.value })
+                }
+                aria-label={it.ledger.category}
+              />
+            )}
+          </td>
       <td>
         <input
           className="field h-7 w-full text-[12px]"
@@ -620,21 +956,123 @@ export function Ledger({
           ))}
         </select>
       </td>
-      <td>
-        <input
-          className="field h-7 w-full text-right text-[12px] tnum"
-          inputMode="decimal"
-          value={values.amount}
-          onChange={(event) =>
-            isDraft
-              ? setDraft({ ...values, amount: event.target.value })
-              : setEditing({ ...values, amount: event.target.value })
-          }
-          aria-label={it.ledger.amount}
-        />
-      </td>
-    </tr>
-  );
+          <td>
+            <div className="flex items-center gap-1">
+              <input
+                className="field h-7 w-full text-right text-[12px] tnum"
+                inputMode="decimal"
+                value={values.amount}
+                onChange={(event) =>
+                  isDraft
+                    ? setDraft({ ...values, amount: event.target.value })
+                    : setEditing({ ...values, amount: event.target.value })
+                }
+                aria-label={it.ledger.amount}
+                title={it.ledger.inlineHint}
+              />
+              <button
+                type="button"
+                className={`btn btn-ghost h-7 shrink-0 px-1.5 text-[10px] ${
+                  values.splits.length > 0 ? "bg-brand-soft text-brand-strong" : ""
+                }`}
+                onClick={() => toggleSplit(values, isDraft)}
+                aria-label={
+                  values.splits.length > 0 ? it.ledger.splitClose : it.ledger.split
+                }
+                title={values.splits.length > 0 ? it.ledger.splitClose : it.ledger.split}
+                aria-pressed={values.splits.length > 0}
+              >
+                {values.splits.length > 0 ? it.ledger.splitClose : it.ledger.split}
+              </button>
+            </div>
+          </td>
+        </tr>
+        {values.splits.length > 0 && (
+          <tr
+            data-split-editor
+            className="bg-brand-soft/20"
+            onKeyDown={(event) => {
+              const target = event.target as HTMLElement;
+              if (event.key === "Escape") {
+                event.preventDefault();
+                if (isDraft) setDraft(null);
+                else setEditing(null);
+              } else if (event.key === "Enter" && target.tagName !== "BUTTON") {
+                event.preventDefault();
+                if (isDraft) void saveDraft();
+                else void saveEdit(event.ctrlKey || event.metaKey, true);
+              }
+            }}
+          >
+            <td colSpan={6} className="px-3 py-2">
+              <div className="flex flex-col gap-2">
+                <span className="label">{it.ledger.splitTitle}</span>
+                {values.splits.map((split, index) => (
+                  <div key={index} className="flex flex-wrap items-end gap-2">
+                    <label className="min-w-[180px] flex-1">
+                      <span className="label">{it.ledger.splitCategory}</span>
+                      <input
+                        className="field mt-1 h-7 w-full text-[12px]"
+                        list="ledger-categories"
+                        value={split.category}
+                        onChange={(event) =>
+                          updateSplit(values, isDraft, index, { category: event.target.value })
+                        }
+                        aria-label={`${it.ledger.splitCategory} ${index + 1}`}
+                      />
+                    </label>
+                    <label className="w-[130px]">
+                      <span className="label">{it.ledger.splitAmount}</span>
+                      <input
+                        className="field mt-1 h-7 w-full text-right text-[12px] tnum"
+                        inputMode="decimal"
+                        value={split.amount}
+                        onChange={(event) =>
+                          updateSplit(values, isDraft, index, { amount: event.target.value })
+                        }
+                        aria-label={`${it.ledger.splitAmount} ${index + 1}`}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="btn btn-ghost h-7 px-2"
+                      onClick={() => removeSplit(values, isDraft, index)}
+                      disabled={values.splits.length <= 2}
+                      aria-label={`${it.ledger.splitRemove} ${index + 1}`}
+                      title={it.ledger.splitRemove}
+                    >
+                      <Icon name="close" size={13} />
+                    </button>
+                  </div>
+                ))}
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    className="btn btn-ghost h-7 text-[11px]"
+                    onClick={() => addSplit(values, isDraft)}
+                  >
+                    <Icon name="plus" size={12} />
+                    {it.ledger.splitAdd}
+                  </button>
+                  <span
+                    className={`text-[11px] ${
+                      remaining === 0 ? "text-pos" : "text-muted"
+                    }`}
+                    role="status"
+                  >
+                    {it.ledger.splitRemaining}:{" "}
+                    <span className="tnum font-560">
+                      {remaining === null ? "—" : amountText(remaining)}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </td>
+          </tr>
+        )}
+      </Fragment>
+    );
+  };
 
   const detail = rows.find((row) => row.id === selected) ?? null;
   const focusCell = (index: number, cell: number) =>
@@ -728,6 +1166,156 @@ export function Ledger({
           </button>
         </div>
 
+        <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <label>
+            <span className="label">{it.ledger.filterAccount}</span>
+            <select
+              className="field mt-1 h-8 text-[12px]"
+              value={filterAccount}
+              onChange={(event) => setFilterAccount(event.target.value)}
+              aria-label={it.ledger.filterAccount}
+            >
+              <option value="">{it.ledger.allAccounts}</option>
+              {filterAccounts.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="label">{it.ledger.filterCategory}</span>
+            <select
+              className="field mt-1 h-8 text-[12px]"
+              value={filterCategory}
+              onChange={(event) => setFilterCategory(event.target.value)}
+              aria-label={it.ledger.filterCategory}
+            >
+              <option value="">{it.ledger.allCategories}</option>
+              {categoryOptions.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="label">{it.ledger.filterPayee}</span>
+            <select
+              className="field mt-1 h-8 text-[12px]"
+              value={filterPayee}
+              onChange={(event) => setFilterPayee(event.target.value)}
+              aria-label={it.ledger.filterPayee}
+            >
+              <option value="">{it.ledger.allPayees}</option>
+              {payees.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="label">{it.ledger.filterStatus}</span>
+            <select
+              className="field mt-1 h-8 text-[12px]"
+              value={filterStatus}
+              onChange={(event) => setFilterStatus(event.target.value)}
+              aria-label={it.ledger.filterStatus}
+            >
+              <option value="">{it.ledger.allStatuses}</option>
+              <option value="pending">{it.ledger.statusPending}</option>
+              <option value="cleared">{it.ledger.statusCleared}</option>
+              <option value="reconciled">{it.ledger.statusReconciled}</option>
+            </select>
+          </label>
+          <label>
+            <span className="label">{it.ledger.filterFrom}</span>
+            <input
+              className="field mt-1 h-8 text-[12px] tnum"
+              type="date"
+              value={filterFrom}
+              max={filterTo || undefined}
+              onChange={(event) => setFilterFrom(event.target.value)}
+              aria-label={it.ledger.filterFrom}
+            />
+          </label>
+          <label>
+            <span className="label">{it.ledger.filterTo}</span>
+            <input
+              className="field mt-1 h-8 text-[12px] tnum"
+              type="date"
+              value={filterTo}
+              min={filterFrom || undefined}
+              onChange={(event) => setFilterTo(event.target.value)}
+              aria-label={it.ledger.filterTo}
+            />
+          </label>
+        </div>
+
+        <div className="mb-3 flex flex-wrap items-end gap-2">
+          <label className="min-w-[190px]">
+            <span className="label">{it.ledger.savedFilter}</span>
+            <select
+              className="field mt-1 h-8 text-[12px]"
+              value={savedFilterId}
+              onChange={(event) => applySavedFilter(event.target.value)}
+              aria-label={it.ledger.savedFilter}
+            >
+              <option value="">{it.ledger.noSavedFilter}</option>
+              {savedFilters.map((filter) => (
+                <option key={filter.id} value={filter.id}>
+                  {filter.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="btn btn-ghost h-8 text-[11px]"
+            onClick={newFilter}
+          >
+            {it.ledger.newFilter}
+          </button>
+          <label className="min-w-[170px] flex-1">
+            <span className="label">{it.ledger.filterName}</span>
+            <input
+              className="field mt-1 h-8 text-[12px]"
+              value={filterName}
+              onChange={(event) => setFilterName(event.target.value)}
+              aria-label={it.ledger.filterName}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn h-8 text-[11px]"
+            onClick={() => void saveCurrentFilter()}
+            disabled={filterBusy}
+          >
+            {it.ledger.saveFilter}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost h-8 text-[11px]"
+            onClick={() => void removeSavedFilter()}
+            disabled={filterBusy || !savedFilterId}
+          >
+            {it.ledger.deleteFilter}
+          </button>
+        </div>
+        {filterMessage && (
+          <p
+            className={`mb-3 rounded-[6px] border px-3 py-2 text-[12px] ${
+              filterMessage.kind === "error"
+                ? "border-neg/30 bg-neg-soft text-neg"
+                : "border-pos/30 bg-pos-soft text-pos"
+            }`}
+            role={filterMessage.kind === "error" ? "alert" : "status"}
+          >
+            {filterMessage.text}
+          </p>
+        )}
+
         {actionMessage && (
           <p
             className={`mb-3 rounded-[6px] border px-3 py-2 text-[12px] ${
@@ -755,6 +1343,11 @@ export function Ledger({
           <datalist id="ledger-payees">
             {payees.map((payee) => (
               <option key={payee} value={payee} />
+            ))}
+          </datalist>
+          <datalist id="ledger-categories">
+            {categoryOptions.map((name) => (
+              <option key={name} value={name} />
             ))}
           </datalist>
           <table className="grid" aria-label={tr("Movimenti del periodo")}>
@@ -787,7 +1380,7 @@ export function Ledger({
                 if (editing?.id === row.id) return editRow(editing, false, editing.id);
                 return (
                   <tr
-                    key={row.id}
+                    key={row.posting_id}
                     id={`ledger-row-${index}`}
                     aria-selected={index === cursor}
                     className={`cursor-pointer ${index === cursor ? "bg-brand-soft/70" : ""}`}
@@ -810,6 +1403,9 @@ export function Ledger({
                     </td>
                     <td className="text-[12px] text-ink-2" style={focusCell(index, 2)}>
                       {row.category}
+                      {(row.splits ?? []).length > 1 && (
+                        <span className="ml-1 text-muted">+{(row.splits ?? []).length - 1}</span>
+                      )}
                     </td>
                     <td className="max-w-[260px] truncate text-[12px] text-muted" style={focusCell(index, 3)}>
                       {row.memo}
@@ -1090,6 +1686,22 @@ export function Ledger({
               <dt className="label">{it.ledger.memo}</dt>
               <dd className="mt-1 text-ink-2">{detail.memo || "—"}</dd>
             </div>
+            {(detail.splits ?? []).length > 1 && (
+              <div className="col-span-2">
+                <dt className="label">{it.ledger.splitTitle}</dt>
+                <dd className="mt-1 divide-y divide-line rounded-[6px] border border-line">
+                  {(detail.splits ?? []).map((split, index) => (
+                    <div
+                      key={`${split.category_id}-${index}`}
+                      className="flex items-center justify-between gap-3 px-3 py-1.5 text-[12px]"
+                    >
+                      <span className="text-ink-2">{split.category}</span>
+                      <Money value={split.amount} privacy={privacy} tone="signed" />
+                    </div>
+                  ))}
+                </dd>
+              </div>
+            )}
           </dl>
         </Card>
       )}

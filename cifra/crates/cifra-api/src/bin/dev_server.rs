@@ -7,12 +7,12 @@
 #![forbid(unsafe_code)]
 
 use cifra_api::{
-    bundle_for, seed_demo, Api, AutoLockRequest, BackupExportRequest, BackupRestoreRequest,
-    ConversionInputDto, ConversionOutcomeDto, DemoBundle, FxRateInputDto, HistoryActionDto,
-    ImportMappingDto, InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto,
-    NewTransaction, PasswordChangeRequest, PrivacyModeRequest, ReconciliationRequest,
-    ReconciliationUpdateRequest, RecoveryUnlockRequest, RuleInputDto, SecurityVault,
-    UpdateTransaction, VerifyPasswordRequest,
+    bundle_for, seed_demo, AmountParseRequest, Api, AutoLockRequest, BackupExportRequest,
+    BackupRestoreRequest, ConversionInputDto, ConversionOutcomeDto, DemoBundle, FxRateInputDto,
+    HistoryActionDto, ImportMappingDto, InsightSilenceRequest, InvoicePayDto, NewAccountDto,
+    NewInvoiceDto, NewTransaction, PasswordChangeRequest, PrivacyModeRequest,
+    ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, RuleInputDto,
+    SavedLedgerFilterInput, SecurityVault, UpdateTransaction, VerifyPasswordRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -51,6 +51,11 @@ struct UndoBatchRequest {
 
 #[derive(Deserialize)]
 struct DeleteRuleRequest {
+    id: String,
+}
+
+#[derive(Deserialize)]
+struct DeleteLedgerFilterRequest {
     id: String,
 }
 
@@ -406,6 +411,22 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
             };
             match guard.rules() {
                 Ok(rules) => respond_json(&mut stream, 200, &rules),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("GET", "/api/filters") => {
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.saved_ledger_filters() {
+                Ok(filters) => respond_json(&mut stream, 200, &filters),
                 Err(error) => respond_error(&mut stream, error),
             }
         }
@@ -1029,6 +1050,103 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                     }
                     respond_json(&mut stream, 200, &rules)
                 }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/filters/save") => {
+            let request: SavedLedgerFilterInput = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.save_ledger_filter(&request) {
+                Ok(filters) => {
+                    if let Err(error) = guard.save() {
+                        return respond_error(&mut stream, error);
+                    }
+                    respond_json(&mut stream, 200, &filters)
+                }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/filters/delete") => {
+            let request: DeleteLedgerFilterRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.delete_ledger_filter(&request.id) {
+                Ok(filters) => {
+                    if let Err(error) = guard.save() {
+                        return respond_error(&mut stream, error);
+                    }
+                    respond_json(&mut stream, 200, &filters)
+                }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/amount/parse") => {
+            let request: AmountParseRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.parse_amount(&request) {
+                Ok(amount) => respond_json(&mut stream, 200, &amount),
                 Err(error) => respond_error(&mut stream, error),
             }
         }

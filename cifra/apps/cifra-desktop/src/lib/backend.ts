@@ -3,6 +3,7 @@
  * chiamano il server Rust di sviluppo su /api. Nessun calcolo in TypeScript.
  */
 import type { BackupExportDto } from "../bindings.specta";
+import type { AmountParseRequest } from "../bindings.specta";
 import type { BackupRestoreDto } from "../bindings.specta";
 import type { BackupRestoreRequest } from "../bindings.specta";
 import type { DemoBundle } from "../bindings.specta";
@@ -25,6 +26,9 @@ import type { ReconciliationDto } from "../bindings.specta";
 import type { ReconciliationRequest } from "../bindings.specta";
 import type { ReconciliationUpdateRequest } from "../bindings.specta";
 import type { RuleInputDto } from "../bindings.specta";
+import type { SavedLedgerFilterDto } from "../bindings.specta";
+import type { SavedLedgerFilterInput } from "../bindings.specta";
+import type { MoneyDto } from "../bindings.specta";
 import type { NewAccountDto } from "../bindings.specta";
 import type { NewTransaction } from "../bindings.specta";
 import type { PasswordChangeRequest } from "../bindings.specta";
@@ -132,6 +136,32 @@ export async function saveRule(request: RuleInputDto): Promise<CategoryRuleDto[]
 export async function deleteRule(id: string): Promise<CategoryRuleDto[]> {
   if (isDesktop()) return desktop.ruleDelete({ id });
   return post<CategoryRuleDto[]>("/api/rules/delete", { id });
+}
+
+export async function loadLedgerFilters(): Promise<SavedLedgerFilterDto[]> {
+  if (isDesktop()) return desktop.ledgerFilters();
+  const response = await fetch("/api/filters");
+  if (!response.ok) {
+    throw new BackendError(messageForPayload(await response.json().catch(() => null)));
+  }
+  return (await response.json()) as SavedLedgerFilterDto[];
+}
+
+export async function saveLedgerFilter(
+  request: SavedLedgerFilterInput,
+): Promise<SavedLedgerFilterDto[]> {
+  if (isDesktop()) return desktop.ledgerFilterSave(request);
+  return post<SavedLedgerFilterDto[]>("/api/filters/save", request);
+}
+
+export async function deleteLedgerFilter(id: string): Promise<SavedLedgerFilterDto[]> {
+  if (isDesktop()) return desktop.ledgerFilterDelete(id);
+  return post<SavedLedgerFilterDto[]>("/api/filters/delete", { id });
+}
+
+export async function parseAmountInput(request: AmountParseRequest): Promise<MoneyDto> {
+  if (isDesktop()) return desktop.amountParse(request);
+  return post<MoneyDto>("/api/amount/parse", request);
 }
 
 export async function loadReconciliation(
