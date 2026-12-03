@@ -78,6 +78,11 @@ Griglia stile foglio di calcolo: celle modificabili in linea, **virtualizzata** 
 - **Split** di una riga su più categorie con somma controllata; **modalità riconciliazione** (spunta, differenza residua con l'estratto conto); filtri salvabili; ricerca istantanea; colonne ridimensionabili e ordinabili; selezione multipla con azioni di gruppo.
 - Autocompletamento beneficiario/categoria da storico. Importi con parser italiano (`1.234,56`) e calcolo in linea (`=120+45,5`).
 
+### Operazioni titoli (Portafoglio)
+- Una sola card contestuale: il tipo di operazione (acquisto, vendita, dividendo, cedola, split, commissione, trasferimento) mostra solo i campi necessari; griglia 1 colonna sotto 640 px, 2 fino a 1280 px, 4 sopra.
+- Etichette sempre visibili sopra il campo, importi con `tabular-nums` e parser italiano; il conto titoli e quello di liquidità si scelgono per nome, mai per ID.
+- Esito inline: successo in `--pos`, errore in `--neg` con `role="status"`/`role="alert"`; il pulsante resta disabilitato durante l'invio. Le note sui limiti (commissioni come spesa, split senza scarichi, trasferimento dell'intera posizione) stanno sotto il form in `--text-muted`.
+
 ## 7. Altri elementi trasversali
 - **Command Palette** (`Ctrl+K`): registra un movimento, cerca beneficiario/titolo, salta a conto/pagina, esegui azioni. Navigabile solo da tastiera.
 - **Privacy Mode** (icona occhio, `Ctrl+Shift+P`): cifre offuscate; l'offuscamento è applicato ai dati della vista, non solo con blur CSS.

@@ -13,3 +13,7 @@ Idee fuori ambito rispetto al task corrente. Restano qui finché non vengono pro
 - [x] **Leggibilità dei rami finali del Sankey.** Chiusa il 2026-12-03 in M2-03.
   - Le categorie sono raggruppate sotto il gruppo di spesa che le finanzia, così i flussi non si intervallano e non si sovrappongono nell'ultima colonna.
   - Risparmio separato in cima e etichette con alone per restare leggibili sopra i flussi.
+
+## Investimenti
+
+- [ ] **Split e trasferimenti parziali su lotti già scaricati.** M3-01 limita split e trasferimento ai lotti senza scarichi e trasferisce l'intera posizione. Per superare il limite serve una storia delle quantità per lotto e data (o snapshot dei lotti a ogni scarico), così il rapporto e la quantità parziale non riscrivono il passato. Promuovere solo se il master richiederà trasferimenti parziali.

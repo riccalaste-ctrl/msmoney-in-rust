@@ -261,7 +261,13 @@ state eseguite in questa sessione, salvo M0-15.
 
 ## M3 — Investimenti
 
-- [~] **M3-01 (M) Schema e operazioni titoli:** acquisto, vendita, dividendo, cedola, split, commissioni, trasferimenti tra conti.
+- [x] **M3-01 (M) Schema e operazioni titoli:** acquisto, vendita, dividendo, cedola, split, commissioni, trasferimenti tra conti. *Fatto quando:* tutte le operazioni sono eseguibili via API e UI, ogni scrittura è bilanciata, i lotti restano coerenti e i dati persistono (commit `f65ef25`).
+  - [x] API unica e atomica `SecurityOperationInput` per le sette operazioni, con undo/redo tramite snapshot; acquisto, vendita, dividendo, cedola e commissione producono `JournalEntry` bilanciate, split e trasferimento aggiornano i lotti senza duplicare la logica contabile esistente.
+  - [x] Lotti disposal-aware: `Lot::qty_open_at` sottrae gli scarichi precedenti alla data; FIFO, LIFO e costo medio usano `lot_disposal`; vendite oltre la posizione e split/trasferimenti su lotti già scaricati sono rifiutati.
+  - [x] UI Portafoglio: form contestuale per tipo di operazione, creazione del secondo conto titoli per il trasferimento, stati di errore e successo; nessun calcolo finanziario nel frontend.
+  - [x] Persistenza e audit: lotti, scarichi e aggiornamenti dei lotti scrivono nel `change_log`; il salvataggio cifrato conserva lo stato dopo riapertura.
+  - [x] Verifica: `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`, `bun test src` (84 pass), `bun x tsc -b`, `bun run build`, `bun run ladle:build` e suite Playwright completa (32 test, 0 fail) verdi; snapshot Portafoglio aggiornati dopo l'aggiunta della card.
+  - [ ] Limite noto, fuori ambito M3-01: split e trasferimento operano sull'intera posizione e solo su lotti senza scarichi; il trasferimento parziale richiede una storia delle quantità per lotto e data.
 - [~] **M3-02 (M) Provider dati:** manuale, CSV, tassi BCE; cache offline; UI di consenso rete con elenco dei simboli.
 - [x] **M3-03 (M) Lotti:** FIFO, LIFO, costo medio, lotto specifico. *Fatto quando:* golden 5.1 esatto.
 - [x] **M3-04 (M) XIRR, TWR, Modified Dietz.** *Fatto quando:* golden 4.1–4.3; proptest (XIRR di flussi con tasso noto ritrova il tasso).
