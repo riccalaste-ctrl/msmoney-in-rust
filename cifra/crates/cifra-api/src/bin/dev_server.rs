@@ -10,9 +10,9 @@ use cifra_api::{
     bundle_for, seed_demo, AmountParseRequest, Api, AutoLockRequest, BackupExportRequest,
     BackupRestoreRequest, ConversionInputDto, ConversionOutcomeDto, DemoBundle, FxRateInputDto,
     HistoryActionDto, ImportMappingDto, InsightSilenceRequest, InvoicePayDto, NewAccountDto,
-    NewInvoiceDto, NewTransaction, PasswordChangeRequest, PrivacyModeRequest,
-    ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, RuleInputDto,
-    SavedLedgerFilterInput, SecurityOperationInput, SecurityVault, UpdateTransaction,
+    NewInvoiceDto, NewTransaction, PasswordChangeRequest, PriceImportRequest, PriceInputDto,
+    PrivacyModeRequest, ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest,
+    RuleInputDto, SavedLedgerFilterInput, SecurityOperationInput, SecurityVault, UpdateTransaction,
     VerifyPasswordRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
@@ -481,6 +481,72 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 Ok(bundle) => respond_json(&mut stream, 200, &bundle),
                 Err(error) => respond_error(&mut stream, error),
             }
+        }
+        ("POST", "/api/securities/price") => {
+            let request: PriceInputDto = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            let portfolio = match guard.save_security_price(&request) {
+                Ok(portfolio) => portfolio,
+                Err(error) => return respond_error(&mut stream, error),
+            };
+            if let Err(error) = guard.save() {
+                return respond_error(&mut stream, error);
+            }
+            respond_json(&mut stream, 200, &portfolio)
+        }
+        ("POST", "/api/securities/prices/import") => {
+            let request: PriceImportRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            let outcome = match guard.import_security_prices(&request) {
+                Ok(outcome) => outcome,
+                Err(error) => return respond_error(&mut stream, error),
+            };
+            if let Err(error) = guard.save() {
+                return respond_error(&mut stream, error);
+            }
+            respond_json(&mut stream, 200, &outcome)
         }
         ("GET", "/api/security") => {
             let guard = match api.lock() {

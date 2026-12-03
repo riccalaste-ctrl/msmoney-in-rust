@@ -31,6 +31,9 @@ import type { SavedLedgerFilterInput } from "../bindings.specta";
 import type { MoneyDto } from "../bindings.specta";
 import type { NewAccountDto } from "../bindings.specta";
 import type { NewTransaction } from "../bindings.specta";
+import type { PriceImportOutcomeDto } from "../bindings.specta";
+import type { PriceImportRequest } from "../bindings.specta";
+import type { PriceInputDto } from "../bindings.specta";
 import type { PasswordChangeRequest } from "../bindings.specta";
 import type { RecoveryKeyDto } from "../bindings.specta";
 import type { RecoveryUnlockRequest } from "../bindings.specta";
@@ -233,6 +236,18 @@ export async function saveFxRate(request: FxRateInputDto): Promise<CurrencyState
 export async function fetchEcbRates(consent: boolean): Promise<FxFetchResultDto> {
   if (isDesktop()) return desktop.fxFetch({ consent });
   return post<FxFetchResultDto>("/api/currency/fetch", { consent });
+}
+
+export async function saveSecurityPrice(input: PriceInputDto): Promise<DemoBundle> {
+  if (isDesktop()) return desktop.securityPrice(input);
+  return post<DemoBundle>("/api/securities/price", input);
+}
+
+export async function importSecurityPrices(
+  request: PriceImportRequest,
+): Promise<PriceImportOutcomeDto> {
+  if (isDesktop()) return desktop.securityPricesImport(request);
+  return post<PriceImportOutcomeDto>("/api/securities/prices/import", request);
 }
 
 export async function createCurrencyAccount(request: NewAccountDto): Promise<DemoBundle> {

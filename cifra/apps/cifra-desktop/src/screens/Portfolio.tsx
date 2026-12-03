@@ -3,6 +3,7 @@ import { Card, Stat } from "../components/Card";
 import { Icon } from "../components/Icons";
 import { Money } from "../components/Money";
 import { SecurityOperations } from "../components/SecurityOperations";
+import { SecurityPrices } from "../components/SecurityPrices";
 import {
   formatCurrencyText,
   formatDate,
@@ -72,6 +73,8 @@ export function Portfolio({ bundle, period, privacy, section = "positions", onBu
       </Card>
 
       {!allocation && <SecurityOperations bundle={bundle} onBundle={onBundle} />}
+
+      {!allocation && <SecurityPrices bundle={bundle} onBundle={onBundle} />}
 
       {!allocation && (
       <Card className="col-span-12" title={it.portfolio.positions}>

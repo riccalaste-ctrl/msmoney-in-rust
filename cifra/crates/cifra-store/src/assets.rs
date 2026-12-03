@@ -351,7 +351,9 @@ impl Store {
     ) -> Result<Option<PricePoint>, StoreError> {
         let mut stmt = self.connection().prepare(
             "SELECT on_date, value, currency, source, fetched_at FROM price \
-             WHERE security_id = ?1 AND on_date <= ?2 ORDER BY on_date DESC LIMIT 1",
+             WHERE security_id = ?1 AND on_date <= ?2 \
+             ORDER BY on_date DESC, \
+             CASE source WHEN 'Manuale' THEN 0 WHEN 'CSV' THEN 1 ELSE 2 END LIMIT 1",
         )?;
         let mut rows = stmt.query(params![security.to_string(), fmt_date(on)])?;
         if let Some(row) = rows.next()? {

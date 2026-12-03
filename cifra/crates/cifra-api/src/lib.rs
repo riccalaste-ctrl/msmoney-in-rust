@@ -17,7 +17,7 @@ use cifra_domain::Period;
 use cifra_domain::{
     Account, AccountId, AccountKind, Cadence, Category, CategoryId, CategoryKind, CategoryRule,
     CostMethod, EntryStatus, FxPoint, JournalEntry, Loan, Lot, LotDisposal, LotId, Posting,
-    RuleKind, Security, SecurityId, SecurityKind,
+    PricePoint, RuleKind, Security, SecurityId, SecurityKind,
 };
 use cifra_engine as engine;
 use cifra_import::{BankProfile, ColumnMap, Format};
@@ -536,6 +536,8 @@ pub struct PortfolioPeriodDto {
 pub struct SecurityDto {
     pub id: String,
     pub name: String,
+    pub ticker: Option<String>,
+    pub isin: Option<String>,
     pub kind: String,
     pub kind_label: String,
     pub currency: String,
@@ -1011,6 +1013,30 @@ pub struct FxFetchResultDto {
     pub date: String,
     pub fetched_at: String,
     pub count: u32,
+}
+
+/// Prezzo inserito o corretto manualmente per uno strumento.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct PriceInputDto {
+    pub security_id: String,
+    pub date: String,
+    /// Prezzo per unità, in forma decimale canonica (`93.45`).
+    pub value: String,
+}
+
+/// CSV prezzi `simbolo;data;prezzo;valuta`, con simbolo = ticker o ISIN.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct PriceImportRequest {
+    pub text: String,
+}
+
+/// Esito dell'import: il portafoglio aggiornato e le righe non applicate.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct PriceImportOutcomeDto {
+    pub bundle: DemoBundle,
+    pub imported: u32,
+    pub skipped: u32,
+    pub errors: Vec<String>,
 }
 
 /// Impostazioni di sicurezza persistite nell'archivio.
@@ -2554,6 +2580,89 @@ impl Api {
             net_flows: MoneyDto::from(&performance.net_flows),
             realized_gain: MoneyDto::from(&performance.realized_gain),
             return_rate: performance.return_rate.map(percent),
+        })
+    }
+
+    /// Salva un prezzo manuale e restituisce il portafoglio aggiornato.
+    pub fn save_security_price(&mut self, input: &PriceInputDto) -> Result<DemoBundle, ApiError> {
+        self.snapshot_command(|api| api.save_security_price_inner(input))
+    }
+
+    fn save_security_price_inner(&mut self, input: &PriceInputDto) -> Result<DemoBundle, ApiError> {
+        let security = self.load_security(Some(input.security_id.as_str()))?;
+        let on = parse_date(&input.date)?;
+        let value = parse_quantity(Some(&input.value), "prezzo")?;
+        self.store.upsert_price(&PricePoint {
+            security_id: security.id,
+            on,
+            value,
+            currency: security.currency,
+            source: "Manuale".into(),
+            fetched_at: None,
+        })?;
+        bundle_for(self, chrono::Utc::now().date_naive())
+    }
+
+    /// Importa un CSV prezzi e restituisce il portafoglio aggiornato. Le righe
+    /// con ticker/ISIN sconosciuto o valuta diversa sono dichiarate in `errors`.
+    pub fn import_security_prices(
+        &mut self,
+        request: &PriceImportRequest,
+    ) -> Result<PriceImportOutcomeDto, ApiError> {
+        self.snapshot_command(|api| api.import_security_prices_inner(request))
+    }
+
+    fn import_security_prices_inner(
+        &mut self,
+        request: &PriceImportRequest,
+    ) -> Result<PriceImportOutcomeDto, ApiError> {
+        let rows = market::parse_price_csv(&request.text)
+            .map_err(|error| ApiError::Invalid(error.to_string()))?;
+        let securities = self.store.securities()?;
+        let mut imported = 0_u32;
+        let mut skipped = 0_u32;
+        let mut errors = Vec::new();
+        for row in rows {
+            let security = securities.iter().find(|security| {
+                security
+                    .ticker
+                    .as_deref()
+                    .is_some_and(|ticker| ticker.eq_ignore_ascii_case(&row.symbol))
+                    || security
+                        .isin
+                        .as_deref()
+                        .is_some_and(|isin| isin.eq_ignore_ascii_case(&row.symbol))
+            });
+            let Some(security) = security else {
+                skipped += 1;
+                errors.push(format!("simbolo sconosciuto: {}", row.symbol));
+                continue;
+            };
+            if security.currency != row.currency {
+                skipped += 1;
+                errors.push(format!(
+                    "{}: valuta {} diversa da {}",
+                    row.symbol,
+                    row.currency.code(),
+                    security.currency.code()
+                ));
+                continue;
+            }
+            self.store.upsert_price(&PricePoint {
+                security_id: security.id,
+                on: row.on,
+                value: row.value,
+                currency: row.currency,
+                source: "CSV".into(),
+                fetched_at: Some(chrono::Utc::now().to_rfc3339()),
+            })?;
+            imported += 1;
+        }
+        Ok(PriceImportOutcomeDto {
+            bundle: bundle_for(self, chrono::Utc::now().date_naive())?,
+            imported,
+            skipped,
+            errors,
         })
     }
 
@@ -4601,6 +4710,8 @@ fn security_dto(security: &Security) -> SecurityDto {
     SecurityDto {
         id: security.id.to_string(),
         name: security.name.clone(),
+        ticker: security.ticker.clone(),
+        isin: security.isin.clone(),
         kind: security_kind_label(security.kind).to_lowercase(),
         kind_label: security_kind_label(security.kind).to_string(),
         currency: security.currency.code().to_string(),
@@ -6270,6 +6381,66 @@ mod tests {
             })
             .is_err());
         assert_eq!(quantity(&api, &etf_id, as_of), before_failure);
+    }
+
+    #[test]
+    fn security_prices_are_saved_manually_and_imported_from_csv() {
+        let mut api = demo_api();
+        let etf = api
+            .store()
+            .securities()
+            .unwrap()
+            .into_iter()
+            .find(|security| security.ticker.as_deref() == Some("WORLD"))
+            .unwrap();
+        let etf_id = etf.id.to_string();
+
+        let manual = api
+            .save_security_price(&PriceInputDto {
+                security_id: etf_id.clone(),
+                date: "2026-12-01".into(),
+                value: "100".into(),
+            })
+            .unwrap();
+        let position = manual
+            .portfolio
+            .positions
+            .iter()
+            .find(|position| position.security_id == etf_id)
+            .unwrap();
+        assert_eq!(position.price, "100");
+        assert!(position.priced);
+
+        let same_day = api
+            .import_security_prices(&PriceImportRequest {
+                text: "WORLD;2026-12-01;130;EUR\n".into(),
+            })
+            .unwrap();
+        let position = same_day
+            .bundle
+            .portfolio
+            .positions
+            .iter()
+            .find(|position| position.security_id == etf_id)
+            .unwrap();
+        assert_eq!(position.price, "100");
+
+        let imported = api
+            .import_security_prices(&PriceImportRequest {
+                text: "simbolo;data;prezzo;valuta\nWORLD;2026-12-02;120;EUR\nSCONOSCIUTO;2026-12-02;1;EUR\n".into(),
+            })
+            .unwrap();
+        assert_eq!(imported.imported, 1);
+        assert_eq!(imported.skipped, 1);
+        assert_eq!(imported.errors.len(), 1);
+        let position = imported
+            .bundle
+            .portfolio
+            .positions
+            .iter()
+            .find(|position| position.security_id == etf_id)
+            .unwrap();
+        assert_eq!(position.price, "120");
     }
 
     #[test]

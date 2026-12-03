@@ -1211,6 +1211,16 @@ export function Settings({
                 />
                 {it.settings.ecbConsent}
               </label>
+              {currency && currency.currencies.length > 0 && (
+                <p className="mt-1 text-[11px] text-muted">
+                  {tr(it.settings.ecbSymbols, {
+                    symbols: currency.currencies
+                      .filter((code) => code !== currency.base)
+                      .map((code) => `${currency.base}/${code}`)
+                      .join(", "),
+                  })}
+                </p>
+              )}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   type="button"

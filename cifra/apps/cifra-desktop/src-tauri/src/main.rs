@@ -15,8 +15,9 @@ use cifra_api::{
     InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto, NewTransaction,
     PasswordChangeRequest, PrivacyModeRequest, ReconciliationDto, ReconciliationRequest,
     ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto, RecoveryUnlockRequest,
-    MoneyDto, RuleInputDto, SavedLedgerFilterDto, SavedLedgerFilterInput, SecurityStateDto,
-    SecurityOperationInput, SecurityVault, UpdateTransaction,
+    MoneyDto, PriceImportOutcomeDto, PriceImportRequest, PriceInputDto, RuleInputDto,
+    SavedLedgerFilterDto, SavedLedgerFilterInput, SecurityStateDto, SecurityOperationInput,
+    SecurityVault, UpdateTransaction,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -695,6 +696,41 @@ fn security_operation(
 
 #[tauri::command]
 #[specta::specta]
+fn security_price(
+    input: PriceInputDto,
+    session: State<'_, Session>,
+) -> Result<DemoBundle, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.save_security_price(&input)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    loaded_bundle(api)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn security_prices_import(
+    request: PriceImportRequest,
+    session: State<'_, Session>,
+) -> Result<PriceImportOutcomeDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let outcome = api
+        .import_security_prices(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(outcome)
+}
+
+#[tauri::command]
+#[specta::specta]
 fn update_transaction(
     input: UpdateTransaction,
     session: State<'_, Session>,
@@ -886,6 +922,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             lock,
             add_transaction,
             security_operation,
+            security_price,
+            security_prices_import,
             update_transaction,
             delete_transaction,
             undo,

@@ -132,4 +132,13 @@ describe("shell di navigazione", () => {
       expect(page).toContain(operation);
     }
   });
+
+  test("Portafoglio espone prezzi manuali, import CSV e simboli", () => {
+    const page = render("portfolio");
+    expect(page).toContain("Prezzi e dati");
+    expect(page).toContain("Salva prezzo");
+    expect(page).toContain("Importa CSV");
+    expect(page).toContain("Simboli nel portafoglio");
+    expect(page).toContain("Cache offline");
+  });
 });

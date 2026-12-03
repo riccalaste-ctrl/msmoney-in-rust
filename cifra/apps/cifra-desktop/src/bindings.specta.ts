@@ -38,6 +38,8 @@ export const commands = {
 	lock: (options?: InvokeOptions) => __TAURI_INVOKE<null>("lock", undefined, options),
 	addTransaction: (input: NewTransaction, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("add_transaction", { input }, options),
 	securityOperation: (input: SecurityOperationInput, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("security_operation", { input }, options),
+	securityPrice: (input: PriceInputDto, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("security_price", { input }, options),
+	securityPricesImport: (request: PriceImportRequest, options?: InvokeOptions) => __TAURI_INVOKE<PriceImportOutcomeDto>("security_prices_import", { request }, options),
 	updateTransaction: (input: UpdateTransaction, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("update_transaction", { input }, options),
 	deleteTransaction: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("delete_transaction", { id }, options),
 	undo: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryActionDto>("undo", undefined, options),
@@ -673,6 +675,27 @@ export type PositionDto = {
 	priced: boolean,
 };
 
+/**  Esito dell'import: il portafoglio aggiornato e le righe non applicate. */
+export type PriceImportOutcomeDto = {
+	bundle: DemoBundle,
+	imported: number,
+	skipped: number,
+	errors: string[],
+};
+
+/**  CSV prezzi `simbolo;data;prezzo;valuta`, con simbolo = ticker o ISIN. */
+export type PriceImportRequest = {
+	text: string,
+};
+
+/**  Prezzo inserito o corretto manualmente per uno strumento. */
+export type PriceInputDto = {
+	security_id: string,
+	date: string,
+	/**  Prezzo per unità, in forma decimale canonica (`93.45`). */
+	value: string,
+};
+
 /**  Interruttore persistito della Privacy Mode. */
 export type PrivacyModeRequest = {
 	enabled: boolean,
@@ -879,6 +902,8 @@ export type SavedLedgerFilterInput = {
 export type SecurityDto = {
 	id: string,
 	name: string,
+	ticker: string | null,
+	isin: string | null,
 	kind: string,
 	kind_label: string,
 	currency: string,

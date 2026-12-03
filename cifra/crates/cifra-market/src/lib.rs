@@ -199,6 +199,60 @@ impl QuoteProvider for CsvProvider {
     }
 }
 
+/// Riga di un CSV prezzi: `simbolo;data;prezzo;valuta`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CsvPrice {
+    pub symbol: String,
+    pub on: NaiveDate,
+    pub value: Decimal,
+    pub currency: Currency,
+}
+
+/// Interpreta un CSV prezzi completo. Le righe vuote sono ignorate; una riga
+/// malformata è un errore esplicito e impedisce un import parziale silenzioso.
+pub fn parse_price_csv(text: &str) -> Result<Vec<CsvPrice>, MarketError> {
+    let mut out = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let cells: Vec<&str> = line.split(';').map(str::trim).collect();
+        if index == 0
+            && cells.first().is_some_and(|cell| {
+                cell.eq_ignore_ascii_case("simbolo") || cell.eq_ignore_ascii_case("symbol")
+            })
+        {
+            continue;
+        }
+        if cells.len() < 4 {
+            return Err(MarketError::Invalid(format!(
+                "riga {}: servono simbolo;data;prezzo;valuta",
+                index + 1
+            )));
+        }
+        let on = NaiveDate::parse_from_str(cells[1], "%Y-%m-%d")
+            .map_err(|_| MarketError::Invalid(format!("data «{}»", cells[1])))?;
+        let value = Decimal::from_str(&cells[2].replace(',', "."))
+            .map_err(|_| MarketError::Invalid(format!("prezzo «{}»", cells[2])))?;
+        if value <= Decimal::ZERO {
+            return Err(MarketError::Invalid(format!(
+                "prezzo non positivo alla riga {}",
+                index + 1
+            )));
+        }
+        let currency = Currency::from_code(cells[3])
+            .map_err(|_| MarketError::Invalid(format!("valuta «{}»", cells[3])))?;
+        out.push(CsvPrice {
+            symbol: cells[0].to_string(),
+            on,
+            value,
+            currency,
+        });
+    }
+    Ok(out)
+}
+
 /// Tassi di riferimento BCE: un CSV con `Date,USD,JPY,...` (base EUR).
 #[derive(Debug, Clone, Default)]
 pub struct EcbProvider {
@@ -565,6 +619,19 @@ mod tests {
         let values = provider.quotes(&["ABC".into()], date(2026, 2, 1)).unwrap();
         assert_eq!(values.len(), 1);
         assert_eq!(values[0].1, Decimal::from_str("10.50").unwrap());
+    }
+
+    #[test]
+    fn full_price_csv_keeps_dates_and_rejects_invalid_rows() {
+        let rows = parse_price_csv(
+            "Simbolo;Data;Prezzo;Valuta\nABC;2026-01-01;10,50;EUR\nABC;2026-02-01;11,00;EUR\n",
+        )
+        .unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[1].on, date(2026, 2, 1));
+        assert_eq!(rows[1].value, Decimal::from_str("11.00").unwrap());
+        assert!(parse_price_csv("ABC;2026-02-01;0;EUR").is_err());
+        assert!(parse_price_csv("ABC;data;10;EUR").is_err());
     }
 
     #[test]
