@@ -1,5 +1,5 @@
 import raw from "../demo/demo.json";
-import type { DemoBundle } from "../bindings/DemoBundle";
+import type { DemoBundle } from "../bindings.specta";
 
 /**
  * Dati calcolati da `cargo run -p cifra-api --bin demo-export`.

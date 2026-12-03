@@ -1,4 +1,4 @@
-import type { InsightDto } from "../bindings/InsightDto";
+import type { InsightDto } from "../bindings.specta";
 import { it, tr } from "../lib/i18n";
 import { insightBecause, insightDetail, insightTitle } from "../lib/insights";
 import { Icon } from "./Icons";

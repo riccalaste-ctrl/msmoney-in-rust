@@ -23,7 +23,7 @@ manca almeno una verifica richiesta dal «Fatto quando».
 | M0-05 | `[x]` | workspace creato ex novo; test differenziale legacy → Cifra su fixture sintetica: importi, parsing, formattazione e partita doppia coincidono |
 | M0-06 | `[~]` | build release legacy verde (7m50s), `xtask graph` verde e rosso provato con una dipendenza finta; i file legacy non sono stati spostati, la quarantena resta logica |
 | M0-10 | `[~]` | cifratura e test verdi; SQLCipher sostituito dal vault (ADR 0009 **proposto**); Argon2id calibrato a 96 MiB / 3 passate = 553,5 ms |
-| M0-12 | `[~]` | il guscio Tauri compila e la finestra si apre (M0-15); mancano binding `tauri-specta` e check di rete in CI |
+| M0-12 | `[x]` | 34 comandi in un'unica lista `collect_commands!`; binding in `apps/cifra-desktop/src/bindings.specta.ts`, importati dal frontend; `cargo xtask ci` rigenera e fallisce sul drift. CSP `connect-src` solo self/ipc; all'avvio non parte alcun comando di rete (il fetch BCE è solo dietro `fx_fetch` con consenso) |
 | M0-14 | `[x]` | Ladle 5.1.1, Playwright 1.65.2 e axe 4.14.1; story Card e test axe in chiaro e scuro verdi |
 | M0-15 | `[x]` | misura release su 5 avvii: avvio fino alla finestra 55,3 ms di mediana (primo 78,9 ms); RAM 357,3 MiB di mediana; soglia RAM portata a 400 MB |
 | M0-16 | `[x]` | piano SQLite legacy → v2 in `docs/migrazione-legacy-v2.md`; dry-run sintetico in `cifra-store`, 4 test verdi, nessuna scrittura |
@@ -51,6 +51,25 @@ manca almeno una verifica richiesta dal «Fatto quando».
 | M4-09 | `[~]` | schermate Analisi, Patrimonio, Pianificazione; tabella alternativa presente per Sankey e serie mensile |
 | M5-01 | `[~]` | PDF e CSV senza dipendenze; Excel e report trimestrali/annuali assenti |
 
+## Decisioni pendenti per il proprietario (2026-12-03)
+
+1. **Fixture storica `.mny` (M0-04/M0-06).** Gli 8 rossi legacy dipendono da
+   `assets/sample.mny`, sostituito in `8ce205b` con materiale di terzi non
+   autorizzato. Serve una scelta esplicita: fornire/approvare il campione
+   originale, oppure accettare che la baseline legacy resti non verde. La
+   fixture di terzi non è stata aggiunta né committata.
+2. **ADR 0009 (M0-10).** Il vault cifrato sostituisce SQLCipher; l'ADR è ancora
+   **proposto** e richiede approvazione, insieme ai parametri Argon2id
+   (96 MiB / 3 passate, 553,5 ms su HP 250 G7).
+3. **M0-03 — classificazione A/B/C.** La tabella è pronta in
+   `docs/audit/03-classificazione.md`; manca la conferma del proprietario su
+   tenere / riscrivere / eliminare.
+4. **M0-16 — migrazione reale.** Piano e dry-run sintetico sono chiusi; la
+   migrazione dei dati reali resta da autorizzare (Gate L).
+5. **8 rossi legacy.** Sono la conseguenza del punto 1: `canon::tests::*` e
+   `mny*::tests::*` non possono tornare verdi senza la fixture o una decisione
+   diversa sulla baseline. Non sono stati mascherati né esclusi.
+
 ## Residuo verificato sul codice (2026-12-03)
 
 Verifica eseguita sul workspace `cifra/` e sul repository legacy accanto. La
@@ -69,7 +88,7 @@ state eseguite in questa sessione, salvo M0-15.
 | M0-05 | `Cargo.toml` del workspace e crate `cifra-domain`/`cifra-money` compilano; il workspace è stato creato ex novo, non spostando `canon`/`model`, quindi non esiste il confronto «nessun cambio di output» | No: presupposto storico non ricostruibile (non Gate L) |
 | M0-06 | `cifra/` non contiene `legacy/`; `cargo run -p xtask -- graph` è verde, ma la build legacy non è verde per gli stessi 9 fallimenti | No: M0-04/Gate L per la parte `.mny` |
 | M0-10 | `cifra-crypto` ha Argon2id, keyring e recovery; `Argon2Params::default()` non è calibrato e l'ADR 0009 è proposto | No: **[CONFERMA]** parametri |
-| M0-12 | `tauri.conf.json` ha CSP e capability `core:default`; `main.rs` espone i comandi e la finestra si apre (M0-15), ma non c'è `tauri-specta`, i binding sono `ts-rs` e la CI non li rigenera/verifica | No: richiede una dipendenza e verifica utente/CI |
+| M0-12 | `tauri.conf.json` ha CSP e capability `core:default`; `main.rs` usa `tauri-specta` con 34 comandi; binding rigenerati e verificati da `cargo xtask ci`; frontend importa `bindings.specta.ts` | No |
 | M0-14 | `index.css` ha token/font e `contrast.test.ts` copre i contrasti; non ci sono Ladle/Storybook, Playwright né axe nel progetto | No: richiede nuove dipendenze (AGENTS §8) |
 | M0-16 | Nessun piano di migrazione `.mny` né dry-run nel workspace nuovo | No: Gate L + **[CONFERMA]** |
 | M1-02 | Nessun import legacy → schema v2 nel codice; `cifra-store` ha solo lo schema nuovo | No: Gate L |
@@ -113,7 +132,7 @@ state eseguite in questa sessione, salvo M0-15.
 - [x] **M0-09 (M) `cifra-money`.** `Money`, `Currency`, `RoundingPolicy`, parsing/formattazione italiana. *Fatto quando:* proptest su somma/ripartizione senza perdita di centesimi; esempi di DOMAIN §2.
 - [~] **M0-10 (L→M) `cifra-crypto` + SQLCipher.** Argon2id, DEK/KEK, recovery key, apertura/creazione DB cifrato, `zeroize`. Argon2id calibrato su HP 250 G7: 64 MiB/3 = 269,7 ms, **96 MiB/3 = 553,5 ms** (default), 128 MiB/3 = 726,4 ms; l'ADR 0009 resta **proposto** per la deroga a SQLCipher. *Fatto quando:* test di apertura con password giusta/sbagliata, cambio password che ri-cifra solo la DEK, recovery key funzionante; verifica che il file su disco non contenga testo in chiaro. **[CONFERMA]** parametri Argon2id.
 - [x] **M0-11 (M) `cifra-store` base.** Framework di migrazioni numerate, `app_meta`, `change_log` append-only, backup cifrato `.cifrabak` + restore. *Fatto quando:* round-trip backup→restore identico (hash), migrazioni idempotenti.
-- [~] **M0-12 (M) Scaffold Tauri v2.** Finestra, CSP rigorosa, capabilities minime, `tauri-specta`, schermata di sblocco. *Fatto quando:* l'app si avvia, nessuna richiesta di rete (verificato), binding TS generati in CI.
+- [x] **M0-12 (M) Scaffold Tauri v2.** Finestra, CSP rigorosa, capabilities minime, `tauri-specta`, schermata di sblocco. I 34 comandi sono in `specta_builder()` con `collect_commands!`, la stessa lista usata da `invoke_handler`; il test `export_bindings` scrive `apps/cifra-desktop/src/bindings.specta.ts`, committato e importato dal frontend. `cargo xtask ci` esegue l'export e fallisce se `git status --porcelain` vede il file modificato o non tracciato. *Fatto quando:* l'app si avvia, nessuna richiesta di rete (verificato), binding TS generati in CI. **Prova:** `cd cifra && cargo xtask ci` (include `cargo xtask bindings`); il 2026-12-03 il comando è verde con 238 test Rust, 71 test frontend, build, Ladle ed e2e.
 - [x] **M0-13 (S) ADR e dipendenze.** Pubblica gli ADR 0001–0008 (già in bozza) e `DEPENDENCIES.md` iniziale. *Fatto quando:* ogni dipendenza ha scopo e licenza.
 - [x] **M0-14 (M) Spike design.** Font locali (Instrument Sans, Newsreader, fallback IBM Plex Mono), **prova cifre tabellari**, palette categorie `--cat-1…8` con simulazione daltonismo, token CSS, pipeline Ladle + Playwright + axe + script contrasti. *Fatto quando:* una pagina di prova passa tutti i controlli in light/dark × 2 densità.
   - [x] `@ladle/react` 5.1.1, `@playwright/test` 1.65.2, `@axe-core/playwright` 4.14.1; `bun run ladle:build` verde; `bun run e2e` → **1 test passato**, story `Componenti/Card` senza violazioni axe in chiaro e scuro. CI: `ladle:build` + `e2e` nel job front-end.

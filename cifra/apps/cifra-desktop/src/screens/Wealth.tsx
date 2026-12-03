@@ -1,5 +1,5 @@
 import type { ScreenProps } from "../App";
-import type { HistoryPointDto } from "../bindings/HistoryPointDto";
+import type { HistoryPointDto } from "../bindings.specta";
 import { Card, Stat } from "../components/Card";
 import { Money } from "../components/Money";
 import { formatDate, formatMoney, formatMonthShort } from "../lib/format";

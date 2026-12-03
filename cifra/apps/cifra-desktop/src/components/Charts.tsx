@@ -1,5 +1,5 @@
-import type { HistoryPointDto } from "../bindings/HistoryPointDto";
-import type { MonthlyFlowDto } from "../bindings/MonthlyFlowDto";
+import type { HistoryPointDto } from "../bindings.specta";
+import type { MonthlyFlowDto } from "../bindings.specta";
 import { formatMoney, formatMonthShort } from "../lib/format";
 import { tr } from "../lib/i18n";
 

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import type { ScreenProps, Theme } from "../App";
-import type { CategoryRuleDto } from "../bindings/CategoryRuleDto";
-import type { ConversionInputDto } from "../bindings/ConversionInputDto";
-import type { ConversionOutcomeDto } from "../bindings/ConversionOutcomeDto";
-import type { CurrencyStateDto } from "../bindings/CurrencyStateDto";
-import type { FxRateInputDto } from "../bindings/FxRateInputDto";
-import type { NewAccountDto } from "../bindings/NewAccountDto";
-import type { RuleInputDto } from "../bindings/RuleInputDto";
+import type { CategoryRuleDto } from "../bindings.specta";
+import type { ConversionInputDto } from "../bindings.specta";
+import type { ConversionOutcomeDto } from "../bindings.specta";
+import type { CurrencyStateDto } from "../bindings.specta";
+import type { FxRateInputDto } from "../bindings.specta";
+import type { NewAccountDto } from "../bindings.specta";
+import type { RuleInputDto } from "../bindings.specta";
 import { Card } from "../components/Card";
 import { Icon } from "../components/Icons";
 import {

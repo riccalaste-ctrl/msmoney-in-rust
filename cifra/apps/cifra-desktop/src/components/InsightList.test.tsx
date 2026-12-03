@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { InsightDto } from "../bindings/InsightDto";
+import type { InsightDto } from "../bindings.specta";
 import { setLocale } from "../lib/i18n";
 import { InsightList } from "./InsightList";
 

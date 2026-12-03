@@ -1,11 +1,11 @@
 //! Attività di sviluppo e CI per Cifra (`cargo xtask <comando>`).
 //!
 //! Comandi:
-//! - `ci`        fmt + clippy `-D warnings` + test + controllo grafo (+ deny se installato)
+//! - `ci`        fmt + clippy `-D warnings` + test + binding + controllo grafo (+ deny se installato)
 //! - `fmt`       `cargo fmt --all`
 //! - `check`     fmt in sola verifica + clippy + test
 //! - `test`      test dell'intero workspace
-//! - `bindings`  rigenera i binding TypeScript dai tipi Rust
+//! - `bindings`  rigenera i binding TypeScript e verifica il drift
 //! - `graph`     verifica che nessun crate `cifra-*` dipenda dal legacy
 //! - `deny`      controlla licenze e advisory (se `cargo-deny` è installato)
 //! - `demo`      rigenera `demo.json` per l'anteprima web
@@ -21,13 +21,13 @@ fn main() -> ExitCode {
         "fmt" => run("cargo", &["fmt", "--all"]),
         "test" => run("cargo", &["test", "--workspace"]),
         "clippy" => clippy(),
-        "bindings" => run("cargo", &["test", "-p", "cifra-api", "bindings"]),
+        "bindings" => bindings(),
         "graph" => graph(),
         "deny" => deny(),
         "demo" => run("cargo", &["run", "-p", "cifra-api", "--bin", "demo-export"]),
         _ => {
             println!(
-                "cifra xtask\n\n  ci        fmt --check, clippy -D warnings, test, grafo\n  fmt       formatta il workspace\n  check     come ci, senza formattare\n  test      test del workspace\n  clippy    clippy con warning come errori\n  bindings  rigenera i tipi TypeScript\n  graph     nessuna dipendenza dei crate dal legacy\n  deny      licenze e advisory (cargo-deny)\n  demo      rigenera demo.json\n"
+                "cifra xtask\n\n  ci        fmt --check, clippy -D warnings, test, binding, grafo\n  fmt       formatta il workspace\n  check     come ci, senza formattare\n  test      test del workspace\n  clippy    clippy con warning come errori\n  bindings  rigenera i binding TypeScript e verifica il drift\n  graph     nessuna dipendenza dei crate dal legacy\n  deny      licenze e advisory (cargo-deny)\n  demo      rigenera demo.json\n"
             );
             Ok(())
         }
@@ -81,11 +81,46 @@ fn check() -> Result<(), String> {
     run("cargo", &["fmt", "--all", "--", "--check"])?;
     clippy()?;
     run("cargo", &["test", "--workspace"])?;
+    bindings()?;
     graph()?;
     deny().or_else(|message| {
         println!("nota: cargo-deny non disponibile ({message}); passo saltato in locale");
         Ok(())
     })
+}
+
+/// Rigenera i binding Tauri e fallisce se il file committato è diverso.
+/// Il test dentro `src-tauri` usa la stessa lista di comandi del runtime.
+fn bindings() -> Result<(), String> {
+    run(
+        "cargo",
+        &[
+            "test",
+            "--manifest-path",
+            "apps/cifra-desktop/src-tauri/Cargo.toml",
+            "--bin",
+            "cifra-desktop",
+            "export_bindings",
+        ],
+    )?;
+    let output = Command::new("git")
+        .args([
+            "status",
+            "--porcelain",
+            "--",
+            "apps/cifra-desktop/src/bindings.specta.ts",
+        ])
+        .current_dir(root())
+        .output()
+        .map_err(|error| format!("impossibile eseguire git: {error}"))?;
+    if !output.status.success() {
+        return Err("git status è fallito".into());
+    }
+    if output.stdout.is_empty() {
+        Ok(())
+    } else {
+        Err("binding Tauri diversi da quelli committati: eseguire `cargo xtask bindings` e committare il file".into())
+    }
 }
 
 fn deny() -> Result<(), String> {

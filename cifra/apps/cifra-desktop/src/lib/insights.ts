@@ -1,4 +1,4 @@
-import type { InsightDto } from "../bindings/InsightDto";
+import type { InsightDto } from "../bindings.specta";
 import { formatDate, formatMoney, parseLocalizedNumber } from "./format";
 import { tr } from "./i18n";
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { SankeyDto } from "../bindings/SankeyDto";
+import type { SankeyDto } from "../bindings.specta";
 import { setLocale } from "../lib/i18n";
 import { SankeyChart, SankeyTable } from "./SankeyChart";
 

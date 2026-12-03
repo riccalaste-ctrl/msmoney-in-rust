@@ -1,4 +1,4 @@
-import type { InvoiceDto } from "../bindings/InvoiceDto";
+import type { InvoiceDto } from "../bindings.specta";
 import { formatDate } from "../lib/format";
 import { it, tr } from "../lib/i18n";
 import { Money } from "./Money";

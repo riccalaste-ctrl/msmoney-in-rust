@@ -1,4 +1,4 @@
-import type { MoneyDto } from "../bindings/MoneyDto";
+import type { MoneyDto } from "../bindings.specta";
 import { formatMoney } from "../lib/format";
 
 export function Money({

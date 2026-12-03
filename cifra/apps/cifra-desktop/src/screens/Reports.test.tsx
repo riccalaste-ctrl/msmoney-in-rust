@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { ReportDto } from "../bindings/ReportDto";
+import type { ReportDto } from "../bindings.specta";
 import { setLocale } from "../lib/i18n";
 import { Reports } from "./Reports";
 

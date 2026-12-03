@@ -24,7 +24,9 @@ compatibili con un prodotto proprietario; nessuna dipendenza copyleft forte.
 | `sha2` | 0.10 | impronte di deduplica e hash dell'immagine | MIT OR Apache-2.0 |
 | `rand_chacha` | 0.3 | generatore deterministico per Monte Carlo | MIT OR Apache-2.0 |
 | `rand_core` | 0.6 | trait del generatore | MIT OR Apache-2.0 |
-| `ts-rs` | 10 | generazione dei tipi TypeScript dai DTO Rust | MIT |
+| `specta` | 2.0.0-rc.28 | generazione dei tipi TypeScript dai DTO Rust | MIT |
+| `tauri-specta` | 2.0.0-rc.29 | export dei comandi Tauri verso TypeScript | MIT |
+| `specta-typescript` | 0.0.15 | exporter TypeScript dei binding | MIT |
 | `proptest` | 1 | test di proprietà (solo dev) | MIT OR Apache-2.0 |
 | `tempfile` | 3 | file temporanei nei test (solo dev) | MIT OR Apache-2.0 |
 | `tauri` | 2 | guscio desktop, WebView2 | MIT OR Apache-2.0 |

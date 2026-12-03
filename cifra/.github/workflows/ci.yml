@@ -35,6 +35,9 @@ jobs:
       - name: Test
         working-directory: cifra
         run: cargo test --workspace
+      - name: Binding Tauri aggiornati
+        working-directory: cifra
+        run: cargo xtask bindings
       - name: Grafo dipendenze
         working-directory: cifra
         run: cargo run -p xtask -- graph

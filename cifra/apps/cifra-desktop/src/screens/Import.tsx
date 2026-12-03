@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { ScreenProps } from "../App";
-import type { ImportBatchDto } from "../bindings/ImportBatchDto";
-import type { ImportMappingDto } from "../bindings/ImportMappingDto";
-import type { ImportPreviewDto } from "../bindings/ImportPreviewDto";
-import type { ImportResultDto } from "../bindings/ImportResultDto";
+import type { ImportBatchDto } from "../bindings.specta";
+import type { ImportMappingDto } from "../bindings.specta";
+import type { ImportPreviewDto } from "../bindings.specta";
+import type { ImportResultDto } from "../bindings.specta";
 import { Card } from "../components/Card";
 import { Icon } from "../components/Icons";
 import { Money } from "../components/Money";

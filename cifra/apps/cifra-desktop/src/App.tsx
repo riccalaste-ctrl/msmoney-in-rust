@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { DemoBundle } from "./bindings/DemoBundle";
-import type { PeriodBundle } from "./bindings/PeriodBundle";
-import type { SecurityStateDto } from "./bindings/SecurityStateDto";
+import type { DemoBundle } from "./bindings.specta";
+import type { PeriodBundle } from "./bindings.specta";
+import type { SecurityStateDto } from "./bindings.specta";
 import { CommandPalette, type Command } from "./components/CommandPalette";
 import { Icon } from "./components/Icons";
 import { Unlock } from "./components/Unlock";

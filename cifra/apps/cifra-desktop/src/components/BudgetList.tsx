@@ -1,4 +1,4 @@
-import type { BudgetLineDto } from "../bindings/BudgetLineDto";
+import type { BudgetLineDto } from "../bindings.specta";
 import { formatMoney, formatPercentText } from "../lib/format";
 import { tr } from "../lib/i18n";
 import { Progress } from "./Charts";

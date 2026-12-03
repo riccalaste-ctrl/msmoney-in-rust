@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { sankey, sankeyLinkHorizontal } from "d3-sankey";
-import type { SankeyDto } from "../bindings/SankeyDto";
-import type { SankeyNodeDto } from "../bindings/SankeyNodeDto";
+import type { SankeyDto } from "../bindings.specta";
+import type { SankeyNodeDto } from "../bindings.specta";
 import { formatMoney } from "../lib/format";
 import { it, tr } from "../lib/i18n";
 import { layoutOrder, nextNodeId, type NavNode } from "../lib/sankey-nav";

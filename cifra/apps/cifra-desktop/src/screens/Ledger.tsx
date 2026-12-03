@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ScreenProps } from "../App";
-import type { ReconciliationDto } from "../bindings/ReconciliationDto";
-import type { ReconciliationRowDto } from "../bindings/ReconciliationRowDto";
+import type { ReconciliationDto } from "../bindings.specta";
+import type { ReconciliationRowDto } from "../bindings.specta";
 import { Card } from "../components/Card";
 import { Icon } from "../components/Icons";
 import { Money } from "../components/Money";

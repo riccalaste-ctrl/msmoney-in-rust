@@ -1,4 +1,4 @@
-import type { ReportDto } from "../bindings/ReportDto";
+import type { ReportDto } from "../bindings.specta";
 import { Card, Stat } from "../components/Card";
 import { CategoryBars } from "../components/Charts";
 import { Money } from "../components/Money";

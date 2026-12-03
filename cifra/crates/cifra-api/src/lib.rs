@@ -2,7 +2,7 @@
 //!
 //! Regola di ARCHITECTURE §8: **tutta** la logica finanziaria vive nei crate
 //! Rust; il front-end riceve solo valori già calcolati e formattati. I tipi qui
-//! sotto sono esportati in TypeScript con `ts-rs` durante i test.
+//! sotto sono esportati in TypeScript con `tauri-specta` durante i test.
 
 #![forbid(unsafe_code)]
 
@@ -31,7 +31,6 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 use std::str::FromStr;
 use thiserror::Error;
-use ts_rs::TS;
 
 /// Errori della superficie applicativa.
 #[derive(Debug, Error)]
@@ -103,10 +102,8 @@ mod error_codes {
 }
 
 /// Importo formattato in italiano, con i minor unit per i calcoli del client.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct MoneyDto {
-    #[ts(type = "number")]
     pub minor: i64,
     pub currency: String,
     /// Es. «2.000,00 €»: formattazione fatta in Rust, mai in TypeScript.
@@ -136,8 +133,7 @@ impl From<Money> for MoneyDto {
 }
 
 /// Conto con saldo alla data richiesta.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct AccountDto {
     pub id: String,
     pub name: String,
@@ -150,8 +146,7 @@ pub struct AccountDto {
 }
 
 /// Categoria con totale del periodo.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct CategoryDto {
     pub id: String,
     pub name: String,
@@ -161,8 +156,7 @@ pub struct CategoryDto {
 }
 
 /// Nodo del Sankey.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct SankeyNodeDto {
     pub id: String,
     pub label: String,
@@ -171,8 +165,7 @@ pub struct SankeyNodeDto {
 }
 
 /// Flusso del Sankey.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct SankeyLinkDto {
     pub source: String,
     pub target: String,
@@ -180,8 +173,7 @@ pub struct SankeyLinkDto {
 }
 
 /// Sankey completo.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct SankeyDto {
     pub nodes: Vec<SankeyNodeDto>,
     pub links: Vec<SankeyLinkDto>,
@@ -192,8 +184,7 @@ pub struct SankeyDto {
 }
 
 /// Conto economico del periodo.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct StatementDto {
     pub income: Vec<CategoryDto>,
     pub expenses: Vec<CategoryDto>,
@@ -205,8 +196,7 @@ pub struct StatementDto {
 }
 
 /// Ripartizione per beneficiario.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct ReportPayeeDto {
     /// `None` per i movimenti senza beneficiario.
     pub name: Option<String>,
@@ -217,8 +207,7 @@ pub struct ReportPayeeDto {
 }
 
 /// Ripartizione per conto patrimoniale.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct ReportAccountDto {
     /// `None` per i movimenti senza un conto patrimoniale collegato.
     pub name: Option<String>,
@@ -229,8 +218,7 @@ pub struct ReportAccountDto {
 }
 
 /// Categoria a confronto col periodo precedente.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct ReportCategoryDto {
     pub id: String,
     pub name: String,
@@ -243,8 +231,7 @@ pub struct ReportCategoryDto {
 }
 
 /// Confronto tra il periodo scelto e quello precedente.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct ReportComparisonDto {
     pub label: String,
     pub start: String,
@@ -262,8 +249,7 @@ pub struct ReportComparisonDto {
 }
 
 /// Rendiconto del periodo: conto economico, beneficiari, conti e confronto.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct ReportDto {
     pub period_label: String,
     pub start: String,
@@ -316,8 +302,7 @@ fn change_percent(delta: i64, previous: i64) -> Option<String> {
 }
 
 /// Avanzamento di un budget.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct BudgetLineDto {
     pub category_id: String,
     pub name: String,
@@ -336,8 +321,7 @@ pub struct BudgetLineDto {
 }
 
 /// Partita di fatturazione gestionale (non fiscale).
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct InvoiceDto {
     pub id: String,
     pub number: String,
@@ -350,13 +334,11 @@ pub struct InvoiceDto {
     /// `open`, `overdue` o `paid`.
     pub status: String,
     pub overdue: bool,
-    #[ts(type = "number")]
     pub days_overdue: i64,
 }
 
 /// Situazione della fatturazione: partite aperte, scadute e incassate.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct BillingDto {
     pub as_of: String,
     pub outstanding: MoneyDto,
@@ -369,22 +351,19 @@ pub struct BillingDto {
 }
 
 /// Nuova fattura gestionale. Il numero, se vuoto, è progressivo per anno.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct NewInvoiceDto {
     pub customer: String,
     pub number: String,
     pub description: String,
     pub issued_on: String,
     pub due_on: String,
-    #[ts(type = "number")]
     pub amount_minor: i64,
     pub category_id: String,
 }
 
 /// Incasso di una fattura: il denaro entra nel conto indicato.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct InvoicePayDto {
     pub id: String,
     pub account_id: String,
@@ -392,8 +371,7 @@ pub struct InvoicePayDto {
 }
 
 /// Insight locale con motivazione visibile.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct InsightDto {
     pub id: String,
     pub kind: String,
@@ -404,8 +382,7 @@ pub struct InsightDto {
 }
 
 /// Richiesta di silenziamento: `id` null ripristina tutte le osservazioni.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct InsightSilenceRequest {
     pub id: Option<String>,
     pub silenced: bool,
@@ -415,21 +392,18 @@ pub struct InsightSilenceRequest {
 const SILENCED_INSIGHTS_KEY: &str = "insights.silenced";
 
 /// Scadenza imminente.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct UpcomingDto {
     pub id: String,
     pub name: String,
     pub due_on: String,
     pub amount: MoneyDto,
-    #[ts(type = "number")]
     pub days: i64,
     pub cadence: String,
 }
 
 /// Punto mensile entrate/uscite.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct MonthlyFlowDto {
     pub month: String,
     pub label: String,
@@ -439,8 +413,7 @@ pub struct MonthlyFlowDto {
 }
 
 /// Patrimonio della data.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct NetWorthDto {
     pub as_of: String,
     pub liquid: MoneyDto,
@@ -452,8 +425,7 @@ pub struct NetWorthDto {
 }
 
 /// Reddito passivo.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct PassiveIncomeDto {
     pub trailing: MoneyDto,
     pub monthly_average: MoneyDto,
@@ -461,8 +433,7 @@ pub struct PassiveIncomeDto {
 }
 
 /// Tutto ciò che serve alla Panoramica, in una sola risposta.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct OverviewDto {
     pub period_label: String,
     pub period_start: String,
@@ -480,8 +451,7 @@ pub struct OverviewDto {
 }
 
 /// Riga del registro.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct LedgerRowDto {
     pub id: String,
     pub date: String,
@@ -495,8 +465,7 @@ pub struct LedgerRowDto {
 }
 
 /// Posizione in portafoglio.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct PositionDto {
     pub security_id: String,
     pub name: String,
@@ -511,8 +480,7 @@ pub struct PositionDto {
 }
 
 /// Portafoglio alla data.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct PortfolioDto {
     pub as_of: String,
     pub positions: Vec<PositionDto>,
@@ -523,8 +491,7 @@ pub struct PortfolioDto {
 }
 
 /// Fetta di allocazione.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct AllocationSliceDto {
     pub label: String,
     pub value: MoneyDto,
@@ -532,8 +499,7 @@ pub struct AllocationSliceDto {
 }
 
 /// Voce patrimoniale.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct AssetDto {
     pub label: String,
     pub kind: String,
@@ -544,8 +510,7 @@ pub struct AssetDto {
 }
 
 /// Punto storico del patrimonio.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct HistoryPointDto {
     pub date: String,
     pub label: String,
@@ -553,8 +518,7 @@ pub struct HistoryPointDto {
 }
 
 /// Patrimonio dettagliato.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct WealthDto {
     pub as_of: String,
     pub net_worth: NetWorthDto,
@@ -563,8 +527,7 @@ pub struct WealthDto {
 }
 
 /// Rata del piano di ammortamento.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct InstallmentDto {
     pub index: u32,
     pub due_on: String,
@@ -575,8 +538,7 @@ pub struct InstallmentDto {
 }
 
 /// Prestito con piano calcolato.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct LoanDto {
     pub id: String,
     pub name: String,
@@ -592,8 +554,7 @@ pub struct LoanDto {
 }
 
 /// Obiettivo con avanzamento.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct GoalDto {
     pub id: String,
     pub name: String,
@@ -603,13 +564,11 @@ pub struct GoalDto {
     pub monthly: MoneyDto,
     pub target_on: String,
     pub progress: String,
-    #[ts(type = "number")]
     pub months_left: i64,
 }
 
 /// Pianificazione: prestiti, obiettivi, FIRE, fondo di emergenza.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct PlanningDto {
     pub as_of: String,
     pub loans: Vec<LoanDto>,
@@ -623,8 +582,7 @@ pub struct PlanningDto {
 }
 
 /// Analisi: categorie, serie mensile, risparmio.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct AnalysisDto {
     pub period_label: String,
     pub top_expenses: Vec<CategoryDto>,
@@ -637,15 +595,13 @@ pub struct AnalysisDto {
 }
 
 /// Stato dell'applicazione.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct AppStateDto {
     pub app_name: String,
     pub version: String,
     pub base_currency: String,
     pub accounts: u32,
     pub categories: u32,
-    #[ts(type = "number")]
     pub entries: u64,
     pub first_entry: Option<String>,
     pub last_entry: Option<String>,
@@ -697,8 +653,7 @@ fn ofx_default_profile() -> BankProfile {
 }
 
 /// Mappatura modificabile di un estratto conto CSV.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ImportMappingDto {
     pub format: String,
     pub delimiter: String,
@@ -768,8 +723,7 @@ impl ImportMappingDto {
 }
 
 /// Movimento dell'anteprima.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ImportRowDto {
     pub date: String,
     pub description: String,
@@ -782,8 +736,7 @@ pub struct ImportRowDto {
 }
 
 /// Riga scartata con il motivo, da mostrare senza ambiguità.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct RejectedRowDto {
     pub row: usize,
     pub reason: String,
@@ -791,8 +744,7 @@ pub struct RejectedRowDto {
 }
 
 /// Totali del file, calcolati sui movimenti validi (duplicati inclusi).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ImportTotalsDto {
     pub income: MoneyDto,
     pub expenses: MoneyDto,
@@ -800,8 +752,7 @@ pub struct ImportTotalsDto {
 }
 
 /// Anteprima completa: file letto, mappatura, movimenti e scarti.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ImportPreviewDto {
     pub account_id: String,
     pub account_name: String,
@@ -823,8 +774,7 @@ pub struct ImportPreviewDto {
 }
 
 /// Esito della conferma, con lo stato aggiornato dell'archivio.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct ImportResultDto {
     pub batch_id: String,
     pub imported: usize,
@@ -834,8 +784,7 @@ pub struct ImportResultDto {
 }
 
 /// Batch di import persistente, con lo stato che la UI mostra.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ImportBatchDto {
     pub id: String,
     pub source_name: String,
@@ -847,8 +796,7 @@ pub struct ImportBatchDto {
 }
 
 /// Esito dell'annullamento di un batch, con lo stato aggiornato dell'archivio.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct ImportUndoResultDto {
     pub batch_id: String,
     pub removed: usize,
@@ -856,8 +804,7 @@ pub struct ImportUndoResultDto {
 }
 
 /// Regola di categorizzazione, con il nome della categoria già risolto.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct CategoryRuleDto {
     pub id: String,
     pub priority: i32,
@@ -865,32 +812,26 @@ pub struct CategoryRuleDto {
     pub pattern: String,
     pub category_id: String,
     pub category_name: String,
-    #[ts(type = "number | null")]
     pub min_minor: Option<i64>,
-    #[ts(type = "number | null")]
     pub max_minor: Option<i64>,
     pub enabled: bool,
 }
 
 /// Creazione o modifica di una regola. `id` assente crea, presente aggiorna.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct RuleInputDto {
     pub id: Option<String>,
     pub priority: i32,
     pub kind: String,
     pub pattern: String,
     pub category_id: String,
-    #[ts(type = "number | null")]
     pub min_minor: Option<i64>,
-    #[ts(type = "number | null")]
     pub max_minor: Option<i64>,
     pub enabled: bool,
 }
 
 /// Riga del registro in modalità riconciliazione.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ReconciliationRowDto {
     pub id: String,
     /// Id della riga di registro (posting), usato dal dettaglio della UI.
@@ -904,8 +845,7 @@ pub struct ReconciliationRowDto {
 }
 
 /// Stato della riconciliazione di un conto nel periodo.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ReconciliationDto {
     pub account_id: String,
     pub account_name: String,
@@ -922,33 +862,28 @@ pub struct ReconciliationDto {
 }
 
 /// Richiesta di lettura dello stato di riconciliazione.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ReconciliationRequest {
     pub account_id: String,
     pub start: String,
     pub end: String,
     /// Se assente, il confronto parte dal saldo del registro.
-    #[ts(type = "number | null")]
     pub statement_minor: Option<i64>,
 }
 
 /// Spunta o toglie la spunta a un gruppo di movimenti, in modo atomico.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ReconciliationUpdateRequest {
     pub account_id: String,
     pub start: String,
     pub end: String,
-    #[ts(type = "number | null")]
     pub statement_minor: Option<i64>,
     pub entry_ids: Vec<String>,
     pub reconciled: bool,
 }
 
 /// Tasso di cambio salvato, in forma leggibile.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct FxRateDto {
     pub date: String,
     pub base: String,
@@ -959,8 +894,7 @@ pub struct FxRateDto {
 }
 
 /// Tasso inserito o corretto dalla UI.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct FxRateInputDto {
     pub date: String,
     pub base: String,
@@ -969,8 +903,7 @@ pub struct FxRateInputDto {
 }
 
 /// Stato multi-valuta per la schermata Impostazioni.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct CurrencyStateDto {
     pub base: String,
     pub currencies: Vec<String>,
@@ -979,8 +912,7 @@ pub struct CurrencyStateDto {
 }
 
 /// Esito di un aggiornamento del feed BCE.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct FxFetchResultDto {
     pub source: String,
     pub date: String,
@@ -989,8 +921,7 @@ pub struct FxFetchResultDto {
 }
 
 /// Impostazioni di sicurezza persistite nell'archivio.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct SecurityStateDto {
     pub auto_lock_minutes: u32,
     pub privacy_mode: bool,
@@ -998,27 +929,23 @@ pub struct SecurityStateDto {
 }
 
 /// Richiesta di export di un backup cifrato.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct BackupExportRequest {
     pub password: String,
 }
 
 /// Backup cifrato pronto per il download o il salvataggio scelto dall'utente.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct BackupExportDto {
     pub file_name: String,
     pub created_at: String,
     pub content_base64: String,
-    #[ts(type = "number")]
     pub size: u64,
     pub sha256: String,
 }
 
 /// File scelto dall'utente e password del backup da ripristinare.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct BackupRestoreRequest {
     pub file_name: String,
     pub content_base64: String,
@@ -1026,70 +953,60 @@ pub struct BackupRestoreRequest {
 }
 
 /// Esito del ripristino: archivio sostituito e busta ricalcolata dal motore.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct BackupRestoreDto {
     pub bundle: DemoBundle,
-    #[ts(type = "number")]
     pub size: u64,
     pub sha256: String,
 }
 
 /// Cambio password: la password attuale viene verificata contro il portachiavi.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct PasswordChangeRequest {
     pub current_password: String,
     pub new_password: String,
 }
 
 /// Chiave di recupero mostrata una sola volta.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct RecoveryKeyDto {
     pub recovery_key: String,
 }
 
 /// Recupero dell'archivio: la chiave usata viene sostituita da una nuova.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct RecoveryUnlockRequest {
     pub recovery_key: String,
     pub new_password: String,
 }
 
 /// Esito del recupero desktop: archivio riaperto e nuova chiave da salvare.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct RecoveryUnlockDto {
     pub bundle: DemoBundle,
     pub recovery_key: String,
 }
 
 /// Interruttore persistito della Privacy Mode.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct PrivacyModeRequest {
     pub enabled: bool,
 }
 
 /// Verifica locale della password (usata dalla preview web per lo sblocco).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct VerifyPasswordRequest {
     pub password: String,
 }
 
 /// Intervallo di blocco automatico, in minuti.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct AutoLockRequest {
     pub minutes: u32,
 }
 
 /// Nuovo conto patrimoniale, con la sua valuta.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct NewAccountDto {
     pub name: String,
     pub kind: String,
@@ -1098,21 +1015,18 @@ pub struct NewAccountDto {
 }
 
 /// Conversione tra due conti in valute diverse, tramite conti tecnici.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ConversionInputDto {
     pub date: String,
     pub from_account_id: String,
     pub to_account_id: String,
-    #[ts(type = "number")]
     pub amount_minor: i64,
     /// Se assente si usa l'ultimo tasso salvato per la coppia.
     pub rate: Option<String>,
 }
 
 /// Esito di una conversione, già calcolato dal motore Rust.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ConversionResultDto {
     pub entry_id: String,
     pub date: String,
@@ -1124,8 +1038,7 @@ pub struct ConversionResultDto {
 }
 
 /// Risultato della conversione più lo stato aggiornato da mostrare subito.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct ConversionOutcomeDto {
     pub result: ConversionResultDto,
     pub bundle: DemoBundle,
@@ -1356,8 +1269,7 @@ fn base64_decode(text: &str) -> Result<Vec<u8>, ApiError> {
 }
 
 /// Nuova transazione inserita dalla UI.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct NewTransaction {
     pub date: String,
     pub amount_minor: i64,
@@ -1368,8 +1280,7 @@ pub struct NewTransaction {
 }
 
 /// Modifica di un movimento già registrato.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct UpdateTransaction {
     pub id: String,
     pub date: String,
@@ -1383,8 +1294,7 @@ pub struct UpdateTransaction {
 /// Modifica dei dati modificabili di un conto. Tipo, valuta e data di apertura
 /// restano immutabili dopo la creazione: cambiarli riscriverebbe la storia dei
 /// saldi già materializzati.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct UpdateAccountDto {
     pub id: String,
     pub name: String,
@@ -1394,8 +1304,7 @@ pub struct UpdateAccountDto {
 
 /// Esito di undo/redo: il client riceve sempre il bundle aggiornato e sa se la
 /// storia aveva davvero un passo da applicare.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct HistoryActionDto {
     pub applied: bool,
     pub bundle: DemoBundle,
@@ -4021,8 +3930,7 @@ fn month_label(date: NaiveDate) -> String {
 }
 
 /// Periodo già calcolato per l'anteprima.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct PeriodBundle {
     pub label: String,
     pub start: String,
@@ -4034,8 +3942,7 @@ pub struct PeriodBundle {
 }
 
 /// Busta completa per l'anteprima statica (nessun calcolo in TypeScript).
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../apps/cifra-desktop/src/bindings/")]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct DemoBundle {
     pub state: AppStateDto,
     pub periods: Vec<PeriodBundle>,
@@ -4119,68 +4026,6 @@ mod tests {
         let mut store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([9_u8; 32])).unwrap();
         seed_demo(&mut store).unwrap();
         Api::new(store, Currency::EUR)
-    }
-
-    #[test]
-    fn bindings_are_exported() {
-        let _ = AppStateDto::export();
-        let _ = AccountDto::export();
-        let _ = DemoBundle::export();
-        let _ = CategoryRuleDto::export();
-        let _ = RuleInputDto::export();
-        let _ = ReconciliationDto::export();
-        let _ = ReconciliationRequest::export();
-        let _ = ReconciliationUpdateRequest::export();
-        let _ = FxRateDto::export();
-        let _ = FxRateInputDto::export();
-        let _ = CurrencyStateDto::export();
-        let _ = FxFetchResultDto::export();
-        let _ = NewAccountDto::export();
-        let _ = ConversionInputDto::export();
-        let _ = ConversionResultDto::export();
-        let _ = ConversionOutcomeDto::export();
-        let _ = SecurityStateDto::export();
-        let _ = PasswordChangeRequest::export();
-        let _ = RecoveryKeyDto::export();
-        let _ = RecoveryUnlockRequest::export();
-        let _ = RecoveryUnlockDto::export();
-        let _ = PrivacyModeRequest::export();
-        let _ = VerifyPasswordRequest::export();
-        let _ = AutoLockRequest::export();
-        let _ = BackupExportRequest::export();
-        let _ = BackupExportDto::export();
-        let _ = BackupRestoreRequest::export();
-        let _ = BackupRestoreDto::export();
-        let _ = InvoiceDto::export();
-        let _ = BillingDto::export();
-        let _ = NewInvoiceDto::export();
-        let _ = InvoicePayDto::export();
-        trim_bindings();
-    }
-
-    /// `ts-rs` lascia uno spazio prima del ritorno a capo nelle righe lunghe.
-    /// Normalizziamo subito l'output, così la CI non vede un diff di soli
-    /// spazi e i file restano identici a quelli committati.
-    fn trim_bindings() {
-        let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../apps/cifra-desktop/src/bindings");
-        for entry in std::fs::read_dir(directory).unwrap() {
-            let path = entry.unwrap().path();
-            if path.extension().and_then(|value| value.to_str()) != Some("ts") {
-                continue;
-            }
-            let text = std::fs::read_to_string(&path).unwrap();
-            let trimmed = format!(
-                "{}\n",
-                text.lines()
-                    .map(str::trim_end)
-                    .collect::<Vec<_>>()
-                    .join("\n")
-            );
-            if trimmed != text {
-                std::fs::write(path, trimmed).unwrap();
-            }
-        }
     }
 
     #[test]
