@@ -67,11 +67,14 @@ pub struct Argon2Params {
 }
 
 impl Default for Argon2Params {
-    /// Default prudente per un desktop: 64 MiB, 3 passate, 1 lane.
-    /// TODO(M0-10): calibrazione misurata sul dispositivo, salvata in `app_meta`.
+    /// Calibrato su HP 250 G7 (i5-8265U, Windows 11): 96 MiB e 3 passate
+    /// danno 553,5 ms di mediana su tre prove, vicino al target di ~0,5 s.
+    /// 64 MiB/3 passate si fermano a 269,7 ms; 128 MiB/3 a 726,4 ms.
+    /// I parametri sono salvati nell'intestazione del portachiavi, quindi
+    /// cambiarli non rende illeggibili gli archivi esistenti.
     fn default() -> Self {
         Self {
-            memory_kib: 65536,
+            memory_kib: 98_304,
             iterations: 3,
             parallelism: 1,
         }
@@ -604,6 +607,14 @@ mod tests {
 
     fn params() -> Argon2Params {
         Argon2Params::for_tests()
+    }
+
+    #[test]
+    fn default_argon2_params_rispettano_il_budget() {
+        let params = Argon2Params::default();
+        assert!(params.memory_kib >= 65_536, "memoria sotto i 64 MiB");
+        assert!(params.iterations >= 3, "meno di 3 passate");
+        assert_eq!(params.parallelism, 1);
     }
 
     #[test]

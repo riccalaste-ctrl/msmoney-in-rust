@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "bun test",
+    "test": "bun test src",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "ladle": "ladle serve",
+    "ladle:build": "ladle build",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.2.5",
@@ -18,6 +21,9 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@ladle/react": "^5.1.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.1.7",
     "@tauri-apps/api": "^2.5.0",
     "@tauri-apps/cli": "^2.5.0",

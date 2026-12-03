@@ -2,5 +2,9 @@ target/
 **/target/
 node_modules/
 apps/cifra-desktop/dist/
+apps/cifra-desktop/build/
+apps/cifra-desktop/test-results/
+apps/cifra-desktop/playwright-report/
+*.tsbuildinfo
 *.log
 .cifra-dev/

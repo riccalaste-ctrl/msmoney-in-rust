@@ -28,6 +28,7 @@ mod billing;
 mod catalog;
 mod entries;
 mod importing;
+pub mod migration;
 mod overview;
 mod planning;
 mod schema;
@@ -35,6 +36,7 @@ mod schema;
 pub use accounts::AccountBalance;
 pub use catalog::CategoryUsage;
 pub use entries::{EntryFilter, PostingDetail};
+pub use migration::{dry_run as dry_run_legacy_migration, MigrationReport};
 pub use overview::OverviewFact;
 pub use schema::SCHEMA_VERSION;
 

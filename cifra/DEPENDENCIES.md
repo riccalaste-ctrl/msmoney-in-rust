@@ -48,6 +48,9 @@ presente nel workspace nuovo. Verifica automatica: `cargo xtask graph`.
 | `@tauri-apps/cli` | 2 | comandi di sviluppo (solo dev) | MIT OR Apache-2.0 |
 | `@fontsource-variable/instrument-sans` | 5 | font UI in `woff2` locale | OFL-1.1 |
 | `@fontsource/newsreader` | 5 | font dei titoli in `woff2` locale | OFL-1.1 |
+| `@ladle/react` | 5.1.1 (solo dev) | storie dei componenti e pagina di prova per l'accessibilità | MIT |
+| `@playwright/test` | 1.65.2 (solo dev) | test end-to-end della pagina Ladle | Apache-2.0 |
+| `@axe-core/playwright` | 4.14.1 (solo dev) | controllo automatico WCAG sulle storie; porta `axe-core` MPL-2.0, mai in produzione | MPL-2.0 |
 
 ## Asset
 

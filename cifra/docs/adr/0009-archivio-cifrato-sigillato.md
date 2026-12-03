@@ -66,8 +66,23 @@ una password dedicata e intestazione in chiaro (data, versione, parametri).
   coperto dalla sostituzione atomica, ma non esiste un journal cifrato.
 - La migrazione a SQLCipher, se un giorno servisse, richiede di rileggere
   l'immagine e ricreare il file: il formato è già isolato dietro `Store`.
-- Il parametro Argon2id (64 MiB, 3 passate) è il default prudente, **non**
-  calibrato sul dispositivo: TODO(M0-10).
+- Il parametro Argon2id è stato calibrato sul dispositivo (HP 250 G7,
+  i5-8265U, Windows 11 26300) con `cargo run --release -p cifra-crypto
+  --example argon2_calibrate`, mediana di tre prove:
+
+  | Memoria | Passate | Mediana |
+  |---:|---:|---:|
+  | 64 MiB | 3 | 269,7 ms |
+  | 96 MiB | 3 | **553,5 ms** |
+  | 128 MiB | 3 | 726,4 ms |
+  | 64 MiB | 4 | 398,0 ms |
+  | 96 MiB | 4 | 683,4 ms |
+  | 128 MiB | 4 | 976,4 ms |
+
+  Il default è **96 MiB, 3 passate, 1 lane**: rispetta i minimi richiesti
+  (≥ 64 MiB, ≥ 3 passate) e si avvicina al target di ~0,5 s. I parametri
+  restano scritti nell'intestazione del portachiavi, quindi un archivio
+  creato con valori diversi resta leggibile.
 
 ## Alternative scartate
 

@@ -43,7 +43,13 @@ describe("catalogo delle traduzioni", () => {
       for (const entry of readdirSync(directory, { withFileTypes: true })) {
         const path = join(directory, entry.name);
         if (entry.isDirectory()) walk(path);
-        else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.endsWith(".test.ts") && !entry.name.endsWith(".test.tsx")) {
+        else if (
+          /\.(ts|tsx)$/.test(entry.name) &&
+          !entry.name.endsWith(".test.ts") &&
+          !entry.name.endsWith(".test.tsx") &&
+          // Le storie Ladle sono fixture di sviluppo, non UI di prodotto.
+          !entry.name.endsWith(".stories.tsx")
+        ) {
           files.push(path);
         }
       }
@@ -119,7 +125,13 @@ describe("catalogo delle traduzioni", () => {
       for (const entry of readdirSync(directory, { withFileTypes: true })) {
         const path = join(directory, entry.name);
         if (entry.isDirectory()) walk(path);
-        else if (/\.(tsx|ts)$/.test(entry.name) && !entry.name.endsWith(".test.ts") && !entry.name.endsWith(".test.tsx")) {
+        else if (
+          /\.(tsx|ts)$/.test(entry.name) &&
+          !entry.name.endsWith(".test.ts") &&
+          !entry.name.endsWith(".test.tsx") &&
+          // Le storie Ladle sono fixture di sviluppo, non UI di prodotto.
+          !entry.name.endsWith(".stories.tsx")
+        ) {
           files.push(path);
         }
       }

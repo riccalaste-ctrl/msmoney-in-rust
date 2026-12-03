@@ -4155,6 +4155,32 @@ mod tests {
         let _ = BillingDto::export();
         let _ = NewInvoiceDto::export();
         let _ = InvoicePayDto::export();
+        trim_bindings();
+    }
+
+    /// `ts-rs` lascia uno spazio prima del ritorno a capo nelle righe lunghe.
+    /// Normalizziamo subito l'output, così la CI non vede un diff di soli
+    /// spazi e i file restano identici a quelli committati.
+    fn trim_bindings() {
+        let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../apps/cifra-desktop/src/bindings");
+        for entry in std::fs::read_dir(directory).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().and_then(|value| value.to_str()) != Some("ts") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            let trimmed = format!(
+                "{}\n",
+                text.lines()
+                    .map(str::trim_end)
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            );
+            if trimmed != text {
+                std::fs::write(path, trimmed).unwrap();
+            }
+        }
     }
 
     #[test]

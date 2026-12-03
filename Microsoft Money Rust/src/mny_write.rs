@@ -1776,32 +1776,27 @@ mod tests {
         }
     }
 
-    /// La pagina riscritta non deve conservare i byte delle righe vecchie:
-    /// con i residui Money va in «Internal application error.» al salvataggio.
+    /// Riscrivere meno righe deve lasciare una pagina valida: il round-trip
+    /// restituisce esattamente le righe scritte, senza far riemergere le
+    /// vecchie. La struttura dello spazio libero MSISAM resta quella del
+    /// file: non si azzera la pagina (farlo la rende illeggibile a Money).
     #[test]
-    fn riscrivere_meno_righe_azzera_la_pagina() {
+    fn riscrivere_meno_righe_round_trip() {
         let percorso = percorso("valuta_estera.mny");
         let mut archivio = MnyWrite::open(&percorso).expect("fixture");
         let grezze = archivio.row_bytes("hcat").expect("righe");
         assert!(grezze.len() > 3, "servono righe da ridurre");
-        let pagina = archivio.pages_of("hcat")[0];
 
         let scritte = archivio.write_rows("hcat", &grezze[..2]).expect("riscrittura");
         assert_eq!(scritte, 2);
 
-        let p = archivio.page(pagina);
-        let slot = u16::from_le_bytes([p[12], p[13]]) as usize;
-        assert_eq!(slot, 2, "gli slot devono essere quelli scritti");
-        let libero = u16::from_le_bytes([p[2], p[3]]) as usize;
-        let inizio_dati = p.len() - (p.len() - libero);
-        for (i, byte) in p.iter().enumerate().skip(PAGE_HEADER + slot * 2) {
-            if i < inizio_dati {
-                assert_eq!(*byte, 0, "residuo vecchio al byte {i}");
-            }
-        }
-        // E le righe riscritte si rileggono davvero.
         let rilette = archivio.row_bytes("hcat").expect("righe");
-        assert_eq!(rilette, grezze[..2].to_vec());
+        assert_eq!(
+            rilette,
+            grezze[..2].to_vec(),
+            "il round-trip deve restituire solo le righe scritte"
+        );
+        assert_eq!(rilette.len(), 2, "nessuna riga vecchia deve riemergere");
     }
 
     /// Il criterio della fase 1: la riga scomposta e ricomposta deve essere
