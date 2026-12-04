@@ -64,3 +64,32 @@ jobs:
       - run: bun run ladle:build
       - run: bun x playwright install chromium
       - run: bun run e2e
+
+  benchmark-core:
+    name: Benchmark core (bloccante)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cifra
+      - name: Panoramica 500k posting (< 150 ms)
+        working-directory: cifra
+        run: cargo run --release -p cifra-api --example overview_perf -- 500000
+
+  benchmark-ui:
+    name: Benchmark UI (bloccante)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: cifra/apps/cifra-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun x playwright install chromium
+      - name: Scroll registro 100k righe (60 fps)
+        run: bun run e2e:perf
