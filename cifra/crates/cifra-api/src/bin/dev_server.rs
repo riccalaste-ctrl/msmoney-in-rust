@@ -86,7 +86,16 @@ fn dev_password() -> String {
 }
 
 fn current_bundle(api: &Api) -> Result<DemoBundle, cifra_api::ApiError> {
-    bundle_for(api, chrono::Utc::now().date_naive())
+    bundle_for(api, today())
+}
+
+/// La preview e2e può fissare il giorno per rendere deterministici i dati
+/// derivati dalla data (per esempio i giorni di ritardo delle fatture).
+fn today() -> chrono::NaiveDate {
+    std::env::var("CIFRA_DEV_TODAY")
+        .ok()
+        .and_then(|value| chrono::NaiveDate::parse_from_str(value.trim(), "%Y-%m-%d").ok())
+        .unwrap_or_else(|| chrono::Utc::now().date_naive())
 }
 
 fn dev_dir() -> PathBuf {
@@ -194,7 +203,7 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                     )
                 }
             };
-            match bundle_for(&guard, chrono::Utc::now().date_naive()) {
+            match bundle_for(&guard, today()) {
                 Ok(bundle) => respond_json(&mut stream, 200, &bundle),
                 Err(error) => respond_error(&mut stream, error),
             }

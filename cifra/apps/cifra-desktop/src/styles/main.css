@@ -306,6 +306,14 @@ table.grid tbody tr:last-child td {
   scrollbar-color: var(--border-strong) transparent;
 }
 
+/* A viewport ristretto la tabella larga resta dentro la propria regione
+   scrollabile: senza paint containment l'overflow raggiunge la pagina. */
+@media (max-width: 767px) {
+  .scroll-contained {
+    contain: paint;
+  }
+}
+
 .fade-in {
   animation: fade-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }

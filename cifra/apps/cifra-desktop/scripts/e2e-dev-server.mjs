@@ -14,7 +14,13 @@ rmSync(resolve(root, "target/cifra-e2e"), { recursive: true, force: true });
 
 const child = spawn("cargo", ["run", "-q", "-p", "cifra-api", "--bin", "dev_server"], {
   cwd: root,
-  env: { ...process.env, CIFRA_DEV_DIR: "target/cifra-e2e" },
+  env: {
+    ...process.env,
+    CIFRA_DEV_DIR: "target/cifra-e2e",
+    // I giorni di ritardo delle fatture dipendono dal giorno del server:
+    // fissarlo rende riproducibili i riferimenti visivi.
+    CIFRA_DEV_TODAY: "2026-12-03",
+  },
   stdio: "inherit",
 });
 

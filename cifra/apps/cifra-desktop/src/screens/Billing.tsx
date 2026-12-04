@@ -210,7 +210,7 @@ export function Billing({ bundle, privacy, onBundle }: ScreenProps) {
       </Card>
 
       <Card
-        className="col-span-12 xl:col-span-8"
+        className="col-span-12 min-w-0 xl:col-span-8"
         title={it.billing.invoices}
         action={
           <label className="flex items-center gap-2 text-[11px] text-muted">

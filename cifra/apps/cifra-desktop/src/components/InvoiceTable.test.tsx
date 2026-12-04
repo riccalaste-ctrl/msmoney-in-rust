@@ -80,5 +80,8 @@ describe("partite di fatturazione", () => {
     const html = table();
     expect(html).toContain("<caption");
     expect(html).toContain('scope="col"');
+    expect(html).toContain('role="region"');
+    expect(html).toContain('tabindex="0"');
+    expect(html).toContain('aria-label="Invoices"');
   });
 });

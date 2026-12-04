@@ -1359,7 +1359,12 @@ export function Settings({
                   {it.settings.ratesEmpty}
                 </p>
               ) : (
-                <div className="mt-2 max-h-[30vh] overflow-auto rounded-[8px] border border-line">
+                <div
+                  className="mt-2 max-h-[30vh] overflow-auto rounded-[8px] border border-line"
+                  role="region"
+                  aria-label={it.settings.ratesTitle}
+                  tabIndex={0}
+                >
                   <table className="grid" aria-label={it.settings.ratesTitle}>
                     <thead><tr><th>{it.settings.rateDate}</th><th>{tr("Coppia")}</th><th>{tr("Tasso")}</th><th>{it.settings.rateSource}</th></tr></thead>
                     <tbody>
