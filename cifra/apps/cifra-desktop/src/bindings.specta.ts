@@ -358,13 +358,6 @@ export type HistoryActionDto = {
 	bundle: DemoBundle,
 };
 
-/**  Punto storico del patrimonio. */
-export type HistoryPointDto = {
-	date: string,
-	label: string,
-	value: MoneyDto,
-};
-
 /**  Batch di import persistente, con lo stato che la UI mostra. */
 export type ImportBatchDto = {
 	id: string,
@@ -478,6 +471,14 @@ export type IncomeCalendarItemDto = {
 	/**  Vero per una data successiva alla fine del periodo scelto. */
 	scheduled: boolean,
 	security_id: string | null,
+};
+
+/**  Indice dei prezzi usato per i valori reali. */
+export type InflationDto = {
+	area: string,
+	on_date: string,
+	index: string,
+	source: string,
 };
 
 /**  Insight locale con motivazione visibile. */
@@ -1104,5 +1105,26 @@ export type WealthDto = {
 	as_of: string,
 	net_worth: NetWorthDto,
 	assets: AssetDto[],
-	history: HistoryPointDto[],
+	history: WealthHistoryPointDto[],
+	/**  Presente solo se esiste un indice alla data corrente. */
+	inflation: InflationDto | null,
+};
+
+/**
+ *  Punto storico del patrimonio, completo per la macchina del tempo.
+ * 
+ *  `real_net` è assente quando manca un indice dei prezzi alla data del punto
+ *  o alla data corrente: il client non deve dedurre valori reali mancanti.
+ */
+export type WealthHistoryPointDto = {
+	date: string,
+	label: string,
+	net: MoneyDto,
+	real_net: MoneyDto | null,
+	liquid: MoneyDto,
+	invested: MoneyDto,
+	other_assets: MoneyDto,
+	assets: MoneyDto,
+	liabilities: MoneyDto,
+	asset_items: AssetDto[],
 };

@@ -8,8 +8,8 @@ use super::{first_of_month, ApiError};
 use chrono::{Datelike, Months, NaiveDate};
 use cifra_domain::{
     Account, AccountKind, Budget, Cadence, Category, CategoryId, CategoryKind, CategoryRule,
-    IncomeEvent, IncomeEventKind, Invoice, JournalEntry, Loan, LoanKind, RuleKind, Security,
-    SecurityKind, ValuationKind,
+    IncomeEvent, IncomeEventKind, InflationPoint, Invoice, JournalEntry, Loan, LoanKind, RuleKind,
+    Security, SecurityKind, ValuationKind,
 };
 use cifra_money::{Currency, Money};
 use cifra_store::Store;
@@ -489,18 +489,62 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
         })?;
     }
 
-    store.insert_valuation(&cifra_domain::AssetValuation::new(
-        ValuationKind::Property,
-        "Casa di proprietà",
-        today,
-        Money::from_minor(28500000, Currency::EUR),
-    ))?;
-    store.insert_valuation(&cifra_domain::AssetValuation::new(
-        ValuationKind::Vehicle,
-        "Auto familiare",
-        today,
-        Money::from_minor(1450000, Currency::EUR),
-    ))?;
+    let one_year_ago = today
+        .checked_sub_months(Months::new(12))
+        .ok_or_else(|| ApiError::Invalid("data".into()))?;
+    for (kind, label, opening_value, last_year_value, current_value) in [
+        (
+            ValuationKind::Property,
+            "Casa di proprietà",
+            25_000_000,
+            26_500_000,
+            28_500_000,
+        ),
+        (
+            ValuationKind::Vehicle,
+            "Auto familiare",
+            1_950_000,
+            1_780_000,
+            1_450_000,
+        ),
+        (
+            ValuationKind::Tfr,
+            "TFR maturato",
+            1_200_000,
+            1_520_000,
+            1_800_000,
+        ),
+    ] {
+        for (on, value) in [
+            (opening, opening_value),
+            (one_year_ago, last_year_value),
+            (today, current_value),
+        ] {
+            store.insert_valuation(&cifra_domain::AssetValuation::new(
+                kind,
+                label,
+                on,
+                Money::from_minor(value, Currency::EUR),
+            ))?;
+        }
+    }
+
+    // Serie dimostrativa mensile (base 100), non un dato ufficiale: serve a
+    // mostrare la macchina del tempo reale e viene dichiarata con source demo.
+    let first_inflation = first_of_month(today)?;
+    for months_ago in (0..=23_u32).rev() {
+        let on_date = first_inflation
+            .checked_sub_months(Months::new(months_ago))
+            .ok_or_else(|| ApiError::Invalid("data".into()))?;
+        let position = 23 - months_ago;
+        let mut point = InflationPoint::new(
+            "IT",
+            on_date,
+            Decimal::new(1000 + i64::from(position) * 2, 1),
+        );
+        point.source = "demo".into();
+        store.insert_inflation_point(&point)?;
+    }
 
     store.insert_loan(&loan)?;
     let mut emergency = cifra_domain::Goal::new(

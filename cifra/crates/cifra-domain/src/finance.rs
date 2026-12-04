@@ -413,6 +413,29 @@ impl AssetValuation {
     }
 }
 
+/// Osservazione dell'indice dei prezzi al consumo (base 100 libera, source
+/// esplicita). Il valore reale è calcolato solo se esiste un'osservazione alla
+/// data; il dominio non inventa indici mancanti.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InflationPoint {
+    /// Area statistica, ad esempio `IT` o `EU`. Non è la valuta.
+    pub area: String,
+    pub on_date: NaiveDate,
+    pub index: Decimal,
+    pub source: String,
+}
+
+impl InflationPoint {
+    pub fn new(area: impl Into<String>, on_date: NaiveDate, index: Decimal) -> Self {
+        Self {
+            area: area.into(),
+            on_date,
+            index,
+            source: "manuale".to_string(),
+        }
+    }
+}
+
 /// Obiettivo di pianificazione (casa, pensione, studi).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Goal {

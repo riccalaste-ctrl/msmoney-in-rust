@@ -21,11 +21,11 @@ use cifra_domain::{
 };
 use cifra_engine as engine;
 use cifra_import::{BankProfile, ColumnMap, Format};
-use cifra_invest::yield_on_cost;
 use cifra_invest::{
     lots::{dispose, DisposalOutcome, LotPosition},
     portfolio as invest_portfolio, Position,
 };
+use cifra_invest::{real_value, yield_on_cost};
 use cifra_market as market;
 use cifra_money::{Currency, Money, MoneyError, RoundingPolicy};
 use cifra_report::{Report, Section, Table};
@@ -714,12 +714,31 @@ pub struct AssetDto {
     pub source: String,
 }
 
-/// Punto storico del patrimonio.
+/// Punto storico del patrimonio, completo per la macchina del tempo.
+///
+/// `real_net` è assente quando manca un indice dei prezzi alla data del punto
+/// o alla data corrente: il client non deve dedurre valori reali mancanti.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-pub struct HistoryPointDto {
+pub struct WealthHistoryPointDto {
     pub date: String,
     pub label: String,
-    pub value: MoneyDto,
+    pub net: MoneyDto,
+    pub real_net: Option<MoneyDto>,
+    pub liquid: MoneyDto,
+    pub invested: MoneyDto,
+    pub other_assets: MoneyDto,
+    pub assets: MoneyDto,
+    pub liabilities: MoneyDto,
+    pub asset_items: Vec<AssetDto>,
+}
+
+/// Indice dei prezzi usato per i valori reali.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct InflationDto {
+    pub area: String,
+    pub on_date: String,
+    pub index: String,
+    pub source: String,
 }
 
 /// Patrimonio dettagliato.
@@ -728,7 +747,9 @@ pub struct WealthDto {
     pub as_of: String,
     pub net_worth: NetWorthDto,
     pub assets: Vec<AssetDto>,
-    pub history: Vec<HistoryPointDto>,
+    pub history: Vec<WealthHistoryPointDto>,
+    /// Presente solo se esiste un indice alla data corrente.
+    pub inflation: Option<InflationDto>,
 }
 
 /// Rata del piano di ammortamento.
@@ -3563,30 +3584,53 @@ impl Api {
             .unwrap_or(as_of);
         let history_period = Period::new(start, as_of)?;
         let history = engine::net_worth_history(&self.store, history_period, self.base)?;
-        let valuations = self.store.valuations_at(as_of)?;
-        let assets = valuations
+        let current_inflation = self.store.inflation_at(as_of)?;
+        let mut points = Vec::with_capacity(history.len());
+        for (date, snapshot) in &history {
+            let point_inflation = self.store.inflation_at(*date)?;
+            let real_net = match (&current_inflation, point_inflation) {
+                (Some(current), Some(point)) => Some(MoneyDto::from(&real_money(
+                    snapshot.net,
+                    current.index,
+                    point.index,
+                )?)),
+                _ => None,
+            };
+            points.push(WealthHistoryPointDto {
+                date: format_date(*date),
+                label: month_label(*date),
+                net: MoneyDto::from(&snapshot.net),
+                real_net,
+                liquid: MoneyDto::from(&snapshot.liquid),
+                invested: MoneyDto::from(&snapshot.invested),
+                other_assets: MoneyDto::from(&snapshot.other_assets),
+                assets: MoneyDto::from(&snapshot.assets),
+                liabilities: MoneyDto::from(&snapshot.liabilities),
+                asset_items: self
+                    .store
+                    .valuations_at(*date)?
+                    .iter()
+                    .map(asset_dto)
+                    .collect(),
+            });
+        }
+        let assets = self
+            .store
+            .valuations_at(as_of)?
             .iter()
-            .map(|valuation| AssetDto {
-                label: valuation.label.clone(),
-                kind: format!("{:?}", valuation.kind).to_lowercase(),
-                kind_label: valuation.kind.label_it().to_string(),
-                value: MoneyDto::from(&valuation.value),
-                valued_on: format_date(valuation.valued_on),
-                source: valuation.source.clone(),
-            })
+            .map(asset_dto)
             .collect();
         Ok(WealthDto {
             as_of: format_date(as_of),
             net_worth: net_worth_dto(&net_worth),
             assets,
-            history: history
-                .iter()
-                .map(|(date, value)| HistoryPointDto {
-                    date: format_date(*date),
-                    label: month_label(*date),
-                    value: MoneyDto::from(value),
-                })
-                .collect(),
+            history: points,
+            inflation: current_inflation.map(|point| InflationDto {
+                area: point.area,
+                on_date: format_date(point.on_date),
+                index: format_decimal(point.index),
+                source: point.source,
+            }),
         })
     }
 
@@ -5459,6 +5503,27 @@ fn net_worth_dto(net: &engine::NetWorth) -> NetWorthDto {
         liabilities: MoneyDto::from(&net.liabilities),
         net: MoneyDto::from(&net.net),
     }
+}
+
+fn asset_dto(valuation: &cifra_domain::AssetValuation) -> AssetDto {
+    AssetDto {
+        label: valuation.label.clone(),
+        kind: format!("{:?}", valuation.kind).to_lowercase(),
+        kind_label: valuation.kind.label_it().to_string(),
+        value: MoneyDto::from(&valuation.value),
+        valued_on: format_date(valuation.valued_on),
+        source: valuation.source.clone(),
+    }
+}
+
+/// Esprime un importo storico in euro di oggi: `nominale × CPI_oggi / CPI_data`.
+fn real_money(nominal: Money, cpi_today: Decimal, cpi_point: Decimal) -> Result<Money, ApiError> {
+    let value = real_value(Decimal::from(nominal.minor()), cpi_today, cpi_point);
+    let minor = value
+        .round()
+        .to_i64()
+        .ok_or_else(|| ApiError::Invalid("valore reale fuori intervallo".into()))?;
+    Ok(Money::from_minor(minor, nominal.currency()))
 }
 
 fn flow_dto(flow: &engine::MonthlyFlow) -> MonthlyFlowDto {
@@ -7454,6 +7519,76 @@ mod tests {
         assert_eq!(passive.forecast_12m.minor, 715_000, "2.150 + 5.000");
         assert_eq!(passive.forecast_basis, "scheduled");
         assert_eq!(passive.trailing.minor, 320_000, "lo storico non cambia");
+    }
+
+    #[test]
+    fn wealth_time_machine_exposes_real_values_and_dated_valuations() {
+        let api = demo_api();
+        let wealth = api
+            .wealth(NaiveDate::from_ymd_opt(2026, 11, 30).unwrap())
+            .unwrap();
+        assert_eq!(wealth.history.len(), 24);
+        assert_eq!(wealth.as_of, "30/11/2026");
+        let inflation = wealth.inflation.as_ref().expect("indice demo presente");
+        assert_eq!(inflation.index, "104,6");
+        assert_eq!(inflation.source, "demo");
+
+        let first = wealth.history.first().unwrap();
+        let last = wealth.history.last().unwrap();
+        assert_eq!(last.date, "30/11/2026");
+        assert_eq!(last.net.minor, wealth.net_worth.net.minor);
+        assert_eq!(last.assets.minor, wealth.net_worth.assets.minor);
+        assert_eq!(last.real_net.as_ref().unwrap().minor, last.net.minor);
+        assert!(
+            first.real_net.as_ref().unwrap().minor > first.net.minor,
+            "gli euro del 2024 valgono più di quelli del 2026"
+        );
+        assert!(first.liquid.minor > 0);
+        assert!(first.other_assets.minor > 0);
+
+        let property = |point: &WealthHistoryPointDto| {
+            point
+                .asset_items
+                .iter()
+                .find(|asset| asset.label == "Casa di proprietà")
+                .unwrap()
+                .value
+                .minor
+        };
+        assert!(property(last) > property(first));
+        assert!(last
+            .asset_items
+            .iter()
+            .any(|asset| asset.kind_label == "TFR" && asset.value.minor == 1_800_000));
+        assert_eq!(
+            last.asset_items.len(),
+            wealth.assets.len(),
+            "la voce selezionata ha le stesse valutazioni correnti"
+        );
+    }
+
+    #[test]
+    fn wealth_without_inflation_never_invents_real_values() {
+        let mut store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([5_u8; 32])).unwrap();
+        let opening = NaiveDate::from_ymd_opt(2025, 1, 1).unwrap();
+        store
+            .insert_account(&Account::new(
+                AccountKind::Asset,
+                "Conto",
+                Currency::EUR,
+                opening,
+            ))
+            .unwrap();
+        let api = Api::new(store, Currency::EUR);
+        let wealth = api
+            .wealth(NaiveDate::from_ymd_opt(2026, 11, 30).unwrap())
+            .unwrap();
+        assert!(wealth.inflation.is_none());
+        assert_eq!(wealth.history.len(), 24);
+        assert!(
+            wealth.history.iter().all(|point| point.real_net.is_none()),
+            "senza CPI nessun valore reale viene dedotto"
+        );
     }
 
     #[test]

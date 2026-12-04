@@ -81,7 +81,10 @@ export function Overview({ bundle, period, privacy, onNavigate, onOpenLedger, on
           <Money value={netWorth.net} privacy={privacy} />
         </div>
         <div className="mt-3">
-          <Sparkline points={bundle.wealth.history} privacy={privacy} />
+          <Sparkline
+            points={bundle.wealth.history.map((point) => ({ date: point.date, label: point.label, value: point.net }))}
+            privacy={privacy}
+          />
         </div>
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[12px]">
           <div>

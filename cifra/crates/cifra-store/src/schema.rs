@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 7;
+pub const SCHEMA_VERSION: u32 = 8;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -16,6 +16,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (5, MIGRATION_5),
     (6, MIGRATION_6),
     (7, MIGRATION_7),
+    (8, MIGRATION_8),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -592,4 +593,19 @@ CREATE TABLE income_event (
 );
 CREATE INDEX idx_income_event_date ON income_event (paid_on);
 CREATE INDEX idx_income_event_security ON income_event (security_id, paid_on);
+"#;
+
+/// v8 — indice dei prezzi al consumo per i valori reali dello stato patrimoniale.
+///
+/// L'indice è un dato versionato e datato, non una costante nel codice: la UI
+/// mostra il valore reale solo quando esiste un'indice alla data richiesta.
+pub const MIGRATION_8: &str = r#"
+CREATE TABLE inflation_index (
+    area        TEXT NOT NULL,
+    on_date     TEXT NOT NULL,
+    index_value TEXT NOT NULL,
+    source      TEXT NOT NULL,
+    PRIMARY KEY (area, on_date, source)
+);
+CREATE INDEX idx_inflation_date ON inflation_index (on_date);
 "#;

@@ -29,6 +29,7 @@ mod catalog;
 mod entries;
 mod importing;
 mod income;
+mod inflation;
 pub mod migration;
 mod overview;
 mod planning;
@@ -543,7 +544,8 @@ mod tests {
     use super::*;
     use chrono::NaiveDate;
     use cifra_domain::{
-        Account, AccountKind, BatchStatus, Category, CategoryKind, ImportBatch, JournalEntry,
+        Account, AccountKind, BatchStatus, Category, CategoryKind, ImportBatch, InflationPoint,
+        JournalEntry,
     };
     use cifra_money::{Currency, Money};
 
@@ -1025,6 +1027,10 @@ mod tests {
             store.conn.execute("DROP TABLE income_event", []).unwrap();
             store
                 .conn
+                .execute("DROP TABLE inflation_index", [])
+                .unwrap();
+            store
+                .conn
                 .execute("DELETE FROM schema_migration WHERE version >= 5", [])
                 .unwrap();
             let entry = JournalEntry::transfer(
@@ -1385,5 +1391,38 @@ mod tests {
         let (name, json) = store.import_profile("Data|Importo").unwrap().unwrap();
         assert_eq!(name, "Profilo aggiornato");
         assert_eq!(json, r#"{"delimiter":","}"#);
+    }
+
+    #[test]
+    fn inflation_points_pick_the_latest_observation_not_after_the_date() {
+        let mut store = test_store();
+        store
+            .insert_inflation_point(&InflationPoint::new(
+                "IT",
+                date(2026, 1, 1),
+                rust_decimal::Decimal::new(1015, 1),
+            ))
+            .unwrap();
+        store
+            .insert_inflation_point(&InflationPoint::new(
+                "IT",
+                date(2026, 3, 1),
+                rust_decimal::Decimal::new(1025, 1),
+            ))
+            .unwrap();
+        assert_eq!(
+            store
+                .inflation_at(date(2026, 2, 15))
+                .unwrap()
+                .unwrap()
+                .index,
+            rust_decimal::Decimal::new(1015, 1)
+        );
+        assert_eq!(
+            store.inflation_at(date(2026, 3, 1)).unwrap().unwrap().index,
+            rust_decimal::Decimal::new(1025, 1)
+        );
+        assert!(store.inflation_at(date(2025, 12, 31)).unwrap().is_none());
+        assert_eq!(store.inflation_points().unwrap().len(), 2);
     }
 }

@@ -165,7 +165,7 @@ pub fn net_worth_history(
     store: &Store,
     period: Period,
     base: Currency,
-) -> Result<Vec<(NaiveDate, Money)>, EngineError> {
+) -> Result<Vec<(NaiveDate, NetWorth)>, EngineError> {
     let mut points = Vec::new();
     let mut cursor = NaiveDate::from_ymd_opt(period.start.year(), period.start.month(), 1)
         .ok_or_else(|| EngineError::Invalid("data iniziale".into()))?;
@@ -174,7 +174,7 @@ pub fn net_worth_history(
             .checked_add_months(Months::new(1))
             .ok_or_else(|| EngineError::Invalid("data finale".into()))?;
         let sample = next.pred_opt().unwrap_or(cursor).min(period.end);
-        points.push((sample, net_worth(store, sample, base)?.net));
+        points.push((sample, net_worth(store, sample, base)?));
         cursor = next;
     }
     Ok(points)

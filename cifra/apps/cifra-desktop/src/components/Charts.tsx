@@ -1,7 +1,9 @@
-import type { HistoryPointDto } from "../bindings.specta";
+import type { MoneyDto } from "../bindings.specta";
 import type { MonthlyFlowDto } from "../bindings.specta";
 import { formatMoney, formatMonthShort } from "../lib/format";
 import { tr } from "../lib/i18n";
+
+type SparkPoint = { date: string; label: string; value: MoneyDto };
 
 export function Sparkline({
   points,
@@ -10,7 +12,7 @@ export function Sparkline({
   privacy = false,
   ariaLabel,
 }: {
-  points: HistoryPointDto[];
+  points: SparkPoint[];
   width?: number;
   height?: number;
   privacy?: boolean;

@@ -1,0 +1,79 @@
+import { beforeEach, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { ScreenProps } from "../App";
+import type { DemoBundle } from "../bindings.specta";
+import { demo } from "../lib/demo";
+import { setLocale } from "../lib/i18n";
+import { Wealth } from "./Wealth";
+
+beforeEach(() => {
+  setLocale("it");
+});
+
+const security = {
+  auto_lock_minutes: 5,
+  privacy_mode: false,
+  password_min_length: 8,
+};
+
+function props(bundle: DemoBundle = demo, privacy = false): ScreenProps {
+  return {
+    bundle,
+    period: bundle.periods[0],
+    privacy,
+    section: "summary",
+    onNavigate: () => {},
+    onOpenLedger: () => {},
+    theme: "light",
+    density: "comfortable",
+    onTheme: () => {},
+    onDensity: () => {},
+    onPrivacy: () => {},
+    onBundle: () => {},
+    security,
+    onSecurity: () => {},
+    onLock: () => {},
+    locale: "it",
+    onLocale: () => {},
+  };
+}
+
+test("la sintesi espone macchina del tempo, nominale, reale e tabella alternativa", () => {
+  const page = renderToStaticMarkup(<Wealth {...props()} />);
+  expect(page).toContain("Macchina del tempo");
+  expect(page).toContain('aria-label="Data dello stato patrimoniale"');
+  expect(page).toContain("Nominale");
+  expect(page).toContain("Reale (euro di oggi)");
+  expect(page).toContain("Indice prezzi IT");
+  expect(page).toContain("Tabella dei valori del patrimonio");
+  expect(page).toContain("Valori del patrimonio nel tempo");
+  expect(page.match(/<tr>/g)?.length ?? 0).toBeGreaterThanOrEqual(24);
+});
+
+test("le voci patrimoniali usano le valutazioni datate, incluso il TFR", () => {
+  const page = renderToStaticMarkup(<Wealth {...props()} section="assets" />);
+  expect(page).toContain("Casa di proprietà");
+  expect(page).toContain("Auto familiare");
+  expect(page).toContain("TFR maturato");
+  expect(page).toContain("Immobile");
+  expect(page).toContain("Veicolo");
+  expect(page).toContain("TFR");
+  expect(page).toContain("Valutazioni al 30/11/2026");
+});
+
+test("senza indice prezzi i valori reali restano nascosti", () => {
+  const bundle = structuredClone(demo);
+  bundle.wealth.inflation = null;
+  for (const point of bundle.wealth.history) point.real_net = null;
+  const page = renderToStaticMarkup(<Wealth {...props(bundle)} />);
+  expect(page).toContain("Indice dei prezzi non disponibile: i valori reali restano nascosti.");
+  expect(page).not.toContain("Indice prezzi IT");
+  expect(page).toContain("—");
+});
+
+test("la privacy nasconde importi e valori reali ma non le etichette", () => {
+  const page = renderToStaticMarkup(<Wealth {...props(demo, true)} />);
+  expect(page).toContain("Reale (euro di oggi)");
+  expect(page).toContain("•••••");
+  expect(page).not.toContain("3.200,00");
+});
