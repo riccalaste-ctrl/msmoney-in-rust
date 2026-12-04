@@ -46,7 +46,7 @@ manca almeno una verifica richiesta dal «Fatto quando».
 | M2-09 | `[x]` | insight con motivazione, silenziamento persistente e ripristino; audit in `docs/audit/06-accessibilita-insight.md` |
 | M3-06 | `[~]` | regole TOML con fonte; nessun valore verificato, quindi l'app non calcola imposte |
 | M3-07 | `[~]` | bollo/IVAFE/IVIE nel core; report fiscale con fonti non ancora in UI |
-| M4-01 | `[~]` | patrimonio e storia 24 mesi; valori reali al netto dell'inflazione assenti |
+| M4-01 | `[x]` | macchina del tempo con composizione storica, valori nominali/reali da indice CPI persistito, valutazioni datate di immobili/veicoli/TFR (commit `9d99e23`) |
 | M4-02 | `[~]` | allocazione per classe e HHI/TER; look-through assente |
 | M4-09 | `[~]` | schermate Analisi, Patrimonio, Pianificazione; tabella alternativa presente per Sankey e serie mensile |
 | M5-01 | `[~]` | PDF e CSV senza dipendenze; Excel e report trimestrali/annuali assenti |
@@ -312,7 +312,14 @@ state eseguite in questa sessione, salvo M0-15.
 
 ## M4 — Analisi e pianificazione
 
-- [~] **M4-01 (M) Stato patrimoniale** con "macchina del tempo", valori reali al netto dell'inflazione, valutazioni datate di immobili/veicoli/TFR.
+- [x] **M4-01 (M) Stato patrimoniale** con "macchina del tempo", valori reali al netto dell'inflazione, valutazioni datate di immobili/veicoli/TFR. (commit `9d99e23`)
+  - [x] Schema v8 con `inflation_index`: osservazioni datate, area, fonte e indice positivo; nessun valore reale viene dedotto se manca l'osservazione alla data del punto o alla data corrente.
+  - [x] `WealthDto.history` è completo per la macchina del tempo: netto, reale, liquidità, investito, altri beni, attività, passività e voci valutate alla stessa data. Il motore restituisce lo snapshot completo di ogni mese, senza duplicare il calcolo del patrimonio.
+  - [x] Valore reale in euro di oggi = nominale × CPI_oggi / CPI_data; l'API espone l'indice usato (area, data, fonte) e la UI lo dichiara. La serie demo è marcata `source=demo`.
+  - [x] Dati demo con valutazioni storiche di casa, auto e TFR, così la macchina del tempo ricostruisce anche gli altri beni e non solo i saldi.
+  - [x] UI Patrimonio: slider con valore selezionato, pulsante Oggi, serie nominale e reale nel grafico con tabella alternativa, composizione e tabella delle valutazioni alla data scelta; stato esplicito senza indice prezzi.
+  - [x] Test: 24 punti, CPI e fonte, reale del primo punto > nominale, reale corrente = nominale, casa rivalutata, TFR a 18.000 €, archivio senza CPI senza valori reali inventati; UI SSR per macchina del tempo, voci datate, privacy e CPI assente; live su archivio nuovo e dopo riavvio: 24 punti, CPI 104,6 demo, primo reale 160.581,91 €, TFR 18.000,00 €.
+  - [x] Verifica finale: `cargo test --workspace` **193 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **94 pass / 415 expect**, `tsc -b`, build, `ladle:build` e Playwright **32/32**.
 - [~] **M4-02 (M) Asset allocation** per classe/area/valuta/settore, HHI, TER, look-through se dati presenti.
 - [x] **M4-03 (M) Rischio:** volatilità, max drawdown, Sharpe, correlazioni, stress test storici.
 - [x] **M4-04 (M) Ribilanciamento.** *Fatto quando:* golden 9.1.

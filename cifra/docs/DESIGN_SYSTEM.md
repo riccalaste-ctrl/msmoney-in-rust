@@ -77,6 +77,13 @@ Ogni card: titolo, cifra principale, una micro-visualizzazione, stato (ok/attenz
 - Confronto periodi: nodi del periodo precedente come "ombra" con variazione in %; tooltip con importo, quota, variazione.
 - Libreria: `d3-sankey` (layout) + SVG proprio. Nodi minori sotto soglia raggruppati in "Altro". Ordine stabile per gruppo (categorie contigue sotto il gruppo che le finanzia, gruppi per importo) così i rami finali non si sovrappongono; etichette con alone sul fondo pannello. Vista tabellare alternativa, modalità tastiera (frecce tra nodi, Invio = drill-down).
 
+## 5.1 Patrimonio (macchina del tempo)
+
+- Card a tutta larghezza con slider della data (24 punti mensili), valore selezionato e pulsante «Oggi»; il cursore è un `input[type=range]` con etichetta accessibile e `aria-valuetext` in data italiana.
+- Card Sintesi: patrimonio netto nominale in cifra eroe, accanto il valore reale in euro di oggi. Il grafico mostra la serie nominale continua e quella reale tratteggiata, con tabella alternativa espandibile (data, nominale, reale).
+- La composizione (liquidità, investito, altri beni, passività) e la tabella «Voci patrimoniali» seguono la data scelta, non sempre l'oggi. Ogni riga mostra la data di valutazione e la fonte; immobili, veicoli e TFR usano l'ultima valutazione non successiva alla data.
+- Se manca un indice dei prezzi alla data del punto o alla data corrente, il valore reale è «—» e la nota dice che resta nascosto: nessun valore reale viene dedotto o interpolato. L'indice usato è sempre dichiarato con area, data e fonte.
+
 ## 6. Registro (cuore operativo)
 Griglia stile foglio di calcolo: celle modificabili in linea, **virtualizzata** (TanStack Table + Virtual), 100k righe fluide.
 - Tastiera: frecce, `Invio` conferma/sposta giù, `Tab` campo successivo, `Esc` annulla, `Ctrl+Invio` salva e nuovo, `Ctrl+D` duplica, `Ctrl+Z / Ctrl+Y` undo/redo globale, `F2` modifica cella, `Ctrl+K` palette.
