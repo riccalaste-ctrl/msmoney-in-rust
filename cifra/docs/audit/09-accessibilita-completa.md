@@ -1,4 +1,4 @@
-# Audit accessibilità M5-04 — tutte le schermate
+# Audit accessibilità M5-04 — parte automatica
 
 Data: 2026-12-03. Ambito: le 11 storie di schermata in
 `apps/cifra-desktop/e2e/stories.ts` (Accesso, Panoramica, Importazione,
@@ -7,6 +7,11 @@ Pianificazione, Impostazioni), con la shell reale e i dati demo.
 
 Criteri: tastiera (WCAG 2.1.1), focus visibile (2.4.7), struttura per lettore
 di schermo (1.3.1, 2.4.1, 2.4.6, 4.1.2) e reflow al 200% (1.4.10).
+
+**M5-04 resta `[~]`.** Questo documento copre la verifica automatica e
+bloccante; la prova reale con Narrator o NVDA è obbligatoria e segue il
+protocollo `10-protocollo-lettore-schermo.md`. L'albero accessibile non è un
+sostituto dell'ascolto di un lettore di schermo.
 
 ## 1. Metodo
 
@@ -39,6 +44,9 @@ di schermo (1.3.1, 2.4.1, 2.4.6, 4.1.2) e reflow al 200% (1.4.10).
 | axe a 200%, 11 schermate | 11/11; zero violazioni serie o critiche |
 | axe nella matrice esistente | 11/11 schermate × 2 temi, zero violazioni serie o critiche |
 
+Questi risultati sono **automatici**. La casella M5-04 resta aperta finché non
+viene compilata la sezione «Esito esecuzione» del protocollo manuale.
+
 ## 3. Difetti trovati e corretti
 
 1. **Fatturazione al 200%.** La tabella delle partite è larga 658 px dentro una
@@ -62,8 +70,8 @@ limitano l'overflow alla regione interessata.
 
 - La verifica del lettore di schermo è **automatica sull'albero accessibile**,
   non una sessione manuale con Narrator o NVDA. Ruoli, nomi, landmark e titoli
-  sono quelli esposti alle tecnologie assistive; resta consigliata una prova
-  manuale con Narrator su Windows prima di una distribuzione (Gate L).
+  sono quelli esposti alle tecnologie assistive; per chiudere M5-04 va eseguita
+  la prova manuale descritta in `10-protocollo-lettore-schermo.md`.
 - Il 200% è simulato riducendo il viewport CSS, come fa lo zoom del browser.
   Non è stato provato lo zoom solo-testo di Firefox, che ridimensiona i font
   senza ridurre il layout; la UI usa dimensioni in px e non promette quel
@@ -84,3 +92,9 @@ Esito del 2026-12-03: **33 test nuovi passati** (11 tastiera + 11 albero
 accessibile + 11 reflow/axe al 200%), **33 test della suite esistente** ancora
 verdi, `bun test src` **100 pass / 460 expect**. Il job `front-end` della CI
 esegue l'intera suite Playwright, quindi le tre nuove verifiche sono bloccanti.
+
+## 6. Prossimo passo obbligatorio
+
+Eseguire `10-protocollo-lettore-schermo.md` con Narrator o NVDA, registrare
+l'esito e solo allora riportare M5-04 a `[x]`. Fino a quel momento lo stato
+corretto è `[~]`: audit automatico verde, prova manuale non eseguita.
