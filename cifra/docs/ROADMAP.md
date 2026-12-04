@@ -16,6 +16,11 @@ Stato misurato dopo la chiusura di M0-15 sul workspace `cifra/` (2026-12-03).
 `[x]` = criterio soddisfatto e verificato; `[~]` = codice e test presenti ma
 manca almeno una verifica richiesta dal «Fatto quando».
 
+Aggiornamento 2026-12-04: chiusi lo storico cambi Yahoo Finance (M1-11), gli
+eventi storici dei lotti per split/trasferimento parziale (M3-01) e il
+perimetro del rendimento con proventi e commissioni (M3-05). M5-04 resta `[~]`:
+la prova manuale con Narrator/NVDA non è stata eseguita né simulata.
+
 | Task | Stato | Cosa manca |
 |---|---|---|
 | M0-03 | `[~]` | report pronto; la conferma esplicita del proprietario resta pendente |
@@ -34,7 +39,7 @@ manca almeno una verifica richiesta dal «Fatto quando».
 | M1-07 | `[x]` | split con quote bilanciate, autocomplete da storico, calcolo in linea nel core Rust e filtri salvabili persistenti; test Rust e Playwright end-to-end |
 | M1-08 | `[x]` | CSV, QIF e OFX end-to-end in preview: mappatura con profilo, anteprima duplicati/scarti/totali, commit atomico, deduplica e undo batch atomico; 2 test Playwright con axe sulle aree scrollabili |
 | M1-10 | `[x]` | deduplica, regole spiegabili con priorità/intervalli e riconciliazione dalla UI, con stato persistente e test |
-| M1-11 | `[x]` | valuta base, conti in valuta, tassi con data e fonte, BCE opt-in con fetch reale, conversioni double-entry e totali convertiti verificati in preview |
+| M1-11 | `[x]` | valuta base, conti in valuta, tassi con data e fonte, BCE opt-in, serie storiche Yahoo Finance opt-in, conversioni double-entry e totali convertiti verificati in preview |
 | M1-12 | `[x]` | sblocco con password e recovery monouso, cambio password verificato, auto-lock 1–120 minuti, Privacy Mode persistita e mascherata in tutte le viste; 187 test Rust |
 | M1-13 | `[x]` | export/download `.cifrabak`, ripristino da UI con verifica e atomicità, route dev server e comandi Tauri allineati; 195 test Rust |
 | M1-14 | `[ ]` | bloccato dal parere legale (Gate L) |
@@ -99,11 +104,11 @@ state eseguite in questa sessione, salvo M0-15.
 | M1-06a | `Ledger.tsx` usa una finestra di 1.200 righe con spacer e scroll nativo; frecce, Home/End, PageUp/PageDown, F2/Invio/Esc; il test Playwright usa solo Tab e tasti | Sì, chiuso |
 | M1-06b | `Ledger.tsx` modifica la riga in linea e salva su `update_transaction`/`add_transaction`; Ctrl+Z/Y usano la cronologia Rust; Tauri e dev server espongono le mutazioni | Sì, chiuso |
 | M1-07 | `Ledger.tsx` ha split, autocomplete, calcolo in linea via Rust e filtri salvabili in `app_meta`; Tauri e dev server espongono le nuove API; test Rust e Playwright verdi | Sì, chiuso |
-| M1-11 (storico tassi) | `EcbProvider`/`ecb_fx_points` leggono l'ultimo giorno del feed; non c'è una serie storica completa | Sì, ma il download storico richiede un provider aggiuntivo |
+| M1-11 (storico tassi) | BCE resta l'ultimo giorno del feed; Yahoo Finance scarica una serie giornaliera per le coppie dei conti, solo dopo consenso esplicito e con fonte `Yahoo Finance` salvata nel vault | Sì, chiuso |
 | M1-14 | Non esiste il crate/feature `legacy-mny-import`; il formato è assente dal workspace nuovo | No: Gate L |
-| M3-01 | `cifra-store/src/assets.rs` ha security, lot e lot_disposal; l'API espone solo letture di portafoglio, non comandi di acquisto/vendita/dividendo/split | Sì |
+| M3-01 | `SecurityOperationInput` espone acquisto, vendita, dividendo, cedola, permuta, split, commissione e trasferimento; split e trasferimenti parziali sono eventi storici `lot_split`/`lot_transfer` e i test verificano il caso dopo uno scarico | Sì, chiuso |
 | M3-02 | Prezzi manuali e CSV salvati in `price`, cache offline usata dal portafoglio; consenso BCE con elenco valute visibile prima della richiesta | Sì, chiuso |
-| M3-05 | `Portfolio.tsx` mostra posizioni, valore e P/L non realizzato; non mostra P/L realizzato né rendimento per periodo | Sì |
+| M3-05 | `Portfolio.tsx` mostra posizioni, P/L realizzato e latente, rendimento Modified Dietz con proventi e commissioni del periodo; le imposte restano escluse perché M3-06 non ha regole verificate | Sì, chiuso |
 | M3-06 | `rules/IT/*.toml` non hanno `verified_on`/`verified_by`; `TaxRules::is_verified` esiste ma non c'è il simulatore «se vendo oggi» | No: **[CONFERMA]** commercialista |
 | M3-07 | `tax.rs` calcola bollo/IVAFE/IVIE; manca il report fiscale con fonti in UI | Sì, dopo M3-06 |
 | M3-08 | Schema v6 con benchmark importati, confronto replicato con gli stessi flussi, API/Tauri e card «Confronto benchmark»; `Attribution` mantiene l'identità di DOMAIN §6 nei test | Sì, chiuso |
@@ -197,7 +202,8 @@ state eseguite in questa sessione, salvo M0-15.
   - [x] Fallback onesto: un errore di rete restituisce un messaggio esplicito e lascia intatti i tassi già salvati (testato con endpoint irraggiungibile).
   - [x] Conversione tra conti in valute diverse con quattro postings bilanciati per valuta e conti tecnici `Conversione EUR`/`Conversione USD`; il patrimonio netto resta invariato.
   - [x] Test del percorso completo: tasso mancante, zero/negativo, data, valuta sconosciuta, stessa valuta, importo nullo dopo arrotondamento half-even, cambio incrociato e persistenza.
-  - [~] Storico dei tassi parziale: il feed BCE contiene l'ultimo giorno disponibile, non una serie storica completa. Per cambiare valuta base su periodi passati servono tassi con data già salvati; se mancano, l'app rifiuta con «cambio mancante» invece di inventare un tasso. Il seed dimostrativo include i punti storici necessari alla preview.
+  - [x] Serie storica Yahoo Finance **opt-in**: il client Rust usa l'endpoint pubblico `query1.finance.yahoo.com/v8/finance/chart` senza chiave API, scarica solo le coppie tra le valute dei conti e la valuta base, salva ogni punto con data, coppia e fonte `Yahoo Finance` e non parte mai all'avvio o in background. Il feed BCE resta il provider dell'ultimo giorno; per i periodi passati l'app usa i tassi datati già salvati e rifiuta con «cambio mancante» invece di inventare un valore. Il seed dimostrativo include i punti storici necessari alla preview.
+  - [x] **Verifica provider:** `cargo test -p cifra-market --lib` → **10 pass** (parser, filtro date, URL e coppie); test API per consenso assente, rete non disponibile e coppia mancante. Verifica live sul dev server: `POST /api/currency/fetch-yahoo` con consenso → **HTTP 200**, `count: 241`, `source: "Yahoo Finance"`; i tassi sono stati salvati nell'archivio di prova e il server è stato arrestato.
 - [x] **M1-12 (M) Sicurezza utente:** sblocco, cambio password, recovery key (UI), blocco automatico, Privacy Mode.
   - [x] Sblocco con password dal portachiavi e recupero dalla schermata di blocco; errori espliciti per password errata e chiave di recupero non valida.
   - [x] Cambio password con verifica della password attuale, nuova password minima di 8 caratteri e conferma; il file `keys.json` viene riscritto solo dopo aver costruito le nuove buste, con file temporaneo e rename atomico.
@@ -264,12 +270,12 @@ state eseguite in questa sessione, salvo M0-15.
 ## M3 — Investimenti
 
 - [x] **M3-01 (M) Schema e operazioni titoli:** acquisto, vendita, dividendo, cedola, split, commissioni, trasferimenti tra conti. *Fatto quando:* tutte le operazioni sono eseguibili via API e UI, ogni scrittura è bilanciata, i lotti restano coerenti e i dati persistono (commit `f65ef25`).
-  - [x] API unica e atomica `SecurityOperationInput` per le sette operazioni, con undo/redo tramite snapshot; acquisto, vendita, dividendo, cedola e commissione producono `JournalEntry` bilanciate, split e trasferimento aggiornano i lotti senza duplicare la logica contabile esistente.
-  - [x] Lotti disposal-aware: `Lot::qty_open_at` sottrae gli scarichi precedenti alla data; FIFO, LIFO e costo medio usano `lot_disposal`; vendite oltre la posizione e split/trasferimenti su lotti già scaricati sono rifiutati.
+  - [x] API unica e atomica `SecurityOperationInput` per le operazioni, con undo/redo tramite snapshot; acquisto, vendita, dividendo, cedola, permuta e commissione producono `JournalEntry` bilanciate; split e trasferimento registrano eventi storici e non duplicano la logica contabile esistente.
+  - [x] Lotti disposal-aware: `Lot::qty_open_at` sottrae gli scarichi precedenti alla data; FIFO, LIFO e costo medio usano `lot_disposal`; `lot_split` e `lot_transfer` ricostruiscono quantità e costo unitario a ogni data, anche dopo uno scarico. Il trasferimento parziale crea un nuovo lotto di destinazione e lascia il lotto sorgente con la quantità residua; vendite oltre la posizione restano rifiutate.
   - [x] UI Portafoglio: form contestuale per tipo di operazione, creazione del secondo conto titoli per il trasferimento, stati di errore e successo; nessun calcolo finanziario nel frontend.
   - [x] Persistenza e audit: lotti, scarichi e aggiornamenti dei lotti scrivono nel `change_log`; il salvataggio cifrato conserva lo stato dopo riapertura.
   - [x] Verifica: `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`, `bun test src` (84 pass), `bun x tsc -b`, `bun run build`, `bun run ladle:build` e suite Playwright completa (32 test, 0 fail) verdi; snapshot Portafoglio aggiornati dopo l'aggiunta della card.
-  - [ ] Limite noto, fuori ambito M3-01: split e trasferimento operano sull'intera posizione e solo su lotti senza scarichi; il trasferimento parziale richiede una storia delle quantità per lotto e data.
+  - [x] Test dedicati: `cargo test -p cifra-domain lot_events_restate_splits_and_partial_transfers -- --nocapture` → **1 pass**; `cargo test -p cifra-api partial_split_and_transfer_keep_lot_history_after_a_sale -- --nocapture` → **1 pass** (acquisto, vendita parziale, split 2:1, trasferimento parziale, secondo split 2:1 che divide anche il lotto di destinazione, verifica di quantità/costo per lotto e ripartizione delle commissioni: 417 + 583 = 1.000 centesimi).
 - [x] **M3-02 (M) Provider dati:** manuale, CSV, tassi BCE; cache offline; UI di consenso rete con elenco dei simboli.
   - [x] Prezzo manuale per strumento e data, salvato come `PricePoint` con fonte `Manuale`; la risposta aggiorna l'intero bundle (portafoglio e rendimento del periodo) e il valore di mercato usa subito la cache locale.
   - [x] Import CSV `simbolo;data;prezzo;valuta` con ticker o ISIN, valuta verificata contro lo strumento, righe sconosciute dichiarate in `skipped`/`errors`; fonte `CSV` e timestamp di recupero.
@@ -281,10 +287,10 @@ state eseguite in questa sessione, salvo M0-15.
 - [x] **M3-05 (M) Portafoglio UI:** posizioni, valore, P/L realizzato e latente, rendimento per periodo. *Fatto quando:* la schermata mostra valori e P/L coerenti con lotti e scritture, e il rendimento del periodo selezionato è calcolato dal motore (commit `12910cc`).
   - [x] Posizioni e valore di mercato restano calcolati sui lotti; i lotti acquistati dopo la data di valutazione non entrano nel valore storico.
   - [x] P/L realizzato all-time = ricavo lordo delle vendite − costo di acquisto, ricavato dalle gambe titoli delle scritture (funziona anche con costo medio); P/L latente resta valore − costo.
-  - [x] Rendimento del periodo selezionato con Modified Dietz, usando acquisti e vendite come flussi esterni; dividendi, cedole e commissioni sono dichiarati fuori dal perimetro del solo portafoglio titoli.
-  - [x] UI: card Portafoglio con P/L realizzato, rendimento, valore iniziale/finale e flussi netti del periodo; demo.json e binding rigenerati.
-  - [x] Test: unitari su P/L realizzato e Modified Dietz con acquisto infragiornaliero, asserzione API sul P/L realizzato, test SSR delle nuove etichette; `cargo test --workspace` 174 pass, clippy, fmt, `bun test` 85 pass, `tsc`, build e Ladle verdi; suite Playwright completa 32/32.
-  - [ ] Limite noto: il rendimento del periodo è sul solo portafoglio titoli e non include dividendi, cedole, commissioni né imposte; l'attribuzione completa resta M3-08.
+  - [x] Rendimento del periodo selezionato con Modified Dietz: acquisti e vendite sono flussi esterni al netto delle commissioni; dividendi e cedole collegate agli strumenti sono aggiunti come proventi del periodo. Le commissioni delle operazioni titoli sono sommate e sottratte dal rendimento; le imposte non sono calcolate perché M3-06 non ha ancora regole verificate.
+  - [x] UI: card Portafoglio con P/L realizzato, rendimento, valore iniziale/finale, flussi netti, proventi e commissioni del periodo; demo.json e binding rigenerati.
+  - [x] Test: unitari su P/L realizzato e Modified Dietz con acquisto infragiornaliero; asserzione API su proventi e commissioni del periodo e sul P/L realizzato; test SSR delle nuove etichette; `bun test src` **100 pass/462 expect**, `tsc -b` verde; demo.json rigenerato; matrice visiva Portafoglio aggiornata e verde.
+  - [x] Limite residuo dichiarato: le imposte restano fuori dal rendimento finché M3-06 non avrà valori fiscali verificati; l'attribuzione completa e il benchmark restano separati in M3-08.
 - [~] **M3-06 (L→M) Regole fiscali come dati + simulatore "se vendo oggi" + minusvalenze.** *Fatto quando:* loader per anno; senza regola verificata la UI dice "non disponibile". **[CONFERMA]** (valori validati dal commercialista)
 - [~] **M3-07 (M) Bollo, IVAFE e report di supporto alla dichiarazione** con banner e fonti.
 - [x] **M3-08 (M) Attribuzione performance + benchmark.** *Fatto quando:* l'identità di DOMAIN §6 vale nei test. (commit `edb68c1`)

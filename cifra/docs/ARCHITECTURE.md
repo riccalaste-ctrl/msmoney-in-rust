@@ -70,7 +70,7 @@ operazione è una `journal_entry` bilanciata.
 - **Invarianti** (test property-based obbligatorio): per ogni `journal_entry` e per ogni valuta, Σ `amount_minor` = 0; i cambi passano da conti di conversione (modello a conti, stile Beancount/GnuCash); le differenze di arrotondamento vanno nel conto tecnico `Equity:Arrotondamenti` con soglia massima.
 - `security(id, isin, ticker, name, kind[stock|etf|bond|fund|crypto|other], currency, ter, domicile, meta)`
 - `lot(id, security_id, account_id, opened_entry_id, qty_open, unit_cost, cost_currency, acquired_on)` e `lot_disposal(lot_id, entry_id, qty, proceeds_minor, method)`
-- `price(security_id, on, value, currency, source, fetched_at)` · `fx_rate(on, base, quote, value, source)` (tassi storici BCE)
+- `price(security_id, on, value, currency, source, fetched_at)` · `fx_rate(on, base, quote, value, source)` (ultimo giorno BCE e serie storiche Yahoo Finance opt-in)
 - `budget`, `scheduled_item` (scadenze/ricorrenze), `loan`, `goal`, `allocation_target`, `invoice` (gestionale, non fiscale), `payee`, `category_rule`, `import_batch`, `import_row` (con hash per deduplica)
 - `asset_valuation(id, kind[property|vehicle|pension|tfr|receivable|other], valued_on, value_minor, currency, source)` per lo stato patrimoniale non transazionale.
 - `change_log(id UUIDv7, device_id, hlc, entity, entity_id, op[insert|update|delete], payload, schema_version)` — **append-only**, nella stessa transazione della modifica.
@@ -114,7 +114,7 @@ Dal 2026-12-03 la CI blocca la query Panoramica con 500.000 posting (< 150 ms) e
 Indici e aggregati materializzati (saldi giornalieri per conto) nello schema v2; invalidazione tramite `change_log`.
 
 ## 7. Dati di mercato e cambi
-- Trait `QuoteProvider` / `FxProvider`; implementazioni iniziali: **Manuale**, **Import CSV**, **Tassi di riferimento BCE** (feed ufficiale). Altri provider solo dopo verifica di licenza e termini d'uso. Vietato lo scraping.
+- Trait `QuoteProvider` / `FxProvider`; implementazioni: **Manuale**, **Import CSV**, **Tassi di riferimento BCE** (feed ufficiale) e **Yahoo Finance** per le serie storiche di cambio, dietro consenso esplicito e senza chiave API. Yahoo usa l'endpoint pubblico `chart` (JSON), non scraping HTML; ogni provider aggiuntivo richiede una scelta esplicita del proprietario e la verifica di licenza e termini d'uso.
 - Cache offline sempre disponibile; ogni prezzo ha `source` e `fetched_at`; la UI segnala dati vecchi.
 - Look-through ETF (composizione per area/settore): solo da dati importati o forniti dall'utente; se mancano, l'analisi lo dichiara.
 
