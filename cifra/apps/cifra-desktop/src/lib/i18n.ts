@@ -399,6 +399,9 @@ const itBase = {
     valuedOn: "Valutato il",
     source: "Fonte",
     kind: "Tipo",
+    item: "Voce",
+    share: "Quota",
+    compositionTable: "Tabella della composizione",
     empty: "Nessuna voce patrimoniale.",
   },
   analysis: {
@@ -411,6 +414,9 @@ const itBase = {
     essential: "Spesa essenziale mensile",
     insights: "Osservazioni",
     because: "Perché",
+    category: "Categoria",
+    amount: "Importo",
+    topTable: "Tabella delle spese per categoria",
     empty: "Nessun dato nel periodo.",
   },
   reports: {
@@ -1016,6 +1022,9 @@ const enBase = {
     valuedOn: "Valued on",
     source: "Source",
     kind: "Type",
+    item: "Item",
+    share: "Share",
+    compositionTable: "Composition table",
     empty: "No wealth items.",
   },
   analysis: {
@@ -1028,6 +1037,9 @@ const enBase = {
     essential: "Essential monthly spending",
     insights: "Observations",
     because: "Why",
+    category: "Category",
+    amount: "Amount",
+    topTable: "Category expenses table",
     empty: "No data in the period.",
   },
   reports: {

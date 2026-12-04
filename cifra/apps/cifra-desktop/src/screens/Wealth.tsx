@@ -3,7 +3,7 @@ import type { ScreenProps } from "../App";
 import type { WealthDto, WealthHistoryPointDto } from "../bindings.specta";
 import { Card, Stat } from "../components/Card";
 import { Money } from "../components/Money";
-import { formatDate, formatMoney, formatMonthShort } from "../lib/format";
+import { formatDate, formatMoney, formatMonthShort, formatPercent } from "../lib/format";
 import { it, tr } from "../lib/i18n";
 
 function HistoryChart({
@@ -272,6 +272,33 @@ export function Wealth({ bundle, privacy, section = "summary" }: ScreenProps) {
               </div>
             </div>
           ))}
+          <details className="rounded-lg border border-hairline px-3 py-2">
+            <summary className="cursor-pointer text-[12px] text-ink-2">
+              {it.wealth.compositionTable}
+            </summary>
+            <table className="mt-2 grid" aria-label={it.wealth.compositionTable}>
+              <thead>
+                <tr>
+                  <th>{it.wealth.item}</th>
+                  <th className="text-right">{it.wealth.value}</th>
+                  <th className="text-right">{it.wealth.share}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {slices.map((slice) => (
+                  <tr key={slice.label}>
+                    <td className="text-[12px]">{slice.label}</td>
+                    <td className="text-right">
+                      <Money value={slice.value} privacy={privacy} className="text-[12px]" />
+                    </td>
+                    <td className="tnum text-right text-[12px] text-ink-2">
+                      {privacy ? "•••••" : formatPercent(slice.value.minor / total)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
           <div className="hairline pt-4">
             <div className="flex items-baseline justify-between">
               <span className="text-[13px] text-ink-2">{it.wealth.liabilities}</span>

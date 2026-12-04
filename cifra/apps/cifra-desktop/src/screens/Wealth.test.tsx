@@ -47,6 +47,9 @@ test("la sintesi espone macchina del tempo, nominale, reale e tabella alternativ
   expect(page).toContain("Indice prezzi IT");
   expect(page).toContain("Tabella dei valori del patrimonio");
   expect(page).toContain("Valori del patrimonio nel tempo");
+  expect(page).toContain("Tabella della composizione");
+  expect(page).toContain("Voce");
+  expect(page).toContain("Quota");
   expect(page.match(/<tr>/g)?.length ?? 0).toBeGreaterThanOrEqual(24);
 });
 

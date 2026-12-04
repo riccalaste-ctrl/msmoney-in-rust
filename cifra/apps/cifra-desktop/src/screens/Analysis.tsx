@@ -15,6 +15,7 @@ export function Analysis({ period, privacy, onBundle }: ScreenProps) {
     name: category.name,
     minor: category.total.minor,
     text: category.total.text,
+    currency: category.total.currency,
     share: 0,
   }));
   const [insightBusy, setInsightBusy] = useState(false);
@@ -48,7 +49,32 @@ export function Analysis({ period, privacy, onBundle }: ScreenProps) {
         {top.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-muted">{it.analysis.empty}</p>
         ) : (
-          <CategoryBars rows={top} privacy={privacy} currency={period.overview.base} />
+          <>
+            <CategoryBars rows={top} privacy={privacy} currency={period.overview.base} />
+            <details className="mt-4 rounded-lg border border-hairline px-3 py-2">
+              <summary className="cursor-pointer text-[12px] text-ink-2">
+                {it.analysis.topTable}
+              </summary>
+              <table className="mt-2 grid" aria-label={it.analysis.topTable}>
+                <thead>
+                  <tr>
+                    <th>{it.analysis.category}</th>
+                    <th className="text-right">{it.analysis.amount}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {top.map((row) => (
+                    <tr key={row.id}>
+                      <td className="text-[12px]">{row.name}</td>
+                      <td className="text-right">
+                        <Money value={row} privacy={privacy} className="text-[12px]" />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          </>
         )}
       </Card>
 
