@@ -109,6 +109,8 @@ operazione è una `journal_entry` bilanciata.
 | Monte Carlo 10k scenari × 40 anni | < 3 s (rayon) |
 | RAM a riposo (processo core + WebView2) | **357,3 MiB** di mediana misurata su 5 avvii (range 352,4–357,5 MiB, tree di 7 processi); budget **≤ 400 MB**. Il preliminare < 250 MB non è rispettato: era una stima non misurata. |
 
+Dal 2026-12-03 la CI blocca la query Panoramica con 500.000 posting (< 150 ms) e lo scroll del registro con 100.000 righe (mediana ≤ 17,5 ms, p95 ≤ 34 ms), su runner separati per non falsare i frame. Le altre soglie restano misure locali finché non esiste un harness equivalente.
+
 Indici e aggregati materializzati (saldi giornalieri per conto) nello schema v2; invalidazione tramite `change_log`.
 
 ## 7. Dati di mercato e cambi
@@ -136,4 +138,4 @@ Undo/redo globale per sessione basato su operazioni inverse nel `change_log`; au
 Pipeline: file → **profilo banca** (mappatura colonne, formati data/importo, segni) → normalizzazione → **deduplica** (hash su data+importo+descrizione normalizzata+conto, finestra tollerante) → **proposte di categorizzazione** (regole utente, deterministiche, spiegabili) → anteprima → conferma → `import_batch` annullabile come blocco. Riconciliazione con estratto conto (stato `reconciled`).
 
 ## 12. Qualità e CI
-`fmt` · `clippy -D warnings` · `nextest` · `cargo deny` · `cargo audit` · controllo grafo dipendenze (no `legacy`) · binding TypeScript aggiornati · `vitest` · Playwright (visivo + a11y) · benchmark con soglie · build installer firmato (a Gate L).
+`fmt` · `clippy -D warnings` · `nextest` · `cargo deny` · `cargo audit` · controllo grafo dipendenze (no `legacy`) · binding TypeScript aggiornati · `vitest` · Playwright (visivo + a11y) · benchmark con soglie bloccanti (`benchmark-core`, `benchmark-ui`) · build installer firmato (a Gate L).

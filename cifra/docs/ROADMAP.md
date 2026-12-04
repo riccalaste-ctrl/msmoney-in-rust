@@ -50,6 +50,7 @@ manca almeno una verifica richiesta dal «Fatto quando».
 | M4-02 | `[x]` | allocazione per classe/area/valuta/settore con look-through, HHI e TER con copertura (commit `cbf7fa4`) |
 | M4-09 | `[x]` | Analisi, Patrimonio e Pianificazione con tabella alternativa per ogni grafico (commit `9990249`) |
 | M5-01 | `[x]` | report mese/trimestre/anno in PDF e XLSX senza nuove dipendenze, dal motore Rust (commit `c05a330`) |
+| M5-03 | `[x]` | benchmark core e UI bloccanti in CI con soglie misurate (commit `c5e9ec2`) |
 
 ## Decisioni pendenti per il proprietario (2026-12-03)
 
@@ -113,7 +114,7 @@ state eseguite in questa sessione, salvo M0-15.
 | M4-09 | Categorie, serie mensile, storia e composizione patrimoniale hanno tabelle equivalenti; Pianificazione usa progressbar etichettate e tabelle per gli importi | Sì, chiuso |
 | M5-01 | `cifra-report` produce PDF e XLSX per mese, trimestre e anno; lo scrittore XLSX è interno e non aggiunge dipendenze | Sì, chiuso |
 | M5-02 | Manca il threat model e la revisione crittografica terza; il fuzz target del lettore legacy `.mny` esiste (M1-09), quello dei parser import CSV/QIF/OFX no | No: **[CONFERMA]** + Gate L |
-| M5-03 | M1-03 ha un benchmark release, ma non è in CI e non è bloccante | Sì |
+| M5-03 | La CI esegue su runner isolati Panoramica 500k (< 150 ms) e scroll registro 100k (60 fps), entrambi bloccanti | Sì, chiuso |
 | M5-04 | Gli audit 04–07 coprono Sankey/rendiconti/insight/Panoramica; mancano lettore di schermo e scalatura 200% su tutte le viste | Sì |
 | M5-05 | `tauri.conf.json` ha `bundle.active=false`; non ci sono installer NSIS né aggiornamenti firmati | No: Gate L (firma/distribuzione) |
 | M5-06 | Il Gate L è solo documentato; non ci sono EULA, licenze third-party, SBOM o firma | No: Gate L |
@@ -358,7 +359,10 @@ state eseguite in questa sessione, salvo M0-15.
   - [x] Verifica live sul dev server per `2026-11`, `2026-Q4` e `2026`: PDF con header `%PDF`, XLSX con header `PK`; i tre XLSX si aprono con `openpyxl`, 41 righe, 46 importi e 13 percentuali come celle numeriche formattate. Test Playwright dedicato scarica entrambi i formati dalla card.
   - [x] Verifica finale: `cargo test --workspace` **200 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **100 pass / 457 expect**, `tsc -b`, build, `ladle:build` e Playwright **33/33**.
 - [ ] **M5-02 (M) Hardening sicurezza:** threat model, fuzzing degli import CSV/QIF/OFX, revisione della parte crittografica da parte di un terzo competente. Il fuzz target del lettore legacy `.mny` è già in M1-09; questo task resta aperto per gli altri ingressi e per la revisione esterna. **[CONFERMA]**
-- [ ] **M5-03 (S) Benchmark con soglie bloccanti in CI.**
+- [x] **M5-03 (S) Benchmark con soglie bloccanti in CI** (commit `c5e9ec2`).
+  - [x] Job `benchmark-core`: `cargo run --release -p cifra-api --example overview_perf -- 500000`, con uscita non zero oltre **150 ms**. Misura locale: **27,9 ms** di mediana (p95 29,2 ms), seed 52,1 s.
+  - [x] Job `benchmark-ui`: `bun run e2e:perf` con Chromium e nessun altro browser in esecuzione; soglie **17,5 ms** di mediana e **34 ms** di p95 su 90 frame di scroll con 100.000 righe. Misura locale: **16,0 ms** di mediana, **22,0 ms** di p95.
+  - [x] I due job usano runner separati e non condividono CPU con test, build o matrice visiva; `timeout-minutes: 20` limita un blocco. YAML validato con parser; nessuna nuova dipendenza.
 - [ ] **M5-04 (M) Audit di accessibilità completo** (tastiera, lettore di schermo, scalatura 200%).
 - [ ] **M5-05 (M) Installer** NSIS per-utente (senza UAC) con bundler Tauri; aggiornamenti firmati; disinstallatore. Sostituisce `make_installer.py`.
 - [ ] **M5-06 (L→più task) GATE L — Legale e distribuzione.**
