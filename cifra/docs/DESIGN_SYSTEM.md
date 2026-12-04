@@ -81,8 +81,14 @@ Ogni card: titolo, cifra principale, una micro-visualizzazione, stato (ok/attenz
 
 - Card a tutta larghezza con slider della data (24 punti mensili), valore selezionato e pulsante «Oggi»; il cursore è un `input[type=range]` con etichetta accessibile e `aria-valuetext` in data italiana.
 - Card Sintesi: patrimonio netto nominale in cifra eroe, accanto il valore reale in euro di oggi. Il grafico mostra la serie nominale continua e quella reale tratteggiata, con tabella alternativa espandibile (data, nominale, reale).
-- La composizione (liquidità, investito, altri beni, passività) e la tabella «Voci patrimoniali» seguono la data scelta, non sempre l'oggi. Ogni riga mostra la data di valutazione e la fonte; immobili, veicoli e TFR usano l'ultima valutazione non successiva alla data.
+- La composizione (liquidità, investito, altri beni, passività) e la tabella «Voci patrimoniali» seguono la data scelta, non sempre l'oggi. Ogni riga mostra la data di valutazione e la fonte; immobili, veicoli e TFR usano l'ultima valutazione non successiva alla data. Anche le barre di composizione hanno una tabella espandibile con voce, valore e quota.
 - Se manca un indice dei prezzi alla data del punto o alla data corrente, il valore reale è «—» e la nota dice che resta nascosto: nessun valore reale viene dedotto o interpolato. L'indice usato è sempre dichiarato con area, data e fonte.
+
+## 5.2 Analisi e Pianificazione
+
+- **Analisi:** le categorie principali e le entrate/uscite mensili hanno ciascuna una tabella equivalente in un `<details>`, con categoria, importo e mese; in Privacy Mode importi e percentuali sono offuscati anche nelle tabelle.
+- **Pianificazione:** le barre di avanzamento FIRE e degli obiettivi sono `role="progressbar"` con etichetta e valore, affiancate dalla percentuale e dagli importi in testo; l'ammortamento del mutuo è già una tabella con rata, interessi, capitale e debito residuo. Nessun grafico resta senza una rappresentazione tabellare o testuale equivalente.
+- Le tabelle alternative non duplicano il grafico a vista: restano chiuse in `<details>` e si aprono da tastiera, con intestazioni di colonna e `aria-label` esplicita.
 
 ## 6. Registro (cuore operativo)
 Griglia stile foglio di calcolo: celle modificabili in linea, **virtualizzata** (TanStack Table + Virtual), 100k righe fluide.

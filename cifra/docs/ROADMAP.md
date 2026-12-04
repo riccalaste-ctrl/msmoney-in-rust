@@ -48,7 +48,7 @@ manca almeno una verifica richiesta dal «Fatto quando».
 | M3-07 | `[~]` | bollo/IVAFE/IVIE nel core; report fiscale con fonti non ancora in UI |
 | M4-01 | `[x]` | macchina del tempo con composizione storica, valori nominali/reali da indice CPI persistito, valutazioni datate di immobili/veicoli/TFR (commit `9d99e23`) |
 | M4-02 | `[x]` | allocazione per classe/area/valuta/settore con look-through, HHI e TER con copertura (commit `cbf7fa4`) |
-| M4-09 | `[~]` | schermate Analisi, Patrimonio, Pianificazione; tabella alternativa presente per Sankey e serie mensile |
+| M4-09 | `[x]` | Analisi, Patrimonio e Pianificazione con tabella alternativa per ogni grafico (commit `9990249`) |
 | M5-01 | `[~]` | PDF e CSV senza dipendenze; Excel e report trimestrali/annuali assenti |
 
 ## Decisioni pendenti per il proprietario (2026-12-03)
@@ -110,7 +110,7 @@ state eseguite in questa sessione, salvo M0-15.
 | M4-01 | `Wealth.tsx` e `WealthDto` hanno storia 24 mesi e valutazioni datate; `real_value` esiste in `cifra-invest` ma non è collegato al patrimonio | Sì |
 | M4-02 | Schema v9 con metadati e quote look-through; API a quattro dimensioni, HHI, numero effettivo e TER con copertura; UI Allocazione con dati mancanti espliciti | Sì, chiuso |
 | M4-08 | Insight v2: avviso di concentrazione per posizione sopra la soglia scelta dall'utente (default 25%), persistita e modificabile da Impostazioni; gli insight restano silenziabili e spiegati | Sì, chiuso |
-| M4-09 | Le schermate Analisi/Patrimonio/Pianificazione esistono; non ogni grafico ha la tabella alternativa | Sì |
+| M4-09 | Categorie, serie mensile, storia e composizione patrimoniale hanno tabelle equivalenti; Pianificazione usa progressbar etichettate e tabelle per gli importi | Sì, chiuso |
 | M5-01 | `cifra-report` produce CSV e PDF; non ci sono Excel né report trimestrali/annuali | Sì |
 | M5-02 | Manca il threat model e la revisione crittografica terza; il fuzz target del lettore legacy `.mny` esiste (M1-09), quello dei parser import CSV/QIF/OFX no | No: **[CONFERMA]** + Gate L |
 | M5-03 | M1-03 ha un benchmark release, ma non è in CI e non è bloccante | Sì |
@@ -340,7 +340,13 @@ state eseguite in questa sessione, salvo M0-15.
   - [x] Gli ID `conc:<strumento>` sono ammessi dal silenziamento esistente; la UI localizza titolo, percentuale e motivo in italiano e inglese, con Privacy Mode che nasconde l'importo.
   - [x] Test API: comparsa sopra soglia, scomparsa alzando la soglia, rifiuto di 0/101, ripristino, silenziamento; test UI per traduzione della percentuale e per la card delle soglie; demo.json e binding rigenerati.
   - [x] Verifica finale: `cargo test --workspace` **185 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **89 pass**, `tsc -b`, build, `ladle:build` e Playwright **32/32** (matrice visiva 176 riferimenti e axe).
-- [~] **M4-09 (L→2×M) UI di Analisi, Patrimonio e Pianificazione** con tabella alternativa per ogni grafico.
+- [x] **M4-09 (L→2×M) UI di Analisi, Patrimonio e Pianificazione** con tabella alternativa per ogni grafico. (commit `9990249`)
+  - [x] Analisi: le barre delle categorie principali hanno una tabella espandibile con categoria e importo; la tabella mensile di entrate, uscite e saldo resta affiancata al grafico.
+  - [x] Patrimonio: la composizione (liquidità, investito, altri beni) ha una tabella espandibile con voce, valore e quota; la storia a 24 mesi mantiene la tabella con valori nominali e reali, e «—» dove manca l'indice.
+  - [x] Pianificazione: FIRE e obiettivi usano `role="progressbar"` con etichetta, valore e importi in testo; l'ammortamento del mutuo è già una tabella completa. Nessun grafico resta senza rappresentazione tabellare o testuale equivalente.
+  - [x] Tabelle alternative dentro `<details>` apribili da tastiera, con `aria-label` e intestazioni; in Privacy Mode importi e percentuali sono offuscati anche nelle tabelle. Testi in italiano e inglese.
+  - [x] Test SSR per le tabelle di Analisi e composizione del Patrimonio, inclusa la Privacy Mode; riferimenti visivi di analisi e patrimonio rigenerati dopo l'aggiunta delle tabelle.
+  - [x] Verifica finale: `cargo test --workspace` **196 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **99 pass / 450 expect**, `tsc -b`, build, `ladle:build` e Playwright **32/32**.
 
 ## M5 — Report, hardening, installer, Gate L
 
