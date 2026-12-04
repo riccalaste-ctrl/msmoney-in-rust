@@ -10,9 +10,9 @@ Taglie: S (poche ore) · M (una sessione piena) · L (da spezzare in più task p
 
 ---
 
-## Registro di avanzamento (2026-12-03)
+## Registro di avanzamento (2026-12-04)
 
-Stato misurato dopo la chiusura di M0-15 sul workspace `cifra/` (2026-12-03).
+Stato misurato dopo la chiusura di M0-15 sul workspace `cifra/` (2026-12-04).
 `[x]` = criterio soddisfatto e verificato; `[~]` = codice e test presenti ma
 manca almeno una verifica richiesta dal «Fatto quando».
 
@@ -20,6 +20,14 @@ Aggiornamento 2026-12-04: chiusi lo storico cambi Yahoo Finance (M1-11), gli
 eventi storici dei lotti per split/trasferimento parziale (M3-01) e il
 perimetro del rendimento con proventi e commissioni (M3-05). M5-04 resta `[~]`:
 la prova manuale con Narrator/NVDA non è stata eseguita né simulata.
+
+Verifica E2E 2026-12-04: `bun run e2e` ha eseguito **66/66 test in un unico
+run non troncato**, con **exit code 0** e durata **7,2 minuti** (4 worker,
+timeout per test 180 s). I gate `cargo fmt --check`, `cargo clippy
+--workspace --all-targets -- -D warnings`, `cargo test --workspace`, `bun x tsc
+-b`, `bun test src` (100 pass / 462 expect), `bun run build` e `bun run
+ladle:build` sono verdi. La matrice visiva comprende gli 11 schermi × 16
+combinazioni (176 riferimenti); axe e tastiera coprono le 11 schermate.
 
 | Task | Stato | Cosa manca |
 |---|---|---|
@@ -55,10 +63,11 @@ la prova manuale con Narrator/NVDA non è stata eseguita né simulata.
 | M4-02 | `[x]` | allocazione per classe/area/valuta/settore con look-through, HHI e TER con copertura (commit `cbf7fa4`) |
 | M4-09 | `[x]` | Analisi, Patrimonio e Pianificazione con tabella alternativa per ogni grafico (commit `9990249`) |
 | M5-01 | `[x]` | report mese/trimestre/anno in PDF e XLSX senza nuove dipendenze, dal motore Rust (commit `c05a330`) |
+| M5-02 | `[~]` | threat model e fuzz deterministico degli import CSV/QIF/OFX/CAMT.053 completati; manca la revisione crittografica indipendente |
 | M5-03 | `[x]` | benchmark core e UI bloccanti in CI con soglie misurate (commit `c5e9ec2`) |
-| M5-04 | `[~]` | audit automatico completo su 11 schermate; manca la prova reale con Narrator/NVDA (protocollo `docs/audit/10-protocollo-lettore-schermo.md`) |
+| M5-04 | `[~]` | audit automatico completo su 11 schermate, suite Playwright 66/66 in un unico run; manca la prova reale con Narrator/NVDA (protocollo `docs/audit/10-protocollo-lettore-schermo.md`) |
 
-## Decisioni pendenti per il proprietario (2026-12-03)
+## Decisioni pendenti per il proprietario (2026-12-04)
 
 1. **Fixture storica `.mny` (M0-04/M0-06).** Gli 8 rossi legacy dipendono da
    `assets/sample.mny`, sostituito in `8ce205b` con materiale di terzi non
@@ -76,28 +85,29 @@ la prova manuale con Narrator/NVDA non è stata eseguita né simulata.
 5. **8 rossi legacy.** Sono la conseguenza del punto 1: `canon::tests::*` e
    `mny*::tests::*` non possono tornare verdi senza la fixture o una decisione
    diversa sulla baseline. Non sono stati mascherati né esclusi.
+6. **Revisione crittografica (M5-02).** Threat model e fuzz degli import sono
+   completati; la revisione indipendente di vault, KEK/DEK e backup resta da
+   commissionare e non è simulabile dall'agente.
 
-## Residuo verificato sul codice (2026-12-03)
+## Inventario dei controlli (aggiornato al 2026-12-04)
 
-Verifica eseguita sul workspace `cifra/` e sul repository legacy accanto. La
-baseline legacy è stata eseguita con `cargo test --quiet` in `Microsoft Money
-Rust/`: il target lib si è fermato a **894 pass, 9 fail, 1 ignored**; il
-conteggio complessivo è di 910 funzioni `#[test]`, quindi 6 test di altri
-target non sono stati eseguiti dopo il fallimento. I fallimenti sono in
-`canon::tests::*` e `mny*::tests::*` e richiedono il lavoro `.mny` bloccato da
-M1-14/Gate L. Le righe «Sì» sono apribili senza Gate L ma non sono
-state eseguite in questa sessione, salvo M0-15.
+Questa tabella non è l'elenco dei task aperti: serve a ricordare perché una
+parte del perimetro non è verificabile in autonomia. La tabella è stata
+riallineata dopo le chiusure di M0-14, M0-16, M4-01 e M5-02; per lo stato dei
+task valgono il Registro qui sopra, la sezione «Blocchi esterni» e le Checklist
+di dettaglio. La baseline legacy resta quella misurata il 2026-12-03: **894 pass,
+9 fail, 1 ignored** sul target lib, con 910 funzioni `#[test]` complessive.
 
 | Task | Verifica sul codice | Apribile senza Gate L? |
 |---|---|---|
 | M0-03 | `docs/audit/03-classificazione.md` contiene la tabella A/B/C completa; manca solo la conferma del proprietario | No: **[CONFERMA]** |
-| M0-04 | Suite legacy non verde (9 fallimenti `canon`/`mny`/`mny_write`); i test di caratterizzazione nuovi non sostituiscono la baseline richiesta | No: dipende da M1-14/Gate L |
-| M0-05 | `Cargo.toml` del workspace e crate `cifra-domain`/`cifra-money` compilano; il workspace è stato creato ex novo, non spostando `canon`/`model`, quindi non esiste il confronto «nessun cambio di output» | No: presupposto storico non ricostruibile (non Gate L) |
-| M0-06 | `cifra/` non contiene `legacy/`; `cargo run -p xtask -- graph` è verde, ma la build legacy non è verde per gli stessi 9 fallimenti | No: M0-04/Gate L per la parte `.mny` |
-| M0-10 | `cifra-crypto` ha Argon2id, keyring e recovery; `Argon2Params::default()` non è calibrato e l'ADR 0009 è proposto | No: **[CONFERMA]** parametri |
-| M0-12 | `tauri.conf.json` ha CSP e capability `core:default`; `main.rs` usa `tauri-specta` con 36 comandi; binding rigenerati e verificati da `cargo xtask ci`; frontend importa `bindings.specta.ts` | No |
-| M0-14 | `index.css` ha token/font e `contrast.test.ts` copre i contrasti; non ci sono Ladle/Storybook, Playwright né axe nel progetto | No: richiede nuove dipendenze (AGENTS §8) |
-| M0-16 | Nessun piano di migrazione `.mny` né dry-run nel workspace nuovo | No: Gate L + **[CONFERMA]** |
+| M0-04 | Suite legacy non verde (8 fallimenti `canon`/`mny`; `mny_write` è stato corretto); i test di caratterizzazione nuovi non sostituiscono la baseline richiesta | No: dipende dalla fixture/M1-14 |
+| M0-05 | `Cargo.toml` del workspace e crate `cifra-domain`/`cifra-money` compilano; il test `m0_05_parity` confronta importi, parsing e partita doppia su una fixture sintetica. Il workspace è stato creato ex novo, non spostando `canon`/`model`. | Sì, chiuso con fixture sintetica |
+| M0-06 | `cifra/` non contiene `legacy/`; `cargo run -p xtask -- graph` è verde, ma la build legacy non è verde per gli stessi 8 fallimenti | No: M0-04/Gate L per la parte `.mny` |
+| M0-10 | `cifra-crypto` ha Argon2id, keyring e recovery; `Argon2Params::default()` è calibrato a 96 MiB / 3 passate e l'ADR 0009 è proposto | No: **[CONFERMA]** ADR e parametri |
+| M0-12 | `tauri.conf.json` ha CSP e capability `core:default`; `main.rs` usa `tauri-specta` con 36 comandi; binding rigenerati e verificati da `cargo xtask ci`; frontend importa `bindings.specta.ts` | Sì, chiuso |
+| M0-14 | Ladle 5.1.1, Playwright 1.65.2 e axe 4.14.1 sono presenti; la matrice visiva, axe e i contrasti sono verdi | Sì, chiuso |
+| M0-16 | Piano in `docs/migrazione-legacy-v2.md` e dry-run sintetico in `cifra-store` con 4 test verdi; la migrazione reale richiede Gate L | Sì, piano chiuso; migrazione reale bloccata |
 | M1-02 | Nessun import legacy → schema v2 nel codice; `cifra-store` ha solo lo schema nuovo | No: Gate L |
 | M1-04 | `Api` espone CRUD conti/movimenti, `Change` conserva gli stati prima/dopo e `redo()` ricrea le entità; `random_sequences_undo_and_redo_exactly` e il nuovo `proptest_transactions_undo_and_redo_exactly` sono verdi | Sì, chiuso |
 | M1-05 | `App.tsx` ha shell, temi, densità, palette e barra di stato; il visual QA completo di DESIGN_SYSTEM §11 è verde (storie, matrice 176 screenshot, axe, contrasti, revisione manuale) | Sì, chiuso |
@@ -114,18 +124,34 @@ state eseguite in questa sessione, salvo M0-15.
 | M3-08 | Schema v6 con benchmark importati, confronto replicato con gli stessi flussi, API/Tauri e card «Confronto benchmark»; `Attribution` mantiene l'identità di DOMAIN §6 nei test | Sì, chiuso |
 | M3-09 | Cripto: quantità frazionarie a 18 decimali, permuta atomica tra strumenti con scarico lotti e nuovo lotto, commissioni separate; l'applicazione dell'aliquota resta in M3-06 (bloccata dalle conferme fiscali) | Sì, chiuso |
 | M3-10 | Reddito passivo: calendario datato di dividendi/cedole/affitti, yield on cost e corrente per strumento, previsione 12 mesi da storico o dati inseriti; ritenuta netta resta in M3-06 | Sì, chiuso |
-| M4-01 | `Wealth.tsx` e `WealthDto` hanno storia 24 mesi e valutazioni datate; `real_value` esiste in `cifra-invest` ma non è collegato al patrimonio | Sì |
+| M4-01 | `Wealth.tsx` e `WealthDto` hanno storia 24 mesi, valori reali e valutazioni datate; `real_value` è collegato al patrimonio e coperto dai test | Sì, chiuso |
 | M4-02 | Schema v9 con metadati e quote look-through; API a quattro dimensioni, HHI, numero effettivo e TER con copertura; UI Allocazione con dati mancanti espliciti | Sì, chiuso |
 | M4-08 | Insight v2: avviso di concentrazione per posizione sopra la soglia scelta dall'utente (default 25%), persistita e modificabile da Impostazioni; gli insight restano silenziabili e spiegati | Sì, chiuso |
 | M4-09 | Categorie, serie mensile, storia e composizione patrimoniale hanno tabelle equivalenti; Pianificazione usa progressbar etichettate e tabelle per gli importi | Sì, chiuso |
 | M5-01 | `cifra-report` produce PDF e XLSX per mese, trimestre e anno; lo scrittore XLSX è interno e non aggiunge dipendenze | Sì, chiuso |
-| M5-02 | Manca il threat model e la revisione crittografica terza; il fuzz target del lettore legacy `.mny` esiste (M1-09), quello dei parser import CSV/QIF/OFX no | No: **[CONFERMA]** + Gate L |
+| M5-02 | Threat model in `docs/security/threat-model.md` e fuzz deterministico dei parser CSV/QIF/OFX/CAMT.053 (5.000 casi) completati; manca la revisione crittografica indipendente | No: revisione esterna **[CONFERMA]** |
 | M5-03 | La CI esegue su runner isolati Panoramica 500k (< 150 ms) e scroll registro 100k (60 fps), entrambi bloccanti | Sì, chiuso |
-| M5-04 | L'audit automatico è verde e bloccante, ma l'albero accessibile non sostituisce Narrator/NVDA: manca la prova manuale registrata | No: prova manuale da eseguire |
+| M5-04 | L'audit automatico è verde e bloccante, con la suite Playwright 66/66 in un unico run, ma l'albero accessibile non sostituisce Narrator/NVDA: manca la prova manuale registrata | No: prova manuale da eseguire |
 | M5-05 | `tauri.conf.json` ha `bundle.active=false`; non ci sono installer NSIS né aggiornamenti firmati | No: Gate L (firma/distribuzione) |
 | M5-06 | Il Gate L è solo documentato; non ci sono EULA, licenze third-party, SBOM o firma | No: Gate L |
 | M5-07 | Non esiste una build di prodotto separata da cui rimuovere il legacy | No: Gate L |
 | M5-08 | Non ci sono checklist di release né beta chiusa | No: Gate L |
+
+## Blocchi esterni e prove manuali (2026-12-04)
+
+Non restano task sbloccati e non completati: le voci seguenti sono le sole
+aperte e richiedono una decisione o una prova che l'agente non può sostituire.
+
+| Task | Blocco | Cosa serve per chiudere |
+|---|---|---|
+| M0-03 | Conferma del proprietario | Approvare la classificazione A/B/C in `docs/audit/03-classificazione.md` |
+| M0-04, M0-06 | Fixture `.mny` | Fornire/approvare il campione originale o accettare formalmente una baseline diversa |
+| M0-10 | Conferma del proprietario | Approvare ADR 0009 e i parametri Argon2id 96 MiB / 3 passate |
+| M1-02, M1-14 | Gate L | Parere legale sull'import `.mny` e autorizzazione alla migrazione reale |
+| M3-06, M3-07 | Commercialista | Valori fiscali verificati e fonte per il report di supporto |
+| M5-02 | Revisione crittografica indipendente | Revisione di vault, KEK/DEK, backup e gestione delle chiavi |
+| M5-04 | Prova manuale | Eseguire il protocollo Narrator/NVDA su 11 schermate e registrarne l'esito |
+| M5-05, M5-06, M5-07, M5-08 | Gate L | Installer firmato, EULA/licenze/SBOM, rimozione legacy e beta chiusa |
 
 ## M0 — Fondamenta, sicurezza, quarantena del legacy
 
@@ -365,7 +391,11 @@ state eseguite in questa sessione, salvo M0-15.
   - [x] Card «Esporta report» in Rendiconti con selettore mese/trimestre/anno e pulsanti PDF/Excel; download locale, esito in `role="status"`, errore in `role="alert"`, testi IT/EN. Il vecchio pulsante disabilitato in Impostazioni ora apre Rendiconti.
   - [x] Verifica live sul dev server per `2026-11`, `2026-Q4` e `2026`: PDF con header `%PDF`, XLSX con header `PK`; i tre XLSX si aprono con `openpyxl`, 41 righe, 46 importi e 13 percentuali come celle numeriche formattate. Test Playwright dedicato scarica entrambi i formati dalla card.
   - [x] Verifica finale: `cargo test --workspace` **200 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **100 pass / 457 expect**, `tsc -b`, build, `ladle:build` e Playwright **33/33**.
-- [ ] **M5-02 (M) Hardening sicurezza:** threat model, fuzzing degli import CSV/QIF/OFX, revisione della parte crittografica da parte di un terzo competente. Il fuzz target del lettore legacy `.mny` è già in M1-09; questo task resta aperto per gli altri ingressi e per la revisione esterna. **[CONFERMA]**
+- [~] **M5-02 (M) Hardening sicurezza:** threat model, fuzzing degli import CSV/QIF/OFX, revisione della parte crittografica da parte di un terzo competente.
+  - [x] Threat model in `docs/security/threat-model.md`: perimetro desktop, beni, attori, confini di fiducia, tabella STRIDE con 14 minacce, superfici verificate e rischi accettati.
+  - [x] Fuzz deterministico e bounded in `crates/cifra-import/tests/import_fuzz.rs`: 5.000 mutazioni con seed fisso sui parser CSV, QIF, OFX e CAMT.053, con profili banca casuali e `catch_unwind`; nessun panic. Il test usa solo dipendenze già presenti e gira in `cargo test`.
+  - [x] Verifica: `cargo test -p cifra-import --test import_fuzz` → **1 test passato** (5.000 casi, 0,07 s), `cargo clippy -p cifra-import --all-targets -- -D warnings` e `cargo fmt --all --check` verdi.
+  - [ ] **Revisione crittografica indipendente** di vault, gerarchia KEK/DEK, backup e gestione delle chiavi. **[CONFERMA]**
 - [x] **M5-03 (S) Benchmark con soglie bloccanti in CI** (commit `c5e9ec2`).
   - [x] Job `benchmark-core`: `cargo run --release -p cifra-api --example overview_perf -- 500000`, con uscita non zero oltre **150 ms**. Misura locale: **27,9 ms** di mediana (p95 29,2 ms), seed 52,1 s.
   - [x] Job `benchmark-ui`: `bun run e2e:perf` con Chromium e nessun altro browser in esecuzione; soglie **17,5 ms** di mediana e **34 ms** di p95 su 90 frame di scroll con 100.000 righe. Misura locale: **16,0 ms** di mediana, **22,0 ms** di p95.
@@ -376,7 +406,7 @@ state eseguite in questa sessione, salvo M0-15.
   - [x] `reflow.a11y.spec.ts` porta il viewport a 683×384 (200% di 1366×768), verifica che la pagina non scorra in orizzontale e riesegue axe: zero violazioni serie/critiche su tutte le schermate.
   - [x] Corretti due difetti reali: la tabella Fatturazione allargava la pagina di 20 px al 200% (ora regione scrollabile etichettata e focalizzabile, con `contain: paint` solo sotto 768 px); la tabella tassi in Impostazioni era scrollabile ma non raggiungibile da tastiera (ora `role="region"`, etichetta e `tabIndex=0`).
   - [x] Il dev server e2e fissa `CIFRA_DEV_TODAY=2026-12-03`, così i giorni di ritardo delle fatture non cambiano con l'orologio e la matrice visiva resta riproducibile.
-  - [x] Parte automatica documentata in `docs/audit/09-accessibilita-completa.md`: tastiera, albero AX, reflow 200% e axe. Verifica: `cargo test --workspace` **200 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **100 pass / 460 expect**, `tsc -b`, build, `ladle:build` e Playwright **66/66** (33 test automatici nuovi + 33 esistenti).
+  - [x] Parte automatica documentata in `docs/audit/09-accessibilita-completa.md`: tastiera, albero AX, reflow 200% e axe. Verifica del 2026-12-04: `bun run e2e` → **66/66 in un unico run**, exit 0, 7,2 minuti; `cargo test --workspace`, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **100 pass / 462 expect**, `tsc -b`, build e `ladle:build` verdi.
   - [ ] **Prova manuale reale con Narrator o NVDA**, seguendo `docs/audit/10-protocollo-lettore-schermo.md`: 11 schermate, registrazione di commit/browser/lettore/versione, zero difetti bloccanti o maggiori. Solo dopo questa prova M5-04 può tornare `[x]`.
 - [ ] **M5-05 (M) Installer** NSIS per-utente (senza UAC) con bundler Tauri; aggiornamenti firmati; disinstallatore. Sostituisce `make_installer.py`.
 - [ ] **M5-06 (L→più task) GATE L — Legale e distribuzione.**
