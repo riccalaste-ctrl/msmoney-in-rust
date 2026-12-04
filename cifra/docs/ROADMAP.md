@@ -51,6 +51,7 @@ manca almeno una verifica richiesta dal «Fatto quando».
 | M4-09 | `[x]` | Analisi, Patrimonio e Pianificazione con tabella alternativa per ogni grafico (commit `9990249`) |
 | M5-01 | `[x]` | report mese/trimestre/anno in PDF e XLSX senza nuove dipendenze, dal motore Rust (commit `c05a330`) |
 | M5-03 | `[x]` | benchmark core e UI bloccanti in CI con soglie misurate (commit `c5e9ec2`) |
+| M5-04 | `[x]` | audit tastiera, albero accessibile e reflow 200% su 11 schermate (commit `d3fbff9`) |
 
 ## Decisioni pendenti per il proprietario (2026-12-03)
 
@@ -115,7 +116,7 @@ state eseguite in questa sessione, salvo M0-15.
 | M5-01 | `cifra-report` produce PDF e XLSX per mese, trimestre e anno; lo scrittore XLSX è interno e non aggiunge dipendenze | Sì, chiuso |
 | M5-02 | Manca il threat model e la revisione crittografica terza; il fuzz target del lettore legacy `.mny` esiste (M1-09), quello dei parser import CSV/QIF/OFX no | No: **[CONFERMA]** + Gate L |
 | M5-03 | La CI esegue su runner isolati Panoramica 500k (< 150 ms) e scroll registro 100k (60 fps), entrambi bloccanti | Sì, chiuso |
-| M5-04 | Gli audit 04–07 coprono Sankey/rendiconti/insight/Panoramica; mancano lettore di schermo e scalatura 200% su tutte le viste | Sì |
+| M5-04 | Tutte e 11 le schermate hanno test bloccanti per tastiera, nomi/landmark dell'albero accessibile, reflow al 200% e axe a viewport ristretto; documentati i limiti della prova manuale con Narrator | Sì, chiuso |
 | M5-05 | `tauri.conf.json` ha `bundle.active=false`; non ci sono installer NSIS né aggiornamenti firmati | No: Gate L (firma/distribuzione) |
 | M5-06 | Il Gate L è solo documentato; non ci sono EULA, licenze third-party, SBOM o firma | No: Gate L |
 | M5-07 | Non esiste una build di prodotto separata da cui rimuovere il legacy | No: Gate L |
@@ -363,7 +364,14 @@ state eseguite in questa sessione, salvo M0-15.
   - [x] Job `benchmark-core`: `cargo run --release -p cifra-api --example overview_perf -- 500000`, con uscita non zero oltre **150 ms**. Misura locale: **27,9 ms** di mediana (p95 29,2 ms), seed 52,1 s.
   - [x] Job `benchmark-ui`: `bun run e2e:perf` con Chromium e nessun altro browser in esecuzione; soglie **17,5 ms** di mediana e **34 ms** di p95 su 90 frame di scroll con 100.000 righe. Misura locale: **16,0 ms** di mediana, **22,0 ms** di p95.
   - [x] I due job usano runner separati e non condividono CPU con test, build o matrice visiva; `timeout-minutes: 20` limita un blocco. YAML validato con parser; nessuna nuova dipendenza.
-- [ ] **M5-04 (M) Audit di accessibilità completo** (tastiera, lettore di schermo, scalatura 200%).
+- [x] **M5-04 (M) Audit di accessibilità completo** (tastiera, lettore di schermo, scalatura 200%) (commit `d3fbff9`).
+  - [x] `keyboard.a11y.spec.ts` percorre con Tab tutte le 11 schermate: almeno 4 fermate, nessun ciclo, ogni fermata ha un nome e un indicatore di focus visibile.
+  - [x] `screenreader.a11y.spec.ts` legge l'albero accessibile Chromium via CDP: un `main`, un `h1`, gerarchia dei titoli senza salti, `nav` sempre nominate e zero controlli interattivi senza nome.
+  - [x] `reflow.a11y.spec.ts` porta il viewport a 683×384 (200% di 1366×768), verifica che la pagina non scorra in orizzontale e riesegue axe: zero violazioni serie/critiche su tutte le schermate.
+  - [x] Corretti due difetti reali: la tabella Fatturazione allargava la pagina di 20 px al 200% (ora regione scrollabile etichettata e focalizzabile, con `contain: paint` solo sotto 768 px); la tabella tassi in Impostazioni era scrollabile ma non raggiungibile da tastiera (ora `role="region"`, etichetta e `tabIndex=0`).
+  - [x] Il dev server e2e fissa `CIFRA_DEV_TODAY=2026-12-03`, così i giorni di ritardo delle fatture non cambiano con l'orologio e la matrice visiva resta riproducibile.
+  - [x] Audit in `docs/audit/09-accessibilita-completa.md`; limite dichiarato: verifica del lettore di schermo automatica sull'albero AX, non una sessione manuale con Narrator/NVDA.
+  - [x] Verifica finale: `cargo test --workspace` **200 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **100 pass / 460 expect**, `tsc -b`, build, `ladle:build` e Playwright **66/66** (33 test nuovi + 33 esistenti).
 - [ ] **M5-05 (M) Installer** NSIS per-utente (senza UAC) con bundler Tauri; aggiornamenti firmati; disinstallatore. Sostituisce `make_installer.py`.
 - [ ] **M5-06 (L→più task) GATE L — Legale e distribuzione.**
   - rimozione/sostituzione di `translated` e `eulareg.rs` dal prodotto; rifacimento degli asset originali (guida, template, terminologia, icone);

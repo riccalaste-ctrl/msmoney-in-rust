@@ -147,4 +147,7 @@ Set **originale** SVG, viewBox 24×24, tratto 1,5 px, estremità arrotondate, ne
 3. `axe-core` su ogni storia: zero violazioni serie/critiche.
 4. Script che controlla i contrasti dei token e fallisce sotto 4,5:1 (testo) / 3:1 (elementi grafici).
 5. Revisione "anti-AI-slop" a mano: nessun valore fuori token, nessun gradiente, nessuna ombra colorata, spaziature coerenti, allineamento cifre.
-6. Una schermata è **finita** solo quando 1–5 sono verdi.
+6. Tastiera: ogni schermata si percorre con Tab senza trappole, ogni fermata ha un nome accessibile e un focus visibile.
+7. Lettore di schermo: un `main`, un `h1`, gerarchia dei titoli senza salti, `nav` nominate e nessun controllo interattivo senza nome nell'albero accessibile.
+8. Reflow al 200%: viewport CSS 683×384 senza scorrimento orizzontale della pagina; le tabelle scorrono solo dentro regioni etichettate e focalizzabili. axe resta verde anche a questa larghezza.
+9. Una schermata è **finita** solo quando 1–8 sono verdi.
