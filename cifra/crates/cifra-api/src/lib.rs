@@ -17,8 +17,8 @@ use cifra_domain::Period;
 use cifra_domain::{
     Account, AccountId, AccountKind, Cadence, Category, CategoryId, CategoryKind, CategoryRule,
     CostMethod, EntryStatus, ExposureDimension, FxPoint, IncomeEvent, IncomeEventKind,
-    JournalEntry, Loan, Lot, LotDisposal, LotId, Posting, PricePoint, RuleKind, Security,
-    SecurityExposure, SecurityId, SecurityKind,
+    JournalEntry, Loan, Lot, LotDisposal, LotId, LotSplit, LotTransfer, Posting, PricePoint,
+    RuleKind, Security, SecurityExposure, SecurityId, SecurityKind,
 };
 use cifra_engine as engine;
 use cifra_import::{BankProfile, ColumnMap, Format};
@@ -636,6 +636,8 @@ pub struct PortfolioPeriodDto {
     pub start_value: MoneyDto,
     pub end_value: MoneyDto,
     pub net_flows: MoneyDto,
+    pub income: MoneyDto,
+    pub fees: MoneyDto,
     pub realized_gain: MoneyDto,
     /// Percentuale già formattata; `None` se il capitale iniziale non è
     /// positivo e la UI mostra "—".
@@ -1201,6 +1203,25 @@ pub struct CurrencyStateDto {
 pub struct FxFetchResultDto {
     pub source: String,
     pub date: String,
+    pub fetched_at: String,
+    pub count: u32,
+}
+
+/// Richiesta di storico cambi a Yahoo Finance. Il consenso è esplicito e
+/// l'intervallo è sempre indicato dall'utente.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct FxHistoryRequest {
+    pub consent: bool,
+    pub from: String,
+    pub to: String,
+}
+
+/// Esito di uno storico cambi: intervallo effettivo e righe salvate.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct FxHistoryResultDto {
+    pub source: String,
+    pub from: String,
+    pub to: String,
     pub fetched_at: String,
     pub count: u32,
 }
@@ -2218,6 +2239,86 @@ impl Api {
         })
     }
 
+    /// Scarica lo storico giornaliero delle coppie usate dall'archivio dopo
+    /// consenso esplicito. Yahoo Finance non riceve dati personali: vengono
+    /// richiesti solo i simboli delle coppie di valute.
+    pub fn fetch_yahoo_rates(
+        &mut self,
+        consent: bool,
+        from: &str,
+        to: &str,
+    ) -> Result<FxHistoryResultDto, ApiError> {
+        self.fetch_yahoo_rates_from(consent, from, to, market::YAHOO_FX_CHART_URL)
+    }
+
+    /// Variante con endpoint esplicito per i test offline.
+    pub fn fetch_yahoo_rates_from(
+        &mut self,
+        consent: bool,
+        from: &str,
+        to: &str,
+        base_url: &str,
+    ) -> Result<FxHistoryResultDto, ApiError> {
+        self.snapshot_command(|api| api.fetch_yahoo_rates_from_inner(consent, from, to, base_url))
+    }
+
+    fn fetch_yahoo_rates_from_inner(
+        &mut self,
+        consent: bool,
+        from: &str,
+        to: &str,
+        base_url: &str,
+    ) -> Result<FxHistoryResultDto, ApiError> {
+        if !consent {
+            return Err(ApiError::Conflict(
+                "consenso di rete assente: nessuna richiesta effettuata".into(),
+            ));
+        }
+        let from = parse_date(from)?;
+        let to = parse_date(to)?;
+        if from > to {
+            return Err(ApiError::Invalid(
+                "la data iniziale dello storico è successiva a quella finale".into(),
+            ));
+        }
+        let mut currencies = std::collections::BTreeSet::new();
+        for account in self.store.accounts()? {
+            currencies.insert(account.currency);
+        }
+        currencies.remove(&self.base);
+        if currencies.is_empty() {
+            return Err(ApiError::Invalid(
+                "nessuna coppia da scaricare: aggiungi un conto in valuta estera".into(),
+            ));
+        }
+        let mut points = Vec::new();
+        for quote in currencies {
+            let url = market::yahoo_fx_url(base_url, self.base, quote, from, to);
+            let mut series = market::fetch_yahoo_fx_from(&url, self.base, quote, from, to)
+                .map_err(|error| match error {
+                    market::MarketError::Network(message) => ApiError::Network(format!(
+                        "{}: {message}",
+                        market::yahoo_fx_symbol(self.base, quote)
+                    )),
+                    other => ApiError::Invalid(format!(
+                        "{}: {other}",
+                        market::yahoo_fx_symbol(self.base, quote)
+                    )),
+                })?;
+            points.append(&mut series);
+        }
+        let count = self.store.upsert_fx_many(&points)? as u32;
+        let fetched_at = chrono::Utc::now().to_rfc3339();
+        self.store.meta_set("last_fx_fetch", &fetched_at)?;
+        Ok(FxHistoryResultDto {
+            source: "Yahoo Finance".into(),
+            from: format_date(from),
+            to: format_date(to),
+            fetched_at,
+            count,
+        })
+    }
+
     /// Crea un conto patrimoniale in una valuta esplicita.
     pub fn create_account(&mut self, input: &NewAccountDto) -> Result<String, ApiError> {
         let name = input.name.trim();
@@ -2951,6 +3052,8 @@ impl Api {
             start_value: MoneyDto::from(&performance.start_value),
             end_value: MoneyDto::from(&performance.end_value),
             net_flows: MoneyDto::from(&performance.net_flows),
+            income: MoneyDto::from(&performance.income),
+            fees: MoneyDto::from(&performance.fees),
             realized_gain: MoneyDto::from(&performance.realized_gain),
             return_rate: performance.return_rate.map(percent),
         })
@@ -3335,19 +3438,21 @@ impl Api {
         let fees = Money::from_minor(parse_fees(input.fees_minor)?, security.currency);
         let method = parse_cost_method(input.method.as_deref())?;
         let disposals = self.store.disposals()?;
+        let splits = self.store.lot_splits()?;
+        let transfers = self.store.lot_transfers()?;
         let lots = self
             .store
             .lots(Some(security.id))?
             .into_iter()
             .filter(|lot| lot.account_id == account.id)
             .filter_map(|lot| {
-                let remaining = lot.qty_open_at(date, &disposals);
+                let remaining = lot.qty_open_at_with_events(date, &disposals, &splits, &transfers);
                 (remaining > Decimal::ZERO).then(|| {
                     LotPosition::new(
                         lot.id.to_string(),
                         lot.acquired_on,
                         remaining,
-                        lot.unit_cost,
+                        lot.unit_cost_at(date, &splits),
                     )
                 })
             })
@@ -3449,19 +3554,21 @@ impl Api {
         }
         let method = parse_cost_method(input.method.as_deref())?;
         let disposals = self.store.disposals()?;
+        let splits = self.store.lot_splits()?;
+        let transfers = self.store.lot_transfers()?;
         let lots = self
             .store
             .lots(Some(security.id))?
             .into_iter()
             .filter(|lot| lot.account_id == account.id)
             .filter_map(|lot| {
-                let remaining = lot.qty_open_at(date, &disposals);
+                let remaining = lot.qty_open_at_with_events(date, &disposals, &splits, &transfers);
                 (remaining > Decimal::ZERO).then(|| {
                     LotPosition::new(
                         lot.id.to_string(),
                         lot.acquired_on,
                         remaining,
-                        lot.unit_cost,
+                        lot.unit_cost_at(date, &splits),
                     )
                 })
             })
@@ -3655,7 +3762,7 @@ impl Api {
     fn security_split(
         &mut self,
         input: &SecurityOperationInput,
-        _date: NaiveDate,
+        date: NaiveDate,
         account: &Account,
     ) -> Result<(), ApiError> {
         if account.kind != AccountKind::SecurityHolding {
@@ -3668,30 +3775,31 @@ impl Api {
                 "il rapporto di split deve essere positivo e diverso da uno".into(),
             ));
         }
+        let disposals = self.store.disposals()?;
+        let splits = self.store.lot_splits()?;
+        let transfers = self.store.lot_transfers()?;
         let lots = self
             .store
             .lots(Some(security.id))?
             .into_iter()
-            .filter(|lot| lot.account_id == account.id)
             .collect::<Vec<_>>();
-        if lots.is_empty() {
+        let open_lots = lots
+            .iter()
+            .filter(|lot| {
+                lot.qty_open_at_with_events(date, &disposals, &splits, &transfers) > Decimal::ZERO
+            })
+            .collect::<Vec<_>>();
+        if open_lots.is_empty() {
             return Err(ApiError::NotFound("lotti da dividere".into()));
         }
-        let lot_ids = lots.iter().map(|lot| lot.id).collect::<BTreeSet<_>>();
-        if self
-            .store
-            .disposals()?
-            .iter()
-            .any(|disposal| lot_ids.contains(&disposal.lot_id))
-        {
-            return Err(ApiError::Conflict(
-                "lo split è disponibile solo su lotti senza vendite registrate".into(),
-            ));
-        }
-        for mut lot in lots {
-            lot.qty_open *= ratio;
-            lot.unit_cost /= ratio;
-            self.store.update_lot(&lot)?;
+        for lot in open_lots {
+            self.store.insert_lot_split(&LotSplit {
+                id: uuid::Uuid::now_v7(),
+                lot_id: lot.id,
+                entry_id: None,
+                ratio,
+                on: date,
+            })?;
         }
         Ok(())
     }
@@ -3699,7 +3807,7 @@ impl Api {
     fn security_transfer(
         &mut self,
         input: &SecurityOperationInput,
-        _date: NaiveDate,
+        date: NaiveDate,
         source: &Account,
     ) -> Result<(), ApiError> {
         if source.kind != AccountKind::SecurityHolding {
@@ -3728,29 +3836,77 @@ impl Api {
             ));
         }
         let security = self.load_security(input.security_id.as_deref())?;
+        let disposals = self.store.disposals()?;
+        let splits = self.store.lot_splits()?;
+        let transfers = self.store.lot_transfers()?;
         let lots = self
             .store
             .lots(Some(security.id))?
             .into_iter()
             .filter(|lot| lot.account_id == source.id)
             .collect::<Vec<_>>();
-        if lots.is_empty() {
+        let open_lots = lots
+            .iter()
+            .filter_map(|lot| {
+                let available = lot.qty_open_at_with_events(date, &disposals, &splits, &transfers);
+                (available > Decimal::ZERO).then_some((lot.clone(), available))
+            })
+            .collect::<Vec<_>>();
+        if open_lots.is_empty() {
             return Err(ApiError::NotFound("lotti da trasferire".into()));
         }
-        let lot_ids = lots.iter().map(|lot| lot.id).collect::<BTreeSet<_>>();
-        if self
-            .store
-            .disposals()?
-            .iter()
-            .any(|disposal| lot_ids.contains(&disposal.lot_id))
-        {
-            return Err(ApiError::Conflict(
-                "il trasferimento è disponibile solo per lotti senza vendite registrate".into(),
-            ));
+        let available: Decimal = open_lots.iter().map(|(_, qty)| *qty).sum();
+        let requested = match input.quantity.as_deref() {
+            Some(text) => parse_quantity(Some(text), "quantità da trasferire")?,
+            None => available,
+        };
+        if requested > available {
+            return Err(ApiError::Invalid(format!(
+                "quantità da trasferire superiore alla disponibilità ({available})"
+            )));
         }
-        for mut lot in lots {
-            lot.account_id = destination.id;
-            self.store.update_lot(&lot)?;
+        let mut remaining = requested;
+        for (lot, lot_available) in open_lots {
+            if remaining.is_zero() {
+                break;
+            }
+            let take = remaining.min(lot_available);
+            let fee_share_minor = if lot.fees.minor() > 0 && lot_available > Decimal::ZERO {
+                (Decimal::from(lot.fees.minor()) * take / lot_available)
+                    .round()
+                    .to_i64()
+                    .unwrap_or(lot.fees.minor())
+            } else {
+                0
+            };
+            let destination_lot = Lot {
+                id: LotId::new(),
+                security_id: security.id,
+                account_id: destination.id,
+                opened_entry_id: None,
+                qty_open: take,
+                unit_cost: lot.unit_cost_at(date, &splits),
+                cost_currency: lot.cost_currency,
+                acquired_on: lot.acquired_on,
+                fees: Money::from_minor(fee_share_minor, lot.cost_currency),
+            };
+            self.store.insert_lot(&destination_lot)?;
+            if fee_share_minor > 0 {
+                let mut source_lot = lot.clone();
+                source_lot.fees = Money::from_minor(
+                    lot.fees.minor().saturating_sub(fee_share_minor),
+                    lot.cost_currency,
+                );
+                self.store.update_lot(&source_lot)?;
+            }
+            self.store.insert_lot_transfer(&LotTransfer {
+                id: uuid::Uuid::now_v7(),
+                from_lot_id: lot.id,
+                to_lot_id: destination_lot.id,
+                qty: take,
+                on: date,
+            })?;
+            remaining -= take;
         }
         Ok(())
     }
@@ -7489,18 +7645,22 @@ mod tests {
                 .count(),
             1
         );
+        let source_lots = api.store().lots(Some(bond.id)).unwrap();
+        let disposals = api.store().disposals().unwrap();
+        let splits = api.store().lot_splits().unwrap();
+        let transfers = api.store().lot_transfers().unwrap();
         assert!(
-            api.store()
-                .lots(Some(bond.id))
-                .unwrap()
+            source_lots
                 .iter()
-                .all(|lot| lot.account_id.to_string() != broker_id),
-            "il conto di partenza non conserva lotti dopo il trasferimento"
+                .filter(|lot| lot.account_id.to_string() == broker_id)
+                .all(|lot| lot
+                    .qty_open_at_with_events(as_of, &disposals, &splits, &transfers)
+                    .is_zero()),
+            "il conto di partenza non conserva quantità dopo il trasferimento"
         );
         let changes = api.store().recent_changes(50).unwrap();
-        assert!(changes
-            .iter()
-            .any(|change| change.entity == "lot" && change.op == "update"));
+        assert!(changes.iter().any(|change| change.entity == "lot_split"));
+        assert!(changes.iter().any(|change| change.entity == "lot_transfer"));
         assert!(changes.iter().any(|change| change.entity == "lot_disposal"));
 
         let before_failure = quantity(&api, &etf_id, as_of);
@@ -7525,6 +7685,204 @@ mod tests {
             })
             .is_err());
         assert_eq!(quantity(&api, &etf_id, as_of), before_failure);
+        let period = api
+            .portfolio_period(Period::month(2026, 11).unwrap())
+            .unwrap();
+        assert!(
+            period.income.minor > 0,
+            "dividendi e cedole entrano nel periodo"
+        );
+        assert!(period.fees.minor > 0, "le commissioni entrano nel periodo");
+    }
+
+    #[test]
+    fn partial_split_and_transfer_keep_lot_history_after_a_sale() {
+        let mut api = demo_api();
+        let security = Security::new("Titolo eventi", SecurityKind::Etf, Currency::EUR);
+        api.store_mut().insert_security(&security).unwrap();
+        let broker = Account::new(
+            AccountKind::SecurityHolding,
+            "Titoli eventi",
+            Currency::EUR,
+            NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+        );
+        let cash = Account::new(
+            AccountKind::Asset,
+            "Cassa eventi",
+            Currency::EUR,
+            NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+        );
+        let destination = Account::new(
+            AccountKind::SecurityHolding,
+            "Titoli destinazione",
+            Currency::EUR,
+            NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+        );
+        api.store_mut().insert_account(&broker).unwrap();
+        api.store_mut().insert_account(&cash).unwrap();
+        api.store_mut().insert_account(&destination).unwrap();
+        let expense = api
+            .store()
+            .categories()
+            .unwrap()
+            .into_iter()
+            .find(|category| category.kind == CategoryKind::Expense)
+            .unwrap();
+        let security_id = security.id.to_string();
+        let broker_id = broker.id.to_string();
+        let cash_id = cash.id.to_string();
+        let destination_id = destination.id.to_string();
+        let expense_id = expense.id.to_string();
+
+        let operation = |kind, date: &str, quantity: Option<&str>, ratio: Option<&str>| {
+            SecurityOperationInput {
+                kind,
+                date: date.into(),
+                security_id: Some(security_id.clone()),
+                destination_security_id: None,
+                destination_quantity: None,
+                account_id: broker_id.clone(),
+                cash_account_id: Some(cash_id.clone()),
+                destination_account_id: (kind == SecurityOperationKind::Transfer)
+                    .then(|| destination_id.clone()),
+                quantity: quantity.map(str::to_string),
+                unit_price: match kind {
+                    SecurityOperationKind::Buy => Some("100".into()),
+                    SecurityOperationKind::Sell => Some("120".into()),
+                    _ => None,
+                },
+                fees_minor: (kind == SecurityOperationKind::Buy).then_some(1_000),
+                amount_minor: None,
+                category_id: Some(expense_id.clone()),
+                method: Some("fifo".into()),
+                ratio: ratio.map(str::to_string),
+                memo: format!("evento {date}"),
+            }
+        };
+
+        api.execute_security_operation(&operation(
+            SecurityOperationKind::Buy,
+            "2026-01-10",
+            Some("10"),
+            None,
+        ))
+        .unwrap();
+        api.execute_security_operation(&operation(
+            SecurityOperationKind::Sell,
+            "2026-02-10",
+            Some("4"),
+            None,
+        ))
+        .unwrap();
+        api.execute_security_operation(&operation(
+            SecurityOperationKind::Split,
+            "2026-03-10",
+            None,
+            Some("2:1"),
+        ))
+        .unwrap();
+        let after_split = api
+            .portfolio(NaiveDate::from_ymd_opt(2026, 3, 31).unwrap())
+            .unwrap();
+        let position = after_split
+            .positions
+            .iter()
+            .find(|position| position.security_id == security_id)
+            .unwrap();
+        assert_eq!(
+            Decimal::from_str(&position.quantity).unwrap(),
+            Decimal::from(12)
+        );
+        assert_eq!(
+            Decimal::from_str(&position.average_cost).unwrap(),
+            Decimal::from(50)
+        );
+
+        api.execute_security_operation(&operation(
+            SecurityOperationKind::Transfer,
+            "2026-04-10",
+            Some("5"),
+            None,
+        ))
+        .unwrap();
+        let after_transfer = api
+            .portfolio(NaiveDate::from_ymd_opt(2026, 4, 30).unwrap())
+            .unwrap();
+        let position = after_transfer
+            .positions
+            .iter()
+            .find(|position| position.security_id == security_id)
+            .unwrap();
+        assert_eq!(
+            Decimal::from_str(&position.quantity).unwrap(),
+            Decimal::from(12)
+        );
+        let date = NaiveDate::from_ymd_opt(2026, 4, 30).unwrap();
+        let source_quantity: Decimal = api
+            .store()
+            .lots(Some(security.id))
+            .unwrap()
+            .iter()
+            .filter(|lot| lot.account_id == broker.id)
+            .map(|lot| {
+                lot.qty_open_at_with_events(
+                    date,
+                    &api.store().disposals().unwrap(),
+                    &api.store().lot_splits().unwrap(),
+                    &api.store().lot_transfers().unwrap(),
+                )
+            })
+            .sum();
+        assert_eq!(source_quantity, Decimal::from(7));
+        let destination_lot = api
+            .store()
+            .lots(Some(security.id))
+            .unwrap()
+            .into_iter()
+            .find(|lot| lot.account_id == destination.id)
+            .unwrap();
+        assert_eq!(destination_lot.qty_open, Decimal::from(5));
+        assert_eq!(destination_lot.unit_cost, Decimal::from(50));
+        assert_eq!(destination_lot.fees.minor(), 417);
+        let source_lot = api
+            .store()
+            .lots(Some(security.id))
+            .unwrap()
+            .into_iter()
+            .find(|lot| lot.account_id == broker.id)
+            .unwrap();
+        assert_eq!(source_lot.fees.minor(), 583);
+        assert_eq!(
+            destination_lot.fees.minor() + source_lot.fees.minor(),
+            1_000
+        );
+        assert_eq!(api.store().lot_splits().unwrap().len(), 1);
+        assert_eq!(api.store().lot_transfers().unwrap().len(), 1);
+
+        api.execute_security_operation(&operation(
+            SecurityOperationKind::Split,
+            "2026-05-10",
+            None,
+            Some("2:1"),
+        ))
+        .unwrap();
+        let after_second_split = api
+            .portfolio(NaiveDate::from_ymd_opt(2026, 5, 31).unwrap())
+            .unwrap();
+        let position = after_second_split
+            .positions
+            .iter()
+            .find(|position| position.security_id == security_id)
+            .unwrap();
+        assert_eq!(
+            Decimal::from_str(&position.quantity).unwrap(),
+            Decimal::from(24)
+        );
+        assert_eq!(
+            Decimal::from_str(&position.average_cost).unwrap(),
+            Decimal::from(25)
+        );
+        assert_eq!(api.store().lot_splits().unwrap().len(), 3);
     }
 
     #[test]
@@ -9139,6 +9497,19 @@ MGiornale\n\
         );
         let no_consent = api.fetch_ecb_rates(false).unwrap_err();
         assert!(matches!(no_consent, ApiError::Conflict(_)));
+        let history_no_consent = api
+            .fetch_yahoo_rates(false, "2026-01-01", "2026-12-31")
+            .unwrap_err();
+        assert!(matches!(history_no_consent, ApiError::Conflict(_)));
+        let history_offline = api
+            .fetch_yahoo_rates_from(true, "2026-01-01", "2026-12-31", "http://127.0.0.1:1/chart")
+            .unwrap_err();
+        assert!(matches!(history_offline, ApiError::Network(_)));
+        assert_eq!(
+            api.currency_state().unwrap().rates.len(),
+            rates_before,
+            "un errore Yahoo non altera i tassi salvati"
+        );
     }
 
     #[test]

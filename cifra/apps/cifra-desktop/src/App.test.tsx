@@ -120,6 +120,8 @@ describe("shell di navigazione", () => {
     expect(page).toContain("Plusvalenza realizzata");
     expect(page).toContain("Rendimento del periodo");
     expect(page).toContain("Flussi netti");
+    expect(page).toContain("Proventi del periodo");
+    expect(page).toContain("Commissioni del periodo");
   });
 
   test("Portafoglio espone tutte le operazioni titoli con campi etichettati", () => {

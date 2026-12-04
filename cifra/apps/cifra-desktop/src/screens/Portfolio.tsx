@@ -47,11 +47,10 @@ export function Portfolio({ bundle, period, privacy, section = "positions", onBu
           />
         </div>
         <div className="mt-5 border-t border-line pt-4">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
             <Stat
               label={it.portfolio.periodReturn}
               value={privacy ? "•••••" : period.performance.return_rate ?? "—"}
-              note={it.portfolio.performanceHint}
             />
             <Stat
               label={it.portfolio.periodStart}
@@ -62,10 +61,21 @@ export function Portfolio({ bundle, period, privacy, section = "positions", onBu
               value={<Money value={period.performance.net_flows} privacy={privacy} tone="signed" />}
             />
             <Stat
+              label={it.portfolio.periodIncome}
+              value={<Money value={period.performance.income} privacy={privacy} tone="signed" />}
+            />
+            <Stat
+              label={it.portfolio.periodFees}
+              value={<Money value={period.performance.fees} privacy={privacy} tone="signed" />}
+            />
+            <Stat
               label={it.portfolio.periodEnd}
               value={<Money value={period.performance.end_value} privacy={privacy} />}
             />
           </div>
+          <p className="mt-3 max-w-3xl text-[11px] leading-relaxed text-muted">
+            {it.portfolio.performanceHint}
+          </p>
         </div>
         <p className="mt-4 flex items-center gap-1.5 text-[11px] text-muted">
           <Icon name="alert" size={13} />

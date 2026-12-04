@@ -10,7 +10,8 @@ use cifra_api::{
     bundle_for, seed_demo, AmountParseRequest, Api, AutoLockRequest, BackupExportDto, BackupExportRequest,
     BackupRestoreDto, BackupRestoreRequest, BenchmarkComparisonDto, BenchmarkComparisonRequest,
     BenchmarkDto, BenchmarkImportRequest, CategoryRuleDto, ConversionInputDto,
-    ConversionOutcomeDto, CurrencyStateDto, DemoBundle, ExportFileDto, FxFetchResultDto, FxRateInputDto,
+    ConversionOutcomeDto, CurrencyStateDto, DemoBundle, ExportFileDto, FxFetchResultDto,
+    FxHistoryRequest, FxHistoryResultDto, FxRateInputDto,
     HistoryActionDto, ImportBatchDto, ImportMappingDto, ImportPreviewDto, ImportResultDto,
     ImportUndoResultDto,
     InsightSettingsDto, InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto,
@@ -449,6 +450,24 @@ fn fx_fetch(
     let api = guard.as_mut().ok_or("sessione non sbloccata")?;
     let result = api
         .fetch_ecb_rates(request.consent)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(result)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn fx_history_fetch(
+    request: FxHistoryRequest,
+    session: State<'_, Session>,
+) -> Result<FxHistoryResultDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let result = api
+        .fetch_yahoo_rates(request.consent, &request.from, &request.to)
         .map_err(|error| error.to_string())?;
     api.save().map_err(|error| error.to_string())?;
     Ok(result)
@@ -987,6 +1006,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             currency_base,
             fx_rate_save,
             fx_fetch,
+            fx_history_fetch,
             account_create,
             insight_silence,
             insight_settings_set,

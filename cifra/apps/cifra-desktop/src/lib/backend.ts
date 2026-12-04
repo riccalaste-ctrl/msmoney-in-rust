@@ -19,6 +19,7 @@ import type { ConversionInputDto } from "../bindings.specta";
 import type { ConversionOutcomeDto } from "../bindings.specta";
 import type { CurrencyStateDto } from "../bindings.specta";
 import type { FxFetchResultDto } from "../bindings.specta";
+import type { FxHistoryResultDto } from "../bindings.specta";
 import type { FxRateInputDto } from "../bindings.specta";
 import type { CategoryRuleDto } from "../bindings.specta";
 import type { ImportBatchDto } from "../bindings.specta";
@@ -245,6 +246,16 @@ export async function saveFxRate(request: FxRateInputDto): Promise<CurrencyState
 export async function fetchEcbRates(consent: boolean): Promise<FxFetchResultDto> {
   if (isDesktop()) return desktop.fxFetch({ consent });
   return post<FxFetchResultDto>("/api/currency/fetch", { consent });
+}
+
+export async function fetchYahooRates(
+  consent: boolean,
+  from: string,
+  to: string,
+): Promise<FxHistoryResultDto> {
+  const request = { consent, from, to };
+  if (isDesktop()) return desktop.fxHistoryFetch(request);
+  return post<FxHistoryResultDto>("/api/currency/fetch-yahoo", request);
 }
 
 export async function saveSecurityPrice(input: PriceInputDto): Promise<DemoBundle> {

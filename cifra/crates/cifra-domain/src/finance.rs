@@ -185,6 +185,76 @@ impl Lot {
             .sum();
         self.qty_open - disposed
     }
+
+    fn split_factor(
+        &self,
+        from_exclusive: Option<NaiveDate>,
+        as_of: NaiveDate,
+        splits: &[LotSplit],
+    ) -> Decimal {
+        splits
+            .iter()
+            .filter(|split| {
+                split.lot_id == self.id
+                    && split.on <= as_of
+                    && from_exclusive.is_none_or(|from| split.on > from)
+            })
+            .fold(Decimal::ONE, |factor, split| factor * split.ratio)
+    }
+
+    /// Quantità aperta tenendo conto degli split e dei trasferimenti parziali.
+    /// Ogni scarico è espresso nelle unità del giorno in cui è avvenuto: gli
+    /// split successivi lo riscalano per confrontarlo con `qty_open`.
+    pub fn qty_open_at_with_events(
+        &self,
+        as_of: NaiveDate,
+        disposals: &[LotDisposal],
+        splits: &[LotSplit],
+        transfers: &[LotTransfer],
+    ) -> Decimal {
+        let factor = self.split_factor(None, as_of, splits);
+        let disposed: Decimal = disposals
+            .iter()
+            .filter(|disposal| disposal.lot_id == self.id && disposal.disposed_on <= as_of)
+            .map(|disposal| {
+                disposal.qty * self.split_factor(Some(disposal.disposed_on), as_of, splits)
+            })
+            .sum();
+        let transferred: Decimal = transfers
+            .iter()
+            .filter(|transfer| transfer.from_lot_id == self.id && transfer.on <= as_of)
+            .map(|transfer| transfer.qty * self.split_factor(Some(transfer.on), as_of, splits))
+            .sum();
+        self.qty_open * factor - disposed - transferred
+    }
+
+    /// Costo unitario effettivo alla data, rettificato dagli split.
+    pub fn unit_cost_at(&self, as_of: NaiveDate, splits: &[LotSplit]) -> Decimal {
+        self.unit_cost / self.split_factor(None, as_of, splits)
+    }
+}
+
+/// Split applicato a un lotto. Il rapporto è moltiplicativo: `2` raddoppia,
+/// `0.5` dimezza. Gli scarichi precedenti restano nelle unità del giorno in cui
+/// sono avvenuti e vengono riscalati solo per il confronto storico.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LotSplit {
+    pub id: Uuid,
+    pub lot_id: crate::LotId,
+    pub entry_id: Option<EntryId>,
+    pub ratio: Decimal,
+    pub on: NaiveDate,
+}
+
+/// Trasferimento parziale o totale di un lotto verso un nuovo lotto nello
+/// stesso strumento. `to_lot_id` conserva il collegamento per l'audit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LotTransfer {
+    pub id: Uuid,
+    pub from_lot_id: crate::LotId,
+    pub to_lot_id: crate::LotId,
+    pub qty: Decimal,
+    pub on: NaiveDate,
 }
 
 /// Scarico (vendita o rimborso) di un lotto.
@@ -707,5 +777,62 @@ mod tests {
             lot.qty_open_at(NaiveDate::from_ymd_opt(2025, 2, 25).unwrap(), &disposals),
             Decimal::from(5)
         );
+    }
+
+    #[test]
+    fn lot_events_restate_splits_and_partial_transfers_at_the_right_date() {
+        let lot = Lot::new(
+            SecurityId::new(),
+            AccountId::new(),
+            Decimal::from(10),
+            Decimal::from(100),
+            Currency::EUR,
+            NaiveDate::from_ymd_opt(2025, 1, 1).unwrap(),
+        );
+        let disposal = LotDisposal {
+            id: Uuid::now_v7(),
+            lot_id: lot.id,
+            entry_id: None,
+            qty: Decimal::from(4),
+            proceeds: Money::from_minor(0, Currency::EUR),
+            method: CostMethod::Fifo,
+            disposed_on: NaiveDate::from_ymd_opt(2025, 2, 1).unwrap(),
+        };
+        let split = LotSplit {
+            id: Uuid::now_v7(),
+            lot_id: lot.id,
+            entry_id: None,
+            ratio: Decimal::from(2),
+            on: NaiveDate::from_ymd_opt(2025, 3, 1).unwrap(),
+        };
+        let transfer = LotTransfer {
+            id: Uuid::now_v7(),
+            from_lot_id: lot.id,
+            to_lot_id: crate::LotId::new(),
+            qty: Decimal::from(2),
+            on: NaiveDate::from_ymd_opt(2025, 4, 1).unwrap(),
+        };
+        let disposals = [disposal];
+        let splits = [split];
+        let transfers = [transfer];
+        let at = |day| NaiveDate::from_ymd_opt(2025, day, 15).unwrap();
+        assert_eq!(
+            lot.qty_open_at_with_events(at(1), &disposals, &splits, &transfers),
+            Decimal::from(10)
+        );
+        assert_eq!(
+            lot.qty_open_at_with_events(at(2), &disposals, &splits, &transfers),
+            Decimal::from(6)
+        );
+        assert_eq!(
+            lot.qty_open_at_with_events(at(3), &disposals, &splits, &transfers),
+            Decimal::from(12)
+        );
+        assert_eq!(
+            lot.qty_open_at_with_events(at(4), &disposals, &splits, &transfers),
+            Decimal::from(10)
+        );
+        assert_eq!(lot.unit_cost_at(at(2), &splits), Decimal::from(100));
+        assert_eq!(lot.unit_cost_at(at(3), &splits), Decimal::from(50));
     }
 }

@@ -286,7 +286,10 @@ const itBase = {
     periodStart: "Valore a inizio periodo",
     periodEnd: "Valore a fine periodo",
     netFlows: "Flussi netti",
-    performanceHint: "Modified Dietz sul solo portafoglio titoli; dividendi, cedole e commissioni esclusi.",
+    periodIncome: "Proventi del periodo",
+    periodFees: "Commissioni del periodo",
+    performanceHint:
+      "Modified Dietz sul portafoglio titoli, al netto delle commissioni; dividendi e cedole inclusi come proventi. Imposte escluse perché non esiste una regola fiscale verificata.",
     realizedHint: "Al lordo di imposte e commissioni",
     positions: "Posizioni",
     allocation: "Composizione",
@@ -334,8 +337,10 @@ const itBase = {
     operationNoAccount: "Nessun conto titoli disponibile.",
     operationNoCash: "Nessun conto di liquidità disponibile.",
     operationFeeHint: "Le commissioni sono una spesa separata; nessuna imposta è calcolata.",
-    operationSplitHint: "Lo split modifica quantità e costo dei lotti, senza scritture contabili.",
-    operationTransferHint: "Il trasferimento sposta i lotti tra conti titoli.",
+    operationSplitHint:
+      "Lo split modifica quantità e costo dei lotti aperti su tutti i conti titoli, senza scritture contabili.",
+    operationTransferHint:
+      "Il trasferimento sposta l'intera posizione o una quantità parziale tra conti titoli, ripartendo le commissioni.",
     operationSwapHint: "La permuta cede uno strumento e ne acquista un altro senza passare dalla liquidità; le commissioni restano una spesa separata.",
     operationNewAccount: "Apri un secondo conto titoli",
     operationNewAccountName: "Nome del conto",
@@ -593,6 +598,17 @@ const itBase = {
     ecbFetching: "Scarico i tassi…",
     ecbSuccess: "Tassi BCE salvati",
     ecbError: "Feed BCE non disponibile. I tassi già salvati restano invariati.",
+    yahooTitle: "Storico cambi Yahoo Finance",
+    yahooHint:
+      "La richiesta contatta query1.finance.yahoo.com e scarica le serie giornaliere delle coppie usate dai conti. Nessun dato personale viene inviato; senza consenso non parte alcuna richiesta.",
+    yahooFrom: "Dal",
+    yahooTo: "Al",
+    yahooConsent: "Acconsento alla richiesta di rete verso Yahoo Finance",
+    yahooFetch: "Scarica storico cambi",
+    yahooFetching: "Scarico lo storico…",
+    yahooSuccess: "Storico cambi salvato",
+    yahooError:
+      "Storico Yahoo Finance non disponibile. I tassi già salvati restano invariati.",
     accountTitle: "Conti in valuta",
     accountHint: "Crea un conto patrimoniale nella valuta in cui la banca tiene il saldo.",
     accountName: "Nome del conto",
@@ -922,7 +938,10 @@ const enBase = {
     periodStart: "Opening value",
     periodEnd: "Closing value",
     netFlows: "Net flows",
-    performanceHint: "Modified Dietz on the securities portfolio only; dividends, coupons and fees excluded.",
+    periodIncome: "Period income",
+    periodFees: "Period fees",
+    performanceHint:
+      "Modified Dietz on the securities portfolio, net of fees; dividends and coupons included as income. Taxes excluded because no verified tax rule exists.",
     realizedHint: "Before taxes and fees",
     positions: "Positions",
     allocation: "Allocation",
@@ -970,8 +989,10 @@ const enBase = {
     operationNoAccount: "No securities account available.",
     operationNoCash: "No cash account available.",
     operationFeeHint: "Fees are a separate expense; no tax is calculated.",
-    operationSplitHint: "The split changes lot quantity and cost without journal entries.",
-    operationTransferHint: "The transfer moves lots between securities accounts.",
+    operationSplitHint:
+      "The split changes lot quantity and cost for open lots in every securities account, without journal entries.",
+    operationTransferHint:
+      "The transfer moves the whole position or a partial quantity between securities accounts and allocates fees.",
     operationSwapHint: "The swap exchanges one security for another without using cash; fees remain a separate expense.",
     operationNewAccount: "Open a second securities account",
     operationNewAccountName: "Account name",
@@ -1229,6 +1250,16 @@ const enBase = {
     ecbFetching: "Downloading rates…",
     ecbSuccess: "ECB rates saved",
     ecbError: "ECB feed unavailable. Existing rates are unchanged.",
+    yahooTitle: "Yahoo Finance exchange-rate history",
+    yahooHint:
+      "The request contacts query1.finance.yahoo.com and downloads daily series for the pairs used by accounts. No personal data is sent; without consent no request is made.",
+    yahooFrom: "From",
+    yahooTo: "To",
+    yahooConsent: "I consent to the network request to Yahoo Finance",
+    yahooFetch: "Download rate history",
+    yahooFetching: "Downloading history…",
+    yahooSuccess: "Exchange-rate history saved",
+    yahooError: "Yahoo Finance history unavailable. Existing rates are unchanged.",
     accountTitle: "Foreign-currency accounts",
     accountHint: "Create an asset account in the currency your bank uses.",
     accountName: "Account name",
@@ -1565,6 +1596,10 @@ const phrasesEn: Record<string, string> = {
   "Ripristino non riuscito": "Restore failed",
   "Importo non valido: usa per esempio -50,00.": "Invalid amount: use for example -50.00.",
   "Serve il consenso esplicito prima di contattare la BCE.": "Explicit consent is required before contacting the ECB.",
+  "Serve il consenso esplicito prima di contattare Yahoo Finance.":
+    "Explicit consent is required before contacting Yahoo Finance.",
+  "{title}: {n} tassi dal {from} al {to} ({source}).":
+    "{title}: {n} rates from {from} to {to} ({source}).",
   "{title}: {n} tassi del {date} ({source}).": "{title}: {n} rates on {date} ({source}).",
   "Importo non valido: usa un numero positivo, per esempio 500,00.":
     "Invalid amount: use a positive number, for example 500.00.",

@@ -5,8 +5,8 @@ use crate::{
 };
 use chrono::{NaiveDate, Utc};
 use cifra_domain::{
-    AccountId, CostMethod, EntryId, ExposureDimension, FxPoint, Lot, LotDisposal, LotId,
-    PricePoint, Security, SecurityExposure, SecurityId, SecurityKind,
+    AccountId, CostMethod, EntryId, ExposureDimension, FxPoint, Lot, LotDisposal, LotId, LotSplit,
+    LotTransfer, PricePoint, Security, SecurityExposure, SecurityId, SecurityKind,
 };
 use cifra_money::Money;
 use rusqlite::{params, OptionalExtension, Row};
@@ -70,6 +70,9 @@ pub struct SecurityMovement {
     pub amount: Money,
     pub quantity: Decimal,
     pub unit_price: Decimal,
+    pub entry_id: EntryId,
+    /// Commissioni registrate nella stessa scrittura, se presenti.
+    pub fees: Money,
 }
 
 /// Indice di riferimento importato dall'utente.
@@ -186,6 +189,34 @@ fn map_disposal(row: &Row<'_>) -> rusqlite::Result<LotDisposal> {
         proceeds: Money::from_minor(row.get::<_, i64>("proceeds_minor")?, currency),
         method: method_from_str(&row.get::<_, String>("method")?)?,
         disposed_on: parse_date(&row.get::<_, String>("disposed_on")?)?,
+    })
+}
+
+fn map_lot_split(row: &Row<'_>) -> rusqlite::Result<LotSplit> {
+    let id: String = row.get("id")?;
+    let lot: String = row.get("lot_id")?;
+    let entry: Option<String> = row.get("entry_id")?;
+    Ok(LotSplit {
+        id: Uuid::parse_str(&id).map_err(conversion_error)?,
+        lot_id: LotId::from_uuid(Uuid::parse_str(&lot).map_err(conversion_error)?),
+        entry_id: entry
+            .and_then(|value| Uuid::parse_str(&value).ok())
+            .map(EntryId::from_uuid),
+        ratio: parse_decimal(&row.get::<_, String>("ratio")?)?,
+        on: parse_date(&row.get::<_, String>("on_date")?)?,
+    })
+}
+
+fn map_lot_transfer(row: &Row<'_>) -> rusqlite::Result<LotTransfer> {
+    let id: String = row.get("id")?;
+    let from: String = row.get("from_lot_id")?;
+    let to: String = row.get("to_lot_id")?;
+    Ok(LotTransfer {
+        id: Uuid::parse_str(&id).map_err(conversion_error)?,
+        from_lot_id: LotId::from_uuid(Uuid::parse_str(&from).map_err(conversion_error)?),
+        to_lot_id: LotId::from_uuid(Uuid::parse_str(&to).map_err(conversion_error)?),
+        qty: parse_decimal(&row.get::<_, String>("qty")?)?,
+        on: parse_date(&row.get::<_, String>("on_date")?)?,
     })
 }
 
@@ -394,6 +425,75 @@ impl Store {
         Ok(())
     }
 
+    /// Registra uno split su un lotto. La quantità e il costo iniziali restano
+    /// intatti: la posizione storica viene ricostruita dagli eventi.
+    pub fn insert_lot_split(&mut self, split: &LotSplit) -> Result<(), StoreError> {
+        let (stamp, created_at) = self.stamp();
+        let payload = serde_json::to_string(split)?;
+        let device_id = self.device_id;
+        let tx = self.connection_mut().transaction()?;
+        tx.execute(
+            "INSERT INTO lot_split (id, lot_id, entry_id, ratio, on_date, created_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                split.id.to_string(),
+                split.lot_id.to_string(),
+                split.entry_id.map(|value| value.to_string()),
+                split.ratio.to_string(),
+                fmt_date(split.on),
+                created_at.as_str()
+            ],
+        )?;
+        crate::log_change(
+            &tx,
+            device_id,
+            crate::ChangeLog {
+                entity: "lot_split",
+                entity_id: &split.id.to_string(),
+                op: "insert",
+                payload: Some(&payload),
+                stamp: &stamp,
+                created_at: &created_at,
+            },
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Registra il trasferimento di una quota da un lotto a un nuovo lotto.
+    pub fn insert_lot_transfer(&mut self, transfer: &LotTransfer) -> Result<(), StoreError> {
+        let (stamp, created_at) = self.stamp();
+        let payload = serde_json::to_string(transfer)?;
+        let device_id = self.device_id;
+        let tx = self.connection_mut().transaction()?;
+        tx.execute(
+            "INSERT INTO lot_transfer (id, from_lot_id, to_lot_id, qty, on_date, created_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                transfer.id.to_string(),
+                transfer.from_lot_id.to_string(),
+                transfer.to_lot_id.to_string(),
+                transfer.qty.to_string(),
+                fmt_date(transfer.on),
+                created_at.as_str()
+            ],
+        )?;
+        crate::log_change(
+            &tx,
+            device_id,
+            crate::ChangeLog {
+                entity: "lot_transfer",
+                entity_id: &transfer.id.to_string(),
+                op: "insert",
+                payload: Some(&payload),
+                stamp: &stamp,
+                created_at: &created_at,
+            },
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn lots(&self, security: Option<SecurityId>) -> Result<Vec<Lot>, StoreError> {
         let (sql, args): (&str, Vec<String>) = match security {
             Some(id) => (
@@ -407,20 +507,21 @@ impl Store {
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
-    /// Aggiorna quantità, costo unitario e conto di un lotto esistente.
-    /// Serve a split e trasferimenti: lo scarico continua a vivere in
-    /// `lot_disposal`, quindi la posizione resta calcolabile a ogni data.
+    /// Aggiorna quantità, costo unitario, conto e commissioni di un lotto.
+    /// Serve ai trasferimenti: lo scarico continua a vivere in `lot_disposal`,
+    /// quindi la posizione resta calcolabile a ogni data.
     pub fn update_lot(&mut self, lot: &Lot) -> Result<(), StoreError> {
         let (stamp, created_at) = self.stamp();
         let payload = serde_json::to_string(lot)?;
         let device_id = self.device_id;
         let tx = self.connection_mut().transaction()?;
         let changed = tx.execute(
-            "UPDATE lot SET account_id = ?1, qty_open = ?2, unit_cost = ?3 WHERE id = ?4",
+            "UPDATE lot SET account_id = ?1, qty_open = ?2, unit_cost = ?3, fees_minor = ?4 WHERE id = ?5",
             params![
                 lot.account_id.to_string(),
                 lot.qty_open.to_string(),
                 lot.unit_cost.to_string(),
+                lot.fees.minor(),
                 lot.id.to_string()
             ],
         )?;
@@ -486,6 +587,22 @@ impl Store {
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
+    pub fn lot_splits(&self) -> Result<Vec<LotSplit>, StoreError> {
+        let mut stmt = self
+            .connection()
+            .prepare("SELECT * FROM lot_split ORDER BY on_date, id")?;
+        let rows = stmt.query_map([], map_lot_split)?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    pub fn lot_transfers(&self) -> Result<Vec<LotTransfer>, StoreError> {
+        let mut stmt = self
+            .connection()
+            .prepare("SELECT * FROM lot_transfer ORDER BY on_date, id")?;
+        let rows = stmt.query_map([], map_lot_transfer)?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
     /// Movimenti con una gamba su un conto titoli fino alla data indicata.
     /// Evita di caricare l'intero registro (e i suoi posting) per calcolare il
     /// P/L realizzato su archivi grandi.
@@ -494,7 +611,11 @@ impl Store {
         end: Option<NaiveDate>,
     ) -> Result<Vec<SecurityMovement>, StoreError> {
         let mut stmt = self.connection().prepare(
-            "SELECT e.booked_on, p.amount_minor, p.currency, p.quantity, p.unit_price \
+            "SELECT e.booked_on, p.amount_minor, p.currency, p.quantity, p.unit_price, p.entry_id, \
+                    COALESCE((SELECT SUM(expense.amount_minor) FROM posting expense \
+                     JOIN account expense_account ON expense_account.id = expense.account_id \
+                     WHERE expense.entry_id = e.id AND expense_account.kind = 'expense' \
+                       AND expense.currency = p.currency AND expense.amount_minor > 0), 0) \
              FROM posting p \
              JOIN journal_entry e ON e.id = p.entry_id \
              JOIN account a ON a.id = p.account_id \
@@ -505,11 +626,14 @@ impl Store {
         )?;
         let rows = stmt.query_map(params![end.map(fmt_date)], |row| {
             let currency = parse_currency(&row.get::<_, String>(2)?)?;
+            let entry: String = row.get(5)?;
             Ok(SecurityMovement {
                 on: parse_date(&row.get::<_, String>(0)?)?,
                 amount: Money::from_minor(row.get(1)?, currency),
                 quantity: parse_decimal(&row.get::<_, String>(3)?)?,
                 unit_price: parse_decimal(&row.get::<_, String>(4)?)?,
+                entry_id: EntryId::from_uuid(Uuid::parse_str(&entry).map_err(conversion_error)?),
+                fees: Money::from_minor(row.get(6)?, currency),
             })
         })?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)

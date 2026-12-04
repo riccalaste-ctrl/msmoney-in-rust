@@ -87,8 +87,10 @@ pub fn invested_value(
 ) -> Result<Money, EngineError> {
     let mut total = Money::zero(base);
     let disposals = store.disposals()?;
+    let splits = store.lot_splits()?;
+    let transfers = store.lot_transfers()?;
     for lot in store.lots(None)? {
-        let quantity = lot.qty_open_at(as_of, &disposals);
+        let quantity = lot.qty_open_at_with_events(as_of, &disposals, &splits, &transfers);
         if quantity <= Decimal::ZERO {
             continue;
         }
@@ -99,7 +101,7 @@ pub fn invested_value(
                 Money::from_major(major, point.currency, RoundingPolicy::HalfEven)?
             }
             None => Money::from_major(
-                quantity * lot.unit_cost,
+                quantity * lot.unit_cost_at(as_of, &splits),
                 lot.cost_currency,
                 RoundingPolicy::HalfEven,
             )?,

@@ -24,6 +24,7 @@ export const commands = {
 	currencyBase: (request: CurrencyRequest, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("currency_base", { request }, options),
 	fxRateSave: (request: FxRateInputDto, options?: InvokeOptions) => __TAURI_INVOKE<CurrencyStateDto>("fx_rate_save", { request }, options),
 	fxFetch: (request: FetchRatesRequest, options?: InvokeOptions) => __TAURI_INVOKE<FxFetchResultDto>("fx_fetch", { request }, options),
+	fxHistoryFetch: (request: FxHistoryRequest, options?: InvokeOptions) => __TAURI_INVOKE<FxHistoryResultDto>("fx_history_fetch", { request }, options),
 	accountCreate: (request: NewAccountDto, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("account_create", { request }, options),
 	insightSilence: (request: InsightSilenceRequest, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("insight_silence", { request }, options),
 	insightSettingsSet: (request: InsightSettingsDto, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("insight_settings_set", { request }, options),
@@ -341,6 +342,25 @@ export type FetchRatesRequest = {
 export type FxFetchResultDto = {
 	source: string,
 	date: string,
+	fetched_at: string,
+	count: number,
+};
+
+/**
+ *  Richiesta di storico cambi a Yahoo Finance. Il consenso è esplicito e
+ *  l'intervallo è sempre indicato dall'utente.
+ */
+export type FxHistoryRequest = {
+	consent: boolean,
+	from: string,
+	to: string,
+};
+
+/**  Esito di uno storico cambi: intervallo effettivo e righe salvate. */
+export type FxHistoryResultDto = {
+	source: string,
+	from: string,
+	to: string,
 	fetched_at: string,
 	count: number,
 };
@@ -783,6 +803,8 @@ export type PortfolioPeriodDto = {
 	start_value: MoneyDto,
 	end_value: MoneyDto,
 	net_flows: MoneyDto,
+	income: MoneyDto,
+	fees: MoneyDto,
 	realized_gain: MoneyDto,
 	/**
 	 *  Percentuale già formattata; `None` se il capitale iniziale non è

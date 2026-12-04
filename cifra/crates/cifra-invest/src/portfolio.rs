@@ -8,7 +8,7 @@ use cifra_domain::{Period, SecurityKind};
 use cifra_money::{Currency, Money, MoneyError, RoundingPolicy};
 use cifra_store::{SecurityMovement, Store, StoreError};
 use rust_decimal::Decimal;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use thiserror::Error;
 
 /// Errori di costruzione del portafoglio.
@@ -66,6 +66,10 @@ pub struct PeriodPerformance {
     pub end_value: Money,
     /// Flussi esterni netti: acquisti positivi (versamenti), vendite negative.
     pub net_flows: Money,
+    /// Dividendi e cedole collegati a strumenti, convertiti nella valuta base.
+    pub income: Money,
+    /// Commissioni delle operazioni titoli registrate nello stesso periodo.
+    pub fees: Money,
     pub realized_gain: Money,
     /// None quando il capitale iniziale non è positivo: nessun valore inventato.
     pub return_rate: Option<Decimal>,
@@ -141,6 +145,8 @@ pub fn portfolio(
 ) -> Result<PortfolioSummary, PortfolioError> {
     let securities = store.securities()?;
     let disposals = store.disposals()?;
+    let splits = store.lot_splits()?;
+    let transfers = store.lot_transfers()?;
     let mut by_security: BTreeMap<
         cifra_domain::SecurityId,
         (Decimal, Decimal, Currency, String, SecurityKind),
@@ -153,7 +159,7 @@ pub fn portfolio(
         let Some(security) = securities.iter().find(|item| item.id == lot.security_id) else {
             continue;
         };
-        let quantity = lot.qty_open_at(as_of, &disposals);
+        let quantity = lot.qty_open_at_with_events(as_of, &disposals, &splits, &transfers);
         if quantity <= Decimal::ZERO {
             continue;
         }
@@ -167,7 +173,7 @@ pub fn portfolio(
             )
         });
         entry.0 += quantity;
-        entry.1 += quantity * lot.unit_cost;
+        entry.1 += quantity * lot.unit_cost_at(as_of, &splits);
     }
 
     let mut positions = Vec::new();
@@ -248,8 +254,10 @@ pub fn portfolio(
 }
 
 /// Rendimento del periodo con Modified Dietz. I flussi esterni sono gli
-/// acquisti (versamenti) e le vendite (prelievi) di titoli; dividendi, cedole e
-/// commissioni restano fuori dal perimetro del solo portafoglio titoli.
+/// acquisti (versamenti) e le vendite (prelievi) di titoli, al netto delle
+/// commissioni. I dividendi e le cedole collegati a strumenti sono aggiunti al
+/// valore finale come proventi del periodo; le imposte restano fuori perché non
+/// esiste ancora una regola fiscale verificata.
 pub fn period_performance(
     store: &Store,
     period: Period,
@@ -260,19 +268,34 @@ pub fn period_performance(
     let end_summary = portfolio(store, period.end, base)?;
     let movements = store.security_movements(Some(period.end))?;
     let mut net_flows = Money::zero(base);
+    let mut fees = Money::zero(base);
     let mut realized = Money::zero(base);
     let mut flows = Vec::new();
+    let mut fee_entries = BTreeSet::new();
     for movement in movements
         .iter()
         .filter(|movement| movement.on >= period.start)
     {
         let gross = movement_gross(movement)?;
-        let flow = if movement.amount.minor() > 0 {
-            gross
+        let fee = if movement.fees.minor() != 0 && fee_entries.insert(movement.entry_id) {
+            movement.fees
         } else {
-            gross.checked_neg()?
+            Money::zero(movement.fees.currency())
         };
-        let flow = to_base(store, flow, base, movement.on)?;
+        if fee.minor() != 0 {
+            let fee_base = to_base(store, fee, base, movement.on)?;
+            fees = fees.checked_add(fee_base)?;
+        }
+        let flow = if movement.amount.minor() > 0 {
+            gross.checked_add(fee)?
+        } else {
+            gross.checked_sub(fee)?
+        };
+        let flow = if movement.amount.minor() > 0 {
+            to_base(store, flow, base, movement.on)?
+        } else {
+            to_base(store, flow, base, movement.on)?.checked_neg()?
+        };
         net_flows = net_flows.checked_add(flow)?;
         flows.push(crate::returns::CashFlow::new(movement.on, flow));
         if movement.amount.minor() < 0 {
@@ -280,9 +303,17 @@ pub fn period_performance(
             realized = realized.checked_add(to_base(store, gain, base, movement.on)?)?;
         }
     }
+    let mut income = Money::zero(base);
+    for event in store.income_events(period.start, period.end, None)? {
+        if event.security_id.is_none() {
+            continue;
+        }
+        income = income.checked_add(to_base(store, event.gross, base, event.paid_on)?)?;
+    }
+    let adjusted_end = end_summary.total_value.checked_add(income)?;
     let return_rate = crate::returns::modified_dietz(
         start_summary.total_value,
-        end_summary.total_value,
+        adjusted_end,
         &flows,
         start_before,
         period.end,
@@ -294,6 +325,8 @@ pub fn period_performance(
         start_value: start_summary.total_value,
         end_value: end_summary.total_value,
         net_flows,
+        income,
+        fees,
         realized_gain: realized,
         return_rate,
     })

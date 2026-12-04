@@ -77,6 +77,13 @@ struct FetchRatesRequest {
 }
 
 #[derive(Deserialize)]
+struct FetchHistoryRequest {
+    consent: bool,
+    from: String,
+    to: String,
+}
+
+#[derive(Deserialize)]
 struct CurrentPasswordRequest {
     current_password: String,
 }
@@ -1008,6 +1015,40 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 }
             };
             match guard.fetch_ecb_rates(request.consent) {
+                Ok(result) => {
+                    if let Err(error) = guard.save() {
+                        return respond_error(&mut stream, error);
+                    }
+                    respond_json(&mut stream, 200, &result)
+                }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/currency/fetch-yahoo") => {
+            let request: FetchHistoryRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.fetch_yahoo_rates(request.consent, &request.from, &request.to) {
                 Ok(result) => {
                     if let Err(error) = guard.save() {
                         return respond_error(&mut stream, error);

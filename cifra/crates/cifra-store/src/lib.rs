@@ -1033,6 +1033,8 @@ mod tests {
                 .conn
                 .execute("DROP TABLE security_exposure", [])
                 .unwrap();
+            store.conn.execute("DROP TABLE lot_transfer", []).unwrap();
+            store.conn.execute("DROP TABLE lot_split", []).unwrap();
             for column in ["asset_class", "region", "sector"] {
                 store
                     .conn

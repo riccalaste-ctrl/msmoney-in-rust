@@ -581,6 +581,169 @@ pub fn fetch_ecb_daily_from(url: &str) -> Result<Vec<FxPoint>, MarketError> {
     Ok(points)
 }
 
+/// Endpoint pubblico delle serie giornaliere Yahoo Finance. Non richiede una
+/// chiave API; il chiamante deve comunque ottenere il consenso esplicito
+/// dell'utente prima di invocare le funzioni `fetch_*`.
+pub const YAHOO_FX_CHART_URL: &str = "https://query1.finance.yahoo.com/v8/finance/chart";
+
+/// Simbolo Yahoo per una coppia di valute, ad esempio `EURUSD=X`.
+pub fn yahoo_fx_symbol(base: Currency, quote: Currency) -> String {
+    format!("{}{}=X", base.code(), quote.code())
+}
+
+fn yahoo_timestamp(date: NaiveDate) -> i64 {
+    date.and_hms_opt(0, 0, 0)
+        .expect("mezzanotte valida")
+        .and_utc()
+        .timestamp()
+}
+
+/// URL della serie giornaliera per una coppia. `to` è incluso per intero.
+pub fn yahoo_fx_url(
+    base_url: &str,
+    base: Currency,
+    quote: Currency,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> String {
+    let period1 = yahoo_timestamp(from);
+    let period2 = to
+        .and_hms_opt(23, 59, 59)
+        .expect("fine giornata valida")
+        .and_utc()
+        .timestamp();
+    format!(
+        "{}/{symbol}?period1={period1}&period2={period2}&interval=1d",
+        base_url.trim_end_matches('/'),
+        symbol = yahoo_fx_symbol(base, quote)
+    )
+}
+
+fn json_decimal(value: &serde_json::Value) -> Option<Decimal> {
+    match value {
+        serde_json::Value::Number(number) => Decimal::from_str(&number.to_string()).ok(),
+        serde_json::Value::String(text) => Decimal::from_str(text).ok(),
+        _ => None,
+    }
+}
+
+/// Interpreta la risposta `chart` di Yahoo Finance. Le date sono quelle UTC
+/// del timestamp giornaliero; chiusure nulle, non positive o duplicate vengono
+/// scartate, così una risposta parziale non inventa un tasso.
+pub fn yahoo_fx_points(
+    json: &str,
+    base: Currency,
+    quote: Currency,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> Result<Vec<FxPoint>, MarketError> {
+    let root: serde_json::Value =
+        serde_json::from_str(json).map_err(|error| MarketError::Invalid(error.to_string()))?;
+    let chart = root
+        .get("chart")
+        .ok_or_else(|| MarketError::Invalid("risposta Yahoo senza chart".into()))?;
+    if chart.get("error").is_some_and(|error| !error.is_null()) {
+        return Err(MarketError::Invalid(format!(
+            "Yahoo Finance: {}",
+            chart["error"]
+        )));
+    }
+    let result = chart
+        .get("result")
+        .and_then(serde_json::Value::as_array)
+        .and_then(|items| items.first())
+        .ok_or_else(|| MarketError::Invalid("Yahoo Finance non ha restituito serie".into()))?;
+    let timestamps = result
+        .get("timestamp")
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| MarketError::Invalid("Yahoo Finance non ha restituito date".into()))?;
+    let closes = result
+        .get("indicators")
+        .and_then(|indicators| indicators.get("quote"))
+        .and_then(serde_json::Value::as_array)
+        .and_then(|items| items.first())
+        .and_then(|quote| quote.get("close"))
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| MarketError::Invalid("Yahoo Finance non ha restituito chiusure".into()))?;
+    let mut by_date = std::collections::BTreeMap::new();
+    for (timestamp, close) in timestamps.iter().zip(closes) {
+        let Some(timestamp) = timestamp.as_i64() else {
+            continue;
+        };
+        let Some(day) =
+            chrono::DateTime::from_timestamp(timestamp, 0).map(|instant| instant.date_naive())
+        else {
+            continue;
+        };
+        if day < from || day > to {
+            continue;
+        }
+        let Some(value) = json_decimal(close) else {
+            continue;
+        };
+        if value <= Decimal::ZERO {
+            continue;
+        }
+        by_date.insert(day, value);
+    }
+    if by_date.is_empty() {
+        return Err(MarketError::Invalid(
+            "Yahoo Finance non contiene tassi utilizzabili nell'intervallo".into(),
+        ));
+    }
+    Ok(by_date
+        .into_iter()
+        .map(|(on, value)| FxPoint {
+            on,
+            base,
+            quote,
+            value,
+            source: "Yahoo Finance".into(),
+        })
+        .collect())
+}
+
+/// Scarica una serie giornaliera da un URL completo. Va chiamata solo dopo il
+/// consenso esplicito e con una coppia di valute diverse.
+pub fn fetch_yahoo_fx_from(
+    url: &str,
+    base: Currency,
+    quote: Currency,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> Result<Vec<FxPoint>, MarketError> {
+    if base == quote {
+        return Err(MarketError::Invalid(
+            "la coppia della serie deve avere valute diverse".into(),
+        ));
+    }
+    if from > to {
+        return Err(MarketError::Invalid(
+            "l'intervallo storico è invertito".into(),
+        ));
+    }
+    let response = ureq::get(url)
+        .set("User-Agent", "Cifra/0.1")
+        .timeout(Duration::from_secs(30))
+        .call()
+        .map_err(|error| MarketError::Network(error.to_string()))?;
+    let body = response
+        .into_string()
+        .map_err(|error| MarketError::Network(error.to_string()))?;
+    yahoo_fx_points(&body, base, quote, from, to)
+}
+
+/// Scarica lo storico giornaliero di una coppia dall'endpoint Yahoo.
+pub fn fetch_yahoo_fx_history(
+    base: Currency,
+    quote: Currency,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> Result<Vec<FxPoint>, MarketError> {
+    let url = yahoo_fx_url(YAHOO_FX_CHART_URL, base, quote, from, to);
+    fetch_yahoo_fx_from(&url, base, quote, from, to)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -693,6 +856,57 @@ mod tests {
     fn network_failure_is_reported_as_network_error() {
         let error = fetch_ecb_daily_from("http://127.0.0.1:1/ecb.xml").unwrap_err();
         assert!(matches!(error, MarketError::Network(_)), "{error:?}");
+    }
+
+    #[test]
+    fn yahoo_chart_parses_valid_closes_and_filters_range() {
+        let json = r#"{
+          "chart": {
+            "result": [{
+              "meta": {"symbol": "EURUSD=X"},
+              "timestamp": [1767312000, 1767398400, 1767484800],
+              "indicators": {"quote": [{"close": [1.0856, null, 1.0912]}]}
+            }],
+            "error": null
+          }
+        }"#;
+        let points = yahoo_fx_points(
+            json,
+            Currency::EUR,
+            Currency::USD,
+            date(2026, 1, 1),
+            date(2026, 1, 31),
+        )
+        .unwrap();
+        assert_eq!(points.len(), 2);
+        assert_eq!(points[0].on, date(2026, 1, 2));
+        assert_eq!(points[0].value, Decimal::from_str("1.0856").unwrap());
+        assert_eq!(points[1].on, date(2026, 1, 4));
+        assert_eq!(points[0].source, "Yahoo Finance");
+        assert_eq!(points[0].base, Currency::EUR);
+        assert_eq!(points[0].quote, Currency::USD);
+        assert!(yahoo_fx_points(
+            json,
+            Currency::EUR,
+            Currency::USD,
+            date(2026, 2, 1),
+            date(2026, 2, 2)
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn yahoo_url_uses_the_direct_pair_and_period_bounds() {
+        let url = yahoo_fx_url(
+            "https://example.test/chart/",
+            Currency::EUR,
+            Currency::USD,
+            date(2026, 1, 1),
+            date(2026, 12, 31),
+        );
+        assert!(url.contains("EURUSD=X"));
+        assert!(url.contains("period1=1767225600"));
+        assert!(url.contains("period2=1798761599"));
     }
 
     use std::str::FromStr;

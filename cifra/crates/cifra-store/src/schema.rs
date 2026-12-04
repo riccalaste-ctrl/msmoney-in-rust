@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 9;
+pub const SCHEMA_VERSION: u32 = 10;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -18,6 +18,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (7, MIGRATION_7),
     (8, MIGRATION_8),
     (9, MIGRATION_9),
+    (10, MIGRATION_10),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -625,4 +626,29 @@ CREATE TABLE security_exposure (
     PRIMARY KEY (security_id, dimension, label)
 );
 CREATE INDEX idx_security_exposure_dimension ON security_exposure (dimension, label);
+"#;
+
+/// v10 — storia degli split e dei trasferimenti per lotto. La quantità iniziale
+/// del lotto resta invariata; gli eventi permettono di ricostruire la posizione
+/// a ogni data anche dopo uno scarico o un trasferimento parziale.
+pub const MIGRATION_10: &str = r#"
+CREATE TABLE lot_split (
+    id         TEXT PRIMARY KEY,
+    lot_id     TEXT NOT NULL REFERENCES lot(id) ON DELETE CASCADE,
+    entry_id   TEXT,
+    ratio      TEXT NOT NULL,
+    on_date    TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_lot_split_lot ON lot_split (lot_id, on_date);
+
+CREATE TABLE lot_transfer (
+    id          TEXT PRIMARY KEY,
+    from_lot_id TEXT NOT NULL REFERENCES lot(id) ON DELETE CASCADE,
+    to_lot_id   TEXT NOT NULL REFERENCES lot(id) ON DELETE CASCADE,
+    qty         TEXT NOT NULL,
+    on_date     TEXT NOT NULL,
+    created_at  TEXT NOT NULL
+);
+CREATE INDEX idx_lot_transfer_from ON lot_transfer (from_lot_id, on_date);
 "#;

@@ -16,6 +16,7 @@ import {
   deleteRule,
   exportBackup,
   fetchEcbRates,
+  fetchYahooRates,
   listRules,
   loadCurrency,
   loadSecurity,
@@ -78,6 +79,13 @@ function toInput(rule: CategoryRuleDto): RuleInputDto {
 function isoDate(text: string): string {
   const [day, month, year] = text.split("/");
   return year && month && day ? `${year}-${month}-${day}` : text;
+}
+
+function previousYearIso(text: string): string {
+  const date = new Date(`${text}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return text;
+  date.setUTCFullYear(date.getUTCFullYear() - 1);
+  return date.toISOString().slice(0, 10);
 }
 
 function latestDirectRate(state: CurrencyStateDto | null, from: string, to: string): string {
@@ -172,6 +180,9 @@ export function Settings({
   const [currencyError, setCurrencyError] = useState<string | null>(null);
   const [currencyNotice, setCurrencyNotice] = useState<string | null>(null);
   const [ecbConsent, setEcbConsent] = useState(false);
+  const [yahooFrom, setYahooFrom] = useState(() => previousYearIso(defaultDate));
+  const [yahooTo, setYahooTo] = useState(defaultDate);
+  const [yahooConsent, setYahooConsent] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -529,6 +540,35 @@ export function Settings({
     } catch (error) {
       setCurrencyError(
         `${it.settings.ecbError} ${error instanceof Error ? error.message : ""}`.trim(),
+      );
+    } finally {
+      setCurrencyBusy(false);
+    }
+  };
+
+  const fetchYahoo = async () => {
+    if (!yahooConsent) {
+      setCurrencyError(tr("Serve il consenso esplicito prima di contattare Yahoo Finance."));
+      return;
+    }
+    setCurrencyBusy(true);
+    setCurrencyError(null);
+    setCurrencyNotice(null);
+    try {
+      const result = await fetchYahooRates(true, yahooFrom, yahooTo);
+      setCurrency(await loadCurrency());
+      setCurrencyNotice(
+        tr("{title}: {n} tassi dal {from} al {to} ({source}).", {
+          title: it.settings.yahooSuccess,
+          n: result.count,
+          from: formatDate(result.from),
+          to: formatDate(result.to),
+          source: result.source,
+        }),
+      );
+    } catch (error) {
+      setCurrencyError(
+        `${it.settings.yahooError} ${error instanceof Error ? error.message : ""}`.trim(),
       );
     } finally {
       setCurrencyBusy(false);
@@ -1264,6 +1304,69 @@ export function Settings({
                 >
                   <Icon name="download" size={14} />
                   {currencyBusy ? it.settings.ecbFetching : it.settings.ecbFetch}
+                </button>
+                {currency?.last_fetch && (
+                  <span className="text-[11px] text-muted">
+                    {tr("ultimo: {date}", { date: formatDate(currency.last_fetch) })}
+                  </span>
+                )}
+              </div>
+            </section>
+
+            <section className="rounded-[8px] border border-line bg-base/40 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[13px] font-560">{it.settings.yahooTitle}</div>
+                <span className="chip text-[11px]">{tr("opt-in")}</span>
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted">{it.settings.yahooHint}</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <label>
+                  <span className="label">{it.settings.yahooFrom}</span>
+                  <input
+                    type="date"
+                    className="field mt-1 h-8"
+                    value={yahooFrom}
+                    onChange={(event) => setYahooFrom(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span className="label">{it.settings.yahooTo}</span>
+                  <input
+                    type="date"
+                    className="field mt-1 h-8"
+                    value={yahooTo}
+                    onChange={(event) => setYahooTo(event.target.value)}
+                  />
+                </label>
+              </div>
+              <label className="mt-3 flex items-start gap-2 text-[12px] text-ink-2">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={yahooConsent}
+                  onChange={(event) => setYahooConsent(event.target.checked)}
+                />
+                {it.settings.yahooConsent}
+              </label>
+              {currency && currency.currencies.length > 0 && (
+                <p className="mt-1 text-[11px] text-muted">
+                  {tr(it.settings.ecbSymbols, {
+                    symbols: currency.currencies
+                      .filter((code) => code !== currency.base)
+                      .map((code) => `${currency.base}/${code}`)
+                      .join(", "),
+                  })}
+                </p>
+              )}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="btn h-8 text-[12px]"
+                  disabled={currencyBusy || !yahooConsent}
+                  onClick={() => void fetchYahoo()}
+                >
+                  <Icon name="download" size={14} />
+                  {currencyBusy ? it.settings.yahooFetching : it.settings.yahooFetch}
                 </button>
                 {currency?.last_fetch && (
                   <span className="text-[11px] text-muted">

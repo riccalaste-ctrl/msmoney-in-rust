@@ -326,6 +326,7 @@ dependencies = [
  "quick-xml",
  "rust_decimal",
  "serde",
+ "serde_json",
  "thiserror",
  "ureq",
 ]
