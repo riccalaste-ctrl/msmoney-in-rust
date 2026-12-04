@@ -103,6 +103,13 @@ Griglia stile foglio di calcolo: celle modificabili in linea, **virtualizzata** 
 - Il benchmark è replicato con gli stessi acquisti e vendite del portafoglio alle stesse date; la nota lo dichiara. Storia più corta del periodo o cambio mancante sono errori espliciti, non valori a zero.
 - In Privacy Mode si mascherano rendimenti, differenza e valori; i selettori e le etichette restano leggibili.
 
+### Allocazione (Portafoglio)
+- La card «Concentrazione e costi» apre la sezione: HHI, numero effettivo di posizioni, numero di posizioni, TER ponderato, costo annuo e copertura TER. Se non esiste un TER, il valore è «—» e non viene stimato; la copertura dichiara quanta parte del portafoglio è coperta.
+- Sotto, quattro card affiancate (due per riga da 1280 px): classe, area, settore e valuta. Ogni riga ha etichetta, peso, barra proporzionale e valore di mercato; i colori restano nella palette categoriale e non codificano da soli un giudizio.
+- Il badge «Look-through» indica che la composizione usa le quote dichiarate dello strumento; «Dati diretti» indica il metadato dell'anagrafica. La nota spiega che il resto è dato diretto, senza duplicare le quote.
+- Area e settore senza metadati compaiono come «Non classificato» e la card elenca i dati mancanti: nessuna categoria viene dedotta dal nome o dal tipo. La classe mancante ricade sul tipo di strumento, dichiarato.
+- In Privacy Mode si mascherano HHI, numero effettivo, TER, costo annuo, copertura, pesi e valori; etichette, badge e note restano leggibili.
+
 ## 7. Altri elementi trasversali
 - **Soglie degli insight (Impostazioni):** campo numerico intero 1–100 con etichetta sempre visibile, pulsante «Salva soglia» e note in `--text-muted`; esito in `--pos` con `role="status"`, errore di intervallo in `--neg` con `role="alert"`. La soglia controlla solo l'avviso di concentrazione, non genera raccomandazioni e non modifica il portafoglio.
 - **Command Palette** (`Ctrl+K`): registra un movimento, cerca beneficiario/titolo, salta a conto/pagina, esegui azioni. Navigabile solo da tastiera.

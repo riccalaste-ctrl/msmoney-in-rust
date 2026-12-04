@@ -47,7 +47,7 @@ manca almeno una verifica richiesta dal «Fatto quando».
 | M3-06 | `[~]` | regole TOML con fonte; nessun valore verificato, quindi l'app non calcola imposte |
 | M3-07 | `[~]` | bollo/IVAFE/IVIE nel core; report fiscale con fonti non ancora in UI |
 | M4-01 | `[x]` | macchina del tempo con composizione storica, valori nominali/reali da indice CPI persistito, valutazioni datate di immobili/veicoli/TFR (commit `9d99e23`) |
-| M4-02 | `[~]` | allocazione per classe e HHI/TER; look-through assente |
+| M4-02 | `[x]` | allocazione per classe/area/valuta/settore con look-through, HHI e TER con copertura (commit `cbf7fa4`) |
 | M4-09 | `[~]` | schermate Analisi, Patrimonio, Pianificazione; tabella alternativa presente per Sankey e serie mensile |
 | M5-01 | `[~]` | PDF e CSV senza dipendenze; Excel e report trimestrali/annuali assenti |
 
@@ -108,7 +108,7 @@ state eseguite in questa sessione, salvo M0-15.
 | M3-09 | Cripto: quantità frazionarie a 18 decimali, permuta atomica tra strumenti con scarico lotti e nuovo lotto, commissioni separate; l'applicazione dell'aliquota resta in M3-06 (bloccata dalle conferme fiscali) | Sì, chiuso |
 | M3-10 | Reddito passivo: calendario datato di dividendi/cedole/affitti, yield on cost e corrente per strumento, previsione 12 mesi da storico o dati inseriti; ritenuta netta resta in M3-06 | Sì, chiuso |
 | M4-01 | `Wealth.tsx` e `WealthDto` hanno storia 24 mesi e valutazioni datate; `real_value` esiste in `cifra-invest` ma non è collegato al patrimonio | Sì |
-| M4-02 | `analysis.rs` ha allocazione, HHI e TER; non ci sono area/settore/look-through | Sì |
+| M4-02 | Schema v9 con metadati e quote look-through; API a quattro dimensioni, HHI, numero effettivo e TER con copertura; UI Allocazione con dati mancanti espliciti | Sì, chiuso |
 | M4-08 | Insight v2: avviso di concentrazione per posizione sopra la soglia scelta dall'utente (default 25%), persistita e modificabile da Impostazioni; gli insight restano silenziabili e spiegati | Sì, chiuso |
 | M4-09 | Le schermate Analisi/Patrimonio/Pianificazione esistono; non ogni grafico ha la tabella alternativa | Sì |
 | M5-01 | `cifra-report` produce CSV e PDF; non ci sono Excel né report trimestrali/annuali | Sì |
@@ -320,7 +320,15 @@ state eseguite in questa sessione, salvo M0-15.
   - [x] UI Patrimonio: slider con valore selezionato, pulsante Oggi, serie nominale e reale nel grafico con tabella alternativa, composizione e tabella delle valutazioni alla data scelta; stato esplicito senza indice prezzi.
   - [x] Test: 24 punti, CPI e fonte, reale del primo punto > nominale, reale corrente = nominale, casa rivalutata, TFR a 18.000 €, archivio senza CPI senza valori reali inventati; UI SSR per macchina del tempo, voci datate, privacy e CPI assente; live su archivio nuovo e dopo riavvio: 24 punti, CPI 104,6 demo, primo reale 160.581,91 €, TFR 18.000,00 €.
   - [x] Verifica finale: `cargo test --workspace` **193 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **94 pass / 415 expect**, `tsc -b`, build, `ladle:build` e Playwright **32/32**.
-- [~] **M4-02 (M) Asset allocation** per classe/area/valuta/settore, HHI, TER, look-through se dati presenti.
+- [x] **M4-02 (M) Asset allocation** per classe/area/valuta/settore, HHI, TER, look-through se dati presenti. (commit `cbf7fa4`)
+  - [x] Schema v9: `security.asset_class`, `security.region` e `security.sector` nullable; tabella `security_exposure` con dimensione, etichetta e quota, cancellata con lo strumento. Le quote sono tra 0 e 1 e la somma per dimensione non può superare 1.
+  - [x] API: quattro gruppi stabili (`asset_class`, `region`, `sector`, `currency`). Per ogni strumento la quota look-through copre il valore di mercato; se manca, si usa il metadato diretto; la classe mancante ricade sul tipo di strumento. Area e settore mancanti finiscono in «Non classificato» e in `missing_metadata`, senza interpolazioni.
+  - [x] Concentrazione calcolata sui pesi delle posizioni (HHI e 1/HHI), non sulle classi; TER medio ponderato solo sul valore coperto, con costo annuo e copertura percentuale espliciti. Nessun TER viene stimato per gli strumenti che non lo dichiarano.
+  - [x] Demo: ETF azionario con area Nord America/Europa/Asia e settori Tecnologia/Finanza/Salute/Altri settori; obbligazione governativa italiana. La quota look-through non viene duplicata dal metadato diretto.
+  - [x] UI Allocazione: card «Concentrazione e costi» con HHI, posizioni effettive, TER ponderato, costo annuo e copertura; quattro card con barre, badge Look-through/Dati diretti, nota sui dati mancanti e Privacy Mode. Testi in italiano e inglese.
+  - [x] Test: quattro dimensioni, ETF e obbligazione, aree e settori, metodo look-through, HHI/numero effettivo, TER e copertura parziale, fallback classe, area/settore mancanti; round-trip delle esposizioni e rifiuto di quote oltre 1 senza cancellare le precedenti; UI SSR per card, look-through, dati mancanti e privacy.
+  - [x] Verifica live su archivio nuovo: 4 gruppi, area look-through (Nord America 37,8%, Italia 36,9%, Europa 15,7%, Asia 9,4%), TER 0,2% con copertura 63,0%, HHI 0,5341, 2 posizioni; invariati dopo riavvio del dev server.
+  - [x] Verifica finale: `cargo test --workspace` **196 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **97 pass / 438 expect**, `tsc -b`, build, `ladle:build` e Playwright **32/32**.
 - [x] **M4-03 (M) Rischio:** volatilità, max drawdown, Sharpe, correlazioni, stress test storici.
 - [x] **M4-04 (M) Ribilanciamento.** *Fatto quando:* golden 9.1.
 - [x] **M4-05 (M) Obiettivi, tasso di risparmio, fondo di emergenza.**
