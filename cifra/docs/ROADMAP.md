@@ -49,7 +49,7 @@ manca almeno una verifica richiesta dal «Fatto quando».
 | M4-01 | `[x]` | macchina del tempo con composizione storica, valori nominali/reali da indice CPI persistito, valutazioni datate di immobili/veicoli/TFR (commit `9d99e23`) |
 | M4-02 | `[x]` | allocazione per classe/area/valuta/settore con look-through, HHI e TER con copertura (commit `cbf7fa4`) |
 | M4-09 | `[x]` | Analisi, Patrimonio e Pianificazione con tabella alternativa per ogni grafico (commit `9990249`) |
-| M5-01 | `[~]` | PDF e CSV senza dipendenze; Excel e report trimestrali/annuali assenti |
+| M5-01 | `[x]` | report mese/trimestre/anno in PDF e XLSX senza nuove dipendenze, dal motore Rust (commit `c05a330`) |
 
 ## Decisioni pendenti per il proprietario (2026-12-03)
 
@@ -111,7 +111,7 @@ state eseguite in questa sessione, salvo M0-15.
 | M4-02 | Schema v9 con metadati e quote look-through; API a quattro dimensioni, HHI, numero effettivo e TER con copertura; UI Allocazione con dati mancanti espliciti | Sì, chiuso |
 | M4-08 | Insight v2: avviso di concentrazione per posizione sopra la soglia scelta dall'utente (default 25%), persistita e modificabile da Impostazioni; gli insight restano silenziabili e spiegati | Sì, chiuso |
 | M4-09 | Categorie, serie mensile, storia e composizione patrimoniale hanno tabelle equivalenti; Pianificazione usa progressbar etichettate e tabelle per gli importi | Sì, chiuso |
-| M5-01 | `cifra-report` produce CSV e PDF; non ci sono Excel né report trimestrali/annuali | Sì |
+| M5-01 | `cifra-report` produce PDF e XLSX per mese, trimestre e anno; lo scrittore XLSX è interno e non aggiunge dipendenze | Sì, chiuso |
 | M5-02 | Manca il threat model e la revisione crittografica terza; il fuzz target del lettore legacy `.mny` esiste (M1-09), quello dei parser import CSV/QIF/OFX no | No: **[CONFERMA]** + Gate L |
 | M5-03 | M1-03 ha un benchmark release, ma non è in CI e non è bloccante | Sì |
 | M5-04 | Gli audit 04–07 coprono Sankey/rendiconti/insight/Panoramica; mancano lettore di schermo e scalatura 200% su tutte le viste | Sì |
@@ -350,7 +350,13 @@ state eseguite in questa sessione, salvo M0-15.
 
 ## M5 — Report, hardening, installer, Gate L
 
-- [~] **M5-01 (M) Report PDF/Excel** trimestrali e annuali (spike: libreria PDF Rust vs Typst; `rust_xlsxwriter`).
+- [x] **M5-01 (M) Report PDF/Excel** trimestrali e annuali (commit `c05a330`).
+  - [x] `Period::quarter(year, quarter)` in `cifra-domain` produce il periodo del trimestre e la sua etichetta; il confronto in `cifra-engine` usa il trimestre precedente, non il mese precedente.
+  - [x] `cifra-report` rende lo stesso documento in PDF e XLSX per `YYYY-MM`, `YYYY-Qn` e `YYYY`. Lo scrittore XLSX è interno (ZIP stored + XML, stili e celle numeriche per importi/percentuali): nessuna dipendenza aggiunta a `cifra-report`.
+  - [x] API `export_report` e DTO `ReportExportRequest`/`ExportFileDto`; comando Tauri `report_export`; route di sviluppo `POST /api/report/export`.
+  - [x] Card «Esporta report» in Rendiconti con selettore mese/trimestre/anno e pulsanti PDF/Excel; download locale, esito in `role="status"`, errore in `role="alert"`, testi IT/EN. Il vecchio pulsante disabilitato in Impostazioni ora apre Rendiconti.
+  - [x] Verifica live sul dev server per `2026-11`, `2026-Q4` e `2026`: PDF con header `%PDF`, XLSX con header `PK`; i tre XLSX si aprono con `openpyxl`, 41 righe, 46 importi e 13 percentuali come celle numeriche formattate. Test Playwright dedicato scarica entrambi i formati dalla card.
+  - [x] Verifica finale: `cargo test --workspace` **200 pass**, clippy `-D warnings`, fmt `--check`, `cargo xtask bindings`, `bun test src` **100 pass / 457 expect**, `tsc -b`, build, `ladle:build` e Playwright **33/33**.
 - [ ] **M5-02 (M) Hardening sicurezza:** threat model, fuzzing degli import CSV/QIF/OFX, revisione della parte crittografica da parte di un terzo competente. Il fuzz target del lettore legacy `.mny` è già in M1-09; questo task resta aperto per gli altri ingressi e per la revisione esterna. **[CONFERMA]**
 - [ ] **M5-03 (S) Benchmark con soglie bloccanti in CI.**
 - [ ] **M5-04 (M) Audit di accessibilità completo** (tastiera, lettore di schermo, scalatura 200%).

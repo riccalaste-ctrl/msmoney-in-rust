@@ -116,6 +116,13 @@ Griglia stile foglio di calcolo: celle modificabili in linea, **virtualizzata** 
 - Area e settore senza metadati compaiono come «Non classificato» e la card elenca i dati mancanti: nessuna categoria viene dedotta dal nome o dal tipo. La classe mancante ricade sul tipo di strumento, dichiarato.
 - In Privacy Mode si mascherano HHI, numero effettivo, TER, costo annuo, copertura, pesi e valori; etichette, badge e note restano leggibili.
 
+### Rendiconti ed export (Rendiconti)
+- La card «Esporta report» apre la schermata: selettore «Periodo del report» (mese, trimestre, anno) e pulsanti PDF/Excel, disabilitati durante la generazione. L'etichetta accessibile distingue il selettore dal periodo globale nell'header.
+- Il periodo scritto è quello del rendiconto visualizzato, non la data di oggi: `YYYY-MM`, `YYYY-Qn` o `YYYY`. Trimestre e anno includono tutte le righe del periodo e il confronto con il periodo precedente.
+- Il file nasce dal motore Rust e viene scaricato dal webview con il suo nome (`cifra-report-…`); l'esito compare in `role="status"`, l'errore in `role="alert"`, e una nota dichiara che nessun dato esce dal computer.
+- PDF e XLSX condividono lo stesso documento: intestazione, sintesi, categorie a confronto, beneficiari e conti. Nel foglio Excel importi e percentuali sono celle numeriche formattate, così si possono sommare e filtrare; non sono testo.
+- In Impostazioni il pulsante «Esporta report» non è più disabilitato: porta a Rendiconti, dove la scelta del periodo e del formato è esplicita. In Privacy Mode l'export resta disponibile perché il file è locale e il contenuto è quello del rendiconto.
+
 ## 7. Altri elementi trasversali
 - **Soglie degli insight (Impostazioni):** campo numerico intero 1–100 con etichetta sempre visibile, pulsante «Salva soglia» e note in `--text-muted`; esito in `--pos` con `role="status"`, errore di intervallo in `--neg` con `role="alert"`. La soglia controlla solo l'avviso di concentrazione, non genera raccomandazioni e non modifica il portafoglio.
 - **Command Palette** (`Ctrl+K`): registra un movimento, cerca beneficiario/titolo, salta a conto/pagina, esegui azioni. Navigabile solo da tastiera.
