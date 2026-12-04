@@ -67,6 +67,16 @@ export type AccountDto = {
 	in_overview: boolean,
 };
 
+/**  Una dimensione dell'allocazione (classe, area, settore, valuta). */
+export type AllocationGroupDto = {
+	/**  `asset_class`, `region`, `sector` o `currency`. */
+	dimension: string,
+	label: string,
+	/**  `diretto` oppure `look-through`. */
+	method: string,
+	slices: AllocationSliceDto[],
+};
+
 /**  Fetta di allocazione. */
 export type AllocationSliceDto = {
 	label: string,
@@ -243,6 +253,15 @@ export type CategoryRuleDto = {
 	min_minor: number | null,
 	max_minor: number | null,
 	enabled: boolean,
+};
+
+/**  Concentrazione sulle posizioni, non sulle classi. */
+export type ConcentrationDto = {
+	/**  HHI = Σ w_i², formattato con la virgola italiana. */
+	hhi: string,
+	/**  1 / HHI, numero effettivo di posizioni. */
+	effective_positions: string,
+	positions: number,
 };
 
 /**  Conversione tra due conti in valute diverse, tramite conti tecnici. */
@@ -737,6 +756,16 @@ export type PortfolioDto = {
 	unrealized_gain: MoneyDto,
 	realized_gain: MoneyDto,
 	allocation: AllocationSliceDto[],
+	/**
+	 *  Classi, aree, settori e valute; le quote look-through sono usate solo
+	 *  quando lo strumento espone una composizione. `allocation` resta la
+	 *  classe per compatibilità con la Panoramica.
+	 */
+	allocation_groups: AllocationGroupDto[],
+	concentration: ConcentrationDto,
+	ter_summary: TerSummaryDto,
+	/**  Strumenti/dimensioni senza metadati, mostrati dalla UI senza stime. */
+	missing_metadata: string[],
 };
 
 /**  Rendimento del portafoglio in un periodo (Modified Dietz). */
@@ -1067,6 +1096,15 @@ export type StatementDto = {
 	net: MoneyDto,
 	/**  Risparmio sul reddito in percentuale, es. «18,4%». */
 	savings_rate: string,
+};
+
+/**  Costo dei fondi: copertura esplicita, nessuna stima per i titoli senza TER. */
+export type TerSummaryDto = {
+	/**  TER medio ponderato solo sul valore coperto, assente senza TER. */
+	weighted: string | null,
+	annual_cost: MoneyDto | null,
+	/**  Quota del portafoglio per cui esiste un TER. */
+	coverage: string,
 };
 
 /**

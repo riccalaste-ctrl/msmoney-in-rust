@@ -150,37 +150,75 @@ export function Portfolio({ bundle, period, privacy, section = "positions", onBu
       )}
 
       {allocation && (
-      <Card className="col-span-12" title={it.portfolio.allocation}>
-        <ul className="space-y-4">
-          {portfolio.allocation.map((slice, index) => (
-            <li key={slice.label}>
-              <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                <span className="flex items-center gap-2 text-[13px]">
-                  <i className="h-2.5 w-2.5 rounded-[2px]" style={{ background: `var(--cat-${index + 1})` }} />
-                  {tr(slice.label)}
-                </span>
-                <span className="tnum text-[12px] text-muted">{privacy ? "•••••" : formatPercentText(slice.weight)}</span>
-              </div>
-              <div className="h-[6px] overflow-hidden rounded-full bg-brand-soft/60">
-                <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: slice.weight.replace(",", ".").replace("%", ""),
-                    background: `var(--cat-${index + 1})`,
-                  }}
-                />
-              </div>
-              <div className="mt-1 flex justify-between text-[11px] text-muted">
-                <span>{it.portfolio.value}</span>
-                <Money value={slice.value} privacy={privacy} />
-              </div>
-            </li>
-          ))}
-        </ul>
-        <div className="hairline mt-5 pt-4 text-[11px] leading-relaxed text-muted">
-          {tr("La composizione usa i valori di mercato dei lotti. Nessun ribilanciamento automatico: gli obiettivi di allocazione sono scelte dell'utente.")}
+      <>
+      <Card className="col-span-12" title={tr("Concentrazione e costi")} hint={formatDate(portfolio.as_of)}>
+        <div className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-6">
+          <Stat label={tr("HHI")} value={privacy ? "•••••" : formatDecimalText(portfolio.concentration.hhi)} note={tr("Somma dei pesi al quadrato")} />
+          <Stat label={tr("Numero effettivo di posizioni")} value={privacy ? "•••••" : formatDecimalText(portfolio.concentration.effective_positions)} />
+          <Stat label={tr("Posizioni")} value={portfolio.concentration.positions} />
+          <Stat label={tr("TER ponderato")} value={privacy ? "•••••" : portfolio.ter_summary.weighted ?? "—"} note={tr("Solo strumenti con TER")} />
+          <Stat
+            label={tr("Costo annuo dei fondi")}
+            value={portfolio.ter_summary.annual_cost ? <Money value={portfolio.ter_summary.annual_cost} privacy={privacy} /> : "—"}
+          />
+          <Stat label={tr("Copertura TER")} value={privacy ? "•••••" : formatPercentText(portfolio.ter_summary.coverage)} />
         </div>
+        {portfolio.allocation_groups.some((group) => group.method === "look-through") && (
+          <p className="mt-4 text-[11px] text-muted">
+            {tr("Look-through: la composizione dei fondi usa le quote dichiarate; il resto è dato diretto.")}
+          </p>
+        )}
+        {portfolio.missing_metadata.length > 0 && (
+          <p className="mt-2 text-[11px] text-muted">
+            {tr("Dati mancanti: {items}.", { items: portfolio.missing_metadata.join("; ") })}
+          </p>
+        )}
       </Card>
+
+      {portfolio.allocation_groups.map((group) => (
+        <Card
+          key={group.dimension}
+          className="col-span-12 xl:col-span-6"
+          title={tr(group.label)}
+          hint={group.method === "look-through" ? tr("Look-through") : tr("Dati diretti")}
+        >
+          {group.slices.length === 0 ? (
+            <p className="py-8 text-center text-[13px] text-muted">{it.portfolio.empty}</p>
+          ) : (
+            <ul className="space-y-4">
+              {group.slices.map((slice, index) => (
+                <li key={slice.label}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                    <span className="flex items-center gap-2 text-[13px]">
+                      <i className="h-2.5 w-2.5 rounded-[2px]" style={{ background: `var(--cat-${(index % 5) + 1})` }} />
+                      {tr(slice.label)}
+                    </span>
+                    <span className="tnum text-[12px] text-muted">{privacy ? "•••••" : formatPercentText(slice.weight)}</span>
+                  </div>
+                  <div className="h-[6px] overflow-hidden rounded-full bg-brand-soft/60">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: slice.weight.replace(",", ".").replace("%", ""),
+                        background: `var(--cat-${(index % 5) + 1})`,
+                      }}
+                    />
+                  </div>
+                  <div className="mt-1 flex justify-between text-[11px] text-muted">
+                    <span>{it.portfolio.value}</span>
+                    <Money value={slice.value} privacy={privacy} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      ))}
+
+      <div className="col-span-12 text-[11px] leading-relaxed text-muted">
+        {tr("La composizione usa i valori di mercato dei lotti. Nessun ribilanciamento automatico: gli obiettivi di allocazione sono scelte dell'utente.")}
+      </div>
+      </>
       )}
     </div>
   );

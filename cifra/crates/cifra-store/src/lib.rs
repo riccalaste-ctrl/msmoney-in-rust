@@ -545,7 +545,7 @@ mod tests {
     use chrono::NaiveDate;
     use cifra_domain::{
         Account, AccountKind, BatchStatus, Category, CategoryKind, ImportBatch, InflationPoint,
-        JournalEntry,
+        JournalEntry, Security, SecurityExposure, SecurityKind,
     };
     use cifra_money::{Currency, Money};
 
@@ -1031,6 +1031,16 @@ mod tests {
                 .unwrap();
             store
                 .conn
+                .execute("DROP TABLE security_exposure", [])
+                .unwrap();
+            for column in ["asset_class", "region", "sector"] {
+                store
+                    .conn
+                    .execute(&format!("ALTER TABLE security DROP COLUMN {column}"), [])
+                    .unwrap();
+            }
+            store
+                .conn
                 .execute("DELETE FROM schema_migration WHERE version >= 5", [])
                 .unwrap();
             let entry = JournalEntry::transfer(
@@ -1424,5 +1434,71 @@ mod tests {
         );
         assert!(store.inflation_at(date(2025, 12, 31)).unwrap().is_none());
         assert_eq!(store.inflation_points().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn security_exposures_round_trip_and_reject_oversized_weights() {
+        let mut store = test_store();
+        let mut security = Security::new("ETF test", SecurityKind::Etf, Currency::EUR);
+        security.asset_class = Some("Azioni".into());
+        security.region = Some("Europa".into());
+        security.sector = Some("Tecnologia".into());
+        store.insert_security(&security).unwrap();
+
+        let exposures = vec![
+            SecurityExposure {
+                security_id: security.id,
+                dimension: cifra_domain::ExposureDimension::Region,
+                label: "Europa".into(),
+                weight: rust_decimal::Decimal::new(6, 1),
+            },
+            SecurityExposure {
+                security_id: security.id,
+                dimension: cifra_domain::ExposureDimension::Region,
+                label: "Asia".into(),
+                weight: rust_decimal::Decimal::new(4, 1),
+            },
+        ];
+        store
+            .replace_security_exposures(security.id, &exposures)
+            .unwrap();
+        let loaded = store.security(security.id).unwrap().unwrap();
+        assert_eq!(loaded.asset_class.as_deref(), Some("Azioni"));
+        assert_eq!(loaded.region.as_deref(), Some("Europa"));
+        assert_eq!(loaded.sector.as_deref(), Some("Tecnologia"));
+        assert_eq!(store.security_exposures().unwrap().len(), 2);
+
+        let oversized = vec![
+            SecurityExposure {
+                security_id: security.id,
+                dimension: cifra_domain::ExposureDimension::Region,
+                label: "Europa".into(),
+                weight: rust_decimal::Decimal::new(7, 1),
+            },
+            SecurityExposure {
+                security_id: security.id,
+                dimension: cifra_domain::ExposureDimension::Region,
+                label: "Asia".into(),
+                weight: rust_decimal::Decimal::new(5, 1),
+            },
+        ];
+        assert!(matches!(
+            store.replace_security_exposures(security.id, &oversized),
+            Err(StoreError::Conflict(_))
+        ));
+        assert_eq!(
+            store.security_exposures().unwrap().len(),
+            2,
+            "la sostituzione rifiutata non deve cancellare le quote esistenti"
+        );
+        assert!(matches!(
+            store.insert_security_exposure(&SecurityExposure {
+                security_id: security.id,
+                dimension: cifra_domain::ExposureDimension::Region,
+                label: "Nord America".into(),
+                weight: rust_decimal::Decimal::new(1, 1),
+            }),
+            Err(StoreError::Conflict(_))
+        ));
     }
 }

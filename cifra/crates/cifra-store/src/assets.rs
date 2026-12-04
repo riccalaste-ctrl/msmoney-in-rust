@@ -5,8 +5,8 @@ use crate::{
 };
 use chrono::{NaiveDate, Utc};
 use cifra_domain::{
-    AccountId, CostMethod, EntryId, FxPoint, Lot, LotDisposal, LotId, PricePoint, Security,
-    SecurityId, SecurityKind,
+    AccountId, CostMethod, EntryId, ExposureDimension, FxPoint, Lot, LotDisposal, LotId,
+    PricePoint, Security, SecurityExposure, SecurityId, SecurityKind,
 };
 use cifra_money::Money;
 use rusqlite::{params, OptionalExtension, Row};
@@ -35,6 +35,29 @@ fn kind_from_str(text: &str) -> rusqlite::Result<SecurityKind> {
         "other" => Ok(SecurityKind::Other),
         other => Err(conversion_error(format!(
             "tipo strumento sconosciuto: {other}"
+        ))),
+    }
+}
+
+fn exposure_dimension_to_str(dimension: ExposureDimension) -> &'static str {
+    dimension.key()
+}
+
+fn exposure_dimension_index(dimension: ExposureDimension) -> usize {
+    match dimension {
+        ExposureDimension::AssetClass => 0,
+        ExposureDimension::Region => 1,
+        ExposureDimension::Sector => 2,
+    }
+}
+
+fn exposure_dimension_from_str(text: &str) -> rusqlite::Result<ExposureDimension> {
+    match text {
+        "asset_class" => Ok(ExposureDimension::AssetClass),
+        "region" => Ok(ExposureDimension::Region),
+        "sector" => Ok(ExposureDimension::Sector),
+        other => Err(conversion_error(format!(
+            "dimensione di esposizione sconosciuta: {other}"
         ))),
     }
 }
@@ -99,6 +122,9 @@ fn map_security(row: &Row<'_>) -> rusqlite::Result<Security> {
             .map(|value| parse_decimal(&value))
             .transpose()?,
         domicile: row.get("domicile")?,
+        asset_class: row.get("asset_class")?,
+        region: row.get("region")?,
+        sector: row.get("sector")?,
     })
 }
 
@@ -166,8 +192,8 @@ fn map_disposal(row: &Row<'_>) -> rusqlite::Result<LotDisposal> {
 impl Store {
     pub fn insert_security(&mut self, security: &Security) -> Result<(), StoreError> {
         self.connection().execute(
-            "INSERT INTO security (id, isin, ticker, name, kind, currency, ter, domicile) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            "INSERT INTO security (id, isin, ticker, name, kind, currency, ter, domicile, asset_class, region, sector) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             params![
                 security.id.to_string(),
                 security.isin.as_deref(),
@@ -176,10 +202,141 @@ impl Store {
                 kind_to_str(security.kind),
                 security.currency.code(),
                 security.ter.map(|value| value.to_string()),
-                security.domicile.as_deref()
+                security.domicile.as_deref(),
+                security.asset_class.as_deref(),
+                security.region.as_deref(),
+                security.sector.as_deref()
             ],
         )?;
         Ok(())
+    }
+
+    /// Aggiorna i metadati di uno strumento esistente.
+    pub fn update_security(&mut self, security: &Security) -> Result<(), StoreError> {
+        self.connection().execute(
+            "UPDATE security SET isin = ?2, ticker = ?3, name = ?4, kind = ?5, currency = ?6,
+                ter = ?7, domicile = ?8, asset_class = ?9, region = ?10, sector = ?11
+             WHERE id = ?1",
+            params![
+                security.id.to_string(),
+                security.isin.as_deref(),
+                security.ticker.as_deref(),
+                &security.name,
+                kind_to_str(security.kind),
+                security.currency.code(),
+                security.ter.map(|value| value.to_string()),
+                security.domicile.as_deref(),
+                security.asset_class.as_deref(),
+                security.region.as_deref(),
+                security.sector.as_deref()
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Inserisce o sostituisce una quota look-through.
+    pub fn insert_security_exposure(
+        &mut self,
+        exposure: &SecurityExposure,
+    ) -> Result<(), StoreError> {
+        if exposure.weight <= Decimal::ZERO || exposure.weight > Decimal::ONE {
+            return Err(StoreError::Conflict(
+                "la quota look-through deve essere tra 0 e 1".into(),
+            ));
+        }
+        let mut stmt = self.connection().prepare(
+            "SELECT weight FROM security_exposure
+             WHERE security_id = ?1 AND dimension = ?2 AND label <> ?3",
+        )?;
+        let existing = stmt.query_map(
+            params![
+                exposure.security_id.to_string(),
+                exposure_dimension_to_str(exposure.dimension),
+                &exposure.label
+            ],
+            |row| row.get::<_, String>(0),
+        )?;
+        let mut other_total = Decimal::ZERO;
+        for weight in existing {
+            other_total += parse_decimal(&weight?)?;
+        }
+        if other_total + exposure.weight > Decimal::ONE {
+            return Err(StoreError::Conflict(
+                "la somma delle quote look-through supera 1".into(),
+            ));
+        }
+        self.connection().execute(
+            "INSERT INTO security_exposure (security_id, dimension, label, weight)
+             VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(security_id, dimension, label) DO UPDATE SET weight = excluded.weight",
+            params![
+                exposure.security_id.to_string(),
+                exposure_dimension_to_str(exposure.dimension),
+                &exposure.label,
+                exposure.weight.to_string()
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Sostituisce tutte le quote di uno strumento, in una sola transazione.
+    pub fn replace_security_exposures(
+        &mut self,
+        security_id: SecurityId,
+        exposures: &[SecurityExposure],
+    ) -> Result<(), StoreError> {
+        let mut totals = [Decimal::ZERO; 3];
+        for exposure in exposures {
+            if exposure.weight <= Decimal::ZERO || exposure.weight > Decimal::ONE {
+                return Err(StoreError::Conflict(
+                    "la quota look-through deve essere tra 0 e 1".into(),
+                ));
+            }
+            totals[exposure_dimension_index(exposure.dimension)] += exposure.weight;
+        }
+        if totals.iter().any(|total| *total > Decimal::ONE) {
+            return Err(StoreError::Conflict(
+                "la somma delle quote look-through supera 1".into(),
+            ));
+        }
+        let connection = self.connection();
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute(
+            "DELETE FROM security_exposure WHERE security_id = ?1",
+            params![security_id.to_string()],
+        )?;
+        for exposure in exposures {
+            transaction.execute(
+                "INSERT INTO security_exposure (security_id, dimension, label, weight)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    security_id.to_string(),
+                    exposure_dimension_to_str(exposure.dimension),
+                    &exposure.label,
+                    exposure.weight.to_string()
+                ],
+            )?;
+        }
+        transaction.commit()?;
+        Ok(())
+    }
+
+    /// Tutte le quote look-through, in ordine stabile.
+    pub fn security_exposures(&self) -> Result<Vec<SecurityExposure>, StoreError> {
+        let mut stmt = self.connection().prepare(
+            "SELECT security_id, dimension, label, weight FROM security_exposure
+             ORDER BY security_id, dimension, label",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            let id: String = row.get(0)?;
+            Ok(SecurityExposure {
+                security_id: SecurityId::from_uuid(Uuid::parse_str(&id).map_err(conversion_error)?),
+                dimension: exposure_dimension_from_str(&row.get::<_, String>(1)?)?,
+                label: row.get(2)?,
+                weight: parse_decimal(&row.get::<_, String>(3)?)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
     pub fn securities(&self) -> Result<Vec<Security>, StoreError> {

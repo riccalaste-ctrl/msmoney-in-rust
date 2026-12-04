@@ -8,8 +8,8 @@ use super::{first_of_month, ApiError};
 use chrono::{Datelike, Months, NaiveDate};
 use cifra_domain::{
     Account, AccountKind, Budget, Cadence, Category, CategoryId, CategoryKind, CategoryRule,
-    IncomeEvent, IncomeEventKind, InflationPoint, Invoice, JournalEntry, Loan, LoanKind, RuleKind,
-    Security, SecurityKind, ValuationKind,
+    ExposureDimension, IncomeEvent, IncomeEventKind, InflationPoint, Invoice, JournalEntry, Loan,
+    LoanKind, RuleKind, Security, SecurityExposure, SecurityKind, ValuationKind,
 };
 use cifra_money::{Currency, Money};
 use cifra_store::Store;
@@ -299,14 +299,47 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
     etf.isin = Some("IE00B4L5Y983".into());
     etf.ticker = Some("WORLD".into());
     etf.ter = Some(Decimal::new(20, 4));
+    etf.asset_class = Some("Azioni".into());
+    etf.region = Some("Globale".into());
     let mut bond = Security::new(
         "Obbligazione governativa",
         SecurityKind::Bond,
         Currency::EUR,
     );
     bond.isin = Some("IT0001234567".into());
+    bond.asset_class = Some("Obbligazioni".into());
+    bond.region = Some("Italia".into());
+    bond.sector = Some("Governativo".into());
     store.insert_security(&etf)?;
     store.insert_security(&bond)?;
+    store.replace_security_exposures(
+        etf.id,
+        &[
+            (
+                ExposureDimension::Region,
+                "Nord America",
+                Decimal::new(60, 2),
+            ),
+            (ExposureDimension::Region, "Europa", Decimal::new(25, 2)),
+            (ExposureDimension::Region, "Asia", Decimal::new(15, 2)),
+            (ExposureDimension::Sector, "Tecnologia", Decimal::new(25, 2)),
+            (ExposureDimension::Sector, "Finanza", Decimal::new(18, 2)),
+            (ExposureDimension::Sector, "Salute", Decimal::new(15, 2)),
+            (
+                ExposureDimension::Sector,
+                "Altri settori",
+                Decimal::new(42, 2),
+            ),
+        ]
+        .into_iter()
+        .map(|(dimension, label, weight)| SecurityExposure {
+            security_id: etf.id,
+            dimension,
+            label: label.into(),
+            weight,
+        })
+        .collect::<Vec<_>>(),
+    )?;
 
     let mut first_lot = cifra_domain::Lot::new(
         etf.id,

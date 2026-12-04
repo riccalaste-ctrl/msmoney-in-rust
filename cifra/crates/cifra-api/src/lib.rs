@@ -16,16 +16,19 @@ use cifra_crypto::{sha256, CryptoError};
 use cifra_domain::Period;
 use cifra_domain::{
     Account, AccountId, AccountKind, Cadence, Category, CategoryId, CategoryKind, CategoryRule,
-    CostMethod, EntryStatus, FxPoint, IncomeEvent, IncomeEventKind, JournalEntry, Loan, Lot,
-    LotDisposal, LotId, Posting, PricePoint, RuleKind, Security, SecurityId, SecurityKind,
+    CostMethod, EntryStatus, ExposureDimension, FxPoint, IncomeEvent, IncomeEventKind,
+    JournalEntry, Loan, Lot, LotDisposal, LotId, Posting, PricePoint, RuleKind, Security,
+    SecurityExposure, SecurityId, SecurityKind,
 };
 use cifra_engine as engine;
 use cifra_import::{BankProfile, ColumnMap, Format};
 use cifra_invest::{
+    allocation as investment_allocation, effective_n, hhi, real_value, ter_cost, yield_on_cost,
+};
+use cifra_invest::{
     lots::{dispose, DisposalOutcome, LotPosition},
     portfolio as invest_portfolio, Position,
 };
-use cifra_invest::{real_value, yield_on_cost};
 use cifra_market as market;
 use cifra_money::{Currency, Money, MoneyError, RoundingPolicy};
 use cifra_report::{Report, Section, Table};
@@ -33,7 +36,7 @@ use cifra_store::{Store, StoreError};
 use rust_decimal::prelude::ToPrimitive;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use std::str::FromStr;
 use thiserror::Error;
@@ -567,6 +570,45 @@ pub struct PortfolioDto {
     pub unrealized_gain: MoneyDto,
     pub realized_gain: MoneyDto,
     pub allocation: Vec<AllocationSliceDto>,
+    /// Classi, aree, settori e valute; le quote look-through sono usate solo
+    /// quando lo strumento espone una composizione. `allocation` resta la
+    /// classe per compatibilità con la Panoramica.
+    pub allocation_groups: Vec<AllocationGroupDto>,
+    pub concentration: ConcentrationDto,
+    pub ter_summary: TerSummaryDto,
+    /// Strumenti/dimensioni senza metadati, mostrati dalla UI senza stime.
+    pub missing_metadata: Vec<String>,
+}
+
+/// Una dimensione dell'allocazione (classe, area, settore, valuta).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct AllocationGroupDto {
+    /// `asset_class`, `region`, `sector` o `currency`.
+    pub dimension: String,
+    pub label: String,
+    /// `diretto` oppure `look-through`.
+    pub method: String,
+    pub slices: Vec<AllocationSliceDto>,
+}
+
+/// Concentrazione sulle posizioni, non sulle classi.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ConcentrationDto {
+    /// HHI = Σ w_i², formattato con la virgola italiana.
+    pub hhi: String,
+    /// 1 / HHI, numero effettivo di posizioni.
+    pub effective_positions: String,
+    pub positions: u32,
+}
+
+/// Costo dei fondi: copertura esplicita, nessuna stima per i titoli senza TER.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TerSummaryDto {
+    /// TER medio ponderato solo sul valore coperto, assente senza TER.
+    pub weighted: Option<String>,
+    pub annual_cost: Option<MoneyDto>,
+    /// Quota del portafoglio per cui esiste un TER.
+    pub coverage: String,
 }
 
 /// Rendimento del portafoglio in un periodo (Modified Dietz).
@@ -696,7 +738,7 @@ pub struct SecurityOperationInput {
 }
 
 /// Fetta di allocazione.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct AllocationSliceDto {
     pub label: String,
     pub value: MoneyDto,
@@ -2723,34 +2765,149 @@ impl Api {
 
     pub fn portfolio(&self, as_of: NaiveDate) -> Result<PortfolioDto, ApiError> {
         let summary = invest_portfolio::portfolio(&self.store, as_of, self.base)?;
-        let mut allocation: Vec<AllocationSliceDto> = Vec::new();
-        for position in &summary.positions {
-            let label = position_kind_label(position);
-            if let Some(slice) = allocation.iter_mut().find(|slice| slice.label == label) {
-                slice.value.minor += position.market_value.minor();
-                slice.value.text = MoneyDto::from(&cifra_money::Money::from_minor(
-                    slice.value.minor,
-                    self.base,
-                ))
-                .text;
-            } else {
-                allocation.push(AllocationSliceDto {
-                    label,
-                    value: MoneyDto::from(&position.market_value),
-                    weight: String::new(),
-                });
-            }
+        let securities = self.store.securities()?;
+        let by_id = securities
+            .iter()
+            .map(|security| (security.id, security))
+            .collect::<HashMap<_, _>>();
+        let exposure_rows = self.store.security_exposures()?;
+        let mut exposures: HashMap<(SecurityId, ExposureDimension), Vec<&SecurityExposure>> =
+            HashMap::new();
+        for exposure in &exposure_rows {
+            exposures
+                .entry((exposure.security_id, exposure.dimension))
+                .or_default()
+                .push(exposure);
         }
-        for slice in &mut allocation {
-            slice.weight = if summary.total_value.is_zero() {
+        let dimensions = [
+            (
+                "asset_class",
+                "Per classe",
+                Some(ExposureDimension::AssetClass),
+            ),
+            ("region", "Per area", Some(ExposureDimension::Region)),
+            ("sector", "Per settore", Some(ExposureDimension::Sector)),
+            ("currency", "Per valuta", None),
+        ];
+        let mut allocation_groups = Vec::new();
+        let mut missing_metadata = BTreeSet::new();
+        for (dimension_key, dimension_label, dimension) in dimensions {
+            let mut totals: BTreeMap<String, i64> = BTreeMap::new();
+            let mut look_through = false;
+            for position in &summary.positions {
+                let security = by_id.get(&position.security_id);
+                let mut remaining = Decimal::ONE;
+                if let Some(dimension) = dimension {
+                    if let Some(rows) = exposures.get(&(position.security_id, dimension)) {
+                        if !rows.is_empty() {
+                            look_through = true;
+                            for row in rows {
+                                if remaining <= Decimal::ZERO {
+                                    break;
+                                }
+                                let weight = row.weight.min(remaining);
+                                remaining -= weight;
+                                let amount = weighted_money(position.market_value, weight)?;
+                                *totals.entry(row.label.clone()).or_default() += amount.minor();
+                            }
+                        }
+                    }
+                }
+                if remaining <= Decimal::ZERO {
+                    continue;
+                }
+                let direct = match dimension {
+                    None => security.map(|security| security.currency.code().to_string()),
+                    Some(ExposureDimension::AssetClass) => security
+                        .and_then(|security| security.asset_class.clone())
+                        .or_else(|| Some(position_kind_label(position))),
+                    Some(ExposureDimension::Region) => {
+                        security.and_then(|security| security.region.clone())
+                    }
+                    Some(ExposureDimension::Sector) => {
+                        security.and_then(|security| security.sector.clone())
+                    }
+                };
+                let label = match direct {
+                    Some(label) => label,
+                    None => {
+                        missing_metadata.insert(format!(
+                            "{} · {}",
+                            position.name,
+                            match dimension {
+                                Some(ExposureDimension::Region) => "area geografica",
+                                Some(ExposureDimension::Sector) => "settore",
+                                _ => "classe",
+                            }
+                        ));
+                        "Non classificato".into()
+                    }
+                };
+                let amount = weighted_money(position.market_value, remaining)?;
+                *totals.entry(label).or_default() += amount.minor();
+            }
+            let values = totals
+                .into_iter()
+                .filter(|(_, minor)| *minor > 0)
+                .map(|(label, minor)| (label, Money::from_minor(minor, self.base)))
+                .collect::<Vec<_>>();
+            let slices = allocation_slices(values, summary.total_value)?;
+            allocation_groups.push(AllocationGroupDto {
+                dimension: dimension_key.into(),
+                label: dimension_label.into(),
+                method: if look_through {
+                    "look-through".into()
+                } else {
+                    "diretto".into()
+                },
+                slices,
+            });
+        }
+        let weights = summary
+            .positions
+            .iter()
+            .map(|position| position.weight)
+            .collect::<Vec<_>>();
+        let concentration = ConcentrationDto {
+            hhi: format_decimal(hhi(&weights)),
+            effective_positions: format_decimal(effective_n(&weights)),
+            positions: summary.positions.len() as u32,
+        };
+        let mut covered_minor = 0_i64;
+        let mut ter_minor = 0_i64;
+        for position in &summary.positions {
+            let Some(security) = by_id.get(&position.security_id) else {
+                continue;
+            };
+            let Some(ter) = security.ter else {
+                continue;
+            };
+            covered_minor = covered_minor.saturating_add(position.market_value.minor());
+            ter_minor = ter_minor.saturating_add(
+                ter_cost(position.market_value, ter)
+                    .map_err(|error| ApiError::Invalid(format!("TER: {error}")))?
+                    .minor(),
+            );
+        }
+        let ter_summary = TerSummaryDto {
+            weighted: (covered_minor > 0).then(|| {
+                percent((Decimal::from(ter_minor) / Decimal::from(covered_minor)).round_dp(4))
+            }),
+            annual_cost: (covered_minor > 0)
+                .then(|| MoneyDto::from(&Money::from_minor(ter_minor, self.base))),
+            coverage: if summary.total_value.is_zero() {
                 "0,0%".into()
             } else {
                 percent(
-                    Decimal::from(slice.value.minor)
-                        / Decimal::from(summary.total_value.minor().max(1)),
+                    (Decimal::from(covered_minor) / Decimal::from(summary.total_value.minor()))
+                        .round_dp(4),
                 )
-            };
-        }
+            },
+        };
+        let allocation = allocation_groups
+            .first()
+            .map(|group| group.slices.clone())
+            .unwrap_or_default();
         Ok(PortfolioDto {
             as_of: format_date(summary.as_of),
             positions: summary.positions.iter().map(position_dto).collect(),
@@ -2760,6 +2917,10 @@ impl Api {
             unrealized_gain: MoneyDto::from(&summary.unrealized_gain),
             realized_gain: MoneyDto::from(&summary.realized_gain),
             allocation,
+            allocation_groups,
+            concentration,
+            ter_summary,
+            missing_metadata: missing_metadata.into_iter().collect(),
         })
     }
 
@@ -5462,6 +5623,33 @@ fn money_to_base(
     )?))
 }
 
+fn weighted_money(value: Money, weight: Decimal) -> Result<Money, ApiError> {
+    let minor = (Decimal::from(value.minor()) * weight)
+        .round()
+        .to_i64()
+        .ok_or_else(|| ApiError::Invalid("quota di allocazione fuori intervallo".into()))?;
+    Ok(Money::from_minor(minor, value.currency()))
+}
+
+fn allocation_slices(
+    values: Vec<(String, Money)>,
+    total: Money,
+) -> Result<Vec<AllocationSliceDto>, ApiError> {
+    if values.is_empty() || total.minor() <= 0 {
+        return Ok(Vec::new());
+    }
+    let rows = investment_allocation(&values)
+        .map_err(|error| ApiError::Invalid(format!("allocazione: {error}")))?;
+    Ok(rows
+        .into_iter()
+        .map(|row| AllocationSliceDto {
+            label: row.label,
+            value: MoneyDto::from(&row.value),
+            weight: percent(row.weight),
+        })
+        .collect())
+}
+
 fn position_dto(position: &Position) -> PositionDto {
     PositionDto {
         security_id: position.security_id.to_string(),
@@ -7589,6 +7777,139 @@ mod tests {
             wealth.history.iter().all(|point| point.real_net.is_none()),
             "senza CPI nessun valore reale viene dedotto"
         );
+    }
+
+    #[test]
+    fn portfolio_allocation_uses_look_through_and_declares_ter_coverage() {
+        let api = demo_api();
+        let portfolio = api
+            .portfolio(NaiveDate::from_ymd_opt(2026, 11, 30).unwrap())
+            .unwrap();
+        assert_eq!(portfolio.allocation_groups.len(), 4);
+        assert_eq!(portfolio.allocation, portfolio.allocation_groups[0].slices);
+        let class = portfolio
+            .allocation_groups
+            .iter()
+            .find(|group| group.dimension == "asset_class")
+            .unwrap();
+        assert_eq!(class.method, "diretto");
+        assert!(class.slices.iter().any(|slice| slice.label == "Azioni"));
+        assert!(class
+            .slices
+            .iter()
+            .any(|slice| slice.label == "Obbligazioni"));
+
+        let region = portfolio
+            .allocation_groups
+            .iter()
+            .find(|group| group.dimension == "region")
+            .unwrap();
+        assert_eq!(region.method, "look-through");
+        for label in ["Nord America", "Europa", "Asia", "Italia"] {
+            assert!(
+                region.slices.iter().any(|slice| slice.label == label),
+                "manca {label} nell'area"
+            );
+        }
+        let sector = portfolio
+            .allocation_groups
+            .iter()
+            .find(|group| group.dimension == "sector")
+            .unwrap();
+        assert_eq!(sector.method, "look-through");
+        assert!(sector
+            .slices
+            .iter()
+            .any(|slice| slice.label == "Tecnologia"));
+        assert!(sector
+            .slices
+            .iter()
+            .any(|slice| slice.label == "Governativo"));
+
+        assert_eq!(portfolio.concentration.positions, 2);
+        let hhi = portfolio
+            .concentration
+            .hhi
+            .replace(',', ".")
+            .parse::<f64>()
+            .unwrap();
+        assert!(hhi > 0.0 && hhi < 1.0);
+        assert!(
+            portfolio
+                .concentration
+                .effective_positions
+                .replace(',', ".")
+                .parse::<f64>()
+                .unwrap()
+                > 1.0
+        );
+        let ter = portfolio
+            .ter_summary
+            .weighted
+            .as_deref()
+            .expect("TER demo presente")
+            .trim_end_matches('%')
+            .replace(',', ".")
+            .parse::<f64>()
+            .unwrap();
+        assert!(
+            ter > 0.0 && ter < 1.0,
+            "TER ponderato in percentuale: {ter}"
+        );
+        assert!(portfolio.ter_summary.annual_cost.as_ref().unwrap().minor > 0);
+        assert_ne!(portfolio.ter_summary.coverage, "100,0%");
+        assert!(portfolio.missing_metadata.is_empty());
+    }
+
+    #[test]
+    fn portfolio_allocation_marks_missing_region_and_sector_without_guessing() {
+        let mut api = demo_api();
+        let etf = api
+            .store()
+            .securities()
+            .unwrap()
+            .into_iter()
+            .find(|security| security.name == "ETF globale azionario")
+            .unwrap();
+        let mut stripped = etf.clone();
+        stripped.asset_class = None;
+        stripped.region = None;
+        stripped.sector = None;
+        api.store_mut().update_security(&stripped).unwrap();
+        api.store_mut()
+            .replace_security_exposures(etf.id, &[])
+            .unwrap();
+
+        let portfolio = api
+            .portfolio(NaiveDate::from_ymd_opt(2026, 11, 30).unwrap())
+            .unwrap();
+        let class = portfolio
+            .allocation_groups
+            .iter()
+            .find(|group| group.dimension == "asset_class")
+            .unwrap();
+        assert!(class.slices.iter().any(|slice| slice.label == "ETF"));
+        let region = portfolio
+            .allocation_groups
+            .iter()
+            .find(|group| group.dimension == "region")
+            .unwrap();
+        assert_eq!(region.method, "diretto");
+        assert!(region
+            .slices
+            .iter()
+            .any(|slice| slice.label == "Non classificato"));
+        assert!(
+            portfolio
+                .missing_metadata
+                .iter()
+                .any(|item| item.contains("area geografica")),
+            "la UI deve poter dire cosa manca"
+        );
+        assert!(portfolio
+            .missing_metadata
+            .iter()
+            .any(|item| item.contains("settore")));
     }
 
     #[test]

@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 8;
+pub const SCHEMA_VERSION: u32 = 9;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -17,6 +17,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (6, MIGRATION_6),
     (7, MIGRATION_7),
     (8, MIGRATION_8),
+    (9, MIGRATION_9),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -608,4 +609,20 @@ CREATE TABLE inflation_index (
     PRIMARY KEY (area, on_date, source)
 );
 CREATE INDEX idx_inflation_date ON inflation_index (on_date);
+"#;
+
+/// v9 — metadati di allocazione e composizione trasparente dei fondi.
+pub const MIGRATION_9: &str = r#"
+ALTER TABLE security ADD COLUMN asset_class TEXT;
+ALTER TABLE security ADD COLUMN region TEXT;
+ALTER TABLE security ADD COLUMN sector TEXT;
+
+CREATE TABLE security_exposure (
+    security_id TEXT NOT NULL REFERENCES security(id) ON DELETE CASCADE,
+    dimension   TEXT NOT NULL CHECK (dimension IN ('asset_class', 'region', 'sector')),
+    label       TEXT NOT NULL,
+    weight      TEXT NOT NULL,
+    PRIMARY KEY (security_id, dimension, label)
+);
+CREATE INDEX idx_security_exposure_dimension ON security_exposure (dimension, label);
 "#;

@@ -35,6 +35,12 @@ pub struct Security {
     pub ter: Option<Decimal>,
     /// Domicilio fiscale (ISO 3166-1 alpha-2), per IVAFE e ritenute.
     pub domicile: Option<String>,
+    /// Classe di attività per l'allocazione (es. `Azioni`, `Obbligazioni`).
+    pub asset_class: Option<String>,
+    /// Area geografica dichiarata, quando lo strumento non ha look-through.
+    pub region: Option<String>,
+    /// Settore dichiarato, quando lo strumento non ha look-through.
+    pub sector: Option<String>,
 }
 
 impl Security {
@@ -48,8 +54,40 @@ impl Security {
             currency,
             ter: None,
             domicile: None,
+            asset_class: None,
+            region: None,
+            sector: None,
         }
     }
+}
+
+/// Dimensioni della composizione di uno strumento (look-through).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExposureDimension {
+    AssetClass,
+    Region,
+    Sector,
+}
+
+impl ExposureDimension {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::AssetClass => "asset_class",
+            Self::Region => "region",
+            Self::Sector => "sector",
+        }
+    }
+}
+
+/// Quota di un fondo in una dimensione (area, settore, classe).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SecurityExposure {
+    pub security_id: SecurityId,
+    pub dimension: ExposureDimension,
+    pub label: String,
+    /// Frazione del valore dello strumento, da 0 a 1.
+    pub weight: Decimal,
 }
 
 /// Tipo di provento registrato nel calendario del reddito passivo.
