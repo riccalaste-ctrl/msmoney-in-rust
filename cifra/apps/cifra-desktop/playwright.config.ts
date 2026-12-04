@@ -2,6 +2,12 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./e2e",
+  // La matrice visiva apre 176 contesti browser: il limite per test evita che
+  // un singolo caso blocchi l'intera suite, mentre quello globale lascia
+  // spazio a un run completo su una macchina sola.
+  timeout: 180_000,
+  globalTimeout: 900_000,
+  expect: { timeout: 15_000 },
   // Il benchmark 60 fps gira isolato con `bun run e2e:perf`.
   testIgnore: /ledger\.perf\.spec\.ts/,
   fullyParallel: true,
