@@ -10,14 +10,14 @@ use cifra_api::{
     bundle_for, seed_demo, AmountParseRequest, Api, AutoLockRequest, BackupExportDto, BackupExportRequest,
     BackupRestoreDto, BackupRestoreRequest, BenchmarkComparisonDto, BenchmarkComparisonRequest,
     BenchmarkDto, BenchmarkImportRequest, CategoryRuleDto, ConversionInputDto,
-    ConversionOutcomeDto, CurrencyStateDto, DemoBundle, FxFetchResultDto, FxRateInputDto,
+    ConversionOutcomeDto, CurrencyStateDto, DemoBundle, ExportFileDto, FxFetchResultDto, FxRateInputDto,
     HistoryActionDto, ImportBatchDto, ImportMappingDto, ImportPreviewDto, ImportResultDto,
     ImportUndoResultDto,
     InsightSettingsDto, InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto,
     NewTransaction,
     PasswordChangeRequest, PrivacyModeRequest, ReconciliationDto, ReconciliationRequest,
     ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto, RecoveryUnlockRequest,
-    MoneyDto, PriceImportOutcomeDto, PriceImportRequest, PriceInputDto, RuleInputDto,
+    MoneyDto, PriceImportOutcomeDto, PriceImportRequest, PriceInputDto, RuleInputDto, ReportExportRequest,
     SavedLedgerFilterDto, SavedLedgerFilterInput, SecurityStateDto, SecurityOperationInput,
     SecurityVault, UpdateTransaction,
 };
@@ -914,6 +914,21 @@ fn export_csv(label: String, session: State<'_, Session>) -> Result<String, Stri
     String::from_utf8(bytes).map_err(|error| error.to_string())
 }
 
+#[tauri::command]
+#[specta::specta]
+fn report_export(
+    request: ReportExportRequest,
+    session: State<'_, Session>,
+) -> Result<ExportFileDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.export_report(&request)
+        .map_err(|error| error.to_string())
+}
+
 fn parse_month_label(label: &str) -> Option<(i32, u32, u32)> {
     const MONTHS: [&str; 12] = [
         "gennaio",
@@ -999,7 +1014,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             save,
             backup_export,
             backup_restore,
-            export_csv
+            export_csv,
+            report_export
         ])
 }
 

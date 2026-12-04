@@ -690,7 +690,7 @@ fn compare_categories(
     Ok(out)
 }
 
-/// Periodo di confronto: mese o anno di calendario precedente; per gli
+/// Periodo di confronto: mese, trimestre o anno di calendario precedente; per gli
 /// intervalli liberi, la stessa durata immediatamente prima.
 fn comparison_period(period: Period) -> Result<Period, EngineError> {
     let is_full_month = period.start.day() == 1
@@ -706,6 +706,19 @@ fn comparison_period(period: Period) -> Result<Period, EngineError> {
             (period.start.year(), period.start.month() - 1)
         };
         return Ok(Period::month(year, month)?);
+    }
+    let quarter = (period.start.month() - 1) / 3 + 1;
+    let is_full_quarter = period.start.day() == 1
+        && Period::quarter(period.start.year(), quarter)
+            .map(|value| value.end == period.end)
+            .unwrap_or(false);
+    if is_full_quarter {
+        let (year, quarter) = if quarter == 1 {
+            (period.start.year() - 1, 4)
+        } else {
+            (period.start.year(), quarter - 1)
+        };
+        return Ok(Period::quarter(year, quarter)?);
     }
     let is_full_year = period.start.month() == 1
         && period.start.day() == 1
@@ -2290,6 +2303,15 @@ mod tests {
         assert_eq!(food.previous.minor(), 40000);
         assert_eq!(food.delta.minor(), 0);
         assert_eq!(food.change, Some(Decimal::ZERO));
+    }
+
+    #[test]
+    fn report_comparison_uses_the_previous_quarter() {
+        let f = fixture();
+        let result = report(&f.store, Period::quarter(2025, 1).unwrap(), Currency::EUR).unwrap();
+        assert_eq!(result.previous, Period::quarter(2024, 4).unwrap());
+        assert_eq!(result.previous.start, date(2024, 10, 1));
+        assert_eq!(result.previous.end, date(2024, 12, 31));
     }
 
     #[test]

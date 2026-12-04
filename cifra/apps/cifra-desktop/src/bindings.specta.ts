@@ -52,6 +52,7 @@ export const commands = {
 	backupExport: (request: BackupExportRequest, options?: InvokeOptions) => __TAURI_INVOKE<BackupExportDto>("backup_export", { request }, options),
 	backupRestore: (request: BackupRestoreRequest, options?: InvokeOptions) => __TAURI_INVOKE<BackupRestoreDto>("backup_restore", { request }, options),
 	exportCsv: (label: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("export_csv", { label }, options),
+	reportExport: (request: ReportExportRequest, options?: InvokeOptions) => __TAURI_INVOKE<ExportFileDto>("report_export", { request }, options),
 };
 
 /* Types */
@@ -323,6 +324,13 @@ export type DemoBundle = {
 	accounts: AccountDto[],
 	categories: CategoryDto[],
 	generated_on: string,
+};
+
+/**  File esportato, già codificato per il download nel webview. */
+export type ExportFileDto = {
+	file_name: string,
+	content_base64: string,
+	size: number,
 };
 
 export type FetchRatesRequest = {
@@ -943,6 +951,14 @@ export type ReportDto = {
 	payees: ReportPayeeDto[],
 	accounts: ReportAccountDto[],
 	comparison: ReportComparisonDto,
+};
+
+/**  Richiesta di export di un report per mese, trimestre o anno. */
+export type ReportExportRequest = {
+	/**  `2026-11`, `2026-Q4` oppure `2026`. */
+	period: string,
+	/**  `pdf` oppure `xlsx`. */
+	format: string,
 };
 
 /**  Ripartizione per beneficiario. */

@@ -114,6 +114,17 @@ describe("rendiconti", () => {
     expect(page).toContain("Conto corrente");
   });
 
+  test("offre l'export PDF ed Excel per mese, trimestre e anno", () => {
+    const page = html();
+    expect(page).toContain("Export report");
+    expect(page).toContain("PDF or Excel");
+    expect(page).toContain("value=\"month\"");
+    expect(page).toContain("value=\"quarter\"");
+    expect(page).toContain("value=\"year\"");
+    expect(page).toContain(">PDF</button>");
+    expect(page).toContain(">Excel</button>");
+  });
+
   test("l'ordine delle righe segue quello calcolato dal motore", () => {
     const page = html();
     const table = page.slice(page.indexOf("Categories compared"), page.indexOf("Payee breakdown"));

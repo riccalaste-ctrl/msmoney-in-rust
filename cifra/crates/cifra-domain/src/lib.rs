@@ -453,6 +453,17 @@ impl Period {
         )
     }
 
+    /// Trimestre di calendario completo (1 = gennaio–marzo).
+    pub fn quarter(year: i32, quarter: u32) -> Result<Self, DomainError> {
+        if !(1..=4).contains(&quarter) {
+            return Err(DomainError::InvalidPeriod(NaiveDate::MIN, NaiveDate::MAX));
+        }
+        let first = (quarter - 1) * 3 + 1;
+        let start = Self::month(year, first)?;
+        let end = Self::month(year, first + 2)?.end;
+        Self::new(start.start, end)
+    }
+
     pub fn contains(&self, date: NaiveDate) -> bool {
         date >= self.start && date <= self.end
     }
@@ -511,6 +522,19 @@ impl Period {
             && self.start.year() == self.end.year()
         {
             return self.start.year().to_string();
+        }
+        let quarter = (self.start.month() - 1) / 3 + 1;
+        if self.start.day() == 1
+            && Period::quarter(self.start.year(), quarter)
+                .map(|period| period.end == self.end)
+                .unwrap_or(false)
+        {
+            const NAMES: [&str; 4] = ["primo", "secondo", "terzo", "quarto"];
+            return format!(
+                "{} trimestre {}",
+                NAMES[(quarter - 1) as usize],
+                self.start.year()
+            );
         }
         format!(
             "{:02}/{:02}/{} – {:02}/{:02}/{}",
@@ -641,6 +665,11 @@ mod tests {
         let previous = march.previous().unwrap();
         assert_eq!(previous.end, date(2026, 2, 28));
         assert!(Period::year(2026).unwrap().label_it() == "2026");
+        let fourth = Period::quarter(2026, 4).unwrap();
+        assert_eq!(fourth.start, date(2026, 10, 1));
+        assert_eq!(fourth.end, date(2026, 12, 31));
+        assert_eq!(fourth.label_it(), "quarto trimestre 2026");
+        assert!(Period::quarter(2026, 5).is_err());
         assert!(Period::new(date(2026, 2, 1), date(2026, 1, 1)).is_err());
     }
 

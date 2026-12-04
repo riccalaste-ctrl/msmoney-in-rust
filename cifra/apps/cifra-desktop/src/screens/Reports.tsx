@@ -1,9 +1,38 @@
+import { useState } from "react";
 import type { ReportDto } from "../bindings.specta";
 import { Card, Stat } from "../components/Card";
 import { CategoryBars } from "../components/Charts";
 import { Money } from "../components/Money";
+import { exportReport } from "../lib/backend";
 import { formatDate, formatMonthYear, formatPercentText } from "../lib/format";
-import { it } from "../lib/i18n";
+import { it, tr } from "../lib/i18n";
+
+type ExportGranularity = "month" | "quarter" | "year";
+
+function exportPeriod(start: string, granularity: ExportGranularity): string {
+  const parts = start.includes("/") ? start.split("/") : start.split("-").reverse();
+  const month = Number(parts[1] ?? 1);
+  const year = Number(parts[2] ?? 0);
+  if (granularity === "year") return String(year);
+  if (granularity === "quarter") return `${year}-Q${Math.ceil(month / 3)}`;
+  return `${year}-${String(month).padStart(2, "0")}`;
+}
+
+function downloadFile(fileName: string, contentBase64: string): void {
+  const binary = atob(contentBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
 
 function changeText(value: string | null, privacy: boolean): string {
   if (privacy) return "•••••";
@@ -22,6 +51,28 @@ function kindLabel(kind: string): string {
 export function Reports({ report, privacy }: { report: ReportDto; privacy: boolean }) {
   const statement = report.statement;
   const comparison = report.comparison;
+  const [granularity, setGranularity] = useState<ExportGranularity>("month");
+  const [exporting, setExporting] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  async function save(format: "pdf" | "xlsx") {
+    setExporting(true);
+    setExportNotice(null);
+    setExportError(null);
+    try {
+      const file = await exportReport({
+        period: exportPeriod(report.start, granularity),
+        format,
+      });
+      downloadFile(file.file_name, file.content_base64);
+      setExportNotice(tr("File pronto: {name}", { name: file.file_name }));
+    } catch (cause) {
+      setExportError(cause instanceof Error ? cause.message : it.reports.exportFailed);
+    } finally {
+      setExporting(false);
+    }
+  }
   const top = statement.expenses
     .filter((row) => row.total.minor > 0)
     .slice(0, 8)
@@ -38,6 +89,55 @@ export function Reports({ report, privacy }: { report: ReportDto; privacy: boole
       <p className="col-span-12 text-[12px] text-muted">
         {it.reports.comparison}: {formatMonthYear(comparison.start)} – {formatDate(comparison.end)}
       </p>
+
+      <Card
+        className="col-span-12"
+        title={it.reports.exportTitle}
+        hint={it.reports.exportHint}
+      >
+        <div className="flex flex-wrap items-end gap-3">
+          <label>
+            <span className="label">{it.reports.granularity}</span>
+            <select
+              className="field mt-1 h-8"
+              aria-label={it.reports.exportPeriodLabel}
+              value={granularity}
+              onChange={(event) => setGranularity(event.target.value as ExportGranularity)}
+            >
+              <option value="month">{it.reports.month}</option>
+              <option value="quarter">{it.reports.quarter}</option>
+              <option value="year">{it.reports.year}</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="btn h-8 text-[12px]"
+            disabled={exporting}
+            onClick={() => void save("pdf")}
+          >
+            {it.reports.pdf}
+          </button>
+          <button
+            type="button"
+            className="btn h-8 text-[12px]"
+            disabled={exporting}
+            onClick={() => void save("xlsx")}
+          >
+            {it.reports.xlsx}
+          </button>
+          {exportNotice && (
+            <p role="status" className="text-[12px] text-pos">
+              {exportNotice}
+            </p>
+          )}
+          {exportError && (
+            <p role="alert" className="text-[12px] text-neg">
+              {exportError}
+            </p>
+          )}
+        </div>
+        <p className="mt-3 text-[11px] leading-relaxed text-muted">{it.reports.exportNote}</p>
+      </Card>
 
       <Card className="col-span-12 md:col-span-4">
         <Stat

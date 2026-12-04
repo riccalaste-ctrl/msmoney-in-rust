@@ -269,6 +269,23 @@ pub struct ReportDto {
     pub comparison: ReportComparisonDto,
 }
 
+/// Richiesta di export di un report per mese, trimestre o anno.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ReportExportRequest {
+    /// `2026-11`, `2026-Q4` oppure `2026`.
+    pub period: String,
+    /// `pdf` oppure `xlsx`.
+    pub format: String,
+}
+
+/// File esportato, già codificato per il download nel webview.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ExportFileDto {
+    pub file_name: String,
+    pub content_base64: String,
+    pub size: u64,
+}
+
 fn category_dto(total: &engine::CategoryTotal, kind: &str) -> CategoryDto {
     CategoryDto {
         id: total
@@ -5327,6 +5344,137 @@ impl Api {
             );
         Ok(cifra_report::render_pdf(&report)?)
     }
+
+    /// Report gestionale in PDF o XLSX per mese, trimestre o anno.
+    pub fn export_report(&self, request: &ReportExportRequest) -> Result<ExportFileDto, ApiError> {
+        let period = parse_report_period(&request.period)?;
+        let report = self.report(period)?;
+        let document = report_document(&report);
+        let format = request.format.trim().to_ascii_lowercase();
+        let bytes = match format.as_str() {
+            "pdf" => cifra_report::render_pdf(&document)?,
+            "xlsx" => cifra_report::render_xlsx(&document)?,
+            other => {
+                return Err(ApiError::Invalid(format!(
+                    "formato report non supportato: {other}"
+                )))
+            }
+        };
+        let file_name = format!(
+            "cifra-report-{}-{}.{format}",
+            period.start.format("%Y-%m-%d"),
+            period.end.format("%Y-%m-%d")
+        );
+        Ok(ExportFileDto {
+            file_name,
+            content_base64: base64_encode(&bytes),
+            size: bytes.len() as u64,
+        })
+    }
+}
+
+fn parse_report_period(text: &str) -> Result<Period, ApiError> {
+    let value = text.trim();
+    let upper = value.to_ascii_uppercase();
+    if let Some((year, quarter)) = upper.split_once("-Q") {
+        let year = year
+            .parse::<i32>()
+            .map_err(|_| ApiError::Invalid(format!("anno report non valido: {text}")))?;
+        let quarter = quarter
+            .parse::<u32>()
+            .map_err(|_| ApiError::Invalid(format!("trimestre report non valido: {text}")))?;
+        return Period::quarter(year, quarter)
+            .map_err(|_| ApiError::Invalid(format!("trimestre report non valido: {text}")));
+    }
+    if let Some((year, month)) = value.split_once('-') {
+        let year = year
+            .parse::<i32>()
+            .map_err(|_| ApiError::Invalid(format!("anno report non valido: {text}")))?;
+        let month = month
+            .parse::<u32>()
+            .map_err(|_| ApiError::Invalid(format!("mese report non valido: {text}")))?;
+        return Period::month(year, month)
+            .map_err(|_| ApiError::Invalid(format!("mese report non valido: {text}")));
+    }
+    let year = value
+        .parse::<i32>()
+        .map_err(|_| ApiError::Invalid(format!("periodo report non valido: {text}")))?;
+    Period::year(year).map_err(|_| ApiError::Invalid(format!("anno report non valido: {text}")))
+}
+
+fn report_document(report: &ReportDto) -> cifra_report::Report {
+    let mut categories =
+        cifra_report::Table::new(&["Categoria", "Tipo", "Periodo", "Precedente", "Variazione"])
+            .right(&[2, 3, 4]);
+    for row in &report.comparison.categories {
+        let kind = if row.kind == "income" {
+            "Entrate"
+        } else {
+            "Uscite"
+        };
+        categories.push(&[
+            &row.name,
+            kind,
+            &row.current.text,
+            &row.previous.text,
+            &row.delta.text,
+        ]);
+    }
+    let mut payees =
+        cifra_report::Table::new(&["Beneficiario", "Tipo", "Importo", "Quota", "Movimenti"])
+            .right(&[2, 3, 4]);
+    for row in &report.payees {
+        let kind = if row.kind == "income" {
+            "Entrate"
+        } else {
+            "Uscite"
+        };
+        payees.push(&[
+            row.name.as_deref().unwrap_or("Senza beneficiario"),
+            kind,
+            &row.total.text,
+            &row.share,
+            &row.count.to_string(),
+        ]);
+    }
+    let mut accounts =
+        cifra_report::Table::new(&["Conto", "Entrate", "Uscite", "Saldo", "Movimenti"])
+            .right(&[1, 2, 3, 4]);
+    for row in &report.accounts {
+        accounts.push(&[
+            row.name.as_deref().unwrap_or("Senza conto"),
+            &row.income.text,
+            &row.expenses.text,
+            &row.net.text,
+            &row.count.to_string(),
+        ]);
+    }
+    cifra_report::Report::new(format!("Cifra — Report · {}", report.period_label))
+        .section(
+            cifra_report::Section::new("Riepilogo")
+                .paragraph(format!(
+                    "Dal {} al {}. Entrate: {}. Uscite: {}. Saldo: {}. Risparmio: {}.",
+                    report.start,
+                    report.end,
+                    report.statement.total_income.text,
+                    report.statement.total_expenses.text,
+                    report.statement.net.text,
+                    report.statement.savings_rate
+                ))
+                .paragraph(format!(
+                    "Confronto con {}: entrate {}, uscite {}.",
+                    report.comparison.label,
+                    report.comparison.income_delta.text,
+                    report.comparison.expenses_delta.text
+                )),
+        )
+        .section(
+            cifra_report::Section::new("Categorie")
+                .table(categories)
+                .note("Report gestionale: importi al lordo di imposte e commissioni, non è un documento fiscale."),
+        )
+        .section(cifra_report::Section::new("Beneficiari").table(payees))
+        .section(cifra_report::Section::new("Conti").table(accounts))
 }
 
 /// Riempie lo store con dati dimostrativi coerenti (usato dal comando `demo`
@@ -8097,6 +8245,55 @@ mod tests {
         let pdf = api.export_overview_pdf(period).unwrap();
         assert!(pdf.starts_with(b"%PDF-1.4"));
         assert!(pdf.ends_with(b"%%EOF\n"));
+    }
+
+    #[test]
+    fn report_exports_cover_month_quarter_and_year_in_pdf_and_xlsx() {
+        let api = demo_api();
+        for (period, label) in [
+            ("2026-11", "novembre 2026"),
+            ("2026-Q4", "quarto trimestre 2026"),
+            ("2026", "2026"),
+        ] {
+            let pdf = api
+                .export_report(&ReportExportRequest {
+                    period: period.into(),
+                    format: "pdf".into(),
+                })
+                .unwrap();
+            let pdf_bytes = base64_decode(&pdf.content_base64).unwrap();
+            assert!(pdf_bytes.starts_with(b"%PDF-1.4"));
+            assert!(pdf_bytes.ends_with(b"%%EOF\n"));
+            assert_eq!(pdf.size, pdf_bytes.len() as u64);
+            assert!(pdf.file_name.ends_with(".pdf"));
+            assert!(String::from_utf8_lossy(&pdf_bytes).contains(label));
+
+            let xlsx = api
+                .export_report(&ReportExportRequest {
+                    period: period.into(),
+                    format: "xlsx".into(),
+                })
+                .unwrap();
+            let xlsx_bytes = base64_decode(&xlsx.content_base64).unwrap();
+            assert!(xlsx_bytes.starts_with(b"PK\x03\x04"));
+            assert_eq!(xlsx.size, xlsx_bytes.len() as u64);
+            assert!(xlsx.file_name.ends_with(".xlsx"));
+            let workbook = String::from_utf8_lossy(&xlsx_bytes);
+            assert!(workbook.contains("xl/worksheets/sheet1.xml"));
+            assert!(workbook.contains(label));
+        }
+        assert!(api
+            .export_report(&ReportExportRequest {
+                period: "2026-Q5".into(),
+                format: "pdf".into(),
+            })
+            .is_err());
+        assert!(api
+            .export_report(&ReportExportRequest {
+                period: "2026-11".into(),
+                format: "csv".into(),
+            })
+            .is_err());
     }
 
     #[test]

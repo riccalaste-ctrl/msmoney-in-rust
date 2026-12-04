@@ -467,6 +467,295 @@ pub const TAX_DISCLAIMER: &str =
     "Stima di supporto: non sostituisce il parere di un commercialista. Le regole \
      fiscali applicate sono riportate con la loro fonte; verificarle prima dell'uso.";
 
+// --- Excel (XLSX) ----------------------------------------------------------
+
+/// Foglio di lavoro già composto in righe. Le righe con `bold` diventano
+/// titoli o intestazioni; nessun valore viene ricalcolato qui.
+struct SheetRow {
+    cells: Vec<String>,
+    bold: bool,
+}
+
+fn xml_escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            ch => out.push(ch),
+        }
+    }
+    out
+}
+
+fn column_name(mut index: usize) -> String {
+    let mut name = String::new();
+    loop {
+        name.insert(0, (b'A' + (index % 26) as u8) as char);
+        if index < 26 {
+            break;
+        }
+        index = index / 26 - 1;
+    }
+    name
+}
+
+fn report_rows(report: &Report) -> Result<Vec<SheetRow>, ReportError> {
+    if report.sections.is_empty() {
+        return Err(ReportError::Empty);
+    }
+    let mut rows = vec![SheetRow {
+        cells: vec![report.title.clone()],
+        bold: true,
+    }];
+    if !report.subtitle.is_empty() {
+        rows.push(SheetRow {
+            cells: vec![report.subtitle.clone()],
+            bold: false,
+        });
+    }
+    rows.push(SheetRow {
+        cells: Vec::new(),
+        bold: false,
+    });
+    for section in &report.sections {
+        rows.push(SheetRow {
+            cells: vec![section.heading.clone()],
+            bold: true,
+        });
+        for paragraph in &section.paragraphs {
+            rows.push(SheetRow {
+                cells: vec![paragraph.clone()],
+                bold: false,
+            });
+        }
+        if let Some(table) = &section.table {
+            if table.columns.is_empty() {
+                return Err(ReportError::NoColumns);
+            }
+            rows.push(SheetRow {
+                cells: table.columns.clone(),
+                bold: true,
+            });
+            for row in &table.rows {
+                rows.push(SheetRow {
+                    cells: row.clone(),
+                    bold: false,
+                });
+            }
+        }
+        if let Some(note) = &section.note {
+            rows.push(SheetRow {
+                cells: vec![note.clone()],
+                bold: false,
+            });
+        }
+        rows.push(SheetRow {
+            cells: Vec::new(),
+            bold: false,
+        });
+    }
+    rows.push(SheetRow {
+        cells: vec![report.footer.clone()],
+        bold: false,
+    });
+    Ok(rows)
+}
+
+fn worksheet_xml(rows: &[SheetRow]) -> String {
+    let mut sheet = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+         <worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>",
+    );
+    for (row_index, row) in rows.iter().enumerate() {
+        let number = row_index + 1;
+        let _ = write!(sheet, "<row r=\"{number}\">");
+        for (column_index, cell) in row.cells.iter().enumerate() {
+            let reference = format!("{}{number}", column_name(column_index));
+            if row.bold {
+                let _ = write!(
+                    sheet,
+                    "<c r=\"{reference}\" t=\"inlineStr\" s=\"1\"><is><t xml:space=\"preserve\">{}</t></is></c>",
+                    xml_escape(cell)
+                );
+            } else if let Some((value, style)) = numeric_cell(cell) {
+                let _ = write!(
+                    sheet,
+                    "<c r=\"{reference}\" s=\"{style}\"><v>{value}</v></c>"
+                );
+            } else {
+                let _ = write!(
+                    sheet,
+                    "<c r=\"{reference}\" t=\"inlineStr\"><is><t xml:space=\"preserve\">{}</t></is></c>",
+                    xml_escape(cell)
+                );
+            }
+        }
+        sheet.push_str("</row>");
+    }
+    sheet.push_str("</sheetData></worksheet>");
+    sheet
+}
+
+/// Converte gli importi formattati dal motore in valori Excel, così il foglio
+/// può essere sommato e filtrato. Le date e le etichette restano testo.
+fn numeric_cell(text: &str) -> Option<(String, u8)> {
+    let cleaned = text.trim().replace(['\u{a0}', ' '], "");
+    if cleaned.is_empty() {
+        return None;
+    }
+    if let Some(raw) = cleaned.strip_suffix('%') {
+        let value = raw.replace(',', ".").parse::<f64>().ok()?;
+        return Some(((value / 100.0).to_string(), 3));
+    }
+    if cleaned.contains('€') {
+        let raw = cleaned.replace('€', "");
+        let negative = raw.starts_with('-');
+        let raw = raw
+            .trim_start_matches('-')
+            .replace('.', "")
+            .replace(',', ".");
+        let value = raw.parse::<f64>().ok()?;
+        return Some(((if negative { -value } else { value }).to_string(), 2));
+    }
+    if cleaned.chars().all(|ch| ch.is_ascii_digit() || ch == '-') {
+        let value = cleaned.parse::<i64>().ok()?;
+        return Some((value.to_string(), 0));
+    }
+    if cleaned.contains(',')
+        && cleaned
+            .chars()
+            .all(|ch| ch.is_ascii_digit() || ch == ',' || ch == '-')
+    {
+        let value = cleaned.replace(',', ".").parse::<f64>().ok()?;
+        return Some((value.to_string(), 0));
+    }
+    None
+}
+
+fn crc32(data: &[u8]) -> u32 {
+    let mut crc = 0xFFFF_FFFFu32;
+    for byte in data {
+        crc ^= *byte as u32;
+        for _ in 0..8 {
+            crc = if crc & 1 != 0 {
+                (crc >> 1) ^ 0xEDB8_8320
+            } else {
+                crc >> 1
+            };
+        }
+    }
+    !crc
+}
+
+fn zip_store(files: &[(&str, String)]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut central = Vec::new();
+    let mut offsets: Vec<u32> = Vec::new();
+    for (name, body) in files {
+        let data = body.as_bytes();
+        let crc = crc32(data);
+        offsets.push(out.len() as u32);
+        out.extend_from_slice(&0x0403_4B50u32.to_le_bytes());
+        out.extend_from_slice(&20u16.to_le_bytes());
+        out.extend_from_slice(&0x0800u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0x21u16.to_le_bytes());
+        out.extend_from_slice(&crc.to_le_bytes());
+        out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(name.as_bytes());
+        out.extend_from_slice(data);
+    }
+    for (index, (name, body)) in files.iter().enumerate() {
+        let data = body.as_bytes();
+        central.extend_from_slice(&0x0201_4B50u32.to_le_bytes());
+        central.extend_from_slice(&20u16.to_le_bytes());
+        central.extend_from_slice(&20u16.to_le_bytes());
+        central.extend_from_slice(&0x0800u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0x21u16.to_le_bytes());
+        central.extend_from_slice(&crc32(data).to_le_bytes());
+        central.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        central.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        central.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u32.to_le_bytes());
+        central.extend_from_slice(&offsets[index].to_le_bytes());
+        central.extend_from_slice(name.as_bytes());
+    }
+    let central_offset = out.len() as u32;
+    out.extend_from_slice(&central);
+    out.extend_from_slice(&0x0605_4B50u32.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&(files.len() as u16).to_le_bytes());
+    out.extend_from_slice(&(files.len() as u16).to_le_bytes());
+    out.extend_from_slice(&(central.len() as u32).to_le_bytes());
+    out.extend_from_slice(&central_offset.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out
+}
+
+/// Rende il report in un file XLSX senza dipendenze: le parti XML sono
+/// conservate in un archivio ZIP non compresso, accettato da Excel e LibreOffice.
+pub fn render_xlsx(report: &Report) -> Result<Vec<u8>, ReportError> {
+    let rows = report_rows(report)?;
+    let sheet = worksheet_xml(&rows);
+    let content_types = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">\
+<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>\
+<Default Extension=\"xml\" ContentType=\"application/xml\"/>\
+<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>\
+<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>\
+<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>\
+</Types>"
+        .to_string();
+    let root_rels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">\
+<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/>\
+</Relationships>"
+        .to_string();
+    let workbook = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">\
+<sheets><sheet name=\"Report\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"
+        .to_string();
+    let workbook_rels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">\
+<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>\
+<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>\
+</Relationships>"
+        .to_string();
+    let styles = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">\
+<numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"#,##0.00&quot; €&quot;\"/><numFmt numFmtId=\"165\" formatCode=\"0.0%\"/></numFmts>\
+<fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts>\
+<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>\
+<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>\
+<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>\
+<cellXfs count=\"4\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/><xf numFmtId=\"165\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/></cellXfs>\
+<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>"
+        .to_string();
+    Ok(zip_store(&[
+        ("[Content_Types].xml", content_types),
+        ("_rels/.rels", root_rels),
+        ("xl/workbook.xml", workbook),
+        ("xl/_rels/workbook.xml.rels", workbook_rels),
+        ("xl/styles.xml", styles),
+        ("xl/worksheets/sheet1.xml", sheet),
+    ]))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -557,6 +846,36 @@ mod tests {
         assert_eq!(
             to_csv(&Table::new(&[])).unwrap_err(),
             ReportError::NoColumns
+        );
+    }
+
+    #[test]
+    fn xlsx_is_a_stored_zip_with_the_report_text() {
+        let report = Report::new("Report di prova")
+            .section(
+                Section::new("Spese del mese")
+                    .paragraph("Totale 2.000,00 €")
+                    .table(sample_table()),
+            )
+            .section(Section::new("Note").note("Dati locali"));
+        let xlsx = render_xlsx(&report).unwrap();
+        assert!(xlsx.starts_with(b"PK\x03\x04"));
+        let text = String::from_utf8_lossy(&xlsx);
+        assert!(text.contains("xl/worksheets/sheet1.xml"));
+        assert!(text.contains("xl/styles.xml"));
+        assert!(text.contains("Report di prova"));
+        assert!(text.contains("Spese del mese"));
+        assert!(text.contains("Spesa; alimentare"));
+        assert!(text.contains("<v>1200</v>"), "importi Excel numerici");
+        assert!(text.contains("<v>0.48</v>"), "percentuali Excel numeriche");
+        assert!(text.contains("Dati locali"));
+    }
+
+    #[test]
+    fn xlsx_refuses_an_empty_report() {
+        assert_eq!(
+            render_xlsx(&Report::new("Vuoto")).unwrap_err(),
+            ReportError::Empty
         );
     }
 }

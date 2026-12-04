@@ -132,6 +132,7 @@ export function Settings({
   onDensity,
   onPrivacy,
   onBundle,
+  onNavigate,
   security,
   onSecurity,
   onLock,
@@ -724,8 +725,12 @@ export function Settings({
           >
             <Icon name="download" size={14} /> {tr("Backup cifrato")}
           </button>
-          <button type="button" className="btn text-[12px]" disabled title={tr("Disponibile nell'app desktop")}>
-            <Icon name="download" size={14} /> {it.actions.exportPdf}
+          <button
+            type="button"
+            className="btn text-[12px]"
+            onClick={() => onNavigate("reports")}
+          >
+            <Icon name="download" size={14} /> {it.reports.exportTitle}
           </button>
         </div>
         <p className="mt-3 text-[11px] text-muted">{it.settings.exportHint}</p>

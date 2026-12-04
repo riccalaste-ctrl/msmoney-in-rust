@@ -14,6 +14,7 @@ import type {
 } from "../bindings.specta";
 import type { InsightSettingsDto } from "../bindings.specta";
 import type { DemoBundle } from "../bindings.specta";
+import type { ExportFileDto } from "../bindings.specta";
 import type { ConversionInputDto } from "../bindings.specta";
 import type { ConversionOutcomeDto } from "../bindings.specta";
 import type { CurrencyStateDto } from "../bindings.specta";
@@ -44,6 +45,7 @@ import type { PriceInputDto } from "../bindings.specta";
 import type { PasswordChangeRequest } from "../bindings.specta";
 import type { RecoveryKeyDto } from "../bindings.specta";
 import type { RecoveryUnlockRequest } from "../bindings.specta";
+import type { ReportExportRequest } from "../bindings.specta";
 import type { SecurityStateDto } from "../bindings.specta";
 import type { SecurityOperationInput } from "../bindings.specta";
 import type { UpdateTransaction } from "../bindings.specta";
@@ -337,6 +339,11 @@ export async function verifyPassword(password: string): Promise<void> {
 export async function exportBackup(password: string): Promise<BackupExportDto> {
   if (isDesktop()) return desktop.backupExport({ password });
   return post<BackupExportDto>("/api/backup/export", { password });
+}
+
+export async function exportReport(request: ReportExportRequest): Promise<ExportFileDto> {
+  if (isDesktop()) return desktop.reportExport(request);
+  return post<ExportFileDto>("/api/report/export", request);
 }
 
 export async function restoreBackup(

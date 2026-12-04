@@ -12,8 +12,8 @@ use cifra_api::{
     ConversionOutcomeDto, DemoBundle, FxRateInputDto, HistoryActionDto, ImportMappingDto,
     InsightSettingsDto, InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto,
     NewTransaction, PasswordChangeRequest, PriceImportRequest, PriceInputDto, PrivacyModeRequest,
-    ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, RuleInputDto,
-    SavedLedgerFilterInput, SecurityOperationInput, SecurityVault, UpdateTransaction,
+    ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest,
+    RuleInputDto, SavedLedgerFilterInput, SecurityOperationInput, SecurityVault, UpdateTransaction,
     VerifyPasswordRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
@@ -865,6 +865,35 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
             };
             match guard.restore_backup(&request) {
                 Ok(restored) => respond_json(&mut stream, 200, &restored),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/report/export") => {
+            let request: ReportExportRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.export_report(&request) {
+                Ok(file) => respond_json(&mut stream, 200, &file),
                 Err(error) => respond_error(&mut stream, error),
             }
         }
