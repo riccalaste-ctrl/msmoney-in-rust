@@ -21,7 +21,8 @@ use cifra_api::{
     InsightSilenceRequest, InsightsDto, InsightsRequest, InvoicePayDto, MifidAdequacyDto,
     MifidAdequacyRequest, MifidBankHistoryDto, MifidHistoryDto, MifidLiveDto, MifidReportDto,
     MnyPreviewDto, MoneyDto, MonteCarloDto, MonteCarloRequest, NewAccountDto, NewInvoiceDto,
-    NewTransaction,     PasswordChangeRequest, PolicyDeleteRequest, PolicySaveRequest, PriceImportOutcomeDto,
+    NewTransaction,     PasswordChangeRequest, PensionDto, PensionRequest,
+    PolicyDeleteRequest, PolicySaveRequest, PriceImportOutcomeDto,
     PriceImportRequest, PriceInputDto, ProfileDto, ProfileHistoryDto, ProfileHistoryRequest,
     ProfileRequest, RiskDto, RiskRequest, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
     PropertyConfigDto, PropertyPortfolioDto, PropertyPortfolioRequest, RebalanceDto,
@@ -859,6 +860,22 @@ fn vehicles(
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
     api.vehicles(&request).map_err(|error| error.to_string())
+}
+
+/// PAT-5 — Previdenza e TFR (crescita da valutazioni datate inserite
+/// dall'utente; pensione pubblica stimata solo in lettura da `fire_config`).
+#[tauri::command]
+#[specta::specta]
+fn pension(
+    request: PensionRequest,
+    session: State<'_, Session>,
+) -> Result<PensionDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.pension(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -2279,6 +2296,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             rebalance_targets_set,
             evolution,
             vehicles,
+            pension,
             annual_tax,
             realized,
             sell_simulator,

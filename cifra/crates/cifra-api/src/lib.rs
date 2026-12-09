@@ -49,11 +49,11 @@ use cifra_invest::{
 use cifra_market as market;
 use cifra_money::{Currency, Money, MoneyError, RoundingPolicy};
 use cifra_plan::{
-    analyze_mifid, analyze_properties, analyze_vehicles, assess_coherence, mifid_input,
-    profile_label, score_questionnaire, volatility_band, MifidAdequacy, MifidInstrument,
-    MifidKnowledge, MifidObjective, MifidProfileInput, PropertyHoldingInput,
-    PropertyPortfolioInput, QuestionAnswer, PROFILE_DISCLAIMER, PROFILE_RULE,
-    QUESTIONNAIRE_VERSION, QUESTIONS,
+    analyze_mifid, analyze_pension, analyze_properties, analyze_vehicles, assess_coherence,
+    mifid_input, profile_label, score_questionnaire, volatility_band, MifidAdequacy,
+    MifidInstrument, MifidKnowledge, MifidObjective, MifidProfileInput, PropertyHoldingInput,
+    PropertyPortfolioInput, PublicPensionEstimate, QuestionAnswer, PROFILE_DISCLAIMER,
+    PROFILE_RULE, QUESTIONNAIRE_VERSION, QUESTIONS,
 };
 use cifra_report::{Report, Section, Table};
 use cifra_store::{InvestorProfileResponse, Store, StoreError};
@@ -3797,6 +3797,93 @@ pub struct VehiclesDto {
     pub vehicles: Vec<DurableGoodDto>,
     pub other_goods: Vec<DurableGoodDto>,
     pub totals: VehiclesTotalsDto,
+    pub rule: String,
+    pub missing: Vec<String>,
+    pub empty: bool,
+}
+
+/// PAT-5 — Richiesta di previdenza e TFR.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct PensionRequest {
+    pub as_of: String,
+}
+
+/// PAT-5 — Un punto registrato della curva di crescita.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct PensionCurvePointDto {
+    pub valued_on: String,
+    pub value: MoneyDto,
+    /// Variazione rispetto al punto precedente; assente sul primo punto.
+    pub change: Option<MoneyDto>,
+    /// Giorni dal punto precedente; assente sul primo punto.
+    pub days_since_previous: Option<i64>,
+}
+
+/// PAT-5 — Un bene previdenziale (TFR o fondo pensione) con la sua curva di
+/// crescita.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct RetirementHoldingDto {
+    pub label: String,
+    /// `"tfr"` oppure `"fondo_pensione"`.
+    pub section: String,
+    pub initial_on: String,
+    pub initial_value: MoneyDto,
+    pub current_on: String,
+    pub current_value: MoneyDto,
+    /// I soli punti registrati, in ordine di data.
+    pub points: Vec<PensionCurvePointDto>,
+    /// Attuale − iniziale (positiva se cresce: convenzione opposta a PAT-4).
+    pub growth: MoneyDto,
+    /// Crescita in frazione del valore iniziale, come decimale grezzo
+    /// (positiva se cresce); assente se l'iniziale è zero.
+    pub growth_percent: Option<String>,
+    /// Giorni fra prima e ultima valutazione.
+    pub days: i64,
+    /// Anni decimali fra prima e ultima valutazione (`giorni / 365,25`),
+    /// come decimale grezzo; assente se prima e ultima coincidono.
+    pub years: Option<String>,
+    /// Tasso lineare medio descrittivo (€/anno); mai una previsione.
+    /// Assente se gli anni sono zero.
+    pub average_linear_rate_per_year: Option<MoneyDto>,
+    /// Vero quando il bene ha una sola valutazione registrata.
+    pub single_valuation: bool,
+}
+
+/// PAT-5 — Totali di pagina: somma su tutti i beni di entrambe le sezioni.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct PensionTotalsDto {
+    pub initial: MoneyDto,
+    pub current: MoneyDto,
+    pub growth: MoneyDto,
+    /// Crescita totale in frazione dell'iniziale totale, come decimale
+    /// grezzo; assente se l'iniziale totale è zero.
+    pub growth_percent: Option<String>,
+}
+
+/// PAT-5 — Stima di pensione pubblica inserita dall'utente (D4): valore
+/// letto da `fire_config`, mai calcolato.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct PublicPensionEstimateDto {
+    /// Importo mensile stimato inserito dall'utente.
+    pub monthly: MoneyDto,
+    /// Età da cui decorre la stima, inserita dall'utente.
+    pub from_age: u32,
+    /// Fonte dichiarata della stima.
+    pub source: String,
+}
+
+/// PAT-5 — Previdenza e TFR: crescita da valutazioni datate, totali,
+/// pensione pubblica stimata inserita dall'utente e regola.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct PensionDto {
+    pub as_of: String,
+    pub base: String,
+    pub tfr: Vec<RetirementHoldingDto>,
+    pub pension_funds: Vec<RetirementHoldingDto>,
+    pub totals: PensionTotalsDto,
+    /// Stima di pensione pubblica inserita dall'utente; assente se non
+    /// inserita.
+    pub public_pension: Option<PublicPensionEstimateDto>,
     pub rule: String,
     pub missing: Vec<String>,
     pub empty: bool,
@@ -10943,6 +11030,89 @@ impl Api {
                 depreciation: MoneyDto::from(&report.totals.depreciation),
                 depreciation_percent: decimal(report.totals.depreciation_percent),
             },
+            rule: report.rule.to_string(),
+            missing: report.missing.clone(),
+            empty: report.empty,
+        })
+    }
+
+    /// PAT-5 — Previdenza e TFR: crescita da valutazioni datate inserite
+    /// dall'utente, con curva dei soli punti registrati e totali di pagina.
+    /// La pensione pubblica stimata è letta sola da `fire_config` (D4) e
+    /// mai ricalcolata; se assente, nulla o non valorizzata, il motore la
+    /// dichiara in `missing` e PAT-5 non la scrive. Nessuna rivalutazione
+    /// legale calcolata (D3); versamenti, rendimento e costi del fondo e
+    /// contributi pubblici non hanno fonte dati in v1 (D5).
+    pub fn pension(&self, request: &PensionRequest) -> Result<PensionDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let valuations = self.store.valuations()?;
+        // D4: lettura sola da `fire_config`; una stima non interpretabile
+        // o non positiva equivale a «non inserita» (il motore lo dichiara
+        // in `missing`) e non fa fallire la lettura della pagina.
+        let public_pension = match self.fire_config()? {
+            Some(config) => {
+                let monthly = parse_decimal_text(&config.pension_monthly, "pensione mensile")
+                    .ok()
+                    .and_then(|value| {
+                        Money::from_major(value, self.base, RoundingPolicy::HalfEven).ok()
+                    });
+                match monthly {
+                    Some(monthly) if monthly.minor() > 0 => Some(PublicPensionEstimate {
+                        monthly,
+                        from_age: config.pension_age,
+                    }),
+                    _ => None,
+                }
+            }
+            None => None,
+        };
+        let report = analyze_pension(&valuations, as_of, self.base, public_pension)?;
+        let decimal = |value: Option<Decimal>| value.map(|item| item.to_string());
+        let holding_dto = |holding: &cifra_plan::RetirementHolding| RetirementHoldingDto {
+            label: holding.label.clone(),
+            section: holding.section.key().to_string(),
+            initial_on: format_date(holding.initial_on),
+            initial_value: MoneyDto::from(&holding.initial_value),
+            current_on: format_date(holding.current_on),
+            current_value: MoneyDto::from(&holding.current_value),
+            points: holding
+                .points
+                .iter()
+                .map(|point| PensionCurvePointDto {
+                    valued_on: format_date(point.valued_on),
+                    value: MoneyDto::from(&point.value),
+                    change: point.change.as_ref().map(MoneyDto::from),
+                    days_since_previous: point.days_since_previous,
+                })
+                .collect(),
+            growth: MoneyDto::from(&holding.growth),
+            growth_percent: decimal(holding.growth_percent),
+            days: holding.days,
+            years: decimal(holding.years),
+            average_linear_rate_per_year: holding
+                .average_linear_rate_per_year
+                .as_ref()
+                .map(MoneyDto::from),
+            single_valuation: holding.single_valuation,
+        };
+        Ok(PensionDto {
+            as_of: format_date(report.as_of),
+            base: report.base.code().to_string(),
+            tfr: report.tfr.iter().map(holding_dto).collect(),
+            pension_funds: report.pension_funds.iter().map(holding_dto).collect(),
+            totals: PensionTotalsDto {
+                initial: MoneyDto::from(&report.totals.initial),
+                current: MoneyDto::from(&report.totals.current),
+                growth: MoneyDto::from(&report.totals.growth),
+                growth_percent: decimal(report.totals.growth_percent),
+            },
+            public_pension: report.public_pension.as_ref().map(|estimate| {
+                PublicPensionEstimateDto {
+                    monthly: MoneyDto::from(&estimate.monthly),
+                    from_age: estimate.from_age,
+                    source: estimate.source().to_string(),
+                }
+            }),
             rule: report.rule.to_string(),
             missing: report.missing.clone(),
             empty: report.empty,

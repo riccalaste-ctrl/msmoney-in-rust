@@ -19,16 +19,16 @@ use cifra_api::{
     InsightSilenceRequest, InsightsRequest, InvoicePayDto, LedgerSelectionRequest, LotsRequest,
     MifidAdequacyRequest, MifidBankHistoryDto, MifidReportRequest, MonteCarloRequest,
     NewAccountDto, NewInvoiceDto, NewTransaction, PassiveIncomeRequest, PasswordChangeRequest,
-    PayeeMergeRequest, PayeesRequest, PerformanceRequest, PolicyDeleteRequest, PolicySaveRequest,
-    PortfolioRegisterRequest, PriceImportRequest, PriceInputDto, PrivacyModeRequest,
-    ProfileHistoryRequest, ProfileRequest, PropertyAnalysisRequest, PropertyConfigDto,
-    PropertyPortfolioRequest, RealizedRequest, RebalanceRequest, RebalanceTargetsSetRequest,
-    ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest,
-    RiskRequest, RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest,
-    ScheduleDeleteRequest, ScheduleRequest, ScheduleSetRequest, SecurityCardRequest,
-    SecurityOperationInput, SecurityOperationsRequest, SecurityVault, SellSimulatorRequest,
-    UpdateTransaction, VehiclesRequest, VerifyPasswordRequest, YahooPriceImportRequest,
-    YahooSeriesRequest,
+    PayeeMergeRequest, PayeesRequest, PensionRequest, PerformanceRequest, PolicyDeleteRequest,
+    PolicySaveRequest, PortfolioRegisterRequest, PriceImportRequest, PriceInputDto,
+    PrivacyModeRequest, ProfileHistoryRequest, ProfileRequest, PropertyAnalysisRequest,
+    PropertyConfigDto, PropertyPortfolioRequest, RealizedRequest, RebalanceRequest,
+    RebalanceTargetsSetRequest, ReconciliationRequest, ReconciliationUpdateRequest,
+    RecoveryUnlockRequest, ReportExportRequest, RiskRequest, RuleInputDto, RuleTestsRequest,
+    SavedLedgerFilterInput, SavingsRequest, ScheduleDeleteRequest, ScheduleRequest,
+    ScheduleSetRequest, SecurityCardRequest, SecurityOperationInput, SecurityOperationsRequest,
+    SecurityVault, SellSimulatorRequest, UpdateTransaction, VehiclesRequest, VerifyPasswordRequest,
+    YahooPriceImportRequest, YahooSeriesRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -2979,6 +2979,35 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 }
             };
             match guard.vehicles(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/wealth/pension") => {
+            let request: PensionRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.pension(&request) {
                 Ok(report) => respond_json(&mut stream, 200, &report),
                 Err(error) => respond_error(&mut stream, error),
             }

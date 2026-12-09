@@ -40,6 +40,9 @@ export const commands = {
 	// PAT-4 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
 	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
 	vehicles: (request: VehiclesRequest, options?: InvokeOptions) => __TAURI_INVOKE<VehiclesDto>("vehicles", { request }, options),
+	// PAT-5 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	pension: (request: PensionRequest, options?: InvokeOptions) => __TAURI_INVOKE<PensionDto>("pension", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -3222,6 +3225,83 @@ export type VehiclesDto = {
 	vehicles: DurableGoodDto[],
 	other_goods: DurableGoodDto[],
 	totals: VehiclesTotalsDto,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**
+ * PAT-5 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+ * crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+ * Tipi speculari a `PensionRequest`/`PensionDto` in cifra-api.
+ */
+export type PensionRequest = {
+	as_of: string,
+};
+
+/**  PAT-5 — Un punto registrato della curva di crescita. */
+export type PensionCurvePointDto = {
+	valued_on: string,
+	value: MoneyDto,
+	/**  Variazione rispetto al punto precedente; assente sul primo punto. */
+	change: MoneyDto | null,
+	/**  Giorni dal punto precedente; assente sul primo punto. */
+	days_since_previous: number | null,
+};
+
+/**  PAT-5 — Un bene previdenziale (TFR o fondo pensione) con la sua curva di crescita. */
+export type RetirementHoldingDto = {
+	label: string,
+	/**  `"tfr"` oppure `"fondo_pensione"`. */
+	section: string,
+	initial_on: string,
+	initial_value: MoneyDto,
+	current_on: string,
+	current_value: MoneyDto,
+	/**  I soli punti registrati, in ordine di data. */
+	points: PensionCurvePointDto[],
+	/**  Attuale − iniziale (positiva se cresce: convenzione opposta a PAT-4). */
+	growth: MoneyDto,
+	/**  Crescita in frazione del valore iniziale, come decimale grezzo (positiva se cresce); assente se l'iniziale è zero. */
+	growth_percent: string | null,
+	/**  Giorni fra prima e ultima valutazione. */
+	days: number,
+	/**  Anni decimali fra prima e ultima valutazione (`giorni / 365,25`), come decimale grezzo; assente se prima e ultima coincidono. */
+	years: string | null,
+	/**  Tasso lineare medio descrittivo (€/anno); mai una previsione. Assente se gli anni sono zero. */
+	average_linear_rate_per_year: MoneyDto | null,
+	/**  Vero quando il bene ha una sola valutazione registrata. */
+	single_valuation: boolean,
+};
+
+/**  PAT-5 — Totali di pagina: somma su tutti i beni di entrambe le sezioni. */
+export type PensionTotalsDto = {
+	initial: MoneyDto,
+	current: MoneyDto,
+	growth: MoneyDto,
+	/**  Crescita totale in frazione dell'iniziale totale, come decimale grezzo; assente se l'iniziale totale è zero. */
+	growth_percent: string | null,
+};
+
+/**  PAT-5 — Stima di pensione pubblica inserita dall'utente: valore letto da `fire_config`, mai calcolato. */
+export type PublicPensionEstimateDto = {
+	/**  Importo mensile stimato inserito dall'utente. */
+	monthly: MoneyDto,
+	/**  Età da cui decorre la stima, inserita dall'utente. */
+	from_age: number,
+	/**  Fonte dichiarata della stima. */
+	source: string,
+};
+
+/**  PAT-5 — Previdenza e TFR: crescita da valutazioni datate, totali, pensione pubblica stimata inserita dall'utente e regola. */
+export type PensionDto = {
+	as_of: string,
+	base: string,
+	tfr: RetirementHoldingDto[],
+	pension_funds: RetirementHoldingDto[],
+	totals: PensionTotalsDto,
+	/**  Stima di pensione pubblica inserita dall'utente; assente se non inserita. */
+	public_pension: PublicPensionEstimateDto | null,
 	rule: string,
 	missing: string[],
 	empty: boolean,
