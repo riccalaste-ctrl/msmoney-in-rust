@@ -55,6 +55,7 @@ export default defineConfig({
         /ribilanciamento\.spec\.ts/,
         /patrimonio\.spec\.ts/,
         /evoluzione\.spec\.ts/,
+        /veicoli\.spec\.ts/,
         /debiti\.spec\.ts/,
         /primo-avvio\.spec\.ts/,
         /shell\.visual\.spec\.ts/,
@@ -374,6 +375,12 @@ export default defineConfig({
       // L'evoluzione legge soltanto l'archivio.
       name: "evolution",
       testMatch: /evoluzione\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // I veicoli leggono soltanto l'archivio.
+      name: "veicoli",
+      testMatch: /veicoli\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {

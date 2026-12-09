@@ -53,6 +53,7 @@ const readySelectors: Record<string, string> = {
   "schermate--performance": '[data-performance-ready="1"]',
   "schermate--allocazione": '[data-allocation-ready="1"]',
   "schermate--evoluzione": '[data-evolution-ready="1"]',
+  "schermate--veicoli": '[data-vehicles-ready="1"]',
   "schermate--debiti": '[data-debts-ready="1"]',
 };
 

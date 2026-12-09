@@ -19,6 +19,7 @@ import { AllocationPreview } from "./Allocation";
 import { RiskPreview } from "./Risk";
 import { CostsPreview } from "./Costs";
 import { EvolutionPreview } from "./Evolution";
+import { VehiclesPreview } from "./Vehicles";
 import { ProfilePreview } from "./Profile";
 import { RebalancePreview } from "./Rebalance";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
@@ -52,6 +53,7 @@ import type {
   RiskDto,
   CostsDto,
   EvolutionDto,
+  VehiclesDto,
   ProfileDto,
   ProfileHistoryDto,
   RebalanceDto,
@@ -128,6 +130,7 @@ export const Ribilanciamento = screenStory("portfolio", "portfolio-rebalance");
 export const RedditoInvestimenti = screenStory("portfolio", "portfolio-income");
 export const Patrimonio = screenStory("wealth");
 export const Evoluzione = screenStory("evolution");
+export const Veicoli = screenStory("vehicles");
 export const Debiti = screenStory("debts");
 export const Rendiconti = screenStory("reports");
 export const Analisi = screenStory("analysis");
@@ -3292,6 +3295,128 @@ const EVOLUTION_EMPTY: EvolutionDto = {
 
 export const EvoluzionePieno = () => <EvolutionPreview data={EVOLUTION_REPORT} />;
 export const EvoluzioneVuoto = () => <EvolutionPreview data={EVOLUTION_EMPTY} />;
+
+function VEHICLES_MONEY(minor: number, text: string) {
+  return { minor, currency: "EUR", text };
+}
+
+/**
+ * Veicoli demo: golden §3 di `vehicles.rs` al 30/11/2026. Auto 20.000,00 €
+ * (01/01/2024) → 14.000,00 €, deprezzamento 6.000,00 € (−30,00 %), tasso
+ * 2.059,68 €/anno su 1.064 giorni; Moto 5.000,00 € → 3.800,00 €,
+ * deprezzamento 1.200,00 € (−24,00 %); totali 25.000,00 / 17.800,00 /
+ * 7.200,00 € (−28,80 %).
+ */
+const VEHICLES_REPORT: VehiclesDto = {
+  as_of: "30/11/2026",
+  base: "EUR",
+  vehicles: [
+    {
+      label: "Auto",
+      section: "veicolo",
+      purchase_on: "01/01/2024",
+      purchase_value: VEHICLES_MONEY(2000000, "20.000,00 €"),
+      current_on: "30/11/2026",
+      current_value: VEHICLES_MONEY(1400000, "14.000,00 €"),
+      points: [
+        {
+          valued_on: "01/01/2024",
+          value: VEHICLES_MONEY(2000000, "20.000,00 €"),
+          change: null,
+          days_since_previous: null,
+        },
+        {
+          valued_on: "31/12/2024",
+          value: VEHICLES_MONEY(1800000, "18.000,00 €"),
+          change: VEHICLES_MONEY(-200000, "-2.000,00 €"),
+          days_since_previous: 365,
+        },
+        {
+          valued_on: "31/12/2025",
+          value: VEHICLES_MONEY(1550000, "15.500,00 €"),
+          change: VEHICLES_MONEY(-250000, "-2.500,00 €"),
+          days_since_previous: 365,
+        },
+        {
+          valued_on: "30/11/2026",
+          value: VEHICLES_MONEY(1400000, "14.000,00 €"),
+          change: VEHICLES_MONEY(-150000, "-1.500,00 €"),
+          days_since_previous: 334,
+        },
+      ],
+      depreciation: VEHICLES_MONEY(600000, "6.000,00 €"),
+      depreciation_percent: "-0.30",
+      days: 1064,
+      years: "2.913073237508555783709787817",
+      average_linear_rate_per_year: VEHICLES_MONEY(205968, "2.059,68 €"),
+      expected_sale: VEHICLES_MONEY(1400000, "14.000,00 €"),
+      ownership_cost: VEHICLES_MONEY(600000, "6.000,00 €"),
+      single_valuation: false,
+    },
+    {
+      label: "Moto",
+      section: "veicolo",
+      purchase_on: "01/01/2024",
+      purchase_value: VEHICLES_MONEY(500000, "5.000,00 €"),
+      current_on: "30/11/2026",
+      current_value: VEHICLES_MONEY(380000, "3.800,00 €"),
+      points: [
+        {
+          valued_on: "01/01/2024",
+          value: VEHICLES_MONEY(500000, "5.000,00 €"),
+          change: null,
+          days_since_previous: null,
+        },
+        {
+          valued_on: "30/11/2026",
+          value: VEHICLES_MONEY(380000, "3.800,00 €"),
+          change: VEHICLES_MONEY(-120000, "-1.200,00 €"),
+          days_since_previous: 1064,
+        },
+      ],
+      depreciation: VEHICLES_MONEY(120000, "1.200,00 €"),
+      depreciation_percent: "-0.24",
+      days: 1064,
+      years: "2.913073237508555783709787817",
+      average_linear_rate_per_year: VEHICLES_MONEY(41194, "411,94 €"),
+      expected_sale: VEHICLES_MONEY(380000, "3.800,00 €"),
+      ownership_cost: VEHICLES_MONEY(120000, "1.200,00 €"),
+      single_valuation: false,
+    },
+  ],
+  other_goods: [],
+  totals: {
+    purchase: VEHICLES_MONEY(2500000, "25.000,00 €"),
+    current: VEHICLES_MONEY(1780000, "17.800,00 €"),
+    depreciation: VEHICLES_MONEY(720000, "7.200,00 €"),
+    depreciation_percent: "-0.2880",
+  },
+  rule: "Deprezzamento da valutazioni datate inserite dall'utente: la curva unisce i soli valori registrati, senza stime di mercato. Il costo di possesso è il solo deprezzamento finora; i costi di gestione non sono collegabili a un bene e non sono inclusi. La vendita attesa è l'ultimo valore registrato, non una stima di mercato.",
+  missing: [
+    "I beni sono raggruppati per nome esatto: due beni con lo stesso nome si fondono in un'unica riga.",
+    "Costi di gestione (carburante, assicurazione, manutenzione, bollo) non collegabili a un bene: il costo di possesso è il solo deprezzamento.",
+  ],
+  empty: false,
+};
+
+const VEHICLES_EMPTY: VehiclesDto = {
+  as_of: "30/11/2026",
+  base: "EUR",
+  vehicles: [],
+  other_goods: [],
+  totals: {
+    purchase: VEHICLES_MONEY(0, "0,00 €"),
+    current: VEHICLES_MONEY(0, "0,00 €"),
+    depreciation: VEHICLES_MONEY(0, "0,00 €"),
+    depreciation_percent: null,
+  },
+  rule: "Deprezzamento da valutazioni datate inserite dall'utente: la curva unisce i soli valori registrati, senza stime di mercato. Il costo di possesso è il solo deprezzamento finora; i costi di gestione non sono collegabili a un bene e non sono inclusi. La vendita attesa è l'ultimo valore registrato, non una stima di mercato.",
+  missing: ["Nessuna valutazione di veicoli o altri beni durevoli registrata."],
+  empty: true,
+};
+
+export const VeicoliPieno = () => <VehiclesPreview data={VEHICLES_REPORT} />;
+export const VeicoliVuoto = () => <VehiclesPreview data={VEHICLES_EMPTY} />;
 
 /**
  * Profilo demo: risposte del golden DOMAIN §21.1 sul portafoglio demo
