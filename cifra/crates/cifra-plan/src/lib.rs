@@ -43,6 +43,15 @@ pub use mifid::{
     MifidKnowledge, MifidObjective, MifidProfileInput, MifidReport, MifidScoreComponent,
 };
 
+mod profile;
+pub use profile::{
+    assess_coherence, mifid_input, profile_equity_far, profile_equity_tolerance, profile_label,
+    score_questionnaire, volatility_band, AllocationCoherence, CoherenceOutcome, DimensionScore,
+    ProfileCoherence, Question, QuestionAnswer, QuestionDimension, QuestionOption,
+    QuestionnaireScores, VolatilityCoherence, PROFILE_DISCLAIMER, PROFILE_RULE,
+    QUESTIONNAIRE_VERSION, QUESTIONS,
+};
+
 use chrono::{Datelike, Months, NaiveDate};
 use cifra_money::{Money, MoneyError, RoundingPolicy};
 use rand_chacha::rand_core::SeedableRng;
