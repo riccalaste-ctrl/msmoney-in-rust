@@ -404,6 +404,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // Il simulatore mutui legge l'archivio (debiti) e la configurazione FIRE salvata.
+      name: "simulatore-mutui",
+      testMatch: /mortgage-simulator\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       // I debiti leggono soltanto l'archivio.
       name: "debiti",
       testMatch: /debiti\.spec\.ts/,
