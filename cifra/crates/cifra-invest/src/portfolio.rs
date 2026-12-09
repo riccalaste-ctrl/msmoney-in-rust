@@ -19,6 +19,8 @@ pub enum PortfolioError {
     Store(#[from] StoreError),
     #[error("importo: {0}")]
     Money(#[from] MoneyError),
+    #[error("analisi: {0}")]
+    Analysis(#[from] super::analysis::AnalysisError),
     #[error("cambio mancante {0}→{1} al {2}")]
     MissingFx(String, String, NaiveDate),
     #[error("benchmark non trovato")]

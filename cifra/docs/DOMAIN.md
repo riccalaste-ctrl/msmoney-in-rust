@@ -106,6 +106,24 @@ Nuovo totale 110.000 → target azioni 66.000 (già a 70.000: sovrappeso), obbli
 Solo versamenti: tutti i 10.000 vanno alle obbligazioni → pesi finali **63,64 % / 36,36 %**.
 Algoritmo: riempimento progressivo dei sottopesi (water-filling), nessuna vendita; arrotondamento ai lotti minimi/quote intere configurabile.
 
+**Scostamento (drift).** Per classe, sul totale attuale (prima del versamento):
+`scostamento = valore attuale − target sul totale attuale`; in punti percentuali:
+`peso attuale − peso target`. Una riga è evidenziata quando lo scostamento assoluto
+raggiunge **5 punti percentuali** (soglia di evidenziazione, non giudizio).
+
+**Ribilanciamento completo.** Target arrotondati al centesimo sul totale attuale;
+l'eventuale residuo di arrotondamento (pochi centesimi) va alla classe col target
+maggiore. Per classe: `da comprare = max(target − attuale, 0)`,
+`da vendere = max(attuale − target, 0)`; la somma degli acquisti è uguale alla
+somma delle vendite al centesimo. È un calcolo di scostamento, non un ordine:
+non dice cosa comprare o vendere.
+
+### Golden 9.2
+Stesso portafoglio del golden 9.1 (70.000 azioni / 30.000 obbligazioni, target 60/40).
+- Azioni: target sul totale attuale **60.000,00 €**; scostamento **+10.000,00 €** (**+10,00 punti**); ribilanciamento completo: **vendere 10.000,00 €**.
+- Obbligazioni: target sul totale attuale **40.000,00 €**; scostamento **−10.000,00 €** (**−10,00 punti**); ribilanciamento completo: **comprare 10.000,00 €**.
+- Somma acquisti (10.000,00 €) = somma vendite (10.000,00 €). Entrambe le righe sono oltre la soglia di 5 punti.
+
 ## 10. Pianificazione
 - **Tasso di risparmio** = (entrate − uscite)/entrate. Esempio 3.000 e 2.400 → **20,00 %**.
 - **Fondo di emergenza (mesi)** = liquidità / spesa mensile essenziale media (ultimi 12 mesi, categorie marcate "essenziali").

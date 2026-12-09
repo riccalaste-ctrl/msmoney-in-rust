@@ -18,6 +18,7 @@ pub mod operations;
 pub mod performance;
 pub mod portfolio;
 pub mod realized;
+pub mod rebalance;
 pub mod returns;
 pub mod risk;
 pub mod security;
@@ -29,8 +30,8 @@ pub use allocation_report::{
     AllocationShare, ALLOCATION_EMPTY, ALLOCATION_ISSUER_NOTE, ALLOCATION_RULE,
 };
 pub use analysis::{
-    allocation, correlation, effective_n, hhi, max_drawdown, rebalance, sharpe, volatility,
-    Allocation, Attribution, RebalanceLine,
+    allocation, correlation, effective_n, hhi, max_drawdown, rebalance, rebalance_full, sharpe,
+    volatility, Allocation, Attribution, RebalanceFullLine, RebalanceLine,
 };
 pub use annual_tax::{annual_tax_report, AnnualTaxError, AnnualTaxReport, ANNUAL_TAX_RULE};
 pub use bonds::{
@@ -69,6 +70,10 @@ pub use portfolio::{
 };
 pub use realized::{
     realized_report, CarryLoss, RealizedError, RealizedLine, RealizedReport, REALIZED_RULE,
+};
+pub use rebalance::{
+    rebalance_flag_threshold_points, rebalance_report, RebalanceReport, RebalanceRow,
+    REBALANCE_EMPTY, REBALANCE_RULE, REBALANCE_TARGETS_MISSING,
 };
 pub use returns::{
     modified_dietz, real_return, real_value, ter_cost, twr, xirr, yield_on_cost, CashFlow,

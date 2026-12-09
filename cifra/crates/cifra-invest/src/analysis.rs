@@ -266,6 +266,76 @@ pub fn rebalance(
     Ok(lines)
 }
 
+/// Riga di ribilanciamento completo: quanto comprare o vendere per classe
+/// per tornare al target sul totale attuale (DOMAIN §9, golden 9.2).
+/// È un calcolo di scostamento, non un ordine.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RebalanceFullLine {
+    pub label: String,
+    pub current: Money,
+    pub target: Money,
+    /// Quanto comprare (zero se la classe è in sovrappeso).
+    pub buy: Money,
+    /// Quanto vendere (zero se la classe è in sottopeso).
+    pub sell: Money,
+}
+
+/// Ribilanciamento **completo** sul totale attuale: target arrotondati al
+/// centesimo; il residuo di arrotondamento va alla classe col target maggiore,
+/// così la somma degli acquisti è uguale alla somma delle vendite.
+/// Con totale nullo o negativo restituisce `Insufficient`: non c'è nulla da
+/// ribilanciare.
+pub fn rebalance_full(
+    current: &[(String, Money)],
+    targets: &[Decimal],
+) -> Result<Vec<RebalanceFullLine>, AnalysisError> {
+    if current.len() != targets.len() || current.is_empty() {
+        return Err(AnalysisError::InvalidWeights);
+    }
+    let total_weight: Decimal = targets.iter().copied().sum();
+    if (total_weight - Decimal::ONE).abs() > Decimal::new(1, 3) {
+        return Err(AnalysisError::InvalidWeights);
+    }
+    let currency = current[0].1.currency();
+    let total_now: i64 = current.iter().map(|(_, value)| value.minor()).sum();
+    if total_now <= 0 {
+        return Err(AnalysisError::Insufficient);
+    }
+    let mut target_minor: Vec<i64> = targets
+        .iter()
+        .map(|weight| {
+            (Decimal::from(total_now) * *weight)
+                .round()
+                .to_i64()
+                .unwrap_or(0)
+        })
+        .collect();
+    // Residuo di arrotondamento: alla classe col target maggiore.
+    let residual = total_now - target_minor.iter().sum::<i64>();
+    if residual != 0 {
+        let mut best = 0;
+        for (index, target) in target_minor.iter().enumerate() {
+            if *target > target_minor[best] {
+                best = index;
+            }
+        }
+        target_minor[best] += residual;
+    }
+    let mut lines = Vec::with_capacity(current.len());
+    for (index, (label, value)) in current.iter().enumerate() {
+        let target = target_minor[index];
+        let difference = target - value.minor();
+        lines.push(RebalanceFullLine {
+            label: label.clone(),
+            current: *value,
+            target: Money::from_minor(target, currency),
+            buy: Money::from_minor(difference.max(0), currency),
+            sell: Money::from_minor((-difference).max(0), currency),
+        });
+    }
+    Ok(lines)
+}
+
 /// Attribuzione della performance. Identità obbligatoria (DOMAIN §6):
 /// `ΔValore = Versamenti netti + Effetto prezzo + Proventi + Effetto cambio − Costi − Imposte`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -380,6 +450,65 @@ mod tests {
         assert_eq!(
             lines[1].weight_after.round_dp(4),
             Decimal::from_str("0.3636").unwrap()
+        );
+    }
+
+    #[test]
+    fn golden_92_full_rebalancing() {
+        let current = vec![
+            ("Azioni".to_string(), euros(7000000)),
+            ("Obbligazioni".to_string(), euros(3000000)),
+        ];
+        let targets = [
+            Decimal::from_str("0.6").unwrap(),
+            Decimal::from_str("0.4").unwrap(),
+        ];
+        let lines = rebalance_full(&current, &targets).unwrap();
+        assert_eq!(lines[0].target.minor(), 6000000);
+        assert_eq!(lines[0].buy.minor(), 0);
+        assert_eq!(lines[0].sell.minor(), 1000000);
+        assert_eq!(lines[1].target.minor(), 4000000);
+        assert_eq!(lines[1].buy.minor(), 1000000);
+        assert_eq!(lines[1].sell.minor(), 0);
+        let buys: i64 = lines.iter().map(|line| line.buy.minor()).sum();
+        let sells: i64 = lines.iter().map(|line| line.sell.minor()).sum();
+        assert_eq!(buys, sells);
+    }
+
+    #[test]
+    fn full_rebalancing_is_exact_to_the_cent() {
+        // Pesi con terzi: i target arrotondati sommano al totale al centesimo.
+        let current = vec![
+            ("A".to_string(), euros(10001)),
+            ("B".to_string(), euros(10001)),
+            ("C".to_string(), euros(9998)),
+        ];
+        let targets = [
+            Decimal::from_str("0.3333").unwrap(),
+            Decimal::from_str("0.3333").unwrap(),
+            Decimal::from_str("0.3334").unwrap(),
+        ];
+        let lines = rebalance_full(&current, &targets).unwrap();
+        let target_sum: i64 = lines.iter().map(|line| line.target.minor()).sum();
+        assert_eq!(target_sum, 30000);
+        let buys: i64 = lines.iter().map(|line| line.buy.minor()).sum();
+        let sells: i64 = lines.iter().map(|line| line.sell.minor()).sum();
+        assert_eq!(buys, sells);
+    }
+
+    #[test]
+    fn full_rebalancing_rejects_empty_and_bad_weights() {
+        let current = vec![("A".to_string(), euros(0))];
+        let targets = [Decimal::ONE];
+        assert_eq!(
+            rebalance_full(&current, &targets).unwrap_err(),
+            AnalysisError::Insufficient
+        );
+        let current = vec![("A".to_string(), euros(10000))];
+        let bad = [Decimal::from_str("0.5").unwrap()];
+        assert_eq!(
+            rebalance_full(&current, &bad).unwrap_err(),
+            AnalysisError::InvalidWeights
         );
     }
 
