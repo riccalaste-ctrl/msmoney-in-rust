@@ -106,12 +106,41 @@ workflow è pronto, non ancora eseguito).
   sistema come dipendenze, entry point JNI `Java_it_cifra_mobile_Rust_*`
   presenti) e il bundle front-end. Build Rust release: 22m 26s la prima
   volta. Con firma di test: "Verifies", schemi v2+v3, 1 firmatario.
-- **Avvio su emulatore: NON ancora verificato** (in corso su ARM64).
-- **iOS: NON ancora verificato** (workflow pronto, run da eseguire).
-- **Avviso noto (non bloccante)**: `src-tauri/src/lib.rs:2135` importa
-  `DeclarationCarryDto`, `DeclarationRowDto`, `SellLineDto` non usati
-  nella build mobile (eredità del file desktop). Un `warning`, non un
-  errore: da ripulire.
+- **APK aarch64 release**: 19.556.052 byte, SHA-256
+  `c767da9f69bab61cc0ee047627eba5b47dea311b4c8163a358ee207e1705fd40`,
+  native-code `arm64-v8a`, `lib/arm64-v8a/libcifra_mobile.so`
+  (17.940.376 byte). Build Rust release: 15m 19s. Con firma di test:
+  "Verifies", schemi v2+v3. Entrambi gli APK sono **non firmati** in
+  uscita da `cargo tauri android build`; le firme di test usano una
+  chiave locale (`debug-test.keystore`, solo test, mai per distribuire).
+  Nota: gli APK sono stati compilati dal `lib.rs` prima della pulizia
+  degli import inutilizzati (vedi sotto); funzionalmente identici al
+  sorgente committato, che differisce solo per 3 import rimossi e
+  formattazione.
+- **Avvio su emulatore: NON verificabile in questa VM** (verificato
+  2026-12-09): niente KVM (CPU senza SVM esposto, `/dev/kvm` assente),
+  quindi l'emulatore x86_64 si rifiuta di partire; l'emulatore ARM64 è
+  rifiutato dal QEMU2 su host x86_64. Resta da verificare l'avvio su
+  dispositivo reale.
+- **iOS: IPA non firmato VERIFICATO** (2026-12-09 ore ~22:58 CET).
+  Workflow `.github/workflows/mobile-ios.yml`, run **48412741554**
+  (`success`, head `12b1f6a`, runner macOS, Xcode 26.6, SDK iOS 26.5).
+  Artefatto `cifra-ios-unsigned`: `Cifra.ipa`, 7.543.652 byte, SHA-256
+  `b58e51dad57e9bddf448ebf946b0b949dbbcf77ee5207ae11bc449315d23ab7f`.
+  Verificato scaricando l'artefatto: `Payload/Cifra.app`, binario
+  Mach-O 64-bit arm64 (16.097.880 byte), `CFBundleIdentifier
+  it.cifra.mobile`, versione 0.1.0, **MinimumOSVersion 26.0**,
+  `UIDeviceFamily [1, 2]`, front-end incorporato (10 occorrenze di
+  `index.html` nelle stringhe, tipi specta `cifra_api::*` presenti),
+  **nessuna `_CodeSignature` (confermato non firmato)**. La prima run
+  (48411093265) era fallita per due motivi, entrambi risolti: (1) la
+  sola variabile `CODE_SIGNING_ALLOWED=NO` non basta — serve il flag
+  `cargo tauri ios build --no-sign` di tauri-cli 2.13.0; (2) il
+  deployment target 27.2 superava l'SDK 26.5 del runner — minimo
+  abbassato a **26.0** (l'iPhone 16e con iOS 27.2.1 resta supportato:
+  26.0 è un pavimento). L'IPA è stato costruito dal `lib.rs` ripulito.
+- **Avviso noto (non bloccante)**: warning Kotlin/AGP deprecati nel
+  codice template di Tauri e warning chunk-size Vite preesistente.
 - **Correzione di configurazione**: `bundle.targets: ["apk"]` in
   `tauri.conf.json` è invalido nello schema Tauri 2.13 (accetta solo
   target desktop: deb/rpm/appimage/msi/nsis/app/dmg); il campo è stato
