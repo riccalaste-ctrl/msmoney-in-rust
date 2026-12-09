@@ -52,6 +52,7 @@ export default defineConfig({
         /rischio\.spec\.ts/,
         /costi\.spec\.ts/,
         /profilo\.spec\.ts/,
+        /ribilanciamento\.spec\.ts/,
         /patrimonio\.spec\.ts/,
         /debiti\.spec\.ts/,
         /primo-avvio\.spec\.ts/,
@@ -330,6 +331,13 @@ export default defineConfig({
       // riga allo storico: nessun altro progetto legge lo storico del profilo.
       name: "profile",
       testMatch: /profilo\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Il ribilanciamento legge soltanto, tranne il salvataggio dei target:
+      // i test del file sono seriali e ripristinano i target 60/40.
+      name: "rebalance",
+      testMatch: /ribilanciamento\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
