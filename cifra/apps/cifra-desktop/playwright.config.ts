@@ -56,6 +56,7 @@ export default defineConfig({
         /patrimonio\.spec\.ts/,
         /evoluzione\.spec\.ts/,
         /veicoli\.spec\.ts/,
+        /previdenza\.spec\.ts/,
         /debiti\.spec\.ts/,
         /primo-avvio\.spec\.ts/,
         /shell\.visual\.spec\.ts/,
@@ -381,6 +382,12 @@ export default defineConfig({
       // I veicoli leggono soltanto l'archivio.
       name: "veicoli",
       testMatch: /veicoli\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // La previdenza legge soltanto l'archivio.
+      name: "previdenza",
+      testMatch: /previdenza\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {

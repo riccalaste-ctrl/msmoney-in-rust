@@ -20,6 +20,7 @@ import { RiskPreview } from "./Risk";
 import { CostsPreview } from "./Costs";
 import { EvolutionPreview } from "./Evolution";
 import { VehiclesPreview } from "./Vehicles";
+import { PensionPreview } from "./Pension";
 import { ProfilePreview } from "./Profile";
 import { RebalancePreview } from "./Rebalance";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
@@ -54,6 +55,7 @@ import type {
   CostsDto,
   EvolutionDto,
   VehiclesDto,
+  PensionDto,
   ProfileDto,
   ProfileHistoryDto,
   RebalanceDto,
@@ -131,6 +133,7 @@ export const RedditoInvestimenti = screenStory("portfolio", "portfolio-income");
 export const Patrimonio = screenStory("wealth");
 export const Evoluzione = screenStory("evolution");
 export const Veicoli = screenStory("vehicles");
+export const Previdenza = screenStory("pension");
 export const Debiti = screenStory("debts");
 export const Rendiconti = screenStory("reports");
 export const Analisi = screenStory("analysis");
@@ -3417,6 +3420,144 @@ const VEHICLES_EMPTY: VehiclesDto = {
 
 export const VeicoliPieno = () => <VehiclesPreview data={VEHICLES_REPORT} />;
 export const VeicoliVuoto = () => <VehiclesPreview data={VEHICLES_EMPTY} />;
+
+function PENSION_MONEY(minor: number, text: string) {
+  return { minor, currency: "EUR", text };
+}
+
+/**
+ * Previdenza demo: golden §3 di `pension.rs` al 30/11/2026. TFR «TFR
+ * maturato» 10.000,00 € (01/01/2024) → 17.300,00 €, crescita 7.300,00 €
+ * (+73,00 %), tasso 2.505,94 €/anno su 1.064 giorni, variazioni
+ * +2.400 / +2.700 / +2.200; fondo «Fondo pensione» 8.000,00 € → 10.400,00 €,
+ * crescita 2.400,00 € (+30,00 %), tasso 823,87 €/anno; totali 18.000,00 /
+ * 27.700,00 / 9.700,00 € (+53,89 %); pensione pubblica stimata 1.800,00
+ * €/mese da 67 anni, inserita dall'utente nella simulazione FIRE.
+ */
+const PENSION_REPORT: PensionDto = {
+  as_of: "30/11/2026",
+  base: "EUR",
+  tfr: [
+    {
+      label: "TFR maturato",
+      section: "tfr",
+      initial_on: "01/01/2024",
+      initial_value: PENSION_MONEY(1000000, "10.000,00 €"),
+      current_on: "30/11/2026",
+      current_value: PENSION_MONEY(1730000, "17.300,00 €"),
+      points: [
+        {
+          valued_on: "01/01/2024",
+          value: PENSION_MONEY(1000000, "10.000,00 €"),
+          change: null,
+          days_since_previous: null,
+        },
+        {
+          valued_on: "31/12/2024",
+          value: PENSION_MONEY(1240000, "12.400,00 €"),
+          change: PENSION_MONEY(240000, "2.400,00 €"),
+          days_since_previous: 365,
+        },
+        {
+          valued_on: "31/12/2025",
+          value: PENSION_MONEY(1510000, "15.100,00 €"),
+          change: PENSION_MONEY(270000, "2.700,00 €"),
+          days_since_previous: 365,
+        },
+        {
+          valued_on: "30/11/2026",
+          value: PENSION_MONEY(1730000, "17.300,00 €"),
+          change: PENSION_MONEY(220000, "2.200,00 €"),
+          days_since_previous: 334,
+        },
+      ],
+      growth: PENSION_MONEY(730000, "7.300,00 €"),
+      growth_percent: "0.73",
+      days: 1064,
+      years: "2.913073237508555783709787817",
+      average_linear_rate_per_year: PENSION_MONEY(250594, "2.505,94 €"),
+      single_valuation: false,
+    },
+  ],
+  pension_funds: [
+    {
+      label: "Fondo pensione",
+      section: "fondo_pensione",
+      initial_on: "01/01/2024",
+      initial_value: PENSION_MONEY(800000, "8.000,00 €"),
+      current_on: "30/11/2026",
+      current_value: PENSION_MONEY(1040000, "10.400,00 €"),
+      points: [
+        {
+          valued_on: "01/01/2024",
+          value: PENSION_MONEY(800000, "8.000,00 €"),
+          change: null,
+          days_since_previous: null,
+        },
+        {
+          valued_on: "31/12/2025",
+          value: PENSION_MONEY(960000, "9.600,00 €"),
+          change: PENSION_MONEY(160000, "1.600,00 €"),
+          days_since_previous: 730,
+        },
+        {
+          valued_on: "30/11/2026",
+          value: PENSION_MONEY(1040000, "10.400,00 €"),
+          change: PENSION_MONEY(80000, "800,00 €"),
+          days_since_previous: 334,
+        },
+      ],
+      growth: PENSION_MONEY(240000, "2.400,00 €"),
+      growth_percent: "0.30",
+      days: 1064,
+      years: "2.913073237508555783709787817",
+      average_linear_rate_per_year: PENSION_MONEY(82387, "823,87 €"),
+      single_valuation: false,
+    },
+  ],
+  totals: {
+    initial: PENSION_MONEY(1800000, "18.000,00 €"),
+    current: PENSION_MONEY(2770000, "27.700,00 €"),
+    growth: PENSION_MONEY(970000, "9.700,00 €"),
+    growth_percent: "0.5388888888888888888888888889",
+  },
+  public_pension: {
+    monthly: PENSION_MONEY(180000, "1.800,00 €"),
+    from_age: 67,
+    source: "inserita dall'utente nella simulazione FIRE",
+  },
+  rule: "Previdenza e TFR da valutazioni datate inserite dall'utente: la curva unisce i soli valori registrati, senza stime né proiezioni. La crescita è la differenza fra l'ultimo e il primo valore registrato. La rivalutazione legale del TFR non è calcolata in questa versione. La pensione pubblica stimata, se presente, è il valore inserito dall'utente nella simulazione FIRE, mai un calcolo.",
+  missing: [
+    "I beni sono raggruppati per nome esatto: due beni con lo stesso nome si fondono in un'unica riga.",
+    "Versamenti, rendimento e costi del fondo pensione non calcolabili in questa versione: non esiste alcuna fonte dati che li colleghi al fondo.",
+    "Contributi pubblici non disponibili in questa versione: nessuna fonte dati.",
+    "Rivalutazione legale del TFR non calcolata in questa versione: si mostrano solo i valori registrati e le variazioni fra punti.",
+  ],
+  empty: false,
+};
+
+const PENSION_EMPTY: PensionDto = {
+  as_of: "30/11/2026",
+  base: "EUR",
+  tfr: [],
+  pension_funds: [],
+  totals: {
+    initial: PENSION_MONEY(0, "0,00 €"),
+    current: PENSION_MONEY(0, "0,00 €"),
+    growth: PENSION_MONEY(0, "0,00 €"),
+    growth_percent: null,
+  },
+  public_pension: null,
+  rule: "Previdenza e TFR da valutazioni datate inserite dall'utente: la curva unisce i soli valori registrati, senza stime né proiezioni. La crescita è la differenza fra l'ultimo e il primo valore registrato. La rivalutazione legale del TFR non è calcolata in questa versione. La pensione pubblica stimata, se presente, è il valore inserito dall'utente nella simulazione FIRE, mai un calcolo.",
+  missing: [
+    "Nessuna valutazione di TFR o fondo pensione registrata.",
+    "Pensione pubblica stimata non inserita: inserirla nella simulazione FIRE per vederla qui.",
+  ],
+  empty: true,
+};
+
+export const PrevidenzaPieno = () => <PensionPreview data={PENSION_REPORT} />;
+export const PrevidenzaVuoto = () => <PensionPreview data={PENSION_EMPTY} />;
 
 /**
  * Profilo demo: risposte del golden DOMAIN §21.1 sul portafoglio demo

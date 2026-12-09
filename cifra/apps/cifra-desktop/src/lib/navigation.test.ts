@@ -42,7 +42,7 @@ describe("navigazione a due livelli", () => {
     ]);
     expect(
       divisions.find((division) => division.id === "wealth")?.leaves.map((leaf) => leaf.label),
-    ).toEqual(["Stato patrimoniale", "Evoluzione", "Veicoli e beni durevoli", "Debiti e prestiti", "Voci patrimoniali"]);
+    ).toEqual(["Stato patrimoniale", "Evoluzione", "Veicoli e beni durevoli", "Previdenza e TFR", "Debiti e prestiti", "Voci patrimoniali"]);
     expect(
       divisions.find((division) => division.id === "reports")?.leaves.map((leaf) => leaf.label),
     ).toEqual([
@@ -96,7 +96,7 @@ describe("navigazione a due livelli", () => {
     ]);
     expect(
       divisions.find((division) => division.id === "wealth")?.leaves.map((leaf) => leaf.label),
-    ).toEqual(["Statement of net worth", "Growth", "Vehicles and durable goods", "Debts and loans", "Asset items"]);
+    ).toEqual(["Statement of net worth", "Growth", "Vehicles and durable goods", "Pension and severance pay", "Debts and loans", "Asset items"]);
     expect(
       divisions.find((division) => division.id === "reports")?.leaves.map((leaf) => leaf.label),
     ).toEqual([

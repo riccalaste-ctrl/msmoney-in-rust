@@ -54,6 +54,7 @@ const readySelectors: Record<string, string> = {
   "schermate--allocazione": '[data-allocation-ready="1"]',
   "schermate--evoluzione": '[data-evolution-ready="1"]',
   "schermate--veicoli": '[data-vehicles-ready="1"]',
+  "schermate--previdenza": '[data-pension-ready="1"]',
   "schermate--debiti": '[data-debts-ready="1"]',
 };
 
