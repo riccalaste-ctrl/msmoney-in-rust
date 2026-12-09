@@ -65,6 +65,7 @@ describe("navigazione a due livelli", () => {
       "MiFID anni",
       "Pianificazione",
       "FIRE",
+      "Decumulo e pensione",
       "Immobili",
       "Bond ladder",
     ]);
@@ -119,6 +120,7 @@ describe("navigazione a due livelli", () => {
       "MiFID years",
       "Planning",
       "FIRE",
+      "Decumulation and pension",
       "Real estate",
       "Bond ladder",
     ]);

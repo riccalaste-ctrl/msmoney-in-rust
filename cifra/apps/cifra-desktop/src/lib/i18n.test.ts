@@ -48,7 +48,11 @@ describe("catalogo delle traduzioni", () => {
           !entry.name.endsWith(".test.ts") &&
           !entry.name.endsWith(".test.tsx") &&
           // Le storie Ladle sono fixture di sviluppo, non UI di prodotto.
-          !entry.name.endsWith(".stories.tsx")
+          !entry.name.endsWith(".stories.tsx") &&
+          // Le fixture condivise fra storie e test statici sono dati di
+          // sviluppo, non UI di prodotto (le stringhe del motore restano
+          // verbatim, come in Screens.stories.tsx).
+          !entry.name.endsWith("Fixtures.ts")
         ) {
           files.push(path);
         }
@@ -130,7 +134,11 @@ describe("catalogo delle traduzioni", () => {
           !entry.name.endsWith(".test.ts") &&
           !entry.name.endsWith(".test.tsx") &&
           // Le storie Ladle sono fixture di sviluppo, non UI di prodotto.
-          !entry.name.endsWith(".stories.tsx")
+          !entry.name.endsWith(".stories.tsx") &&
+          // Le fixture condivise fra storie e test statici sono dati di
+          // sviluppo, non UI di prodotto (le stringhe del motore restano
+          // verbatim, come in Screens.stories.tsx).
+          !entry.name.endsWith("Fixtures.ts")
         ) {
           files.push(path);
         }

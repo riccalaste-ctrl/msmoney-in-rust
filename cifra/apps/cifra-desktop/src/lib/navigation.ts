@@ -37,6 +37,7 @@ export type ScreenId =
   | "analysis"
   | "planning"
   | "fire"
+  | "decumulation"
   | "property"
   | "bond-ladder"
   | "settings";
@@ -118,6 +119,7 @@ const DEFAULT_LEAF: Record<ScreenId, string> = {
   analysis: "analysis",
   planning: "planning",
   fire: "fire",
+  decumulation: "decumulation",
   property: "property",
   "bond-ladder": "bond-ladder",
   settings: "settings",
@@ -285,6 +287,7 @@ export function navigationModel(): NavigationModel {
     },
     { id: "planning", label: it.nav.planning, screen: "planning", icon: "planning" },
     { id: "fire", label: it.nav.fire, screen: "fire", icon: "planning" },
+    { id: "decumulation", label: it.nav.decumulation, screen: "decumulation", icon: "planning" },
     { id: "property", label: it.nav.property, screen: "property", icon: "wealth" },
     {
       id: "bond-ladder",
@@ -363,6 +366,7 @@ export function navigationModel(): NavigationModel {
           "analysis-mifid",
           "planning",
           "fire",
+          "decumulation",
           "property",
           "bond-ladder",
         ]),

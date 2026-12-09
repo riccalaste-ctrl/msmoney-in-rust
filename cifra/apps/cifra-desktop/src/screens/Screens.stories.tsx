@@ -22,6 +22,13 @@ import { EvolutionPreview } from "./Evolution";
 import { VehiclesPreview } from "./Vehicles";
 import { PensionPreview } from "./Pension";
 import { CreditsPreview } from "./Credits";
+import { DecumulationPreview } from "./Decumulation";
+import {
+  DECUMULATION_DEPLETION,
+  DECUMULATION_EMPTY,
+  DECUMULATION_FORM_GOLDEN_A,
+  DECUMULATION_GOLDEN_A,
+} from "./DecumulationFixtures";
 import { ProfilePreview } from "./Profile";
 import { RebalancePreview } from "./Rebalance";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
@@ -141,6 +148,7 @@ export const Debiti = screenStory("debts");
 export const Rendiconti = screenStory("reports");
 export const Analisi = screenStory("analysis");
 export const Pianificazione = screenStory("planning");
+export const Decumulo = screenStory("decumulation");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3680,6 +3688,46 @@ const CREDITS_EMPTY: CreditsDto = {
 
 export const CreditiPieno = () => <CreditsPreview data={CREDITS_REPORT} />;
 export const CreditiVuoto = () => <CreditsPreview data={CREDITS_EMPTY} />;
+
+/**
+ * Decumulo demo: golden A §3.1 della preparazione PIA-6 (capitale 300.000 €,
+ * spesa 24.000 €, rendimento 4 %, inflazione 2 %, pensione 1.500 €/mese da
+ * anno 6, orizzonte 30 anni): capitale finale 445.163,88 €, nessun
+ * esaurimento; mini C (esaurimento anno 10); capitale vuoto.
+ */
+export const DecumuloPieno = () => (
+  <DecumulationPreview data={DECUMULATION_GOLDEN_A} form={DECUMULATION_FORM_GOLDEN_A} />
+);
+export const DecumuloEsaurimento = () => (
+  <DecumulationPreview
+    data={DECUMULATION_DEPLETION}
+    form={{
+      ...DECUMULATION_FORM_GOLDEN_A,
+      liquid: "20000,00",
+      invested: "160000,00",
+      pension: "20000,00",
+      pension_monthly: "",
+      pension_start_year: "",
+      net_return_percent: "2",
+      annuity_rate_percent: "",
+    }}
+  />
+);
+export const DecumuloVuoto = () => (
+  <DecumulationPreview
+    data={DECUMULATION_EMPTY}
+    form={{
+      ...DECUMULATION_FORM_GOLDEN_A,
+      liquid: "0,00",
+      invested: "0,00",
+      pension: "0,00",
+      pension_monthly: "",
+      pension_start_year: "",
+      horizon_years: 5,
+      annuity_rate_percent: "",
+    }}
+  />
+);
 
 /**
  * Profilo demo: risposte del golden DOMAIN §21.1 sul portafoglio demo

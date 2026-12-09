@@ -51,6 +51,7 @@ import { Analysis } from "./screens/Analysis";
 import { Reports } from "./screens/Reports";
 import { Planning } from "./screens/Planning";
 import { Fire } from "./screens/Fire";
+import { Decumulation } from "./screens/Decumulation";
 import { AnnualTax } from "./screens/AnnualTax";
 import { Realized } from "./screens/Realized";
 import { Declaration } from "./screens/Declaration";
@@ -732,6 +733,7 @@ export function App({
               {screen === "analysis" && <Analysis {...screenProps} />}
               {screen === "planning" && <Planning {...screenProps} />}
               {screen === "fire" && <Fire {...screenProps} />}
+              {screen === "decumulation" && <Decumulation {...screenProps} />}
               {screen === "tax" && <AnnualTax {...screenProps} />}
               {screen === "realized" && <Realized {...screenProps} />}
               {screen === "sell" && <SellSimulator {...screenProps} />}
