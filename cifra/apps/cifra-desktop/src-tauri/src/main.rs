@@ -23,7 +23,8 @@ use cifra_api::{
     NewTransaction,     PasswordChangeRequest, PolicyDeleteRequest, PolicySaveRequest, PriceImportOutcomeDto,
     PriceImportRequest, PriceInputDto, ProfileDto, ProfileHistoryDto, ProfileHistoryRequest,
     ProfileRequest, RiskDto, RiskRequest, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
-    PropertyConfigDto, PropertyPortfolioDto, PropertyPortfolioRequest, ReconciliationDto,
+    PropertyConfigDto, PropertyPortfolioDto, PropertyPortfolioRequest, RebalanceDto,
+    RebalanceRequest, RebalanceTargetsSetRequest, ReconciliationDto,
     ReconciliationRequest, ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto,
     RecoveryUnlockRequest, RendicontiPreviewDto, ReportExportRequest, RuleInputDto,
     SavedLedgerFilterDto, SavedLedgerFilterInput, SavingsDto, SavingsRequest,
@@ -794,6 +795,38 @@ fn allocation(
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
     api.allocation(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn rebalance(
+    request: RebalanceRequest,
+    session: State<'_, Session>,
+) -> Result<RebalanceDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.rebalance(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn rebalance_targets_set(
+    request: RebalanceTargetsSetRequest,
+    session: State<'_, Session>,
+) -> Result<RebalanceDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .rebalance_targets_set(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
 }
 
 #[tauri::command]
@@ -2210,6 +2243,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             security_lots,
             performance,
             allocation,
+            rebalance,
+            rebalance_targets_set,
             annual_tax,
             realized,
             sell_simulator,

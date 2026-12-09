@@ -22,11 +22,12 @@ use cifra_api::{
     PerformanceRequest, PolicyDeleteRequest, PolicySaveRequest, PortfolioRegisterRequest,
     PriceImportRequest, PriceInputDto, PrivacyModeRequest, ProfileHistoryRequest, ProfileRequest,
     PropertyAnalysisRequest, PropertyConfigDto, PropertyPortfolioRequest, RealizedRequest,
-    ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest,
-    RiskRequest, RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest,
-    ScheduleDeleteRequest, ScheduleRequest, ScheduleSetRequest, SecurityCardRequest,
-    SecurityOperationInput, SecurityOperationsRequest, SecurityVault, SellSimulatorRequest,
-    UpdateTransaction, VerifyPasswordRequest, YahooPriceImportRequest, YahooSeriesRequest,
+    RebalanceRequest, RebalanceTargetsSetRequest, ReconciliationRequest,
+    ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest, RiskRequest,
+    RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest, ScheduleDeleteRequest,
+    ScheduleRequest, ScheduleSetRequest, SecurityCardRequest, SecurityOperationInput,
+    SecurityOperationsRequest, SecurityVault, SellSimulatorRequest, UpdateTransaction,
+    VerifyPasswordRequest, YahooPriceImportRequest, YahooSeriesRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -2712,6 +2713,69 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
             };
             match guard.allocation(&request) {
                 Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/portfolio/rebalance") => {
+            let request: RebalanceRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.rebalance(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/portfolio/rebalance/targets") => {
+            let request: RebalanceTargetsSetRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.rebalance_targets_set(&request) {
+                Ok(report) => {
+                    if let Err(error) = guard.save() {
+                        return respond_error(&mut stream, error);
+                    }
+                    respond_json(&mut stream, 200, &report)
+                }
                 Err(error) => respond_error(&mut stream, error),
             }
         }

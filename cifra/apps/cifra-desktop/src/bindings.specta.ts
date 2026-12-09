@@ -32,6 +32,8 @@ export const commands = {
 	securityLots: (request: LotsRequest, options?: InvokeOptions) => __TAURI_INVOKE<LotsRegisterDto>("security_lots", { request }, options),
 	performance: (request: PerformanceRequest, options?: InvokeOptions) => __TAURI_INVOKE<PerformanceReportDto>("performance", { request }, options),
 	allocation: (request: AllocationRequest, options?: InvokeOptions) => __TAURI_INVOKE<AllocationReportDto>("allocation", { request }, options),
+	rebalance: (request: RebalanceRequest, options?: InvokeOptions) => __TAURI_INVOKE<RebalanceDto>("rebalance", { request }, options),
+	rebalanceTargetsSet: (request: RebalanceTargetsSetRequest, options?: InvokeOptions) => __TAURI_INVOKE<RebalanceDto>("rebalance_targets_set", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -3020,6 +3022,72 @@ export type RealizedLineDto = {
 
 export type RealizedRequest = {
 	as_of: string,
+};
+
+/**  INV-10 — Ribilanciamento: una riga per classe. */
+export type RebalanceLineDto = {
+	label: string,
+	current: MoneyDto,
+	/**  Frazione del totale, da 0 a 1, come decimale grezzo. */
+	current_weight: string,
+	/**  Peso target scelto dall'utente, da 0 a 1, come decimale grezzo. */
+	target_weight: string,
+	target_now: MoneyDto,
+	/**  Scostamento in euro: `current − target_now` (positivo = sovrappeso). */
+	drift: MoneyDto,
+	/**  Scostamento in punti: `current_weight − target_weight`. */
+	drift_points: string,
+	/**  Scostamento assoluto oltre la soglia di 5 punti percentuali. */
+	flagged: boolean,
+	/**  Quanto destinare del versamento a questa classe. */
+	add: MoneyDto,
+	/**  Peso dopo il versamento, da 0 a 1, come decimale grezzo. */
+	weight_after: string,
+	/**  Quanto comprare nel ribilanciamento completo. */
+	buy_full: MoneyDto,
+	/**  Quanto vendere nel ribilanciamento completo. */
+	sell_full: MoneyDto,
+};
+
+/**  INV-10 — Peso target salvato per classe. */
+export type RebalanceTargetDto = {
+	label: string,
+	/**  Peso da 0 a 1, come decimale grezzo. */
+	weight: string,
+};
+
+/**  INV-10 — Ribilanciamento: scostamenti, versamento e completo. */
+export type RebalanceDto = {
+	as_of: string,
+	base: string,
+	total_value: MoneyDto,
+	total_after: MoneyDto,
+	contribution: MoneyDto,
+	lines: RebalanceLineDto[],
+	targets: RebalanceTargetDto[],
+	available_classes: string[],
+	empty: boolean,
+	targets_missing: boolean,
+	rule: string,
+	missing: string[],
+};
+
+export type RebalanceRequest = {
+	as_of: string,
+	/**  Versamento in euro, vuoto = zero; mai negativo. */
+	contribution: string,
+};
+
+export type RebalanceTargetInput = {
+	label: string,
+	/**  Peso da 0 a 1, come decimale grezzo (`"0,6"`). */
+	weight: string,
+};
+
+export type RebalanceTargetsSetRequest = {
+	as_of: string,
+	contribution: string,
+	targets: RebalanceTargetInput[],
 };
 
 /**  Stato della riconciliazione di un conto nel periodo. */
