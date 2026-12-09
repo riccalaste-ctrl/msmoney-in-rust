@@ -52,6 +52,11 @@ export const commands = {
 	// PIA-7 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
 	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
 	mortgageSimulator: (request: MortgageSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<MortgageSimulatorDto>("mortgage_simulator", { request }, options),
+	// PIA-8 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	lifeline: (request: LifeLineRequest, options?: InvokeOptions) => __TAURI_INVOKE<LifeLineDto>("lifeline", { request }, options),
+	lifeEventSave: (request: LifeEventSaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<LifeLineDto>("life_event_save", { request }, options),
+	lifeEventDelete: (request: LifeEventDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<LifeLineDto>("life_event_delete", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -3562,6 +3567,165 @@ export type MortgageSimulatorDto = {
 	rule: string,
 	missing: string[],
 	empty: boolean,
+};
+
+/** PIA-8 — Richiesta della linea della vita. Parametri assenti = default dal vault (E1); `events` sostituisce quelli salvati solo per la simulazione ad hoc, senza salvare. */
+export type LifeLineRequest = {
+	as_of: string,
+	initial_capital: string | null,
+	base_income: string | null,
+	base_spending: string | null,
+	net_return_percent: string | null,
+	inflation_percent: string | null,
+	horizon_years: number | null,
+	events: LifeEventInputDto[],
+};
+
+/** PIA-8 — Un evento della linea della vita, in lettura o in ingresso. L'importo è firmato nel verso dell'effetto. */
+export type LifeEventDto = {
+	id: string,
+	name: string,
+	/** "retirement" | "job-change" | "home-purchase" | "child" | "one-off-expense" | "inheritance" | "other". */
+	kind: string,
+	kind_label: string,
+	/** "income" | "spending" | "capital". */
+	effect: string,
+	effect_label: string,
+	/** "once" | "recurring". */
+	recurrence: string,
+	recurrence_label: string,
+	amount: MoneyDto,
+	starts_on: string,
+	ends_on: string | null,
+	goal_id: string | null,
+	goal_name: string | null,
+	note: string,
+};
+
+/** PIA-8 — Evento in ingresso (salvataggio o simulazione ad hoc): stessi campi di `LifeEventDto` in testo, `id` assente = nuovo evento. */
+export type LifeEventInputDto = {
+	id: string | null,
+	name: string,
+	kind: string,
+	effect: string,
+	recurrence: string,
+	amount: string,
+	starts_on: string,
+	ends_on: string | null,
+	goal_id: string | null,
+	note: string | null,
+};
+
+/** PIA-8 — Una riga della proiezione: un anno, con tutti i valori intermedi. `event_ids` elenca gli eventi attivi nell'anno. */
+export type LifeLineYearDto = {
+	year: number,
+	calendar_year: number,
+	start: MoneyDto,
+	income: MoneyDto,
+	spending: MoneyDto,
+	total_return: MoneyDto,
+	capital_events: MoneyDto,
+	end: MoneyDto,
+	shortfall: MoneyDto,
+	event_ids: string[],
+};
+
+/** PIA-8 — Totali della proiezione e confronto con la baseline. */
+export type LifeLineTotalsDto = {
+	income_total: MoneyDto,
+	spending_total: MoneyDto,
+	return_total: MoneyDto,
+	capital_events_total: MoneyDto,
+	shortfall_total: MoneyDto,
+	final_capital: MoneyDto,
+	baseline_final: MoneyDto,
+	impact: MoneyDto,
+	first_below_baseline_year: number | null,
+	depletion_year: number | null,
+};
+
+/** PIA-8 — Aggiustamento annuo rispetto alla baseline (contratto fra PIA-8, Monte Carlo FIRE e PIA-9). */
+export type YearAdjustmentDto = {
+	year: number,
+	income_delta: MoneyDto,
+	spending_delta: MoneyDto,
+	capital_delta: MoneyDto,
+};
+
+/** PIA-8 — Obiettivo collegato a un evento (sola lettura: l'evento non modifica `goal`). */
+export type LifeLineGoalDto = {
+	event_id: string,
+	event_name: string,
+	goal_id: string,
+	goal_name: string,
+	target: MoneyDto,
+	allocated: MoneyDto,
+	gap: MoneyDto,
+	monthly_needed: MoneyDto | null,
+	target_on: string,
+	/** Vero quando l'anno dell'evento coincide con l'anno di `target_on`. */
+	aligned: boolean,
+};
+
+/** PIA-8 — Parametri effettivamente usati dal motore, restituiti alla UI. */
+export type LifeLineAssumptionsDto = {
+	initial_capital: MoneyDto,
+	/** Patrimonio netto alla data scelta (E1). */
+	net_worth: MoneyDto,
+	/** Parte del capitale iniziale che non è prelevabile in v1, dichiarata non sottratta. */
+	non_withdrawable: MoneyDto,
+	base_income: MoneyDto,
+	base_spending: MoneyDto,
+	/** Finestra dei flussi di default: ultimi 12 mesi che terminano nel mese di `as_of`. */
+	income_window: string,
+	net_return_percent: string,
+	inflation_percent: string,
+	horizon_years: number,
+};
+
+/** PIA-8 — Linea della vita: proiezione deterministica anno per anno con eventi pianificati, confronto con la baseline e vettore degli aggiustamenti annui. */
+export type LifeLineDto = {
+	as_of: string,
+	base: string,
+	years: LifeLineYearDto[],
+	totals: LifeLineTotalsDto,
+	adjustments: YearAdjustmentDto[],
+	events: LifeEventDto[],
+	excluded: LifeEventDto[],
+	linked_goals: LifeLineGoalDto[],
+	/** Obiettivi dell'archivio (selettore del form di evento, E5). */
+	goals: GoalDto[],
+	assumptions: LifeLineAssumptionsDto,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/** PIA-8 — Salvataggio di un evento (inserimento o modifica): i campi dell'evento più i parametri di lettura per restituire la linea della vita aggiornata. */
+export type LifeEventSaveRequest = {
+	id: string | null,
+	name: string,
+	kind: string,
+	effect: string,
+	recurrence: string,
+	amount: string,
+	starts_on: string,
+	ends_on: string | null,
+	goal_id: string | null,
+	note: string | null,
+	as_of: string,
+	net_return_percent: string | null,
+	inflation_percent: string | null,
+	horizon_years: number | null,
+};
+
+/** PIA-8 — Cancellazione di un evento: gli stessi parametri di lettura per restituire la linea della vita aggiornata. */
+export type LifeEventDeleteRequest = {
+	id: string,
+	as_of: string,
+	net_return_percent: string | null,
+	inflation_percent: string | null,
+	horizon_years: number | null,
 };
 
 export type RebalanceTargetInput = {

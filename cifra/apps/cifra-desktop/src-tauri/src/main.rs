@@ -19,7 +19,8 @@ use cifra_api::{
     FxFetchResultDto, FxHistoryRequest,
     FxHistoryResultDto, FxRateInputDto, HistoryActionDto, ImportBatchDto, ImportMappingDto,
     ImportPreviewDto, ImportResultDto, ImportUndoResultDto, InsightSettingsDto,
-    InsightSilenceRequest, InsightsDto, InsightsRequest, InvoicePayDto, MifidAdequacyDto,
+    InsightSilenceRequest, InsightsDto, InsightsRequest, InvoicePayDto, LifeEventDeleteRequest,
+    LifeEventSaveRequest, LifeLineDto, LifeLineRequest, MifidAdequacyDto,
     MifidAdequacyRequest, MifidBankHistoryDto, MifidHistoryDto, MifidLiveDto, MifidReportDto,
     MnyPreviewDto, MoneyDto, MonteCarloDto, MonteCarloRequest, NewAccountDto, NewInvoiceDto,
     NewTransaction,     PasswordChangeRequest, PensionDto, PensionRequest,
@@ -927,6 +928,60 @@ fn mortgage_simulator(
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
     api.mortgage_simulator(&request)
         .map_err(|error| error.to_string())
+}
+
+/// PIA-8 — Linea della vita: proiezione deterministica anno per anno con
+/// gli eventi salvati e gli aggiustamenti per gli altri piani.
+#[tauri::command]
+#[specta::specta]
+fn lifeline(
+    request: LifeLineRequest,
+    session: State<'_, Session>,
+) -> Result<LifeLineDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.lifeline(&request).map_err(|error| error.to_string())
+}
+
+/// PIA-8 — Salva un evento della linea della vita (inserimento o modifica).
+#[tauri::command]
+#[specta::specta]
+fn life_event_save(
+    request: LifeEventSaveRequest,
+    session: State<'_, Session>,
+) -> Result<LifeLineDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .life_event_save(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
+}
+
+/// PIA-8 — Cancella un evento della linea della vita.
+#[tauri::command]
+#[specta::specta]
+fn life_event_delete(
+    request: LifeEventDeleteRequest,
+    session: State<'_, Session>,
+) -> Result<LifeLineDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .life_event_delete(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
 }
 
 #[tauri::command]
@@ -2351,6 +2406,9 @@ fn specta_builder() -> Builder<tauri::Wry> {
             credits,
             decumulation,
             mortgage_simulator,
+            lifeline,
+            life_event_save,
+            life_event_delete,
             annual_tax,
             realized,
             sell_simulator,

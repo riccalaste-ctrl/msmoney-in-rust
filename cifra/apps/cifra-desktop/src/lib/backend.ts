@@ -48,6 +48,10 @@ import type {
   DecumulationRequest,
   MortgageSimulatorDto,
   MortgageSimulatorRequest,
+  LifeLineDto,
+  LifeLineRequest,
+  LifeEventSaveRequest,
+  LifeEventDeleteRequest,
   AnnualTaxDto,
   AnnualTaxRequest,
   DeclarationDto,
@@ -473,6 +477,26 @@ export async function runMortgageSimulator(
 ): Promise<MortgageSimulatorDto> {
   if (isDesktop()) return desktop.mortgageSimulator(request);
   return post<MortgageSimulatorDto>("/api/planning/mortgage-simulator", request);
+}
+
+/** PIA-8 — Linea della vita: proiezione deterministica anno per anno con eventi pianificati. */
+export async function runLifeLine(request: LifeLineRequest): Promise<LifeLineDto> {
+  if (isDesktop()) return desktop.lifeline(request);
+  return post<LifeLineDto>("/api/planning/lifeline", request);
+}
+
+/** PIA-8 — Salva un evento della linea della vita (inserimento o modifica) e restituisce la linea della vita aggiornata. */
+export async function saveLifeEvent(request: LifeEventSaveRequest): Promise<LifeLineDto> {
+  if (isDesktop()) return desktop.lifeEventSave(request);
+  return post<LifeLineDto>("/api/planning/life-events", request);
+}
+
+/** PIA-8 — Cancella un evento della linea della vita e restituisce la linea della vita aggiornata. */
+export async function deleteLifeEvent(
+  request: LifeEventDeleteRequest,
+): Promise<LifeLineDto> {
+  if (isDesktop()) return desktop.lifeEventDelete(request);
+  return post<LifeLineDto>("/api/planning/life-events/delete", request);
 }
 
 /**
