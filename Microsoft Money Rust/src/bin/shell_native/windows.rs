@@ -40,8 +40,8 @@ pub fn main() {
     }
 
     let title = rest.first().cloned().unwrap_or_else(|| match &opened_name {
-        Some(name) => format!("{name} - Cifra"),
-        None => "Cifra — Archivio personale".into(),
+        Some(name) => format!("{name} - Microsoft Money"),
+        None => "File personale - Microsoft Money".into(),
     });
     let width = rest.get(1).and_then(|v| v.parse().ok()).unwrap_or(1360);
     let height = rest.get(2).and_then(|v| v.parse().ok()).unwrap_or(725);
@@ -124,7 +124,7 @@ fn open_archive(source: &Path) -> Result<(PathBuf, String), String> {
     if !target.is_file() {
         if microsoft_money_rust::mny::requires_password(source) {
             return Err("L'archivio è protetto da password.\n\n\
-                        Apri Cifra e usa File > Apri .mny per inserire la password."
+                        Apri Microsoft Money e usa Strumenti > Apri .mny per inserire la password."
                 .to_string());
         }
         let mut db = microsoft_money_rust::storage::Db::open_blank(&target)
@@ -151,7 +151,7 @@ fn error_box(text: &str) {
     }
     let wide = |s: &str| -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() };
     let body = wide(text);
-    let title = wide("Cifra");
+    let title = wide("Microsoft Money 2000");
     unsafe {
         MessageBoxW(0, body.as_ptr(), title.as_ptr(), 0x10);
     }

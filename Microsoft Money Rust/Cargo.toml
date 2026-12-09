@@ -16,13 +16,6 @@ anyhow = "1"
 rfd = { version = "0.15", default-features = false }
 ureq = "3.4.2"
 
-[dev-dependencies]
-# Solo per il test differenziale M0-05: il legacy resta indipendente dai
-# crate Cifra in produzione. Il test legge la fixture sintetica e confronta
-# l'output normalizzato delle due implementazioni.
-cifra-domain = { path = "../cifra/crates/cifra-domain" }
-cifra-money = { path = "../cifra/crates/cifra-money" }
-
 # Su Linux winit non compila senza un backend: i default di eframe li
 # spengono, quindi qui si riaccendono x11 e wayland. Su Windows la riga non
 # esiste e resta la configurazione di sopra.

@@ -8,17 +8,11 @@
 //!
 //! Tutta la contabilità è in centesimi interi: la somma delle quote capitale
 //! coincide esattamente con il capitale finanziato e il residuo finale è zero.
-//!
-//! Gli interessi si calcolano sul residuo a 1/10000 (`Cy`) e si arrotondano una
-//! volta per rata: moltiplicare direttamente i centesimi per il tasso mensile
-//! sposta la quota interessi di un centesimo, e con 60 rate la differenza
-//! arriva sul saldo finale.
 
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
-use crate::arith::{div_round, scale_decimal, Rounding};
-use crate::money::{Cy, Money};
+use crate::money::Money;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LoanMethod {
@@ -107,64 +101,18 @@ impl AmortRow {
     }
 }
 
-/// Rata francese teorica (in centesimi, arrotondata half-up).
-///
-/// La formula resta `P · r · (1+r)^n / ((1+r)^n − 1)`, quella dell'originale.
-/// L'unico passaggio in virgola mobile è il fattore `(1+r)^n`, che nessun
-/// intero può rappresentare; il fattore viene fissato a 1e-12 e il prodotto sul
-/// capitale è intero, così l'arrotondamento ai centesimi avviene una volta sola.
-/// La rata del conto prestito della fixture originale (10.000.000 di lire, 5%,
-/// 60 rate → `amtPI` 188.712,34) esce da qui.
+/// Rata francese teorica (in centesimi, arrotondata).
 pub fn french_payment(principal: Money, annual_rate: f64, months: u32) -> Money {
-    french_payment_with(principal, annual_rate, months, Rounding::HalfUp)
-}
-
-/// La stessa rata con la regola di arrotondamento scelta.
-///
-/// Esiste per la prova: la rata memorizzata dall'originale (`amtPI` della
-/// fixture) si riproduce con **una sola** delle quattro regole, e la prova
-/// registra quale. Se più di una la riproducesse, la regola non sarebbe
-/// dimostrata e la voce resterebbe `non_dimostrata`.
-pub fn french_payment_with(
-    principal: Money,
-    annual_rate: f64,
-    months: u32,
-    mode: Rounding,
-) -> Money {
     let n = months.max(1) as f64;
     let r = annual_rate / 100.0 / 12.0;
-    let factor = if r.abs() < 1e-12 {
-        1.0 / n
+    let p = principal.units();
+    let value = if r.abs() < 1e-12 {
+        p / n
     } else {
-        let growth = (1.0 + r).powf(n);
-        r * growth / (growth - 1.0)
+        let factor = (1.0 + r).powf(n);
+        p * r * factor / (factor - 1.0)
     };
-    let factor = scale_decimal(factor, 12);
-    let payment_x4 = div_round(
-        Cy::from_money(principal).x4() as i128 * factor,
-        1_000_000_000_000,
-        mode,
-    ) as i64;
-    Cy::from_x4(payment_x4).money()
-}
-
-/// Interesse di una rata sul capitale residuo.
-///
-/// Il tasso mensile viene fissato a 1e-12 e moltiplicato per il residuo a
-/// 1/10000: una sola divisione intera per rata, con la regola degli importi.
-/// Usato sia dal piano sia dai ricalcoli dopo una rettifica, così i due
-/// percorsi non possono divergere di un centesimo.
-fn interest_on(balance: Money, monthly_rate: f64) -> Money {
-    // Un solo arrotondamento, direttamente ai centesimi. Passando per `Cy`
-    // (1/10000) l'interesse veniva arrotondato due volte e la nona rata della
-    // fixture originale usciva 3.669.307 invece di 3.669.306: il valore esatto
-    // è 3.669.306,4958 centesimi, che a 1/10000 diventa 366.930.649,58 → 650 e
-    // poi 3.669.306,50 → 3.669.307. L'originale scrive 3.669.306.
-    Money::from_cents(div_round(
-        balance.cents() as i128 * scale_decimal(monthly_rate, 12),
-        1_000_000_000_000,
-        Rounding::HalfUp,
-    ) as i64)
+    Money::from_float(value)
 }
 
 /// Piano di ammortamento completo. L'ultima riga azzera sempre il residuo.
@@ -181,20 +129,14 @@ pub fn schedule(params: &LoanParams) -> Vec<AmortRow> {
         LoanMethod::French => french_payment(balance, params.annual_rate, n),
         LoanMethod::Italian | LoanMethod::Scalar => Money::ZERO,
     };
-    // Quota capitale costante per il metodo italiano (l'ultima assorbe il resto):
-    // `div_round(Up)` è la stessa regola di prima, ma passa dall'unico modulo
-    // di aritmetica invece di rifare la divisione a mano.
-    let fixed_principal = Money::from_cents(div_round(
-        balance.cents() as i128,
-        n as i128,
-        Rounding::Up,
-    ) as i64);
+    // Quota capitale costante per il metodo italiano (l'ultima assorbe il resto).
+    let fixed_principal = Money::from_cents((balance.cents() + n as i64 - 1) / n as i64);
 
     for m in 0..n {
         if balance.is_zero() {
             break;
         }
-        let interest = interest_on(balance, r);
+        let interest = Money::from_cents((balance.cents() as f64 * r).round() as i64);
         let (principal, payment) = match params.method {
             LoanMethod::French => {
                 let mut p = base_payment - interest;
@@ -382,74 +324,6 @@ pub fn rate_for_payment(principal: Money, target: Money, months: u32) -> Option<
     Some((((low + high) / 2.0) * 100.0).round() / 100.0)
 }
 
-/// TAEG: tasso annuo nominale che annulla il valore attuale delle rate al
-/// netto delle spese di apertura.
-///
-/// La rata è quella del contratto (`french_payment_with`, arrotondata una
-/// volta sola), quindi il TAEG non può contraddire il piano: cambia solo il
-/// tasso con cui si attualizza. L'attualizzazione lavora a 1/10000 con
-/// `div_round`, la ricerca è una bisezione su 0…200% e restituisce il tasso
-/// (un tasso, non un importo: qui il `f64` è la risposta, non un passaggio).
-/// `None` se il prestito non ha senso (capitale nullo, spese che azzerano il
-/// netto, rata che non ripaga il capitale).
-///
-/// Non ha ancora un consumatore nel prodotto (il riepilogo mostra il tasso del
-/// contratto, non il TAEG): la voce resta `non_dimostrata` nel ledger finché
-/// una pagina non lo mostra.
-pub fn apr(principal: Money, annual_rate: f64, months: u32, fees: Money) -> Option<f64> {
-    if principal.cents() <= 0 || months == 0 {
-        return None;
-    }
-    let net = principal - fees;
-    if net.cents() <= 0 {
-        return None;
-    }
-    let pay = french_payment_with(principal, annual_rate, months, Rounding::HalfUp);
-    if pay.cents() <= 0 {
-        return None;
-    }
-    let pay_x4 = Cy::from_money(pay).x4() as i128;
-    let net_x4 = Cy::from_money(net).x4() as i128;
-    // Valore attuale delle rate a 1/10000: è l'esatto inverso del fattore con
-    // cui `french_payment_with` calcola la rata — `(g−1)/(i·g)` invece di
-    // `i·g/(g−1)`. Così, al tasso del contratto e senza spese, il valore
-    // attuale torna il capitale a meno dell'arrotondamento della rata; una
-    // ricorsione di sconti successivi accumulerebbe invece un errore suo.
-    let pv = |rate: f64| -> i128 {
-        let i = rate / 100.0 / 12.0;
-        let factor = if i.abs() < 1e-12 {
-            months as f64
-        } else {
-            let growth = (1.0 + i).powf(months as f64);
-            (growth - 1.0) / (i * growth)
-        };
-        div_round(
-            pay_x4 * scale_decimal(factor, 12),
-            1_000_000_000_000,
-            Rounding::HalfUp,
-        )
-    };
-    if pv(0.0) < net_x4 {
-        return None;
-    }
-    let (mut lo, mut hi) = (0.0f64, 200.0f64);
-    if pv(hi) > net_x4 {
-        return Some(hi);
-    }
-    for _ in 0..200 {
-        let mid = (lo + hi) / 2.0;
-        if pv(mid) > net_x4 {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-        if hi - lo < 1e-12 {
-            break;
-        }
-    }
-    Some((lo + hi) / 2.0)
-}
-
 pub fn total_interest(rows: &[AmortRow]) -> Money {
     rows.iter().map(|r| r.interest).sum()
 }
@@ -582,11 +456,7 @@ fn reflow(rows: &mut [AmortRow], index: usize, annual_rate: f64) {
     }
     let r = annual_rate / 100.0 / 12.0;
     let mut balance = rows[index].balance;
-    let fixed = Money::from_cents(div_round(
-        balance.cents() as i128,
-        remaining as i128,
-        Rounding::Up,
-    ) as i64);
+    let fixed = Money::from_cents((balance.cents() + remaining as i64 - 1) / remaining as i64);
     for j in (index + 1)..rows.len() {
         if balance.is_zero() {
             rows[j].interest = Money::ZERO;
@@ -596,7 +466,7 @@ fn reflow(rows: &mut [AmortRow], index: usize, annual_rate: f64) {
             rows[j].balance = Money::ZERO;
             continue;
         }
-        let interest = interest_on(balance, r);
+        let interest = Money::from_cents((balance.cents() as f64 * r).round() as i64);
         let principal = if j + 1 == rows.len() {
             balance
         } else {
@@ -626,79 +496,6 @@ mod tests {
     fn rata_francese() {
         let pay = french_payment(Money::from_units(10_000_000), 5.0, 120);
         assert!(pay.units() > 100_000.0 && pay.units() < 120_000.0, "rata {}", pay.units());
-    }
-
-    /// La rata del conto prestito della fixture originale: 10.000.000 di lire
-    /// al 5% per 60 rate. L'originale ha scritto `amtPI` 188.712,34
-    /// (VALUTAZIONE_GAP_X.md §3.10): il piano deve riprodurre quel centesimo,
-    /// chiudere a zero e restituire esattamente il capitale finanziato.
-    #[test]
-    fn la_rata_della_fixture_originale_e_esatta() {
-        let params = LoanParams::new(Money::from_units(10_000_000), 5.0, 60);
-        assert_eq!(
-            french_payment(params.principal, params.annual_rate, params.months),
-            Money::from_cents(18_871_234),
-            "rata dell'originale: 188.712,34"
-        );
-        let rows = schedule(&params);
-        assert_eq!(rows.len(), 60);
-        assert!(rows.last().unwrap().balance.is_zero(), "il piano chiude a zero");
-        let capitale: Money = rows.iter().map(|r| r.principal).sum();
-        assert_eq!(capitale, params.principal, "quote capitale = capitale finanziato");
-    }
-
-    /// Metodo italiano: quota capitale costante, ultima rata che assorbe il
-    /// resto, capitale restituito esattamente e zero interessi sull'ultima.
-    #[test]
-    fn italiano_quote_costanti_e_capitale_esatto() {
-        let p = params(LoanMethod::Italian);
-        let rows = schedule(&p);
-        assert_eq!(rows.len(), 120);
-        let capitale: Money = rows.iter().map(|r| r.principal).sum();
-        assert_eq!(capitale, p.principal);
-        assert!(rows.last().unwrap().balance.is_zero());
-        let testa = rows[0].principal;
-        for r in &rows[..rows.len() - 1] {
-            assert_eq!(r.principal, testa, "quota capitale costante");
-        }
-        // Gli interessi calano insieme al residuo.
-        assert!(rows[0].interest > rows[rows.len() - 2].interest);
-    }
-
-    /// Frazionamento con TAEG: con spese il TAEG supera il tasso del contratto,
-    /// senza spese lo uguaglia.
-    #[test]
-    fn taeg_coerente_con_la_rata() {
-        // Senza spese il TAEG torna il tasso del contratto a meno
-        // dell'arrotondamento ai centesimi della rata (pochi millesimi).
-        let senza_spese = apr(Money::from_units(10_000), 5.0, 60, Money::ZERO).unwrap();
-        assert!(
-            (senza_spese - 5.0).abs() < 0.05,
-            "TAEG senza spese ≈ tasso: {senza_spese}"
-        );
-        let con_spese = apr(Money::from_units(10_000), 5.0, 60, Money::from_units(200)).unwrap();
-        assert!(con_spese > senza_spese, "le spese alzano il TAEG: {con_spese}");
-        // Con spese del 2% su 60 mesi il TAEG resta sotto il doppio del tasso.
-        assert!(con_spese < 10.0, "TAEG plausibile: {con_spese}");
-        assert!(apr(Money::ZERO, 5.0, 60, Money::ZERO).is_none());
-    }
-
-    /// Estinzione anticipata: il piano si chiude prima e gli interessi calano.
-    #[test]
-    fn estinzione_anticipata_chiude_prima() {
-        let p = params(LoanMethod::French);
-        // L'orizzonte resta quello del prestito (120 rate): `max_months` è il
-        // tetto entro cui l'estinzione può avvenire, non un nuovo piano.
-        let (mesi, risparmio) = payoff_simulation(&p, Money::from_units(2_000), 120);
-        assert!(mesi < 120, "si chiude prima di 120 rate: {mesi}");
-        assert!(risparmio.cents() > 0, "interessi risparmiati");
-        // Con un versamento extra il debito residuo è minore a ogni rata.
-        let base = schedule(&p);
-        let anticipato = schedule(&LoanParams {
-            extra_payment: Money::from_units(2_000),
-            ..p.clone()
-        });
-        assert!(anticipato[10].balance < base[10].balance);
     }
 
     #[test]

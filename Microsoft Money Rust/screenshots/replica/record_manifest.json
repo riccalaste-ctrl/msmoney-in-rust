@@ -1,192 +1,166 @@
 {
   "tool": "record_replica.py",
-  "generated": "2026-11-16T21:18:28+00:00",
+  "generated": "2026-11-13T20:24:19+00:00",
   "exe": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\target\\debug\\shell_native.exe",
-  "exe_sha256": "a0f0bd90582d3d21dab6cd31e80001ac5712ab430ae563ccce2bbcd265281278",
-  "archive": "per dialogo: assets/sample.mny (mnyob99/mnyagent) + screenshots/loan_fixture.mny (prestiti)",
-  "archive_sha256": "",
+  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
+  "archive": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Microsoft Money Rust\\.parity\\record_replica.mny",
+  "archive_sha256": "370e22840704db6d8d56039ac2384d4844e168ede5124f279503338f19487155",
   "templates": [
-    {
-      "key": "mnyob99:130",
-      "safe_key": "mnyob99__130",
-      "shot": "screenshots\\replica\\mnyob99__130\\shot.png",
-      "sha256": "c23cc9d6761fd57d4e90255d16699f061722bdb6efd0d815d3c6c2648036f206",
-      "size": [
-        435,
-        348
-      ],
-      "l1": "esatto",
-      "l2": "esatto",
-      "l3": "differente"
-    },
-    {
-      "key": "mnyagent:130",
-      "safe_key": "mnyagent__130",
-      "shot": "screenshots\\replica\\mnyagent__130\\shot.png",
-      "sha256": "10978a1fb9fe3a8a67bdcba0a9b9d8ef4913083ecae4ed99d5ee1daaeffff6c1",
-      "size": [
-        512,
-        312
-      ],
-      "l1": "esatto",
-      "l2": "esatto",
-      "l3": "esatto"
-    },
     {
       "key": "mnyob99:12000",
       "safe_key": "mnyob99__12000",
       "shot": "screenshots\\replica\\mnyob99__12000\\shot.png",
-      "sha256": "3fe92925caa67ff33dfe43876fd9784d027c51946616aa91ae4d6a7adaf49d95",
+      "sha256": "c77cabaf26163ce75bf205ab07cc9ed2d09e51a075fe63520d4dc1601bebf2e5",
       "size": [
-        563,
-        411
+        562,
+        406
       ],
-      "l1": "esatto",
+      "l1": "dimensioni_diverse",
       "l2": "esatto",
-      "l3": "differente"
-    },
-    {
-      "key": "mnyob99:12072",
-      "safe_key": "mnyob99__12072",
-      "shot": "screenshots\\replica\\mnyob99__12072\\shot.png",
-      "sha256": "69484987e49d3431ec5a23853502e75fdcba4c084147ca2bec2c188aafa55c5c",
-      "size": [
-        446,
-        385
-      ],
-      "l1": "esatto",
-      "l2": "esatto",
-      "l3": "differente"
+      "l3": "non_comparabile"
     },
     {
       "key": "mnyob99:12042",
       "safe_key": "mnyob99__12042",
       "shot": "screenshots\\replica\\mnyob99__12042\\shot.png",
-      "sha256": "b328dbcc00a53f478277db6481edc1109d8aa027b8ffc5d9889023ecb58c86f1",
+      "sha256": "2429d2647ba78b1612090a742ec8a02a5f727a2b985b7b6b522d1f3bcf2d40bd",
       "size": [
-        239,
-        128
+        238,
+        145
       ],
-      "l1": "esatto",
+      "l1": "dimensioni_diverse",
       "l2": "esatto",
-      "l3": "differente"
+      "l3": "non_comparabile"
     },
     {
-      "key": "mnyob99:12454",
-      "safe_key": "mnyob99__12454",
-      "shot": "screenshots\\replica\\mnyob99__12454\\shot.png",
-      "sha256": "93eeef92d95881f00e159fc8f04ac5e3beae5868c95fb7285db84020d93f4ea6",
+      "key": "mnyob99:12072",
+      "safe_key": "mnyob99__12072",
+      "shot": "screenshots\\replica\\mnyob99__12072\\shot.png",
+      "sha256": "d7d2332a51ad0de72fd9253b77f5cf825dbc9accdd8d58daa45f2da6d455b2e1",
       "size": [
-        517,
-        298
+        402,
+        270
       ],
-      "l1": "esatto",
+      "l1": "dimensioni_diverse",
       "l2": "esatto",
-      "l3": "differente"
-    },
-    {
-      "key": "mnyob99:12345",
-      "safe_key": "mnyob99__12345",
-      "shot": "screenshots\\replica\\mnyob99__12345\\shot.png",
-      "sha256": "0092e2d43af314d3b0bd3fc885d0d3add67d9876d415c8b0481c2f4e6822d8ec",
-      "size": [
-        494,
-        346
-      ],
-      "l1": "esatto",
-      "l2": "esatto",
-      "l3": "differente"
-    },
-    {
-      "key": "mnyob99:12346",
-      "safe_key": "mnyob99__12346",
-      "shot": "screenshots\\replica\\mnyob99__12346\\shot.png",
-      "sha256": "2262b6d539db8d5d035ed26d0fdceb529e654986eca55041ceff89cf79a2cba3",
-      "size": [
-        494,
-        346
-      ],
-      "l1": "esatto",
-      "l2": "esatto",
-      "l3": "differente"
-    },
-    {
-      "key": "mnyob99:12347",
-      "safe_key": "mnyob99__12347",
-      "shot": "screenshots\\replica\\mnyob99__12347\\shot.png",
-      "sha256": "a214f4d1de6ad613dde5b3caf5473890e01322bad7669bb66a45b7d8a085a412",
-      "size": [
-        494,
-        346
-      ],
-      "l1": "esatto",
-      "l2": "esatto",
-      "l3": "differente"
-    },
-    {
-      "key": "mnyob99:12348",
-      "safe_key": "mnyob99__12348",
-      "shot": "screenshots\\replica\\mnyob99__12348\\shot.png",
-      "sha256": "2039d5a59709476e80542547e290e70742b8ed681d35f5b41168f4dabf206ca9",
-      "size": [
-        494,
-        346
-      ],
-      "l1": "esatto",
-      "l2": "esatto",
-      "l3": "differente"
-    },
-    {
-      "key": "mnyob99:16168",
-      "safe_key": "mnyob99__16168",
-      "shot": "screenshots\\replica\\mnyob99__16168\\shot.png",
-      "sha256": "26ab2372f9b3b672cdd5dd44671198ee0d032678e072306771ce80c5d756f7e1",
-      "size": [
-        329,
-        73
-      ],
-      "l1": "esatto",
-      "l2": "esatto",
-      "l3": "differente"
-    },
-    {
-      "key": "mnyob99:12324",
-      "safe_key": "mnyob99__12324",
-      "shot": "screenshots\\replica\\mnyob99__12324\\shot.png",
-      "sha256": "d0cdbc26f3d88ee5bd91fe0cbcdbfc79066f8514c97d11f3870b842ed52e7454",
-      "size": [
-        494,
-        346
-      ],
-      "l1": "esatto",
-      "l2": "esatto",
-      "l3": "differente"
-    },
-    {
-      "key": "mnyob99:12289",
-      "safe_key": "mnyob99__12289",
-      "shot": "screenshots\\replica\\mnyob99__12289\\shot.png",
-      "sha256": "08ade076c554fd177e371764e14694583377490b077f16aa5fcb9ed0ba4f92f9",
-      "size": [
-        393,
-        198
-      ],
-      "l1": "esatto",
-      "l2": "esatto",
-      "l3": "differente"
+      "l3": "non_comparabile"
     },
     {
       "key": "mnyob99:12233",
       "safe_key": "mnyob99__12233",
       "shot": "screenshots\\replica\\mnyob99__12233\\shot.png",
-      "sha256": "16bf4152bf458c055071ce4292ae1e42888632abb97c2046a0449e099f1d9c03",
+      "sha256": "8ae3cc96e017912ba4a3ad3236d5aad153dae9b2bdb004beaa8b447e9ba662bf",
       "size": [
         483,
-        190
+        202
       ],
-      "l1": "esatto",
+      "l1": "dimensioni_diverse",
       "l2": "esatto",
-      "l3": "differente"
+      "l3": "non_comparabile"
+    },
+    {
+      "key": "mnyob99:12289",
+      "safe_key": "mnyob99__12289",
+      "shot": "screenshots\\replica\\mnyob99__12289\\shot.png",
+      "sha256": "28807c4ba2690ea9cd4746421c3fc6973ae52aed96a8044e0e6963bda1f690ba",
+      "size": [
+        393,
+        210
+      ],
+      "l1": "dimensioni_diverse",
+      "l2": "esatto",
+      "l3": "non_comparabile"
+    },
+    {
+      "key": "mnyob99:12324",
+      "safe_key": "mnyob99__12324",
+      "shot": "screenshots\\replica\\mnyob99__12324\\shot.png",
+      "sha256": "727a67199d014afd1b0179bf8370981f70c1fcdf7f8c115b80c5eaa01c15a018",
+      "size": [
+        411,
+        282
+      ],
+      "l1": "dimensioni_diverse",
+      "l2": "esatto",
+      "l3": "non_comparabile"
+    },
+    {
+      "key": "mnyob99:12345",
+      "safe_key": "mnyob99__12345",
+      "shot": "screenshots\\replica\\mnyob99__12345\\shot.png",
+      "sha256": "1f64e0e6753574f14b521afc677f2446cd374f9069ac670010a3c5dbd20b21bf",
+      "size": [
+        411,
+        282
+      ],
+      "l1": "dimensioni_diverse",
+      "l2": "esatto",
+      "l3": "non_comparabile"
+    },
+    {
+      "key": "mnyob99:12346",
+      "safe_key": "mnyob99__12346",
+      "shot": "screenshots\\replica\\mnyob99__12346\\shot.png",
+      "sha256": "50d4061536b49cde643a4de52f4920ebb3c6b757d93ad7cb24898d8e25ba91ac",
+      "size": [
+        411,
+        282
+      ],
+      "l1": "dimensioni_diverse",
+      "l2": "esatto",
+      "l3": "non_comparabile"
+    },
+    {
+      "key": "mnyob99:12347",
+      "safe_key": "mnyob99__12347",
+      "shot": "screenshots\\replica\\mnyob99__12347\\shot.png",
+      "sha256": "5b764596a501a3dc9d6a9f46ad05dbdbfe210cf1b2f0dde7750dc1b516df645d",
+      "size": [
+        411,
+        282
+      ],
+      "l1": "dimensioni_diverse",
+      "l2": "esatto",
+      "l3": "non_comparabile"
+    },
+    {
+      "key": "mnyob99:12348",
+      "safe_key": "mnyob99__12348",
+      "shot": "screenshots\\replica\\mnyob99__12348\\shot.png",
+      "sha256": "5b1c2c0fa9b3eefe7799c7781d11ba792ff6d0403ef3e9bd366cdeaa80067935",
+      "size": [
+        411,
+        282
+      ],
+      "l1": "dimensioni_diverse",
+      "l2": "esatto",
+      "l3": "non_comparabile"
+    },
+    {
+      "key": "mnyob99:12454",
+      "safe_key": "mnyob99__12454",
+      "shot": "screenshots\\replica\\mnyob99__12454\\shot.png",
+      "sha256": "7065f115347a1b7d5d7c530ec9a19dae9deaef56ea933ad4bc582985437fa91c",
+      "size": [
+        481,
+        238
+      ],
+      "l1": "dimensioni_diverse",
+      "l2": "esatto",
+      "l3": "non_comparabile"
+    },
+    {
+      "key": "mnyob99:16168",
+      "safe_key": "mnyob99__16168",
+      "shot": "screenshots\\replica\\mnyob99__16168\\shot.png",
+      "sha256": "52695a48f7e542bbde5170c7c9dc256a4fcde6d498faf3b070c73bb3c7f1cc0c",
+      "size": [
+        328,
+        94
+      ],
+      "l1": "dimensioni_diverse",
+      "l2": "esatto",
+      "l3": "non_comparabile"
     }
   ]
 }

@@ -42,40 +42,6 @@ LEGEND = {
     "rosso": "mancante, bloccato o non catturato",
 }
 
-# Simboli originali che la cattura della pagina attraversa davvero. La paint
-# della singola regione non è simbolizzata nel corpus: il crosswalk lo dice
-# con `original_function_status = simbolo_correlato`, invece di lasciare
-# `null` o inventare un nome.
-PAGE_ORIGINAL = {
-    "home": ("mnyob99", "10625836", "OnNavHome"),
-    "conti": ("mnyob99", "106a7836", "CReport"),
-    "registro": ("mnyob99", "10502c2f", "SetRegisterMode"),
-    "pagamenti": ("mnyob99", "105077d6", "FPayBillsGet"),
-    "investimenti": ("inv7", "6008fb90", "CPortfolioControl"),
-    "investimenti_portafoglio": ("inv7", "6008fb90", "CPortfolioControl"),
-    "investimenti_conti": ("inv7", "60063d57", "CInvList"),
-    "rendiconti": ("mnyob99", "1050c1b4", "AttachReport"),
-    "rendiconti_disponibilita": ("mnyob99", "1050c160", "CReportDisplay"),
-    "rendiconti_impegni": ("mnyob99", "1050beaf", "FBgtBudgetted"),
-    "rendiconti_investimenti": ("mnyob99", "1050c4a6", "CPortReviewReport"),
-    "rendiconti_imposte": ("mnyob99", "105032ae", "CListBoxTaxYear"),
-    "rendiconti_mensili": ("mnyob99", "1061f721", "UpdateMonthlyReportReminder"),
-    "rendiconti_preferiti": ("mnyob99", "105cbd8c", "CHomePaneSect"),
-    "rendiconto_destinazioni": ("mnyob99", "1050c492", "CSimpleReport"),
-    "rendiconto_categorie": ("mnyob99", "1050c492", "CSimpleReport"),
-    "rendiconto_patrimonio": ("mnyob99", "106a7836", "CReport"),
-    "rendiconto_saldo": ("mnyob99", "106a7836", "CReport"),
-    "rendiconto_scadenzario": ("mnyob99", "1050beaf", "FBgtBudgetted"),
-    "rendiconto_investimenti": ("mnyob99", "1050c4a6", "CPortReviewReport"),
-    "fatturazione": ("mnyob99", "10649de5", "FNewInvoice"),
-    "pianificazione": ("mnyob99", "10506414", "CBgtBill"),
-}
-
-IMAGE_BASE = {
-    "mnyob99": 0x10500000,
-    "inv7": 0x60000000,
-}
-
 PAGE_REGIONS = {
     "home": [
         ("header", "Titolo e barra", (145, 0, 1360, 66), None, "chrome::paint_header"),
@@ -226,25 +192,6 @@ def page_map(page: dict) -> dict:
     ref_path = ROOT / page["reference"] if page.get("reference") else None
     rep_path = ROOT / page["replica"] if page.get("replica") else None
     out = {"page": page["page"], "reference": None, "replica": None, "diff": None, "regions": []}
-    original = PAGE_ORIGINAL.get(page["page"])
-    if original:
-        module, address, symbol = original
-        original_entry = {
-            "module": module,
-            "address": address,
-            "rva": f"0x{int(address, 16) - IMAGE_BASE[module]:x}",
-            "symbol": symbol,
-            "scope": "pagina",
-            "status": "simbolo_correlato",
-            "note": (
-                "La funzione di paint della singola regione non è simbolizzata: "
-                "il simbolo è quello del percorso originale attraversato dalla "
-                "cattura, non una corrispondenza 1:1 della regione."
-            ),
-            "evidence": page.get("proof"),
-        }
-    else:
-        original_entry = None
     base = None
     if ref_path and ref_path.is_file():
         base = Image.open(ref_path).convert("RGB")
@@ -264,14 +211,6 @@ def page_map(page: dict) -> dict:
             "rect": list(rect),
             "table": table,
             "function": fn,
-            "replica_function": fn,
-            "original_function": f"{original_entry['module']}:{original_entry['address']}" if original_entry else None,
-            "original_function_name": original_entry["symbol"] if original_entry else None,
-            "original_function_rva": original_entry["rva"] if original_entry else None,
-            "original_function_status": original_entry["status"] if original_entry else "non_simbolizzato",
-            "original_function_scope": original_entry["scope"] if original_entry else None,
-            "original_evidence": original_entry,
-            "translation": fn if fn else None,
             "handler": page.get("command"),
             "status": "presente" if ref_path and ref_path.is_file() else "riferimento_assente",
             "proof": page.get("proof"),
@@ -333,18 +272,7 @@ def dialog_map(row: dict, templates: dict) -> dict:
     name = safe(key)
     t = templates.get((row.get("module"), row.get("id")))
     shot = ROOT / row["shot"] if row.get("shot") else None
-    out = {
-        "key": key,
-        "original": None,
-        "replica": None,
-        "diff": None,
-        "controls": [],
-        "replica_fresh": False,
-        "link_status": row.get("link_status", "bloccato"),
-        "link_reason": row.get("link_reason"),
-        "original_function": row.get("original_function"),
-        "translation": row.get("translation"),
-    }
+    out = {"key": key, "original": None, "replica": None, "diff": None, "controls": [], "replica_fresh": False}
     if shot and shot.is_file():
         img = Image.open(shot).convert("RGB")
         annotated = img.copy()
@@ -375,20 +303,6 @@ def dialog_map(row: dict, templates: dict) -> dict:
         annotated.save(OUT / f"dialogo_{name}_originale.png")
         out["original"] = str((OUT / f"dialogo_{name}_originale.png").relative_to(ROOT))
     else:
-        for index, control in enumerate(t.get("controls", []) if t else []):
-            out["controls"].append({
-                "index": index,
-                "type": control.get("class"),
-                "text": control.get("text"),
-                "rect": None,
-                "dialog_units": {
-                    "x": control.get("x"),
-                    "y": control.get("y"),
-                    "w": control.get("w"),
-                    "h": control.get("h"),
-                },
-                "status": "template",
-            })
         img = template_image(t, "SCHEMA DEL TEMPLATE — nessuna cattura originale", row.get("reason", "firma non raggiungibile"))
         img.save(OUT / f"dialogo_{name}_originale.png")
         out["original"] = str((OUT / f"dialogo_{name}_originale.png").relative_to(ROOT))
@@ -445,7 +359,6 @@ def main() -> int:
             "original_dialog_shots": sum(1 for d in dialogs if d.get("shot")),
             "replica_dialog_shots": sum(1 for d in dialog_maps if d.get("replica_fresh")),
         },
-        "linkage": coverage.get("linkage", {}),
     }
     for page, page_map_data in zip(pages, page_maps):
         crosswalk["pages"].append({
@@ -495,18 +408,16 @@ def main() -> int:
         "",
         "## Dialoghi",
         "",
-        "| Firma | Titolo | Stato | Controlli | Tabelle | Funzione originale | Traduzione | Legame | Mappa |",
-        "|---|---|---|---:|---|---|---|---|---|",
+        "| Firma | Titolo | Stato | Controlli | Tabelle | Funzione originale | Mappa |",
+        "|---|---|---|---:|---|---|---|",
     ]
     for row in dialogs:
         dm = by_key[row["key"]]
         funcs = ", ".join(f"`{f['key']}`" for f in row.get("functions", [])[:2]) or "—"
-        translated = ", ".join(f"`{f['rust']}`" for f in row.get("functions", [])[:2]) or "—"
         tables = ", ".join(row.get("tables", [])) or "—"
         lines.append(
             f"| `{row['key']}` | {row.get('title', '')} | {row.get('status')} | "
-            f"{len(dm.get('controls', []))} | {tables} | {funcs} | {translated} | "
-            f"{row.get('link_status', 'bloccato')} | "
+            f"{row.get('tree_controls', 0)} | {tables} | {funcs} | "
             f"[originale]({dm['original']}) · [replica]({dm['replica']}) · [diff]({dm['diff']}) |"
         )
     lines += [

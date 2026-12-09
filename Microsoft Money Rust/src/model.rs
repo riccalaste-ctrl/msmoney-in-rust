@@ -238,20 +238,9 @@ pub fn vat_from_gross(gross: Money, rate: f64) -> Option<Money> {
     if !rate.is_finite() || rate <= 0.0 {
         return None;
     }
-    // IVA compresa nell'importo: `lordo × aliquota / (100 + aliquota)`, in
-    // interi. Il calcolo in virgola mobile spostava il centesimo sui lordi
-    // tondi (12.200 al 22% dava 2.200 invece di 2.200,00 esatti).
-    let rate_units = crate::arith::scale_decimal(rate, 6);
-    let denominator = 100 * 1_000_000 + rate_units;
-    if denominator <= 0 {
-        return None;
-    }
-    let vat = crate::arith::div_round(
-        gross.cents().abs() as i128 * rate_units,
-        denominator,
-        crate::arith::Rounding::HalfUp,
-    );
-    Some(Money::from_cents(vat as i64))
+    let gross = gross.cents().abs() as f64;
+    let vat = gross - gross / (1.0 + rate / 100.0);
+    Some(Money::from_cents(vat.round() as i64))
 }
 
 impl Transaction {
@@ -859,16 +848,7 @@ impl Snapshot {
 }
 
 /// Data odierna locale (mezzanotte).
-///
-/// `MONEY_TODAY` (AAAA-MM-GG) fissa l'orologio della sessione: la cattura di
-/// parità lo usa per riprodurre i riferimenti certificati, che sono ancorati
-/// al 14/11/2026. Senza la variabile il comportamento resta quello reale.
 pub fn today() -> NaiveDate {
-    if let Ok(value) = std::env::var("MONEY_TODAY") {
-        if let Some(date) = parse_date(&value) {
-            return date;
-        }
-    }
     chrono::Local::now().date_naive()
 }
 

@@ -17,7 +17,7 @@ use super::*;
 /// Domanda d'epoca, dal launcher del CD.
 pub const QUESTION: &str = "Salvare le modifiche fatte a questo file?";
 /// Didascalia d'epoca.
-pub const CAPTION: &str = "Cifra";
+pub const CAPTION: &str = "Microsoft Money 2000";
 
 /// Scelta dell'utente alla chiusura.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -151,12 +151,7 @@ fn aligned_words(bytes: Vec<u8>) -> Vec<u32> {
     words
 }
 
-unsafe extern "system" fn dialog_proc(
-    hwnd: Hwnd,
-    msg: u32,
-    wparam: usize,
-    _lparam: isize,
-) -> isize {
+unsafe extern "system" fn dialog_proc(hwnd: Hwnd, msg: u32, wparam: usize, _lparam: isize) -> isize {
     match msg {
         WM_INITDIALOG => 1,
         WM_COMMAND => {
@@ -236,10 +231,7 @@ mod tests {
             snapshot_path(Path::new("C:/dati/money.db")),
             PathBuf::from("C:/dati/money.prima.db")
         );
-        assert_eq!(
-            snapshot_path(Path::new("money")),
-            PathBuf::from("money.prima")
-        );
+        assert_eq!(snapshot_path(Path::new("money")), PathBuf::from("money.prima"));
     }
 
     #[test]
@@ -253,7 +245,7 @@ mod tests {
     #[test]
     fn la_domanda_e_quella_del_launcher() {
         assert_eq!(QUESTION, "Salvare le modifiche fatte a questo file?");
-        assert_eq!(CAPTION, "Cifra");
+        assert_eq!(CAPTION, "Microsoft Money 2000");
     }
 
     /// Il template deve essere ben formato: tre controlli, lunghezza
@@ -295,12 +287,7 @@ mod tests {
                 0,
             )
         };
-        assert_ne!(
-            hwnd,
-            0,
-            "template rifiutato: {}",
-            std::io::Error::last_os_error()
-        );
+        assert_ne!(hwnd, 0, "template rifiutato: {}", std::io::Error::last_os_error());
         unsafe {
             DestroyWindow(hwnd);
         }

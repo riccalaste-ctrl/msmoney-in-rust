@@ -5,39 +5,35 @@
   "module": "mnyob99",
   "id": 12042,
   "title": "Nuova password",
-  "command": "flusso cmd:7020 / wait:0.4",
+  "command": "WM_COMMAND 9078",
   "capture_status": "catturata_replica",
   "source": "record_replica.py",
-  "exe_sha256": "a0f0bd90582d3d21dab6cd31e80001ac5712ab430ae563ccce2bbcd265281278",
+  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
   "geometry": {
     "scale": 1.5,
-    "scale_y": 1.625,
     "origin": [
-      560,
-      298
+      561,
+      290
     ],
     "size": [
-      239,
-      128
+      238,
+      145
     ],
     "crop": [
-      560,
-      298,
-      239,
-      128
+      561,
+      290,
+      238,
+      145
     ],
-    "body_top": 298,
-    "footer_y": 406
+    "body_top": 290,
+    "footer_y": 415
   },
-  "target_template_id": 12042,
-  "dialog_state": "mapped",
-  "dialog_state_evidence": "screenshots\\ref\\mnyob99__12042\\tree.json",
   "client": [
     1360,
     725
   ],
   "shot": "screenshots\\replica\\mnyob99__12042\\shot.png",
-  "shot_sha256": "b328dbcc00a53f478277db6481edc1109d8aa027b8ffc5d9889023ecb58c86f1",
+  "shot_sha256": "2429d2647ba78b1612090a742ec8a02a5f727a2b985b7b6b522d1f3bcf2d40bd",
   "tree": "screenshots\\replica\\mnyob99__12042\\tree.json",
   "template": "screenshots\\replica\\mnyob99__12042\\template.json",
   "controls": 5,
@@ -46,14 +42,14 @@
     "state": "screenshots\\ref\\mnyob99__12042\\state.json"
   },
   "l1": {
-    "status": "esatto",
+    "status": "dimensioni_diverse",
     "original_size": [
       239,
       128
     ],
     "replica_size": [
-      239,
-      128
+      238,
+      145
     ]
   },
   "l2": {
@@ -63,17 +59,9 @@
     "tree_elements": 5
   },
   "l3": {
-    "comparable": true,
-    "differing": 6088,
-    "total": 30592,
-    "percent": 19.9006,
-    "bbox": [
-      12,
-      13,
-      227,
-      111
-    ],
-    "status": "differente"
+    "comparable": false,
+    "reason": "dimensioni (239, 128) != (238, 145)",
+    "status": "non_comparabile"
   },
-  "captured_at": "2026-11-16T21:18:28+00:00"
+  "captured_at": "2026-11-13T20:24:20+00:00"
 }

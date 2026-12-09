@@ -5,39 +5,35 @@
   "module": "mnyob99",
   "id": 12324,
   "title": "Nuovo conto prestito rateale",
-  "command": "flusso cmd:8998 / wait:0.4",
+  "command": "WM_COMMAND 9233",
   "capture_status": "catturata_replica",
   "source": "record_replica.py",
-  "exe_sha256": "a0f0bd90582d3d21dab6cd31e80001ac5712ab430ae563ccce2bbcd265281278",
+  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
   "geometry": {
     "scale": 1.5,
-    "scale_y": 1.625,
     "origin": [
-      433,
-      189
+      474,
+      221
     ],
     "size": [
-      494,
-      346
+      411,
+      282
     ],
     "crop": [
-      433,
-      189,
-      494,
-      346
+      474,
+      221,
+      411,
+      282
     ],
-    "body_top": 189,
-    "footer_y": 515
+    "body_top": 221,
+    "footer_y": 483
   },
-  "target_template_id": 12324,
-  "dialog_state": "mapped",
-  "dialog_state_evidence": "screenshots\\ref\\mnyob99__12324\\tree.json",
   "client": [
     1360,
     725
   ],
   "shot": "screenshots\\replica\\mnyob99__12324\\shot.png",
-  "shot_sha256": "d0cdbc26f3d88ee5bd91fe0cbcdbfc79066f8514c97d11f3870b842ed52e7454",
+  "shot_sha256": "727a67199d014afd1b0179bf8370981f70c1fcdf7f8c115b80c5eaa01c15a018",
   "tree": "screenshots\\replica\\mnyob99__12324\\tree.json",
   "template": "screenshots\\replica\\mnyob99__12324\\template.json",
   "controls": 6,
@@ -46,14 +42,14 @@
     "state": "screenshots\\ref\\mnyob99__12324\\state.json"
   },
   "l1": {
-    "status": "esatto",
+    "status": "dimensioni_diverse",
     "original_size": [
       494,
       346
     ],
     "replica_size": [
-      494,
-      346
+      411,
+      282
     ]
   },
   "l2": {
@@ -63,17 +59,9 @@
     "tree_elements": 15
   },
   "l3": {
-    "comparable": true,
-    "differing": 4087,
-    "total": 170924,
-    "percent": 2.3911,
-    "bbox": [
-      128,
-      12,
-      396,
-      333
-    ],
-    "status": "differente"
+    "comparable": false,
+    "reason": "dimensioni (494, 346) != (411, 282)",
+    "status": "non_comparabile"
   },
-  "captured_at": "2026-11-16T21:18:28+00:00"
+  "captured_at": "2026-11-13T20:24:20+00:00"
 }

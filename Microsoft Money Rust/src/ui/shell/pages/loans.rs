@@ -7,9 +7,6 @@ impl Shell {
 
     pub(super) fn paint_loans(&mut self, hdc: Hdc, client: Rect) {
         let f = self.fonts;
-        let c = Canvas::new(hdc, f);
-        let right = client.right - 20;
-        let bottom = client.bottom - 14;
         let terms = self.loan_terms.clone();
         let plan = self.loan_plan.clone();
         let principal = terms
@@ -17,10 +14,7 @@ impl Shell {
             .map(|t| t.principal)
             .unwrap_or(Money::from_units(12_000_000));
         let rate = terms.as_ref().map(|t| t.annual_rate).unwrap_or(6.5);
-        let months = terms
-            .as_ref()
-            .map(|t| t.months)
-            .unwrap_or(plan.len() as u32);
+        let months = terms.as_ref().map(|t| t.months).unwrap_or(plan.len() as u32);
         let method = terms
             .as_ref()
             .map(|t| t.method.clone())
@@ -28,400 +22,152 @@ impl Shell {
         let start = terms
             .as_ref()
             .map(|t| t.start)
-            .unwrap_or_else(|| crate::model::month_bounds(&self.app.month).0);
-        let extra = terms
-            .as_ref()
-            .map(|t| t.extra_payment)
-            .unwrap_or(Money::ZERO);
+            .unwrap_or_else(|| chrono::Local::now().date_naive());
+        let extra = terms.as_ref().map(|t| t.extra_payment).unwrap_or(Money::ZERO);
 
-        // ---------------------------------------------------------- testata
-        self.soft_card(
-            hdc,
-            Rect {
-                left: 156,
-                top: 76,
-                right,
-                bottom: 168,
-            },
-        );
-        text(hdc, f, 176, 90, "PRESTITI E MUTUI", Style::Label, ACCENT_DARK);
-        text(hdc, f, 176, 104, "Piano di ammortamento", Style::Heading, INK);
-        let subtitle = if !self.status.is_empty() {
-            ellipsis(&self.status, hdc, f, Style::Body, 760)
-        } else if terms.is_none() {
-            if self.loan_account.is_some() {
-                "Condizioni non disponibili: apri le condizioni del prestito.".into()
-            } else {
-                "Nessun prestito registrato: il piano mostrato è un esempio.".into()
-            }
-        } else {
-            format!(
-                "Capitale {} · tasso {:.2}% · {} rate · metodo {}",
-                money(&self.app, principal),
-                rate,
-                months,
-                loans::LoanMethod::parse(&method).label()
-            )
-        };
-        text(hdc, f, 176, 136, &subtitle, Style::Body, MUTED);
-        self.primary_button(
-            hdc,
-            Rect {
-                left: right - 210,
-                top: 94,
-                right: right - 20,
-                bottom: 122,
-            },
-            "Modifica prestito…",
-            Act::LoanModify,
-        );
-        self.secondary_button(
-            hdc,
-            Rect {
-                left: right - 210,
-                top: 128,
-                right: right - 20,
-                bottom: 154,
-            },
-            "Calcola piano",
-            Act::LoanCalc,
-        );
-
-        // ---------------------------------------------------------- condizioni
-        self.soft_card(
-            hdc,
-            Rect {
-                left: 156,
-                top: 176,
-                right,
-                bottom: 288,
-            },
-        );
+        // modulo del piano
         let fields: [(&str, String, i32, i32); 4] = [
-            ("CAPITALE", money(&self.app, principal), 176, 190),
-            (
-                "TASSO ANNUO",
-                format!("{rate:.2}%").replace('.', ","),
-                470,
-                190,
-            ),
-            ("RATE (MESI)", months.to_string(), 700, 190),
-            (
-                "METODO",
-                loans::LoanMethod::parse(&method).label().to_string(),
-                900,
-                190,
-            ),
+            ("Capitale:", money(&self.app, principal), 158, 86),
+            ("Tasso annuo %:", format!("{rate:.2}").replace('.', ","), 420, 86),
+            ("Rate (mesi):", months.to_string(), 590, 86),
+            ("Metodo:", loans::LoanMethod::parse(&method).label().to_string(), 730, 86),
         ];
-        for (label, value, x, y) in &fields {
-            text(hdc, f, *x, *y, label, Style::Label, MUTED);
-            text(
-                hdc,
-                f,
-                *x,
-                *y + 16,
-                &ellipsis(value, hdc, f, Style::Bold, 220),
-                Style::Bold,
-                INK,
-            );
-            self.hits.add(*x, *y - 2, *x + 240, *y + 34, Act::LoanEdit);
+        for (label, value, x, y) in fields {
+            let label_width = measure(hdc, f, Style::Body, label) + 8;
+            text(hdc, f, x, y + 4, label, Style::Body, INK);
+            let left = x + label_width;
+            let right = left + 170;
+            fill(hdc, Rect { left, top: y, right, bottom: y + 20 }, WHITE);
+            hline(hdc, left, right, y, HDR_EDGE);
+            hline(hdc, left, right, y + 19, HDR_EDGE);
+            text(hdc, f, left + 4, y + 4, &ellipsis(&value, hdc, f, Style::Body, 160), Style::Body, INK);
+            // Il campo apre il modulo delle condizioni: la casella dipinta non
+            // riceve testo, il modulo sì.
+            self.hits.add(left, y, right, y + 20, Act::LoanEdit);
         }
-        let start_fields: [(&str, String, i32); 2] = [
-            ("DATA INIZIO", date_it(start), 176),
-            ("RATA EXTRA", money(&self.app, extra), 470),
-        ];
-        for (label, value, x) in &start_fields {
-            text(hdc, f, *x, 242, label, Style::Label, MUTED);
-            text(
-                hdc,
-                f,
-                *x,
-                258,
-                &ellipsis(value, hdc, f, Style::Bold, 220),
-                Style::Bold,
-                INK,
-            );
-            self.hits.add(*x, 240, *x + 240, 276, Act::LoanEdit);
-        }
-        text_right(
-            hdc,
-            f,
-            right - 24,
-            250,
-            "Clic su un valore per aprire le condizioni",
-            Style::Small,
-            GRAY,
-        );
+        text(hdc, f, 158, 116, "Data inizio:", Style::Body, INK);
+        fill(hdc, Rect { left: 230, top: 112, right: 390, bottom: 132 }, WHITE);
+        hline(hdc, 230, 390, 112, HDR_EDGE);
+        hline(hdc, 230, 390, 131, HDR_EDGE);
+        text(hdc, f, 234, 116, &date_it(start), Style::Body, INK);
+        self.hits.add(230, 112, 390, 132, Act::LoanEdit);
+        text(hdc, f, 410, 116, "Rata extra:", Style::Body, INK);
+        fill(hdc, Rect { left: 482, top: 112, right: 612, bottom: 132 }, WHITE);
+        hline(hdc, 482, 612, 112, HDR_EDGE);
+        hline(hdc, 482, 612, 131, HDR_EDGE);
+        text(hdc, f, 486, 116, &money(&self.app, extra), Style::Body, INK);
+        self.hits.add(482, 112, 612, 132, Act::LoanEdit);
+        self.action_button(hdc, 630, 112, 110, "Calcola piano", Act::LoanCalc);
+        self.action_button(hdc, 760, 112, 170, "Modifica prestito...", Act::LoanModify);
 
-        // ------------------------------------------------------------- KPI
         let first = plan.first().map(|r| r.payment).unwrap_or(Money::ZERO);
         let interest = loans::total_interest(&plan);
         let paid = loans::total_paid(&plan);
         let residual = plan.last().map(|r| r.balance).unwrap_or(Money::ZERO);
-        let gap = 10;
-        let card_width = (right - 156 - gap * 3) / 4;
-        let kpis = [
-            (
-                "PRIMA RATA",
-                first,
-                format!("{} rate", plan.len()),
-                INK,
-            ),
-            (
-                "TOTALE INTERESSI",
-                interest,
-                "costo del prestito".into(),
-                RED,
-            ),
-            (
-                "TOTALE PAGATO",
-                paid,
-                "capitale + interessi".into(),
-                INK,
-            ),
-            (
-                "RESIDUO FINALE",
-                residual,
-                if residual.is_zero() {
-                    "piano chiuso".into()
-                } else {
-                    "capitale residuo".into()
-                },
-                if residual.is_zero() { GREEN } else { INK },
-            ),
-        ];
-        for (index, (label, value, caption, color)) in kpis.iter().enumerate() {
-            self.kpi(
-                hdc,
-                156 + index as i32 * (card_width + gap),
-                298,
-                card_width,
-                label,
-                &money(&self.app, *value),
-                caption,
-                *color,
-            );
+        self.kpi(hdc, 158, 148, 250, "Prima rata", &money(&self.app, first), &format!("{} rate", plan.len()), INK);
+        self.kpi(hdc, 420, 148, 250, "Totale interessi", &money(&self.app, interest), "costo del prestito", RED);
+        self.kpi(hdc, 682, 148, 250, "Totale pagato", &money(&self.app, paid), "capitale + interessi", INK);
+        self.kpi(
+            hdc,
+            944,
+            148,
+            250,
+            "Residuo finale",
+            &money(&self.app, residual),
+            if residual.is_zero() { "piano chiuso" } else { "capitale residuo" },
+            GREEN,
+        );
+        if !self.status.is_empty() {
+            let status = ellipsis(&self.status, hdc, f, Style::Small, 700);
+            text(hdc, f, 520, 218, &status, Style::Small, MUTED);
+        } else if terms.is_none() {
+            let message = if self.loan_account.is_some() {
+                "Condizioni del prestito non disponibili: aprire le condizioni."
+            } else {
+                "Nessun prestito registrato: il piano mostrato è un esempio."
+            };
+            text(hdc, f, 640, 218, message, Style::Small, MUTED);
         }
 
-        // ------------------------------------------------------------ grafico
-        self.soft_card(
-            hdc,
-            Rect {
-                left: 156,
-                top: 372,
-                right,
-                bottom: 478,
-            },
-        );
-        text(hdc, f, 176, 386, "Capitale residuo", Style::Bold, INK);
+        // grafico del capitale residuo
+        let chart_top = 236;
+        let chart_bottom = 330;
         let chart_left = 250;
-        let chart_right = right - 40;
-        let chart_top = 410;
-        let chart_bottom = 456;
+        let chart_right = client.right - 40;
+        text(hdc, f, 158, 216, "Capitale residuo", Style::Body, INK);
+        hline(hdc, chart_left, chart_right, chart_bottom, GRID);
+        vline(hdc, chart_left, chart_top, chart_bottom, GRID);
         if plan.len() > 1 {
-            let start_balance = plan[0].balance.max(principal).units().max(1.0);
-            let count = plan.len() as f32;
-            let width = (chart_right - chart_left) as f32;
-            let height = (chart_bottom - chart_top) as f32;
-            let y_at = |value: f32| chart_bottom - (value / start_balance as f32 * height) as i32;
-            text_right(
-                hdc,
-                f,
-                right - 24,
-                386,
-                &format!(
-                    "{} — {}",
-                    date_it(start),
-                    plan.last().map(|row| date_it(row.date)).unwrap_or_default()
-                ),
-                Style::Small,
-                MUTED,
-            );
-            // Riempimento tenue sotto la curva: dà profondità al grafico senza
-            // spostare né il titolo né la tabella.
-            let mut x = chart_left;
-            while x < chart_right {
-                let pos = (x - chart_left) as f32 / width * (count - 1.0);
-                let index = (pos.floor() as usize).min(plan.len() - 1);
-                let next = (index + 1).min(plan.len() - 1);
-                let fraction = pos - index as f32;
-                let balance = plan[index].balance.units() as f32
-                    + (plan[next].balance.units() as f32 - plan[index].balance.units() as f32)
-                        * fraction;
-                let top = y_at(balance);
-                fill(
-                    hdc,
-                    Rect {
-                        left: x,
-                        top,
-                        right: (x + 2).min(chart_right),
-                        bottom: chart_bottom,
-                    },
-                    ACCENT_SOFT,
-                );
-                x += 2;
-            }
+            let max = plan[0].balance.max(principal).units().max(1.0);
             for i in 0..4 {
-                let value = start_balance * (i as f64) / 3.0;
-                let y = y_at((i as f64 / 3.0 * start_balance) as f32);
-                hline(hdc, chart_left, chart_right, y, CHART_GRID);
+                let value = max * (i as f64) / 3.0;
+                let y = chart_bottom - ((chart_bottom - chart_top) as f64 * (i as f64) / 3.0) as i32;
+                hline(hdc, chart_left, chart_right, y, 0x00EE_EEEE);
                 text_right(
                     hdc,
                     f,
-                    chart_left - 8,
+                    chart_left - 6,
                     y - 4,
                     &money(&self.app, Money::from_float(value)),
                     Style::Small,
                     GRAY,
                 );
             }
-            hline(hdc, chart_left, chart_right, chart_bottom, BORDER);
-            vline(hdc, chart_left, chart_top, chart_bottom, BORDER);
-
-            let pen = unsafe { CreatePen(0, 2, ACCENT) };
+            let count = plan.len() as f32;
+            let width = (chart_right - chart_left) as f32;
+            let height = (chart_bottom - chart_top) as f32;
+            let pen = unsafe { CreatePen(0, 1, HEAD_BLUE) };
             unsafe {
                 let old = SelectObject(hdc, pen);
+                let first_balance = plan[0].balance.units() as f32;
                 MoveToEx(
                     hdc,
                     chart_left,
-                    y_at(plan[0].balance.units() as f32),
+                    chart_bottom - (first_balance / max as f32 * height) as i32,
                     std::ptr::null_mut(),
                 );
                 for (i, row) in plan.iter().enumerate() {
                     let x = chart_left + (width * i as f32 / (count - 1.0)) as i32;
-                    LineTo(hdc, x, y_at(row.balance.units() as f32));
+                    let y = chart_bottom - (row.balance.units() as f32 / max as f32 * height) as i32;
+                    LineTo(hdc, x, y);
                 }
                 SelectObject(hdc, old);
                 DeleteObject(pen);
             }
-            // Punto finale: chiude la curva e rende leggibile il residuo.
-            let last = plan.last().expect("piano non vuoto");
-            let end_y = y_at(last.balance.units() as f32);
-            let dot = Rect {
-                left: chart_right - 4,
-                top: end_y - 4,
-                right: chart_right + 4,
-                bottom: end_y + 4,
-            };
-            c.round_rect(dot, 4, ACCENT, ACCENT);
-            // Le due etichette restano dentro il grafico: appoggiate alla
-            // verticale e al bordo destro, la prima lettera finiva sopra la
-            // linea dell'asse.
-            text(hdc, f, chart_left + 4, chart_bottom + 5, "Inizio", Style::Small, MUTED);
-            let end = plan.last().map(|row| date_it(row.date)).unwrap_or_default();
-            text_right(
-                hdc,
-                f,
-                chart_right - 4,
-                chart_bottom + 5,
-                &end,
-                Style::Small,
-                MUTED,
-            );
-        } else {
-            text(
-                hdc,
-                f,
-                176,
-                414,
-                "Il piano non contiene rate da disegnare.",
-                Style::Body,
-                MUTED,
-            );
         }
 
-        // ------------------------------------------------------------ tabella
-        self.soft_card(
-            hdc,
-            Rect {
-                left: 156,
-                top: 486,
-                right,
-                bottom,
-            },
-        );
+        // tabella del piano
+        let table_top = 348;
         self.table_head(
             hdc,
-            164,
-            right - 16,
-            500,
+            158,
+            client.right - 28,
+            table_top,
             &[
-                ("N.", 178, false),
-                ("Data", 224, false),
+                ("N.", 164, false),
+                ("Data", 210, false),
                 ("Rata", 700, true),
                 ("Interessi", 850, true),
-                ("Capitale", 1010, true),
-                ("Residuo", right - 24, true),
+                ("Capitale", 1000, true),
+                ("Residuo", 1200, true),
             ],
         );
-        let start_row = self.scroll.max(0) as usize / 16;
-        let mut y = 520;
-        let rows_bottom = bottom - 12;
+        let start = self.scroll / 16;
+        let mut y = table_top + 20 - (self.scroll % 16);
         let mut shown = 0;
-        for row in plan.iter().skip(start_row) {
-            if y + 16 > rows_bottom {
+        for row in plan.iter().skip(start as usize) {
+            if y + 16 > client.bottom - 26 {
                 break;
             }
-            self.table_row(hdc, 164, right - 16, y, shown % 2 == 1);
-            text(
-                hdc,
-                f,
-                178,
-                y + 2,
-                &row.number.to_string(),
-                Style::Body,
-                MUTED,
-            );
-            text(hdc, f, 224, y + 2, &date_it(row.date), Style::Body, INK);
-            text_right(
-                hdc,
-                f,
-                700,
-                y + 2,
-                &money(&self.app, row.payment),
-                Style::Body,
-                INK,
-            );
-            text_right(
-                hdc,
-                f,
-                850,
-                y + 2,
-                &money(&self.app, row.interest),
-                Style::Body,
-                NEGATIVE,
-            );
-            text_right(
-                hdc,
-                f,
-                1010,
-                y + 2,
-                &money(&self.app, row.principal),
-                Style::Body,
-                INK,
-            );
-            text_right(
-                hdc,
-                f,
-                right - 24,
-                y + 2,
-                &money(&self.app, row.balance),
-                Style::Body,
-                MUTED,
-            );
+            self.table_row(hdc, 158, client.right - 28, y, (shown as i32) % 2 == 1);
+            text(hdc, f, 164, y + 2, &row.number.to_string(), Style::Body, MUTED);
+            text(hdc, f, 210, y + 2, &date_it(row.date), Style::Body, INK);
+            text_right(hdc, f, 700, y + 2, &money(&self.app, row.payment), Style::Body, INK);
+            text_right(hdc, f, 850, y + 2, &money(&self.app, row.interest), Style::Body, RED);
+            text_right(hdc, f, 1000, y + 2, &money(&self.app, row.principal), Style::Body, INK);
+            text_right(hdc, f, 1200, y + 2, &money(&self.app, row.balance), Style::Body, MUTED);
             y += 16;
             shown += 1;
-        }
-        if shown == 0 {
-            text(
-                hdc,
-                f,
-                178,
-                538,
-                "Nessuna rata nel piano.",
-                Style::Body,
-                MUTED,
-            );
         }
     }
 }

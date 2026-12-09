@@ -127,7 +127,7 @@ unsafe extern "system" fn find_window(hwnd: Hwnd, lparam: isize) -> i32 {
         return 1;
     }
     let title = String::from_utf16_lossy(&buf[..len as usize]);
-    if title.contains("Cifra") {
+    if title.contains("Microsoft Money") {
         *target = hwnd;
         return 0;
     }

@@ -151,7 +151,7 @@ fn draw_pie(ui: &mut egui::Ui, slices: &[AllocSlice], size: f32) {
     );
 }
 
-/// Suggerimenti dinamici mostrati nel riquadro dei suggerimenti.
+/// Suggerimenti dinamici mostrati nel riquadro "Consigli di Money".
 fn investment_tips(
     app: &MoneyApp,
     positions: &[investments::Position],
@@ -369,14 +369,14 @@ pub fn investments(app: &mut MoneyApp, ui: &mut egui::Ui) -> Option<Action> {
             .show(&mut cols[1], |ui| {
                 if super::icons::banner(ui, "tips", 22.0).is_none() {
                     ui.label(
-                        RichText::new("Suggerimenti")
+                        RichText::new("Consigli di Money")
                             .size(12.5)
                             .strong()
                             .color(NAVY),
                     );
                 }
                 ui.add_space(4.0);
-                // "Personalizza i Suggerimenti" può spegnere il riquadro.
+                // "Personalizza i Consigli di Money" può spegnere il riquadro.
                 let tips = if app.advice.portfolio {
                     investment_tips(app, &positions, market, cash)
                 } else {

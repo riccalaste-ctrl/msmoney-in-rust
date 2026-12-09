@@ -1,3 +1,0 @@
-cap:installed_home
-cmdq:9547
-cap:installed_dialog

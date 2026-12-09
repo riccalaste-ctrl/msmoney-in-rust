@@ -23,6 +23,6 @@ fn main() {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("CIFRA.EXE è il guscio Win32 di Cifra.");
+    eprintln!("MSMONEY.EXE è il guscio Win32 di Microsoft Money 2000.");
     std::process::exit(1);
 }

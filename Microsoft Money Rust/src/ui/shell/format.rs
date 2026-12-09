@@ -5,16 +5,9 @@
 //! chiamano queste funzioni invece di comporre stringhe per conto loro.
 
 use super::*;
-use crate::translated::api;
 
 pub(super) fn money(app: &MoneyApp, value: Money) -> String {
     format_money(value, &app.settings_currency)
-}
-
-/// Importo senza valuta, per i campi del wizard prestito che nell'originale
-/// mostrano solo il numero.
-pub(super) fn money_number(value: Money) -> String {
-    format_money_number(value)
 }
 
 /// Divide un importo formattato in numero e valuta, come li disegna Money
@@ -71,95 +64,44 @@ pub(super) fn price_text(value: Price, currency: &str) -> String {
 }
 
 pub(super) fn date_it(d: NaiveDate) -> String {
-    format!(
-        "{:02}/{:02}/{}",
-        d.day(),
-        api::between(d.month() as i32, 1, 12),
-        api::make_four_digit_year(d.year())
-    )
+    format!("{:02}/{:02}/{}", d.day(), d.month(), d.year())
 }
 
 pub(super) fn month_label(month: &str) -> String {
     const NAMES: [&str; 12] = [
-        "Gennaio",
-        "Febbraio",
-        "Marzo",
-        "Aprile",
-        "Maggio",
-        "Giugno",
-        "Luglio",
-        "Agosto",
-        "Settembre",
-        "Ottobre",
-        "Novembre",
-        "Dicembre",
+        "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto",
+        "Settembre", "Ottobre", "Novembre", "Dicembre",
     ];
     let mut parts = month.split('-');
-    let year = parts
-        .next()
-        .and_then(|v| v.parse::<i32>().ok())
-        .unwrap_or(2000);
-    let m = parts
-        .next()
-        .and_then(|v| v.parse::<i32>().ok())
-        .unwrap_or(1);
-    let index = api::between(m, 1, 12) as usize - 1;
-    format!("{} {}", NAMES[index], api::make_four_digit_year(year))
+    let year = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(2000);
+    let m = parts.next().and_then(|v| v.parse::<usize>().ok()).unwrap_or(1);
+    format!("{} {}", NAMES[m.saturating_sub(1).min(11)], year)
 }
 
 pub(super) fn shift_month(month: &str, delta: i32) -> String {
     let mut parts = month.split('-');
-    let year = parts
-        .next()
-        .and_then(|v| v.parse::<i32>().ok())
-        .unwrap_or(2000);
-    let m = parts
-        .next()
-        .and_then(|v| v.parse::<i32>().ok())
-        .unwrap_or(1);
+    let year = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(2000);
+    let m = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(1);
     let total = year * 12 + (m - 1) + delta;
-    format!(
-        "{:04}-{:02}",
-        total.div_euclid(12),
-        total.rem_euclid(12) + 1
-    )
+    format!("{:04}-{:02}", total.div_euclid(12), total.rem_euclid(12) + 1)
 }
 
 pub(super) fn days_in_month(month: &str) -> i32 {
     let mut parts = month.split('-');
-    let year = parts
-        .next()
-        .and_then(|v| v.parse::<i32>().ok())
-        .unwrap_or(2000);
-    let m = api::between(
-        parts
-            .next()
-            .and_then(|v| v.parse::<i32>().ok())
-            .unwrap_or(1),
-        1,
-        12,
-    );
-    // Il calendario è quello dell'originale: `_WDaysInMonth` gestisce il
-    // febbraio bisestile con `_IsLeapYear`, non con una copia locale della
-    // regola.
-    let days = api::days_in_month_original(m, year);
-    if m == 2 && api::is_leap_year(year) {
-        29
-    } else {
-        days
-    }
+    let year = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(2000);
+    let m = parts.next().and_then(|v| v.parse::<u32>().ok()).unwrap_or(1);
+    let (ny, nm) = if m == 12 { (year + 1, 1) } else { (year, m + 1) };
+    let first = NaiveDate::from_ymd_opt(year, m, 1).unwrap_or_else(|| chrono::Local::now().date_naive());
+    let next = NaiveDate::from_ymd_opt(ny, nm, 1).unwrap_or(first);
+    (next - first).num_days() as i32
 }
 
 pub(super) fn month_num(month: &str) -> i32 {
-    api::between(
-        month
-            .split('-')
-            .nth(1)
-            .and_then(|v| v.parse::<i32>().ok())
-            .unwrap_or(1),
-        1,
-        12,
-    )
+    month
+        .split('-')
+        .nth(1)
+        .and_then(|v| v.parse::<i32>().ok())
+        .unwrap_or(1)
 }
 
 #[cfg(test)]
@@ -172,10 +114,7 @@ mod tests {
     #[test]
     fn il_prezzo_mostra_la_valuta_dell_archivio() {
         assert_eq!(price_text(Price::from_float(744.87), "EUR"), "€ 744,870");
-        assert_eq!(
-            price_text(Price::from_float(12_000.0), "ITL"),
-            "Lit12.000,000"
-        );
+        assert_eq!(price_text(Price::from_float(12_000.0), "ITL"), "Lit12.000,000");
     }
 
     /// L'elenco conti scrive la valuta dopo il numero («649,28 €»); la
@@ -183,18 +122,9 @@ mod tests {
     /// valuta va a capo da sola.
     #[test]
     fn l_elenco_conti_separa_la_valuta_che_segue_il_numero() {
-        assert_eq!(
-            split_amount("649,28 €", "EUR"),
-            ("649,28".into(), "€".into())
-        );
+        assert_eq!(split_amount("649,28 €", "EUR"), ("649,28".into(), "€".into()));
         assert_eq!(split_amount("-5,00 €", "EUR"), ("-5,00".into(), "€".into()));
-        assert_eq!(
-            split_amount("Lit12.000,000", "ITL"),
-            ("Lit12.000,000".into(), "".into())
-        );
-        assert_eq!(
-            split_amount("4.500,00 Lit", "ITL"),
-            ("4.500,00".into(), "Lit".into())
-        );
+        assert_eq!(split_amount("Lit12.000,000", "ITL"), ("Lit12.000,000".into(), "".into()));
+        assert_eq!(split_amount("4.500,00 Lit", "ITL"), ("4.500,00".into(), "Lit".into()));
     }
 }

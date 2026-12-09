@@ -11,10 +11,22 @@
   },
   "elements": [
     {
+      "index": 0,
+      "id": 1104,
+      "class": "classbarnpict",
+      "text": "ACCTWIZ",
+      "rect": [
+        12,
+        12,
+        116,
+        255
+      ]
+    },
+    {
       "index": 1,
-      "id": 1204,
+      "id": 65535,
       "class": "STATIC",
-      "text": "Assegnare un istituto finanziario{{fnts=6}}",
+      "text": "Creazione guidata Nuovo conto{{fnts=6}}",
       "rect": [
         140,
         24,
@@ -26,76 +38,64 @@
       "index": 2,
       "id": 65535,
       "class": "STATIC",
-      "text": "Conto",
+      "text": "La procedura guidata consente di specificare i conti da creare e di cui si desidera tenere traccia.",
       "rect": [
-        350,
-        22,
-        12,
-        12
+        140,
+        68,
+        284,
+        33
       ]
     },
     {
       "index": 3,
-      "id": 1208,
-      "class": "BUTTON",
-      "text": "Con&to tenuto presso:",
+      "id": 65535,
+      "class": "STATIC",
+      "text": "La procedura guidata consente di creare un gruppo iniziale di conti. Successivamente sarà possibile creare nuovi conti in qualsiasi momento, andando alla pagina Impostare i conti in Money.",
       "rect": [
-        141,
-        63,
-        128,
-        15
+        140,
+        106,
+        284,
+        52
       ]
     },
     {
       "index": 4,
-      "id": 1209,
-      "class": "BUTTON",
-      "text": "",
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Scegliere Avanti per continuare.",
       "rect": [
         140,
-        110,
-        280,
-        28
+        168,
+        284,
+        30
       ]
     },
     {
       "index": 5,
-      "id": 1124,
-      "class": "COMBOBOX",
+      "id": 1189,
+      "class": "classbarnpenline",
       "text": "",
       "rect": [
-        198,
-        81,
-        224,
-        105
+        12,
+        279,
+        411,
+        9
       ]
     },
     {
       "index": 6,
-      "id": 1230,
-      "class": "STATIC",
-      "text": "IDS_DISCLAIMER{{html,fnts=13}}",
-      "rect": [
-        141,
-        150,
-        278,
-        111
-      ]
-    },
-    {
-      "index": 8,
       "id": 1100,
       "class": "BUTTON",
       "text": "< I&ndietro",
       "rect": [
         208,
         291,
-        66,
+        68,
         18
       ]
     },
     {
-      "index": 9,
+      "index": 7,
       "id": 1,
       "class": "BUTTON",
       "text": "Avanti >",
@@ -107,7 +107,7 @@
       ]
     },
     {
-      "index": 10,
+      "index": 8,
       "id": 2,
       "class": "BUTTON",
       "text": "Annulla",

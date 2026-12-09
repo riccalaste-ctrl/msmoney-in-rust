@@ -5,39 +5,35 @@
   "module": "mnyob99",
   "id": 12289,
   "title": "Rettifica saldi prestito",
-  "command": "flusso cmd:8997 / wait:0.4",
+  "command": "WM_COMMAND 9210",
   "capture_status": "catturata_replica",
   "source": "record_replica.py",
-  "exe_sha256": "a0f0bd90582d3d21dab6cd31e80001ac5712ab430ae563ccce2bbcd265281278",
+  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
   "geometry": {
     "scale": 1.5,
-    "scale_y": 1.625,
     "origin": [
       483,
-      263
+      257
     ],
     "size": [
       393,
-      198
+      210
     ],
     "crop": [
       483,
-      263,
+      257,
       393,
-      198
+      210
     ],
-    "body_top": 263,
-    "footer_y": 441
+    "body_top": 257,
+    "footer_y": 447
   },
-  "target_template_id": 12289,
-  "dialog_state": "mapped",
-  "dialog_state_evidence": "screenshots\\ref\\mnyob99__12289\\tree.json",
   "client": [
     1360,
     725
   ],
   "shot": "screenshots\\replica\\mnyob99__12289\\shot.png",
-  "shot_sha256": "08ade076c554fd177e371764e14694583377490b077f16aa5fcb9ed0ba4f92f9",
+  "shot_sha256": "28807c4ba2690ea9cd4746421c3fc6973ae52aed96a8044e0e6963bda1f690ba",
   "tree": "screenshots\\replica\\mnyob99__12289\\tree.json",
   "template": "screenshots\\replica\\mnyob99__12289\\template.json",
   "controls": 11,
@@ -46,14 +42,14 @@
     "state": "screenshots\\ref\\mnyob99__12289\\state.json"
   },
   "l1": {
-    "status": "esatto",
+    "status": "dimensioni_diverse",
     "original_size": [
       393,
       198
     ],
     "replica_size": [
       393,
-      198
+      210
     ]
   },
   "l2": {
@@ -63,17 +59,9 @@
     "tree_elements": 15
   },
   "l3": {
-    "comparable": true,
-    "differing": 14115,
-    "total": 77814,
-    "percent": 18.1394,
-    "bbox": [
-      14,
-      14,
-      381,
-      185
-    ],
-    "status": "differente"
+    "comparable": false,
+    "reason": "dimensioni (393, 198) != (393, 210)",
+    "status": "non_comparabile"
   },
-  "captured_at": "2026-11-16T21:19:05+00:00"
+  "captured_at": "2026-11-13T20:24:20+00:00"
 }

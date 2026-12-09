@@ -5,8 +5,8 @@
 //! grandi (Pagamenti, Investimenti, Rendiconti, Fatturazione/Pianificazione)
 //! hanno già il loro file accanto a questo modulo.
 
-use super::paint::Canvas;
 use super::*;
+use super::paint::Canvas;
 
 // ---------------------------------------------------------------- pagine
 // `Page` è la pagina a video, `Area` la linguetta che la contiene: sono il
@@ -18,12 +18,6 @@ pub(super) enum Page {
     Accounts,
     Register,
     Scheduled,
-    /// Calendario mensile delle scadenze: vista distinta dall'elenco.
-    Calendar,
-    /// Rubrica dei beneficiari ricavata dalle operazioni e dalle scadenze.
-    Beneficiaries,
-    /// Piano aggregato per uscire dai debiti.
-    DebtPlan,
     Transactions,
     Categories,
     Budget,
@@ -34,8 +28,6 @@ pub(super) enum Page {
     Billing,
     /// Pagina d'ingresso dell'area Pianificazione.
     Planning,
-    /// Proiezioni del patrimonio a partire dal flusso di cassa reale.
-    Scenarios,
     /// Gestione delle fatture: si apre dalla barra laterale di Fatturazione.
     Invoices,
     Reports,
@@ -57,13 +49,15 @@ pub(super) enum Area {
 impl Area {
     pub(super) fn rgb(self) -> u32 {
         match self {
-            Area::Home => AREA_HOME,
-            Area::Conti => AREA_CONTI,
-            Area::Pagamenti => AREA_PAGAMENTI,
-            Area::Investimenti => AREA_INVESTIMENTI,
-            Area::Fatturazione | Area::Pianificazione => AREA_ATTIVITA,
-            Area::Rendiconti => AREA_RENDICONTI,
-            Area::Altro => AREA_ALTRO,
+            Area::Home => HEAD_BLUE,
+            Area::Conti => HEAD_GREEN,
+            Area::Pagamenti => HEAD_GREEN,       // (49,107,64)
+            Area::Investimenti => 0x002E_739B,   // (155,115,46)
+            // Fatturazione e Pianificazione sono pagine di attività come la
+            // Panoramica: testata azzurra (69,83,143) e stessa illustrazione.
+            Area::Fatturazione | Area::Pianificazione => HEAD_BLUE,
+            Area::Rendiconti => rendiconti::AREA_RGB, // (155,97,95)
+            Area::Altro => 0x0060_3030,          // (48,48,96)
         }
     }
 
@@ -99,12 +93,10 @@ impl Page {
         match self {
             Page::Home => Area::Home,
             Page::Accounts | Page::Register | Page::Transactions | Page::Categories => Area::Conti,
-            Page::Scheduled | Page::Calendar | Page::Beneficiaries | Page::DebtPlan => {
-                Area::Pagamenti
-            }
+            Page::Scheduled => Area::Pagamenti,
             Page::Portfolio | Page::Investments => Area::Investimenti,
             Page::Billing | Page::Invoices => Area::Fatturazione,
-            Page::Planning | Page::Budget | Page::Scenarios => Area::Pianificazione,
+            Page::Planning | Page::Budget => Area::Pianificazione,
             Page::Reports => Area::Rendiconti,
             Page::Loans | Page::Tools => Area::Altro,
         }
@@ -112,13 +104,10 @@ impl Page {
 
     pub(super) fn title(self) -> &'static str {
         match self {
-            Page::Home => "Panoramica",
-            Page::Accounts => "I tuoi conti",
+            Page::Home => "Selezionare un'attività",
+            Page::Accounts => "Selezionare un conto da utilizzare",
             Page::Register => "Registro dei conti",
             Page::Scheduled => "Effettuare pagamenti",
-            Page::Calendar => "Calendario delle scadenze",
-            Page::Beneficiaries => "Beneficiari",
-            Page::DebtPlan => "Piano di riduzione del debito",
             Page::Transactions => "Tutte le operazioni",
             Page::Categories => "Impostare le categorie",
             Page::Budget => "Pianificazione budget",
@@ -127,9 +116,8 @@ impl Page {
             Page::Loans => "Prestiti e mutui",
             // Il titolo della pagina Fatturazione è la ragione sociale
             // dell'archivio: lo compone `title_text`.
-            Page::Billing => "Fatturazione",
+            Page::Billing => "",
             Page::Planning => "Pianificazione delle finanze",
-            Page::Scenarios => "Scenari",
             Page::Invoices => "Fatture e IVA",
             Page::Reports => "Rendiconti",
             Page::Tools => "Strumenti",
@@ -148,12 +136,9 @@ impl Page {
             // La descrizione della pagina Pagamenti la scrive il suo modulo,
             // sotto la fascia del titolo.
             Page::Scheduled => "",
-            Page::Calendar => {
-                "Scadenze ricorrenti del mese, con il dettaglio del giorno selezionato."
+            Page::Transactions => {
+                "Elenco completo dei movimenti di tutti i conti, con filtro e ricerca."
             }
-            Page::Beneficiaries => "Operazioni e scadenze raggruppate per beneficiario",
-            Page::DebtPlan => "Ordine di estinzione e costo residuo dei debiti",
-            Page::Transactions => "Movimenti di tutti i conti, con filtro e ricerca.",
             Page::Categories => "Visualizza: categorie, sottocategorie e relativi raggruppamenti",
             Page::Budget => "Confronto tra importi pianificati e spese effettive del mese",
             // L'area Investimenti ha la striscia delle linguette al posto
@@ -161,84 +146,25 @@ impl Page {
             Page::Portfolio | Page::Investments => "",
             Page::Loans => "Piano di ammortamento con interessi calcolati sul capitale residuo",
             Page::Billing | Page::Planning => "",
-            Page::Scenarios => "Proiezioni del patrimonio con il flusso di cassa degli ultimi mesi",
-            Page::Invoices => {
-                "Ciclo attivo e passivo, rubrica clienti, registro IVA e liquidazione mensile"
-            }
+            Page::Invoices => "Ciclo attivo e passivo, rubrica clienti, registro IVA e liquidazione mensile",
             // La pagina Rendiconti non ha una descrizione sotto il titolo:
             // lo spazio è del selettore o del rendiconto aperto.
             Page::Reports => "",
             Page::Tools => "File, valute, impostazioni e manutenzione dell'archivio",
         }
     }
-
-    /// Chiave stabile delle facciate: il manifest e i test dei percorsi non
-    /// dipendono dal titolo, che può cambiare con il prodotto.
-    pub(super) fn key(self) -> &'static str {
-        match self {
-            Page::Home => "home",
-            Page::Accounts => "accounts",
-            Page::Register => "register",
-            Page::Scheduled => "scheduled",
-            Page::Calendar => "calendar",
-            Page::Beneficiaries => "beneficiaries",
-            Page::DebtPlan => "debt-plan",
-            Page::Transactions => "transactions",
-            Page::Categories => "categories",
-            Page::Budget => "budget",
-            Page::Portfolio => "portfolio",
-            Page::Investments => "investments",
-            Page::Loans => "loans",
-            Page::Billing => "billing",
-            Page::Planning => "planning",
-            Page::Scenarios => "scenarios",
-            Page::Invoices => "invoices",
-            Page::Reports => "reports",
-            Page::Tools => "tools",
-        }
-    }
-
-    pub(super) fn from_key(key: &str) -> Option<Page> {
-        Page::ALL.into_iter().find(|page| page.key() == key)
-    }
-
-    pub(super) const ALL: [Page; 19] = [
-        Page::Home,
-        Page::Accounts,
-        Page::Register,
-        Page::Scheduled,
-        Page::Calendar,
-        Page::Beneficiaries,
-        Page::DebtPlan,
-        Page::Transactions,
-        Page::Categories,
-        Page::Budget,
-        Page::Portfolio,
-        Page::Investments,
-        Page::Loans,
-        Page::Billing,
-        Page::Planning,
-        Page::Scenarios,
-        Page::Invoices,
-        Page::Reports,
-        Page::Tools,
-    ];
 }
 
-mod accounts;
-pub(super) mod beneficiaries;
-mod budget;
-mod calendar;
-mod categories;
-pub(super) mod debt;
-mod home;
-mod invoices;
-mod loans;
-mod register;
-mod scenarios;
-mod tools;
-mod transactions;
 mod widgets;
+mod home;
+mod accounts;
+mod register;
+mod transactions;
+mod categories;
+mod budget;
+mod loans;
+mod invoices;
+mod tools;
 
 impl Shell {
     // ------------------------------------------------------------- cornice
@@ -267,16 +193,30 @@ impl Shell {
     /// l'audit dei clic su un DC in memoria, senza aprire nulla.
     pub(super) fn paint_scene(&mut self, screen: Hdc, client: Rect) {
         unsafe {
-            // Una sola tela per l'intera finestra. Prima ogni pagina dipingeva
-            // direttamente sul DC della finestra: durante il cambio pagina si
-            // vedevano il fondo, la colonna e le schede comparire una dopo
-            // l'altra. Con la tela il frame si compone fuori schermo e arriva
-            // alla finestra con una sola BitBlt, senza sfarfallio né scatti.
-            let size = (client.right, client.bottom);
-            if !matches!(&self.body_back, Some(b) if b.size == size) {
-                self.body_back = Back::new(screen, size);
-            }
-            let hdc = self.body_back.as_ref().map(|b| b.dc).unwrap_or(screen);
+            // Il portafoglio e il rendiconto aperto l'originale li disegna su una
+            // tela sua e li copia alla finestra: lì il testo esce senza la
+            // correzione di gamma che GDI applica al DC dello schermo, e i due
+            // percorsi differiscono di una unità per canale. Misurato: con la
+            // tela il portafoglio scende da 33.018 a 29.692 pixel diversi e il
+            // rendiconto per categoria da 32.491 a 27.407; sulle altre pagine
+            // la tela peggiora (Pagamenti da 14.631 a 40.932), quindi resta il
+            // DC della finestra. La fascia del titolo si ridipinge sullo
+            // schermo dopo la copia: sulla tela il suo inchiostro perde una
+            // unità (541 pixel sui Rendiconti) mentre il corpo la guadagna.
+            // Numeri finali: portafoglio 29.226, rendiconto per categoria
+            // 26.298, rendiconto a torta 5.961.
+            let buffered = self.page == Page::Portfolio
+                || (self.page == Page::Reports && rendiconti::is_open(self));
+            let body = if buffered {
+                let size = (client.right, client.bottom);
+                if !matches!(&self.body_back, Some(b) if b.size == size) {
+                    self.body_back = Back::new(screen, size);
+                }
+                self.body_back.as_ref().map(|b| b.dc)
+            } else {
+                None
+            };
+            let hdc = body.unwrap_or(screen);
             fill(hdc, client, CREAM);
 
             let title = self.title_text();
@@ -284,36 +224,40 @@ impl Shell {
             let column = self.sidebar_surface(hdc, client);
             self.paint_sidebar(column, client);
             self.flush_sidebar(hdc, client);
-            paint::header(self, &canvas, client, &title);
+            if body.is_none() {
+                paint::header(self, &canvas, client, &title);
+            }
 
             match self.page {
                 Page::Home => self.paint_home(hdc),
                 Page::Accounts => self.paint_accounts(hdc),
                 Page::Register => self.paint_register(hdc, client),
                 Page::Scheduled => pagamenti::paint(self, &canvas),
-                Page::Calendar => self.paint_calendar(hdc, client),
-                Page::Beneficiaries => self.paint_beneficiaries(hdc, client),
-                Page::DebtPlan => self.paint_debt_plan(hdc, client),
                 Page::Transactions => self.paint_transactions(hdc, client),
                 Page::Categories => self.paint_categories(hdc, client),
                 Page::Budget => self.paint_budget(hdc, client),
-                Page::Portfolio | Page::Investments => investimenti::paint(self, &canvas, client),
+                Page::Portfolio | Page::Investments => {
+                    investimenti::paint(self, &canvas, client)
+                }
                 Page::Loans => self.paint_loans(hdc, client),
                 Page::Billing => attivita::paint_billing(self, &canvas),
                 Page::Planning => attivita::paint_planning(self, &canvas),
-                Page::Scenarios => self.paint_scenarios(hdc, client),
                 Page::Invoices => self.paint_invoices(hdc, client),
                 Page::Reports => rendiconti::paint(self, &canvas, client),
                 Page::Tools => self.paint_tools(hdc, client),
             }
             if self.account_sort_menu && self.page == Page::Accounts {
-                self.paint_account_sort_menu(hdc);
+                self.paint_account_sort_menu(screen);
+            }
+            if let Some(dc) = body {
+                BitBlt(screen, 0, 0, client.right, client.bottom, dc, 0, 0, SRCCOPY);
+                paint::header(self, &Canvas::new(screen, self.fonts), client, &title);
             }
             // L'esito dell'ultima azione si legge dove l'azione avviene:
             // Strumenti e Rendiconti (stampa) non hanno una riga propria.
             if !self.status.is_empty() && matches!(self.page, Page::Tools | Page::Reports) {
                 text_right(
-                    hdc,
+                    screen,
                     self.fonts,
                     client.right - 16,
                     client.bottom - 16,
@@ -333,210 +277,45 @@ impl Shell {
                 && self.page != Page::Reports
                 && self.page != Page::Billing
             {
-                self.paint_scrollbar(hdc, client);
+                self.paint_scrollbar(screen, client);
             }
             // I rendiconti a elenco hanno la loro striscia, più stretta e senza
             // frecce; il selettore e i grafici non ne hanno.
             if self.page == Page::Reports && rendiconti::has_scrollbar(self) {
-                rendiconti::scrollbar(self, hdc, client);
+                rendiconti::scrollbar(self, screen, client);
             }
-            self.paint_toolbar(hdc);
+            self.paint_toolbar(screen);
             // La guida sta a destra, sopra il corpo della pagina; il documento
             // è una finestra figlia, la fascia la disegna il guscio.
-            help_pane::header(self, &Canvas::new(hdc, self.fonts), client);
+            help_pane::header(self, &Canvas::new(screen, self.fonts), client);
             // Il menu a discesa si disegna sopra la pagina e sotto al modulo:
             // i suoi rettangoli entrano nel registro dopo quelli della pagina.
             if self.altro_menu {
-                self.paint_altro_menu(hdc);
+                self.paint_altro_menu(screen);
             }
 
             // Il modulo si disegna per ultimo e filtra i comandi della pagina.
-            self.paint_form(hdc, client);
+            self.paint_form(screen, client);
             if self.template.is_some() {
-                self.paint_template(hdc, client);
+                self.paint_template(screen, client);
             }
-            // La configurazione guidata è modale e si disegna sopra tutto.
-            self.paint_setup(hdc, client);
-            // Il testo intero di un'etichetta accorciata, sopra ogni strato.
-            self.paint_tooltip(hdc, client);
             if std::env::var_os("MONEY_HITS").is_some() {
-                self.paint_hit_overlay(hdc);
-            }
-            if hdc != screen {
-                BitBlt(screen, 0, 0, client.right, client.bottom, hdc, 0, 0, SRCCOPY);
+                self.paint_hit_overlay(screen);
             }
         }
     }
-}
-
-/// Riquadro del testo completo di un'etichetta accorciata. Il layout è una
-/// funzione pura: il guscio la usa per disegnare, il test per misurare che il
-/// testo ci stia per intero. `lines` non ha un tetto: il tooltip deve mostrare
-/// tutto, anche quando l'etichetta è un paragrafo.
-pub(super) struct TooltipBox {
-    pub(super) rect: Rect,
-    pub(super) lines: Vec<String>,
-}
-
-pub(super) fn tooltip_layout(
-    hdc: Hdc,
-    fonts: Fonts,
-    client: Rect,
-    anchor: Rect,
-    text: &str,
-) -> Option<TooltipBox> {
-    if text.trim().is_empty() {
-        return None;
-    }
-    let max_width = 420.min((client.right - 40).max(160));
-    let lines = wrap_lines_style(hdc, fonts, text, max_width - 20, 512, Style::Small);
-    let width = lines
-        .iter()
-        .map(|line| measure(hdc, fonts, Style::Small, line))
-        .max()
-        .unwrap_or(0)
-        + 20;
-    let height = lines.len() as i32 * 15 + 12;
-    let mut left = anchor.left;
-    if left + width > client.right - 8 {
-        left = client.right - 8 - width;
-    }
-    let left = left.max(8);
-    let mut top = anchor.bottom + 6;
-    if top + height > client.bottom - 8 {
-        top = (anchor.top - 6 - height).max(8);
-    }
-    let top = top.min((client.bottom - 8 - height).max(8));
-    Some(TooltipBox {
-        rect: Rect {
-            left,
-            top,
-            right: left + width,
-            bottom: top + height,
-        },
-        lines,
-    })
-}
-
-/// Disegna il tooltip e restituisce il rettangolo occupato. Con
-/// `MONEY_TIP_LOG` attivo annota il disegno: è il banco di prova del puntatore
-/// (tools/shell_pages.py `hoverall`).
-pub(super) fn paint_tooltip_box(
-    hdc: Hdc,
-    fonts: Fonts,
-    client: Rect,
-    anchor: Rect,
-    tip: &str,
-) -> Option<Rect> {
-    let layout = tooltip_layout(hdc, fonts, client, anchor, tip)?;
-    let rect = layout.rect;
-    fill(hdc, rect, SURFACE);
-    hline(hdc, rect.left, rect.right, rect.top, BORDER_STRONG);
-    hline(hdc, rect.left, rect.right, rect.bottom - 1, BORDER_STRONG);
-    vline(hdc, rect.left, rect.top, rect.bottom, BORDER_STRONG);
-    vline(hdc, rect.right - 1, rect.top, rect.bottom, BORDER_STRONG);
-    for (row, line) in layout.lines.iter().enumerate() {
-        text(
-            hdc,
-            fonts,
-            rect.left + 10,
-            rect.top + 6 + row as i32 * 15,
-            line,
-            Style::Small,
-            INK,
-        );
-    }
-    super::paint::tip_log(&format!(
-        "DRAW\t{}\t{}\t{}\t{}\t{}",
-        rect.left, rect.top, rect.right, rect.bottom, tip
-    ));
-    Some(rect)
 }
 
 impl Shell {
-    /// Riquadro del testo completo per un'etichetta accorciata. Segue il
-    /// puntatore tramite il rettangolo del controllo, non il cursore: non
-    /// copre ciò che si sta leggendo e resta dentro il cliente.
-    fn paint_tooltip(&self, hdc: Hdc, client: Rect) {
-        let Some(anchor) = self.tip_rect else {
-            return;
-        };
-        paint_tooltip_box(hdc, self.fonts, client, anchor, &self.tip_text);
-    }
-
-    /// La fascia dell'area si ridipinge sul DC della finestra dopo che la
-    /// colonna laterale è stata copiata. GDI applica la correzione di gamma del
-    /// ClearType solo sul DC dello schermo: la stessa etichetta sulla tela
-    /// perde una unità per canale sulle frange, e l'originale la mostra sul DC
-    /// della finestra. Il colore e la freccia si leggono dal pixel già copiato,
-    /// così la stessa riparazione vale per tutte le aree; i Rendiconti sono già
-    /// disegnati sul DC della finestra e non vanno ridipinti.
-    fn repaint_band_on_screen(&self, screen: Hdc) {
-        let area = self.page.area();
-        // Nella scheda Conti dell'area Investimenti la fascia laterale è il
-        // ramo padre «Conti», già dipinto sulla tela della colonna: non va
-        // sostituita con il nome dell'area.
-        if area == Area::Investimenti && self.invest_tab == investimenti::Tab::Accounts {
-            return;
-        }
-        let band = unsafe { GetPixel(screen, 2, 50) };
-        if band == u32::MAX {
-            return;
-        }
-        // La Panoramica ha la fascia vuota: senza inchiostro non c'è
-        // un'etichetta da ridipingere e la fascia resta com'è.
-        let has_ink =
-            (10..140).any(|x| (52..62).any(|y| unsafe { GetPixel(screen, x, y) } != band));
-        if !has_ink {
-            return;
-        }
-        // Pagamenti, Fatturazione e Panoramica non hanno il triangolo: la
-        // cattura mostra l'etichetta a x 10, non a 25.
-        let arrow = !matches!(area, Area::Pagamenti | Area::Fatturazione | Area::Home);
-        Sidebar::band(
-            &Canvas::new(screen, self.fonts),
-            Rect {
-                left: 0,
-                top: 47,
-                right: SIDEBAR_WIDTH,
-                bottom: 66,
-            },
-            area.rgb(),
-            area.label(),
-            52,
-            arrow,
-        );
-    }
-
     /// Contorno di ogni rettangolo cliccabile. Si accende con `MONEY_HITS=1`:
     /// un testo che sembra un collegamento e non ha contorno è un controllo
     /// morto, e si vede a occhio senza leggere il codice.
     fn paint_hit_overlay(&self, hdc: Hdc) {
         for hit in self.hits.all() {
-            let top = Rect {
-                left: hit.left,
-                top: hit.top,
-                right: hit.right,
-                bottom: hit.top + 1,
-            };
-            let bottom = Rect {
-                left: hit.left,
-                top: hit.bottom - 1,
-                right: hit.right,
-                bottom: hit.bottom,
-            };
-            let left = Rect {
-                left: hit.left,
-                top: hit.top,
-                right: hit.left + 1,
-                bottom: hit.bottom,
-            };
-            let right = Rect {
-                left: hit.right - 1,
-                top: hit.top,
-                right: hit.right,
-                bottom: hit.bottom,
-            };
+            let top = Rect { left: hit.left, top: hit.top, right: hit.right, bottom: hit.top + 1 };
+            let bottom = Rect { left: hit.left, top: hit.bottom - 1, right: hit.right, bottom: hit.bottom };
+            let left = Rect { left: hit.left, top: hit.top, right: hit.left + 1, bottom: hit.bottom };
+            let right = Rect { left: hit.right - 1, top: hit.top, right: hit.right, bottom: hit.bottom };
             fill(hdc, top, 0x00FF00FF);
             fill(hdc, bottom, 0x00FF00FF);
             fill(hdc, left, 0x00FF00FF);

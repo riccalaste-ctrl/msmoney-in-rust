@@ -4,10 +4,8 @@
 //! motori di calcolo e interfaccia desktop. Nessuna dipendenza da Jet, MDAC,
 //! MFC, Internet Explorer o altre librerie Microsoft del 1999.
 
-pub mod arith;
 pub mod canon;
 pub mod csv;
-pub mod dataset_esteso;
 pub mod engine;
 pub mod help;
 pub mod install;

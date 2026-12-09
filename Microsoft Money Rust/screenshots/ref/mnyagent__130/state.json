@@ -4,38 +4,31 @@
   "keys": [
     "mnyagent:130"
   ],
+  "index": 69,
+  "area": "Da classificare",
   "module": "mnyagent",
-  "id": 130,
-  "title": "reference_aggiornato - Microsoft Money Express",
-  "area": "Money Express",
-  "controls": 15,
-  "matrix_status": "verificato",
-  "command": "mnyagent.exe -> finestra principale",
-  "source": "original",
-  "reachable": true,
-  "capture_status": "captured",
-  "reason": "",
-  "window": {
-    "title": "reference_aggiornato - Microsoft Money Express",
-    "native_title": "reference_aggiornato - Microsoft Money Express",
-    "class": "#32770",
-    "client": [
-      512,
-      312
-    ],
-    "expected_title": "reference_aggiornato - Microsoft Money Express",
-    "title_match": true,
-    "content_title_match": true,
-    "title_note": "Finestra principale di mnyagent.exe."
+  "title": "{{clrs=64}}",
+  "dlu": "341×192",
+  "controls": 10,
+  "matrix_status": "non disponibile",
+  "command": "Strumenti > Finestre originali > mnyagent > {{clrs=64}}",
+  "test": "ui::shell::template::tests::tutte_le_finestre_del_catalogo_hanno_controlli_e_conferma_spenta",
+  "matrix_capture": "—",
+  "recorded_at": "2026-11-08T20:22:52+00:00",
+  "source": "matrix",
+  "reachable": false,
+  "capture_status": "unreachable",
+  "reason": "Firma di servizio senza modello dati. Prova mancante: Il modulo è di servizio: il template non ha un modello applicativo né un handler oltre al catalogo.",
+  "fixture": {
+    "path": "assets/sample.mny",
+    "sha256": "10ecfb8a9ccdd6b5f6bfee6523f111f73420e767c06f6c812ee56e9035e483c1"
   },
-  "original": {
-    "path": "C:\\Users\\Utente1\\Desktop\\File Riccardo\\Money2000_REA\\microsoft money replica 1 a 1 in rust\\Money2000_Aggiornato\\System\\mnyagent.exe",
-    "sha256": "bbe531b547ae6f1e23fa42988a735d21de0006b686ce76b91f34ddf3453c2966"
+  "evidence": {
+    "steps": "steps.json",
+    "tree": "tree.json"
   },
-  "proof": {
-    "shot": "screenshots\\ref\\mnyagent__130\\shot.png",
-    "tree": "screenshots\\ref\\mnyagent__130\\tree.json",
-    "tree_source": "live_win32",
-    "tree_is_live_uia": false
+  "matrix_reason": {
+    "motivo": "Firma di servizio senza modello dati",
+    "prova": "Il modulo è di servizio: il template non ha un modello applicativo né un handler oltre al catalogo."
   }
 }

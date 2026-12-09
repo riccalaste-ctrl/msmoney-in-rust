@@ -13,56 +13,105 @@
 //! la rata in scadenza, «Modifica dettagli» apre il modulo precompilato,
 //! «Ignora operazione» salta l'occorrenza, «Nuovo…» apre una scadenza vuota.
 
-use crate::model::Scheduled;
+use chrono::Local;
+use crate::model::{AccountKind, Scheduled};
 
-use super::paint::Canvas;
+use super::paint::{Align, Canvas, Head, Table};
 use super::*;
 
-/// Nuova cornice dell'elenco: scheda unica, righe da 30 px.
-const LEFT: i32 = 168;
-const RIGHT: i32 = 1336;
-const HEAD_TOP: i32 = 178;
-const HEAD_BOTTOM: i32 = 214;
-const BODY_TOP: i32 = 214;
-const ROW_H: i32 = 30;
-const BODY_ROWS: i32 = 10;
+/// Cornice dell'elenco, misurata sulla cattura.
+const LEFT: i32 = 158;
+const RIGHT: i32 = 1346;
+const HEAD_TOP: i32 = 145;
+const HEAD_BOTTOM: i32 = 164;
+const BODY_TOP: i32 = 165;
+const ROW_H: i32 = 16;
+/// L'elenco è una cornice di cinque righe, non tutta la pagina: sotto stanno
+/// la banda dei saldi e i comandi.
+const BODY_ROWS: i32 = 5;
 const BODY_BOTTOM: i32 = BODY_TOP + BODY_ROWS * ROW_H;
 /// Colonna della barra di scorrimento interna all'elenco (1330..1345).
-const TRACK_LEFT: i32 = 1318;
+const TRACK_LEFT: i32 = 1330;
 /// Ultima colonna del corpo: il bianco a 1329 separa l'elenco dalla barra.
-const BODY_RIGHT: i32 = 1316;
-const FOOTER_TOP: i32 = 534;
-const FOOTER_BOTTOM: i32 = 578;
-const COMMAND_TOP: i32 = 592;
+const BODY_RIGHT: i32 = 1328;
+const FOOTER_TOP: i32 = 246;
+const FOOTER_BOTTOM: i32 = 265;
+const COMMAND_TOP: i32 = 278;
+const RULE_TOP: i32 = 325;
+const OK_TOP: i32 = 331;
 
-const COL_DATE: i32 = 222;
-const COL_PAYEE: i32 = 340;
-const COL_ACCOUNT: i32 = 760;
+/// Separatori verticali dell'intestazione: Data, Beneficiario, Conto, (vuota),
+/// Importo, Situazione.
+const COLUMNS: [i32; 4] = [354, 640, 927, 1099];
+const COL_DATE: i32 = 185;
+const COL_PAYEE: i32 = 359;
+const COL_ACCOUNT: i32 = 645;
 /// L'importo è allineato a destra sul numero con la valuta (1096); il segno
 /// «≈» delle rate stimate si aggiunge dopo, fuori dall'allineamento, come
 /// nell'originale (1097..1104).
-const COL_AMOUNT: i32 = 1160;
-const ESTIMATE_AT: i32 = 1160;
-const COL_STATUS: i32 = 1190;
+const COL_AMOUNT: i32 = 1097;
+const ESTIMATE_AT: i32 = 1097;
+const COL_STATUS: i32 = 1116;
 
 /// L'elenco: fascia a 145..164, righe da 16 px che scorrono dentro la cornice
 /// e barra di scorrimento interna a destra.
+const LIST: Table = Table {
+    left: LEFT,
+    right: RIGHT,
+    head: Rect { left: LEFT + 1, top: HEAD_TOP + 1, right: RIGHT, bottom: HEAD_BOTTOM },
+    rule_end: HEAD_BOTTOM,
+    rules: &COLUMNS,
+    label_y: HEAD_TOP + 5,
+    top_rule: true,
+    face: BAND,
+    edge: EDGE,
+    body: Some(Rect { left: LEFT + 1, top: BODY_TOP, right: TRACK_LEFT, bottom: BODY_BOTTOM }),
+    row_h: ROW_H,
+};
+
+// Le etichette dell'intestazione cominciano un pixel prima delle colonne del
+// corpo (185, 358, 644, 1115): il riquadro interno della cella le rientra di
+// uno. «Importo» è allineata a destra e il suo inchiostro finisce a 1094,
+// quindi l'appoggio è 1096 (due pixel di margine destro come per le altre).
+const HEADS: [Head; 5] = [
+    Head { label: "Data", x: 185, edge: 0, align: Align::Left },
+    Head { label: "Beneficiario", x: 358, edge: 0, align: Align::Left },
+    Head { label: "Conto", x: 644, edge: 0, align: Align::Left },
+    Head { label: "Importo", x: 1096, edge: 0, align: Align::Right },
+    Head { label: "Situazione", x: 1115, edge: 0, align: Align::Left },
+];
+
 /// Suggerimento della prima riga quando non c'è nessuna scadenza.
 const HINT: &str = "Per aggiungere una nuova operazione ricorrente, fare clic su Nuovo";
+
+/// Descrizione della pagina: una riga sola, sotto la fascia del titolo.
+pub(super) const DESCRIPTION: &str = "Fare clic su un pagamento, quindi sul pulsante per la registrazione per \
+immettere l'operazione corrispondente nel Registro conti. È possibile utilizzare questa pagina \
+anche per registrare depositi regolari, ad esempio lo stipendio.";
 
 /// Quante occorrenze mostra ogni serie: un anno di rate mensili. Oltre non
 /// serve, l'elenco scorre.
 const OCCURRENCES: usize = 12;
 
-const GRID_LINE: u32 = BORDER;
-const SELECTED: u32 = ACCENT_SOFT;
+const BAND: u32 = 0x00D9_E5E9; // (233,229,217)
+const EDGE: u32 = 0x00B3_BFC3; // (195,191,179)
+const EDGE_LIGHT: u32 = 0x00CD_D9DD; // (221,217,205)
+const GRID_LINE: u32 = 0x00EC_EEF0; // (240,238,236)
+const SELECTED: u32 = 0x00C2_F0FF; // (255,240,194)
+const SELECTED_EDGE: u32 = 0x0091_9191; // (145,145,145)
+const TRACK: u32 = 0x00F0_F0F0; // (240,240,240)
 /// Pollice della barra interna all'elenco: due pixel larghi, 133 con la
 /// prima e l'ultima riga a 147.
-const SCROLL_BODY: u32 = RAIL_MUTED;
+const SCROLL_BODY: u32 = 0x0085_8585; // (133,133,133)
+const SCROLL_EDGE: u32 = 0x0093_9393; // (147,147,147)
+/// Il grigio del triangolo delle viste e della sua asta: non è il nero del
+/// testo, sulla cattura è (42,42,42).
+const INK_SOFT: u32 = 0x002A_2A2A;
 /// Posizione dell'icona di riga nella cattura: x 165, quattro pixel sotto il
 /// bordo superiore della riga.
-const ROW_ICON_X: i32 = 188;
-const ROW_ICON_TOP: i32 = 7;
+const ROW_ICON_X: i32 = 165;
+const ROW_ICON_TOP: i32 = 4;
+const ROW_ICON_SIZE: (i32, i32) = (11, 9);
 
 /// Etichette della riga «Visualizza»: l'elenco filtra le occorrenze.
 const VIEWS: [&str; 3] = [
@@ -142,12 +191,7 @@ fn counterpart<'a>(series: &Scheduled, all: &'a [Scheduled]) -> Option<&'a Sched
 /// nome, come nell'elenco dell'originale.
 pub(super) fn rows(shell: &Shell) -> Vec<Row> {
     let all = shell.schedule_list();
-    // Il riferimento è la data reale della sessione, ma su un archivio
-    // storico non si va oltre la fine del mese aperto: la pagina deve poter
-    // mostrare rate passate e future senza dichiarare «scaduta» ogni rata
-    // solo perché l'ultima scadenza della serie è più avanti nel tempo.
-    let archive_end = crate::model::month_bounds(&shell.app.month).1;
-    let today = crate::model::today().min(archive_end);
+    let today = Local::now().date_naive();
     let mut out: Vec<Row> = Vec::new();
     for series in &all {
         let other = counterpart(series, &all);
@@ -227,11 +271,9 @@ fn passes(filter: usize, date: NaiveDate, today: NaiveDate) -> bool {
         2 => date > today,
         // «In scadenza entro 1 mese»: le scadute restano visibili, le rate
         // oltre il mese passano alla vista «non ancora scadute».
-        _ => {
-            date <= today
-                .checked_add_months(chrono::Months::new(1))
-                .unwrap_or(today)
-        }
+        _ => date <= today
+            .checked_add_months(chrono::Months::new(1))
+            .unwrap_or(today),
     }
 }
 
@@ -251,7 +293,11 @@ mod tests {
         assert!(passes(0, day(1), today));
         assert!(passes(0, today, today));
         assert!(passes(0, next_month, today));
-        assert!(!passes(0, next_month.succ_opt().unwrap(), today));
+        assert!(!passes(
+            0,
+            next_month.succ_opt().unwrap(),
+            today
+        ));
         // Scaduti: oggi compreso.
         assert!(passes(1, today, today));
         assert!(!passes(1, day(8), today));
@@ -263,6 +309,19 @@ mod tests {
 
 /// Il conto della banda dei saldi: quello aperto se è un conto corrente,
 /// altrimenti quello della prima scadenza.
+fn footer_account<'a>(shell: &'a Shell, rows: &[Row]) -> Option<&'a Account> {
+    let accounts = &shell.app.accounts;
+    shell
+        .account
+        .filter(|id| {
+            accounts
+                .iter()
+                .any(|a| a.id == *id && a.kind == AccountKind::Bank)
+        })
+        .or_else(|| rows.first().map(|r| r.account_id))
+        .and_then(|id| accounts.iter().find(|a| a.id == id))
+}
+
 /// Disegna la pagina. Chiamata dal guscio al posto di un ramo del suo
 /// `paint`: l'area ha qui il suo layout e le sue misure.
 pub(super) fn paint(shell: &mut Shell, c: &Canvas) {
@@ -271,53 +330,26 @@ pub(super) fn paint(shell: &mut Shell, c: &Canvas) {
         shell.schedule_selected = rows.len() - 1;
     }
 
-    let hdc = c.hdc();
-    // Introduzione e filtro dentro una scheda, come le dashboard dell'area.
-    shell.soft_card(
-        hdc,
-        Rect {
-            left: 168,
-            top: 80,
-            right: 1336,
-            bottom: 124,
-        },
-    );
-    c.text(
-        192,
-        94,
-        "Fai clic su un pagamento e registralo nel Registro conti. Puoi registrare anche depositi regolari, ad esempio stipendi o rimborsi.",
-        Style::Body,
-        MUTED,
-    );
+    c.text(158, 81, DESCRIPTION, Style::Body, INK);
     view_line(shell, c);
     table(shell, c, &rows);
     balances(shell, c, &rows);
     commands(shell, c, &rows);
-    c.text_right(1160, 604, "~Valori stimati", Style::Small, MUTED);
-
-    // Stato vuoto o suggerimento a tutta larghezza sotto i comandi.
-    shell.soft_card(
-        hdc,
+    c.flat_button(
+        &mut shell.hits,
         Rect {
-            left: 168,
-            top: 640,
-            right: 1336,
-            bottom: 690,
+            left: LEFT,
+            top: OK_TOP,
+            right: LEFT + 75,
+            bottom: OK_TOP + 20,
         },
+        "OK",
+        OK_TOP + 5,
+        false,
+        true,
+        Some(Act::ScheduleOk),
     );
-    let (title, body) = if rows.is_empty() {
-        (
-            "Suggerimento",
-            "Le scadenze ricorrenti compaiono qui da sole: registra un pagamento o un deposito per pianificarle.",
-        )
-    } else {
-        (
-            "Scadenze sotto controllo",
-            "Seleziona una riga per registrarla nel Registro, modificarla o ignorare questa occorrenza.",
-        )
-    };
-    c.text(192, 652, title, Style::Bold, INK);
-    c.text(192, 670, body, Style::Small, MUTED);
+    c.text_right(1351, 285, "~Valori stimati", Style::Body, INK);
 }
 
 /// Massimo scorrimento dell'elenco: le righe che non entrano nella cornice.
@@ -328,297 +360,190 @@ pub(super) fn max_scroll(shell: &Shell) -> i32 {
 /// Riga «Visualizza: …» con il triangolo che apre l'elenco delle viste.
 fn view_line(shell: &mut Shell, c: &Canvas) {
     let filter = shell.schedule_filter.min(VIEWS.len() - 1);
-    c.round_rect(
-        Rect {
-            left: 168,
-            top: 136,
-            right: 690,
-            bottom: 168,
-        },
-        8,
-        SURFACE,
-        BORDER_STRONG,
-    );
-    c.text(188, 145, "Visualizza:", Style::Small, MUTED);
-    c.text(260, 143, VIEWS[filter], Style::Bold, INK);
-    let cx = 666;
-    for (i, half) in [3, 2, 1, 0].into_iter().enumerate() {
-        c.hline(cx - half, cx + half + 1, 148 + i as i32, ACCENT_DARK);
-    }
-    shell.hits.add(168, 136, 690, 168, Act::ScheduleFilter(1));
-
-    let rows = rows(shell);
-    let outgoing: Money = rows
-        .iter()
-        .filter(|row| row.amount.0 < 0)
-        .map(|row| row.amount.abs())
-        .sum();
-    let incoming: Money = rows
-        .iter()
-        .filter(|row| row.amount.0 > 0)
-        .map(|row| row.amount)
-        .sum();
-    c.text_right(
-        1304,
-        143,
-        &format!(
-            "{} scadenze · uscite {} · entrate {}",
-            rows.len(),
-            money(&shell.app, outgoing),
-            money(&shell.app, incoming)
-        ),
-        Style::Small,
-        MUTED,
-    );
+    // Il triangolo è ritagliato dalla cattura: otto pixel di base, quattro
+    // righe, grigio (42,42,42), non il triangolo nero di GDI.
+    c.blit(165, 133, VIEW_TRIANGLE_SIZE, VIEW_TRIANGLE);
+    c.vline(178, 129, 141, INK_SOFT);
+    // «Visualizza» è il collegamento che apre l'elenco delle viste: sulla
+    // cattura è regolare, in grigio scuro (42,42,42) come il triangolo, con la
+    // lettera di scelta rapida sottolineata (sette pixel a 203..209, riga 140).
+    // Le quote sono quelle dell'inchiostro: la parola a 187, i due punti a 242,
+    // il nome della vista a 247.
+    c.text(187, 130, "Visualizza", Style::Bold, INK_SOFT);
+    c.hline(203, 210, 140, INK_SOFT);
+    c.text(242, 130, ":", Style::Bold, INK_SOFT);
+    c.text(248, 130, VIEWS[filter], Style::Bold, INK_SOFT);
+    shell.hits.add(LEFT, 124, RIGHT, 144, Act::ScheduleFilter(1));
 }
 
 fn table(shell: &mut Shell, c: &Canvas, rows: &[Row]) {
-    let hdc = c.hdc();
-    shell.soft_card(
-        hdc,
-        Rect {
-            left: LEFT,
-            top: HEAD_TOP,
-            right: RIGHT,
-            bottom: BODY_BOTTOM + 8,
-        },
-    );
-    c.fill(
-        Rect {
-            left: LEFT + 12,
-            top: HEAD_TOP + 8,
-            right: RIGHT - 12,
-            bottom: HEAD_BOTTOM,
-        },
-        SURFACE_MUTED,
-    );
-    let heads: [(&str, i32, bool); 5] = [
-        ("Data", COL_DATE, false),
-        ("Beneficiario", COL_PAYEE, false),
-        ("Conto", COL_ACCOUNT, false),
-        ("Importo", 1160, true),
-        ("Situazione", COL_STATUS, false),
-    ];
-    for (label, x, right) in heads {
-        if right {
-            c.text_right(x, HEAD_TOP + 15, label, Style::Small, MUTED);
-        } else {
-            c.text(x, HEAD_TOP + 15, label, Style::Small, MUTED);
-        }
+    LIST.header(c, &HEADS);
+    // Cornice dell'elenco: un pixel di bordo a sinistra (158) e a destra
+    // (1346), grigio scuro sull'intestazione e chiaro sul corpo.
+    c.vline(LEFT, HEAD_TOP, HEAD_BOTTOM + 1, EDGE);
+    c.vline(RIGHT, HEAD_TOP, HEAD_BOTTOM + 1, EDGE);
+    c.vline(LEFT, BODY_TOP, BODY_BOTTOM, EDGE_LIGHT);
+    c.vline(RIGHT, BODY_TOP, BODY_BOTTOM, EDGE_LIGHT);
+
+    // I separatori delle cinque righe ci sono anche a elenco vuoto: sotto il
+    // suggerimento restano quattro righe libere.
+    for slot in 1..=BODY_ROWS {
+        c.hline(LEFT + 1, BODY_RIGHT + 1, BODY_TOP + slot * ROW_H - 1, GRID_LINE);
     }
-    // Righe: dieci slot visibili, separatori leggeri, selezione in accento.
-    let first = shell.scroll.max(0) / ROW_H;
-    for slot in 0..BODY_ROWS {
-        let index = first + slot;
-        let Some(row) = rows.get(index as usize) else {
-            break;
-        };
-        let top = BODY_TOP + slot * ROW_H;
-        let selected = index as usize == shell.schedule_selected;
-        row_line(c, row, top, selected);
-        shell.hits.add(
-            LEFT + 8,
-            top,
-            BODY_RIGHT,
-            top + ROW_H,
-            Act::ScheduleSelect(index as usize),
-        );
-    }
+
+    // Corpo: le righe scorrono dentro la cornice, l'ultima viene tagliata.
     if rows.is_empty() {
         hint(c);
-        shell.primary_button(
-            c.hdc(),
-            Rect {
-                left: 602,
-                top: BODY_TOP + 186,
-                right: 758,
-                bottom: BODY_TOP + 214,
-            },
-            "Nuovo pagamento",
-            Act::ScheduleNew,
+    } else if let Some(body) = LIST.body {
+        c.clipped(body, || {
+            for (index, rect) in LIST.rows(shell.scroll, rows.len()) {
+                row_line(c, &rows[index], rect.top, index == shell.schedule_selected);
+            }
+        });
+    }
+    c.hline(LEFT, RIGHT + 1, BODY_BOTTOM, EDGE_LIGHT);
+    // Il bianco fra l'elenco e la barra non è il fondo della pagina.
+    c.vline(BODY_RIGHT + 1, BODY_TOP, BODY_BOTTOM, WHITE);
+
+    scrollbar(shell, c, rows.len());
+
+    // Le righe si cliccano per intero; la selezione la disegna `row_line`.
+    for (index, rect) in LIST.rows(shell.scroll, rows.len()) {
+        shell.hits.add(
+            rect.left,
+            rect.top.max(BODY_TOP),
+            rect.right,
+            rect.bottom.min(BODY_BOTTOM),
+            Act::ScheduleSelect(index),
         );
     }
-    c.hline(LEFT + 12, RIGHT - 12, BODY_BOTTOM + 8, BORDER);
-    scrollbar(shell, c, rows.len());
 }
 
 fn row_line(c: &Canvas, row: &Row, top: i32, selected: bool) {
     let bottom = top + ROW_H;
+    // Il separatore si dipinge prima della selezione: sulla riga scelta il
+    // bordo inferiore è quello della selezione (145,145,145), non il filo
+    // chiaro dell'elenco.
+    c.hline(LEFT + 1, BODY_RIGHT + 1, bottom - 1, GRID_LINE);
     if selected {
-        c.round_rect(
-            Rect {
-                left: LEFT + 8,
-                top: top + 2,
-                right: BODY_RIGHT,
-                bottom: bottom - 2,
-            },
-            7,
-            SELECTED,
-            SELECTED,
-        );
-        c.round_rect(
-            Rect {
-                left: LEFT + 8,
-                top: top + 7,
-                right: LEFT + 11,
-                bottom: bottom - 7,
-            },
-            2,
-            ACCENT,
-            ACCENT,
-        );
-    } else {
-        c.hline(LEFT + 16, BODY_RIGHT - 4, bottom - 1, GRID_LINE);
+        selected_row(c, top);
     }
-    let ink = top + 7;
-    icon(c, top, row.kind, selected);
-    c.text(COL_DATE, ink, &row.date_text(), Style::Small, MUTED);
-    let payee = c.shorten(&row.payee, Style::Bold, 360, "…");
-    c.text(COL_PAYEE, top + 5, &payee, Style::Bold, INK);
-    let account = c.shorten(&row.account, Style::Small, 300, "…");
-    c.text(COL_ACCOUNT, top + 8, &account, Style::Small, MUTED);
-    c.amount(
-        COL_AMOUNT,
-        top + 5,
-        &row.amount_text,
-        row.amount.0 < 0,
-        Style::Bold,
-    );
+    let ink = top + 2;
+    icon(c.hdc(), top, row.kind, selected);
+    c.text(COL_DATE, ink, &row.date_text(), Style::Body, INK);
+    let payee = c.shorten(&row.payee, Style::Body, COL_ACCOUNT - COL_PAYEE - 4, "…");
+    c.text(COL_PAYEE, ink, &payee, Style::Body, INK);
+    let account = c.shorten(&row.account, Style::Body, 278, "…");
+    c.text(COL_ACCOUNT, ink, &account, Style::Body, INK);
+    c.amount(COL_AMOUNT, ink, &row.amount_text, row.amount.0 < 0, Style::Body);
     if row.estimated {
-        c.text(ESTIMATE_AT + 2, top + 9, "≈", Style::Small, MUTED);
+        // Il segno è piccolo e appoggiato alla valuta: quattro righe di pixel,
+        // tre sotto l'inchiostro dell'importo.
+        c.text(ESTIMATE_AT, ink + 3, "≈", Style::Small, RED);
     }
     if !row.status.is_empty() {
-        c.text(COL_STATUS, top + 8, row.status, Style::Small, NEGATIVE);
+        c.text(COL_STATUS, ink, row.status, Style::Body, RED);
     }
 }
 
 /// Banda dei saldi: conto, saldo di oggi e saldo dopo la prossima rata.
 fn balances(shell: &mut Shell, c: &Canvas, rows: &[Row]) {
-    let selected = rows.get(shell.schedule_selected).or_else(|| rows.first());
-    // Senza una scadenza selezionata non si mostra il conto investimenti
-    // dell'area precedente: la banda dei saldi parla del conto operativo.
-    let account_id = selected.map(|row| row.account_id).or_else(|| {
-        shell.account.filter(|id| {
-            shell.app.accounts.iter().any(|account| {
-                account.id == *id
-                    && !matches!(
-                        account.kind,
-                        crate::model::AccountKind::Investment
-                            | crate::model::AccountKind::Asset
-                            | crate::model::AccountKind::Invoice
-                    )
-            })
-        })
-    }).or_else(|| {
-        shell
-            .app
-            .accounts
-            .iter()
-            .find(|account| {
-                matches!(
-                    account.kind,
-                    crate::model::AccountKind::Bank | crate::model::AccountKind::Cash
-                )
-            })
-            .map(|account| account.id)
-    });
-    let account = account_id
-        .and_then(|id| shell.app.accounts.iter().find(|account| account.id == id))
-        .map(|account| account.name.clone())
-        .unwrap_or_else(|| "Nessun conto selezionato".into());
-    let today = account_id
-        .and_then(|id| shell.app.db.balance(id).ok())
-        .unwrap_or_default();
-    let next = selected.map(|row| today + row.amount).unwrap_or(today);
-    shell.soft_card(
-        c.hdc(),
+    c.fill(
         Rect {
-            left: LEFT,
+            left: LEFT + 1,
             top: FOOTER_TOP,
             right: RIGHT,
             bottom: FOOTER_BOTTOM,
         },
+        BAND,
     );
-    c.text(
-        192,
-        FOOTER_TOP + 12,
-        &format!("Saldo del conto · {account}"),
-        Style::Bold,
-        INK,
-    );
-    c.text(760, FOOTER_TOP + 8, "OGGI", Style::Small, MUTED);
-    c.text(
-        760,
-        FOOTER_TOP + 24,
-        &money(&shell.app, today),
-        Style::Bold,
-        if today.0 < 0 { NEGATIVE } else { INK },
-    );
-    c.text(
-        1010,
-        FOOTER_TOP + 8,
-        "DOPO LA PROSSIMA SCADENZA",
-        Style::Small,
-        MUTED,
-    );
-    c.text(
-        1010,
-        FOOTER_TOP + 24,
-        &money(&shell.app, next),
-        Style::Bold,
-        if next.0 < 0 { NEGATIVE } else { INK },
-    );
+    c.hline(LEFT, RIGHT + 1, FOOTER_TOP, EDGE);
+    c.hline(LEFT, RIGHT + 1, FOOTER_BOTTOM, EDGE);
+    c.vline(LEFT, FOOTER_TOP, FOOTER_BOTTOM, EDGE);
+    c.vline(RIGHT, FOOTER_TOP, FOOTER_BOTTOM, EDGE);
+    let Some(account) = footer_account(shell, rows).cloned() else {
+        return;
+    };
+    let today = shell
+        .app
+        .db
+        .balance(account.id)
+        .unwrap_or(Money::ZERO);
+    let next = rows
+        .iter()
+        .find(|r| r.account_id == account.id)
+        .map(|r| r.amount);
+    let after = next.map(|amount| today + amount).unwrap_or(today);
+    let y = FOOTER_TOP + 5;
+    c.text(162, y, &format!("Saldo di {}", account.name), Style::Body, INK);
+    c.text(735, y, "Oggi:", Style::Body, INK);
+    c.amount(878, y, &money(&shell.app, today), false, Style::Body);
+    c.text(1029, y, "Succ.:", Style::Body, INK);
+    c.amount(1174, y, &money(&shell.app, after), false, Style::Body);
 }
 
 /// Riga di suggerimento dell'elenco vuoto: fondo giallo e testo dell'originale.
 fn hint(c: &Canvas) {
-    c.text_center(
-        LEFT,
-        RIGHT,
-        BODY_TOP + 120,
-        "Nessuna scadenza in questa vista",
-        Style::Heading,
-        MUTED,
+    selected_row(c, BODY_TOP);
+    c.text(162, 167, HINT, Style::Body, INK);
+}
+
+/// Fondo e bordo della riga scelta: giallo dentro, grigio di un pixel attorno.
+fn selected_row(c: &Canvas, top: i32) {
+    let bottom = top + ROW_H;
+    c.fill(
+        Rect {
+            left: LEFT + 2,
+            top: top + 1,
+            right: BODY_RIGHT,
+            bottom: bottom - 1,
+        },
+        SELECTED,
     );
-    c.text_center(LEFT, RIGHT, BODY_TOP + 150, HINT, Style::Body, MUTED);
+    c.hline(LEFT + 1, BODY_RIGHT + 1, top, SELECTED_EDGE);
+    c.hline(LEFT + 1, BODY_RIGHT + 1, bottom - 1, SELECTED_EDGE);
+    c.vline(LEFT + 1, top, bottom, SELECTED_EDGE);
+    c.vline(BODY_RIGHT, top, bottom, SELECTED_EDGE);
 }
 
 /// Barra di scorrimento interna all'elenco: fondo, frecce e pollice.
 fn scrollbar(shell: &Shell, c: &Canvas, count: usize) {
-    c.round_rect(
+    c.fill(
         Rect {
             left: TRACK_LEFT,
-            top: BODY_TOP + 6,
-            right: TRACK_LEFT + 8,
-            bottom: BODY_BOTTOM - 6,
+            top: BODY_TOP,
+            right: RIGHT,
+            bottom: BODY_BOTTOM,
         },
-        4,
-        SURFACE_MUTED,
-        SURFACE_MUTED,
+        TRACK,
     );
+    c.blit(1333, BODY_TOP + 6, SCROLL_ARROW_SIZE, SCROLL_UP);
+    c.blit(1333, BODY_BOTTOM - 11, SCROLL_ARROW_SIZE, SCROLL_DOWN);
     if count <= BODY_ROWS as usize {
         return;
     }
-    let track_top = BODY_TOP + 10;
-    let track_bottom = BODY_BOTTOM - 10;
+    let track_top = BODY_TOP + 12;
+    let track_bottom = BODY_BOTTOM - 12;
     let span = (track_bottom - track_top) as f32;
-    let thumb = (span * BODY_ROWS as f32 / count as f32).max(28.0);
+    let thumb = (span * BODY_ROWS as f32 / count as f32).max(18.0);
     let max = (count as i32 - BODY_ROWS) * ROW_H;
-    let position =
-        track_top as f32 + (span - thumb) * (shell.scroll.min(max) as f32 / max.max(1) as f32);
+    let position = track_top as f32
+        + (span - thumb) * (shell.scroll.min(max) as f32 / max.max(1) as f32);
     let top = position as i32;
+    // Il pollice dell'originale è largo due pixel a x 1337, grigio 133 con la
+    // prima e l'ultima riga più chiare (147).
     let bottom = top + thumb as i32;
-    c.round_rect(
+    c.fill(
         Rect {
-            left: TRACK_LEFT + 1,
+            left: TRACK_LEFT + 7,
             top,
-            right: TRACK_LEFT + 7,
+            right: TRACK_LEFT + 9,
             bottom,
         },
-        3,
-        SCROLL_BODY,
         SCROLL_BODY,
     );
+    c.hline(TRACK_LEFT + 7, TRACK_LEFT + 9, top, SCROLL_EDGE);
+    c.hline(TRACK_LEFT + 7, TRACK_LEFT + 9, bottom - 1, SCROLL_EDGE);
 }
 
 /// Barra dei comandi. Senza una riga scelta restano attivi solo «Nuovo…» e OK,
@@ -644,65 +569,15 @@ fn commands(shell: &mut Shell, c: &Canvas, rows: &[Row]) {
             Some(act),
         )
     };
-    button(
-        hits,
-        LEFT,
-        LEFT + 140,
-        if active {
-            "Registra pagamento"
-        } else {
-            "Registra tutti"
-        },
-        true,
-        Act::SchedulePay(selected),
-    );
-    button(
-        hits,
-        320,
-        470,
-        "Modifica dettagli",
-        false,
-        Act::ScheduleEdit(selected),
-    );
-    button(
-        hits,
-        482,
-        620,
-        "Ignora operazione",
-        false,
-        Act::ScheduleSkip(selected),
-    );
-    // Anche da spenti i tre comandi restano aree vive: il clic spiega che
-    // manca una scadenza invece di cadere nel vuoto.
-    if !active {
-        hits.add(
-            LEFT,
-            COMMAND_TOP,
-            LEFT + 96,
-            COMMAND_TOP + 20,
-            Act::SchedulePay(selected),
-        );
-        hits.add(
-            320,
-            COMMAND_TOP,
-            470,
-            COMMAND_TOP + 20,
-            Act::ScheduleEdit(selected),
-        );
-        hits.add(
-            482,
-            COMMAND_TOP,
-            620,
-            COMMAND_TOP + 20,
-            Act::ScheduleSkip(selected),
-        );
-    }
+    button(hits, LEFT, LEFT + 96, if active { "Reg. pagamento" } else { "Registra tutti" }, false, Act::SchedulePay(selected));
+    button(hits, 350, 446, "Mo&difica dettagli", false, Act::ScheduleEdit(selected));
+    button(hits, 450, 546, "Ignora operazione", false, Act::ScheduleSkip(selected));
     c.flat_button(
         hits,
         Rect {
-            left: 632,
+            left: 551,
             top: COMMAND_TOP,
-            right: 720,
+            right: 602,
             bottom: COMMAND_TOP + 20,
         },
         "Nuovo...",
@@ -711,49 +586,18 @@ fn commands(shell: &mut Shell, c: &Canvas, rows: &[Row]) {
         true,
         Some(Act::ScheduleNew),
     );
-    c.flat_button(
-        hits,
-        Rect {
-            left: 1240,
-            top: COMMAND_TOP,
-            right: 1336,
-            bottom: COMMAND_TOP + 20,
-        },
-        "OK",
-        COMMAND_TOP + 5,
-        false,
-        true,
-        Some(Act::ScheduleOk),
-    );
+    c.hline(LEFT, RIGHT + 1, RULE_TOP, RULE);
 }
 
 /// Icona della riga: la freccia sottile nel riquadro nero, ritagliata dalla
 /// cattura certificata a (165, riga+4). Il fondo crema dell'immagine è
 /// sentinella, così sulla riga scelta prende il giallo della selezione.
-fn icon(c: &Canvas, top: i32, kind: Kind, selected: bool) {
-    let (glyph, ink) = match kind {
-        Kind::Payment => ("−", NEGATIVE),
-        Kind::Deposit => ("+", POSITIVE),
-        Kind::Transfer => ("⇄", ACCENT),
+fn icon(hdc: Hdc, top: i32, kind: Kind, selected: bool) {
+    let art = match kind {
+        Kind::Payment => ROW_PAYMENT,
+        Kind::Deposit => ROW_DEPOSIT,
+        Kind::Transfer => ROW_TRANSFER,
     };
-    let bg = if selected { SURFACE } else { SURFACE_MUTED };
-    c.round_rect(
-        Rect {
-            left: ROW_ICON_X,
-            top: top + ROW_ICON_TOP,
-            right: ROW_ICON_X + 18,
-            bottom: top + ROW_ICON_TOP + 18,
-        },
-        9,
-        bg,
-        bg,
-    );
-    c.text_center(
-        ROW_ICON_X,
-        ROW_ICON_X + 18,
-        top + ROW_ICON_TOP + 3,
-        glyph,
-        Style::Small,
-        ink,
-    );
+    let bg = if selected { SELECTED } else { CREAM };
+    blit_keyed(hdc, ROW_ICON_X, top + ROW_ICON_TOP, ROW_ICON_SIZE, art, bg);
 }

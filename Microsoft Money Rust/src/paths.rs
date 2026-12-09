@@ -23,12 +23,8 @@ impl Env for ProcessEnv {
     }
 }
 
-/// Nome della cartella dati e della cartella d'installazione.
-const DATA_NAME: &str = "Cifra";
-const LEGACY_DATA_NAME: &str = "Money2000Rust";
-
 /// Cartella dati: `MONEY2000RUST_HOME` vince su tutto (serve alle prove e a
-/// più archivi), poi `%LOCALAPPDATA%\Cifra`, altrimenti la cartella
+/// più archivi), poi `%LOCALAPPDATA%\Money2000Rust`, altrimenti la cartella
 /// temporanea.
 pub fn data_dir_from(env: &dyn Env) -> PathBuf {
     if let Some(home) = env.get("MONEY2000RUST_HOME") {
@@ -40,31 +36,15 @@ pub fn data_dir_from(env: &dyn Env) -> PathBuf {
         .get("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    base.join(DATA_NAME)
+    base.join("Money2000Rust")
 }
 
 /// Cartella dati dell'utente.
 pub fn data_dir() -> PathBuf {
-    let current = data_dir_from(&ProcessEnv);
-    if std::env::var_os("MONEY2000RUST_HOME").is_some() {
-        return current;
-    }
-    // Migrazione una tantum: la cartella del vecchio nome viene rinominata
-    // solo quando la nuova non esiste ancora.
-    if !current.exists() {
-        if let Some(base) = current.parent() {
-            let legacy = base.join(LEGACY_DATA_NAME);
-            if legacy.exists() {
-                if std::fs::rename(&legacy, &current).is_err() {
-                    return legacy;
-                }
-            }
-        }
-    }
-    current
+    data_dir_from(&ProcessEnv)
 }
 
-/// Installazione per utente: `%LOCALAPPDATA%\Programs\Cifra`, con ripiego
+/// Installazione per utente: `%LOCALAPPDATA%\Programs\Money2000`, con ripiego
 /// su `%USERPROFILE%\AppData\Local` quando `LOCALAPPDATA` non c'è.
 pub fn install_dir_from(env: &dyn Env) -> PathBuf {
     let base = env
@@ -75,7 +55,7 @@ pub fn install_dir_from(env: &dyn Env) -> PathBuf {
                 .map(|profile| PathBuf::from(profile).join("AppData").join("Local"))
         })
         .unwrap_or_else(std::env::temp_dir);
-    base.join("Programs").join(DATA_NAME)
+    base.join("Programs").join("Money2000")
 }
 
 /// Cartella di installazione predefinita, per utente.
@@ -109,7 +89,7 @@ mod tests {
         let vars = env(&[("LOCALAPPDATA", LOCAL)]);
         assert_eq!(
             data_dir_from(&vars),
-            PathBuf::from(LOCAL).join("Cifra")
+            PathBuf::from(LOCAL).join("Money2000Rust")
         );
     }
 
@@ -124,7 +104,7 @@ mod tests {
         let vars = env(&[("LOCALAPPDATA", LOCAL), ("MONEY2000RUST_HOME", "  ")]);
         assert_eq!(
             data_dir_from(&vars),
-            PathBuf::from(LOCAL).join("Cifra")
+            PathBuf::from(LOCAL).join("Money2000Rust")
         );
     }
 
@@ -133,7 +113,7 @@ mod tests {
         let vars = env(&[("LOCALAPPDATA", LOCAL)]);
         assert_eq!(
             install_dir_from(&vars),
-            PathBuf::from(LOCAL).join("Programs").join("Cifra")
+            PathBuf::from(LOCAL).join("Programs").join("Money2000")
         );
     }
 
@@ -146,7 +126,7 @@ mod tests {
                 .join("AppData")
                 .join("Local")
                 .join("Programs")
-                .join("Cifra")
+                .join("Money2000")
         );
     }
 
@@ -155,11 +135,11 @@ mod tests {
         let vars = env(&[]);
         assert_eq!(
             data_dir_from(&vars),
-            std::env::temp_dir().join("Cifra")
+            std::env::temp_dir().join("Money2000Rust")
         );
         assert_eq!(
             install_dir_from(&vars),
-            std::env::temp_dir().join("Programs").join("Cifra")
+            std::env::temp_dir().join("Programs").join("Money2000")
         );
     }
 }

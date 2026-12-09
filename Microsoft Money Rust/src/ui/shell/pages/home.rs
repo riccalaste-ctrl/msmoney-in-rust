@@ -2,9 +2,6 @@
 
 use super::super::*;
 
-use chrono::NaiveDate;
-use crate::engine::reports;
-
 /// Le quattro colonne della Panoramica «Base», misurate sulla cattura
 /// certificata `screenshots/orig/home.png`: il filetto di ogni sezione è largo
 /// 277 px e le colonne distano 297 px. La colonna «Annunci» è la quarta.
@@ -37,709 +34,23 @@ impl Shell {
         for (mode, (top, bottom)) in VIEW_HITS.iter().enumerate() {
             self.hits.add(4, *top, 140, *bottom, Act::ViewMode(mode));
         }
-        // La Panoramica è una dashboard: le vecchie colonne restano solo nella
-        // vista «Personalizzata», dove l'utente sceglie le sezioni da tenere.
-        // «Base» mostra sei mesi, «Completa» l'anno intero.
-        if self.app.view_mode == 2 {
-            let sections = self.home_sections();
-            self.paint_home_base(hdc, sections);
-            let label = "Personalizza la Panoramica…";
-            text(hdc, self.fonts, 158, 680, label, Style::Body, INK);
-            let end = 158 + measure(hdc, self.fonts, Style::Body, label);
-            self.hits.add(158, 677, end + 4, 692, Act::Options);
-            return;
-        }
-        // La vista Base è la griglia di collegamenti certificata; la Completa
-        // aggiunge le sezioni operative e il grafico, ma conserva le stesse
-        // cinque colonne e lo stesso ordine della Panoramica di Money.
-        if self.app.view_mode == 0 {
-            self.paint_home_base(hdc, HOME_ALL_SECTIONS);
-            return;
-        }
-        self.paint_home_completa(hdc);
-    }
+        // Il collegamento in fondo alla colonna laterale apre il servizio in
+        // linea dell'originale; senza rete risponde come «MoneyZone».
+        self.hits
+            .add(4, 292, 140, 318, Act::OnlineMissing("MoneyCentral"));
 
-    /// Vista «Completa» precedente, tenuta come riferimento interno: la
-    /// Panoramica visibile usa le cinque colonne di Money.
-    #[allow(dead_code)]
-    fn paint_home_overview(&mut self, hdc: Hdc, months: usize) {
-        let f = self.fonts;
-        let left = 158;
-        let right = (self.client.right - 24).max(980);
-        let content = right - left;
-        let hero_right = left + (content * 59 / 100).max(560);
-        let side_left = hero_right + 16;
-        let top = 76;
-        let hero_bottom = 306;
-        let chart_top = 322;
-        let chart_bottom = 500;
-        let recent_top = 516;
-        let recent_bottom = 704;
-        let side_top = 322;
-        let side_middle = 486;
-        let side_bottom = 704;
-
-        self.soft_card(
-            hdc,
-            Rect {
-                left,
-                top,
-                right: hero_right,
-                bottom: hero_bottom,
-            },
-        );
-        self.soft_card(
-            hdc,
-            Rect {
-                left: side_left,
-                top,
-                right,
-                bottom: hero_bottom,
-            },
-        );
-
-        // ---------------------------------------------------------- hero
-        text(hdc, f, left + 24, top + 18, "PATRIMONIO NETTO", Style::Label, MUTED);
-        let value = money(&self.app, self.app.net_worth.net);
-        let value_style = if measure(hdc, f, Style::Display, &value) > hero_right - left - 56 {
-            Style::Number
-        } else {
-            Style::Display
-        };
-        text(hdc, f, left + 22, top + 33, &value, value_style, INK);
-        let delta = dashboard_net_worth_delta(&self.app);
-        let delta_text = match delta {
-            Some(delta) if delta.0 != 0 => format!(
-                "{} rispetto al mese scorso",
-                signed_money(&self.app, delta)
-            ),
-            _ => "Dati locali, aggiornati all'ultimo movimento".to_string(),
-        };
-        text(
-            hdc,
-            f,
-            left + 24,
-            top + 76,
-            &delta_text,
-            Style::Body,
-            delta.map(|v| if v.0 < 0 { NEGATIVE } else { POSITIVE }).unwrap_or(MUTED),
-        );
-        hline(hdc, left + 24, hero_right - 24, top + 106, BORDER);
-        text(hdc, f, left + 24, top + 120, "ATTIVITÀ", Style::Small, MUTED);
-        text(
-            hdc,
-            f,
-            left + 24,
-            top + 136,
-            &money(&self.app, self.app.net_worth.assets),
-            Style::Bold,
-            POSITIVE,
-        );
-        text(hdc, f, left + 178, top + 120, "PASSIVITÀ", Style::Small, MUTED);
-        text(
-            hdc,
-            f,
-            left + 178,
-            top + 136,
-            &money(&self.app, self.app.net_worth.liabilities),
-            Style::Bold,
-            NEGATIVE,
-        );
-        text(hdc, f, left + 320, top + 120, "CONTI", Style::Small, MUTED);
-        text(
-            hdc,
-            f,
-            left + 320,
-            top + 136,
-            &self.app.accounts.len().to_string(),
-            Style::Bold,
-            INK,
-        );
-        self.primary_button(
-            hdc,
-            Rect {
-                left: hero_right - 178,
-                top: top + 180,
-                right: hero_right - 22,
-                bottom: top + 208,
-            },
-            "Nuova operazione",
-            Act::TxNew,
-        );
-
-        // I conti principali dentro la stessa scheda: una barra relativa
-        // rende immediato il peso di ogni saldo, senza una tabella in più.
-        let accounts = dashboard_accounts(&self.app);
-        if hero_right - left > 610 && !accounts.is_empty() {
-            let account_x = left + 390;
-            let amount_right = hero_right - 24;
-            text(hdc, f, account_x, top + 18, "PRINCIPALI CONTI", Style::Label, MUTED);
-            let max = accounts
-                .iter()
-                .map(|(_, balance)| balance.units().abs())
-                .fold(1.0, f64::max);
-            for (index, (account, balance)) in accounts.iter().take(3).enumerate() {
-                let y = top + 42 + index as i32 * 28;
-                let color = account_color(account.kind);
-                let name = ellipsis(&account.name, hdc, f, Style::Body, 142);
-                text(hdc, f, account_x, y, &name, Style::Body, INK_SOFT);
-                text_right(
-                    hdc,
-                    f,
-                    amount_right,
-                    y,
-                    &money(&self.app, *balance),
-                    Style::Body,
-                    if balance.0 < 0 { NEGATIVE } else { INK },
-                );
-                self.progress(
-                    hdc,
-                    account_x,
-                    y + 17,
-                    176,
-                    balance.units().abs() / max,
-                    color,
-                );
+        match self.app.view_mode {
+            0 => self.paint_home_base(hdc, HOME_ALL_SECTIONS),
+            2 => {
+                let sections = self.home_sections();
+                self.paint_home_base(hdc, sections);
+                let label = "Personalizza la Panoramica…";
+                text(hdc, self.fonts, 158, 680, label, Style::Body, INK);
+                let end = 158 + measure(hdc, self.fonts, Style::Body, label);
+                self.hits.add(158, 677, end + 4, 692, Act::Options);
             }
+            _ => self.paint_home_completa(hdc),
         }
-
-        // ---------------------------------------------------------- conti
-        text(hdc, f, side_left + 20, top + 18, "Conti", Style::Heading, INK);
-        let all = "Tutti i conti";
-        let all_width = measure(hdc, f, Style::Body, all);
-        text(hdc, f, right - 20 - all_width, top + 22, all, Style::Body, ACCENT);
-        self.hits.add(right - 130, top + 16, right - 18, top + 38, Act::Go(Page::Accounts));
-        hline(hdc, side_left + 20, right - 20, top + 46, BORDER);
-        if accounts.is_empty() {
-            text(hdc, f, side_left + 20, top + 62, "Nessun conto ancora.", Style::Body, MUTED);
-        }
-        for (index, (account, balance)) in accounts.iter().take(4).enumerate() {
-            let y = top + 58 + index as i32 * 48;
-            Canvas::new(hdc, f).ellipse(
-                Rect {
-                    left: side_left + 22,
-                    top: y + 4,
-                    right: side_left + 34,
-                    bottom: y + 16,
-                },
-                account_color(account.kind),
-            );
-            let name = ellipsis(&account.name, hdc, f, Style::Bold, 245);
-            text(hdc, f, side_left + 44, y, &name, Style::Bold, INK);
-            text(hdc, f, side_left + 44, y + 17, account.kind.label(), Style::Small, MUTED);
-            text_right(
-                hdc,
-                f,
-                right - 20,
-                y + 4,
-                &money(&self.app, *balance),
-                Style::Bold,
-                if balance.0 < 0 { NEGATIVE } else { INK },
-            );
-            self.hits.add(
-                side_left + 16,
-                y - 3,
-                right - 16,
-                y + 34,
-                Act::OpenAccount(account.id),
-            );
-        }
-
-        // ------------------------------------------------------ cash flow
-        let flow = dashboard_cash_flow(&self.app, &self.app.month, months);
-        self.soft_card(
-            hdc,
-            Rect {
-                left,
-                top: chart_top,
-                right: hero_right,
-                bottom: chart_bottom,
-            },
-        );
-        text(hdc, f, left + 22, chart_top + 14, "Entrate e uscite", Style::Heading, INK);
-        let period = match (flow.first(), flow.last()) {
-            (Some(first), Some(last)) => format!(
-                "{} – {} · importi mensili",
-                month_label(&first.month),
-                month_label(&last.month)
-            ),
-            _ => format!("Ultimi {months} mesi · importi mensili"),
-        };
-        text(hdc, f, left + 22, chart_top + 34, &period, Style::Small, MUTED);
-        let span = format!("Saldo {}", money(
-            &self.app,
-            flow.iter().map(|m| m.inflow - m.outflow).sum::<Money>(),
-        ));
-        let span_width = measure(hdc, f, Style::Small, &span);
-        text(hdc, f, hero_right - 22 - span_width, chart_top + 34, &span, Style::Small, ACCENT_DARK);
-        let plot = Rect {
-            left: left + 64,
-            top: chart_top + 58,
-            right: hero_right - 22,
-            bottom: chart_bottom - 22,
-        };
-        self.paint_cash_flow(hdc, plot, &flow, chart_bottom - 10);
-
-        // ------------------------------------------------- movimenti recenti
-        self.soft_card(
-            hdc,
-            Rect {
-                left,
-                top: recent_top,
-                right: hero_right,
-                bottom: recent_bottom,
-            },
-        );
-        text(hdc, f, left + 22, recent_top + 14, "Movimenti recenti", Style::Heading, INK);
-        let see = "Vedi tutti";
-        let see_width = measure(hdc, f, Style::Small, see);
-        text(hdc, f, hero_right - 22 - see_width, recent_top + 17, see, Style::Small, ACCENT);
-        self.hits.add(hero_right - 110, recent_top + 10, hero_right - 18, recent_top + 32, Act::Go(Page::Register));
-        hline(hdc, left + 22, hero_right - 22, recent_top + 42, BORDER);
-        let recent = dashboard_recent(&self.app, 4);
-        if recent.is_empty() {
-            text(hdc, f, left + 22, recent_top + 58, "Nessun movimento recente.", Style::Body, MUTED);
-        }
-        for (index, view) in recent.iter().enumerate() {
-            let y = recent_top + 54 + index as i32 * 33;
-            text(hdc, f, left + 22, y, &date_it(view.tx.date), Style::Small, MUTED);
-            let payee = if view.tx.payee.is_empty() {
-                view.tx.memo.clone()
-            } else {
-                view.tx.payee.clone()
-            };
-            let payee = ellipsis(&payee, hdc, f, Style::Body, 290);
-            text(hdc, f, left + 94, y - 1, &payee, Style::Body, INK);
-            let detail = if view.category_name.is_empty() {
-                view.account_name.clone()
-            } else {
-                format!("{} · {}", view.account_name, view.category_name)
-            };
-            let detail = ellipsis(&detail, hdc, f, Style::Small, 360);
-            text(hdc, f, left + 94, y + 13, &detail, Style::Small, MUTED);
-            text_right(
-                hdc,
-                f,
-                hero_right - 22,
-                y,
-                &money(&self.app, view.tx.amount),
-                Style::Bold,
-                if view.tx.amount.0 < 0 { NEGATIVE } else { POSITIVE },
-            );
-            self.hits.add(
-                left + 16,
-                y - 3,
-                hero_right - 16,
-                y + 28,
-                Act::OpenAccount(view.tx.account_id),
-            );
-            if index + 1 < recent.len() {
-                hline(hdc, left + 22, hero_right - 22, y + 29, RULE);
-            }
-        }
-
-        // -------------------------------------------------------- scadenze
-        self.soft_card(
-            hdc,
-            Rect {
-                left: side_left,
-                top: side_top,
-                right,
-                bottom: side_middle,
-            },
-        );
-        text(hdc, f, side_left + 20, side_top + 14, "Prossime scadenze", Style::Heading, INK);
-        text(hdc, f, side_left + 20, side_top + 34, "Le prossime uscite programmate", Style::Small, MUTED);
-        let open = "Apri";
-        let open_width = measure(hdc, f, Style::Small, open);
-        text(hdc, f, right - 20 - open_width, side_top + 18, open, Style::Small, ACCENT);
-        self.hits.add(right - 80, side_top + 10, right - 18, side_top + 32, Act::Go(Page::Scheduled));
-        hline(hdc, side_left + 20, right - 20, side_top + 46, BORDER);
-        let scheduled = dashboard_scheduled(&self.app, 3);
-        if scheduled.is_empty() {
-            text(hdc, f, side_left + 20, side_top + 64, "Nessuna scadenza in programma.", Style::Body, MUTED);
-            self.secondary_button(
-                hdc,
-                Rect {
-                    left: side_left + 20,
-                    top: side_top + 88,
-                    right: side_left + 176,
-                    bottom: side_top + 116,
-                },
-                "Aggiungi scadenza",
-                Act::ScheduleNew,
-            );
-        }
-        for (index, item) in scheduled.iter().enumerate() {
-            let y = side_top + 58 + index as i32 * 34;
-            text(hdc, f, side_left + 20, y, &date_it(item.due_date), Style::Small, MUTED);
-            let name = ellipsis(&item.payee, hdc, f, Style::Body, 190);
-            text(hdc, f, side_left + 92, y - 1, &name, Style::Body, INK);
-            text_right(
-                hdc,
-                f,
-                right - 20,
-                y,
-                &money(&self.app, item.amount.abs()),
-                Style::Bold,
-                if item.amount.0 < 0 { NEGATIVE } else { POSITIVE },
-            );
-            self.hits.add(
-                side_left + 16,
-                y - 3,
-                right - 16,
-                y + 27,
-                Act::Go(Page::Scheduled),
-            );
-        }
-
-        // ------------------------------------------------------ suggerimenti
-        self.soft_card(
-            hdc,
-            Rect {
-                left: side_left,
-                top: side_middle + 16,
-                right,
-                bottom: side_bottom,
-            },
-        );
-        text(hdc, f, side_left + 20, side_middle + 30, "Suggerimenti", Style::Heading, INK);
-        Canvas::new(hdc, f).ellipse(
-            Rect {
-                left: side_left + 20,
-                top: side_middle + 58,
-                right: side_left + 44,
-                bottom: side_middle + 82,
-            },
-            ACCENT_SOFT,
-        );
-        text_center(hdc, f, side_left + 20, side_left + 44, side_middle + 64, "i", Style::Bold, ACCENT_DARK);
-        // Il suggerimento segue lo stato reale: chiedere «Crea un budget»
-        // quando il mese ne ha già uno sarebbe una contraddizione visibile.
-        let budget_total: Money = self.app.budget_rows.iter().map(|row| row.budget).sum();
-        let (tip_title, tip_body, tip_button) = if budget_total.is_zero() {
-            (
-                "Dai un ritmo al mese",
-                "Imposta un budget per categoria: Cifra confronta le spese reali senza inviare dati a servizi esterni.",
-                "Crea un budget",
-            )
-        } else {
-            (
-                "Budget sotto controllo",
-                "Hai già un budget per questo mese: Cifra confronta le spese reali e mostra quanto resta.",
-                "Apri il budget",
-            )
-        };
-        text(hdc, f, side_left + 56, side_middle + 56, tip_title, Style::Bold, INK);
-        for (index, line) in wrap_lines(
-            hdc,
-            f,
-            tip_body,
-            right - side_left - 80,
-            2,
-        )
-        .iter()
-        .enumerate()
-        {
-            text(hdc, f, side_left + 56, side_middle + 76 + index as i32 * 15, line, Style::Small, MUTED);
-        }
-        self.secondary_button(
-            hdc,
-            Rect {
-                left: side_left + 20,
-                top: side_middle + 126,
-                right: side_left + 152,
-                bottom: side_middle + 154,
-            },
-            tip_button,
-            Act::Go(Page::Budget),
-        );
-        text(hdc, f, side_left + 20, side_bottom - 22, "Tutto in locale: i tuoi dati restano sul PC.", Style::Small, MUTED);
-    }
-
-    fn paint_cash_flow(&mut self, hdc: Hdc, plot: Rect, flow: &[CashFlowMonth], label_y: i32) {
-        let f = self.fonts;
-        if flow.is_empty() {
-            text(hdc, f, plot.left + 8, plot.top + 20, "Nessun movimento nel periodo.", Style::Body, MUTED);
-            return;
-        }
-        let max = flow
-            .iter()
-            .flat_map(|month| [month.inflow.units().abs(), month.outflow.units().abs()])
-            .fold(1.0, f64::max);
-        record_geometry("grafico:area", plot);
-        for step in 0..=3 {
-            let y = plot.bottom - (plot.bottom - plot.top) * step / 3;
-            record_geometry(
-                format!("grafico:asse:{step}"),
-                Rect {
-                    left: plot.left,
-                    top: y,
-                    right: plot.right,
-                    bottom: y + 1,
-                },
-            );
-            hline(hdc, plot.left, plot.right, y, if step == 0 { BORDER } else { CHART_GRID });
-            let value = max * step as f64 / 3.0;
-            text_right(
-                hdc,
-                f,
-                plot.left - 8,
-                y - 5,
-                &axis_money(value),
-                Style::Small,
-                MUTED,
-            );
-        }
-        let slot = (plot.right - plot.left) / flow.len() as i32;
-        let bar = (slot / 3).clamp(7, 17);
-        let canvas = Canvas::new(hdc, f);
-        for (index, month) in flow.iter().enumerate() {
-            let center = plot.left + slot * index as i32 + slot / 2;
-            let inflow = (month.inflow.units().abs() / max * (plot.bottom - plot.top) as f64) as i32;
-            let outflow = (month.outflow.units().abs() / max * (plot.bottom - plot.top) as f64) as i32;
-            if inflow > 0 {
-                let rect = Rect {
-                    left: center - bar - 2,
-                    top: plot.bottom - inflow,
-                    right: center - 2,
-                    bottom: plot.bottom,
-                };
-                record_geometry(format!("grafico:barra:{index}:entrate"), rect);
-                canvas.round_rect(rect, bar / 2, ACCENT, ACCENT);
-            }
-            if outflow > 0 {
-                let rect = Rect {
-                    left: center + 2,
-                    top: plot.bottom - outflow,
-                    right: center + bar + 2,
-                    bottom: plot.bottom,
-                };
-                record_geometry(format!("grafico:barra:{index}:uscite"), rect);
-                canvas.round_rect(rect, bar / 2, CHART_ROSE, CHART_ROSE);
-            }
-            record_geometry(
-                format!("grafico:etichetta:{index}"),
-                Rect {
-                    left: center - slot / 2,
-                    top: label_y,
-                    right: center + slot / 2,
-                    bottom: label_y + 10,
-                },
-            );
-            text_center(
-                hdc,
-                f,
-                center - slot / 2,
-                center + slot / 2,
-                label_y,
-                &month_abbr(&month.month),
-                Style::Small,
-                MUTED,
-            );
-        }
-        // La legenda sta nella riga del titolo: dentro l'area del grafico
-        // coprirebbe le barre più alte del mese.
-        let legend = [("Entrate", ACCENT), ("Uscite", CHART_ROSE)];
-        let legend_top = plot.top - 42;
-        for (index, (label, color)) in legend.into_iter().enumerate() {
-            let x = plot.right - 142 + index as i32 * 72;
-            canvas.round_rect(
-                Rect {
-                    left: x,
-                    top: legend_top + 7,
-                    right: x + 8,
-                    bottom: legend_top + 15,
-                },
-                3,
-                color,
-                color,
-            );
-            text(hdc, f, x + 13, legend_top + 5, label, Style::Small, INK_SOFT);
-        }
-    }
-
-    /// Il cruscotto in fondo alla Panoramica: quattro misure del mese e sei
-    /// mesi di entrate/uscite. È l'unica parte nuova della pagina, sotto le
-    /// colonne Money, che restano intatte.
-    fn paint_home_dashboard(&mut self, hdc: Hdc) {
-        let f = self.fonts;
-        let right = 1320;
-        self.section(hdc, 158, 428, "Panoramica finanziaria", right);
-
-        let month = month_label(&self.app.month);
-        let income = self.app.month_income;
-        let expense = self.app.month_expense;
-        let net = income - expense;
-        let width = (right - 158 - 3 * 16) / 4;
-        let cards = [
-            (
-                format!("ENTRATE · {}", month.to_uppercase()),
-                money(&self.app, income),
-                "incassi del mese",
-                POSITIVE,
-            ),
-            (
-                "USCITE DEL MESE".to_string(),
-                format!("-{}", money(&self.app, expense)),
-                "pagamenti registrati",
-                NEGATIVE,
-            ),
-            (
-                "SALDO DEL MESE".to_string(),
-                money(&self.app, net),
-                "entrate meno uscite",
-                if net.0 < 0 { NEGATIVE } else { INK },
-            ),
-            (
-                "PATRIMONIO NETTO".to_string(),
-                money(&self.app, self.app.net_worth.net),
-                "attività meno passività",
-                INK,
-            ),
-        ];
-        for (index, (label, value, caption, color)) in cards.iter().enumerate() {
-            let x = 158 + index as i32 * (width + 16);
-            self.kpi(hdc, x, 458, width, label, value, caption, *color);
-        }
-
-        // Grafico del flusso di cassa: due serie, griglia leggera e mesi
-        // leggibili. La scheda occupa l'ultima fascia libera della pagina.
-        let card = Rect {
-            left: 158,
-            top: 550,
-            right,
-            bottom: 708,
-        };
-        self.soft_card(hdc, card);
-        text(hdc, f, 178, 564, "Entrate e uscite", Style::Heading, INK);
-        text(
-            hdc,
-            f,
-            178,
-            583,
-            "Ultimi sei mesi, importi mensili",
-            Style::Small,
-            MUTED,
-        );
-        let months: Vec<CashFlowMonth> = self
-            .app
-            .cashflow
-            .iter()
-            .rev()
-            .take(6)
-            .rev()
-            .cloned()
-            .collect();
-        if months.is_empty() {
-            text(
-                hdc,
-                f,
-                190,
-                630,
-                "Nessun movimento negli ultimi sei mesi.",
-                Style::Body,
-                MUTED,
-            );
-            return;
-        }
-        let plot_left = 196;
-        let plot_right = 1018;
-        let plot_top = 598;
-        let plot_bottom = 674;
-        let max = months
-            .iter()
-            .flat_map(|m| [m.inflow.units(), m.outflow.units()])
-            .fold(1.0f64, f64::max);
-        for step in 0..=3 {
-            let y = plot_bottom - (plot_bottom - plot_top) * step / 3;
-            hline(hdc, plot_left, plot_right, y, CHART_GRID);
-        }
-        hline(hdc, plot_left, plot_right, plot_bottom, BORDER);
-        let slot = (plot_right - plot_left) / months.len() as i32;
-        for (index, month) in months.iter().enumerate() {
-            let center = plot_left + slot * index as i32 + slot / 2;
-            let inflow = ((month.inflow.units() / max) * (plot_bottom - plot_top) as f64) as i32;
-            let outflow = ((month.outflow.units() / max) * (plot_bottom - plot_top) as f64) as i32;
-            let bar = (slot / 4).clamp(8, 18);
-            if inflow > 0 {
-                Canvas::new(hdc, f).round_rect(
-                    Rect {
-                        left: center - bar - 2,
-                        top: plot_bottom - inflow,
-                        right: center - 2,
-                        bottom: plot_bottom,
-                    },
-                    bar / 2,
-                    ACCENT,
-                    ACCENT,
-                );
-            }
-            if outflow > 0 {
-                Canvas::new(hdc, f).round_rect(
-                    Rect {
-                        left: center + 2,
-                        top: plot_bottom - outflow,
-                        right: center + bar + 2,
-                        bottom: plot_bottom,
-                    },
-                    bar / 2,
-                    CHART_ROSE,
-                    CHART_ROSE,
-                );
-            }
-            text_center(
-                hdc,
-                f,
-                center - slot / 2,
-                center + slot / 2,
-                680,
-                &month_label(&month.month),
-                Style::Small,
-                MUTED,
-            );
-        }
-        let legend = [("Entrate", ACCENT), ("Uscite", CHART_ROSE)];
-        for (index, (label, color)) in legend.into_iter().enumerate() {
-            let x = 1060 + index as i32 * 78;
-            Canvas::new(hdc, f).round_rect(
-                Rect {
-                    left: x,
-                    top: 602,
-                    right: x + 9,
-                    bottom: 611,
-                },
-                3,
-                color,
-                color,
-            );
-            text(hdc, f, x + 15, 600, label, Style::Small, INK);
-        }
-        let average = months
-            .iter()
-            .map(|m| m.inflow - m.outflow)
-            .sum::<Money>()
-            .split(months.len() as u32)
-            .0;
-        text(hdc, f, 1060, 630, "RISPARMIO MEDIO", Style::Label, MUTED);
-        text(
-            hdc,
-            f,
-            1060,
-            648,
-            &money(&self.app, average),
-            Style::Number,
-            if average.0 < 0 { NEGATIVE } else { POSITIVE },
-        );
-        text(
-            hdc,
-            f,
-            1060,
-            678,
-            "La media degli ultimi sei mesi",
-            Style::Small,
-            MUTED,
-        );
     }
 
     /// La Panoramica «Base»: quattro colonne, nessun grafico e nessun riquadro
@@ -914,20 +225,6 @@ impl Shell {
     fn paint_home_completa(&mut self, hdc: Hdc) {
         let f = self.fonts;
 
-        // Cinque colonne, cinque superfici: la struttura della Panoramica
-        // originale resta leggibile, ma ogni gruppo è una card del redesign.
-        for (left, right) in [(148, 383), (386, 621), (624, 859), (862, 1097), (1100, 1335)] {
-            self.soft_card(
-                hdc,
-                Rect {
-                    left,
-                    top: 70,
-                    right,
-                    bottom: 510,
-                },
-            );
-        }
-
         self.section(hdc, 158, 82, "Operazioni frequenti", 375);
         // L'elenco dei collegamenti frequenti: Money lo riempie con le voci che
         // si usano di più. Prima qui compariva la frase dell'elenco vuoto
@@ -935,17 +232,90 @@ impl Shell {
         // stato che l'archivio dell'utente mostrava all'origine.
         let frequenti: [(&str, i32, Act); 3] = [
             ("Registrare un'operazione", 112, Act::TxNew),
-            ("Aggiungere un'operazione all'elenco", 134, Act::TxNew),
-            ("Trova un'operazione", 156, Act::Find),
+            ("Aggiungere un'operazione all'elenco", 127, Act::TxNew),
+            ("Trova un'operazione", 142, Act::Find),
         ];
         for (label, y, act) in frequenti {
             self.link(hdc, 158, y, label, act);
         }
 
+        self.section(hdc, 158, 167, "Situazione finanziaria corrente", 375);
+        text(hdc, f, 158, 187, "Passività correnti", Style::Body, INK);
         let today = chrono::Local::now().date_naive();
+        text(
+            hdc,
+            f,
+            158,
+            202,
+            &format!("In data {}", date_it(today)),
+            Style::Body,
+            INK,
+        );
+        // Gli importi vengono da `net_worth`, la stessa funzione del rendiconto
+        // Patrimonio: esclude il conto di investimento, come fa l'originale
+        // (RENDICONTI_ORIGINALE.md). Lo `snapshot` somma invece il saldo di
+        // tutti i conti aperti e sul riferimento contava la gamba di cassa
+        // degli investimenti come passività, facendo leggere −11.863,33 dove
+        // il rendiconto dice 1.001,30.
+        let worth = &self.app.net_worth;
+        text(hdc, f, 158, 222, "Patrimonio netto", Style::Body, INK);
+        text_right(
+            hdc,
+            f,
+            375,
+            222,
+            &money(&self.app, worth.net),
+            Style::Body,
+            if worth.net.0 < 0 { RED } else { GREEN },
+        );
+        text(hdc, f, 158, 238, "Attività", Style::Body, INK);
+        text_right(
+            hdc,
+            f,
+            375,
+            238,
+            &money(&self.app, worth.assets),
+            Style::Body,
+            INK,
+        );
+        text(hdc, f, 158, 254, "Passività", Style::Body, INK);
+        text_right(
+            hdc,
+            f,
+            375,
+            254,
+            &money(&self.app, worth.liabilities),
+            Style::Body,
+            RED,
+        );
+        let total = worth.assets.units() + worth.liabilities.units();
+        if total > 0.0 {
+            let bar_width = 217;
+            let assets_width = (bar_width as f64 * worth.assets.units() / total) as i32;
+            fill(
+                hdc,
+                Rect {
+                    left: 158,
+                    top: 274,
+                    right: 158 + assets_width,
+                    bottom: 282,
+                },
+                GREEN,
+            );
+            fill(
+                hdc,
+                Rect {
+                    left: 158 + assets_width,
+                    top: 274,
+                    right: 158 + bar_width,
+                    bottom: 282,
+                },
+                RED,
+            );
+        }
 
-        // colonna 2 — centri finanziari
-        self.section(hdc, 396, 82, "Centri finanziari di Money", 613);
+        // colonna 2 — centri finanziari, riepilogo investimenti
+        self.section(hdc, 396, 82, "Vai ai centri finanziari di Money", 613);
         let links: [(&str, i32, Page); 6] = [
             ("Conti", 103, Page::Accounts),
             ("Pagamenti e depositi", 122, Page::Scheduled),
@@ -957,43 +327,60 @@ impl Shell {
         for (label, y, page) in links {
             self.link(hdc, 396, y, label, Act::Go(page));
         }
-        // colonna 3 — conti preferiti, come la Panoramica certificata
-        self.section(hdc, 634, 82, "Conti preferiti", 851);
-        text(hdc, f, 634, 104, "Conto", Style::Bold, INK);
-        text_right(hdc, f, 851, 104, "Saldo finale", Style::Bold, INK);
-        let mut row = 122;
-        for account in self.app.accounts.iter().take(3) {
-            let balance = self.app.db.balance(account.id).unwrap_or_default();
-            let shown = money(&self.app, balance);
-            let amount_width = measure(hdc, f, Style::Body, &shown);
-            let name = ellipsis(
-                &account.name,
-                hdc,
-                f,
-                Style::Body,
-                (851 - 634 - amount_width - 12).max(60),
-            );
-            text(hdc, f, 634, row, &name, Style::Body, INK);
+        self.section(hdc, 396, 236, "Riepilogo investimenti", 613);
+        let head = ellipsis("Investimento", hdc, f, Style::Bold, 60);
+        text(hdc, f, 396, 263, &head, Style::Bold, INK);
+        text_right(hdc, f, 543, 263, "Ultimo", Style::Bold, INK);
+        text_right(hdc, f, 613, 263, "Variazione", Style::Bold, INK);
+        let mut positions: Vec<(String, Price, Money)> = self
+            .app
+            .holdings
+            .iter()
+            .map(|h| (h.name.clone(), h.price, h.gain))
+            .collect();
+        positions.sort_by(|a, b| a.0.cmp(&b.0));
+        let mut y = 282;
+        for (name, price, gain) in positions.iter().take(3) {
+            let short = ellipsis(name, hdc, f, Style::Body, 66);
+            text(hdc, f, 396, y, &short, Style::Body, INK);
             text_right(
                 hdc,
                 f,
-                851,
-                row,
-                &shown,
+                543,
+                y,
+                &price_text(*price, &self.app.settings_currency),
                 Style::Body,
                 INK,
             );
-            let id = account.id;
-            self.hits.add(634, row - 3, 851, row + 12, Act::Account(id));
-            row += 18;
+            if !gain.is_zero() {
+                text_right(hdc, f, 613, y, &money(&self.app, *gain), Style::Body, INK);
+            }
+            y += 17;
         }
-        self.link(
-            hdc,
-            634,
-            row + 2,
-            "Vai all'elenco conti",
-            Act::Go(Page::Accounts),
-        );
+        self.section(hdc, 396, 353, "Aggiornamento Quotazioni in linea", 613);
+        // La sezione è il comando: un clic chiede i prezzi, come il
+        // collegamento dell'originale.
+        self.hits.add(396, 353, 613, 368, Act::UpdateQuotes);
+        let updated = if self.quotes_pending {
+            "Aggiornamento in corso…".to_string()
+        } else {
+            match self.app.db.setting(QUOTES_UPDATED_KEY) {
+                Some(stamp) => format!("Ultimo aggiornamento: {stamp}"),
+                None => "Nessun ultimo aggiornamento".to_string(),
+            }
+        };
+        text(hdc, f, 418, 366, &updated, Style::Small, GRAY);
+
+        // colonna 3 — conti giornalieri, due gruppi
+        let banks: Vec<Account> = self
+            .app
+            .accounts
+            .iter()
+            .filter(|a| a.kind == AccountKind::Bank)
+            .cloned()
+            .collect();
+        self.account_group(hdc, 634, 82, &banks, false);
+        self.account_group(hdc, 634, 189, &banks, true);
 
         // colonna 4 — promemoria e pagamenti
         self.section_icon(hdc, 872, 80, "Promemoria", 1089, Icon::Warning);
@@ -1028,13 +415,13 @@ impl Shell {
                 INK,
             );
             self.hits
-                .add(872, pay_y - 3, 1089, pay_y + 30, Act::Go(Page::Scheduled));
+                .add(872, pay_y - 3, 1089, pay_y + 12, Act::Go(Page::Scheduled));
             let amount = money(&self.app, item.amount);
-            let room = 1089 - 948;
+            let room = 1089 - measure(hdc, f, Style::Body, &amount) - 8 - 937;
             let name = ellipsis(&item.payee, hdc, f, Style::Body, room.max(40));
-            text(hdc, f, 948, pay_y, &name, Style::Body, INK);
-            text_right(hdc, f, 1089, pay_y + 16, &amount, Style::Body, INK);
-            pay_y += 38;
+            text(hdc, f, 937, pay_y, &name, Style::Body, INK);
+            text_right(hdc, f, 1089, pay_y, &amount, Style::Body, INK);
+            pay_y += 19;
         }
         let link_y = 368;
         self.link(
@@ -1057,20 +444,23 @@ impl Shell {
         if let Some(item) = next {
             let y = 414;
             text(hdc, f, 872, y, &date_it(item.due_date), Style::Body, INK);
-            let name = ellipsis(&item.payee, hdc, f, Style::Body, 1089 - 948);
-            text(hdc, f, 948, y, &name, Style::Body, INK);
             let amount = money(&self.app, item.amount);
-            text_right(hdc, f, 1089, y + 16, &amount, Style::Body, INK);
+            text_right(hdc, f, 1089, y, &amount, Style::Body, INK);
+            let label = format!("Trasferisci a: {}", item.payee);
+            let room = (1089 - measure(hdc, f, Style::Body, &amount) - 10 - 937).max(50);
+            for (i, line) in wrap_lines(hdc, f, &label, room, 3).iter().enumerate() {
+                text(hdc, f, 937, y + 14 * i as i32, line, Style::Body, INK);
+            }
         }
 
-        // colonna 5 — novità locali e suggerimenti
-        self.section_icon(hdc, 1110, 80, "Novità", 1327, Icon::Globe);
+        // colonna 5 — annunci e consigli
+        self.section_icon(hdc, 1110, 80, "Annunci", 1327, Icon::Globe);
         text(
             hdc,
             f,
             1110,
             102,
-            "Nessun annuncio da mostrare: Cifra",
+            "Click below to get the latest on personal",
             Style::Body,
             INK,
         );
@@ -1079,7 +469,7 @@ impl Shell {
             f,
             1110,
             115,
-            "funziona interamente sul tuo PC.",
+            "finance from MSN MoneyCentral.",
             Style::Body,
             INK,
         );
@@ -1087,124 +477,52 @@ impl Shell {
             hdc,
             f,
             1110,
-            140,
-            "Personalizza la Panoramica…",
+            138,
+            "Aggiorna informazioni via Internet",
             Style::Body,
-            ACCENT_DARK,
+            GREEN_DARK,
         );
-        let customize = "Personalizza la Panoramica…";
-        self.hits.add(
-            1108,
-            137,
-            1110 + measure(hdc, f, Style::Body, customize),
-            152,
-            Act::Options,
-        );
-
-        self.section_icon(hdc, 1110, 180, "Suggerimenti", 1327, Icon::Tip);
-        let budget_total: Money = self.app.budget_rows.iter().map(|row| row.budget).sum();
-        let budget_used: Money = self
-            .app
-            .budget_rows
-            .iter()
-            .filter(|row| row.actual.0 < 0)
-            .map(|row| row.actual.abs())
-            .sum();
-        if budget_total.is_zero() {
-            text(hdc, f, 1110, 203, "Imposta un budget mensile", Style::Bold, ACCENT_DARK);
-            text(
-                hdc,
-                f,
-                1110,
-                225,
-                "Confronta le spese reali con i tuoi",
-                Style::Body,
-                MUTED,
-            );
-            text(
-                hdc,
-                f,
-                1110,
-                238,
-                "limiti, senza fogli di calcolo.",
-                Style::Body,
-                MUTED,
-            );
-        } else {
-            let used = if budget_total.is_zero() {
-                0
-            } else {
-                (budget_used.units() / budget_total.units() * 100.0).round() as i32
-            };
-            text(
-                hdc,
-                f,
-                1110,
-                203,
-                &format!("Budget utilizzato al {used}%"),
-                Style::Bold,
-                if used > 100 { NEGATIVE } else { ACCENT_DARK },
-            );
-            text(
-                hdc,
-                f,
-                1110,
-                225,
-                "Spese e limiti a confronto.",
-                Style::Body,
-                MUTED,
-            );
-            text(
-                hdc,
-                f,
-                1110,
-                238,
-                "Tieni il mese sotto controllo.",
-                Style::Body,
-                MUTED,
-            );
-        }
-        text(hdc, f, 1110, 266, "Apri il budget", Style::Body, ACCENT_DARK);
-        self.hits.add(
-            1108,
-            263,
-            1110 + measure(hdc, f, Style::Body, "Apri il budget"),
-            278,
-            Act::Go(Page::Budget),
-        );
-
-        // Una lettura immediata del mese, sotto le cinque colonne: il grafico
-        // non sostituisce nessun blocco originale, aggiunge il contesto.
-        self.soft_card(
-            hdc,
-            Rect {
-                left: 148,
-                top: 526,
-                right: 1335,
-                bottom: 700,
-            },
-        );
-        text(hdc, f, 172, 542, "Entrate e uscite", Style::Heading, INK);
+        self.hits
+            .add(1108, 135, 1320, 150, Act::OnlineMissing("MoneyCentral"));
         text(
             hdc,
             f,
-            172,
-            566,
-            "Ultimi sei mesi · importi mensili",
-            Style::Body,
-            MUTED,
+            1132,
+            152,
+            "Nessun aggiornamento recente",
+            Style::Small,
+            GRAY,
         );
-        let flow = dashboard_cash_flow(&self.app, &self.app.month, 6);
-        self.paint_cash_flow(
+        self.section_icon(hdc, 1110, 180, "Consigli di Money", 1327, Icon::Tip);
+        text(
             hdc,
-            Rect {
-                left: 220,
-                top: 592,
-                right: 1312,
-                bottom: 672,
-            },
-            &flow,
-            686,
+            f,
+            1110,
+            203,
+            "Consigli di Money",
+            Style::Bold,
+            0x0033_0000,
+        );
+        self.hits.add(1108, 200, 1200, 216, Act::Advice);
+        text(hdc, f, 1110, 232, "Personalizza…", Style::Body, INK);
+        self.hits.add(1108, 229, 1190, 244, Act::Advice);
+        text(
+            hdc,
+            f,
+            1110,
+            258,
+            "Grazie a Money è possibile ricevere consigli",
+            Style::Body,
+            INK,
+        );
+        text(
+            hdc,
+            f,
+            1110,
+            271,
+            "personalizzati sulla gestione finanziaria.",
+            Style::Body,
+            INK,
         );
     }
 
@@ -1272,113 +590,6 @@ impl Shell {
         rows.truncate(3);
         rows
     }
-}
-
-/// I conti che compaiono nel riquadro «Principali conti» e nella colonna
-/// destra: saldo reale, non il saldo di apertura, e ordine per peso assoluto.
-fn dashboard_accounts(app: &MoneyApp) -> Vec<(Account, Money)> {
-    let mut rows: Vec<(Account, Money)> = app
-        .db
-        .listed_accounts()
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|account| {
-            app.db
-                .listed_balance(&account)
-                .ok()
-                .flatten()
-                .map(|balance| (account, balance))
-        })
-        .collect();
-    rows.sort_by_key(|(_, balance)| std::cmp::Reverse(balance.units().abs() as i64));
-    rows.truncate(4);
-    rows
-}
-
-fn dashboard_recent(app: &MoneyApp, limit: usize) -> Vec<TransactionView> {
-    let mut rows = app.db.transactions(&TxFilter::default()).unwrap_or_default();
-    rows.sort_by(|a, b| b.tx.date.cmp(&a.tx.date).then(b.tx.id.cmp(&a.tx.id)));
-    rows.truncate(limit);
-    rows
-}
-
-fn dashboard_scheduled(app: &MoneyApp, limit: usize) -> Vec<Scheduled> {
-    let today = crate::model::today().min(crate::model::month_bounds(&app.month).1);
-    let mut upcoming = Vec::new();
-    for mut item in app.db.scheduled().unwrap_or_default() {
-        if item.amount.0 >= 0 {
-            continue;
-        }
-        let mut guard = 0;
-        while item.due_date < today && guard < 240 {
-            if !item.advance() {
-                break;
-            }
-            guard += 1;
-        }
-        if item.due_date >= today {
-            upcoming.push(item);
-        }
-    }
-    upcoming.sort_by_key(|item| item.due_date);
-    upcoming.truncate(limit);
-    upcoming
-}
-
-/// Etichetta compatta per l'asse del grafico: i valori restano leggibili
-/// senza rubare spazio alle barre.
-fn axis_money(value: f64) -> String {
-    if value >= 1_000_000.0 {
-        format!("{:.0} Mln", value / 1_000_000.0)
-    } else if value >= 1_000.0 {
-        format!("{:.0} k", value / 1_000.0)
-    } else {
-        format!("{value:.0}")
-    }
-}
-
-/// Flusso di cassa del periodo che l'utente sta guardando, non di «oggi»:
-/// un archivio storico deve mostrare i mesi del registro, non mesi vuoti.
-fn dashboard_cash_flow(app: &MoneyApp, end_month: &str, months: usize) -> Vec<CashFlowMonth> {
-    let start_month = shift_month(end_month, -(months as i32 - 1));
-    let start = NaiveDate::parse_from_str(&format!("{start_month}-01"), "%Y-%m-%d")
-        .unwrap_or_else(|_| crate::model::today());
-    reports::cash_flow(&app.db, start, months).unwrap_or_default()
-}
-
-fn dashboard_net_worth_delta(app: &MoneyApp) -> Option<Money> {
-    let start = NaiveDate::parse_from_str(&format!("{}-01", app.month), "%Y-%m-%d").ok()?;
-    let previous = start.pred_opt()?;
-    let before = reports::net_worth_at(&app.db, previous).ok()?;
-    Some(app.net_worth.net - before.net)
-}
-
-fn signed_money(app: &MoneyApp, value: Money) -> String {
-    if value.0 > 0 {
-        format!("+{}", money(app, value))
-    } else {
-        money(app, value)
-    }
-}
-
-fn account_color(kind: AccountKind) -> u32 {
-    match kind {
-        AccountKind::Bank => AREA_CONTI,
-        AccountKind::Cash => ACCENT,
-        AccountKind::CreditCard => CHART_ROSE,
-        AccountKind::Investment => CHART_AMBER,
-        AccountKind::Loan => NEGATIVE,
-        AccountKind::Asset => CHART_INDIGO,
-        AccountKind::Invoice => CHART_SLATE,
-    }
-}
-
-fn month_abbr(month: &str) -> String {
-    month_label(month)
-        .chars()
-        .take(3)
-        .collect::<String>()
-        .to_uppercase()
 }
 
 /// Saldo della Panoramica. La valuta sta dopo il numero perché è così che

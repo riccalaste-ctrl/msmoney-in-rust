@@ -1,197 +1,137 @@
 {
   "root": {
-    "class": "#32770",
+    "class": "TemplateDialog",
     "title": "{{clrs=64}}",
     "rect": [
       0,
       0,
-      512,
-      312
+      511,
+      315
     ]
   },
   "elements": [
     {
       "index": 0,
-      "id": null,
-      "class": "ClassMoneyColorBox",
-      "text": "",
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "{{clrs=199,type=solid}}",
       "rect": [
         0,
-        276,
-        512,
-        36
+        255,
+        511,
+        33
       ]
     },
     {
       "index": 1,
-      "id": null,
-      "class": "ClassMoneyPushbutton",
-      "text": "&Chiudi",
+      "id": 1,
+      "class": "BUTTON",
+      "text": "&Chiudi{{clrs=1}}",
       "rect": [
-        71,
-        284,
+        70,
+        262,
         69,
-        20
+        18
       ]
     },
     {
       "index": 2,
-      "id": null,
-      "class": "ClassMoneyPushbutton",
-      "text": "&Opzioni",
+      "id": 1008,
+      "class": "BUTTON",
+      "text": "&Opzioni{{clrs=1}}",
       "rect": [
         146,
-        284,
+        262,
         69,
-        20
+        18
       ]
     },
     {
       "index": 3,
-      "id": null,
-      "class": "ClassMoneyColorBox",
-      "text": "",
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "{{clrs=20,type=solid}}",
       "rect": [
         0,
         0,
-        512,
-        42
+        511,
+        39
       ]
     },
     {
       "index": 4,
-      "id": null,
-      "class": "ClassMoneyPushbutton",
-      "text": "",
+      "id": 159,
+      "class": "BUTTON",
+      "text": "{{nofill, noframe, hbmp=left, vbmp=top}}",
       "rect": [
         6,
-        10,
+        9,
         57,
-        33
+        30
       ]
     },
     {
       "index": 5,
-      "id": null,
-      "class": "ClassMoneyColorBox",
-      "text": "",
+      "id": 65535,
+      "class": "BUTTON",
+      "text": "{{clrs=33,type=solid}}",
       "rect": [
         63,
-        5,
+        4,
         2,
-        33
+        30
       ]
     },
     {
       "index": 6,
-      "id": null,
-      "class": "ClassMoneyStatic",
-      "text": "Money Express",
+      "id": 1029,
+      "class": "STATIC",
+      "text": "Money Express{{fnts=2, clrs=75}}",
       "rect": [
-        71,
-        16,
+        70,
+        15,
         129,
-        20
+        18
       ]
     },
     {
       "index": 7,
-      "id": null,
-      "class": "ClassMoneyStatic",
-      "text": "Per immettere un'operazione direttamente in Money:",
+      "id": 65535,
+      "class": "STATIC",
+      "text": "Per immettere un'operazione direttamente in Money:{{fnts=1,clrs=75}}",
       "rect": [
         236,
         8,
         138,
-        33
+        30
       ]
     },
     {
       "index": 8,
-      "id": null,
-      "class": "ClassMoneyPushbutton",
-      "text": "&Nuova operazione",
+      "id": 1009,
+      "class": "BUTTON",
+      "text": "&Nuova operazione{{clrs=1}}",
       "rect": [
         386,
-        11,
+        10,
         122,
-        20
+        18
       ]
     },
     {
       "index": 9,
-      "id": null,
-      "class": "#32770",
+      "id": 1010,
+      "class": "STATIC",
       "text": "",
       "rect": [
         0,
-        42,
-        512,
-        234
-      ]
-    },
-    {
-      "index": 10,
-      "id": null,
-      "class": "ClassMoneyColorBox",
-      "text": "",
-      "rect": [
-        0,
-        42,
-        495,
-        286
-      ]
-    },
-    {
-      "index": 11,
-      "id": null,
-      "class": "ClassMoneyHtmlLite",
-      "text": "",
-      "rect": [
-        70,
-        42,
-        409,
-        275
-      ]
-    },
-    {
-      "index": 12,
-      "id": null,
-      "class": "MoneyHLLinkProxy",
-      "text": "",
-      "rect": [
-        70,
-        42,
-        1,
-        1
-      ]
-    },
-    {
-      "index": 13,
-      "id": null,
-      "class": "MoneyHLLinkProxy",
-      "text": "",
-      "rect": [
-        70,
-        42,
-        1,
-        1
-      ]
-    },
-    {
-      "index": 14,
-      "id": null,
-      "class": "MoneyHLLinkProxy",
-      "text": "",
-      "rect": [
-        70,
-        42,
-        1,
-        1
+        39,
+        511,
+        216
       ]
     }
   ],
-  "source": "assets/dialogs/mnyagent_130_controls.json",
-  "child_windows": 15,
-  "note": "Albero dei controlli runtime della finestra Money Express."
+  "source": "assets/dialogs.json + geometria template.rs",
+  "child_windows": 0,
+  "note": "Il guscio nativo disegna con GDI: non crea controlli Win32 figli. L2 usa il template, non un albero UIA inesistente."
 }

@@ -4,7 +4,6 @@
 //! titolo, dimensione in DLU e controlli con classe e stile Win32 veri. Il file
 //! `assets/dialogs.json` è incorporato nel binario, come nel catalogo.
 
-use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use serde::Deserialize;
@@ -61,22 +60,6 @@ pub struct TemplateControl {
 }
 
 static TEMPLATES: OnceLock<Vec<DialogTemplate>> = OnceLock::new();
-
-/// Dimensioni cliente misurate sulle catture originali. Il template dice i
-/// DLU, non l'ingombro reale della finestra: senza questa tabella il motore
-/// disegna un dialogo più piccolo e il ritaglio di parità prende anche la
-/// pagina che sta dietro.
-static CLIENTS: OnceLock<HashMap<String, [i32; 2]>> = OnceLock::new();
-
-pub fn dialog_client(module: &str, id: i64) -> Option<[i32; 2]> {
-    CLIENTS
-        .get_or_init(|| {
-            serde_json::from_str(include_str!("../../assets/dialog_clients.json"))
-                .unwrap_or_default()
-        })
-        .get(&format!("{module}:{id}"))
-        .copied()
-}
 
 pub fn templates() -> &'static [DialogTemplate] {
     TEMPLATES.get_or_init(|| {

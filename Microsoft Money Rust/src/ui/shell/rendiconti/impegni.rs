@@ -24,36 +24,12 @@ use super::*;
 /// Colonne della cattura: Data, Frequenza, Beneficiario, Conto, Categoria,
 /// Importo.
 const COLONNE: [Colonna; 6] = [
-    Colonna {
-        titolo: "Data",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Frequenza",
-        x: 76,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Beneficiario",
-        x: 163,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Conto",
-        x: 257,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Categoria",
-        x: 318,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Importo",
-        x: 401,
-        destra: false,
-    },
+    Colonna { titolo: "Data", x: 21, destra: false },
+    Colonna { titolo: "Frequenza", x: 76, destra: false },
+    Colonna { titolo: "Beneficiario", x: 163, destra: false },
+    Colonna { titolo: "Conto", x: 257, destra: false },
+    Colonna { titolo: "Categoria", x: 318, destra: false },
+    Colonna { titolo: "Importo", x: 401, destra: false },
 ];
 
 const FILETTI: [(i32, i32, i32); 1] = [(164, 17, 452)];
@@ -78,105 +54,33 @@ const MISURE: Misure = Misure {
 // ------------------------------------------------------------ fogli con righe
 
 const COLONNE_SCADENZE: [Colonna; 6] = [
-    Colonna {
-        titolo: "Data",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Frequenza",
-        x: 76,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Beneficiario",
-        x: 163,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Conto",
-        x: 257,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Categoria",
-        x: 318,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Importo",
-        x: 564,
-        destra: true,
-    },
+    Colonna { titolo: "Data", x: 21, destra: false },
+    Colonna { titolo: "Frequenza", x: 76, destra: false },
+    Colonna { titolo: "Beneficiario", x: 163, destra: false },
+    Colonna { titolo: "Conto", x: 257, destra: false },
+    Colonna { titolo: "Categoria", x: 318, destra: false },
+    Colonna { titolo: "Importo", x: 564, destra: true },
 ];
 
 const COLONNE_CARTE: [Colonna; 2] = [
-    Colonna {
-        titolo: "Carta",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Saldo",
-        x: 564,
-        destra: true,
-    },
+    Colonna { titolo: "Carta", x: 21, destra: false },
+    Colonna { titolo: "Saldo", x: 564, destra: true },
 ];
 
 const COLONNE_PRESTITI: [Colonna; 4] = [
-    Colonna {
-        titolo: "Prestito",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Capitale",
-        x: 300,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Tasso %",
-        x: 430,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Rate",
-        x: 564,
-        destra: true,
-    },
+    Colonna { titolo: "Prestito", x: 21, destra: false },
+    Colonna { titolo: "Capitale", x: 300, destra: true },
+    Colonna { titolo: "Tasso %", x: 430, destra: true },
+    Colonna { titolo: "Rate", x: 564, destra: true },
 ];
 
 const COLONNE_RATE: [Colonna; 6] = [
-    Colonna {
-        titolo: "N.",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Data",
-        x: 70,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Rata",
-        x: 300,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Interessi",
-        x: 430,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Capitale",
-        x: 560,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Residuo",
-        x: 690,
-        destra: true,
-    },
+    Colonna { titolo: "N.", x: 21, destra: false },
+    Colonna { titolo: "Data", x: 70, destra: false },
+    Colonna { titolo: "Rata", x: 300, destra: true },
+    Colonna { titolo: "Interessi", x: 430, destra: true },
+    Colonna { titolo: "Capitale", x: 560, destra: true },
+    Colonna { titolo: "Residuo", x: 690, destra: true },
 ];
 
 const FILETTI_RIGHE: [(i32, i32, i32); 1] = [(164, 17, 564)];
@@ -206,32 +110,21 @@ pub(super) fn paint(
     voce: usize,
     from: NaiveDate,
     to: NaiveDate,
-) -> (Periodo, bool) {
-    let oggi = crate::model::today();
+) -> Periodo {
+    let oggi = Local::now().date_naive();
     let foglio = match voce {
         0 => scadenzario(from, to),
-        1 => scadenze_del_mese(
-            &shell.scheduled,
-            &shell.app.accounts,
-            &shell.app.categories,
-            oggi,
-        ),
-        2 => carte(
-            &reports::net_worth_at(&shell.app.db, oggi).unwrap_or_default(),
-            oggi,
-        ),
+        1 => scadenze_del_mese(&shell.scheduled, &shell.app.accounts, &shell.app.categories, oggi),
+        2 => carte(&reports::net_worth_at(&shell.app.db, oggi).unwrap_or_default(), oggi),
         3 => condizioni_prestiti(&prestiti(&shell.app.db, &shell.app.accounts), oggi),
-        4 => rateizzazione(
-            &super::piani_prestiti(&shell.app.db, &shell.app.accounts),
-            oggi,
-        ),
+        4 => rateizzazione(&super::piani_prestiti(&shell.app.db, &shell.app.accounts), oggi),
         _ => {
             super::non_riprodotto(shell, c, 2, voce);
-            return (Periodo::Nessuno, false);
+            return Periodo::Nessuno;
         }
     };
     tabella::dipingi(c, &foglio);
-    (Periodo::Nessuno, foglio.ha_dati())
+    Periodo::Nessuno
 }
 
 /// «Scadenzario»: la griglia della cattura, senza righe.
@@ -265,10 +158,7 @@ fn scadenze_del_mese(
         .unwrap_or(primo);
     let mut righe = Vec::new();
     let mut totale = Money::ZERO;
-    for s in scadenze
-        .iter()
-        .filter(|s| s.due_date >= primo && s.due_date <= ultimo)
-    {
+    for s in scadenze.iter().filter(|s| s.due_date >= primo && s.due_date <= ultimo) {
         righe.push(Riga::Valori(vec![
             date_it(s.due_date),
             Unit::from_key(&s.recurrence).label().to_string(),
@@ -396,11 +286,7 @@ fn prestiti(db: &Db, conti: &[Account]) -> Vec<(Account, LoanTerms)> {
 }
 
 fn nome_conto(conti: &[Account], id: i64) -> String {
-    conti
-        .iter()
-        .find(|a| a.id == id)
-        .map(|a| a.name.clone())
-        .unwrap_or_default()
+    conti.iter().find(|a| a.id == id).map(|a| a.name.clone()).unwrap_or_default()
 }
 
 fn nome_categoria(categorie: &[Category], id: Option<i64>) -> String {
@@ -463,17 +349,14 @@ mod tests {
         assert_eq!(righe.len(), 3, "due scadenze del mese e il totale");
         match righe[0] {
             Riga::Valori(celle) => {
-                assert_eq!(
-                    celle,
-                    &vec![
-                        "02/11/2026".to_string(),
-                        "Mensile".to_string(),
-                        "Affitto".to_string(),
-                        "Fineco Corrente".to_string(),
-                        "Affitto".to_string(),
-                        "-700,00".to_string(),
-                    ]
-                );
+                assert_eq!(celle, &vec![
+                    "02/11/2026".to_string(),
+                    "Mensile".to_string(),
+                    "Affitto".to_string(),
+                    "Fineco Corrente".to_string(),
+                    "Affitto".to_string(),
+                    "-700,00".to_string(),
+                ]);
             }
             _ => panic!("la prima riga non è di dati"),
         }
@@ -508,22 +391,12 @@ mod tests {
     #[test]
     fn le_carte_sono_i_conti_carta_con_il_loro_saldo() {
         let mut nw = reports::NetWorth::default();
-        nw.accounts.push((
-            "Visa".into(),
-            AccountKind::CreditCard,
-            Money::from_cents(-12_345),
-        ));
-        nw.accounts.push((
-            "Fineco".into(),
-            AccountKind::Bank,
-            Money::from_cents(500_00),
-        ));
+        nw.accounts.push(("Visa".into(), AccountKind::CreditCard, Money::from_cents(-12_345)));
+        nw.accounts.push(("Fineco".into(), AccountKind::Bank, Money::from_cents(500_00)));
         let foglio = carte(&nw, giorno(2026, 11, 3));
         assert_eq!(foglio.righe.len(), 2, "la carta e il totale");
         match &foglio.righe[0] {
-            Riga::Valori(celle) => {
-                assert_eq!(celle, &vec!["Visa".to_string(), "-123,45".to_string()])
-            }
+            Riga::Valori(celle) => assert_eq!(celle, &vec!["Visa".to_string(), "-123,45".to_string()]),
             _ => panic!("la prima riga non è di dati"),
         }
         match &foglio.righe[1] {
@@ -550,15 +423,12 @@ mod tests {
         let prestiti = vec![(conto(4, "Auto", AccountKind::Loan), termini.clone())];
         let foglio = condizioni_prestiti(&prestiti, giorno(2026, 11, 3));
         match &foglio.righe[0] {
-            Riga::Valori(celle) => assert_eq!(
-                celle,
-                &vec![
-                    "Auto".to_string(),
-                    "12.000,00".to_string(),
-                    "6,50".to_string(),
-                    "36".to_string(),
-                ]
-            ),
+            Riga::Valori(celle) => assert_eq!(celle, &vec![
+                "Auto".to_string(),
+                "12.000,00".to_string(),
+                "6,50".to_string(),
+                "36".to_string(),
+            ]),
             _ => panic!("la prima riga non è di dati"),
         }
     }
@@ -576,10 +446,7 @@ mod tests {
             extra_payment: Money::ZERO,
             other_expenses: Money::ZERO,
         });
-        let foglio = rateizzazione(
-            &[(conto(4, "Auto", AccountKind::Loan), piano.clone())],
-            giorno(2026, 11, 3),
-        );
+        let foglio = rateizzazione(&[(conto(4, "Auto", AccountKind::Loan), piano.clone())], giorno(2026, 11, 3));
         assert_eq!(foglio.righe.len(), piano.len() + 1, "intestazione e rate");
         assert!(matches!(foglio.righe[0], Riga::Gruppo(ref nome) if nome == "Auto"));
         assert!(matches!(

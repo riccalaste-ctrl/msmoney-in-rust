@@ -8,10 +8,9 @@
   "command": "WM_COMMAND 9000",
   "capture_status": "catturata_replica",
   "source": "record_replica.py",
-  "exe_sha256": "a0f0bd90582d3d21dab6cd31e80001ac5712ab430ae563ccce2bbcd265281278",
+  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
   "geometry": {
     "scale": 1.5,
-    "scale_y": 1.5,
     "origin": [
       462,
       188
@@ -29,15 +28,12 @@
     "body_top": 188,
     "footer_y": 516
   },
-  "target_template_id": 131,
-  "dialog_state": "mapped",
-  "dialog_state_evidence": "screenshots\\ref\\mnyob99__130\\tree.json",
   "client": [
     1360,
     725
   ],
   "shot": "screenshots\\replica\\mnyob99__130\\shot.png",
-  "shot_sha256": "c23cc9d6761fd57d4e90255d16699f061722bdb6efd0d815d3c6c2648036f206",
+  "shot_sha256": "a8b995840ee97d5c451152b1e4150156337924f5c6cccec1474954f2130fcbb7",
   "tree": "screenshots\\replica\\mnyob99__130\\tree.json",
   "template": "screenshots\\replica\\mnyob99__130\\template.json",
   "controls": 9,
@@ -64,16 +60,16 @@
   },
   "l3": {
     "comparable": true,
-    "differing": 4258,
+    "differing": 62507,
     "total": 151380,
-    "percent": 2.8128,
+    "percent": 41.2915,
     "bbox": [
-      123,
-      40,
-      424,
-      335
+      0,
+      0,
+      435,
+      348
     ],
     "status": "differente"
   },
-  "captured_at": "2026-11-16T21:18:28+00:00"
+  "captured_at": "2026-11-13T20:21:18+00:00"
 }

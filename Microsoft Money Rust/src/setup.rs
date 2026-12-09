@@ -15,16 +15,17 @@ use std::path::{Path, PathBuf};
 
 use crate::install;
 
-pub const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Cifra";
-/// Chiave nostra, separata da qualsiasi installazione dell'originale.
-pub const APP_KEY: &str = r"Software\Cifra";
-pub const WINDOW_TITLE: &str = "Cifra";
+pub const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\MSMONEYV80";
+/// Chiave nostra: `HKCU\Software\Microsoft\Money\8.0` è dell'originale
+/// installato su questa macchina e non va né scritta né cancellata.
+pub const APP_KEY: &str = r"Software\Money2000Rust";
+pub const WINDOW_TITLE: &str = "Microsoft Money 2000";
 /// Associazione dei file dell'originale: doppio clic su un `.mny` apre la
 /// replica. La chiave `.mny` è nostra solo se punta al nostro ProgID.
 pub const MNY_KEY: &str = r"Software\Classes\.mny";
 pub const MBF_KEY: &str = r"Software\Classes\.mbf";
-pub const MONEY_PROGID: &str = "Cifra.mny";
-pub const PROGID_KEY: &str = r"Software\Classes\Cifra.mny";
+pub const MONEY_PROGID: &str = "Money2000.mny";
+pub const PROGID_KEY: &str = r"Software\Classes\Money2000.mny";
 
 pub const USAGE: &str = "\
 Uso:
@@ -153,7 +154,7 @@ pub fn registry_entries(target: &Path, bytes: u64, date: &str) -> Vec<RegistryEn
     vec![
         text(UNINSTALL_KEY, "DisplayName", WINDOW_TITLE.to_string()),
         text(UNINSTALL_KEY, "DisplayVersion", "8.0".to_string()),
-        text(UNINSTALL_KEY, "Publisher", "Cifra".to_string()),
+        text(UNINSTALL_KEY, "Publisher", "Microsoft".to_string()),
         text(
             UNINSTALL_KEY,
             "InstallLocation",
@@ -186,14 +187,14 @@ pub fn registry_entries(target: &Path, bytes: u64, date: &str) -> Vec<RegistryEn
         // Doppio clic su un archivio dell'originale: apre la replica.
         text(MNY_KEY, "", MONEY_PROGID.to_string()),
         text(MBF_KEY, "", MONEY_PROGID.to_string()),
-        text(PROGID_KEY, "", "Archivio personale Cifra".to_string()),
+        text(PROGID_KEY, "", "Archivio di Microsoft Money 2000".to_string()),
         text(
-            r"Software\Classes\Cifra.mny\DefaultIcon",
+            r"Software\Classes\Money2000.mny\DefaultIcon",
             "",
             format!("{},0", exe.display()),
         ),
         text(
-            r"Software\Classes\Cifra.mny\shell\open\command",
+            r"Software\Classes\Money2000.mny\shell\open\command",
             "",
             format!("\"{}\" \"%1\"", exe.display()),
         ),
@@ -308,13 +309,13 @@ pub fn uninstall(
 ) -> Result<Vec<String>, String> {
     if dir_given && !install::is_install_dir(target) {
         return Err(format!(
-            "{} non contiene un'installazione di Cifra",
+            "{} non contiene un'installazione di Microsoft Money 2000",
             target.display()
         ));
     }
     if !install::is_install_dir(target) && !host.registry_exists(UNINSTALL_KEY) {
         return Err(format!(
-            "Cifra non risulta installato in {}",
+            "Microsoft Money 2000 non risulta installato in {}",
             target.display()
         ));
     }
@@ -330,7 +331,7 @@ pub fn uninstall(
             .unwrap_or(false);
         let keep = if inside { Some(setup_exe) } else { None };
         let removed = install::remove_from(target, keep).map_err(|e| {
-            format!("{e:#}\n\nChiudere Cifra prima di disinstallare.")
+            format!("{e:#}\n\nChiudere Microsoft Money 2000 prima di disinstallare.")
         })?;
         for path in &removed {
             lines.push(format!("rimosso: {}", path.display()));
@@ -597,7 +598,7 @@ mod tests {
 
     #[test]
     fn le_voci_di_registro_sono_quelle_che_windows_mostra() {
-        let target = Path::new(r"C:\Users\Riccardo\AppData\Local\Programs\Cifra");
+        let target = Path::new(r"C:\Users\Riccardo\AppData\Local\Programs\Money2000");
         let entries = registry_entries(target, 4096, "20261030");
         assert_eq!(entries.len(), 21);
         let get = |key: &str, name: &str| {
@@ -607,12 +608,12 @@ mod tests {
                 .map(|entry| (entry.kind, entry.value.as_str()))
                 .unwrap_or_else(|| panic!("manca {key}\\{name}"))
         };
-        assert_eq!(get(UNINSTALL_KEY, "DisplayName"), ("REG_SZ", "Cifra"));
+        assert_eq!(get(UNINSTALL_KEY, "DisplayName"), ("REG_SZ", "Microsoft Money 2000"));
         assert_eq!(get(UNINSTALL_KEY, "InstallDate"), ("REG_SZ", "20261030"));
         assert_eq!(get(UNINSTALL_KEY, "EstimatedSize"), ("REG_DWORD", "4"));
         assert_eq!(get(UNINSTALL_KEY, "NoModify"), ("REG_DWORD", "1"));
         // Il percorso del programma è in System, il disinstallatore nella radice.
-        assert!(get(UNINSTALL_KEY, "InstallLocation").1.ends_with("Cifra"));
+        assert!(get(UNINSTALL_KEY, "InstallLocation").1.ends_with("Money2000"));
         assert_eq!(
             get(APP_KEY, "ExePath").1,
             install::installed_exe(target).display().to_string()
@@ -621,7 +622,7 @@ mod tests {
         // Doppio clic su un .mny: associazione e comando di apertura.
         assert_eq!(get(MNY_KEY, ""), ("REG_SZ", MONEY_PROGID));
         assert_eq!(get(MBF_KEY, ""), ("REG_SZ", MONEY_PROGID));
-        let command = get(r"Software\Classes\Cifra.mny\shell\open\command", "").1;
+        let command = get(r"Software\Classes\Money2000.mny\shell\open\command", "").1;
         assert!(command.contains(install::APP_EXE), "comando: {command}");
         assert!(command.contains("%1"), "comando: {command}");
     }

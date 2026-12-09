@@ -38,22 +38,19 @@ pub fn signed_totals(invoice: &Invoice) -> InvoiceTotals {
 
 /// Righe raggruppate per aliquota: (aliquota, imponibile, iva), aliquote crescenti.
 pub fn vat_breakdown(lines: &[InvoiceLine]) -> Vec<(f64, Money, Money)> {
-    // Il raggruppamento usa l'aliquota fissata a 1e-6 come chiave intera: due
-    // aliquote che differiscono per un bit di `f64` (22 e 22,000000000000004)
-    // finirebbero in due righe del registro IVA con lo stesso 22% stampato.
-    let mut groups: Vec<(i64, f64, Money, Money)> = Vec::new();
+    let mut groups: Vec<(f64, Money, Money)> = Vec::new();
     for line in lines {
-        let key = crate::arith::scale_decimal(line.vat_rate, 6) as i64;
-        match groups.iter_mut().find(|(k, ..)| *k == key) {
-            Some((_, _, taxable, vat)) => {
+        let rate = line.vat_rate;
+        match groups.iter_mut().find(|(r, _, _)| (*r - rate).abs() < 1e-9) {
+            Some((_, taxable, vat)) => {
                 *taxable += line.taxable();
                 *vat += line.vat();
             }
-            None => groups.push((key, line.vat_rate, line.taxable(), line.vat())),
+            None => groups.push((rate, line.taxable(), line.vat())),
         }
     }
-    groups.sort_by_key(|(k, ..)| *k);
-    groups.into_iter().map(|(_, rate, taxable, vat)| (rate, taxable, vat)).collect()
+    groups.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+    groups
 }
 
 /// Una riga del riepilogo IVA: aliquota, registro (vendite o acquisti),

@@ -7,353 +7,120 @@ impl Shell {
 
     pub(super) fn paint_register(&mut self, hdc: Hdc, client: Rect) {
         let f = self.fonts;
-        let right = client.right - 10;
-        let account_id = self.account;
-        let account = account_id
-            .and_then(|id| self.app.accounts.iter().find(|a| a.id == id))
-            .map(|a| a.name.clone())
-            .unwrap_or_else(|| "Registro".into());
-        let balance = account_id
-            .and_then(|id| self.app.db.balance(id).ok())
-            .unwrap_or_default();
-        let month = self.app.month.clone();
-        let latest_month = self
-            .register
-            .iter()
-            .map(|row| row.tx.date.format("%Y-%m").to_string())
-            .max()
-            .unwrap_or_else(|| month.clone());
-        let display_month = if self
-            .register
-            .iter()
-            .any(|row| row.tx.date.format("%Y-%m").to_string() == month)
-        {
-            month.clone()
-        } else {
-            latest_month
-        };
-        let mut inflow = Money::ZERO;
-        let mut outflow = Money::ZERO;
-        for row in &self.register {
-            if row.tx.date.format("%Y-%m").to_string() != display_month {
-                continue;
-            }
-            if row.tx.amount.0 < 0 {
-                outflow += row.tx.amount.abs();
-            } else {
-                inflow += row.tx.amount;
-            }
-        }
-        let count = self.register.len();
-        let table_bottom = if self.show_entry { 512 } else { 690 };
 
-        // ---------------------------------------------------------- testata
-        self.soft_card(
-            hdc,
-            Rect {
-                left: 156,
-                top: 76,
-                right,
-                bottom: 184,
-            },
-        );
-        text(hdc, f, 176, 92, "REGISTRO DEI CONTI", Style::Label, ACCENT_DARK);
-        text(hdc, f, 176, 108, &account, Style::Heading, INK);
-        text(
-            hdc,
-            f,
-            176,
-            136,
-            &format!(
-                "{} movimenti · saldo {} · {}",
-                count,
-                money(&self.app, balance),
-                month_label(&display_month)
-            ),
-            Style::Body,
-            MUTED,
-        );
-        self.primary_button(
-            hdc,
-            Rect {
-                left: 1120,
-                top: 94,
-                right: 1318,
-                bottom: 122,
-            },
-            "Nuova operazione",
-            Act::TxNew,
-        );
-        let toggle = if self.show_entry {
-            "Nascondi moduli"
-        } else {
-            "Mostra moduli"
-        };
-        self.secondary_button(
-            hdc,
-            Rect {
-                left: 1120,
-                top: 130,
-                right: 1318,
-                bottom: 158,
-            },
-            toggle,
+        // riga di filtro sopra la griglia
+        text(hdc, f, 174, 62, "Visualizza: tutte, per data", Style::Body, INK);
+        fill(hdc, Rect { left: 1213, top: 56, right: 1225, bottom: 68 }, WHITE);
+        hline(hdc, 1213, 1225, 56, HDR_EDGE);
+        hline(hdc, 1213, 1225, 67, HDR_EDGE);
+        vline(hdc, 1213, 56, 68, HDR_EDGE);
+        vline(hdc, 1224, 56, 68, HDR_EDGE);
+        let toggle = "Mostra moduli operazione";
+        text(hdc, f, 1230, 56, toggle, Style::Body, INK);
+        if self.show_entry {
+            text(hdc, f, 1215, 57, "X", Style::Small, INK);
+        }
+        // Il controllo comprende anche l'etichetta, non solo il quadratino:
+        // l'utente clicca la scritta, non un bersaglio di 12 px.
+        self.hits.add(
+            1213,
+            56,
+            1230 + measure(hdc, f, Style::Body, toggle),
+            68,
             Act::ToggleEntry,
         );
 
-        // ------------------------------------------------------------ mese
-        self.soft_card(
+        // intestazione della griglia
+        let top = 86;
+        fill(
             hdc,
-            Rect {
-                left: 156,
-                top: 196,
-                right,
-                bottom: 252,
-            },
+            Rect { left: 160, top, right: client.right - 10, bottom: 102 },
+            HDR_BAND,
         );
-        let kpis = [
-            ("ENTRATE DEL MESE", inflow, POSITIVE),
-            ("USCITE DEL MESE", outflow, NEGATIVE),
-            ("SALDO ATTUALE", balance, INK),
-        ];
-        for (index, (label, value, color)) in kpis.iter().enumerate() {
-            let x = 176 + index as i32 * 390;
-            text(hdc, f, x, 212, label, Style::Label, MUTED);
-            text(hdc, f, x, 228, &money(&self.app, *value), Style::Heading, *color);
-        }
+        hline(hdc, 160, client.right - 10, 102, HDR_EDGE);
+        text(hdc, f, 205, 90, "Num.", Style::Body, INK);
+        text(hdc, f, 346, 90, "Data", Style::Body, INK);
+        text(hdc, f, 542, 90, "Beneficiario", Style::Body, INK);
+        text(hdc, f, 714, 90, "C", Style::Body, INK);
+        text(hdc, f, 797, 90, "Pagamento", Style::Body, INK);
+        text(hdc, f, 986, 90, "Deposito", Style::Body, INK);
+        text(hdc, f, 1203, 90, "Saldo", Style::Body, INK);
+        // Le intestazioni ordinano la griglia, come nell'originale; il verso
+        // si inverte al secondo clic sulla stessa colonna.
+        self.hits.add_labeled(160, 86, 340, 102, Act::RegisterSort(0), "Num.");
+        self.hits.add_labeled(340, 86, 536, 102, Act::RegisterSort(1), "Data");
+        self.hits.add_labeled(536, 86, 710, 102, Act::RegisterSort(2), "Beneficiario");
+        self.hits.add_labeled(710, 86, 793, 102, Act::RegisterSort(3), "C");
+        self.hits.add_labeled(793, 86, 982, 102, Act::RegisterSort(4), "Pagamento");
+        self.hits.add_labeled(982, 86, 1199, 102, Act::RegisterSort(5), "Deposito");
+        self.hits.add_labeled(1199, 86, client.right - 10, 102, Act::RegisterSort(6), "Saldo");
 
-        // ---------------------------------------------------------- elenco
-        self.soft_card(
-            hdc,
-            Rect {
-                left: 156,
-                top: 268,
-                right,
-                bottom: table_bottom,
-            },
-        );
-        text(
-            hdc,
-            f,
-            176,
-            284,
-            "Visualizza: tutte, per data",
-            Style::Body,
-            MUTED,
-        );
-        let count_text = format!("{count} movimenti");
-        text_right(hdc, f, right - 20, 284, &count_text, Style::Small, MUTED);
-        let header_y = 314;
-        let header_rect = Rect {
-            left: 166,
-            top: header_y - 6,
-            right: right - 16,
-            bottom: header_y + 14,
-        };
-        fill(hdc, header_rect, SURFACE_MUTED);
-        let heads: [(&str, i32, bool); 5] = [
-            ("Data", 180, false),
-            ("Beneficiario", 300, false),
-            ("Categoria", 760, false),
-            ("Importo", 1100, true),
-            ("Saldo", right - 24, true),
-        ];
-        for (label, x, right_aligned) in heads {
-            if right_aligned {
-                text_right(hdc, f, x, header_y, label, Style::Small, MUTED);
-            } else {
-                text(hdc, f, x, header_y, label, Style::Small, MUTED);
-            }
-        }
-        self.hits.add_labeled(
-            166,
-            header_y - 6,
-            294,
-            header_y + 14,
-            Act::RegisterSort(1),
-            "Data",
-        );
-        self.hits.add_labeled(
-            294,
-            header_y - 6,
-            754,
-            header_y + 14,
-            Act::RegisterSort(2),
-            "Beneficiario",
-        );
-        self.hits.add_labeled(
-            754,
-            header_y - 6,
-            1090,
-            header_y + 14,
-            Act::RegisterSort(3),
-            "Categoria",
-        );
-        self.hits.add_labeled(
-            1090,
-            header_y - 6,
-            1224,
-            header_y + 14,
-            Act::RegisterSort(4),
-            "Importo",
-        );
-        self.hits.add_labeled(
-            1224,
-            header_y - 6,
-            right - 16,
-            header_y + 14,
-            Act::RegisterSort(6),
-            "Saldo",
-        );
-
-        let row_h = 26;
-        let view_top = header_y + 20;
-        let view_bottom = table_bottom - 36;
-        let visible_rows = ((view_bottom - view_top) / row_h).max(1) as usize;
-        let mut ordered: Vec<(usize, TransactionView)> = self
-            .register
-            .iter()
-            .cloned()
-            .enumerate()
-            .collect();
-        ordered.sort_by(|a, b| {
-            b.1.tx
-                .date
-                .cmp(&a.1.tx.date)
-                .then(b.1.tx.id.cmp(&a.1.tx.id))
-        });
-        let first = (self.scroll.max(0) as usize / row_h as usize)
-            .min(ordered.len().saturating_sub(visible_rows));
-        let mut y = view_top;
-        for (index, row) in ordered.iter().skip(first).take(visible_rows) {
-            if y + row_h > view_bottom {
-                break;
-            }
-            let selected = *index == self.register_selected;
-            if selected {
+        // righe
+        let view_top = REGISTER_TOP;
+        let view_bottom = 476;
+        let first = self.scroll / ROW_HEIGHT;
+        let mut index = first as usize;
+        let mut y = view_top - (self.scroll % ROW_HEIGHT);
+        while y + ROW_HEIGHT <= view_bottom && index < self.register.len() {
+            let row = self.register[index].clone();
+            if y + ROW_HEIGHT > view_top {
+                let selected = index == self.register_selected;
                 fill(
                     hdc,
-                    Rect {
-                        left: 166,
-                        top: y + 1,
-                        right: right - 16,
-                        bottom: y + row_h - 1,
-                    },
-                    ACCENT_SOFT,
+                    Rect { left: 160, top: y, right: client.right - 10, bottom: y + ROW_HEIGHT },
+                    if selected { 0x00CD_E0F5 } else { ROW_BG },
                 );
+                self.hits.add_labeled(
+                    160,
+                    y,
+                    client.right - 10,
+                    y + ROW_HEIGHT,
+                    Act::RegisterSelect(index),
+                    "Riga del registro",
+                );
+                hline(hdc, 160, client.right - 10, y + ROW_HEIGHT - 1, GRID);
+                let tx = &row.tx;
+                text_right(hdc, f, 337, y + 3, &date_it(tx.date), Style::Body, INK);
+                // I trasferimenti non hanno un beneficiario scritto: Money
+                // compone la riga dal conto di contropartita.
+                let label = if tx.payee.is_empty() && !row.transfer_name.is_empty() {
+                    let verso = if tx.amount.0 < 0 { "Trasferisci a : " } else { "Trasferisci da : " };
+                    format!("{verso}{}", row.transfer_name)
+                } else {
+                    tx.payee.clone()
+                };
+                let payee = ellipsis(&label, hdc, f, Style::Body, 250);
+                text(hdc, f, 439, y + 3, &payee, Style::Body, INK);
+                if tx.cleared {
+                    text(hdc, f, 714, y + 3, "C", Style::Body, INK);
+                }
+                if tx.amount.0 < 0 {
+                    let amount = money(&self.app, tx.amount.abs());
+                    text_right(hdc, f, 920, y + 3, &amount, Style::Body, INK);
+                } else {
+                    let amount = money(&self.app, tx.amount);
+                    text_right(hdc, f, 1094, y + 3, &amount, Style::Body, INK);
+                }
+                let balance = money(&self.app, row.running_balance);
+                text_right(hdc, f, 1324, y + 3, &balance, Style::Body, INK);
             }
-            let ink = y + 6;
-            text(hdc, f, 180, ink + 1, &date_it(row.tx.date), Style::Small, MUTED);
-            let payee = if row.tx.payee.is_empty() && !row.transfer_name.is_empty() {
-                format!(
-                    "{} : {}",
-                    if row.tx.amount.0 < 0 {
-                        "Trasferisci a"
-                    } else {
-                        "Trasferisci da"
-                    },
-                    row.transfer_name
-                )
-            } else {
-                row.tx.payee.clone()
-            };
-            text(
-                hdc,
-                f,
-                300,
-                ink,
-                &ellipsis(&payee, hdc, f, Style::Bold, 410),
-                Style::Bold,
-                INK,
-            );
-            let detail = if row.category_name.is_empty() {
-                row.account_name.clone()
-            } else {
-                row.category_name.clone()
-            };
-            text(
-                hdc,
-                f,
-                760,
-                ink + 1,
-                &ellipsis(&detail, hdc, f, Style::Small, 290),
-                Style::Small,
-                MUTED,
-            );
-            let amount = money(&self.app, row.tx.amount.abs());
-            text_right(
-                hdc,
-                f,
-                1100,
-                ink,
-                &amount,
-                Style::Bold,
-                if row.tx.amount.0 < 0 { NEGATIVE } else { POSITIVE },
-            );
-            text_right(
-                hdc,
-                f,
-                right - 24,
-                ink + 1,
-                &money(&self.app, row.running_balance),
-                Style::Small,
-                MUTED,
-            );
-            self.hits.add_labeled(
-                166,
-                y,
-                right - 16,
-                y + row_h,
-                Act::RegisterSelect(*index),
-                "Riga del registro",
-            );
-            hline(hdc, 166, right - 16, y + row_h, BORDER);
-            y += row_h;
+            y += ROW_HEIGHT;
+            index += 1;
         }
-        if self.register.is_empty() {
-            text_center(
-                hdc,
-                f,
-                166,
-                right - 16,
-                view_top + 58,
-                "Nessun movimento in questo conto",
-                Style::Heading,
-                MUTED,
-            );
-            text_center(
-                hdc,
-                f,
-                166,
-                right - 16,
-                view_top + 84,
-                "Registra la prima operazione per iniziare.",
-                Style::Body,
-                MUTED,
-            );
-            self.primary_button(
-                hdc,
-                Rect {
-                    left: 590,
-                    top: view_top + 104,
-                    right: 770,
-                    bottom: view_top + 132,
-                },
-                "Nuova operazione",
-                Act::TxNew,
-            );
-        }
-        hline(hdc, 166, right - 16, view_bottom + 4, BORDER);
-        text(hdc, f, 176, view_bottom + 14, "Saldo conto", Style::Small, MUTED);
-        text_right(
-            hdc,
-            f,
-            right - 24,
-            view_bottom + 12,
-            &money(&self.app, balance),
-            Style::Bold,
-            if balance.0 < 0 { NEGATIVE } else { INK },
-        );
+
+        // piè di pagina con i due saldi
+        hline(hdc, 160, client.right - 10, 476, GRID);
+        let balance = self
+            .account
+            .and_then(|id| self.app.db.balance(id).ok())
+            .unwrap_or_default();
+        text(hdc, f, 160, 490, "Saldo odierno:", Style::Body, INK);
+        text_right(hdc, f, 633, 492, &money(&self.app, balance), Style::Body, INK);
+        text_right(hdc, f, 1010, 492, "Saldo finale:", Style::Body, INK);
+        text_right(hdc, f, 1320, 492, &money(&self.app, balance), Style::Body, INK);
+        let euro = self.convert_euro(balance);
+        text_right(hdc, f, 633, 506, &euro, Style::Small, GRAY);
+        text_right(hdc, f, 1320, 506, &euro, Style::Small, GRAY);
 
         if self.show_entry {
             self.paint_entry_panel(hdc, client);
@@ -377,150 +144,120 @@ impl Shell {
         format_money(eur, "EUR")
     }
 
-    /// Pannello di inserimento compatto, con gli stessi campi e gli stessi
-    /// comandi del registro Money.
+    /// Pannello di inserimento sotto il registro: linguette, pulsanti e campi.
     pub(super) fn paint_entry_panel(&mut self, hdc: Hdc, client: Rect) {
         let f = self.fonts;
-        let right = client.right - 10;
-        let card = Rect {
-            left: 156,
-            top: 528,
-            right,
-            bottom: 708,
-        };
-        self.soft_card(hdc, card);
-        let entry = self.register_entry.clone();
-        let tabs = ["Preleva", "Deposito", "Trasferimento"];
-        for (kind, label) in tabs.into_iter().enumerate() {
-            let x = 176 + kind as i32 * 126;
-            let rect = Rect {
-                left: x,
-                top: 540,
-                right: x + 116,
-                bottom: 566,
-            };
-            if entry.kind == kind {
-                self.primary_button(hdc, rect, label, Act::RegisterTab(kind));
-            } else {
-                self.secondary_button(hdc, rect, label, Act::RegisterTab(kind));
-            }
-        }
-        let actions = [
-            ("Nuovo", Act::TxNew),
-            ("Modifica", Act::TxEdit(self.register_selected)),
-            ("Preleva frequenti", Act::FrequentWithdraw),
-            ("Opzioni…", Act::Options),
-        ];
-        for (index, (label, act)) in actions.into_iter().enumerate() {
-            let x = 640 + index as i32 * 112;
-            text(hdc, f, x, 548, label, Style::Body, ACCENT_DARK);
-            self.hits.add_labeled(x, 540, x + 100, 564, act, label);
-        }
-        let fields = [
-            (0, "Num.", 0, 0),
-            (2, "Importo", 1, 0),
-            (1, "Data", 2, 0),
-            (5, "Note", 0, 1),
-            (3, "Pagare a", 1, 1),
-            (4, "Categoria", 2, 1),
-        ];
-        for (index, label, row, column) in fields {
-            let x = if column == 0 { 176 } else { 700 };
-            let field_x = if column == 0 { 286 } else { 840 };
-            let field_w = if column == 0 { 360 } else { 330 };
-            let y = 584 + row * 28;
-            text(hdc, f, x, y + 4, label, Style::Small, MUTED);
-            let rect = Rect {
-                left: field_x,
-                top: y,
-                right: field_x + field_w,
-                bottom: y + 22,
-            };
-            self.entry_field(hdc, rect, entry.focus == Some(index));
-            let shown = ellipsis(entry.value(index), hdc, f, Style::Body, field_w - 16);
-            text(hdc, f, field_x + 8, y + 4, &shown, Style::Body, INK);
-            self.hits
-                .add_labeled(field_x, y, field_x + field_w, y + 22, Act::EntryFocus(index), label);
-        }
-        let account_label = if entry.kind == 2 {
-            "Conto destinazione"
-        } else {
-            "IVA"
-        };
-        let extra = if entry.kind == 2 {
-            entry.value(6).to_string()
-        } else {
-            entry.value(6).to_string()
-        };
-        let extra_rect = Rect {
-            left: 1190,
-            top: 584,
-            right: 1318,
-            bottom: 606,
-        };
-        self.entry_field(hdc, extra_rect, entry.focus == Some(6));
-        let extra_shown = if extra.is_empty() {
-            account_label.to_string()
-        } else {
-            ellipsis(&extra, hdc, f, Style::Body, 112)
-        };
-        text(
+        let top = 528;
+        fill(
             hdc,
-            f,
-            1198,
-            588,
-            &extra_shown,
-            Style::Body,
-            if extra.is_empty() { MUTED } else { INK },
+            Rect { left: 160, top: top - 10, right: client.right - 10, bottom: client.bottom },
+            CREAM,
         );
-        self.hits.add_labeled(
-            1190,
-            584,
-            1318,
-            606,
-            Act::EntryFocus(6),
-            account_label,
-        );
-        self.primary_button(
-            hdc,
-            Rect {
-                left: 1180,
-                top: 548,
-                right: 1318,
-                bottom: 576,
-            },
-            "Registra",
-            Act::EntrySave,
-        );
-        if !self.status.is_empty() {
-            text(
+        // linguette: riquadri bianchi con la scritta dentro
+        let tabs = [("Preleva", 160, 337), ("Deposito", 385, 530), ("Trasferimento", 562, 866)];
+        for (kind, (label, left, right)) in tabs.into_iter().enumerate() {
+            let tab_top = top - 12;
+            fill(
                 hdc,
-                f,
-                176,
-                690,
-                &ellipsis(&self.status, hdc, f, Style::Small, 900),
-                Style::Small,
-                MUTED,
+                Rect { left, top: tab_top, right, bottom: top + 6 },
+                if self.register_entry.kind == kind { 0x00F7_F3E4 } else { WHITE },
+            );
+            hline(hdc, left, right, tab_top, GRID);
+            hline(hdc, left, right, top + 5, GRID);
+            vline(hdc, left, tab_top, top + 6, GRID);
+            vline(hdc, right - 1, tab_top, top + 6, GRID);
+            text(hdc, f, left + 8, tab_top + 4, label, Style::Body, INK);
+            self.hits.add_labeled(
+                left,
+                tab_top,
+                right,
+                top + 6,
+                Act::RegisterTab(kind),
+                label,
             );
         }
-        text(
-            hdc,
-            f,
-            1040,
-            690,
-            "Invio registra · Tab cambia campo",
-            Style::Small,
-            MUTED,
-        );
-    }
 
-    fn entry_field(&self, hdc: Hdc, rect: Rect, focused: bool) {
-        Canvas::new(hdc, self.fonts).round_rect(
-            rect,
-            6,
-            SURFACE,
-            if focused { ACCENT } else { BORDER },
+        // pulsanti
+        let fields_y = top + 20;
+        let buttons = [
+            ("Nuovo", 174, 314, Act::TxNew),
+            ("Modifica", 322, 456, Act::TxEdit(self.register_selected)),
+        ];
+        for (label, left, right, act) in buttons {
+            fill(hdc, Rect { left, top: fields_y, right, bottom: fields_y + 16 }, WHITE);
+            hline(hdc, left, right, fields_y, GRID);
+            hline(hdc, left, right, fields_y + 15, GRID);
+            text(hdc, f, left + 4, fields_y + 3, label, Style::Body, INK);
+            self.hits.add(left, fields_y, right, fields_y + 16, act);
+        }
+        fill(hdc, Rect { left: 480, top: fields_y, right: 810, bottom: fields_y + 16 }, WHITE);
+        hline(hdc, 480, 810, fields_y + 15, GRID);
+        text(hdc, f, 484, fields_y + 3, "Preleva frequenti", Style::Body, INK);
+        self.hits.add_labeled(
+            480,
+            fields_y,
+            810,
+            fields_y + 16,
+            Act::FrequentWithdraw,
+            "Preleva frequenti",
         );
+        fill(hdc, Rect { left: 835, top: fields_y, right: 983, bottom: fields_y + 16 }, WHITE);
+        hline(hdc, 835, 983, fields_y + 15, GRID);
+        text(hdc, f, 839, fields_y + 3, "Opzioni…", Style::Body, GRAY);
+        self.hits.add(835, fields_y, 983, fields_y + 16, Act::Options);
+
+        let entry = self.register_entry.clone();
+        // Campi bianchi del pannello: i valori vengono dallo stato, non da
+        // didascalie. Il clic porta il fuoco e la tastiera scrive nel campo.
+        let mut fields = vec![
+            (0, 1090, 1200, fields_y, "Num."),
+            (1, 1090, 1200, fields_y + 20, "Data"),
+            (2, 1035, 1200, fields_y + 45, "Importo"),
+            (3, 250, 1010, fields_y + 57, "Pagare a"),
+            (4, 250, 1010, fields_y + 75, "Categoria"),
+            (5, 250, 1010, fields_y + 93, "Note"),
+        ];
+        if entry.kind == 2 {
+            fields.push((6, 250, 960, fields_y + 111, "Conto destinazione"));
+        } else {
+            fields.push((6, 1035, 1200, fields_y + 81, "IVA"));
+        }
+        for (index, left, right, row, label) in fields {
+            fill(hdc, Rect { left, top: row, right, bottom: row + 16 }, WHITE);
+            hline(hdc, left, right, row, HDR_EDGE);
+            hline(hdc, left, right, row + 15, HDR_EDGE);
+            vline(hdc, left, row, row + 16, HDR_EDGE);
+            vline(hdc, right - 1, row, row + 16, HDR_EDGE);
+            let shown = entry.value(index);
+            let clipped = ellipsis(shown, hdc, f, Style::Body, right - left - 12);
+            text(hdc, f, left + 5, row + 3, &clipped, Style::Body, INK);
+            if entry.focus == Some(index) {
+                let caret = left + 6 + measure(hdc, f, Style::Body, shown).min(right - left - 12);
+                fill(hdc, Rect { left: caret, top: row + 3, right: caret + 1, bottom: row + 14 }, INK);
+            }
+            self.hits.add_labeled(left, row, right, row + 16, Act::EntryFocus(index), label);
+        }
+
+        text(hdc, f, 1035, fields_y + 3, "Num.:", Style::Body, INK);
+        text(hdc, f, 1035, fields_y + 23, "Data:", Style::Body, INK);
+        text(hdc, f, 1000, fields_y + 48, "Importo:", Style::Body, INK);
+        if entry.kind == 2 {
+            text(hdc, f, 174, fields_y + 114, "Conto dest.:", Style::Body, INK);
+        } else {
+            text(hdc, f, 1000, fields_y + 84, "IVA:", Style::Body, INK);
+        }
+
+        text(hdc, f, 174, fields_y + 60, "Pagare a:", Style::Body, INK);
+        text(hdc, f, 174, fields_y + 78, "Categoria:", Style::Body, INK);
+        text(hdc, f, 174, fields_y + 96, "Note:", Style::Body, INK);
+
+        self.action_button(hdc, 1035, fields_y + 111, 165, "Registra", Act::EntrySave);
+        text(hdc, f, 174, client.bottom - 20, "Invio registra · Tab cambia campo", Style::Small, MUTED);
+        if !self.status.is_empty() {
+            text(hdc, f, 420, client.bottom - 20, &ellipsis(&self.status, hdc, f, Style::Small, 550), Style::Small, MUTED);
+        }
+
+        text_right(hdc, f, client.right - 20, client.bottom - 26, "Preleva", Style::Title, 0x00E4_E4E4);
     }
 
     pub(in crate::ui::shell) fn entry_active(&self) -> bool {
@@ -713,8 +450,11 @@ impl Shell {
                 &entry.memo,
             )
         } else {
-            let mut tx =
-                Transaction::new(source, date, if entry.kind == 1 { amount } else { -amount });
+            let mut tx = Transaction::new(
+                source,
+                date,
+                if entry.kind == 1 { amount } else { -amount },
+            );
             tx.number = entry.number.trim().to_string();
             tx.payee = entry.payee.trim().to_string();
             tx.category_id = category;
@@ -731,7 +471,8 @@ impl Shell {
                     tx.set_vat_user(typed);
                 }
             } else if !typed.is_zero() && !entry.vat_auto {
-                self.status = "La categoria non applica l'IVA: togliere l'importo IVA.".into();
+                self.status =
+                    "La categoria non applica l'IVA: togliere l'importo IVA.".into();
                 return true;
             }
             self.app
@@ -861,24 +602,14 @@ mod tests {
     #[test]
     fn il_pannello_salva_i_campi_digitati_nell_archivio() {
         let mut shell = registro();
-        let before = shell
-            .app
-            .db
-            .transactions(&TxFilter::default())
-            .unwrap()
-            .len();
+        let before = shell.app.db.transactions(&TxFilter::default()).unwrap().len();
         shell.register_entry.focus = Some(2);
         shell.register_entry.date = "01/01/2026".into();
         shell.register_entry.amount = "12,34".into();
         shell.register_entry.payee = "Prova L1".into();
         shell.register_entry.memo = "scritto dalla tastiera".into();
         assert!(shell.entry_save());
-        let after = shell
-            .app
-            .db
-            .transactions(&TxFilter::default())
-            .unwrap()
-            .len();
+        let after = shell.app.db.transactions(&TxFilter::default()).unwrap().len();
         assert_eq!(after, before + 1);
         let id = shell.register_selected_id.expect("riga salvata");
         let tx = shell.app.db.transaction(id).unwrap().expect("operazione");
@@ -915,12 +646,7 @@ mod tests {
             .unwrap()
             .expect("operazione");
         let incoming = outgoing.transfer_account_id.expect("contropartita");
-        let incoming = shell
-            .app
-            .db
-            .transaction(incoming)
-            .unwrap()
-            .expect("entrata");
+        let incoming = shell.app.db.transaction(incoming).unwrap().expect("entrata");
         assert!(outgoing.amount.0 < 0);
         assert!(incoming.amount.0 > 0);
         assert_eq!(incoming.transfer_account_id, Some(outgoing.id));
@@ -929,8 +655,11 @@ mod tests {
     #[test]
     fn il_pannello_calcola_l_iva_della_categoria_e_la_salva() {
         let mut shell = registro();
-        let mut category =
-            crate::model::Category::new("Fatture IVA", crate::model::CategoryKind::Income, None);
+        let mut category = crate::model::Category::new(
+            "Fatture IVA",
+            crate::model::CategoryKind::Income,
+            None,
+        );
         category.vat_rate = 20.0;
         shell.app.db.save_category(&mut category).unwrap();
         shell.categories = shell.app.db.categories().unwrap();
@@ -951,8 +680,11 @@ mod tests {
     #[test]
     fn il_pannello_salva_l_iva_scritta_a_mano_in_entrambi_i_campi() {
         let mut shell = registro();
-        let mut category =
-            crate::model::Category::new("Fatture IVA", crate::model::CategoryKind::Income, None);
+        let mut category = crate::model::Category::new(
+            "Fatture IVA",
+            crate::model::CategoryKind::Income,
+            None,
+        );
         category.vat_rate = 20.0;
         shell.app.db.save_category(&mut category).unwrap();
         shell.categories = shell.app.db.categories().unwrap();
@@ -972,27 +704,14 @@ mod tests {
     #[test]
     fn il_pannello_rifiuta_l_iva_di_una_categoria_senza_aliquota() {
         let mut shell = registro();
-        let before = shell
-            .app
-            .db
-            .transactions(&TxFilter::default())
-            .unwrap()
-            .len();
+        let before = shell.app.db.transactions(&TxFilter::default()).unwrap().len();
         shell.register_entry.focus = Some(6);
         shell.register_entry.date = "01/01/2026".into();
         shell.register_entry.amount = "12,34".into();
         shell.register_entry.vat = "2,00".into();
         assert!(shell.entry_save());
-        let after = shell
-            .app
-            .db
-            .transactions(&TxFilter::default())
-            .unwrap()
-            .len();
-        assert_eq!(
-            after, before,
-            "l'operazione con IVA non applicabile non si salva"
-        );
+        let after = shell.app.db.transactions(&TxFilter::default()).unwrap().len();
+        assert_eq!(after, before, "l'operazione con IVA non applicabile non si salva");
         assert!(
             shell.status.contains("non applica l'IVA"),
             "stato inatteso: {}",

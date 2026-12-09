@@ -306,7 +306,7 @@ impl Default for InvoiceSettings {
             vat: String::new(),
             tax_code: String::new(),
             iban: String::new(),
-            footer: "Documento generato da Cifra".into(),
+            footer: "Documento generato da Microsoft Money 2000".into(),
             terms: 30,
         }
     }

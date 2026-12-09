@@ -266,10 +266,7 @@ pub fn visible_text(text: &str) -> String {
                     tag.push(ch);
                 }
                 if tag.eq_ignore_ascii_case("br") || tag.eq_ignore_ascii_case("br/") {
-                    // Il `<br>` della risorsa è un a capo editoriale: separa il
-                    // titolo di un radio dal suo testo di aiuto. Appiattirlo a
-                    // spazio li faceva leggere come un'unica frase.
-                    out.push('\n');
+                    out.push(' ');
                 }
             } else {
                 out.push('<');
@@ -926,7 +923,7 @@ fn draw_template(ui: &mut egui::Ui, origin: Pos2, template: &DialogTemplate, sca
         painter,
         bar.shrink2(Vec2::new(6.0, 0.0)),
         if template.title.trim().is_empty() {
-            "Cifra"
+            "Microsoft Money"
         } else {
             &template.title
         },

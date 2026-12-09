@@ -5,8 +5,8 @@
     "rect": [
       0,
       0,
-      517,
-      298
+      481,
+      238
     ]
   },
   "elements": [
@@ -17,9 +17,9 @@
       "text": "&Per visualizzare i Consigli di Money relativi a un argomento, selezionare la casella corrispondente.",
       "rect": [
         10,
-        13,
+        12,
         468,
-        13
+        12
       ]
     },
     {
@@ -29,9 +29,9 @@
       "text": "",
       "rect": [
         10,
-        37,
+        34,
         210,
-        158
+        146
       ]
     },
     {
@@ -41,9 +41,9 @@
       "text": "Vi&sualizza i Consigli di Money nella Schermata principale",
       "rect": [
         10,
-        206,
+        190,
         286,
-        16
+        15
       ]
     },
     {
@@ -53,9 +53,9 @@
       "text": "%s{{fnts=2}}",
       "rect": [
         260,
-        37,
+        34,
         210,
-        20
+        18
       ]
     },
     {
@@ -65,9 +65,9 @@
       "text": "",
       "rect": [
         260,
-        65,
+        60,
         210,
-        136
+        126
       ]
     }
   ],

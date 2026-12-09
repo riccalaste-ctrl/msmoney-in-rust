@@ -167,11 +167,11 @@ fn i_percorsi_seguono_le_regole_di_windows() {
     ]);
     assert_eq!(
         paths::data_dir_from(&env),
-        PathBuf::from(local).join("Cifra")
+        PathBuf::from(local).join("Money2000Rust")
     );
     assert_eq!(
         paths::install_dir_from(&env),
-        PathBuf::from(local).join("Programs").join("Cifra")
+        PathBuf::from(local).join("Programs").join("Money2000")
     );
 
     // Senza LOCALAPPDATA si usa il profilo; MONEY2000RUST_HOME vince su tutto.
@@ -182,7 +182,7 @@ fn i_percorsi_seguono_le_regole_di_windows() {
             .join("AppData")
             .join("Local")
             .join("Programs")
-            .join("Cifra")
+            .join("Money2000")
     );
     let env = FakeEnv(vec![
         ("LOCALAPPDATA", OsString::from(local)),

@@ -5,8 +5,8 @@
     "rect": [
       0,
       0,
-      563,
-      411
+      562,
+      406
     ]
   },
   "elements": [
@@ -17,9 +17,9 @@
       "text": "Microsoft Money 2000",
       "rect": [
         14,
-        13,
+        12,
         226,
-        15
+        14
       ]
     },
     {
@@ -29,9 +29,9 @@
       "text": "Versione 8.0",
       "rect": [
         14,
-        28,
+        26,
         225,
-        15
+        14
       ]
     },
     {
@@ -41,9 +41,9 @@
       "text": "Copyright © 1991-1999 Microsoft Corporation",
       "rect": [
         14,
-        44,
+        40,
         246,
-        15
+        14
       ]
     },
     {
@@ -53,9 +53,9 @@
       "text": "Copyright ISV riga 1 e ... \n ... riga2",
       "rect": [
         14,
-        62,
+        57,
         273,
-        26
+        24
       ]
     },
     {
@@ -65,9 +65,9 @@
       "text": "{{clrs=7}}",
       "rect": [
         12,
-        94,
+        87,
         291,
-        80
+        74
       ]
     },
     {
@@ -77,9 +77,9 @@
       "text": "Versione di debug: %1",
       "rect": [
         21,
-        136,
+        126,
         228,
-        16
+        15
       ]
     },
     {
@@ -89,9 +89,9 @@
       "text": "Numero di serie: %1",
       "rect": [
         21,
-        154,
+        142,
         228,
-        16
+        15
       ]
     },
     {
@@ -101,9 +101,9 @@
       "text": "Source of Data:  The Annual Survey of Colleges of the College Board and Data Base, 1997-98.  Copyright © 1997-1998 College Entrance Examination Board. Tutti i diritti riservati.",
       "rect": [
         538,
-        177,
+        164,
         12,
-        13
+        12
       ]
     },
     {
@@ -113,9 +113,9 @@
       "text": "Dati sul Pensionamento forniti da: CCH Unemployment Insurance Reporter With Social Security, Vol. 1A, 12,217.  (c) CCH Incorporated, 1997",
       "rect": [
         538,
-        213,
+        196,
         12,
-        13
+        12
       ]
     },
     {
@@ -125,9 +125,9 @@
       "text": "",
       "rect": [
         537,
-        195,
+        180,
         12,
-        13
+        12
       ]
     },
     {
@@ -137,9 +137,9 @@
       "text": "",
       "rect": [
         540,
-        231,
+        213,
         12,
-        13
+        12
       ]
     },
     {
@@ -149,9 +149,9 @@
       "text": "Se non specificato diversamente, ogni riferimento a società, nomi, dati e indirizzi utilizzati nelle riproduzioni delle schermate e negli esempi è puramente casuale e ha il solo scopo di illustrare l'uso del prodotto Microsoft.",
       "rect": [
         12,
-        208,
+        192,
         531,
-        28
+        26
       ]
     },
     {
@@ -161,9 +161,9 @@
       "text": "<b>Attenzione.</b> Questo programma è tutelato dalle leggi sul copyright, dalle leggi sui diritti d'autore e dalle disposizioni dei trattati internazionali. {{html}}",
       "rect": [
         12,
-        265,
+        244,
         536,
-        28
+        26
       ]
     },
     {
@@ -173,9 +173,9 @@
       "text": "La riproduzione o distribuzione non autorizzata di questo programma, o parte di esso, sarà perseguibile civilmente e penalmente.",
       "rect": [
         12,
-        296,
+        273,
         538,
-        28
+        26
       ]
     },
     {
@@ -185,9 +185,9 @@
       "text": "Questa copia scadrà il:",
       "rect": [
         300,
-        21,
+        20,
         164,
-        15
+        14
       ]
     },
     {
@@ -197,9 +197,9 @@
       "text": "(vers. di valutaz.)",
       "rect": [
         336,
-        39,
+        36,
         129,
-        15
+        14
       ]
     },
     {
@@ -209,9 +209,9 @@
       "text": "OK",
       "rect": [
         468,
-        13,
+        12,
         82,
-        20
+        18
       ]
     },
     {
@@ -221,9 +221,9 @@
       "text": "&System Info...",
       "rect": [
         468,
-        39,
+        36,
         82,
-        20
+        18
       ]
     },
     {
@@ -233,9 +233,9 @@
       "text": "&Contratto Microsoft...",
       "rect": [
         394,
-        80,
+        74,
         156,
-        20
+        18
       ]
     },
     {
@@ -245,9 +245,9 @@
       "text": "&Informazioni sulla garanzia...",
       "rect": [
         394,
-        106,
+        98,
         156,
-        20
+        18
       ]
     },
     {
@@ -257,9 +257,9 @@
       "text": "&Registrazione in linea...",
       "rect": [
         394,
-        132,
+        122,
         156,
-        20
+        18
       ]
     }
   ],

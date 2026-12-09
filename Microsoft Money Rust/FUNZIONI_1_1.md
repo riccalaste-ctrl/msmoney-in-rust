@@ -1,6 +1,6 @@
 # Funzioni 1:1 - matrice
 
-> Generato da `tools/functions_matrix.py` il 2026-11-15. Non si modifica a mano: gli stati vengono da `tools/functions_overrides.json`.
+> Generato da `tools/functions_matrix.py` il 2026-11-13. Non si modifica a mano: gli stati vengono da `tools/functions_overrides.json`.
 
 ## Stato in una riga
 
@@ -114,8 +114,8 @@ I conteggi per modulo sono righe del corpus e includono le 2 non-funzioni elenca
 | Stato | Righe |
 |---|---:|
 | blocco interno | 1 |
-| compila | 2,547 |
-| da tradurre | 128,080 |
+| compila | 2,545 |
+| da tradurre | 128,082 |
 | label di switch | 1 |
 | thunk | 4,373 |
 

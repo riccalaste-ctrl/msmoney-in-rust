@@ -5,39 +5,35 @@
   "module": "mnyob99",
   "id": 12072,
   "title": "Importa",
-  "command": "flusso cmd:7010 / wait:0.4",
+  "command": "WM_COMMAND 9093",
   "capture_status": "catturata_replica",
   "source": "record_replica.py",
-  "exe_sha256": "a0f0bd90582d3d21dab6cd31e80001ac5712ab430ae563ccce2bbcd265281278",
+  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
   "geometry": {
     "scale": 1.5,
-    "scale_y": 1.625,
     "origin": [
-      457,
-      170
+      479,
+      227
     ],
     "size": [
-      446,
-      385
+      402,
+      270
     ],
     "crop": [
-      457,
-      170,
-      446,
-      385
+      479,
+      227,
+      402,
+      270
     ],
-    "body_top": 170,
-    "footer_y": 535
+    "body_top": 227,
+    "footer_y": 477
   },
-  "target_template_id": 12072,
-  "dialog_state": "mapped",
-  "dialog_state_evidence": "screenshots/ref/mnyob99__12072/shot.png",
   "client": [
     1360,
     725
   ],
   "shot": "screenshots\\replica\\mnyob99__12072\\shot.png",
-  "shot_sha256": "69484987e49d3431ec5a23853502e75fdcba4c084147ca2bec2c188aafa55c5c",
+  "shot_sha256": "d7d2332a51ad0de72fd9253b77f5cf825dbc9accdd8d58daa45f2da6d455b2e1",
   "tree": "screenshots\\replica\\mnyob99__12072\\tree.json",
   "template": "screenshots\\replica\\mnyob99__12072\\template.json",
   "controls": 16,
@@ -46,14 +42,14 @@
     "state": "screenshots\\ref\\mnyob99__12072\\state.json"
   },
   "l1": {
-    "status": "esatto",
+    "status": "dimensioni_diverse",
     "original_size": [
       446,
       385
     ],
     "replica_size": [
-      446,
-      385
+      402,
+      270
     ]
   },
   "l2": {
@@ -63,17 +59,9 @@
     "tree_elements": 18
   },
   "l3": {
-    "comparable": true,
-    "differing": 11817,
-    "total": 171710,
-    "percent": 6.882,
-    "bbox": [
-      11,
-      44,
-      437,
-      368
-    ],
-    "status": "differente"
+    "comparable": false,
+    "reason": "dimensioni (446, 385) != (402, 270)",
+    "status": "non_comparabile"
   },
-  "captured_at": "2026-11-16T21:18:28+00:00"
+  "captured_at": "2026-11-13T20:24:20+00:00"
 }

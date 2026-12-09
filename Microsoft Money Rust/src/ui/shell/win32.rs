@@ -16,12 +16,8 @@ pub(super) type Hicon = isize;
 pub(super) type Hcursor = isize;
 pub(super) type Hpen = isize;
 
-/// Allineamento del testo per `SetTextAlign`: ancoraggio a destra.
-pub(super) const TA_RIGHT: u32 = 0x0002;
-pub(super) const TA_TOP: u32 = 0x0000;
-
 #[repr(C)]
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Default)]
 pub(super) struct Rect {
     pub(super) left: i32,
     pub(super) top: i32,
@@ -117,7 +113,6 @@ extern "system" {
     ) -> Hwnd;
     pub(super) fn DefWindowProcW(hwnd: Hwnd, msg: u32, wparam: usize, lparam: isize) -> isize;
     pub(super) fn ShowWindow(hwnd: Hwnd, cmd: i32) -> i32;
-    pub(super) fn SetForegroundWindow(hwnd: Hwnd) -> i32;
     pub(super) fn UpdateWindow(hwnd: Hwnd) -> i32;
     pub(super) fn GetMessageW(msg: *mut Msg, hwnd: Hwnd, min: u32, max: u32) -> i32;
     pub(super) fn TranslateMessage(msg: *const Msg) -> i32;
@@ -174,18 +169,11 @@ extern "system" {
         w: i32,
         h: i32,
     ) -> i32;
-    pub(super) fn GetTextExtentPoint32W(
-        hdc: Hdc,
-        text: *const u16,
-        len: i32,
-        size: *mut Size,
-    ) -> i32;
-    pub(super) fn SetTextCharacterExtra(hdc: Hdc, extra: i32) -> i32;
+    pub(super) fn GetTextExtentPoint32W(hdc: Hdc, text: *const u16, len: i32, size: *mut Size) -> i32;
     pub(super) fn SetWindowLongPtrW(hwnd: Hwnd, index: i32, value: isize) -> isize;
     pub(super) fn GetWindowLongPtrW(hwnd: Hwnd, index: i32) -> isize;
     pub(super) fn InvalidateRect(hwnd: Hwnd, rect: *const Rect, erase: i32) -> i32;
-    pub(super) fn MessageBoxW(hwnd: Hwnd, text: *const u16, caption: *const u16, flags: u32)
-        -> i32;
+    pub(super) fn MessageBoxW(hwnd: Hwnd, text: *const u16, caption: *const u16, flags: u32) -> i32;
     pub(super) fn PostMessageW(hwnd: Hwnd, msg: u32, wparam: usize, lparam: isize) -> i32;
     pub(super) fn AdjustWindowRectEx(rect: *mut Rect, style: u32, menu: i32, ex_style: u32) -> i32;
     pub(super) fn SetWindowPos(
@@ -237,7 +225,6 @@ extern "system" {
     pub(super) fn DeleteObject(obj: isize) -> i32;
     pub(super) fn SetTextColor(hdc: Hdc, color: u32) -> u32;
     pub(super) fn SetBkMode(hdc: Hdc, mode: i32) -> i32;
-    pub(super) fn SetTextAlign(hdc: Hdc, align: u32) -> u32;
     pub(super) fn CreateCompatibleDC(hdc: Hdc) -> Hdc;
     pub(super) fn DeleteDC(hdc: Hdc) -> i32;
     pub(super) fn GetPixel(hdc: Hdc, x: i32, y: i32) -> u32;
@@ -261,30 +248,10 @@ extern "system" {
         rop: u32,
     ) -> i32;
     pub(super) fn Polygon(hdc: Hdc, points: *const Point, count: i32) -> i32;
-    pub(super) fn Pie(
-        hdc: Hdc,
-        left: i32,
-        top: i32,
-        right: i32,
-        bottom: i32,
-        x1: i32,
-        y1: i32,
-        x2: i32,
-        y2: i32,
-    ) -> i32;
     pub(super) fn SaveDC(hdc: Hdc) -> i32;
     pub(super) fn RestoreDC(hdc: Hdc, saved: i32) -> i32;
     pub(super) fn IntersectClipRect(hdc: Hdc, left: i32, top: i32, right: i32, bottom: i32) -> i32;
     pub(super) fn Ellipse(hdc: Hdc, left: i32, top: i32, right: i32, bottom: i32) -> i32;
-    pub(super) fn RoundRect(
-        hdc: Hdc,
-        left: i32,
-        top: i32,
-        right: i32,
-        bottom: i32,
-        width: i32,
-        height: i32,
-    ) -> i32;
     pub(super) fn MoveToEx(hdc: Hdc, x: i32, y: i32, previous: *mut Point) -> i32;
     pub(super) fn LineTo(hdc: Hdc, x: i32, y: i32) -> i32;
 }
@@ -305,7 +272,6 @@ pub(super) const WM_MOUSEMOVE: u32 = 0x0200;
 pub(super) const WM_LBUTTONDOWN: u32 = 0x0201;
 pub(super) const WM_MOUSEWHEEL: u32 = 0x020A;
 pub(super) const WM_SETCURSOR: u32 = 0x0020;
-pub(super) const WM_GETMINMAXINFO: u32 = 0x0024;
 pub(super) const WM_KEYDOWN: u32 = 0x0100;
 pub(super) const WM_SYSKEYDOWN: u32 = 0x0104;
 pub(super) const WM_CHAR: u32 = 0x0102;
@@ -324,7 +290,6 @@ pub(super) const DS_MODALFRAME: u32 = 0x0000_0080;
 pub(super) const DS_SETFONT: u32 = 0x0000_0040;
 pub(super) const DS_CENTER: u32 = 0x0000_0800;
 pub(super) const BS_DEFPUSHBUTTON: u32 = 0x0000_0001;
-pub(super) const SWP_NOSIZE: u32 = 0x0001;
 pub(super) const SWP_NOMOVE: u32 = 0x0002;
 pub(super) const SWP_NOZORDER: u32 = 0x0004;
 pub(super) const SWP_NOACTIVATE: u32 = 0x0010;

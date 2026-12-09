@@ -17,7 +17,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -31,10 +30,6 @@ HOME = ROOT / "target-gnu" / "parity_current_home"
 OUT = ROOT / "screenshots" / "shell" / "current"
 REPORT = ROOT / "screenshots" / "runs" / "current"
 SHELL = ROOT / "tools" / "shell_pages.py"
-# I riferimenti certificati sono stati catturati il 14/11/2026: la sessione di
-# parità usa lo stesso giorno, altrimenti finestre mobili, date e grafici si
-# spostano con il calendario e il confronto non è più riproducibile.
-REFERENCE_TODAY = "2026-11-14"
 
 sys.path.insert(0, str(TOOLS))
 import pixel_diff  # noqa: E402
@@ -58,12 +53,12 @@ REPORT_GROUPS = {
 PAGE_STEPS: dict[str, list[str]] = {
     "home": ["cmd:4200", "key:27", "click:30,235", "cap:p_home"],
     "conti": ["cmd:4200", "key:27", "cmd:4201", "cap:p_conti"],
-    "registro": ["cmd:4200", "key:27", "cmd:4201", "click:250,100", "wait:1", "cap:p_registro"],
+    "registro": ["cmd:4200", "key:27", "cmd:4201", "click:250,100", "cap:p_registro"],
     "pagamenti": ["cmd:4200", "key:27", "cmd:4203", "cap:p_pagamenti"],
     "investimenti": ["cmd:4200", "key:27", "cmd:4208", "cap:p_investimenti"],
     "investimenti_portafoglio": ["cmd:4200", "key:27", "cmd:4207", "cap:p_investimenti_portafoglio"],
     "investimenti_conti": ["cmd:4200", "key:27", "cmd:4208", "itab:conti", "cap:p_investimenti_conti"],
-    "rendiconti": ["cmd:4200", "key:27", "cmd:4211", "cmd:4211", "click:70,93", "cap:p_rendiconti"],
+    "rendiconti": ["cmd:4200", "key:27", "cmd:4211", "cmd:4211", "click:70,200", "cap:p_rendiconti"],
     "rendiconti_disponibilita": ["cmd:4200", "key:27", "cmd:4211", "click:70,95", "cap:p_rendiconti_disponibilita"],
     "rendiconti_impegni": ["cmd:4200", "key:27", "cmd:4211", "click:70,116", "cap:p_rendiconti_impegni"],
     "rendiconti_investimenti": ["cmd:4200", "key:27", "cmd:4211", "click:70,137", "cap:p_rendiconti_investimenti"],
@@ -76,11 +71,8 @@ PAGE_STEPS: dict[str, list[str]] = {
         "cap:p_rendiconto_destinazioni",
     ],
     "rendiconto_categorie": [
-        # La cattura apre il rendiconto con «Anno data odierna» (01/01/2026):
-        # i clic sul selettore dell'intervallo in fondo facevano scorrere la
-        # casella fino a «Ultimi 12 mesi», cambiando il periodo rispetto al
-        # riferimento. Il corpo si clicca sopra la tabella, non sul footer.
         "cmd:4200", "key:27", "cmd:4211", "cmd:4211", "click:70,74", "click:300,220", "key:13",
+        "click:1000,708", "click:1000,708", "click:1000,708", "click:1000,708", "wait:1",
         "cap:p_rendiconto_categorie",
     ],
     "rendiconto_patrimonio": [
@@ -185,8 +177,7 @@ def main() -> int:
         *steps,
     ]
     print("cattura:", " ".join(command[2:6]), f"{len(pages)} pagine")
-    env = dict(os.environ, MONEY_TODAY=REFERENCE_TODAY)
-    result = subprocess.run(command, cwd=str(ROOT), env=env)
+    result = subprocess.run(command, cwd=str(ROOT))
     if result.returncode != 0:
         print(f"cattura fallita con exit {result.returncode}", file=sys.stderr)
         return result.returncode
@@ -247,7 +238,7 @@ def main() -> int:
         "# Parità corrente (zero tolleranza)",
         "",
         f"Generato da `tools/parity_current.py` il {datetime.now().strftime('%d/%m/%Y')}.",
-        f"Binario: `{exe.name}` · sha256 `{report['exe_sha256'][:16]}…`",
+        f"Binario: `{exe.name}` · sha256 `{report['exe_sha256'][:16]}…`  ",
         f"Archivio: `{ARCHIVE.name}` · sha256 `{report['archive_sha256'][:16]}…`",
         "",
         f"**Pagine esatte: {report['exact']}/{report['pages']}** · "

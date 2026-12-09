@@ -1493,7 +1493,7 @@ fn wizard_banner(ui: &mut egui::Ui, kind: AccountKind) {
     p.text(
         egui::pos2(rect.center().x, rect.top() + 47.0),
         egui::Align2::CENTER_CENTER,
-        "Cifra",
+        "Money 2000",
         egui::FontId::new(17.0, egui::FontFamily::Proportional),
         Color32::WHITE,
     );
@@ -4337,7 +4337,7 @@ fn show_print_preview(ctx: &egui::Context, app: &mut MoneyApp, kind: PreviewKind
                 }
                 ui.add_space(10.0);
                 ui.label(
-                    RichText::new("Cifra")
+                    RichText::new("Microsoft Money 2000 Rust Edition")
                         .size(8.5)
                         .color(MUTED),
                 );
@@ -4660,7 +4660,7 @@ fn show_invoice(ctx: &egui::Context, app: &mut MoneyApp, form: &mut InvoiceForm)
 
 fn show_about(ctx: &egui::Context) -> bool {
     let mut open = true;
-    window("Informazioni su Cifra", 563.0).show(ctx, |ui| {
+    window("Informazioni su Microsoft Money 2000", 563.0).show(ctx, |ui| {
         ui.set_width(460.0);
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(egui::vec2(64.0, 64.0), egui::Sense::hover());
@@ -4668,7 +4668,7 @@ fn show_about(ctx: &egui::Context) -> bool {
             ui.add_space(12.0);
             ui.vertical(|ui| {
                 ui.label(
-                    RichText::new("Cifra")
+                    RichText::new("Microsoft Money 2000")
                         .size(20.0)
                         .strong()
                         .color(theme::NAVY),
@@ -4733,7 +4733,7 @@ fn show_import(ctx: &egui::Context, app: &mut MoneyApp, report: &ImportReport) -
     window("Importazione completata", 460.0).show(ctx, |ui| {
         ui.set_width(440.0);
         ui.label(
-            RichText::new("File di Cifra letto correttamente.")
+            RichText::new("File di Microsoft Money letto correttamente.")
                 .size(13.0)
                 .strong(),
         );
@@ -6239,7 +6239,7 @@ fn show_auto_budget(ctx: &egui::Context, app: &mut MoneyApp, form: &mut AutoBudg
 /// Strumenti > Personalizza i Consigli di Money.
 fn show_advice(ctx: &egui::Context, app: &mut MoneyApp, settings: &mut AdviceSettings) -> bool {
     let mut open = true;
-    window("Personalizza i Suggerimenti", 440.0).show(ctx, |ui| {
+    window("Personalizza i Consigli di Money", 440.0).show(ctx, |ui| {
         ui.set_width(410.0);
         ui.label(
             RichText::new("Scegliere in quali pagine mostrare i suggerimenti automatici.")
@@ -6364,7 +6364,7 @@ fn show_online(ctx: &egui::Context) -> bool {
     window("Servizi in linea", 470.0).show(ctx, |ui| {
         ui.set_width(440.0);
         ui.label(
-            RichText::new("Cifra funziona interamente offline")
+            RichText::new("Money funziona interamente offline")
                 .size(13.0)
                 .strong(),
         );

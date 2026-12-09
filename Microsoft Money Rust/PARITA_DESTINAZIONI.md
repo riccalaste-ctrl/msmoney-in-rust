@@ -116,14 +116,3 @@ quegli stessi byte.
 `tools/parity.py` verifica lo sha dell'archivio dal marcatore `import.json`,
 non dai byte del file: per questo non ha segnalato la divergenza. È un difetto
 dello strumento, non della pagina, e resta aperto per un passaggio dedicato.
-
-## Verifica del 16/11/2026 — la finestra «Ultimi 30 giorni» è mobile
-
-La cattura certificata è del 14/11/2026 e copre 16/10–14/11; la replica,
-eseguita il 16/11, copre 17/10–15/11. Il residuo di 70.877 px non è quindi
-strutturale: manca il 16/10, cioè l'uscita `flixbus` di 35,47 € sulla radice
-SPESA. Con quella transazione le fette valgono 35,47 / 20,00 / 4,50 / 0,80 €,
-cioè 210°, 118°, 27° e 5°: gli stessi angoli misurati sulla cattura. Senza,
-la torta parte da 20,00 € e i tre angoli residui sono 284°, 64° e 11°, come
-nella replica. Il calcolo e il disegno sono corretti; cambia il giorno di
-riferimento della finestra mobile.

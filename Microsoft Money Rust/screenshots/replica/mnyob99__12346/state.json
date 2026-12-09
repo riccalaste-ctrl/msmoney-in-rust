@@ -5,39 +5,35 @@
   "module": "mnyob99",
   "id": 12346,
   "title": "Modifica conto prestito rateale",
-  "command": "flusso cmd:8999 / wait:0.4 / click:571,276 / wait:0.2 / key:0x0D / wait:0.4 / key:0x0D / wait:0.6",
+  "command": "WM_COMMAND 9255",
   "capture_status": "catturata_replica",
   "source": "record_replica.py",
-  "exe_sha256": "a0f0bd90582d3d21dab6cd31e80001ac5712ab430ae563ccce2bbcd265281278",
+  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
   "geometry": {
     "scale": 1.5,
-    "scale_y": 1.625,
     "origin": [
-      433,
-      189
+      474,
+      221
     ],
     "size": [
-      494,
-      346
+      411,
+      282
     ],
     "crop": [
-      433,
-      189,
-      494,
-      346
+      474,
+      221,
+      411,
+      282
     ],
-    "body_top": 189,
-    "footer_y": 515
+    "body_top": 221,
+    "footer_y": 483
   },
-  "target_template_id": 12346,
-  "dialog_state": "mapped",
-  "dialog_state_evidence": "screenshots\\ref\\mnyob99__12346\\tree.json",
   "client": [
     1360,
     725
   ],
   "shot": "screenshots\\replica\\mnyob99__12346\\shot.png",
-  "shot_sha256": "2262b6d539db8d5d035ed26d0fdceb529e654986eca55041ceff89cf79a2cba3",
+  "shot_sha256": "50d4061536b49cde643a4de52f4920ebb3c6b757d93ad7cb24898d8e25ba91ac",
   "tree": "screenshots\\replica\\mnyob99__12346\\tree.json",
   "template": "screenshots\\replica\\mnyob99__12346\\template.json",
   "controls": 22,
@@ -46,14 +42,14 @@
     "state": "screenshots\\ref\\mnyob99__12346\\state.json"
   },
   "l1": {
-    "status": "esatto",
+    "status": "dimensioni_diverse",
     "original_size": [
       494,
       346
     ],
     "replica_size": [
-      494,
-      346
+      411,
+      282
     ]
   },
   "l2": {
@@ -63,17 +59,9 @@
     "tree_elements": 26
   },
   "l3": {
-    "comparable": true,
-    "differing": 7325,
-    "total": 170924,
-    "percent": 4.2855,
-    "bbox": [
-      13,
-      12,
-      424,
-      333
-    ],
-    "status": "differente"
+    "comparable": false,
+    "reason": "dimensioni (494, 346) != (411, 282)",
+    "status": "non_comparabile"
   },
-  "captured_at": "2026-11-16T21:19:05+00:00"
+  "captured_at": "2026-11-13T20:24:20+00:00"
 }

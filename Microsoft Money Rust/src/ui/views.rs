@@ -94,7 +94,7 @@ pub fn home(app: &mut MoneyApp, ui: &mut Ui) -> Option<Action> {
         }
         cols[0].add_space(10.0);
 
-        section_title(&mut cols[1], "Vai ai centri finanziari di Cifra");
+        section_title(&mut cols[1], "Vai ai centri finanziari di Money");
         for (label, page) in [
             ("Conti", Page::Accounts),
             ("Pagamenti e depositi", Page::Scheduled),

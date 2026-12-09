@@ -28,62 +28,26 @@ use super::*;
 // ------------------------------------------------- voce 0: la cattura
 
 const COLONNE: [Colonna; 7] = [
-    Colonna {
-        titolo: "Investimento",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Quantità",
-        x: 126,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Ultimo prezzo",
-        x: 203,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Valore unitario",
-        x: 309,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Per azione",
-        x: 490,
-        destra: true,
-    },
-    Colonna {
-        titolo: "non realizzati",
-        x: 624,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Valore globale a ultimo prezzo",
-        x: 822,
-        destra: true,
-    },
+    Colonna { titolo: "Investimento", x: 21, destra: false },
+    Colonna { titolo: "Quantità", x: 126, destra: false },
+    Colonna { titolo: "Ultimo prezzo", x: 203, destra: false },
+    Colonna { titolo: "Valore unitario", x: 309, destra: false },
+    Colonna { titolo: "Per azione", x: 490, destra: true },
+    Colonna { titolo: "non realizzati", x: 624, destra: true },
+    Colonna { titolo: "Valore globale a ultimo prezzo", x: 822, destra: true },
 ];
 
 /// Le due colonne che portano il titolo su due righe.
 const TESTATA_ALTA: [Testata; 2] = [
-    Testata {
-        testo: "Costo medio",
-        x: 490,
-        destra: true,
-    },
-    Testata {
-        testo: "Guadagni / Perdite",
-        x: 624,
-        destra: true,
-    },
+    Testata { testo: "Costo medio", x: 490, destra: true },
+    Testata { testo: "Guadagni / Perdite", x: 624, destra: true },
 ];
 
 const FILETTI: [(i32, i32, i32); 2] = [(192, 17, 826), (206, 17, 826)];
 
 const MISURE: Misure = Misure {
     filtro_y: 97,
-    data_y: 125,
+    data_y: 124,
     testata_y: 181,
     testata_alta_y: 167,
     prima_riga: 0,
@@ -100,207 +64,63 @@ const MISURE: Misure = Misure {
 // ------------------------------------------------- fogli delle altre voci
 
 const COLONNE_TIPO: [Colonna; 4] = [
-    Colonna {
-        titolo: "Simbolo",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Titolo",
-        x: 100,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Quote",
-        x: 420,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Valore",
-        x: 600,
-        destra: true,
-    },
+    Colonna { titolo: "Simbolo", x: 21, destra: false },
+    Colonna { titolo: "Titolo", x: 100, destra: false },
+    Colonna { titolo: "Quote", x: 420, destra: true },
+    Colonna { titolo: "Valore", x: 600, destra: true },
 ];
 
 const COLONNE_ALLOCAZIONE: [Colonna; 3] = [
-    Colonna {
-        titolo: "Tipo",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Valore",
-        x: 420,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Quota %",
-        x: 600,
-        destra: true,
-    },
+    Colonna { titolo: "Tipo", x: 21, destra: false },
+    Colonna { titolo: "Valore", x: 420, destra: true },
+    Colonna { titolo: "Quota %", x: 600, destra: true },
 ];
 
 const COLONNE_RENDIMENTO_CONTO: [Colonna; 4] = [
-    Colonna {
-        titolo: "Conto",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Valore",
-        x: 320,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Guadagno",
-        x: 470,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Rendimento %",
-        x: 620,
-        destra: true,
-    },
+    Colonna { titolo: "Conto", x: 21, destra: false },
+    Colonna { titolo: "Valore", x: 320, destra: true },
+    Colonna { titolo: "Guadagno", x: 470, destra: true },
+    Colonna { titolo: "Rendimento %", x: 620, destra: true },
 ];
 
 const COLONNE_RENDIMENTO_TIPO: [Colonna; 4] = [
-    Colonna {
-        titolo: "Tipo",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Valore",
-        x: 320,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Guadagno",
-        x: 470,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Rendimento %",
-        x: 620,
-        destra: true,
-    },
+    Colonna { titolo: "Tipo", x: 21, destra: false },
+    Colonna { titolo: "Valore", x: 320, destra: true },
+    Colonna { titolo: "Guadagno", x: 470, destra: true },
+    Colonna { titolo: "Rendimento %", x: 620, destra: true },
 ];
 
 const COLONNE_PREZZI: [Colonna; 3] = [
-    Colonna {
-        titolo: "Data",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Prezzo",
-        x: 300,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Riferimento",
-        x: 400,
-        destra: false,
-    },
+    Colonna { titolo: "Data", x: 21, destra: false },
+    Colonna { titolo: "Prezzo", x: 300, destra: true },
+    Colonna { titolo: "Riferimento", x: 400, destra: false },
 ];
 
 const COLONNE_OPERAZIONI: [Colonna; 6] = [
-    Colonna {
-        titolo: "Data",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Operazione",
-        x: 100,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Titolo",
-        x: 220,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Quote",
-        x: 420,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Prezzo",
-        x: 520,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Importo",
-        x: 660,
-        destra: true,
-    },
+    Colonna { titolo: "Data", x: 21, destra: false },
+    Colonna { titolo: "Operazione", x: 100, destra: false },
+    Colonna { titolo: "Titolo", x: 220, destra: false },
+    Colonna { titolo: "Quote", x: 420, destra: true },
+    Colonna { titolo: "Prezzo", x: 520, destra: true },
+    Colonna { titolo: "Importo", x: 660, destra: true },
 ];
 
 const COLONNE_RIEPILOGO: [Colonna; 7] = [
-    Colonna {
-        titolo: "Simbolo",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Titolo",
-        x: 90,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Tipo",
-        x: 300,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Quote",
-        x: 440,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Costo",
-        x: 530,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Valore",
-        x: 630,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Guadagno",
-        x: 730,
-        destra: true,
-    },
+    Colonna { titolo: "Simbolo", x: 21, destra: false },
+    Colonna { titolo: "Titolo", x: 90, destra: false },
+    Colonna { titolo: "Tipo", x: 300, destra: false },
+    Colonna { titolo: "Quote", x: 440, destra: true },
+    Colonna { titolo: "Costo", x: 530, destra: true },
+    Colonna { titolo: "Valore", x: 630, destra: true },
+    Colonna { titolo: "Guadagno", x: 730, destra: true },
 ];
 
 const COLONNE_OBBLIGAZIONI: [Colonna; 5] = [
-    Colonna {
-        titolo: "Titolo",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Quote",
-        x: 300,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Valore",
-        x: 420,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Costo",
-        x: 520,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Guadagno",
-        x: 620,
-        destra: true,
-    },
+    Colonna { titolo: "Titolo", x: 21, destra: false },
+    Colonna { titolo: "Quote", x: 300, destra: true },
+    Colonna { titolo: "Valore", x: 420, destra: true },
+    Colonna { titolo: "Costo", x: 520, destra: true },
+    Colonna { titolo: "Guadagno", x: 620, destra: true },
 ];
 
 const FILETTI_TIPO: [(i32, i32, i32); 1] = [(192, 17, 604)];
@@ -331,18 +151,10 @@ const MISURE_RIGHE: Misure = Misure {
 
 /// Disegna il rendiconto della voce `voce`; la casella in fondo è quella dei
 /// conti, come nella cattura.
-pub(super) fn paint(
-    shell: &mut Shell,
-    c: &Canvas,
-    voce: usize,
-    _from: NaiveDate,
-    to: NaiveDate,
-) -> (Periodo, bool) {
+pub(super) fn paint(shell: &mut Shell, c: &Canvas, voce: usize, _from: NaiveDate, to: NaiveDate) -> Periodo {
     if voce == 0 {
-        let foglio = valore_per_conto(to);
-        let dati = foglio.ha_dati();
-        tabella::dipingi(c, &foglio);
-        return (Periodo::Conti, dati);
+        tabella::dipingi(c, &valore_per_conto(to));
+        return Periodo::Conti;
     }
     let foglio = match voce {
         1 => per_tipo(&shell.holdings, to),
@@ -361,24 +173,17 @@ pub(super) fn paint(
             to,
         ),
         4 => andamento_prezzi(&shell.holdings, to),
-        5 => operazioni(
-            &shell
-                .app
-                .db
-                .investment_transactions(None)
-                .unwrap_or_default(),
-            &shell.securities,
-        ),
+        5 => operazioni(&shell.app.db.investment_transactions(None).unwrap_or_default(), &shell.securities),
         6 => allocazione(&shell.holdings, to),
         7 => riepilogo(&shell.holdings, to),
         8 => obbligazioni(&shell.holdings, to),
         _ => {
             super::non_riprodotto(shell, c, 3, voce);
-            return (Periodo::Nessuno, false);
+            return Periodo::Nessuno;
         }
     };
     tabella::dipingi(c, &foglio);
-    (Periodo::Nessuno, foglio.ha_dati())
+    Periodo::Nessuno
 }
 
 /// «Valore portaf. per conto investimenti»: la griglia della cattura, vuota.
@@ -649,10 +454,7 @@ fn riepilogo(holdings: &[HoldingView], to: NaiveDate) -> Foglio<'static> {
 fn obbligazioni(holdings: &[HoldingView], to: NaiveDate) -> Foglio<'static> {
     let mut righe = Vec::new();
     let (mut valore, mut costo, mut guadagno) = (Money::ZERO, Money::ZERO, Money::ZERO);
-    for h in holdings
-        .iter()
-        .filter(|h| h.kind.to_lowercase().contains("obbligaz"))
-    {
+    for h in holdings.iter().filter(|h| h.kind.to_lowercase().contains("obbligaz")) {
         let c = h.market_value - h.gain;
         righe.push(Riga::Valori(vec![
             h.name.clone(),
@@ -739,24 +541,8 @@ mod tests {
 
     fn portafoglio() -> Vec<HoldingView> {
         vec![
-            posizione(
-                "Fineco Investimenti",
-                "MSFT",
-                "Microsoft",
-                "Azione",
-                22.0,
-                1_632_543,
-                744_870,
-            ),
-            posizione(
-                "Fineco Investimenti",
-                "FND",
-                "Fondo",
-                "Fondo",
-                100.0,
-                100_000,
-                10_000,
-            ),
+            posizione("Fineco Investimenti", "MSFT", "Microsoft", "Azione", 22.0, 1_632_543, 744_870),
+            posizione("Fineco Investimenti", "FND", "Fondo", "Fondo", 100.0, 100_000, 10_000),
         ]
     }
 
@@ -902,15 +688,7 @@ mod tests {
     #[test]
     fn le_obbligazioni_sono_solo_i_titoli_obbligazionari() {
         let mut titoli = portafoglio();
-        titoli.push(posizione(
-            "Fineco Investimenti",
-            "BTP",
-            "BTP 2030",
-            "Obbligazione",
-            10.0,
-            9_800,
-            10_200,
-        ));
+        titoli.push(posizione("Fineco Investimenti", "BTP", "BTP 2030", "Obbligazione", 10.0, 9_800, 10_200));
         let foglio = obbligazioni(&titoli, giorno(2026, 11, 3));
         assert_eq!(foglio.righe.len(), 2, "il titolo e il totale");
         match &foglio.righe[0] {

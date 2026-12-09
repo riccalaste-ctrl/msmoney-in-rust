@@ -34,24 +34,13 @@ use super::*;
 
 /// I due gruppi della sezione «Attività», nell'ordine della cattura.
 const GRUPPI: [(&str, [AccountKind; 2]); 2] = [
-    (
-        "Conti bancari e cassa",
-        [AccountKind::Bank, AccountKind::Cash],
-    ),
+    ("Conti bancari e cassa", [AccountKind::Bank, AccountKind::Cash]),
     ("Altre attività", [AccountKind::Asset, AccountKind::Invoice]),
 ];
 
 const COLONNE: [Colonna; 2] = [
-    Colonna {
-        titolo: "Attività",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Totale",
-        x: 258,
-        destra: true,
-    },
+    Colonna { titolo: "Attività", x: 21, destra: false },
+    Colonna { titolo: "Totale", x: 258, destra: true },
 ];
 
 const FILETTI: [(i32, i32, i32); 2] = [(164, 17, 262), (346, 17, 262)];
@@ -75,21 +64,9 @@ const MISURE: Misure = Misure {
 
 /// Colonne di «Dettagli conto»: il conto, il suo tipo e il saldo alla data.
 const COLONNE_DETTAGLI: [Colonna; 3] = [
-    Colonna {
-        titolo: "Conto",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Tipo",
-        x: 250,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Saldo",
-        x: 500,
-        destra: true,
-    },
+    Colonna { titolo: "Conto", x: 21, destra: false },
+    Colonna { titolo: "Tipo", x: 250, destra: false },
+    Colonna { titolo: "Saldo", x: 500, destra: true },
 ];
 
 const FILETTI_DETTAGLI: [(i32, i32, i32); 1] = [(164, 17, 501)];
@@ -97,31 +74,11 @@ const FILETTI_DETTAGLI: [(i32, i32, i32); 1] = [(164, 17, 501)];
 /// Colonne di «Andamento storico del conto»: come è cambiato il saldo di ogni
 /// conto nel periodo scelto.
 const COLONNE_ANDAMENTO: [Colonna; 5] = [
-    Colonna {
-        titolo: "Conto",
-        x: 21,
-        destra: false,
-    },
-    Colonna {
-        titolo: "Saldo iniziale",
-        x: 300,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Entrate",
-        x: 420,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Uscite",
-        x: 540,
-        destra: true,
-    },
-    Colonna {
-        titolo: "Saldo finale",
-        x: 690,
-        destra: true,
-    },
+    Colonna { titolo: "Conto", x: 21, destra: false },
+    Colonna { titolo: "Saldo iniziale", x: 300, destra: true },
+    Colonna { titolo: "Entrate", x: 420, destra: true },
+    Colonna { titolo: "Uscite", x: 540, destra: true },
+    Colonna { titolo: "Saldo finale", x: 690, destra: true },
 ];
 
 const FILETTI_ANDAMENTO: [(i32, i32, i32); 1] = [(164, 17, 691)];
@@ -141,20 +98,10 @@ enum Pagina {
 /// rendiconti a periodo e mostrano la casella dell'intervallo nella barra in
 /// fondo, come la cattura di «Patrimonio netto nel tempo»; i due rendiconti
 /// «in data» non ne hanno una.
-pub(super) fn paint(
-    shell: &mut Shell,
-    c: &Canvas,
-    voce: usize,
-    from: NaiveDate,
-    to: NaiveDate,
-) -> Periodo {
+pub(super) fn paint(shell: &mut Shell, c: &Canvas, voce: usize, from: NaiveDate, to: NaiveDate) -> Periodo {
     match pagina(&shell.app.db, voce, from, to) {
         Some(Pagina::Foglio(foglio)) => tabella::dipingi(c, &foglio),
-        Some(Pagina::Serie {
-            periodo,
-            barre,
-            legenda,
-        }) => {
+        Some(Pagina::Serie { periodo, barre, legenda }) => {
             c.text(148, 100, &periodo, Style::Body, INK);
             // Sette intervalli, come l'asse della cattura (0…1.400, passo
             // 200); con sei il passo sarebbe 500 e la cima 3.000.
@@ -368,8 +315,8 @@ mod tests {
         assert_eq!(
             etichette,
             vec![
-                "01/2026", "02/2026", "03/2026", "04/2026", "05/2026", "06/2026", "07/2026",
-                "08/2026", "09/2026", "10/2026", "11/2026", "12/2026"
+                "01/2026", "02/2026", "03/2026", "04/2026", "05/2026", "06/2026",
+                "07/2026", "08/2026", "09/2026", "10/2026", "11/2026", "12/2026"
             ]
         );
         assert_eq!(serie[11].1.cents(), dati::PATRIMONIO_2026);
@@ -385,7 +332,11 @@ mod tests {
             );
         }
         // Un intervallo più corto ha una colonna per mese, non dodici.
-        let corto = serie_patrimonio(&db, from, NaiveDate::from_ymd_opt(2026, 3, 31).unwrap());
+        let corto = serie_patrimonio(
+            &db,
+            from,
+            NaiveDate::from_ymd_opt(2026, 3, 31).unwrap(),
+        );
         assert_eq!(corto.len(), 3);
         assert_eq!(corto[2].0, "03/2026");
     }
@@ -477,18 +428,10 @@ mod tests {
             liabilities: Money::from_units(20),
             net: Money::from_units(1_010),
             accounts: vec![
-                (
-                    "Fineco Corrente".into(),
-                    AccountKind::Bank,
-                    Money::from_units(1_000),
-                ),
+                ("Fineco Corrente".into(), AccountKind::Bank, Money::from_units(1_000)),
                 ("Postepay".into(), AccountKind::Bank, Money::from_units(30)),
                 ("Registro fatture".into(), AccountKind::Invoice, Money::ZERO),
-                (
-                    "Fineco Investimenti".into(),
-                    AccountKind::Investment,
-                    Money::from_units(500),
-                ),
+                ("Fineco Investimenti".into(), AccountKind::Investment, Money::from_units(500)),
             ],
             investments: Money::from_units(500),
             by_kind: vec![
@@ -506,17 +449,8 @@ mod tests {
     fn i_gruppi_elencano_i_conti_e_il_loro_subtotale() {
         let nw = patrimonio_di_prova();
         let bancari = conti(&nw, &GRUPPI[0].1);
-        assert_eq!(
-            bancari,
-            vec![
-                ("Fineco Corrente", Money::from_units(1_000)),
-                ("Postepay", Money::from_units(30))
-            ]
-        );
-        assert_eq!(
-            conti(&nw, &GRUPPI[1].1),
-            vec![("Registro fatture", Money::ZERO)]
-        );
+        assert_eq!(bancari, vec![("Fineco Corrente", Money::from_units(1_000)), ("Postepay", Money::from_units(30))]);
+        assert_eq!(conti(&nw, &GRUPPI[1].1), vec![("Registro fatture", Money::ZERO)]);
         assert_eq!(somma(&nw, &GRUPPI[0].1), Money::from_units(1_030));
         assert_eq!(somma(&nw, &GRUPPI[1].1), Money::ZERO);
         // La somma dei conti elencati e il subtotale del rendiconto coincidono.

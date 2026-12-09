@@ -5,8 +5,8 @@
     "rect": [
       0,
       0,
-      494,
-      346
+      411,
+      282
     ]
   },
   "elements": [
@@ -19,7 +19,7 @@
         2,
         0,
         116,
-        276
+        255
       ]
     },
     {
@@ -29,9 +29,9 @@
       "text": "Verranno richieste inizialmente alcune informazioni sul prestito rateale.{{fnts=1}}",
       "rect": [
         128,
-        62,
+        57,
         278,
-        46
+        42
       ]
     },
     {
@@ -41,9 +41,9 @@
       "text": "1. Informazioni generali{{fnts=1}}",
       "rect": [
         138,
-        124,
+        114,
         166,
-        21
+        20
       ]
     },
     {
@@ -53,9 +53,9 @@
       "text": "2. Calcolo prestito{{fnts=1}}",
       "rect": [
         138,
-        148,
+        136,
         166,
-        21
+        20
       ]
     },
     {
@@ -65,9 +65,9 @@
       "text": "3. Gestione pagamenti{{fnts=1}}",
       "rect": [
         138,
-        172,
+        159,
         166,
-        21
+        20
       ]
     },
     {
@@ -79,7 +79,7 @@
         128,
         8,
         278,
-        42
+        39
       ]
     }
   ],

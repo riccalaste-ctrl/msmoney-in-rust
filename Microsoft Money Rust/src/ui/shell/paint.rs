@@ -36,8 +36,8 @@ const HEADER_FADE_FROM: i32 = 355;
 const HEADER_FADE_SIZE: (i32, i32) = (HEADER_ART_X - HEADER_FADE_FROM, 1);
 
 /// Faccia del pulsante e inchiostro della variante disattivata.
-const BUTTON_FACE: u32 = SURFACE_MUTED;
-const GRAYED_INK: u32 = RAIL_MUTED;
+const BUTTON_FACE: u32 = 0x00CD_D9DD; // (221,217,205)
+const GRAYED_INK: u32 = 0x008E_949E; // (158,148,142)
 
 /// Tela di una pagina: l'HDC della finestra e i font. Non tiene stato: due
 /// copie della stessa tela disegnano gli stessi pixel.
@@ -60,41 +60,8 @@ impl Canvas {
         text(self.hdc, self.fonts, x, y, s, style, color);
     }
 
-    /// Testo ritagliato sul bordo sinistro del controllo: niente frangia a x-1.
-    pub(super) fn text_clipped(&self, x: i32, y: i32, s: &str, style: Style, color: u32) {
-        text_clipped(self.hdc, self.fonts, x, y, s, style, color);
-    }
-
-    pub(super) fn text_clipped_from(
-        &self,
-        clip_left: i32,
-        x: i32,
-        y: i32,
-        s: &str,
-        style: Style,
-        color: u32,
-    ) {
-        text_clipped_from(self.hdc, self.fonts, clip_left, x, y, s, style, color);
-    }
-
-    pub(super) fn text_clipped_right(
-        &self,
-        x: i32,
-        right: i32,
-        y: i32,
-        s: &str,
-        style: Style,
-        color: u32,
-    ) {
-        text_clipped_right(self.hdc, self.fonts, x, right, y, s, style, color);
-    }
-
     pub(super) fn text_right(&self, right: i32, y: i32, s: &str, style: Style, color: u32) {
         text_right(self.hdc, self.fonts, right, y, s, style, color);
-    }
-
-    pub(super) fn text_right_clipped(&self, right: i32, y: i32, s: &str, style: Style, color: u32) {
-        text_right_clipped(self.hdc, self.fonts, right, y, s, style, color);
     }
 
     pub(super) fn text_center(
@@ -171,27 +138,24 @@ impl Canvas {
         enabled: bool,
         act: Option<Act>,
     ) {
-        let (face, edge, ink) = if !enabled {
-            (SURFACE_MUTED, BORDER, GRAYED_INK)
-        } else if default {
-            (ACCENT, ACCENT, WHITE)
-        } else {
-            (SURFACE, BORDER, INK)
-        };
-        self.round_rect(rect, 5, face, edge);
+        self.fill(rect, BUTTON_FACE);
+        let thickness = if default { 2 } else { 1 };
+        for i in 0..thickness {
+            self.hline(rect.left + i, rect.right - i, rect.top + i, INK);
+            self.hline(rect.left + i, rect.right - i, rect.bottom - 1 - i, INK);
+            self.vline(rect.left + i, rect.top + i, rect.bottom - i, INK);
+            self.vline(rect.right - 1 - i, rect.top + i, rect.bottom - i, INK);
+        }
+        let ink = if enabled { INK } else { GRAYED_INK };
         let (shown, letter) = mnemonic(label);
         let text_width = self.measure(Style::Body, &shown);
         let left = rect.left + (rect.right - rect.left - text_width) / 2;
         self.text(left, label_y, &shown, Style::Body, ink);
-        // Solo la scelta rapida dichiarata con `&` resta sottolineata: il
-        // linguaggio nuovo non usa la prima lettera come scorciatoia visibile.
-        if label.contains('&') {
-            if let Some(letter) = letter {
-                let before = label.split_once('&').map(|(head, _)| head).unwrap_or("");
-                let start = left + self.measure(Style::Body, before);
-                let width = self.measure(Style::Body, &letter.to_string());
-                self.hline(start, start + width, label_y + 10, ink);
-            }
+        if let Some(letter) = letter {
+            let before = label.split_once('&').map(|(head, _)| head).unwrap_or("");
+            let start = left + self.measure(Style::Body, before);
+            let width = self.measure(Style::Body, &letter.to_string());
+            self.hline(start, start + width, label_y + 10, ink);
         }
         if let (true, Some(act)) = (enabled, act) {
             hits.add(rect.left, rect.top, rect.right, rect.bottom, act);
@@ -208,17 +172,32 @@ impl Canvas {
         text_y: i32,
         act: Option<Act>,
     ) {
-        self.round_rect(rect, 5, WHITE, BORDER);
+        // `rect.bottom` è la riga del bordo inferiore: la casella occupa
+        // top..=bottom, come nei 21 px della cattura.
+        // Il pulsante con la freccia è largo 18 px, non 19: nella cattura il
+        // suo filetto sinistro cade a right-19 e il campo bianco finisce lì.
+        self.fill(
+            Rect { left: rect.left + 1, top: rect.top + 1, right: rect.right - 18, bottom: rect.bottom },
+            WHITE,
+        );
+        self.fill(
+            Rect { left: rect.right - 18, top: rect.top + 1, right: rect.right - 1, bottom: rect.bottom },
+            BUTTON_FACE,
+        );
+        self.hline(rect.left, rect.right, rect.top, INK);
+        self.hline(rect.left, rect.right, rect.bottom, INK);
+        self.vline(rect.left, rect.top, rect.bottom + 1, INK);
+        self.vline(rect.right - 1, rect.top, rect.bottom + 1, INK);
+        self.vline(rect.right - 19, rect.top, rect.bottom + 1, INK);
+        // La freccia della casella è larga sette pixel e alta quattro, non un
+        // triangolo alto: 7, 5, 3, 1 riga.
         let cx = rect.right - 10;
         for (i, half) in [3, 2, 1, 0].into_iter().enumerate() {
-            self.hline(
-                cx - half,
-                cx + half + 1,
-                rect.top + 8 + i as i32,
-                ACCENT,
-            );
+            self.hline(cx - half, cx + half + 1, rect.top + 8 + i as i32, INK);
         }
-        self.text(rect.left + 10, text_y, value, Style::Body, INK);
+        // Il testo comincia quattro pixel dopo il bordo: la cattura lo vuole a
+        // 888 con la casella a 885, non a 889.
+        self.text(rect.left + 4, text_y, value, Style::Body, INK);
         if let Some(act) = act {
             hits.add(rect.left, rect.top, rect.right, rect.bottom + 1, act);
         }
@@ -238,80 +217,34 @@ impl Canvas {
         }
     }
 
-    /// Rettangolo con angoli arrotondati e bordo da un pixel: la scheda del
-    /// nuovo linguaggio visivo. Il raggio è in pixel, non in DLU.
-    pub(super) fn round_rect(&self, rect: Rect, radius: i32, face: u32, edge: u32) {
-        unsafe {
-            let brush = CreateSolidBrush(face);
-            let pen = CreatePen(0, 1, edge);
-            let old_brush = SelectObject(self.hdc, brush);
-            let old_pen = SelectObject(self.hdc, pen);
-            RoundRect(
-                self.hdc,
-                rect.left,
-                rect.top,
-                rect.right,
-                rect.bottom,
-                radius * 2,
-                radius * 2,
-            );
-            SelectObject(self.hdc, old_pen);
-            SelectObject(self.hdc, old_brush);
-            DeleteObject(pen);
-            DeleteObject(brush);
-        }
-    }
-
     /// Spicchio di cerchio pieno con il bordo nero: è la forma con cui
     /// l'originale disegna le torte dei rendiconti. Si costruisce con un
     /// ventaglio di punti invece di `Pie`, che ha una direzione dell'arco
     /// diversa da quella delle catture.
-    pub(super) fn pie(
-        &self,
-        left: i32,
-        top: i32,
-        right: i32,
-        bottom: i32,
-        start: f64,
-        end: f64,
-        color: u32,
-    ) {
+    pub(super) fn pie(&self, left: i32, top: i32, right: i32, bottom: i32, start: f64, end: f64, color: u32) {
         // Il centro geometrico resta 564,5: spostarlo a 564 per far combaciare
         // la linea delle dodici sposta anche il bordo esterno di un pixel e
         // allarga il diff di tutta la circonferenza.
-        // GDI esclude il bordo destro e quello inferiore: per ottenere gli
-        // stessi 489 px della cattura il rettangolo passato a `Pie` arriva un
-        // pixel più in là, e il centro/raggio seguono quel rettangolo.
-        let right = right + 1;
-        let bottom = bottom + 1;
         let cx = (left + right) as f64 / 2.0;
         let cy = (top + bottom) as f64 / 2.0;
         let radius = (right - left) as f64 / 2.0;
-        // Un giro completo non ha due raggi da tracciare: `Pie` con gli
-        // stessi due punti non disegna nulla, quindi si usa l'ellisse.
-        let full = (end - start).abs() >= 359.999;
-        let point = |degrees: f64| {
+        let steps = (((end - start).abs() / 2.0).ceil() as usize).max(2);
+        let mut points = Vec::with_capacity(steps + 2);
+        points.push(Point { x: cx.round() as i32, y: cy.round() as i32 });
+        for step in 0..=steps {
+            let degrees = start + (end - start) * step as f64 / steps as f64;
             let radians = degrees.to_radians();
-            (
-                (cx + radius * radians.cos()).round() as i32,
-                (cy + radius * radians.sin()).round() as i32,
-            )
-        };
-        let (x1, y1) = point(start);
-        let (x2, y2) = point(end);
+            points.push(Point {
+                x: (cx + radius * radians.cos()).round() as i32,
+                y: (cy + radius * radians.sin()).round() as i32,
+            });
+        }
         unsafe {
             let brush = CreateSolidBrush(color);
             let old = SelectObject(self.hdc, brush);
-            let pen = CreatePen(0, 1, SURFACE);
+            let pen = CreatePen(0, 1, INK);
             let old_pen = SelectObject(self.hdc, pen);
-            if full {
-                Ellipse(self.hdc, left, top, right, bottom);
-            } else {
-                // GDI percorre l'arco in senso antiorario, mentre le torte
-                // dell'originale girano in senso orario: si scambiano i due
-                // raggi per riempire lo spicchio giusto.
-                Pie(self.hdc, left, top, right, bottom, x2, y2, x1, y1);
-            }
+            Polygon(self.hdc, points.as_ptr(), points.len() as i32);
             SelectObject(self.hdc, old_pen);
             SelectObject(self.hdc, old);
             DeleteObject(pen);
@@ -319,86 +252,11 @@ impl Canvas {
         }
     }
 
-    /// Casella di espansione con il rettangolo di fuoco puntinato, come
-    /// quella della testata «Conti investimenti»: bordo esterno 11x11 a
-    /// puntini, faccia bianca e segno meno al centro.
-    pub(super) fn expand_box_focus(&self, x: i32, y: i32, collapsed: bool) {
-        // Bordo puntinato: un pixel sì e uno no, come il rettangolo di fuoco
-        // dell'originale.
-        let mut i = 0;
-        while i <= 10 {
-            self.fill(
-                Rect {
-                    left: x + i,
-                    top: y,
-                    right: x + i + 1,
-                    bottom: y + 1,
-                },
-                INK,
-            );
-            self.fill(
-                Rect {
-                    left: x + i,
-                    top: y + 10,
-                    right: x + i + 1,
-                    bottom: y + 11,
-                },
-                INK,
-            );
-            i += 2;
-        }
-        for row in [y + 2, y + 4, y + 6, y + 8] {
-            self.fill(
-                Rect {
-                    left: x,
-                    top: row,
-                    right: x + 1,
-                    bottom: row + 1,
-                },
-                INK,
-            );
-            self.fill(
-                Rect {
-                    left: x + 10,
-                    top: row,
-                    right: x + 11,
-                    bottom: row + 1,
-                },
-                INK,
-            );
-        }
-        self.fill(
-            Rect {
-                left: x + 1,
-                top: y + 1,
-                right: x + 10,
-                bottom: y + 10,
-            },
-            WHITE,
-        );
-        self.hline(x + 1, x + 9, y + 1, INK);
-        self.hline(x + 1, x + 9, y + 9, INK);
-        self.vline(x + 1, y + 1, y + 9, INK);
-        self.vline(x + 9, y + 1, y + 9, INK);
-        self.hline(x + 3, x + 7, y + 5, INK);
-        if collapsed {
-            self.vline(x + 5, y + 3, y + 8, INK);
-        }
-    }
-
     /// Casella quadrata con il segno meno (aperta) o più (chiusa).
     pub(super) fn expand_box(&self, x: i32, y: i32, collapsed: bool) {
         // La faccia del controllo è bianca: sul fondo dorato della riga del
         // conto la casella lasciava vedere il crema (la cattura è bianca).
-        self.fill(
-            Rect {
-                left: x + 1,
-                top: y + 1,
-                right: x + 8,
-                bottom: y + 8,
-            },
-            WHITE,
-        );
+        self.fill(Rect { left: x + 1, top: y + 1, right: x + 8, bottom: y + 8 }, WHITE);
         self.hline(x, x + 9, y, INK);
         self.hline(x, x + 9, y + 8, INK);
         self.vline(x, y, y + 9, INK);
@@ -456,30 +314,15 @@ pub(super) struct Head<'a> {
     pub x: i32,
     pub edge: i32,
     pub align: Align,
-    /// `false` conserva la frangia ClearType a sinistra, per le intestazioni
-    /// che nell'originale non sono ritagliate dal bordo del controllo.
-    pub clip: bool,
 }
 
 impl<'a> Head<'a> {
     pub(super) fn left(label: &'a str, x: i32) -> Self {
-        Head {
-            label,
-            x,
-            edge: 0,
-            align: Align::Left,
-            clip: true,
-        }
+        Head { label, x, edge: 0, align: Align::Left }
     }
 
     pub(super) fn right(label: &'a str, x: i32, edge: i32) -> Self {
-        Head {
-            label,
-            x,
-            edge,
-            align: Align::Right,
-            clip: true,
-        }
+        Head { label, x, edge, align: Align::Right }
     }
 }
 
@@ -511,29 +354,9 @@ impl Table {
         if self.top_rule {
             c.hline(self.left, self.right, self.head.top - 1, self.edge);
         }
-        // La fascia è una scheda arrotondata, non una striscia rettangolare
-        // del vecchio gestionale. Le tabelle che non hanno una fascia (il
-        // selettore dei rendiconti) restano senza disegno.
-        let band = self.head.right > self.head.left && self.head.bottom > self.head.top;
-        if band {
-            record_geometry("tabella:intestazione", self.head);
-        }
-        if band && self.face != 0 {
-            c.round_rect(self.head, 7, self.face, self.face);
-        }
-        if band {
-            c.hline(self.left, self.right, self.head.bottom, self.edge);
-        }
-        for (index, head) in heads.iter().enumerate() {
-            record_geometry(
-                format!("tabella:titolo:{index}"),
-                Rect {
-                    left: head.x.min(head.edge),
-                    top: self.label_y,
-                    right: head.x.max(head.edge),
-                    bottom: self.label_y + 11,
-                },
-            );
+        c.fill(self.head, self.face);
+        c.hline(self.left, self.right, self.head.bottom, self.edge);
+        for head in heads {
             let room = match head.align {
                 Align::Right => head.x - head.edge,
                 Align::Left => head.edge - head.x,
@@ -544,28 +367,14 @@ impl Table {
                 head.label.to_string()
             };
             match head.align {
-                // L'intestazione è un controllo: il bordo sinistro taglia la
-                // frangia ClearType, come nei pulsanti della barra.
-                Align::Left if head.clip => {
-                    c.text_clipped(head.x, self.label_y, &shown, Style::Label, MUTED)
-                }
-                Align::Left => c.text(head.x, self.label_y, &shown, Style::Label, MUTED),
-                Align::Right => c.text_right(head.x, self.label_y, &shown, Style::Label, MUTED),
+                Align::Left => c.text(head.x, self.label_y, &shown, Style::Body, INK),
+                Align::Right => c.text_right(head.x, self.label_y, &shown, Style::Body, INK),
             }
         }
 
         // I separatori passano sopra alle etichette: nella cattura il pixel in
         // cui «Importo» incrocia il filetto è del filetto, non del carattere.
         for x in self.rules {
-            record_geometry(
-                format!("tabella:colonna:{x}"),
-                Rect {
-                    left: *x,
-                    top: self.head.top,
-                    right: *x + 1,
-                    bottom: self.rule_end,
-                },
-            );
             c.vline(*x, self.head.top, self.rule_end, self.edge);
         }
     }
@@ -585,14 +394,10 @@ impl Table {
             let body = body?;
             let top = body.top - offset + (index - first) as i32 * row_h;
             (top < body.bottom).then(|| {
-                let rect = Rect {
-                    left: body.left,
-                    top,
-                    right: body.right,
-                    bottom: top + row_h,
-                };
-                record_geometry(format!("tabella:riga:{index}"), rect);
-                (index, rect)
+                (
+                    index,
+                    Rect { left: body.left, top, right: body.right, bottom: top + row_h },
+                )
             })
         })
     }
@@ -620,100 +425,21 @@ pub(super) struct Hit {
     pub(super) label: &'static str,
 }
 
-/// Annotazioni del banco di prova del puntatore: con `MONEY_TIP_LOG` attivo
-/// ogni etichetta accorciata (`TIP`) e ogni tooltip disegnato (`DRAW`) finisce
-/// nel file indicato, che tools/shell_pages.py rilegge dopo aver mosso il
-/// puntatore su ogni etichetta.
-pub(super) fn tip_log(line: &str) {
-    use std::io::Write as _;
-    let Some(path) = std::env::var_os("MONEY_TIP_LOG") else {
-        return;
-    };
-    if let Ok(mut file) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)
-    {
-        let _ = writeln!(file, "{line}");
-    }
-}
-
-/// Banco di prova dei clic: con `MONEY_HIT_LOG` attivo ogni finestra
-/// originale annota id del template, id del controllo e rettangolo dipinto.
-/// `clickid:<template>:<controllo>` in tools/shell_pages.py legge l'ultima
-/// riga e clicca al centro, senza indovinare le coordinate a mano.
-pub(super) fn hit_log(line: &str) {
-    use std::io::Write as _;
-    let Some(path) = std::env::var_os("MONEY_HIT_LOG") else {
-        return;
-    };
-    if let Ok(mut file) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)
-    {
-        let _ = writeln!(file, "{line}");
-    }
-}
-
 /// Il registro dei rettangoli cliccabili della finestra. Le pagine ci
 /// scrivono mentre disegnano; il clic legge l'ultimo che contiene il punto.
 #[derive(Default)]
 pub(super) struct Hits {
     areas: Vec<Hit>,
-    /// Testi completi dei controlli la cui etichetta è stata accorciata.
-    /// Il guscio li mostra in un riquadro quando il puntatore ci passa sopra.
-    tips: Vec<(Rect, String)>,
 }
 
 impl Hits {
     pub(super) fn clear(&mut self) {
         self.areas.clear();
-        self.tips.clear();
-    }
-
-    pub(super) fn tips(&self) -> &[(Rect, String)] {
-        &self.tips
-    }
-
-    pub(super) fn add_tip(&mut self, rect: Rect, text: &str) {
-        if !text.trim().is_empty() {
-            self.tips.push((rect, text.to_string()));
-        }
-    }
-
-    pub(super) fn tip_at(&self, x: i32, y: i32) -> Option<(Rect, &str)> {
-        self.tips
-            .iter()
-            .rev()
-            .find(|(r, _)| x >= r.left && x < r.right && y >= r.top && y < r.bottom)
-            .map(|(r, t)| (*r, t.as_str()))
-    }
-
-    /// Il passaggio di puntatore vero (WM_MOUSEMOVE) e il test chiamano
-    /// questa: un solo posto decide quale etichetta accorciata è sotto il
-    /// puntatore e quale testo intero mostrare.
-    pub(super) fn hover_tip(&self, x: i32, y: i32) -> Option<(Rect, String)> {
-        self.tip_at(x, y)
-            .map(|(rect, text)| (rect, text.to_string()))
-    }
-
-    /// Registro in sola lettura: il test di invarianza confronta i rettangoli
-    /// cliccabili con quelli misurati prima del restyling.
-    pub(super) fn areas(&self) -> &[Hit] {
-        &self.areas
     }
 
     pub(super) fn add(&mut self, left: i32, top: i32, right: i32, bottom: i32, act: Act) {
         let label = act.label();
-        self.areas.push(Hit {
-            left,
-            top,
-            right,
-            bottom,
-            act,
-            label,
-        });
+        self.areas.push(Hit { left, top, right, bottom, act, label });
     }
 
     /// Aggiunge un'area con un'etichetta più precisa di quella del comando:
@@ -727,14 +453,7 @@ impl Hits {
         act: Act,
         label: &'static str,
     ) {
-        self.areas.push(Hit {
-            left,
-            top,
-            right,
-            bottom,
-            act,
-            label,
-        });
+        self.areas.push(Hit { left, top, right, bottom, act, label });
     }
 
     pub(super) fn all(&self) -> &[Hit] {
@@ -763,83 +482,60 @@ pub(super) struct Sidebar;
 
 impl Sidebar {
     pub(super) fn strip(c: &Canvas, top: i32, bottom: i32, color: u32) {
-        c.fill(
-            Rect {
-                left: 0,
-                top,
-                right: SIDEBAR_WIDTH,
-                bottom,
-            },
-            color,
-        );
+        c.fill(Rect { left: 0, top, right: SIDEBAR_WIDTH, bottom }, color);
     }
 
     /// Fascia dell'area: rettangolo pieno, nome in bianco e, quando serve, il
     /// triangolo di espansione. La quota del testo è misurata a parte perché
     /// le aree non la scrivono alla stessa altezza.
     pub(super) fn band(c: &Canvas, rect: Rect, color: u32, label: &str, label_y: i32, arrow: bool) {
-        // La fascia dell'area è una riga scelta, non una banda colorata: un
-        // fondo appena più chiaro del rail e un segno verticale dell'area.
-        c.round_rect(
-            Rect {
-                left: 4,
-                top: rect.top + 2,
-                right: 140,
-                bottom: rect.bottom - 2,
-            },
-            6,
-            RAIL_HOVER,
-            RAIL_HOVER,
-        );
-        c.round_rect(
-            Rect {
-                left: 6,
-                top: rect.top + 6,
-                right: 9,
-                bottom: rect.bottom - 6,
-            },
-            2,
-            color,
-            color,
-        );
+        c.fill(rect, color);
         if arrow {
             // Triangolo di espansione misurato sulla cattura: nove pixel di
             // base a x 9, una riga per volta, punta a 58.
             for (i, half) in [4, 3, 2, 1, 0].into_iter().enumerate() {
-                c.hline(
-                    9 + (4 - half),
-                    18 - (4 - half),
-                    rect.top + 7 + i as i32,
-                    SIDEBAR_TEXT,
-                );
+                c.hline(9 + (4 - half), 18 - (4 - half), rect.top + 7 + i as i32, SIDEBAR_TEXT);
             }
         }
 
-        // Con il triangolo l'etichetta comincia a 25, senza a 14: il segno
-        // dell'area occupa i primi pixel della riga.
-        c.text(
-            if arrow { 25 } else { 14 },
-            label_y,
-            label,
-            Style::Label,
-            SIDEBAR_TEXT,
-        );
+        // Con il triangolo l'etichetta comincia a 25, senza a 10: sulla
+        // cattura il primo pixel d'inchiostro cade a 26 quando c'è la freccia,
+        // quindi il punto d'appoggio del testo è uno a sinistra.
+        c.text(if arrow { 25 } else { 10 }, label_y, label, Style::Bold, SIDEBAR_TEXT);
+        // Nelle aree espandibili l'originale sottolinea la lettera di scelta
+        // rapida, una riga sotto l'inchiostro. Le posizioni sono lette sulle
+        // catture: Conti x25..31, Rendiconti x77..81 (la «t»),
+        // Pianificazione x59..64. Senza la freccia la sottolineatura non c'è.
+        if arrow {
+            let underline = match label {
+                "Conti" => Some((25, 32)),
+                "Rendiconti" => Some((77, 82)),
+                "Pianificazione" => Some((59, 65)),
+                _ => None,
+            };
+            if let Some((x0, x1)) = underline {
+                c.hline(x0, x1, label_y + 10, SIDEBAR_TEXT);
+            }
+        }
     }
 
     /// Intestazione di gruppo: Tahoma 11 in grassetto, come nell'originale
     /// («Operazioni» è largo 60 px, non 51). La lettera di scelta rapida sotto
     /// la prima riga c'è solo dove la cattura la mostra.
     pub(super) fn section(c: &Canvas, y: i32, label: &str, underline: bool) {
-        // Le intestazioni sono minuscole maiuscole da sistema: gerarchia
-        // senza sottolineature e senza il rumore delle vecchie scelte rapide.
-        let _ = underline;
-        c.text_clipped(12, y, &label.to_uppercase(), Style::Label, RAIL_MUTED);
+        c.text(10, y, label, Style::Bold, 0x00B1_B1B1);
+        if underline {
+            if let Some(first) = label.chars().next() {
+                let letter = first.to_string();
+                c.hline(10, 10 + c.measure(Style::Bold, &letter), y + 10, 0x00B1_B1B1);
+            }
+        }
     }
 
     /// Filetto che chiude un gruppo della barra laterale: 124 px da x 10, del
     /// grigio (68,68,68) della cattura, una riga sotto l'intestazione.
     pub(super) fn rule(c: &Canvas, y: i32) {
-        c.hline(12, 134, y, RAIL_LINE);
+        c.hline(10, 134, y, 0x0044_4444);
     }
 
     pub(super) fn link(
@@ -852,17 +548,15 @@ impl Sidebar {
         arrow: bool,
     ) {
         let x = x.max(10);
-        // Il collegamento è un controllo a sé: il testo parte dal suo bordo e
-        // non porta la colonna di frangia ClearType a x-1.
-        c.text_clipped(x, y, label, Style::Control, SIDEBAR_TEXT);
+        c.text(x, y, label, Style::Body, SIDEBAR_TEXT);
         if arrow {
             // La freccia è il triangolo di 4x7 px della cattura, alla riga
             // dell'inchiostro più uno: su un collegamento che va a capo sta
             // sotto la prima riga, non sotto la seconda.
             blit_masked(c.hdc(), 134, y + 1, ROW_ARROW_SIZE, ROW_ARROW);
         }
-        let width = c.measure(Style::Control, label);
-        hits.add(4, y - 4, (x + width + 10).max(140), y + 17, act);
+        let width = c.measure(Style::Body, label);
+        hits.add(4, y - 3, (x + width + 10).max(140), y + 13, act);
     }
 }
 
@@ -873,59 +567,103 @@ impl Sidebar {
 pub(super) fn header(shell: &mut Shell, c: &Canvas, client: Rect, title: &str) {
     let area = shell.page.area();
     let color = area.rgb();
-    // Testata bianca, con un solo segno del colore dell'area. Il titolo è il
-    // punto più forte della gerarchia e il resto della fascia respira.
-    let header = Rect {
-        left: SIDEBAR_WIDTH + 1,
-        top: TOOLBAR_HEIGHT,
-        right: client.right,
-        bottom: HEADER_BAND_BOTTOM,
+    // Il disegno e il suo raccordo viaggiano insieme: la striscia della
+    // sfumatura viene dalla stessa cattura dell'area, perché la sua tavolozza
+    // non è una rampa lineare e cambia con la tinta dell'area.
+    let band = match area {
+        // Fatturazione e Pianificazione hanno la stessa testata della
+        // Panoramica: la cattura certificata è identica in x>=700.
+        Area::Home | Area::Fatturazione | Area::Pianificazione => {
+            Some((HEADER_HOME, HEADER_FADE_HOME))
+        }
+        Area::Conti => Some((HEADER_CONTI, HEADER_FADE_CONTI)),
+        Area::Pagamenti => Some((HEADER_PAGAMENTI, HEADER_FADE_PAGAMENTI)),
+        Area::Investimenti => Some((HEADER_INVESTIMENTI, HEADER_FADE_INVESTIMENTI)),
+        Area::Rendiconti => Some((HEADER_RENDICONTI, HEADER_FADE_RENDICONTI)),
+        _ => None,
     };
-    c.fill(header, SURFACE);
+    let fade = band.map(|(art, strip)| {
+        c.blit(HEADER_ART_X, TOOLBAR_HEIGHT, HEADER_ART_SIZE, art);
+        strip
+    });
+    if fade.is_none() {
+        header_art(c, client, color);
+    }
+
+    // Il titolo lo scriviamo noi: la parte sinistra dell'originale è tinta
+    // unita, quindi la fascia resta valida per qualsiasi nome di conto. La
+    // fascia comincia a 145, con l'angolo in alto a sinistra arrotondato:
+    // la colonna 144 resta grigia sopra la banda e crema da 47 in giù.
     c.fill(
         Rect {
-            left: SIDEBAR_WIDTH,
-            top: 0,
-            right: SIDEBAR_WIDTH + 3,
+            left: SIDEBAR_WIDTH + 1,
+            top: TOOLBAR_HEIGHT,
+            right: HEADER_ART_X,
             bottom: HEADER_BAND_BOTTOM,
         },
-        BORDER,
+        CREAM,
     );
-    // Il colore dell'area sopravvive come barretta accanto al titolo, non come
-    // fondo: distingue le aree senza tingere tutto il documento.
-    c.round_rect(
-        Rect {
-            left: 158,
-            top: 15,
-            right: 162,
-            bottom: 50,
-        },
-        2,
-        color,
-        color,
+    // La colonna 144 è crema dalla riga 28 in giù: la cattura la mostra
+    // grigia solo sopra l'angolo della fascia, non fino alla banda dell'area.
+    c.fill(
+        Rect { left: SIDEBAR_WIDTH, top: 28, right: SIDEBAR_WIDTH + 1, bottom: HEADER_BAND_BOTTOM },
+        CREAM,
     );
-    // La riga di chiusura della fascia è l'accento, come il filo in cima alle
-    // finestre di dialogo: le due superfici appartengono allo stesso sistema.
-    c.hline(header.left, header.right, HEADER_BAND_BOTTOM - 1, ACCENT_LIGHT);
-    c.text(172, 15, title, Style::Title, INK);
-    // Il sottotitolo vive dentro la fascia, non sopra il contenuto: è una
-    // seconda riga della stessa gerarchia, non un'etichetta di pagina.
-    let subtitle = shell.page.subtitle().to_string();
+    // Angolo in alto a sinistra della fascia: la curva letta sulla cattura,
+    // una riga per volta (destra esclusa). Prima mancava la riga 20 e le
+    // righe 26-27 non arrivavano alla colonna 144.
+    for (y, start) in [
+        (20, 152),
+        (21, 150),
+        (22, 148),
+        (23, 147),
+        (24, 146),
+        (25, 146),
+        (26, 145),
+        (27, 145),
+    ] {
+        c.hline(SIDEBAR_WIDTH + 1, start, y, TOOLBAR_BG);
+    }
+
+    // La sfumatura passa sopra al crema ma sotto al titolo, come
+    // nell'originale: il raccordo copre x 355..700, il tratto fra il crema e
+    // il disegno.
+    if let Some(strip) = fade {
+        header_fade_band(c, strip);
+    }
+
+    // Titolo 24 px regolare, inchiostro a 34 (misurato su Pagamenti e Conti).
+    // I rendiconti aperti lo scrivono in ruggine, come l'originale.
+    let title_color = if shell.page == Page::Reports {
+        rendiconti::title_color(shell)
+    } else {
+        color
+    };
+    c.text(157, 32, title, Style::Title, title_color);
+    let subtitle = if shell.page == Page::Home {
+        // La Panoramica Base non ha la riga «Conto visualizzato»: la cattura
+        // certificata comincia direttamente con le sezioni. Solo la Completa
+        // dichiara il conto aperto, come faceva la versione a cinque colonne.
+        if shell.app.view_mode == 0 {
+            String::new()
+        } else {
+            shell
+                .account
+                .and_then(|id| shell.app.accounts.iter().find(|a| a.id == id))
+                .map(|a| format!("Conto visualizzato: {}", a.name))
+                .unwrap_or_default()
+        }
+    } else {
+        shell.page.subtitle().to_string()
+    };
     if !subtitle.is_empty() {
-        c.text(173, 46, &subtitle, Style::Small, MUTED);
+        c.text(158, 73, &subtitle, Style::Body, GRAY);
     }
     match shell.page {
         Page::Loans => {
             header_button(shell, c, client, 0, "Nuovo prestito", Act::LoanNew);
             header_button(shell, c, client, 120, "Rettifica rata", Act::LoanAdjust(0));
-            header_button(
-                shell,
-                c,
-                client,
-                232,
-                "Rettifica interessi",
-                Act::LoanAdjust(1),
-            );
+            header_button(shell, c, client, 232, "Rettifica interessi", Act::LoanAdjust(1));
             header_button(shell, c, client, 362, "Rettifica saldo", Act::LoanAdjust(2));
         }
         Page::Invoices => {
@@ -945,11 +683,14 @@ pub(super) fn header(shell: &mut Shell, c: &Canvas, client: Rect, title: &str) {
             header_button(shell, c, client, 0, "Esporta CSV", Act::ExportCsv);
             header_button(shell, c, client, 108, "Nuova operazione", Act::TxNew);
         }
-        // I moduli assegni del registro sono operazioni: compaiono solo
-        // quando l'utente spunta «Mostra moduli operazione». A riposo il
-        // registro resta senza pulsanti, come nella cattura.
-        // Nel registro l'originale tiene la casella spuntata ma non mostra i
-        // pulsanti dei moduli nella barra: restano disponibili dal menu.
+        Page::Register => {
+            header_button(shell, c, client, 0, "Riconcilia", Act::Reconcile);
+            header_button(shell, c, client, 90, "Nuova operazione", Act::TxNew);
+            // Assegni: nel registro originale erano un comando dell'area, non
+            // una voce dei sei menu. Stanno qui, dove l'utente li cerca.
+            header_button(shell, c, client, 200, "Assegni…", Act::ChequeSetup);
+            header_button(shell, c, client, 290, "Stampa assegni…", Act::PrintCheques);
+        }
         _ => {}
     }
 
@@ -968,31 +709,40 @@ fn header_button(
     label: &str,
     act: Act,
 ) {
-    let width = c.measure(Style::Body, label) + 20;
+    let width = c.measure(Style::Body, label) + 16;
     let right = client.right - 20 - from_right;
     let left = right - width;
-    let rect = Rect {
-        left,
-        top: 22,
-        right,
-        bottom: 48,
-    };
-    let hover = shell.hover == Some(act);
-    c.round_rect(
-        rect,
-        7,
-        if hover { ACCENT_SOFT } else { SURFACE },
-        if hover { ACCENT } else { BORDER },
+    c.fill(Rect { left, top: 26, right, bottom: 46 }, CREAM);
+    c.hline(left, right, 26, HDR_EDGE);
+    c.hline(left, right, 45, HDR_EDGE);
+    c.hline(left, left + 1, 26, HDR_EDGE);
+    c.hline(right - 1, right, 26, HDR_EDGE);
+    c.text(left + 8, 30, label, Style::Body, INK);
+    shell.hits.add(left, 26, right, 46, act);
+}
+
+/// Fascia colorata delle aree diverse da Conti e Panoramica: tinta unita a
+/// sinistra, filamenti diagonali a destra, come il disegno dell'originale.
+fn header_art(c: &Canvas, client: Rect, color: u32) {
+    let right = client.right.max(HEADER_ART_X + 10);
+    c.fill(
+        Rect { left: HEADER_ART_X, top: TOOLBAR_HEIGHT, right, bottom: HEADER_BAND_BOTTOM },
+        color,
     );
-    c.text_center(
-        left,
-        right,
-        28,
-        label,
-        Style::Bold,
-        ACCENT_DARK,
-    );
-    shell.hits.add(left, 22, right, 48, act);
+    let light = blend(color, WHITE, 0.20);
+    let mut x = HEADER_ART_X - 60;
+    while x < right {
+        let pen = unsafe { CreatePen(0, 1, light) };
+        unsafe {
+            let old = SelectObject(c.hdc, pen);
+            MoveToEx(c.hdc, x, HEADER_BAND_BOTTOM - 1, std::ptr::null_mut());
+            LineTo(c.hdc, x + 54, TOOLBAR_HEIGHT);
+            SelectObject(c.hdc, old);
+            DeleteObject(pen);
+        }
+        x += 4;
+    }
+    header_fade(c, &vec![color; HEADER_ART_SIZE.1 as usize]);
 }
 
 /// Raccordo fra il crema del titolo e il disegno della fascia: la striscia
@@ -1004,6 +754,22 @@ fn header_button(
 fn header_fade_band(c: &Canvas, strip: &[u8]) {
     for y in TOOLBAR_HEIGHT..HEADER_BAND_BOTTOM {
         c.blit(HEADER_FADE_FROM, y, HEADER_FADE_SIZE, strip);
+    }
+}
+
+/// Raccordo calcolato, per le aree che non hanno un disegno da cui copiarlo:
+/// una rampa dal crema al colore dell'area, riga per riga.
+fn header_fade(c: &Canvas, edge: &[u32]) {
+    let span = (HEADER_ART_X - HEADER_FADE_FROM) as f32;
+    let rows = edge.len().min(HEADER_ART_SIZE.1 as usize);
+    for (y, color) in edge.iter().take(rows).enumerate() {
+        let top = TOOLBAR_HEIGHT + y as i32;
+        let mut x = HEADER_FADE_FROM;
+        while x < HEADER_ART_X {
+            let tone = blend(*color, CREAM, (HEADER_ART_X - x) as f32 / span);
+            c.fill(Rect { left: x, top, right: x + 1, bottom: top + 1 }, tone);
+            x += 1;
+        }
     }
 }
 
@@ -1022,12 +788,7 @@ mod tests {
             top_rule: false,
             face: 0,
             edge: 0,
-            body: Some(Rect {
-                left: 10,
-                top: 20,
-                right: 100,
-                bottom: 52,
-            }),
+            body: Some(Rect { left: 10, top: 20, right: 100, bottom: 52 }),
             row_h: 16,
         }
     }
@@ -1061,12 +822,29 @@ mod tests {
     }
 
     #[test]
-    fn il_raccordo_della_fascia_copre_lo_spazio_fino_al_disegno() {
+    fn la_striscia_del_raccordo_e_il_disegno_hanno_i_byte_della_fascia() {
         // `blit` ignora in silenzio un buffer più corto della misura: una
         // striscia sbagliata lascerebbe una fascia vuota senza errori visibili.
         let fade = (HEADER_FADE_SIZE.0 * HEADER_FADE_SIZE.1 * 4) as usize;
-        assert_eq!(HEADER_FADE_SIZE.1, 1);
-        assert_eq!(fade, HEADER_FADE_SIZE.0 as usize * 4);
+        let art = (HEADER_ART_SIZE.0 * HEADER_ART_SIZE.1 * 4) as usize;
+        for strip in [
+            HEADER_FADE_HOME,
+            HEADER_FADE_CONTI,
+            HEADER_FADE_PAGAMENTI,
+            HEADER_FADE_INVESTIMENTI,
+            HEADER_FADE_RENDICONTI,
+        ] {
+            assert_eq!(strip.len(), fade);
+        }
+        for image in [
+            HEADER_HOME,
+            HEADER_CONTI,
+            HEADER_PAGAMENTI,
+            HEADER_INVESTIMENTI,
+            HEADER_RENDICONTI,
+        ] {
+            assert_eq!(image.len(), art);
+        }
 
         // Il raccordo finisce dove comincia il disegno: nessuna colonna
         // scoperta fra il crema e la fascia.

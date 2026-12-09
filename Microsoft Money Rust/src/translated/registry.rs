@@ -29,7 +29,7 @@ pub struct BatchRecord {
 
 pub const TOTAL_BATCHES: usize = 314;
 pub const TOTAL_FUNCTIONS: usize = 130629;
-pub const ACCEPTED_FUNCTIONS: usize = 2547;
+pub const ACCEPTED_FUNCTIONS: usize = 2545;
 pub const UNSUPPORTED_FUNCTIONS: usize = 78;
 
 pub const BATCHES: &[BatchRecord] = &[
@@ -56,8 +56,8 @@ pub const BATCHES: &[BatchRecord] = &[
     BatchRecord { batch: "batch_inv7_0005.raw", module: "inv7", functions: 500, compiled: true, unsupported: 0, accepted: 6, semantic: SemanticStatus::InLavorazione, module_target: "translated::inv7", proof_count: 2 },
     BatchRecord { batch: "batch_inv7_0006.raw", module: "inv7", functions: 500, compiled: true, unsupported: 0, accepted: 30, semantic: SemanticStatus::InLavorazione, module_target: "translated::inv7", proof_count: 2 },
     BatchRecord { batch: "batch_inv7_0007.raw", module: "inv7", functions: 500, compiled: true, unsupported: 0, accepted: 5, semantic: SemanticStatus::InLavorazione, module_target: "translated::inv7", proof_count: 4 },
-    BatchRecord { batch: "batch_inv7_0008.raw", module: "inv7", functions: 500, compiled: true, unsupported: 0, accepted: 8, semantic: SemanticStatus::InLavorazione, module_target: "translated::inv7", proof_count: 7 },
-    BatchRecord { batch: "batch_inv7_0009.raw", module: "inv7", functions: 500, compiled: true, unsupported: 6, accepted: 29, semantic: SemanticStatus::InLavorazione, module_target: "translated::inv7", proof_count: 7 },
+    BatchRecord { batch: "batch_inv7_0008.raw", module: "inv7", functions: 500, compiled: true, unsupported: 0, accepted: 7, semantic: SemanticStatus::InLavorazione, module_target: "translated::inv7", proof_count: 6 },
+    BatchRecord { batch: "batch_inv7_0009.raw", module: "inv7", functions: 500, compiled: true, unsupported: 6, accepted: 28, semantic: SemanticStatus::InLavorazione, module_target: "translated::inv7", proof_count: 6 },
     BatchRecord { batch: "batch_inv7_0010.raw", module: "inv7", functions: 183, compiled: true, unsupported: 0, accepted: 9, semantic: SemanticStatus::InLavorazione, module_target: "translated::inv7", proof_count: 4 },
     BatchRecord { batch: "batch_itircl_0000.raw", module: "itircl", functions: 500, compiled: true, unsupported: 0, accepted: 3, semantic: SemanticStatus::InLavorazione, module_target: "translated::itircl", proof_count: 1 },
     BatchRecord { batch: "batch_itircl_0001.raw", module: "itircl", functions: 223, compiled: true, unsupported: 0, accepted: 1, semantic: SemanticStatus::InLavorazione, module_target: "translated::itircl", proof_count: 1 },
@@ -364,7 +364,7 @@ mod tests {
         assert_eq!(BATCHES.len(), TOTAL_BATCHES);
         assert_eq!(TOTAL_BATCHES, 314);
         assert_eq!(TOTAL_FUNCTIONS, 130_629);
-        assert_eq!(ACCEPTED_FUNCTIONS, 2547);
+        assert_eq!(ACCEPTED_FUNCTIONS, 2545);
         assert_eq!(UNSUPPORTED_FUNCTIONS, 78);
         assert!(BATCHES.iter().all(|batch| batch.compiled));
         assert!(BATCHES.iter().all(|batch| batch.functions > 0));

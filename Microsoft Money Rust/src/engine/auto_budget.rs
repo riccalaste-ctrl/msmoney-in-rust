@@ -6,7 +6,6 @@
 //! delle categorie con l'importo da scrivere, così la finestra può mostrare
 //! un'anteprima senza toccare l'archivio.
 
-use crate::arith::{div_round, round_to_step, Rounding as RoundMode};
 use crate::model::{CategoryKind, CategoryTotal};
 use crate::money::Money;
 
@@ -42,16 +41,15 @@ impl Rounding {
     }
 
     /// Arrotonda al multiplo più vicino, senza perdere il segno.
-    ///
-    /// La regola vive in `arith::round_to_step`: mezzo verso l'esterno, così
-    /// 104.700 resta 104.700 col passo di cento lire e −2.400 diventa −2.000
-    /// col passo di mille.
     pub fn apply(self, amount: Money) -> Money {
         let step = self.step_cents();
         if step <= 0 {
             return amount;
         }
-        Money::from_cents(round_to_step(amount.cents(), step))
+        let negative = amount.cents() < 0;
+        let value = amount.cents().abs();
+        let rounded = (value + step / 2) / step * step;
+        Money::from_cents(if negative { -rounded } else { rounded })
     }
 }
 
@@ -91,11 +89,8 @@ pub fn monthly_share(spent: Money, months: u32, rounding: Rounding) -> Money {
         return Money::ZERO;
     }
     let cents = spent.cents().abs();
-    // Divisione arrotondata al centesimo (half-up) dalla regola unica di
-    // `arith`: la formula precedente, `(cents + mesi/2) / mesi`, dava lo stesso
-    // risultato ma la regola era implicita e diversa da quella del resto del
-    // programma. Ora è una sola.
-    let share = div_round(cents as i128, months as i128, RoundMode::HalfUp) as i64;
+    // Divisione arrotondata al centesimo: mezzo centesimo non esiste.
+    let share = (cents + (months as i64) / 2) / months as i64;
     rounding.apply(Money::from_cents(share))
 }
 

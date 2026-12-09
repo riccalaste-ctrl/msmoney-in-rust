@@ -1,13 +1,13 @@
-//! setup — installa, reinstalla e disinstalla Cifra.
+//! setup — installa, reinstalla e disinstalla Microsoft Money 2000 Rust.
 //!
 //! Il pacchetto è la cartella che contiene questo eseguibile e il programma:
 //!
 //!     dist\Setup.exe          questo programma
-//!     dist\CIFRA.EXE          il programma (il guscio nativo)
+//!     dist\MSMONEY.EXE        il programma (il guscio nativo)
 //!
 //! Nessun archivio di esempio e nessun CHM: chi installa usa i propri archivi.
 //! La Guida in linea non è un file del pacchetto: viaggia in coda a
-//! La guida è disegnata dal programma e non richiede file esterni.
+//! `MSMONEY.EXE` e il programma la estrae da solo al primo F1.
 //!
 //! Le decisioni (argomenti, voci di registro, script, ordine delle operazioni)
 //! stanno in `microsoft_money_rust::setup`, dove si provano anche su Linux.
@@ -55,8 +55,8 @@ pub fn main() -> ExitCode {
             return finish(
                 run_uninstall(&options, true),
                 &options,
-                "Cifra — disinstallazione",
-                Some("Cifra è stato disinstallato.\n\nL'archivio personale non viene cancellato."),
+                "Microsoft Money 2000 — disinstallazione",
+                Some("Microsoft Money 2000 è stato disinstallato.\n\nL'archivio personale non viene cancellato."),
             );
         }
         return crate::window::install_window(&options);
@@ -69,14 +69,14 @@ pub fn main() -> ExitCode {
         Mode::Install => finish(
             run_install(&options),
             &options,
-            "Cifra — installazione",
+            "Microsoft Money 2000 — installazione",
             None,
         ),
         Mode::Uninstall => finish(
             run_uninstall(&options, false),
             &options,
-            "Cifra — disinstallazione",
-            Some("Cifra è stato disinstallato.\n\nL'archivio personale non viene cancellato."),
+            "Microsoft Money 2000 — disinstallazione",
+            Some("Microsoft Money 2000 è stato disinstallato.\n\nL'archivio personale non viene cancellato."),
         ),
     }
 }
@@ -149,7 +149,7 @@ pub(super) fn confirm_uninstall() -> bool {
     const MB_ICONQUESTION: u32 = 0x20;
     const IDYES: i32 = 6;
     message_box(
-        "Disinstallare Cifra?\n\nL'archivio personale non viene cancellato.",
+        "Disinstallare Microsoft Money 2000?\n\nL'archivio personale non viene cancellato.",
         MB_YESNO | MB_ICONQUESTION,
     ) == IDYES
 }

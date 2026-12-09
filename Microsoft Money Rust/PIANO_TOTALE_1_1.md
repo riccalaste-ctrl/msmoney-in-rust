@@ -171,12 +171,6 @@ catalogo sparisce: o la finestra è cablata, o non è finita.
 **Uscita 1A:** 527 firme con percorso applicativo, 60 comandi attivi, prodotto
 compilato e avviabile, nessun test di comportamento eseguito.
 
-**Stato 15/11/2026 — 1A.9 chiuso:** la matrice `COMANDI_1_1.md` è generata da
-`tools/matrix.py` leggendo `window::menu_spec` e contiene 60 comandi, non un
-totale scritto a mano. I test `ui::shell::fase1a9` verificano ogni handler, le
-pagine aperte dai comandi 200–212, toolbar, menu contestuali e la matrice
-derivata. L'uscita 1A è raggiunta.
-
 ## 6. Fase 1B — traduzione 1:1
 
 Regole di fedeltà:

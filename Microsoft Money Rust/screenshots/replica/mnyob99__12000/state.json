@@ -5,39 +5,35 @@
   "module": "mnyob99",
   "id": 12000,
   "title": "Informazioni su Microsoft Money",
-  "command": "flusso cmd:4127 / wait:0.3",
+  "command": "WM_COMMAND 9058",
   "capture_status": "catturata_replica",
   "source": "record_replica.py",
-  "exe_sha256": "a0f0bd90582d3d21dab6cd31e80001ac5712ab430ae563ccce2bbcd265281278",
+  "exe_sha256": "22e155aa5f705d2c85d14eba3a0dd0a53e70a0e467e6f1b3b12ebab35825e694",
   "geometry": {
     "scale": 1.5,
-    "scale_y": 1.625,
     "origin": [
-      398,
-      157
+      399,
+      159
     ],
     "size": [
-      563,
-      411
+      562,
+      406
     ],
     "crop": [
-      398,
-      157,
-      563,
-      411
+      399,
+      159,
+      562,
+      406
     ],
-    "body_top": 157,
-    "footer_y": 548
+    "body_top": 159,
+    "footer_y": 545
   },
-  "target_template_id": 12000,
-  "dialog_state": "mapped",
-  "dialog_state_evidence": "screenshots\\ref\\mnyob99__12000\\tree.json",
   "client": [
     1360,
     725
   ],
   "shot": "screenshots\\replica\\mnyob99__12000\\shot.png",
-  "shot_sha256": "3fe92925caa67ff33dfe43876fd9784d027c51946616aa91ae4d6a7adaf49d95",
+  "shot_sha256": "c77cabaf26163ce75bf205ab07cc9ed2d09e51a075fe63520d4dc1601bebf2e5",
   "tree": "screenshots\\replica\\mnyob99__12000\\tree.json",
   "template": "screenshots\\replica\\mnyob99__12000\\template.json",
   "controls": 21,
@@ -46,14 +42,14 @@
     "state": "screenshots\\ref\\mnyob99__12000\\state.json"
   },
   "l1": {
-    "status": "esatto",
+    "status": "dimensioni_diverse",
     "original_size": [
       563,
       411
     ],
     "replica_size": [
-      563,
-      411
+      562,
+      406
     ]
   },
   "l2": {
@@ -63,17 +59,9 @@
     "tree_elements": 12
   },
   "l3": {
-    "comparable": true,
-    "differing": 16327,
-    "total": 231393,
-    "percent": 7.056,
-    "bbox": [
-      12,
-      13,
-      548,
-      322
-    ],
-    "status": "differente"
+    "comparable": false,
+    "reason": "dimensioni (563, 411) != (562, 406)",
+    "status": "non_comparabile"
   },
-  "captured_at": "2026-11-16T21:18:28+00:00"
+  "captured_at": "2026-11-13T20:24:20+00:00"
 }

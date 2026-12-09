@@ -5,8 +5,8 @@
     "rect": [
       0,
       0,
-      494,
-      346
+      411,
+      282
     ]
   },
   "elements": [
@@ -19,7 +19,7 @@
         2,
         0,
         116,
-        276
+        255
       ]
     },
     {
@@ -31,7 +31,7 @@
         128,
         8,
         272,
-        63
+        58
       ]
     },
     {
@@ -41,9 +41,9 @@
       "text": "&Tasso di interesse:{{fnts=1}}",
       "rect": [
         128,
-        84,
+        78,
         146,
-        13
+        12
       ]
     },
     {
@@ -53,9 +53,9 @@
       "text": "",
       "rect": [
         284,
-        83,
+        76,
         114,
-        20
+        18
       ]
     },
     {
@@ -65,9 +65,9 @@
       "text": "Importo precedente:{{fnts=1}}",
       "rect": [
         128,
-        130,
+        120,
         154,
-        13
+        12
       ]
     },
     {
@@ -77,9 +77,9 @@
       "text": "{{fnts=1}}",
       "rect": [
         284,
-        130,
+        120,
         112,
-        16
+        15
       ]
     },
     {
@@ -89,9 +89,9 @@
       "text": "Non immettere il TAEG (Tasso Annuale Globale Effettivo). Se al prestito sono associate commissioni o spese finanziarie, il TAEG sarà differente dal tasso utilizzato dal creditore per calcolare gli interessi.",
       "rect": [
         128,
-        184,
+        170,
         272,
-        55
+        51
       ]
     }
   ],

@@ -627,10 +627,10 @@
       "key": "mnyagent:130",
       "safe_key": "mnyagent__130",
       "index": 69,
-      "matrix_status": "verificato",
-      "outcome": "recorded",
-      "captured": true,
-      "shot": "screenshots\\ref\\mnyagent__130\\shot.png"
+      "matrix_status": "non disponibile",
+      "outcome": "unreachable",
+      "captured": false,
+      "shot": null
     },
     {
       "key": "mnyob99:12370",
