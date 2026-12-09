@@ -690,6 +690,73 @@ impl CategoryRule {
     }
 }
 
+/// Tipo di protezione registrata in archivio (INV-6, PAT-7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InsuranceKind {
+    Life,
+    Disability,
+    Liability,
+    Home,
+    Other,
+}
+
+impl InsuranceKind {
+    /// Codice stabile usato da archivio, API e interfaccia.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Life => "life",
+            Self::Disability => "disability",
+            Self::Liability => "liability",
+            Self::Home => "home",
+            Self::Other => "other",
+        }
+    }
+
+    pub fn from_key(text: &str) -> Option<Self> {
+        match text {
+            "life" => Some(Self::Life),
+            "disability" => Some(Self::Disability),
+            "liability" => Some(Self::Liability),
+            "home" => Some(Self::Home),
+            "other" => Some(Self::Other),
+            _ => None,
+        }
+    }
+
+    pub fn label_it(self) -> &'static str {
+        match self {
+            Self::Life => "Vita",
+            Self::Disability => "Invalidità",
+            Self::Liability => "Responsabilità civile",
+            Self::Home => "Casa",
+            Self::Other => "Altro",
+        }
+    }
+}
+
+/// Polizza registrata dall'utente. Il capitale è il massimale o la somma
+/// assicurata; il premio è quello annuo. Una polizza senza `expires_on` resta
+/// attiva finché la si cancella.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InsurancePolicy {
+    pub id: Uuid,
+    pub kind: InsuranceKind,
+    pub insurer: String,
+    pub capital: Money,
+    pub premium: Money,
+    pub starts_on: NaiveDate,
+    pub expires_on: Option<NaiveDate>,
+    pub note: String,
+}
+
+impl InsurancePolicy {
+    /// Attiva alla data indicata: già iniziata e non ancora scaduta.
+    pub fn is_active_on(&self, on: NaiveDate) -> bool {
+        self.starts_on <= on && self.expires_on.is_none_or(|end| end >= on)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

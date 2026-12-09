@@ -37,6 +37,9 @@ export const commands = {
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
 	declaration: (request: DeclarationRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeclarationDto>("declaration", { request }, options),
 	debts: (request: DebtsRequest, options?: InvokeOptions) => __TAURI_INVOKE<DebtsDto>("debts", { request }, options),
+	risk: (request: RiskRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk", { request }, options),
+	riskPolicySave: (request: PolicySaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk_policy_save", { request }, options),
+	riskPolicyDelete: (request: PolicyDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk_policy_delete", { request }, options),
 	investmentIncome: (request: PassiveIncomeRequest, options?: InvokeOptions) => __TAURI_INVOKE<PassiveIncomeDto>("investment_income", { request }, options),
 	schedule: (request: ScheduleRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScheduleDto>("schedule", { request }, options),
 	scheduleSet: (request: ScheduleSetRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScheduleDto>("schedule_set", { request }, options),
@@ -1760,6 +1763,19 @@ export type InstrumentIncomeDto = {
 	event_count: number,
 };
 
+export type InsurancePolicyDto = {
+	id: string,
+	kind: string,
+	kind_label: string,
+	insurer: string,
+	capital: MoneyDto,
+	premium: MoneyDto,
+	starts_on: string,
+	expires_on: string | null,
+	active: boolean,
+	note: string,
+};
+
 /**  Partita di fatturazione gestionale (non fiscale). */
 export type InvoiceDto = {
 	id: string,
@@ -2398,6 +2414,24 @@ export type PlanningDto = {
 	disclaimer: string,
 };
 
+export type PolicyDeleteRequest = {
+	id: string,
+	as_of: string,
+};
+
+/**  Salvataggio di una polizza: importi in testo analizzati dal motore. */
+export type PolicySaveRequest = {
+	id: string | null,
+	kind: string,
+	insurer: string,
+	capital: string,
+	premium: string,
+	starts_on: string,
+	expires_on: string | null,
+	note: string,
+	as_of: string,
+};
+
 /**  Portafoglio alla data. */
 export type PortfolioDto = {
 	as_of: string,
@@ -2961,6 +2995,76 @@ export type ReportPayeeDto = {
 	total: MoneyDto,
 	share: string,
 	count: number,
+};
+
+export type RiskConcentrationDto = {
+	dimension: string,
+	label: string,
+	top: AllocationShareDto[],
+	hhi: string,
+	effective: string,
+	warning: boolean,
+};
+
+export type RiskCoverageDto = {
+	kind: string,
+	label: string,
+	need: MoneyDto,
+	coverage: MoneyDto,
+	gap: MoneyDto,
+	/**  `coperto`, `parziale` oppure `scoperto`. */
+	status: string,
+	active_policies: number,
+	premium: MoneyDto,
+};
+
+export type RiskDto = {
+	as_of: string,
+	base: string,
+	value: MoneyDto,
+	metrics: RiskMetricsDto,
+	stress: RiskStressDto,
+	series: RiskPointDto[],
+	concentration: RiskConcentrationDto[],
+	coverage: RiskCoverageDto[],
+	policies: InsurancePolicyDto[],
+	total_premium: MoneyDto,
+	gaps: number,
+	missing: string[],
+	empty: boolean,
+	rule: string,
+	coverage_rule: string,
+};
+
+/**  Frazioni grezze (rendimento, volatilità): il client formatta soltanto. */
+export type RiskMetricsDto = {
+	window_months: number,
+	samples: number,
+	mean_month: string | null,
+	annual_mean: string | null,
+	volatility: string | null,
+	sharpe: string | null,
+	max_drawdown: string | null,
+	var95: string | null,
+	cvar95: string | null,
+	worst_month: string | null,
+	worst_quarter: string | null,
+};
+
+export type RiskPointDto = {
+	start: string,
+	end: string,
+	twr: string,
+};
+
+/**  INV-6 — Rischio: misure di mercato, concentrazione, copertura. */
+export type RiskRequest = {
+	as_of: string,
+};
+
+export type RiskStressDto = {
+	worst_month_loss: MoneyDto | null,
+	worst_quarter_loss: MoneyDto | null,
 };
 
 /**  Quante volte una regola vince sui movimenti del periodo. */

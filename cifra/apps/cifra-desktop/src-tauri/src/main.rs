@@ -20,8 +20,8 @@ use cifra_api::{
     InsightSilenceRequest, InsightsDto, InsightsRequest, InvoicePayDto, MifidAdequacyDto,
     MifidAdequacyRequest, MifidBankHistoryDto, MifidHistoryDto, MifidLiveDto, MifidReportDto,
     MnyPreviewDto, MoneyDto, MonteCarloDto, MonteCarloRequest, NewAccountDto, NewInvoiceDto,
-    NewTransaction, PasswordChangeRequest, PriceImportOutcomeDto, PriceImportRequest,
-    PriceInputDto, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
+    NewTransaction,     PasswordChangeRequest, PolicyDeleteRequest, PolicySaveRequest, PriceImportOutcomeDto,
+    PriceImportRequest, PriceInputDto, RiskDto, RiskRequest, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
     PropertyConfigDto, PropertyPortfolioDto, PropertyPortfolioRequest, ReconciliationDto,
     ReconciliationRequest, ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto,
     RecoveryUnlockRequest, RendicontiPreviewDto, ReportExportRequest, RuleInputDto,
@@ -710,6 +710,53 @@ fn debts(request: DebtsRequest, session: State<'_, Session>) -> Result<DebtsDto,
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
     api.debts(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn risk(request: RiskRequest, session: State<'_, Session>) -> Result<RiskDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.risk(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn risk_policy_save(
+    request: PolicySaveRequest,
+    session: State<'_, Session>,
+) -> Result<RiskDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .policy_save(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn risk_policy_delete(
+    request: PolicyDeleteRequest,
+    session: State<'_, Session>,
+) -> Result<RiskDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .policy_delete(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
 }
 
 #[tauri::command]
@@ -2109,6 +2156,9 @@ fn specta_builder() -> Builder<tauri::Wry> {
             sell_simulator,
             declaration,
             debts,
+            risk,
+            risk_policy_save,
+            risk_policy_delete,
             investment_income,
             schedule,
             schedule_set,

@@ -41,6 +41,7 @@ export type ScreenId =
 export type ScreenSection =
   | "positions"
   | "allocation"
+  | "risk"
   | "card"
   | "operations"
   | "lots"
@@ -145,6 +146,13 @@ export function navigationModel(): NavigationModel {
       screen: "portfolio",
       section: "allocation",
       icon: "analysis",
+    },
+    {
+      id: "portfolio-risk",
+      label: it.nav.risk,
+      screen: "portfolio",
+      section: "risk",
+      icon: "alert",
     },
     {
       id: "portfolio-card",
@@ -260,6 +268,7 @@ export function navigationModel(): NavigationModel {
         leaves: leavesOf([
           "portfolio-positions",
           "portfolio-allocation",
+          "portfolio-risk",
           "portfolio-card",
           "portfolio-operations",
           "portfolio-lots",

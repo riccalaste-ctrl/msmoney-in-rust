@@ -19,13 +19,14 @@ use cifra_api::{
     InvoicePayDto, LedgerSelectionRequest, LotsRequest, MifidAdequacyRequest, MifidBankHistoryDto,
     MifidReportRequest, MonteCarloRequest, NewAccountDto, NewInvoiceDto, NewTransaction,
     PassiveIncomeRequest, PasswordChangeRequest, PayeeMergeRequest, PayeesRequest,
-    PerformanceRequest, PortfolioRegisterRequest, PriceImportRequest, PriceInputDto,
-    PrivacyModeRequest, PropertyAnalysisRequest, PropertyConfigDto, PropertyPortfolioRequest,
-    RealizedRequest, ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest,
-    ReportExportRequest, RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest,
-    ScheduleDeleteRequest, ScheduleRequest, ScheduleSetRequest, SecurityCardRequest,
-    SecurityOperationInput, SecurityOperationsRequest, SecurityVault, SellSimulatorRequest,
-    UpdateTransaction, VerifyPasswordRequest, YahooPriceImportRequest, YahooSeriesRequest,
+    PerformanceRequest, PolicyDeleteRequest, PolicySaveRequest, PortfolioRegisterRequest,
+    PriceImportRequest, PriceInputDto, PrivacyModeRequest, PropertyAnalysisRequest,
+    PropertyConfigDto, PropertyPortfolioRequest, RealizedRequest, ReconciliationRequest,
+    ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest, RiskRequest,
+    RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest, ScheduleDeleteRequest,
+    ScheduleRequest, ScheduleSetRequest, SecurityCardRequest, SecurityOperationInput,
+    SecurityOperationsRequest, SecurityVault, SellSimulatorRequest, UpdateTransaction,
+    VerifyPasswordRequest, YahooPriceImportRequest, YahooSeriesRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -2618,6 +2619,93 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 }
             };
             match guard.allocation(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/risk") => {
+            let request: RiskRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.risk(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/risk/policy/save") => {
+            let request: PolicySaveRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.policy_save(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/risk/policy/delete") => {
+            let request: PolicyDeleteRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.policy_delete(&request) {
                 Ok(report) => respond_json(&mut stream, 200, &report),
                 Err(error) => respond_error(&mut stream, error),
             }

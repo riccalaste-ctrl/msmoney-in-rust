@@ -31,6 +31,12 @@ pub use debts::{
     DebtRateOutcome, DEBTS_RULE,
 };
 
+mod risk;
+pub use risk::{
+    coverage_report, CoverageError, CoverageReport, RiskNeed, COVERAGE_RULE, DISABILITY_YEARS,
+    LIABILITY_REFERENCE_MINOR, LIFE_EXPENSE_YEARS,
+};
+
 mod mifid;
 pub use mifid::{
     analyze_mifid, MifidAdequacy, MifidAllocationRow, MifidInstrument, MifidInstrumentResult,

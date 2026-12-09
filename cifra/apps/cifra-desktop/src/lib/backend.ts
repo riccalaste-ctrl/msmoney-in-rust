@@ -30,6 +30,10 @@ import type {
   PortfolioRegisterRequest,
   AllocationReportDto,
   AllocationRequest,
+  PolicyDeleteRequest,
+  PolicySaveRequest,
+  RiskDto,
+  RiskRequest,
   AnnualTaxDto,
   AnnualTaxRequest,
   DeclarationDto,
@@ -397,6 +401,22 @@ export async function allocationReport(
 ): Promise<AllocationReportDto> {
   if (isDesktop()) return desktop.allocation(request);
   return post<AllocationReportDto>("/api/portfolio/allocation", request);
+}
+
+/** INV-6 — Rischio: misure di mercato, concentrazione, copertura. */
+export async function riskReport(request: RiskRequest): Promise<RiskDto> {
+  if (isDesktop()) return desktop.risk(request);
+  return post<RiskDto>("/api/risk", request);
+}
+
+export async function riskPolicySave(request: PolicySaveRequest): Promise<RiskDto> {
+  if (isDesktop()) return desktop.riskPolicySave(request);
+  return post<RiskDto>("/api/risk/policy/save", request);
+}
+
+export async function riskPolicyDelete(request: PolicyDeleteRequest): Promise<RiskDto> {
+  if (isDesktop()) return desktop.riskPolicyDelete(request);
+  return post<RiskDto>("/api/risk/policy/delete", request);
 }
 
 export async function performanceReport(

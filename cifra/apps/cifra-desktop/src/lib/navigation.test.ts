@@ -30,6 +30,7 @@ describe("navigazione a due livelli", () => {
     ).toEqual([
       "Posizioni",
       "Allocazione",
+      "Rischio",
       "Scheda strumento",
       "Operazioni",
       "Lotti fiscali",
@@ -80,6 +81,7 @@ describe("navigazione a due livelli", () => {
     ).toEqual([
       "Positions",
       "Allocation",
+      "Risk",
       "Instrument card",
       "Operations",
       "Tax lots",

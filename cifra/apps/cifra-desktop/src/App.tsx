@@ -650,6 +650,7 @@ export function App({
                   current.section !== "lots" &&
                   current.section !== "performance" &&
                   current.section !== "allocation" &&
+                  current.section !== "risk" &&
                   current.section !== "income")) &&
               screen !== "import" && (
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">

@@ -49,6 +49,7 @@ export default defineConfig({
         /lots\.spec\.ts/,
         /performance\.spec\.ts/,
         /allocation\.spec\.ts/,
+        /rischio\.spec\.ts/,
         /patrimonio\.spec\.ts/,
         /debiti\.spec\.ts/,
         /primo-avvio\.spec\.ts/,
@@ -306,6 +307,14 @@ export default defineConfig({
       // L'allocazione legge soltanto: nessuna dipendenza dalle mutazioni.
       name: "allocation",
       testMatch: /allocation\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Il rischio scrive una polizza sull'archivio e la cancella: parte dopo
+      // le mutazioni che ripristinano lo stato e prima della matrice visiva.
+      name: "risk",
+      testMatch: /rischio\.spec\.ts/,
+      dependencies: ["mutations", "imports", "rules", "payees", "categories"],
       use: { ...devices["Desktop Chrome"] },
     },
     {

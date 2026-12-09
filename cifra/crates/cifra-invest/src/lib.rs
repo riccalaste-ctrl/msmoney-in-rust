@@ -18,6 +18,7 @@ pub mod performance;
 pub mod portfolio;
 pub mod realized;
 pub mod returns;
+pub mod risk;
 pub mod security;
 pub mod sell_simulator;
 pub mod tax;
@@ -66,6 +67,11 @@ pub use realized::{
 pub use returns::{
     modified_dietz, real_return, real_value, ter_cost, twr, xirr, yield_on_cost, CashFlow,
     Valuation,
+};
+pub use risk::{
+    market_risk, MarketMetrics, MarketRiskReport, MarketStress, RiskConcentration, RiskPoint,
+    RISK_CONCENTRATION_WARN,     RISK_EMPTY, RISK_MIN_SAMPLES, RISK_OUTLIER_MONTH, RISK_RULE, RISK_SAMPLES_MISSING,
+    RISK_WINDOW_MONTHS,
 };
 pub use security::{
     security_card, SecurityCard, SecurityCardContributions, SecurityCardLot, SecurityCardMovement,

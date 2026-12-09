@@ -93,6 +93,10 @@ Effetto cambio: variazione del tasso applicata al valore in valuta estera, separ
 - **Sharpe** = (rendimento medio − tasso privo di rischio)/volatilità, annualizzati. Mostrare sempre l'intervallo e il tasso usato.
 - **Correlazioni** (Pearson) su rendimenti allineati per data. **Stress test storici** (2008, 2020, 2022): applicare shock di classe di attivo a una tabella di scenari versionata, mostrando il risultato come *scenario*, non previsione.
 
+**Convenzione applicata da INV-6.** La pagina non calcola statistiche nel front-end: riceve dal motore `market_risk` i valori già misurati e li formatta soltanto. Finestra: gli ultimi **36 mesi** che terminano al mese di `as_of`; ogni mese usa il TWR di `period_performance` sul perimetro titoli, quindi i versamenti non entrano nei rendimenti. Volatilità annua = deviazione standard campionaria dei rendimenti mensili × √12. Rendimento medio annuo = media mensile × 12. Sharpe = rendimento medio annuo / volatilità, con **tasso privo di rischio 0 dichiarato** in pagina. Max drawdown = peggior calo della curva composta dei rendimenti mensili. VaR 95% = quinto percentile storico dei rendimenti mensili; CVaR 95% = media dei rendimenti non migliori del VaR (entrambi negativi o zero). Stress = peggior mese e peggior trimestre applicati al **valore attuale** del portafoglio, mostrati come scenario storico, non come previsione. Servono almeno **6 mesi** con rendimento: sotto quella soglia le misure restano assenti, il motivo è nei dati mancanti e la pagina non stima. La concentrazione riusa le quote di §7 (emittente, settore, valuta) e segnala la dimensione con una quota oltre il **25 %**; HHI e numero effettivo restano quelli delle posizioni.
+
+**Golden 8.1.** Rendimenti mensili 2,00 %, 4,00 %, −3,00 %: media = 1,00 %; scarti 1,00 %, 3,00 %, −4,00 %; varianza campionaria = (0,0001 + 0,0009 + 0,0016) / 2 = 0,0013; deviazione standard = 3,6056 %; **volatilità annua = 3,6056 % × √12 = 12,49 %**; rendimento medio annuo = **12,00 %**; **Sharpe = 12,00 / 12,49 = 0,96**. Curva composta 1,0200 → 1,0608 → 1,0290: picco 1,0608, **max drawdown = 1,0290 / 1,0608 − 1 = −2,998 %**. Su un valore di 100.000 € lo stress del mese peggiore (−3,00 %) vale **−3.000,00 €**.
+
 ## 9. Ribilanciamento (calcolo, non raccomandazione)
 Dati: pesi target scelti dall'utente. Output: scostamento per classe e **"dove destinare i prossimi X €"** (solo versamenti, senza vendere) o "ribilanciamento completo".
 
@@ -233,3 +237,30 @@ Mutuo di 100.000 € a TAN 3,6 % in 240 rate, prima rata 2026-01-01: rata 585,11
 - reset al 5 % sul residuo per le 228 rate che restano: rata nuova più alta della precedente e interessi nuovi maggiori di quelli che restavano, cioè il debito costa di più;
 - reset al 2 %: rata nuova più bassa e interessi nuovi minori.
 Il calcolo del nuovo piano è lo stesso `rate_reset` di §10: cambiano solo il tasso e il residuo di partenza, non la formula.
+
+## 19. Copertura assicurativa (INV-6)
+La pagina non vende e non consiglia polizze: calcola tre bisogni dai dati dell'archivio, confronta i capitali delle polizze registrate e mostra la lacuna. Senza una polizza in archivio il bisogno resta **scoperto**: nessun valore è stimato.
+
+Bisogni, alla data `as_of` e in valuta base:
+- **invalidità** = 5 anni di spese essenziali degli ultimi 12 mesi (`expenses_overview(...).essential_total`);
+- **vita** = debiti residui dei prestiti non estinti (`debt_position` di §18) + 1 anno di spese essenziali;
+- **responsabilità civile** = massimale di riferimento **1.000.000 €** dichiarato, non un dato dell'utente.
+
+Copertura e lacuna:
+- una polizza è **attiva** quando `starts_on ≤ as_of` e (`expires_on` assente oppure `expires_on ≥ as_of`);
+- copertura del tipo = somma dei capitali delle polizze attive di quel tipo, nella valuta base;
+- **lacuna** = bisogno − copertura, mai negativa; lo stato è `coperto` (lacuna 0), `parziale` (copertura > 0 e lacuna > 0) oppure `scoperto` (copertura 0);
+- premi annui = somma dei premi delle polizze attive, tutte le tipologie; `lacune` = numero di bisogni con lacuna positiva.
+
+Le polizze sono un archivio dell'utente (`insurance_policy`, schema v15): tipo (`invalidity`, `life`, `liability`, `home`, `other`), assicuratore, capitale, premio annuo, decorrenza, scadenza, nota. La pagina le registra e le cancella; ogni scrittura passa dalla foto dell'archivio (`snapshot_command`).
+
+Fuori da questa voce: franchigie, massimali per sinistro, polizze collettive, rivalutazione del capitale, adeguamento all'inflazione e suggerimenti su quali polizze comprare. La pagina dichiara queste assenze fra i dati mancanti.
+
+### Golden 19.1 — bisogni, copertura e lacuna
+Spese essenziali annuali 24.000,00 €, debiti residui 8.000,00 €, una polizza vita attiva con capitale 20.000,00 € e premio 300,00 €, una polizza casa scaduta (non conta).
+- invalidità = 5 × 24.000,00 = **120.000,00 €**, copertura 0,00 → **scoperta**
+- vita = 8.000,00 + 24.000,00 = **32.000,00 €**, copertura 20.000,00 → lacuna **12.000,00 €**, stato `parziale`
+- responsabilità civile = **1.000.000,00 €**, copertura 0,00 → **scoperta**
+- premi annui = **300,00 €** (la polizza scaduta non entra); lacune = **2**
+
+Verifica indipendente: 5 × 24.000 = 120.000; 8.000 + 24.000 = 32.000; 32.000 − 20.000 = 12.000; premi 300,00; lacune 2 (invalidità e responsabilità civile).

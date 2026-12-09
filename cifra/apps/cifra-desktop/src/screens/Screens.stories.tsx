@@ -16,6 +16,7 @@ import { OperationsPreview } from "./Operations";
 import { LotsPreview } from "./Lots";
 import { PerformancePreview } from "./Performance";
 import { AllocationPreview } from "./Allocation";
+import { RiskPreview } from "./Risk";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
 import { AnnualTaxPreview } from "./AnnualTax";
 import { RealizedPreview } from "./Realized";
@@ -44,6 +45,7 @@ import type {
   OverviewDto,
   PerformanceReportDto,
   AllocationReportDto,
+  RiskDto,
   AnnualTaxDto,
   DeclarationDto,
   DeclarationRowDto,
@@ -110,6 +112,7 @@ export const Operazioni = screenStory("portfolio", "portfolio-operations");
 export const Lotti = screenStory("portfolio", "portfolio-lots");
 export const Performance = screenStory("portfolio", "portfolio-performance");
 export const Allocazione = screenStory("portfolio", "portfolio-allocation");
+export const Rischio = screenStory("portfolio", "portfolio-risk");
 export const RedditoInvestimenti = screenStory("portfolio", "portfolio-income");
 export const Patrimonio = screenStory("wealth");
 export const Debiti = screenStory("debts");
@@ -2570,6 +2573,178 @@ const ALLOCATION_EMPTY: AllocationReportDto = {
 
 export const AllocazionePiena = () => <AllocationPreview data={ALLOCATION_REPORT} />;
 export const AllocazioneVuota = () => <AllocationPreview data={ALLOCATION_EMPTY} />;
+
+/** Rischio demo: misure, concentrazione e una polizza vita attiva. */
+const RISK_REPORT: RiskDto = {
+  as_of: "30/11/2026",
+  base: "EUR",
+  value: PERFORMANCE_MONEY(2667600, "26.676,00 €"),
+  metrics: {
+    window_months: 36,
+    samples: 23,
+    mean_month: "0.0084",
+    annual_mean: "0.1054",
+    volatility: "0.1421",
+    sharpe: "0.7418",
+    max_drawdown: "-0.1187",
+    var95: "-0.0321",
+    cvar95: "-0.0458",
+    worst_month: "-0.0642",
+    worst_quarter: "-0.0928",
+  },
+  stress: {
+    worst_month_loss: PERFORMANCE_MONEY(-171300, "-1.713,00 €"),
+    worst_quarter_loss: PERFORMANCE_MONEY(-247600, "-2.476,00 €"),
+  },
+  series: [
+    { start: "01/09/2026", end: "30/09/2026", twr: "0.0121" },
+    { start: "01/10/2026", end: "31/10/2026", twr: "-0.0642" },
+    { start: "01/11/2026", end: "30/11/2026", twr: "0.0187" },
+  ],
+  concentration: [
+    {
+      dimension: "issuer",
+      label: "Per emittente",
+      top: [
+        { label: "iShares", value: PERFORMANCE_MONEY(1682100, "16.821,00 €"), weight: "0.6306" },
+        {
+          label: "Repubblica Italiana",
+          value: PERFORMANCE_MONEY(985500, "9.855,00 €"),
+          weight: "0.3694",
+        },
+      ],
+      hhi: "0.5341",
+      effective: "1.8723",
+      warning: true,
+    },
+    {
+      dimension: "sector",
+      label: "Per settore",
+      top: [
+        {
+          label: "Governativo",
+          value: PERFORMANCE_MONEY(985500, "9.855,00 €"),
+          weight: "0.3694",
+        },
+        {
+          label: "Tecnologia",
+          value: PERFORMANCE_MONEY(420525, "4.205,25 €"),
+          weight: "0.1576",
+        },
+        { label: "Finanza", value: PERFORMANCE_MONEY(302778, "3.027,78 €"), weight: "0.1135" },
+      ],
+      hhi: "0.1815",
+      effective: "5.5096",
+      warning: false,
+    },
+    {
+      dimension: "currency",
+      label: "Per valuta",
+      top: [
+        { label: "EUR", value: PERFORMANCE_MONEY(2667600, "26.676,00 €"), weight: "1" },
+      ],
+      hhi: "1",
+      effective: "1",
+      warning: true,
+    },
+  ],
+  coverage: [
+    {
+      kind: "disability",
+      label: "Invalidità",
+      need: PERFORMANCE_MONEY(7200000, "72.000,00 €"),
+      coverage: PERFORMANCE_MONEY(0, "0,00 €"),
+      gap: PERFORMANCE_MONEY(7200000, "72.000,00 €"),
+      status: "scoperto",
+      active_policies: 0,
+      premium: PERFORMANCE_MONEY(0, "0,00 €"),
+    },
+    {
+      kind: "life",
+      label: "Vita",
+      need: PERFORMANCE_MONEY(19500000, "195.000,00 €"),
+      coverage: PERFORMANCE_MONEY(15000000, "150.000,00 €"),
+      gap: PERFORMANCE_MONEY(4500000, "45.000,00 €"),
+      status: "parziale",
+      active_policies: 1,
+      premium: PERFORMANCE_MONEY(36000, "360,00 €"),
+    },
+    {
+      kind: "liability",
+      label: "Responsabilità civile",
+      need: PERFORMANCE_MONEY(100000000, "1.000.000,00 €"),
+      coverage: PERFORMANCE_MONEY(0, "0,00 €"),
+      gap: PERFORMANCE_MONEY(100000000, "1.000.000,00 €"),
+      status: "scoperto",
+      active_policies: 0,
+      premium: PERFORMANCE_MONEY(0, "0,00 €"),
+    },
+  ],
+  policies: [
+    {
+      id: "polizza-vita-demo",
+      kind: "life",
+      kind_label: "Vita",
+      insurer: "Prova Vita",
+      capital: PERFORMANCE_MONEY(15000000, "150.000,00 €"),
+      premium: PERFORMANCE_MONEY(36000, "360,00 €"),
+      starts_on: "01/01/2026",
+      expires_on: null,
+      active: true,
+      note: "temporanea caso morte",
+    },
+  ],
+  total_premium: PERFORMANCE_MONEY(36000, "360,00 €"),
+  gaps: 2,
+  missing: [],
+  empty: false,
+  rule: "Rendimenti mensili TWR del perimetro titoli sugli ultimi 36 mesi. Volatilità = deviazione standard dei rendimenti mensili × √12; Sharpe = (rendimento medio annuo − tasso privo di rischio) / volatilità, con tasso 0. Max drawdown = perdita massima dal picco. VaR e CVaR al 95% sono storici sui rendimenti mensili.",
+  coverage_rule:
+    "Invalidità = 5 anni di spese essenziali; vita = debiti residui + 1 anno di spese essenziali; responsabilità civile = massimale di riferimento 1.000.000 €. La copertura usa le polizze attive alla data; la lacuna è la parte scoperta.",
+};
+
+const RISK_EMPTY: RiskDto = {
+  ...RISK_REPORT,
+  value: PERFORMANCE_MONEY(0, "0,00 €"),
+  metrics: {
+    window_months: 36,
+    samples: 0,
+    mean_month: null,
+    annual_mean: null,
+    volatility: null,
+    sharpe: null,
+    max_drawdown: null,
+    var95: null,
+    cvar95: null,
+    worst_month: null,
+    worst_quarter: null,
+  },
+  stress: { worst_month_loss: null, worst_quarter_loss: null },
+  series: [],
+  concentration: RISK_REPORT.concentration.map((dimension) => ({
+    ...dimension,
+    top: [],
+    hhi: "0",
+    effective: "0",
+    warning: false,
+  })),
+  coverage: RISK_REPORT.coverage.map((need) => ({
+    ...need,
+    coverage: PERFORMANCE_MONEY(0, "0,00 €"),
+    gap: need.need,
+    status: "scoperto",
+    active_policies: 0,
+    premium: PERFORMANCE_MONEY(0, "0,00 €"),
+  })),
+  policies: [],
+  total_premium: PERFORMANCE_MONEY(0, "0,00 €"),
+  gaps: 3,
+  missing: ["Meno di 6 mesi di rendimenti mensili: misure non calcolabili."],
+  empty: true,
+};
+
+export const RischioPiena = () => <RiskPreview data={RISK_REPORT} />;
+export const RischioVuoto = () => <RiskPreview data={RISK_EMPTY} />;
 
 const INCOME_REPORT: PassiveIncomeDto = {
   trailing: money(320_000, "3.200,00 €"),

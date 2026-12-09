@@ -30,6 +30,7 @@ mod entries;
 mod importing;
 mod income;
 mod inflation;
+mod insurance;
 pub mod migration;
 mod overview;
 mod planning;
@@ -1157,6 +1158,11 @@ mod tests {
             // v12: tag e legame categoria-tag, da ricreare insieme alle altre.
             store.conn.execute("DROP TABLE category_tag", []).unwrap();
             store.conn.execute("DROP TABLE tag", []).unwrap();
+            // v15: polizze, create dalla migrazione come le altre tabelle.
+            store
+                .conn
+                .execute("DROP TABLE insurance_policy", [])
+                .unwrap();
             for column in ["asset_class", "region", "sector", "issuer"] {
                 store
                     .conn

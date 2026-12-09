@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 14;
+pub const SCHEMA_VERSION: u32 = 15;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -23,6 +23,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (12, MIGRATION_12),
     (13, MIGRATION_13),
     (14, MIGRATION_14),
+    (15, MIGRATION_15),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -676,6 +677,21 @@ CREATE INDEX idx_cost_point_security ON cost_point (security_id, on_date);
 /// v12 — tag liberi sulle categorie (deducibile, casa, viaggio…).
 /// v13 — cadenza «una tantum» per scadenze e ricorrenze: il CHECK va ricreato.
 /// v14 — emittente dichiarato dello strumento, per la concentrazione.
+/// v15 — polizze assicurative registrate dall'utente (INV-6, PAT-7).
+pub const MIGRATION_15: &str = r#"
+CREATE TABLE insurance_policy (
+    id            TEXT PRIMARY KEY,
+    kind          TEXT NOT NULL CHECK (kind IN ('life', 'disability', 'liability', 'home', 'other')),
+    insurer       TEXT NOT NULL,
+    capital_minor INTEGER NOT NULL,
+    currency      TEXT NOT NULL,
+    premium_minor INTEGER NOT NULL,
+    starts_on     TEXT NOT NULL,
+    expires_on    TEXT,
+    note          TEXT NOT NULL DEFAULT ''
+);
+"#;
+
 pub const MIGRATION_14: &str = r#"
 ALTER TABLE security ADD COLUMN issuer TEXT;
 "#;

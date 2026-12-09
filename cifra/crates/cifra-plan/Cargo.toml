@@ -18,3 +18,4 @@ thiserror.workspace = true
 
 [dev-dependencies]
 cifra-crypto.workspace = true
+uuid.workspace = true

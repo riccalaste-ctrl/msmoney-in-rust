@@ -1609,6 +1609,228 @@ pub struct AllocationRequest {
     pub as_of: String,
 }
 
+/// INV-6 — Rischio: misure di mercato, concentrazione, copertura.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct RiskRequest {
+    pub as_of: String,
+}
+
+/// Frazioni grezze (rendimento, volatilità): il client formatta soltanto.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct RiskMetricsDto {
+    pub window_months: u32,
+    pub samples: usize,
+    pub mean_month: Option<String>,
+    pub annual_mean: Option<String>,
+    pub volatility: Option<String>,
+    pub sharpe: Option<String>,
+    pub max_drawdown: Option<String>,
+    pub var95: Option<String>,
+    pub cvar95: Option<String>,
+    pub worst_month: Option<String>,
+    pub worst_quarter: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct RiskStressDto {
+    pub worst_month_loss: Option<MoneyDto>,
+    pub worst_quarter_loss: Option<MoneyDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct RiskPointDto {
+    pub start: String,
+    pub end: String,
+    pub twr: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct RiskConcentrationDto {
+    pub dimension: String,
+    pub label: String,
+    pub top: Vec<AllocationShareDto>,
+    pub hhi: String,
+    pub effective: String,
+    pub warning: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct RiskCoverageDto {
+    pub kind: String,
+    pub label: String,
+    pub need: MoneyDto,
+    pub coverage: MoneyDto,
+    pub gap: MoneyDto,
+    /// `coperto`, `parziale` oppure `scoperto`.
+    pub status: String,
+    pub active_policies: u32,
+    pub premium: MoneyDto,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct InsurancePolicyDto {
+    pub id: String,
+    pub kind: String,
+    pub kind_label: String,
+    pub insurer: String,
+    pub capital: MoneyDto,
+    pub premium: MoneyDto,
+    pub starts_on: String,
+    pub expires_on: Option<String>,
+    pub active: bool,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct RiskDto {
+    pub as_of: String,
+    pub base: String,
+    pub value: MoneyDto,
+    pub metrics: RiskMetricsDto,
+    pub stress: RiskStressDto,
+    pub series: Vec<RiskPointDto>,
+    pub concentration: Vec<RiskConcentrationDto>,
+    pub coverage: Vec<RiskCoverageDto>,
+    pub policies: Vec<InsurancePolicyDto>,
+    pub total_premium: MoneyDto,
+    pub gaps: u32,
+    pub missing: Vec<String>,
+    pub empty: bool,
+    pub rule: String,
+    pub coverage_rule: String,
+}
+
+/// Salvataggio di una polizza: importi in testo analizzati dal motore.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct PolicySaveRequest {
+    pub id: Option<String>,
+    pub kind: String,
+    pub insurer: String,
+    pub capital: String,
+    pub premium: String,
+    pub starts_on: String,
+    pub expires_on: Option<String>,
+    pub note: String,
+    pub as_of: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct PolicyDeleteRequest {
+    pub id: String,
+    pub as_of: String,
+}
+
+/// Costruisce il report di rischio: mercato e concentrazione dal motore degli
+/// investimenti, copertura dai bisogni dell'archivio e dalle polizze.
+fn risk_dto(store: &Store, as_of: NaiveDate, base: Currency) -> Result<RiskDto, ApiError> {
+    let market = cifra_invest::risk::market_risk(store, as_of, base)?;
+    let expenses = engine::expenses_overview(store, as_of, 12, base)?;
+    let mut debts = Money::zero(base);
+    for loan in store.loans()? {
+        let plan =
+            cifra_plan::amortize(loan.principal, loan.annual_rate, loan.months, loan.start_on)?;
+        let position = cifra_plan::debt_position(&plan, as_of)?;
+        if !position.closed {
+            debts = debts.checked_add(position.outstanding)?;
+        }
+    }
+    let policies = store.policies()?;
+    let coverage =
+        cifra_plan::coverage_report(as_of, base, expenses.essential_total, debts, &policies)
+            .map_err(|error| ApiError::Invalid(error.to_string()))?;
+    Ok(RiskDto {
+        as_of: format_date(market.as_of),
+        base: market.base.code().to_string(),
+        value: MoneyDto::from(&market.value),
+        metrics: RiskMetricsDto {
+            window_months: market.metrics.window_months,
+            samples: market.metrics.samples,
+            // Frazioni grezze, come i pesi: la formattazione è del client.
+            mean_month: market.metrics.mean_month.map(|value| value.to_string()),
+            annual_mean: market.metrics.annual_mean.map(|value| value.to_string()),
+            volatility: market.metrics.volatility.map(|value| value.to_string()),
+            sharpe: market.metrics.sharpe.map(|value| value.to_string()),
+            max_drawdown: market.metrics.max_drawdown.map(|value| value.to_string()),
+            var95: market.metrics.var95.map(|value| value.to_string()),
+            cvar95: market.metrics.cvar95.map(|value| value.to_string()),
+            worst_month: market.metrics.worst_month.map(|value| value.to_string()),
+            worst_quarter: market.metrics.worst_quarter.map(|value| value.to_string()),
+        },
+        stress: RiskStressDto {
+            worst_month_loss: market.stress.worst_month_loss.as_ref().map(MoneyDto::from),
+            worst_quarter_loss: market
+                .stress
+                .worst_quarter_loss
+                .as_ref()
+                .map(MoneyDto::from),
+        },
+        series: market
+            .series
+            .into_iter()
+            .map(|point| RiskPointDto {
+                start: format_date(point.start),
+                end: format_date(point.end),
+                twr: point.twr.to_string(),
+            })
+            .collect(),
+        concentration: market
+            .concentration
+            .into_iter()
+            .map(|dimension| RiskConcentrationDto {
+                dimension: dimension.key.into(),
+                label: dimension.label.into(),
+                top: dimension
+                    .top
+                    .into_iter()
+                    .map(|slice| AllocationShareDto {
+                        label: slice.label,
+                        value: MoneyDto::from(&slice.value),
+                        weight: slice.weight.to_string(),
+                    })
+                    .collect(),
+                hhi: dimension.hhi.to_string(),
+                effective: dimension.effective.to_string(),
+                warning: dimension.warning,
+            })
+            .collect(),
+        coverage: coverage
+            .needs
+            .into_iter()
+            .map(|need| RiskCoverageDto {
+                kind: need.kind.key().into(),
+                label: need.kind.label_it().into(),
+                need: MoneyDto::from(&need.need),
+                coverage: MoneyDto::from(&need.coverage),
+                gap: MoneyDto::from(&need.gap),
+                status: need.status.into(),
+                active_policies: need.active_policies,
+                premium: MoneyDto::from(&need.premium),
+            })
+            .collect(),
+        policies: policies
+            .iter()
+            .map(|policy| InsurancePolicyDto {
+                id: policy.id.to_string(),
+                kind: policy.kind.key().into(),
+                kind_label: policy.kind.label_it().into(),
+                insurer: policy.insurer.clone(),
+                capital: MoneyDto::from(&policy.capital),
+                premium: MoneyDto::from(&policy.premium),
+                starts_on: format_date(policy.starts_on),
+                expires_on: policy.expires_on.map(format_date),
+                active: policy.is_active_on(as_of),
+                note: policy.note.clone(),
+            })
+            .collect(),
+        total_premium: MoneyDto::from(&coverage.total_premium),
+        gaps: coverage.gaps,
+        missing: market.missing,
+        empty: market.empty && policies.is_empty(),
+        rule: market.rule.to_string(),
+        coverage_rule: coverage.rule.to_string(),
+    })
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct AnnualTaxRequest {
     pub as_of: String,
@@ -6662,6 +6884,78 @@ impl Api {
             rule: report.rule.to_string(),
             issuer_note: report.issuer_note.to_string(),
         })
+    }
+
+    /// INV-6 — Rischio: misure di mercato, concentrazione e copertura dei rischi.
+    pub fn risk(&self, request: &RiskRequest) -> Result<RiskDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        risk_dto(&self.store, as_of, self.base)
+    }
+
+    /// Salva una polizza e restituisce il rischio aggiornato.
+    pub fn policy_save(&mut self, request: &PolicySaveRequest) -> Result<RiskDto, ApiError> {
+        self.snapshot_command(|api| api.policy_save_inner(request))
+    }
+
+    fn policy_save_inner(&mut self, request: &PolicySaveRequest) -> Result<RiskDto, ApiError> {
+        let kind = cifra_domain::InsuranceKind::from_key(&request.kind)
+            .ok_or_else(|| ApiError::Invalid("tipo di polizza non valido".into()))?;
+        let insurer = request.insurer.trim();
+        if insurer.is_empty() {
+            return Err(ApiError::Invalid("manca l'assicuratore".into()));
+        }
+        let capital = parse_envelope_money(&request.capital, "capitale assicurato", self.base)?;
+        if capital.is_zero() {
+            return Err(ApiError::Invalid(
+                "il capitale assicurato deve essere positivo".into(),
+            ));
+        }
+        let premium = parse_envelope_money(&request.premium, "premio annuo", self.base)?;
+        let starts_on = parse_date(&request.starts_on)?;
+        let expires_on = optional_date(request.expires_on.as_deref().unwrap_or(""), "scadenza")?;
+        if let Some(end) = expires_on {
+            if end < starts_on {
+                return Err(ApiError::Invalid(
+                    "la scadenza non può precedere l'inizio".into(),
+                ));
+            }
+        }
+        let as_of = parse_date(&request.as_of)?;
+        let existing = match request.id.as_deref() {
+            Some(id) => Some(
+                self.store
+                    .policies()?
+                    .into_iter()
+                    .find(|policy| policy.id.to_string() == id)
+                    .ok_or_else(|| ApiError::NotFound("polizza".into()))?,
+            ),
+            None => None,
+        };
+        let policy = cifra_domain::InsurancePolicy {
+            id: existing
+                .map(|policy| policy.id)
+                .unwrap_or_else(uuid::Uuid::now_v7),
+            kind,
+            insurer: insurer.to_string(),
+            capital,
+            premium,
+            starts_on,
+            expires_on,
+            note: request.note.trim().to_string(),
+        };
+        self.store.upsert_policy(&policy)?;
+        risk_dto(&self.store, as_of, self.base)
+    }
+
+    /// Cancella una polizza e restituisce il rischio aggiornato.
+    pub fn policy_delete(&mut self, request: &PolicyDeleteRequest) -> Result<RiskDto, ApiError> {
+        self.snapshot_command(|api| api.policy_delete_inner(request))
+    }
+
+    fn policy_delete_inner(&mut self, request: &PolicyDeleteRequest) -> Result<RiskDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        self.store.delete_policy(&request.id)?;
+        risk_dto(&self.store, as_of, self.base)
     }
 
     /// FIS-1 — Quadro fiscale dell'anno: basi dichiarate e imposte soltanto se
@@ -20481,6 +20775,99 @@ mod allocation_api_tests {
 
     /// L'allocazione demo espone cinque dimensioni, il look-through su area e
     /// settore, l'emittente dichiarato e pesi frazionari che sommano a uno.
+    #[test]
+    fn risk_covers_market_concentration_and_coverage() {
+        let api = demo_api();
+        let report = api
+            .risk(&RiskRequest {
+                as_of: "2026-11-30".into(),
+            })
+            .unwrap();
+
+        assert_eq!(report.as_of, "30/11/2026");
+        assert_eq!(report.base, "EUR");
+        assert!(!report.empty);
+        assert!(report.rule.contains("TWR"));
+        assert!(report.coverage_rule.contains("1.000.000"));
+        // Il demo ha prezzi mensili: almeno un mese con rendimento calcolabile.
+        assert!(report.metrics.samples > 0);
+        assert!(!report.series.is_empty());
+
+        // Concentrazione: le tre dimensioni richieste dalla pagina.
+        let mut dims: Vec<&str> = report
+            .concentration
+            .iter()
+            .map(|dimension| dimension.dimension.as_str())
+            .collect();
+        dims.sort_unstable();
+        assert_eq!(dims, vec!["currency", "issuer", "sector"]);
+        for dimension in &report.concentration {
+            assert!(!dimension.top.is_empty());
+            assert!(dimension.top.len() <= 3);
+        }
+
+        // Copertura: tre bisogni, senza polizze tutti scoperti.
+        assert_eq!(report.coverage.len(), 3);
+        assert_eq!(report.gaps, 3);
+        assert_eq!(report.coverage[0].kind, "disability");
+        assert_eq!(report.coverage[1].kind, "life");
+        assert_eq!(report.coverage[2].kind, "liability");
+        for need in &report.coverage {
+            assert_eq!(need.status, "scoperto");
+            assert_eq!(need.gap.minor, need.need.minor);
+            assert!(need.need.minor > 0);
+        }
+        assert!(report.policies.is_empty());
+    }
+
+    #[test]
+    fn policy_round_trip_updates_coverage_and_returns_to_start() {
+        let mut api = demo_api();
+        let before = api
+            .risk(&RiskRequest {
+                as_of: "2026-11-30".into(),
+            })
+            .unwrap();
+        let saved = api
+            .policy_save(&PolicySaveRequest {
+                id: None,
+                kind: "life".into(),
+                insurer: "Prova Vita".into(),
+                capital: "200.000,00".into(),
+                premium: "360,00".into(),
+                starts_on: "2026-01-01".into(),
+                expires_on: None,
+                note: "polizza di prova".into(),
+                as_of: "2026-11-30".into(),
+            })
+            .unwrap();
+        assert_eq!(saved.policies.len(), 1);
+        assert!(saved.policies[0].active);
+        let life = saved
+            .coverage
+            .iter()
+            .find(|need| need.kind == "life")
+            .unwrap();
+        assert_eq!(life.coverage.minor, 20_000_000);
+        assert_eq!(life.active_policies, 1);
+        assert!(saved.gaps < before.gaps);
+        assert_eq!(saved.total_premium.minor, 36_000);
+
+        let removed = api
+            .policy_delete(&PolicyDeleteRequest {
+                id: saved.policies[0].id.clone(),
+                as_of: "2026-11-30".into(),
+            })
+            .unwrap();
+        assert!(removed.policies.is_empty());
+        assert_eq!(removed.gaps, before.gaps);
+        assert_eq!(removed.total_premium.minor, before.total_premium.minor);
+        for (now, then) in removed.coverage.iter().zip(before.coverage.iter()) {
+            assert_eq!(now.coverage.minor, then.coverage.minor);
+            assert_eq!(now.gap.minor, then.gap.minor);
+        }
+    }
+
     #[test]
     fn allocation_covers_dimensions_and_look_through() {
         let api = demo_api();
