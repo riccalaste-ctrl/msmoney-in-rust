@@ -36,6 +36,8 @@ import type {
   RiskRequest,
   CostsDto,
   CostsRequest,
+  EvolutionDto,
+  EvolutionRequest,
   AnnualTaxDto,
   AnnualTaxRequest,
   DeclarationDto,
@@ -422,6 +424,12 @@ export async function riskReport(request: RiskRequest): Promise<RiskDto> {
 export async function costsReport(request: CostsRequest): Promise<CostsDto> {
   if (isDesktop()) return desktop.costs(request);
   return post<CostsDto>("/api/costs", request);
+}
+
+/** PAT-2 — Evoluzione: serie mensile scomposta, totali e pietre miliari. */
+export async function evolutionReport(request: EvolutionRequest): Promise<EvolutionDto> {
+  if (isDesktop()) return desktop.evolution(request);
+  return post<EvolutionDto>("/api/wealth/evolution", request);
 }
 
 /**

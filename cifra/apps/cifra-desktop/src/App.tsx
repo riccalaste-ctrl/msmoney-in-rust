@@ -58,6 +58,7 @@ import { SellSimulator } from "./screens/SellSimulator";
 import { Property } from "./screens/Property";
 import { BondLadder } from "./screens/BondLadder";
 import { Debts } from "./screens/Debts";
+import { Evolution } from "./screens/Evolution";
 import { FirstRun, type FirstRunFinishInput, type FirstRunStartInput } from "./screens/FirstRun";
 import { Settings } from "./screens/Settings";
 import { Import as ImportScreen } from "./screens/Import";
@@ -641,6 +642,7 @@ export function App({
               screen !== "sell" &&
               screen !== "declaration" &&
               screen !== "wealth" &&
+              screen !== "evolution" &&
               screen !== "debts" &&
               screen !== "reconciliation" &&
               (screen !== "portfolio" ||
@@ -709,6 +711,7 @@ export function App({
               {screen === "reconciliation" && <Reconciliation {...screenProps} />}
               {screen === "portfolio" && <Portfolio {...screenProps} />}
               {screen === "wealth" && <Wealth {...screenProps} />}
+              {screen === "evolution" && <Evolution {...screenProps} />}
               {screen === "debts" && <Debts {...screenProps} />}
               {screen === "reports" && (
                 <Reports

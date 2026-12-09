@@ -54,6 +54,7 @@ const itBase = {
     declaration: "Supporto dichiarazione",
     summary: "Sintesi",
     netWorth: "Stato patrimoniale",
+    evolution: "Evoluzione",
     debts: "Debiti e prestiti",
     assetItems: "Voci patrimoniali",
     groupDaily: "Quotidiano",
@@ -1866,6 +1867,7 @@ const enBase = {
     declaration: "Tax return support",
     summary: "Summary",
     netWorth: "Statement of net worth",
+    evolution: "Growth",
     debts: "Debts and loans",
     assetItems: "Asset items",
     groupDaily: "Everyday",
@@ -5145,6 +5147,31 @@ const phrasesEn: Record<string, string> = {
   "Soglia di evidenziazione": "Flag threshold",
   "Acquisti e vendite sono il risultato del calcolo «ribilanciamento completo»: quanto comprare o vendere per tornare al target sul totale attuale.":
     "Purchases and sales are the result of the “full rebalancing” computation: how much to buy or sell to return to the target on the current total.",
+  // PAT-2 Evoluzione.
+  "Evoluzione": "Growth",
+  "Come è cresciuto il patrimonio e perché?": "How did net worth grow, and why?",
+  "Patrimonio iniziale": "Starting net worth",
+  "Patrimonio finale": "Ending net worth",
+  "Variazione totale": "Total change",
+  "Massimo storico": "Highest net worth",
+  "Tavola mensile": "Monthly table",
+  "Variazione netta": "Net change",
+  "Mercato": "Market",
+  "Rivalutazioni": "Revaluations",
+  "Totali di periodo": "Period totals",
+  "Pietre miliari": "Milestones",
+  "Nessuna pietra miliare superata nel periodo.": "No milestone crossed in the period.",
+  "Come si calcola l'evoluzione": "How the growth is computed",
+  "Evoluzione non calcolata: {message}": "Growth not computed: {message}",
+  "Nessun dato nel periodo: l'evoluzione è vuota.": "No data in the period: the growth is empty.",
+  "Residuo diverso da zero: dati incompleti.": "Residual other than zero: incomplete data.",
+  "Le percentuali sono quote della variazione netta del mese.":
+    "Percentages are shares of the month's net change.",
+  "Mesi mostrati": "Months shown",
+  "Cifre d'apertura": "Opening figures",
+  "Finestra": "Window",
+  "Risparmio": "Saving",
+  "Cambio": "Currency",
 };
 
 function fill(text: string, values?: Record<string, string | number>): string {
