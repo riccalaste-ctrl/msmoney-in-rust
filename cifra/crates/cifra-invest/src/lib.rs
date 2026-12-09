@@ -10,6 +10,7 @@ pub mod allocation_report;
 pub mod analysis;
 pub mod annual_tax;
 pub mod bonds;
+pub mod costs;
 pub mod declaration;
 pub mod lot_register;
 pub mod lots;
@@ -36,6 +37,11 @@ pub use bonds::{
     accrued_interest, analyze_bond_ladder, bond_cash_flows, clean_price, convexity, dirty_price,
     dv01, macaulay_duration, modified_duration, BondCashFlow, BondLadderAnalysis,
     BondLadderDiagnostics, BondLadderRow, BondLadderRung, BondPosition,
+};
+pub use costs::{
+    compound_impact, costs_report, CompoundImpact, CostAssumptions, CostLine, CostsError,
+    CostsReport, COSTS_EMPTY, COSTS_HORIZONS, COSTS_IMPACT_NO_RETURN, COSTS_RULE,
+    COSTS_STAMP_DUTY_UNAVAILABLE,
 };
 pub use declaration::{
     declaration_support, DeclarationCarry, DeclarationError, DeclarationReport, DeclarationRow,
@@ -70,8 +76,8 @@ pub use returns::{
 };
 pub use risk::{
     market_risk, MarketMetrics, MarketRiskReport, MarketStress, RiskConcentration, RiskPoint,
-    RISK_CONCENTRATION_WARN,     RISK_EMPTY, RISK_MIN_SAMPLES, RISK_OUTLIER_MONTH, RISK_RULE, RISK_SAMPLES_MISSING,
-    RISK_WINDOW_MONTHS,
+    RISK_CONCENTRATION_WARN, RISK_EMPTY, RISK_MIN_SAMPLES, RISK_OUTLIER_MONTH, RISK_RULE,
+    RISK_SAMPLES_MISSING, RISK_WINDOW_MONTHS,
 };
 pub use security::{
     security_card, SecurityCard, SecurityCardContributions, SecurityCardLot, SecurityCardMovement,
