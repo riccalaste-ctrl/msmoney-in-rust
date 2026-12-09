@@ -52,6 +52,12 @@ pub use profile::{
     QUESTIONNAIRE_VERSION, QUESTIONS,
 };
 
+mod vehicles;
+pub use vehicles::{
+    analyze_vehicles, DurableGood, DurableSection, VehicleCurvePoint, VehiclesReport,
+    VehiclesTotals, VEHICLES_EMPTY, VEHICLES_RULE,
+};
+
 use chrono::{Datelike, Months, NaiveDate};
 use cifra_money::{Money, MoneyError, RoundingPolicy};
 use rand_chacha::rand_core::SeedableRng;
