@@ -6,6 +6,7 @@ import { Lots } from "./Lots";
 import { Performance } from "./Performance";
 import { Allocation } from "./Allocation";
 import { Risk } from "./Risk";
+import { Costs } from "./Costs";
 import { InvestmentIncome } from "./InvestmentIncome";
 import { Card, Stat } from "../components/Card";
 import { Icon } from "../components/Icons";
@@ -40,6 +41,9 @@ export function Portfolio({ bundle, period, privacy, section = "positions", onBu
   }
   if (section === "risk") {
     return <Risk period={period} privacy={privacy} />;
+  }
+  if (section === "costs") {
+    return <Costs period={period} privacy={privacy} />;
   }
   if (section === "income") {
     return <InvestmentIncome period={period} privacy={privacy} />;

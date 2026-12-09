@@ -42,6 +42,7 @@ export type ScreenSection =
   | "positions"
   | "allocation"
   | "risk"
+  | "costs"
   | "card"
   | "operations"
   | "lots"
@@ -153,6 +154,13 @@ export function navigationModel(): NavigationModel {
       screen: "portfolio",
       section: "risk",
       icon: "alert",
+    },
+    {
+      id: "portfolio-costs",
+      label: it.nav.costs,
+      screen: "portfolio",
+      section: "costs",
+      icon: "analysis",
     },
     {
       id: "portfolio-card",
@@ -269,6 +277,7 @@ export function navigationModel(): NavigationModel {
           "portfolio-positions",
           "portfolio-allocation",
           "portfolio-risk",
+          "portfolio-costs",
           "portfolio-card",
           "portfolio-operations",
           "portfolio-lots",

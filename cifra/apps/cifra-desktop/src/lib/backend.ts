@@ -34,6 +34,8 @@ import type {
   PolicySaveRequest,
   RiskDto,
   RiskRequest,
+  CostsDto,
+  CostsRequest,
   AnnualTaxDto,
   AnnualTaxRequest,
   DeclarationDto,
@@ -407,6 +409,12 @@ export async function allocationReport(
 export async function riskReport(request: RiskRequest): Promise<RiskDto> {
   if (isDesktop()) return desktop.risk(request);
   return post<RiskDto>("/api/risk", request);
+}
+
+/** INV-7 — Costi: TER, commissioni, bollo e impatto composto. */
+export async function costsReport(request: CostsRequest): Promise<CostsDto> {
+  if (isDesktop()) return desktop.costs(request);
+  return post<CostsDto>("/api/costs", request);
 }
 
 export async function riskPolicySave(request: PolicySaveRequest): Promise<RiskDto> {
