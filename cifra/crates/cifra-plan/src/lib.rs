@@ -58,6 +58,12 @@ pub use vehicles::{
     VehiclesTotals, VEHICLES_EMPTY, VEHICLES_RULE,
 };
 
+mod pension;
+pub use pension::{
+    analyze_pension, PensionCurvePoint, PensionReport, PensionSection, PensionTotals,
+    PublicPensionEstimate, RetirementHolding, PENSION_EMPTY, PENSION_RULE, PUBLIC_PENSION_SOURCE,
+};
+
 use chrono::{Datelike, Months, NaiveDate};
 use cifra_money::{Money, MoneyError, RoundingPolicy};
 use rand_chacha::rand_core::SeedableRng;
