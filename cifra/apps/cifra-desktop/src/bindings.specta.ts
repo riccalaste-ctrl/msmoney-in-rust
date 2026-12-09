@@ -34,6 +34,9 @@ export const commands = {
 	allocation: (request: AllocationRequest, options?: InvokeOptions) => __TAURI_INVOKE<AllocationReportDto>("allocation", { request }, options),
 	rebalance: (request: RebalanceRequest, options?: InvokeOptions) => __TAURI_INVOKE<RebalanceDto>("rebalance", { request }, options),
 	rebalanceTargetsSet: (request: RebalanceTargetsSetRequest, options?: InvokeOptions) => __TAURI_INVOKE<RebalanceDto>("rebalance_targets_set", { request }, options),
+	// PAT-2 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	evolution: (request: EvolutionRequest, options?: InvokeOptions) => __TAURI_INVOKE<EvolutionDto>("evolution", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -3076,6 +3079,80 @@ export type RebalanceRequest = {
 	as_of: string,
 	/**  Versamento in euro, vuoto = zero; mai negativo. */
 	contribution: string,
+};
+
+/**
+ * PAT-2 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+ * crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+ * Tipi speculari a `EvolutionRequest`/`EvolutionDto` in cifra-api.
+ */
+export type EvolutionRequest = {
+	as_of: string,
+};
+
+/**  PAT-2 — Un mese dell'evoluzione, con la scomposizione della variazione. */
+export type EvolutionMonthDto = {
+	/**  Mese in forma `2026-10`. */
+	month: string,
+	label: string,
+	end: string,
+	savings: MoneyDto,
+	market: MoneyDto,
+	fx: MoneyDto,
+	revaluations: MoneyDto,
+	delta_net: MoneyDto,
+	/**  Differenza fra variazione effettiva e componenti: mai nascosto. */
+	residual: MoneyDto,
+	net_end: MoneyDto,
+	/**  Quote di `Δnet`, da 0 a 1 come decimale grezzo; assenti se `Δnet = 0`. */
+	savings_share: string | null,
+	market_share: string | null,
+	fx_share: string | null,
+	revaluations_share: string | null,
+};
+
+/**  PAT-2 — Totali sul periodo: somma delle componenti mensili. */
+export type EvolutionTotalsDto = {
+	savings: MoneyDto,
+	market: MoneyDto,
+	fx: MoneyDto,
+	revaluations: MoneyDto,
+	delta_net: MoneyDto,
+	residual: MoneyDto,
+	savings_share: string | null,
+	market_share: string | null,
+	fx_share: string | null,
+	revaluations_share: string | null,
+};
+
+/**  PAT-2 — Primo superamento di una soglia tonda dentro la finestra. */
+export type EvolutionMilestoneDto = {
+	threshold: MoneyDto,
+	/**  Mese del superamento in forma `2026-12`. */
+	month: string,
+	reached_on: string,
+	net: MoneyDto,
+};
+
+/**  PAT-2 — Evoluzione del patrimonio netto: serie mensile scomposta, totali e pietre miliari. */
+export type EvolutionDto = {
+	as_of: string,
+	base: string,
+	starting_net: MoneyDto,
+	ending_net: MoneyDto,
+	total_change: MoneyDto,
+	/**  Variazione totale in frazione del netto iniziale; assente se zero. */
+	total_change_percent: string | null,
+	months: EvolutionMonthDto[],
+	totals: EvolutionTotalsDto,
+	milestones: EvolutionMilestoneDto[],
+	max_net: MoneyDto,
+	max_on: string,
+	window_months: number,
+	window_shortened: boolean,
+	rule: string,
+	missing: string[],
+	empty: boolean,
 };
 
 export type RebalanceTargetInput = {

@@ -14,7 +14,8 @@ use cifra_api::{
     BondLadderRequest, CashflowDto, CashflowRequest, CategoryRuleDto, ConversionInputDto,
     ConversionOutcomeDto, CostsDto, CostsRequest, CurrencyStateDto, DebtsDto, DebtsRequest,
     DemoBundle, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesDto, EnvelopesRequest,
-    ExportFileDto, FireMonteCarloDto, FireMonteCarloRequest, FxFetchResultDto, FxHistoryRequest,
+    EvolutionDto, EvolutionRequest, ExportFileDto, FireMonteCarloDto, FireMonteCarloRequest,
+    FxFetchResultDto, FxHistoryRequest,
     FxHistoryResultDto, FxRateInputDto, HistoryActionDto, ImportBatchDto, ImportMappingDto,
     ImportPreviewDto, ImportResultDto, ImportUndoResultDto, InsightSettingsDto,
     InsightSilenceRequest, InsightsDto, InsightsRequest, InvoicePayDto, MifidAdequacyDto,
@@ -827,6 +828,21 @@ fn rebalance_targets_set(
         .map_err(|error| error.to_string())?;
     api.save().map_err(|error| error.to_string())?;
     Ok(report)
+}
+
+/// PAT-2 — Evoluzione del patrimonio netto (serie mensile scomposta).
+#[tauri::command]
+#[specta::specta]
+fn evolution(
+    request: EvolutionRequest,
+    session: State<'_, Session>,
+) -> Result<EvolutionDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.evolution(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -2245,6 +2261,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             allocation,
             rebalance,
             rebalance_targets_set,
+            evolution,
             annual_tax,
             realized,
             sell_simulator,
