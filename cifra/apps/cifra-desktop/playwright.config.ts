@@ -51,6 +51,7 @@ export default defineConfig({
         /allocation\.spec\.ts/,
         /rischio\.spec\.ts/,
         /costi\.spec\.ts/,
+        /profilo\.spec\.ts/,
         /patrimonio\.spec\.ts/,
         /debiti\.spec\.ts/,
         /primo-avvio\.spec\.ts/,
@@ -322,6 +323,13 @@ export default defineConfig({
       // I costi leggono soltanto: nessuna dipendenza dalle mutazioni.
       name: "costs",
       testMatch: /costi\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Il profilo legge soltanto, tranne il salvataggio che aggiunge una
+      // riga allo storico: nessun altro progetto legge lo storico del profilo.
+      name: "profile",
+      testMatch: /profilo\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
