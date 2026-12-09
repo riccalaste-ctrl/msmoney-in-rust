@@ -25,6 +25,7 @@ export type ScreenId =
   | "portfolio"
   | "wealth"
   | "evolution"
+  | "vehicles"
   | "debts"
   | "reports"
   | "tax"
@@ -103,6 +104,7 @@ const DEFAULT_LEAF: Record<ScreenId, string> = {
   portfolio: "portfolio-positions",
   wealth: "wealth-summary",
   evolution: "wealth-evolution",
+  vehicles: "wealth-vehicles",
   debts: "wealth-debts",
   reports: "reports",
   tax: "tax",
@@ -228,6 +230,12 @@ export function navigationModel(): NavigationModel {
       screen: "evolution",
       icon: "wealth",
     },
+    {
+      id: "wealth-vehicles",
+      label: it.nav.vehicles,
+      screen: "vehicles",
+      icon: "wealth",
+    },
     { id: "wealth-debts", label: it.nav.debts, screen: "debts", icon: "ledger" },
     {
       id: "wealth-assets",
@@ -314,7 +322,7 @@ export function navigationModel(): NavigationModel {
       {
         id: "wealth",
         label: it.nav.wealth,
-        leaves: leavesOf(["wealth-summary", "wealth-evolution", "wealth-debts", "wealth-assets"]),
+        leaves: leavesOf(["wealth-summary", "wealth-evolution", "wealth-vehicles", "wealth-debts", "wealth-assets"]),
       },
       {
         id: "reports",

@@ -38,6 +38,8 @@ import type {
   CostsRequest,
   EvolutionDto,
   EvolutionRequest,
+  VehiclesDto,
+  VehiclesRequest,
   AnnualTaxDto,
   AnnualTaxRequest,
   DeclarationDto,
@@ -430,6 +432,12 @@ export async function costsReport(request: CostsRequest): Promise<CostsDto> {
 export async function evolutionReport(request: EvolutionRequest): Promise<EvolutionDto> {
   if (isDesktop()) return desktop.evolution(request);
   return post<EvolutionDto>("/api/wealth/evolution", request);
+}
+
+/** PAT-4 — Veicoli e beni durevoli: deprezzamento da valutazioni datate. */
+export async function vehiclesReport(request: VehiclesRequest): Promise<VehiclesDto> {
+  if (isDesktop()) return desktop.vehicles(request);
+  return post<VehiclesDto>("/api/wealth/vehicles", request);
 }
 
 /**
