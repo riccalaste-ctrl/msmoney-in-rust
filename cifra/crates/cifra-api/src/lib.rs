@@ -49,10 +49,11 @@ use cifra_invest::{
 use cifra_market as market;
 use cifra_money::{Currency, Money, MoneyError, RoundingPolicy};
 use cifra_plan::{
-    analyze_mifid, analyze_properties, assess_coherence, mifid_input, profile_label,
-    score_questionnaire, volatility_band, MifidAdequacy, MifidInstrument, MifidKnowledge,
-    MifidObjective, MifidProfileInput, PropertyHoldingInput, PropertyPortfolioInput,
-    QuestionAnswer, PROFILE_DISCLAIMER, PROFILE_RULE, QUESTIONNAIRE_VERSION, QUESTIONS,
+    analyze_mifid, analyze_properties, analyze_vehicles, assess_coherence, mifid_input,
+    profile_label, score_questionnaire, volatility_band, MifidAdequacy, MifidInstrument,
+    MifidKnowledge, MifidObjective, MifidProfileInput, PropertyHoldingInput,
+    PropertyPortfolioInput, QuestionAnswer, PROFILE_DISCLAIMER, PROFILE_RULE,
+    QUESTIONNAIRE_VERSION, QUESTIONS,
 };
 use cifra_report::{Report, Section, Table};
 use cifra_store::{InvestorProfileResponse, Store, StoreError};
@@ -3721,6 +3722,81 @@ pub struct EvolutionDto {
     pub max_on: String,
     pub window_months: u32,
     pub window_shortened: bool,
+    pub rule: String,
+    pub missing: Vec<String>,
+    pub empty: bool,
+}
+
+/// PAT-4 — Richiesta di veicoli e beni durevoli.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct VehiclesRequest {
+    pub as_of: String,
+}
+
+/// PAT-4 — Un punto registrato della curva di deprezzamento.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct VehicleCurvePointDto {
+    pub valued_on: String,
+    pub value: MoneyDto,
+    /// Variazione rispetto al punto precedente; assente sul primo punto.
+    pub change: Option<MoneyDto>,
+    /// Giorni dal punto precedente; assente sul primo punto.
+    pub days_since_previous: Option<i64>,
+}
+
+/// PAT-4 — Un bene durevole con la sua curva di deprezzamento.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct DurableGoodDto {
+    pub label: String,
+    /// `"veicolo"` oppure `"altro"`.
+    pub section: String,
+    pub purchase_on: String,
+    pub purchase_value: MoneyDto,
+    pub current_on: String,
+    pub current_value: MoneyDto,
+    /// I soli punti registrati, in ordine di data.
+    pub points: Vec<VehicleCurvePointDto>,
+    /// Acquisto − attuale (può essere negativo se il bene si è rivalutato).
+    pub depreciation: MoneyDto,
+    /// Variazione percentuale del valore, da −1 a 1 come decimale grezzo
+    /// (negativa in caso di deprezzamento); assente se l'acquisto è zero.
+    pub depreciation_percent: Option<String>,
+    /// Giorni fra prima e ultima valutazione.
+    pub days: i64,
+    /// Anni decimali fra prima e ultima valutazione (`giorni / 365,25`),
+    /// come decimale grezzo; assente se prima e ultima coincidono.
+    pub years: Option<String>,
+    /// Tasso lineare medio descrittivo (€/anno); mai una previsione.
+    /// Assente se gli anni sono zero.
+    pub average_linear_rate_per_year: Option<MoneyDto>,
+    /// Vendita attesa: ultimo valore registrato, non una stima di mercato.
+    pub expected_sale: MoneyDto,
+    /// Costo di possesso v1: solo deprezzamento.
+    pub ownership_cost: MoneyDto,
+    /// Vero quando il bene ha una sola valutazione registrata.
+    pub single_valuation: bool,
+}
+
+/// PAT-4 — Totali di pagina: somma su tutti i beni.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct VehiclesTotalsDto {
+    pub purchase: MoneyDto,
+    pub current: MoneyDto,
+    pub depreciation: MoneyDto,
+    /// Variazione percentuale totale del valore, come decimale grezzo;
+    /// assente se l'acquisto totale è zero.
+    pub depreciation_percent: Option<String>,
+}
+
+/// PAT-4 — Veicoli e beni durevoli: curve di deprezzamento per bene,
+/// totali, vendita attesa e regola.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct VehiclesDto {
+    pub as_of: String,
+    pub base: String,
+    pub vehicles: Vec<DurableGoodDto>,
+    pub other_goods: Vec<DurableGoodDto>,
+    pub totals: VehiclesTotalsDto,
     pub rule: String,
     pub missing: Vec<String>,
     pub empty: bool,
@@ -10815,6 +10891,61 @@ impl Api {
             rule: report.rule.to_string(),
             missing: report.missing.clone(),
             empty: report.months.is_empty(),
+        })
+    }
+
+    /// PAT-4 — Veicoli e beni durevoli: deprezzamento da valutazioni datate
+    /// inserite dall'utente, con curva dei soli punti registrati, vendita
+    /// attesa (ultimo valore registrato) e costo di possesso v1 (solo
+    /// deprezzamento). Nessuna stima di mercato, nessuna proiezione.
+    pub fn vehicles(&self, request: &VehiclesRequest) -> Result<VehiclesDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let valuations = self.store.valuations()?;
+        let report = analyze_vehicles(&valuations, as_of, self.base)?;
+        let decimal = |value: Option<Decimal>| value.map(|item| item.to_string());
+        let good_dto = |good: &cifra_plan::DurableGood| DurableGoodDto {
+            label: good.label.clone(),
+            section: good.section.key().to_string(),
+            purchase_on: format_date(good.purchase_on),
+            purchase_value: MoneyDto::from(&good.purchase_value),
+            current_on: format_date(good.current_on),
+            current_value: MoneyDto::from(&good.current_value),
+            points: good
+                .points
+                .iter()
+                .map(|point| VehicleCurvePointDto {
+                    valued_on: format_date(point.valued_on),
+                    value: MoneyDto::from(&point.value),
+                    change: point.change.as_ref().map(MoneyDto::from),
+                    days_since_previous: point.days_since_previous,
+                })
+                .collect(),
+            depreciation: MoneyDto::from(&good.depreciation),
+            depreciation_percent: decimal(good.depreciation_percent),
+            days: good.days,
+            years: decimal(good.years),
+            average_linear_rate_per_year: good
+                .average_linear_rate_per_year
+                .as_ref()
+                .map(MoneyDto::from),
+            expected_sale: MoneyDto::from(&good.expected_sale),
+            ownership_cost: MoneyDto::from(&good.ownership_cost),
+            single_valuation: good.single_valuation,
+        };
+        Ok(VehiclesDto {
+            as_of: format_date(report.as_of),
+            base: report.base.code().to_string(),
+            vehicles: report.vehicles.iter().map(good_dto).collect(),
+            other_goods: report.other_goods.iter().map(good_dto).collect(),
+            totals: VehiclesTotalsDto {
+                purchase: MoneyDto::from(&report.totals.purchase),
+                current: MoneyDto::from(&report.totals.current),
+                depreciation: MoneyDto::from(&report.totals.depreciation),
+                depreciation_percent: decimal(report.totals.depreciation_percent),
+            },
+            rule: report.rule.to_string(),
+            missing: report.missing.clone(),
+            empty: report.empty,
         })
     }
 

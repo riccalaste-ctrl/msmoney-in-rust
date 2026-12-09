@@ -29,8 +29,9 @@ use cifra_api::{
     ReconciliationRequest, ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto,
     RecoveryUnlockRequest, RendicontiPreviewDto, ReportExportRequest, RuleInputDto,
     SavedLedgerFilterDto, SavedLedgerFilterInput, SavingsDto, SavingsRequest,
-    SecurityOperationInput, SecurityStateDto, SecurityVault, UpdateTransaction,
-    YahooPriceImportDto, YahooPriceImportRequest, YahooSeriesDto, YahooSeriesRequest,
+    SecurityOperationInput, SecurityStateDto, SecurityVault, UpdateTransaction, VehiclesDto,
+    VehiclesRequest, YahooPriceImportDto, YahooPriceImportRequest, YahooSeriesDto,
+    YahooSeriesRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -843,6 +844,21 @@ fn evolution(
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
     api.evolution(&request).map_err(|error| error.to_string())
+}
+
+/// PAT-4 — Veicoli e beni durevoli (deprezzamento da valutazioni datate).
+#[tauri::command]
+#[specta::specta]
+fn vehicles(
+    request: VehiclesRequest,
+    session: State<'_, Session>,
+) -> Result<VehiclesDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.vehicles(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -2262,6 +2278,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             rebalance,
             rebalance_targets_set,
             evolution,
+            vehicles,
             annual_tax,
             realized,
             sell_simulator,

@@ -37,6 +37,9 @@ export const commands = {
 	// PAT-2 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
 	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
 	evolution: (request: EvolutionRequest, options?: InvokeOptions) => __TAURI_INVOKE<EvolutionDto>("evolution", { request }, options),
+	// PAT-4 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	vehicles: (request: VehiclesRequest, options?: InvokeOptions) => __TAURI_INVOKE<VehiclesDto>("vehicles", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -3150,6 +3153,75 @@ export type EvolutionDto = {
 	max_on: string,
 	window_months: number,
 	window_shortened: boolean,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**
+ * PAT-4 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+ * crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+ * Tipi speculari a `VehiclesRequest`/`VehiclesDto` in cifra-api.
+ */
+export type VehiclesRequest = {
+	as_of: string,
+};
+
+/**  PAT-4 — Un punto registrato della curva di deprezzamento. */
+export type VehicleCurvePointDto = {
+	valued_on: string,
+	value: MoneyDto,
+	/**  Variazione rispetto al punto precedente; assente sul primo punto. */
+	change: MoneyDto | null,
+	/**  Giorni dal punto precedente; assente sul primo punto. */
+	days_since_previous: number | null,
+};
+
+/**  PAT-4 — Un bene durevole con la sua curva di deprezzamento. */
+export type DurableGoodDto = {
+	label: string,
+	/**  `"veicolo"` oppure `"altro"`. */
+	section: string,
+	purchase_on: string,
+	purchase_value: MoneyDto,
+	current_on: string,
+	current_value: MoneyDto,
+	/**  I soli punti registrati, in ordine di data. */
+	points: VehicleCurvePointDto[],
+	/**  Acquisto − attuale (può essere negativo se il bene si è rivalutato). */
+	depreciation: MoneyDto,
+	/**  Variazione percentuale del valore, da −1 a 1 come decimale grezzo (negativa in caso di deprezzamento); assente se l'acquisto è zero. */
+	depreciation_percent: string | null,
+	/**  Giorni fra prima e ultima valutazione. */
+	days: number,
+	/**  Anni decimali fra prima e ultima valutazione (`giorni / 365,25`), come decimale grezzo; assente se prima e ultima coincidono. */
+	years: string | null,
+	/**  Tasso lineare medio descrittivo (€/anno); mai una previsione. Assente se gli anni sono zero. */
+	average_linear_rate_per_year: MoneyDto | null,
+	/**  Vendita attesa: ultimo valore registrato, non una stima di mercato. */
+	expected_sale: MoneyDto,
+	/**  Costo di possesso v1: solo deprezzamento. */
+	ownership_cost: MoneyDto,
+	/**  Vero quando il bene ha una sola valutazione registrata. */
+	single_valuation: boolean,
+};
+
+/**  PAT-4 — Totali di pagina: somma su tutti i beni. */
+export type VehiclesTotalsDto = {
+	purchase: MoneyDto,
+	current: MoneyDto,
+	depreciation: MoneyDto,
+	/**  Variazione percentuale totale del valore, come decimale grezzo; assente se l'acquisto totale è zero. */
+	depreciation_percent: string | null,
+};
+
+/**  PAT-4 — Veicoli e beni durevoli: curve di deprezzamento per bene, totali, vendita attesa e regola. */
+export type VehiclesDto = {
+	as_of: string,
+	base: string,
+	vehicles: DurableGoodDto[],
+	other_goods: DurableGoodDto[],
+	totals: VehiclesTotalsDto,
 	rule: string,
 	missing: string[],
 	empty: boolean,
