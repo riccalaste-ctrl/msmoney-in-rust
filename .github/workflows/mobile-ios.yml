@@ -1,0 +1,85 @@
+# Cifra Mobile — build iOS
+#
+# Gira SOLO sulla branch `mobile` (mai su main). Compila l'app iOS su runner
+# macOS (Xcode non esiste su Linux) e pubblica un `.ipa` NON firmato come
+# artefatto: la firma avviene all'installazione (AltStore / SideStore /
+# Xcode) con l'Apple ID gratuito di chi installa. Nessuna distribuzione,
+# nessuna pubblicazione: Gate M5-06 non completato.
+name: Cifra Mobile — iOS
+
+on:
+  push:
+    branches: [mobile]
+  workflow_dispatch:
+
+jobs:
+  ios:
+    name: Build IPA (non firmato)
+    runs-on: macos-latest
+    env:
+      # Il front-end viene compilato in cifra-mobile/dist, non in cifra-desktop.
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Checkout branch mobile
+        uses: actions/checkout@v4
+
+      - name: Versioni toolchain (Xcode, SDK iOS, Rust)
+        run: |
+          xcodebuild -version
+          echo "SDK iOS: $(xcrun --sdk iphoneos --show-sdk-version)"
+          ls /Applications | grep -i xcode || true
+          rustc --version
+          cargo --version
+
+      - name: Installa Rust (target iOS)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Installa Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installa tauri-cli 2.13.0
+        run: cargo install tauri-cli --version "=2.13.0" --locked
+
+      - name: Installa dipendenze front-end (desktop)
+        working-directory: cifra/apps/cifra-desktop
+        run: bun install --frozen-lockfile
+
+      - name: Compila il front-end in cifra-mobile/dist
+        working-directory: cifra/apps/cifra-mobile
+        run: bun run build
+
+      - name: Inizializza il progetto Xcode se assente
+        working-directory: cifra/apps/cifra-mobile
+        run: |
+          if [ ! -d src-tauri/gen/apple ]; then
+            cargo tauri ios init
+          fi
+
+      - name: Build iOS (senza firma)
+        working-directory: cifra/apps/cifra-mobile
+        env:
+          CODE_SIGNING_ALLOWED: "NO"
+        run: cargo tauri ios build
+
+      - name: Impacchetta l'IPA non firmato
+        working-directory: cifra/apps/cifra-mobile
+        run: |
+          APP="$(find src-tauri/gen/apple/build -type d -name '*.app' | head -n 1)"
+          echo "app trovata: $APP"
+          test -n "$APP"
+          rm -rf Payload Cifra.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload Cifra.ipa
+          ls -la Cifra.ipa
+          shasum -a 256 Cifra.ipa
+
+      - name: Pubblica l'IPA come artefatto
+        uses: actions/upload-artifact@v4
+        with:
+          name: cifra-ios-unsigned
+          path: cifra/apps/cifra-mobile/Cifra.ipa
+          if-no-files-found: error
+          retention-days: 7
