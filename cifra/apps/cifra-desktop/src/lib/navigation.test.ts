@@ -66,6 +66,7 @@ describe("navigazione a due livelli", () => {
       "Pianificazione",
       "FIRE",
       "Decumulo e pensione",
+      "Mutui e debiti: simulatore",
       "Immobili",
       "Bond ladder",
     ]);
@@ -121,6 +122,7 @@ describe("navigazione a due livelli", () => {
       "Planning",
       "FIRE",
       "Decumulation and pension",
+      "Mortgage and loan simulator",
       "Real estate",
       "Bond ladder",
     ]);

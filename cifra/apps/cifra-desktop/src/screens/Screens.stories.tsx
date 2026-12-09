@@ -23,12 +23,21 @@ import { VehiclesPreview } from "./Vehicles";
 import { PensionPreview } from "./Pension";
 import { CreditsPreview } from "./Credits";
 import { DecumulationPreview } from "./Decumulation";
+import { MortgageSimulatorPreview } from "./MortgageSimulator";
 import {
   DECUMULATION_DEPLETION,
   DECUMULATION_EMPTY,
   DECUMULATION_FORM_GOLDEN_A,
   DECUMULATION_GOLDEN_A,
 } from "./DecumulationFixtures";
+import {
+  MORTGAGE_FORM_GOLDEN_A,
+  MORTGAGE_FORM_SURROGA,
+  MORTGAGE_FORM_VUOTO,
+  MORTGAGE_GOLDEN_A,
+  MORTGAGE_SURROGA,
+  MORTGAGE_VUOTO,
+} from "./MortgageSimulatorFixtures";
 import { ProfilePreview } from "./Profile";
 import { RebalancePreview } from "./Rebalance";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
@@ -149,6 +158,7 @@ export const Rendiconti = screenStory("reports");
 export const Analisi = screenStory("analysis");
 export const Pianificazione = screenStory("planning");
 export const Decumulo = screenStory("decumulation");
+export const SimulatoreMutui = screenStory("mortgage-simulator");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3727,6 +3737,25 @@ export const DecumuloVuoto = () => (
       annuity_rate_percent: "",
     }}
   />
+);
+
+/**
+ * Simulatore mutui demo: golden A §3.1 della preparazione PIA-7 (mutuo
+ * 180.000 €, TAN 3,2 %, 240 mesi, posizione a 2026-11-30: residuo
+ * 166.724,03 €, interessi che restano 52.817,23 €): estinzione parziale
+ * 20.000 € a durata più corta (183 mesi, risparmio 14.034,32 €), surroga
+ * 2,4 % a 216 mesi (risparmio netto 12.555,79 €, pareggio mese 24),
+ * investire al 4 % (guadagno 21.039,50 €); mini D (surroga a 240 mesi:
+ * rata più bassa ma risparmio netto solo 7.951,38 €); archivio vuoto.
+ */
+export const SimulatoreMutuiPieno = () => (
+  <MortgageSimulatorPreview data={MORTGAGE_GOLDEN_A} form={MORTGAGE_FORM_GOLDEN_A} />
+);
+export const SimulatoreMutuiSurroga = () => (
+  <MortgageSimulatorPreview data={MORTGAGE_SURROGA} form={MORTGAGE_FORM_SURROGA} />
+);
+export const SimulatoreMutuiVuoto = () => (
+  <MortgageSimulatorPreview data={MORTGAGE_VUOTO} form={MORTGAGE_FORM_VUOTO} />
 );
 
 /**
