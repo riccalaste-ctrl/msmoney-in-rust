@@ -19,16 +19,16 @@ use chrono::{Datelike, Days, Months, NaiveDate};
 use cifra_crypto::{sha256, CryptoError};
 use cifra_domain::Period;
 use cifra_domain::{
-    Account, AccountId, AccountKind, Cadence, Category, CategoryId, CategoryKind, CategoryRule,
-    CostMethod, EntryStatus, ExposureDimension, FxPoint, IncomeEvent, IncomeEventKind,
-    JournalEntry, Loan, Lot, LotDisposal, LotId, LotSplit, LotTransfer, Posting, PricePoint,
-    RuleKind, Security, SecurityExposure, SecurityId, SecurityKind,
+    Account, AccountId, AccountKind, AllocationTarget, Cadence, Category, CategoryId, CategoryKind,
+    CategoryRule, CostMethod, EntryStatus, ExposureDimension, FxPoint, IncomeEvent,
+    IncomeEventKind, JournalEntry, Loan, Lot, LotDisposal, LotId, LotSplit, LotTransfer, Posting,
+    PricePoint, RuleKind, Security, SecurityExposure, SecurityId, SecurityKind,
 };
 use cifra_engine as engine;
 use cifra_import::{BankProfile, ColumnMap, Format};
 use cifra_invest::{
     allocation as investment_allocation, allocation_report as invest_allocation, effective_n, hhi,
-    real_value, ter_cost, yield_on_cost,
+    real_value, rebalance_report, ter_cost, yield_on_cost,
 };
 use cifra_invest::{
     annual_tax::{annual_tax_report, ANNUAL_TAX_RULE},
@@ -1612,6 +1612,78 @@ pub struct AllocationRequest {
     pub as_of: String,
 }
 
+/// INV-10 — Ribilanciamento: una riga per classe.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct RebalanceLineDto {
+    pub label: String,
+    pub current: MoneyDto,
+    /// Frazione del totale, da 0 a 1, come decimale grezzo.
+    pub current_weight: String,
+    /// Peso target scelto dall'utente, da 0 a 1, come decimale grezzo.
+    pub target_weight: String,
+    pub target_now: MoneyDto,
+    /// Scostamento in euro: `current − target_now` (positivo = sovrappeso).
+    pub drift: MoneyDto,
+    /// Scostamento in punti: `current_weight − target_weight`.
+    pub drift_points: String,
+    /// Scostamento assoluto oltre la soglia di 5 punti percentuali.
+    pub flagged: bool,
+    /// Quanto destinare del versamento a questa classe.
+    pub add: MoneyDto,
+    /// Peso dopo il versamento, da 0 a 1, come decimale grezzo.
+    pub weight_after: String,
+    /// Quanto comprare nel ribilanciamento completo.
+    pub buy_full: MoneyDto,
+    /// Quanto vendere nel ribilanciamento completo.
+    pub sell_full: MoneyDto,
+}
+
+/// INV-10 — Peso target salvato per classe.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct RebalanceTargetDto {
+    pub label: String,
+    /// Peso da 0 a 1, come decimale grezzo.
+    pub weight: String,
+}
+
+/// INV-10 — Ribilanciamento: scostamenti, versamento e completo.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct RebalanceDto {
+    pub as_of: String,
+    pub base: String,
+    pub total_value: MoneyDto,
+    pub total_after: MoneyDto,
+    pub contribution: MoneyDto,
+    pub lines: Vec<RebalanceLineDto>,
+    pub targets: Vec<RebalanceTargetDto>,
+    pub available_classes: Vec<String>,
+    pub empty: bool,
+    pub targets_missing: bool,
+    pub rule: String,
+    pub missing: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct RebalanceRequest {
+    pub as_of: String,
+    /// Versamento in euro, vuoto = zero; mai negativo.
+    pub contribution: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct RebalanceTargetInput {
+    pub label: String,
+    /// Peso da 0 a 1, come decimale grezzo (`"0,6"`).
+    pub weight: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct RebalanceTargetsSetRequest {
+    pub as_of: String,
+    pub contribution: String,
+    pub targets: Vec<RebalanceTargetInput>,
+}
+
 /// INV-6 — Rischio: misure di mercato, concentrazione, copertura.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct RiskRequest {
@@ -1790,6 +1862,106 @@ pub struct CostsDto {
     pub missing: Vec<String>,
     pub empty: Option<String>,
     pub rule: String,
+}
+
+/// Costruisce il report di ribilanciamento (INV-10) dal motore.
+fn rebalance_dto(
+    store: &Store,
+    as_of: NaiveDate,
+    base: Currency,
+    contribution: Money,
+) -> Result<RebalanceDto, ApiError> {
+    let report = rebalance_report(store, as_of, base, contribution)?;
+    Ok(RebalanceDto {
+        as_of: format_date(report.as_of),
+        base: report.base.code().to_string(),
+        total_value: MoneyDto::from(&report.total_value),
+        total_after: MoneyDto::from(&report.total_after),
+        contribution: MoneyDto::from(&report.contribution),
+        lines: report
+            .lines
+            .into_iter()
+            .map(|line| RebalanceLineDto {
+                label: line.label,
+                current: MoneyDto::from(&line.current),
+                current_weight: line.current_weight.to_string(),
+                target_weight: line.target_weight.to_string(),
+                target_now: MoneyDto::from(&line.target_now),
+                drift: MoneyDto::from(&line.drift),
+                drift_points: line.drift_points.to_string(),
+                flagged: line.flagged,
+                add: MoneyDto::from(&line.add),
+                weight_after: line.weight_after.to_string(),
+                buy_full: MoneyDto::from(&line.buy_full),
+                sell_full: MoneyDto::from(&line.sell_full),
+            })
+            .collect(),
+        targets: report
+            .targets
+            .into_iter()
+            .map(|target| RebalanceTargetDto {
+                label: target.label,
+                weight: target.weight.to_string(),
+            })
+            .collect(),
+        available_classes: report.available_classes,
+        empty: report.empty,
+        targets_missing: report.targets_missing,
+        rule: report.rule.to_string(),
+        missing: report.missing,
+    })
+}
+
+/// Versamento in euro: testo vuoto = zero; negativo rifiutato. Accetta il
+/// formato italiano con punto delle migliaia e virgola dei centesimi.
+fn parse_contribution(text: &str, base: Currency) -> Result<Money, ApiError> {
+    if text.trim().is_empty() {
+        Ok(Money::zero(base))
+    } else {
+        parse_envelope_money(text, "versamento", base)
+    }
+}
+
+/// Valida i pesi target: almeno uno, etichette non vuote e uniche, pesi
+/// fra 0 (escluso) e 1, somma 1 con tolleranza 0,001 (stessa del motore).
+fn parse_rebalance_targets(
+    inputs: &[RebalanceTargetInput],
+) -> Result<Vec<AllocationTarget>, ApiError> {
+    if inputs.is_empty() {
+        return Err(ApiError::Invalid("serve almeno un target".into()));
+    }
+    let mut targets = Vec::with_capacity(inputs.len());
+    let mut total = Decimal::ZERO;
+    for input in inputs {
+        let label = input.label.trim();
+        if label.is_empty() {
+            return Err(ApiError::Invalid(
+                "la classe del target non può essere vuota".into(),
+            ));
+        }
+        if targets
+            .iter()
+            .any(|target: &AllocationTarget| target.label == label)
+        {
+            return Err(ApiError::Invalid(format!(
+                "target duplicato per la classe: {label}"
+            )));
+        }
+        let weight = parse_decimal_text(&input.weight, "peso target")?;
+        if weight <= Decimal::ZERO || weight > Decimal::ONE {
+            return Err(ApiError::Invalid(format!(
+                "il peso target di {label} deve essere maggiore di 0 e al massimo 1"
+            )));
+        }
+        total += weight;
+        targets.push(AllocationTarget::new(label, weight));
+    }
+    if (total - Decimal::ONE).abs() > Decimal::new(1, 3) {
+        return Err(ApiError::Invalid(
+            "la somma dei pesi target deve essere 1".into(),
+        ));
+    }
+    Ok(targets)
 }
 
 /// Costruisce il report di rischio: mercato e concentrazione dal motore degli
@@ -7302,6 +7474,36 @@ impl Api {
             rule: report.rule.to_string(),
             issuer_note: report.issuer_note.to_string(),
         })
+    }
+
+    /// INV-10 — Ribilanciamento: scostamenti per classe, «dove destinare i
+    /// prossimi X €» (solo versamenti) e ribilanciamento completo. Solo
+    /// calcolo: non esegue nessun versamento e non ordina acquisti o vendite.
+    pub fn rebalance(&self, request: &RebalanceRequest) -> Result<RebalanceDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let contribution = parse_contribution(&request.contribution, self.base)?;
+        rebalance_dto(&self.store, as_of, self.base, contribution)
+    }
+
+    /// INV-10 — Salva i pesi target per classe (sostituzione integrale) e
+    /// restituisce il report calcolato. La scrittura passa dalla foto
+    /// dell'archivio: in caso di errore lo store torna allo stato precedente.
+    pub fn rebalance_targets_set(
+        &mut self,
+        request: &RebalanceTargetsSetRequest,
+    ) -> Result<RebalanceDto, ApiError> {
+        self.snapshot_command(|api| api.rebalance_targets_set_inner(request))
+    }
+
+    fn rebalance_targets_set_inner(
+        &mut self,
+        request: &RebalanceTargetsSetRequest,
+    ) -> Result<RebalanceDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let contribution = parse_contribution(&request.contribution, self.base)?;
+        let targets = parse_rebalance_targets(&request.targets)?;
+        self.store.replace_allocation_targets(&targets)?;
+        rebalance_dto(&self.store, as_of, self.base, contribution)
     }
 
     /// INV-6 — Rischio: misure di mercato, concentrazione e copertura dei rischi.
@@ -22811,5 +23013,304 @@ mod debts_api_tests {
         let mut bad_date = request("non-una-data");
         bad_date.loan_id = None;
         assert!(api.debts(&bad_date).is_err());
+    }
+}
+
+#[cfg(test)]
+mod rebalance_api_tests {
+    use super::*;
+    use std::str::FromStr;
+
+    fn demo_api() -> Api {
+        let mut store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([27_u8; 32])).unwrap();
+        seed_demo(&mut store).unwrap();
+        Api::new(store, Currency::EUR)
+    }
+
+    fn date(year: i32, month: u32, day: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(year, month, day).unwrap()
+    }
+
+    /// Archivio con due posizioni: 70.000 € di azioni, 30.000 € di obbligazioni.
+    fn store_with_positions() -> Store {
+        let mut store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([71_u8; 32])).unwrap();
+        let broker = Account::new(
+            AccountKind::SecurityHolding,
+            "Titoli",
+            Currency::EUR,
+            date(2026, 1, 1),
+        );
+        store.insert_account(&broker).unwrap();
+        let mut equity = Security::new("ETF demo", SecurityKind::Etf, Currency::EUR);
+        equity.asset_class = Some("Azioni".into());
+        let mut bond = Security::new("BTP demo", SecurityKind::Bond, Currency::EUR);
+        bond.asset_class = Some("Obbligazioni".into());
+        store.insert_security(&equity).unwrap();
+        store.insert_security(&bond).unwrap();
+        store
+            .insert_lot(&Lot::new(
+                equity.id,
+                broker.id,
+                Decimal::from(10),
+                Decimal::from(7000),
+                Currency::EUR,
+                date(2026, 1, 1),
+            ))
+            .unwrap();
+        store
+            .insert_lot(&Lot::new(
+                bond.id,
+                broker.id,
+                Decimal::from(10),
+                Decimal::from(3000),
+                Currency::EUR,
+                date(2026, 1, 1),
+            ))
+            .unwrap();
+        store
+    }
+
+    fn targets_60_40() -> Vec<RebalanceTargetInput> {
+        vec![
+            RebalanceTargetInput {
+                label: "Azioni".into(),
+                weight: "0,6".into(),
+            },
+            RebalanceTargetInput {
+                label: "Obbligazioni".into(),
+                weight: "0,4".into(),
+            },
+        ]
+    }
+
+    /// Senza target salvati il demo dichiara l'assenza e non inventa pesi.
+    #[test]
+    fn rebalance_declares_missing_targets_on_demo() {
+        let api = demo_api();
+        let report = api
+            .rebalance(&RebalanceRequest {
+                as_of: "2026-11-30".into(),
+                contribution: "10.000,00".into(),
+            })
+            .unwrap();
+        assert_eq!(report.as_of, "30/11/2026");
+        assert_eq!(report.base, "EUR");
+        assert!(report.targets_missing);
+        assert!(report.lines.is_empty());
+        assert!(report.targets.is_empty());
+        assert!(!report.available_classes.is_empty());
+        assert!(!report.empty);
+        assert!(report.rule.contains("versamento"));
+        let allocation = api
+            .allocation(&AllocationRequest {
+                as_of: "2026-11-30".into(),
+            })
+            .unwrap();
+        assert_eq!(report.total_value.minor, allocation.total_value.minor);
+        assert_eq!(report.contribution.minor, 1_000_000);
+        assert_eq!(
+            report.total_after.minor,
+            report.total_value.minor + 1_000_000
+        );
+    }
+
+    /// Confronto diretto col motore sullo stesso archivio: ogni campo del DTO
+    /// coincide col report del motore; i valori sono quelli dei golden 9.1/9.2.
+    #[test]
+    fn rebalance_matches_engine_on_known_portfolio() {
+        let mut store = store_with_positions();
+        store
+            .replace_allocation_targets(&[
+                AllocationTarget::new("Azioni", Decimal::from_str("0.6").unwrap()),
+                AllocationTarget::new("Obbligazioni", Decimal::from_str("0.4").unwrap()),
+            ])
+            .unwrap();
+        let expected = rebalance_report(
+            &store,
+            date(2026, 11, 30),
+            Currency::EUR,
+            Money::from_minor(1_000_000, Currency::EUR),
+        )
+        .unwrap();
+        let api = Api::new(store, Currency::EUR);
+        let report = api
+            .rebalance(&RebalanceRequest {
+                as_of: "2026-11-30".into(),
+                contribution: "10.000,00".into(),
+            })
+            .unwrap();
+        assert_eq!(report.total_value.minor, expected.total_value.minor());
+        assert_eq!(report.total_after.minor, expected.total_after.minor());
+        assert_eq!(report.lines.len(), expected.lines.len());
+        for (dto, engine) in report.lines.iter().zip(expected.lines.iter()) {
+            assert_eq!(dto.label, engine.label);
+            assert_eq!(dto.current.minor, engine.current.minor());
+            assert_eq!(dto.current_weight, engine.current_weight.to_string());
+            assert_eq!(dto.target_weight, engine.target_weight.to_string());
+            assert_eq!(dto.target_now.minor, engine.target_now.minor());
+            assert_eq!(dto.drift.minor, engine.drift.minor());
+            assert_eq!(dto.drift_points, engine.drift_points.to_string());
+            assert_eq!(dto.flagged, engine.flagged);
+            assert_eq!(dto.add.minor, engine.add.minor());
+            assert_eq!(dto.weight_after, engine.weight_after.to_string());
+            assert_eq!(dto.buy_full.minor, engine.buy_full.minor());
+            assert_eq!(dto.sell_full.minor, engine.sell_full.minor());
+        }
+        let equity = &report.lines[0];
+        assert_eq!(equity.drift.minor, 1_000_000);
+        assert_eq!(equity.add.minor, 0);
+        assert_eq!(equity.sell_full.minor, 1_000_000);
+        assert!(equity.flagged);
+        let bond = &report.lines[1];
+        assert_eq!(bond.drift.minor, -1_000_000);
+        assert_eq!(bond.add.minor, 1_000_000);
+        assert_eq!(bond.buy_full.minor, 1_000_000);
+    }
+
+    /// Salvataggio dei target con giro di ritorno allo stato iniziale.
+    #[test]
+    fn rebalance_targets_round_trip_returns_to_start() {
+        let mut api = demo_api();
+        let request = |targets: Vec<RebalanceTargetInput>| RebalanceTargetsSetRequest {
+            as_of: "2026-11-30".into(),
+            contribution: "10.000,00".into(),
+            targets,
+        };
+        let first = api
+            .rebalance_targets_set(&request(targets_60_40()))
+            .unwrap();
+        assert!(!first.targets_missing);
+        assert_eq!(first.targets.len(), 2);
+        assert_eq!(first.targets[0].label, "Azioni");
+        assert_eq!(first.targets[0].weight, "0.6");
+        assert!(!first.lines.is_empty());
+        let adds: i64 = first.lines.iter().map(|line| line.add.minor).sum();
+        assert_eq!(adds, 1_000_000);
+        let buys: i64 = first.lines.iter().map(|line| line.buy_full.minor).sum();
+        let sells: i64 = first.lines.iter().map(|line| line.sell_full.minor).sum();
+        assert_eq!(buys, sells);
+
+        let changed = api
+            .rebalance_targets_set(&request(vec![
+                RebalanceTargetInput {
+                    label: "Azioni".into(),
+                    weight: "0,5".into(),
+                },
+                RebalanceTargetInput {
+                    label: "Obbligazioni".into(),
+                    weight: "0,5".into(),
+                },
+            ]))
+            .unwrap();
+        assert_ne!(changed.lines, first.lines);
+
+        let restored = api
+            .rebalance_targets_set(&request(targets_60_40()))
+            .unwrap();
+        assert_eq!(restored.lines, first.lines);
+        assert_eq!(restored.targets, first.targets);
+    }
+
+    /// Pesi non validi, etichette duplicate, versamento negativo e data
+    /// non valida sono rifiutati con `invalid`.
+    #[test]
+    fn rebalance_rejects_bad_targets_and_contribution() {
+        let mut api = demo_api();
+        let base = RebalanceTargetsSetRequest {
+            as_of: "2026-11-30".into(),
+            contribution: "10.000,00".into(),
+            targets: targets_60_40(),
+        };
+        let mut bad_sum = base.clone();
+        bad_sum.targets[1].weight = "0,3".into();
+        assert_eq!(
+            api.rebalance_targets_set(&bad_sum).unwrap_err().code(),
+            "invalid"
+        );
+        let mut duplicate = base.clone();
+        duplicate.targets[1].label = "Azioni".into();
+        assert_eq!(
+            api.rebalance_targets_set(&duplicate).unwrap_err().code(),
+            "invalid"
+        );
+        let mut zero_weight = base.clone();
+        zero_weight.targets[0].weight = "0".into();
+        assert_eq!(
+            api.rebalance_targets_set(&zero_weight).unwrap_err().code(),
+            "invalid"
+        );
+        let mut empty_targets = base.clone();
+        empty_targets.targets = Vec::new();
+        assert_eq!(
+            api.rebalance_targets_set(&empty_targets)
+                .unwrap_err()
+                .code(),
+            "invalid"
+        );
+        let mut negative = base.clone();
+        negative.contribution = "-1,00".into();
+        assert_eq!(
+            api.rebalance_targets_set(&negative).unwrap_err().code(),
+            "invalid"
+        );
+        assert_eq!(
+            api.rebalance(&RebalanceRequest {
+                as_of: "2026-11-30".into(),
+                contribution: "-1,00".into(),
+            })
+            .unwrap_err()
+            .code(),
+            "invalid"
+        );
+        assert_eq!(
+            api.rebalance(&RebalanceRequest {
+                as_of: "non-una-data".into(),
+                contribution: "".into(),
+            })
+            .unwrap_err()
+            .code(),
+            "invalid"
+        );
+        // Dopo i rifiuti lo stato è invariato: ancora nessun target.
+        let report = api
+            .rebalance(&RebalanceRequest {
+                as_of: "2026-11-30".into(),
+                contribution: "".into(),
+            })
+            .unwrap();
+        assert!(report.targets_missing);
+    }
+
+    /// Archivio vuoto: il report lo dichiara; con versamento e target il
+    /// water-filling alloca comunque verso i target.
+    #[test]
+    fn rebalance_declares_empty_archive() {
+        let mut api = Api::new(
+            Store::in_memory(cifra_crypto::SecretKey::from_bytes([73_u8; 32])).unwrap(),
+            Currency::EUR,
+        );
+        let report = api
+            .rebalance(&RebalanceRequest {
+                as_of: "2026-11-30".into(),
+                contribution: "".into(),
+            })
+            .unwrap();
+        assert!(report.empty);
+        assert!(report.targets_missing);
+        assert!(report.lines.is_empty());
+        let saved = api
+            .rebalance_targets_set(&RebalanceTargetsSetRequest {
+                as_of: "2026-11-30".into(),
+                contribution: "10.000,00".into(),
+                targets: targets_60_40(),
+            })
+            .unwrap();
+        assert!(saved.empty);
+        assert!(!saved.targets_missing);
+        assert_eq!(saved.lines.len(), 2);
+        assert_eq!(saved.lines[0].add.minor, 600_000);
+        assert_eq!(saved.lines[1].add.minor, 400_000);
+        assert_eq!(saved.lines[0].buy_full.minor, 0);
+        assert_eq!(saved.lines[0].sell_full.minor, 0);
     }
 }
