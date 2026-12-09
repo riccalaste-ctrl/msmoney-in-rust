@@ -3,6 +3,7 @@ import { Card, Stat } from "../components/Card";
 import { Progress } from "../components/Charts";
 import { Icon } from "../components/Icons";
 import { Money } from "../components/Money";
+import { MonteCarloPanel } from "../components/MonteCarloPanel";
 import { formatDate, formatPercentText } from "../lib/format";
 import { it, tr } from "../lib/i18n";
 
@@ -174,6 +175,8 @@ export function Planning({ bundle, privacy }: ScreenProps) {
           </div>
         )}
       </Card>
+
+      <MonteCarloPanel bundle={bundle} privacy={privacy} />
     </div>
   );
 }

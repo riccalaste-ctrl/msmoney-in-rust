@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { DemoBundle } from "../bindings.specta";
-import { importSecurityPrices, saveSecurityPrice } from "../lib/backend";
+import { importSecurityPrices, importYahooPrices, saveSecurityPrice } from "../lib/backend";
+import { formatDate } from "../lib/format";
 import { it, tr } from "../lib/i18n";
 import { Card } from "./Card";
 import { Icon } from "./Icons";
@@ -10,6 +11,14 @@ function todayIso(): string {
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
   return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function oneYearAgoIso(): string {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() - 1);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 function symbolOf(security: DemoBundle["portfolio"]["securities"][number]): string {
@@ -33,7 +42,16 @@ export function SecurityPrices({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [csvErrors, setCsvErrors] = useState<string[]>([]);
+  const [yahooFrom, setYahooFrom] = useState(oneYearAgoIso);
+  const [yahooTo, setYahooTo] = useState(todayIso);
+  const [yahooConsent, setYahooConsent] = useState(false);
+  const [yahooBusy, setYahooBusy] = useState(false);
+  const [yahooError, setYahooError] = useState<string | null>(null);
+  const [yahooNotice, setYahooNotice] = useState<string | null>(null);
+  const [yahooWarning, setYahooWarning] = useState<string | null>(null);
   const activeId = securityId || securities[0]?.id || "";
+  const activeSecurity = securities.find((security) => security.id === activeId);
+  const yahooTicker = activeSecurity?.ticker?.trim() ?? "";
 
   const save = async () => {
     if (!activeId || !value.trim()) {
@@ -57,6 +75,43 @@ export function SecurityPrices({
       setError(caught instanceof Error ? caught.message : it.portfolio.operationFailed);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const importYahoo = async () => {
+    if (!activeId || !yahooTicker) {
+      setYahooError(tr("Questo strumento non ha un ticker: lo storico Yahoo non è disponibile."));
+      return;
+    }
+    if (!yahooConsent) {
+      setYahooError(tr("Serve il consenso esplicito prima di contattare Yahoo Finance."));
+      return;
+    }
+    setYahooBusy(true);
+    setYahooError(null);
+    setYahooNotice(null);
+    setYahooWarning(null);
+    try {
+      const result = await importYahooPrices({
+        consent: true,
+        security_id: activeId,
+        from: yahooFrom,
+        to: yahooTo,
+      });
+      onBundle(result.bundle);
+      setYahooNotice(
+        tr("Importate {count} chiusure da Yahoo Finance per {symbol} ({from} – {to}).", {
+          count: result.imported,
+          symbol: result.symbol,
+          from: formatDate(result.from),
+          to: formatDate(result.to),
+        }),
+      );
+      setYahooWarning(result.warning);
+    } catch (caught) {
+      setYahooError(caught instanceof Error ? caught.message : tr("Serie Yahoo non disponibile."));
+    } finally {
+      setYahooBusy(false);
     }
   };
 
@@ -140,6 +195,73 @@ export function SecurityPrices({
                 {it.portfolio.priceSave}
               </button>
             </div>
+          </div>
+
+          <div className="mt-5 border-t border-line pt-4">
+            <div className="text-[12px] font-560">{tr("Storico Yahoo per lo strumento")}</div>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted">
+              {tr(
+                "Scarica le chiusure giornaliere dal ticker dello strumento. I prezzi manuali o CSV alla stessa data restano prioritari.",
+              )}
+            </p>
+            <div className="mt-3 grid grid-cols-12 gap-2">
+              <label className="col-span-3">
+                <span className="label">{tr("Dal")}</span>
+                <input
+                  type="date"
+                  className="field mt-1 h-8"
+                  value={yahooFrom}
+                  onChange={(event) => setYahooFrom(event.target.value)}
+                />
+              </label>
+              <label className="col-span-3">
+                <span className="label">{tr("Al")}</span>
+                <input
+                  type="date"
+                  className="field mt-1 h-8"
+                  value={yahooTo}
+                  onChange={(event) => setYahooTo(event.target.value)}
+                />
+              </label>
+              <label className="col-span-4 flex items-end gap-2 text-[11px] leading-snug text-muted">
+                <input
+                  type="checkbox"
+                  checked={yahooConsent}
+                  onChange={(event) => setYahooConsent(event.target.checked)}
+                />
+                <span>{tr("Consento la richiesta a Yahoo Finance per questo strumento.")}</span>
+              </label>
+              <div className="col-span-2 flex items-end">
+                <button
+                  type="button"
+                  className="btn h-8 w-full text-[12px]"
+                  disabled={yahooBusy || !yahooConsent || !yahooTicker}
+                  onClick={() => void importYahoo()}
+                >
+                  {yahooBusy ? tr("Scaricamento…") : tr("Scarica storico")}
+                </button>
+              </div>
+            </div>
+            {!yahooTicker && (
+              <p className="mt-2 text-[11px] text-muted">
+                {tr("Questo strumento non ha un ticker: lo storico Yahoo non è disponibile.")}
+              </p>
+            )}
+            {yahooNotice && (
+              <p role="status" className="mt-2 text-[12px] text-pos">
+                {yahooNotice}
+              </p>
+            )}
+            {yahooWarning && (
+              <p className="mt-2 rounded-[8px] border border-line bg-base/40 p-3 text-[11px] text-warn">
+                {yahooWarning}
+              </p>
+            )}
+            {yahooError && (
+              <p role="alert" className="mt-2 text-[12px] text-neg">
+                {yahooError}
+              </p>
+            )}
           </div>
 
           <div className="mt-4">

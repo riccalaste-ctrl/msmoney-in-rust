@@ -82,6 +82,16 @@ describe("errori del motore nel percorso reale del frontend", () => {
     expect(messageForPayload("errore dinamico: dettaglio interno")).toBe("Operation failed.");
   });
 
+  test("il dettaglio di rete noto conserva la causa MEF", () => {
+    expect(
+      messageForPayload(
+        "rete non disponibile: Rete non disponibile: il CSV MEF non è raggiungibile. La scala non viene costruita con dati inventati; controlla la connessione e riprova",
+      ),
+    ).toBe(
+      "Network unavailable: the MEF CSV cannot be reached. The ladder is not built with invented data; check your connection and try again",
+    );
+  });
+
   test("ogni codice mappato ha una voce nel catalogo", () => {
     expect(Object.entries(ERROR_CODE_PHRASES).filter(([, phrase]) => !hasPhrase(phrase))).toEqual(
       [],

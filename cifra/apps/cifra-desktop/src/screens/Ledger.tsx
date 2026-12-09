@@ -4,17 +4,20 @@ import type { ScreenProps } from "../App";
 import type {
   DemoBundle,
   LedgerRowDto,
+  LedgerSelectionDto,
   ReconciliationDto,
   ReconciliationRowDto,
   SavedLedgerFilterDto,
   TransactionSplitInput,
 } from "../bindings.specta";
 import { Card } from "../components/Card";
+import { Registro } from "../components/EditorialTemplates";
 import { Icon } from "../components/Icons";
 import { Money } from "../components/Money";
 import {
   addTransaction,
   deleteLedgerFilter,
+  ledgerSelection,
   loadLedgerFilters,
   loadReconciliation,
   parseAmountInput,
@@ -24,7 +27,7 @@ import {
   updateReconciliation,
   updateTransaction,
 } from "../lib/backend";
-import { formatDate, formatNumber } from "../lib/format";
+import { formatDate, formatMonthYear, formatNumber } from "../lib/format";
 import { isDesktop } from "../lib/tauri";
 import { it, tr } from "../lib/i18n";
 
@@ -123,7 +126,8 @@ export function Ledger({
   query,
   onQuery,
   onBundle,
-}: ScreenProps & { query: string; onQuery: (value: string) => void }) {
+  live = true,
+}: ScreenProps & { query: string; onQuery: (value: string) => void; live?: boolean }) {
   const [kind, setKind] = useState<"all" | "expense" | "income">("all");
   const [filterAccount, setFilterAccount] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
@@ -140,6 +144,11 @@ export function Ledger({
   } | null>(null);
   const [filterBusy, setFilterBusy] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  // La selezione è per posting: un trasferimento ha due righe con lo stesso id.
+  const [selection, setSelection] = useState<string[]>([]);
+  const [selectionAnchor, setSelectionAnchor] = useState<string | null>(null);
+  const [selectionSummary, setSelectionSummary] = useState<LedgerSelectionDto | null>(null);
+  const [selectionError, setSelectionError] = useState<string | null>(null);
   const [cursor, setCursor] = useState(0);
   const [column, setColumn] = useState(1);
   const [editing, setEditing] = useState<EditValues | null>(null);
@@ -509,6 +518,9 @@ export function Ledger({
   };
 
   const startEdit = (row: LedgerRowDto) => {
+    // Senza archivio vivo (bundle statico demo) gli ID non esistono nel motore:
+    // aprire una modifica manderebbe un salvataggio destinato a `not_found`.
+    if (!live) return;
     setSelected(null);
     setDraft(null);
     setActionMessage(null);
@@ -516,6 +528,8 @@ export function Ledger({
   };
 
   const startNew = (source: DemoBundle = bundle) => {
+    // Vedi `startEdit`: una riga nuova su dati demo non è salvabile.
+    if (!live) return;
     const account =
       editableAccounts.find((item) => item.name === "Conto corrente") ??
       editableAccounts.find((item) => item.kind === "asset") ??
@@ -718,6 +732,76 @@ export function Ledger({
     }
   };
 
+  const selectedPostings = useMemo(() => new Set(selection), [selection]);
+
+  const applySelection = (
+    postingId: string,
+    index: number,
+    mode: "set" | "add" | "range",
+  ) => {
+    if (mode === "set") {
+      setSelection([postingId]);
+      setSelectionAnchor(postingId);
+      return;
+    }
+    if (mode === "add") {
+      setSelection((current) =>
+        current.includes(postingId)
+          ? current.filter((id) => id !== postingId)
+          : [...current, postingId],
+      );
+      setSelectionAnchor(postingId);
+      return;
+    }
+    const anchorIndex = rows.findIndex(
+      (row) => row.posting_id === (selectionAnchor ?? postingId),
+    );
+    const from = anchorIndex < 0 ? index : anchorIndex;
+    const [lo, hi] = from <= index ? [from, index] : [index, from];
+    setSelection(rows.slice(lo, hi + 1).map((row) => row.posting_id));
+  };
+
+  const extendSelection = (index: number) => {
+    const row = rows[index];
+    if (!row) return;
+    applySelection(row.posting_id, index, "range");
+  };
+
+  // Cambiando periodo o filtri cambiano le righe: la selezione non può
+  // restare appesa a posting che non esistono più nell'archivio mostrato.
+  useEffect(() => {
+    const available = new Set(rows.map((row) => row.posting_id));
+    setSelection((current) => {
+      const kept = current.filter((id) => available.has(id));
+      return kept.length === current.length ? current : kept;
+    });
+  }, [rows]);
+
+  // La somma la calcola il motore: qui non si somma nulla, si mostra il testo
+  // che torna dal comando `ledger_selection`.
+  useEffect(() => {
+    if (selection.length === 0) {
+      setSelectionSummary(null);
+      setSelectionError(null);
+      return;
+    }
+    let cancelled = false;
+    void ledgerSelection({ posting_ids: selection })
+      .then((summary) => {
+        if (cancelled) return;
+        setSelectionSummary(summary);
+        setSelectionError(null);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setSelectionSummary(null);
+        setSelectionError(error instanceof Error ? error.message : String(error));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selection]);
+
   const onGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
     if (draft) {
@@ -749,10 +833,19 @@ export function Ledger({
     }
     if (event.key === "ArrowDown") {
       event.preventDefault();
+      if (event.shiftKey && active) extendSelection(cursor + 1);
       moveCursor(cursor + 1);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
+      if (event.shiftKey && active) extendSelection(cursor - 1);
       moveCursor(cursor - 1);
+    } else if (event.key === " " && active) {
+      event.preventDefault();
+      applySelection(active.posting_id, cursor, event.shiftKey ? "range" : "add");
+    } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      setSelection(rows.map((row) => row.posting_id));
+      setSelectionAnchor(rows[0]?.posting_id ?? null);
     } else if (event.key === "ArrowRight") {
       event.preventDefault();
       setColumn((value) => Math.min(5, value + 1));
@@ -779,6 +872,8 @@ export function Ledger({
       setSelected(active.id);
     } else if (event.key === "Escape") {
       setSelected(null);
+      setSelection([]);
+      setSelectionAnchor(null);
     }
   };
 
@@ -1080,20 +1175,25 @@ export function Ledger({
       ? { outline: "1px solid var(--brand-600)", outlineOffset: "-1px" }
       : undefined;
 
+  const totalsText =
+    selectionSummary && selectionSummary.totals.length > 0
+      ? selectionSummary.totals.map((total) => total.text).join(" · ")
+      : "—";
+
   return (
     <div className="grid grid-cols-12 gap-4">
-      <Card
-        className="col-span-12"
-        title={`${it.ledger.title} · ${formatNumber(rows.length)} ${it.ledger.count}`}
-        hint={it.ledger.hint}
-      >
+      <div className="col-span-12">
+        <Registro
+          embedded
+          title={it.ledger.title}
+          question={it.ledger.question}
+          period={`${formatMonthYear(period.start)} · ${formatNumber(rows.length)} ${it.ledger.count}`}
+          filters={
+            <>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="relative min-w-[240px] flex-1">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
-              <Icon name="search" size={15} />
-            </span>
             <input
-              className="field pl-9"
+              className="field"
               placeholder={it.ledger.search}
               value={query}
               onChange={(event) => onQuery(event.target.value)}
@@ -1121,7 +1221,7 @@ export function Ledger({
             type="button"
             className="btn h-8 text-[12px]"
             onClick={() => startNew()}
-            disabled={saving || editableAccounts.length === 0}
+            disabled={saving || !live || editableAccounts.length === 0}
           >
             <Icon name="plus" size={14} />
             {it.ledger.newEntry}
@@ -1316,6 +1416,10 @@ export function Ledger({
           </p>
         )}
 
+            </>
+          }
+          grid={
+            <>
         {actionMessage && (
           <p
             className={`mb-3 rounded-[6px] border px-3 py-2 text-[12px] ${
@@ -1331,7 +1435,7 @@ export function Ledger({
 
         <div
           ref={listRef}
-          className="max-h-[62vh] overflow-auto rounded-[8px] border border-line"
+          className="h-full overflow-auto rounded-[8px] border border-line"
           role="region"
           aria-label={tr("Movimenti del periodo")}
           tabIndex={0}
@@ -1383,11 +1487,20 @@ export function Ledger({
                     key={row.posting_id}
                     id={`ledger-row-${index}`}
                     aria-selected={index === cursor}
-                    className={`cursor-pointer ${index === cursor ? "bg-brand-soft/70" : ""}`}
+                    className={`cursor-pointer ${index === cursor ? "bg-brand-soft/70" : ""} ${
+                      selectedPostings.has(row.posting_id) ? "ledger-row-selected" : ""
+                    }`}
                     data-ledger-row
-                    onClick={() => {
+                    data-posting-id={row.posting_id}
+                    data-selected={selectedPostings.has(row.posting_id) ? "true" : undefined}
+                    onClick={(event) => {
                       setCursor(index);
                       setSelected(row.id);
+                      applySelection(
+                        row.posting_id,
+                        index,
+                        event.shiftKey ? "range" : event.ctrlKey || event.metaKey ? "add" : "set",
+                      );
                       listRef.current?.focus();
                     }}
                     onDoubleClick={() => {
@@ -1435,11 +1548,48 @@ export function Ledger({
             </tbody>
           </table>
         </div>
-        <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted">
-          <Icon name={saving ? "alert" : "ledger"} size={13} />
-          {saving ? it.ledger.saving : it.ledger.hint}
-        </p>
-      </Card>
+            </>
+          }
+          status={
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+              <p
+                className="text-[12px] text-ink-2"
+                role="status"
+                data-selection-count={selectionSummary?.count ?? 0}
+              >
+                {selection.length === 0
+                  ? tr("Nessun movimento selezionato")
+                  : tr("{n} movimenti selezionati", {
+                      n: selectionSummary?.count ?? selection.length,
+                    })}
+                {selectionSummary && selectionSummary.missing > 0
+                  ? ` · ${tr("{n} non trovati", { n: selectionSummary.missing })}`
+                  : ""}
+              </p>
+              <p className="flex items-baseline gap-2">
+                <span className="text-[12px] text-muted">{tr("Somma della selezione")}</span>
+                <span
+                  className="tnum font-serif text-[18px]"
+                  data-selection-total={
+                    privacy || selection.length === 0 ? undefined : totalsText
+                  }
+                >
+                  {selection.length === 0 ? "—" : totalsText}
+                </span>
+              </p>
+              <p className="flex items-center gap-1.5 text-[11px] text-muted">
+                <Icon name={saving ? "alert" : "ledger"} size={13} />
+                {saving ? it.ledger.saving : it.ledger.hint}
+              </p>
+              {selectionError && (
+                <p className="text-[11px] text-neg" role="alert">
+                  {selectionError}
+                </p>
+              )}
+            </div>
+          }
+        />
+      </div>
 
       {reconcileOpen && (
         <Card

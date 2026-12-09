@@ -12,6 +12,7 @@ import { Icon } from "../components/Icons";
 import {
   convertCurrency,
   changePassword,
+  disableEncryption,
   createCurrencyAccount,
   deleteRule,
   exportBackup,
@@ -225,6 +226,32 @@ export function Settings({
       );
     } finally {
       setThresholdBusy(false);
+    }
+  };
+
+  const removeEncryption = async () => {
+    if (!security.encrypted) return;
+    if (
+      !window.confirm(
+        tr("Rimuovere la cifratura? Il file del database resterà in chiaro sul disco e si aprirà senza password. I backup cifrati già creati restano validi."),
+      )
+    ) {
+      return;
+    }
+    setSecurityError(null);
+    setSecurityNotice(null);
+    setSecurityBusy(true);
+    try {
+      onSecurity(await disableEncryption());
+      setSecurityNotice(
+        tr("Cifratura rimossa: al prossimo avvio l'archivio si apre senza password."),
+      );
+    } catch (error) {
+      setSecurityError(
+        error instanceof Error ? error.message : tr("Rimozione della cifratura non riuscita"),
+      );
+    } finally {
+      setSecurityBusy(false);
     }
   };
 
@@ -897,7 +924,11 @@ export function Settings({
       <Card
         className="col-span-12"
         title={tr("Sicurezza")}
-        hint={tr("Password, recupero e blocco automatico dell'archivio locale")}
+        hint={
+          security.encrypted
+            ? tr("Password, recupero e blocco automatico dell'archivio locale")
+            : tr("Blocco automatico e stato dell'archivio locale in chiaro")
+        }
       >
         {securityNotice && (
           <p className="mb-3 rounded-[6px] border border-pos/30 bg-pos-soft px-3 py-2 text-[12px] text-pos" role="status">
@@ -930,7 +961,9 @@ export function Settings({
                 ))}
               </select>
               <span className="mt-1 block text-[11px] text-muted">
-                {tr("Al raggiungimento del tempo la sessione viene chiusa e serve la password.")}
+                {security.encrypted
+                  ? tr("Al raggiungimento del tempo la sessione viene chiusa e serve la password.")
+                  : tr("Al raggiungimento del tempo la sessione viene chiusa; l'archivio in chiaro si riapre senza password.")}
               </span>
             </label>
             <div className="flex flex-wrap items-center gap-2 text-[12px]">
@@ -942,25 +975,51 @@ export function Settings({
               </button>
             </div>
             <div className="rounded-[8px] border border-line bg-base/50 p-3 text-[11px] text-muted">
-              <div className="flex items-center gap-1.5 text-pos">
-                <span className="h-1.5 w-1.5 rounded-full bg-pos" />
-                {tr("Archivio sigillato")} · XChaCha20-Poly1305
+              <div className={`flex items-center gap-1.5 ${security.encrypted ? "text-pos" : "text-warn"}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${security.encrypted ? "bg-pos" : "bg-warn"}`} />
+                {security.encrypted
+                  ? `${tr("Archivio sigillato")} · XChaCha20-Poly1305`
+                  : tr("Archivio in chiaro")}
               </div>
-              <p className="mt-1">{tr("Password minima: {n} caratteri.", { n: security.password_min_length })}</p>
+              <p className="mt-1">
+                {security.encrypted
+                  ? tr("Password minima: {n} caratteri.", { n: security.password_min_length })
+                  : tr("Nessuna password richiesta per aprire l'archivio.")}
+              </p>
             </div>
+            {security.encrypted ? (
+              <button
+                type="button"
+                className="btn w-full justify-center text-[12px]"
+                onClick={() => void removeEncryption()}
+                disabled={securityBusy}
+              >
+                <Icon name="lock" size={14} /> {tr("Rimuovi cifratura")}
+              </button>
+            ) : (
+              <p className="text-[11px] leading-relaxed text-muted">
+                {tr("L'archivio è in chiaro: le funzioni password e chiave di recupero sono disattivate.")}
+              </p>
+            )}
             <button type="button" className="btn w-full justify-center text-[12px]" onClick={onLock}>
               <Icon name="lock" size={14} /> {tr("Blocca ora")}
             </button>
           </section>
 
-          <section className="space-y-3">
+          <section className={`space-y-3 ${security.encrypted ? "" : "opacity-60"}`} aria-disabled={!security.encrypted}>
             <div className="text-[13px] font-560">{tr("Cambia password")}</div>
+            {!security.encrypted && (
+              <p className="text-[11px] text-muted">
+                {tr("Non disponibile con archivio in chiaro.")}
+              </p>
+            )}
             <label className="block">
               <span className="label">{tr("Password attuale")}</span>
               <input
                 className="field mt-1 h-8"
                 type="password"
                 autoComplete="current-password"
+                disabled={!security.encrypted}
                 value={currentPassword}
                 onChange={(event) => setCurrentPassword(event.target.value)}
               />
@@ -971,6 +1030,7 @@ export function Settings({
                 className="field mt-1 h-8"
                 type="password"
                 autoComplete="new-password"
+                disabled={!security.encrypted}
                 value={newPassword}
                 onChange={(event) => setNewPassword(event.target.value)}
               />
@@ -981,6 +1041,7 @@ export function Settings({
                 className="field mt-1 h-8"
                 type="password"
                 autoComplete="new-password"
+                disabled={!security.encrypted}
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
               />
@@ -988,7 +1049,13 @@ export function Settings({
             <button
               type="button"
               className="btn btn-primary h-8 text-[12px]"
-              disabled={securityBusy || !currentPassword || !newPassword || !confirmPassword}
+              disabled={
+                !security.encrypted ||
+                securityBusy ||
+                !currentPassword ||
+                !newPassword ||
+                !confirmPassword
+              }
               onClick={() => void submitPassword()}
             >
               {tr("Aggiorna password")}
@@ -998,8 +1065,13 @@ export function Settings({
             </p>
           </section>
 
-          <section className="space-y-3">
+          <section className={`space-y-3 ${security.encrypted ? "" : "opacity-60"}`} aria-disabled={!security.encrypted}>
             <div className="text-[13px] font-560">{tr("Chiave di recupero")}</div>
+            {!security.encrypted && (
+              <p className="text-[11px] text-muted">
+                {tr("Non disponibile con archivio in chiaro.")}
+              </p>
+            )}
             <p className="text-[11px] leading-relaxed text-muted">
               {tr("Genera una nuova chiave: quella precedente smette subito di funzionare. La chiave viene mostrata una sola volta.")}
             </p>
@@ -1009,6 +1081,7 @@ export function Settings({
                 className="field mt-1 h-8"
                 type="password"
                 autoComplete="current-password"
+                disabled={!security.encrypted}
                 value={recoveryPassword}
                 onChange={(event) => setRecoveryPassword(event.target.value)}
               />
@@ -1016,7 +1089,7 @@ export function Settings({
             <button
               type="button"
               className="btn h-8 text-[12px]"
-              disabled={securityBusy || !recoveryPassword}
+              disabled={!security.encrypted || securityBusy || !recoveryPassword}
               onClick={() => void generateRecovery()}
             >
               <Icon name="key" size={14} /> {tr("Genera nuova chiave")}

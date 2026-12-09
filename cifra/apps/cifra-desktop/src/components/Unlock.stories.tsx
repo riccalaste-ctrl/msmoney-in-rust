@@ -11,5 +11,6 @@ export const Base: Story = () => (
     onUnlock={async () => undefined}
     onRecover={async () => undefined}
     onDemo={() => undefined}
+    vaultState={{ exists: true, encrypted: true }}
   />
 );

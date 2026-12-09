@@ -4,7 +4,12 @@ import type {
   BenchmarkComparisonDto,
   BenchmarkDto,
 } from "../bindings.specta";
-import { compareBenchmark, importBenchmark, listBenchmarks } from "../lib/backend";
+import {
+  compareBenchmark,
+  importBenchmark,
+  importBenchmarkFromYahoo,
+  listBenchmarks,
+} from "../lib/backend";
 import { formatDate } from "../lib/format";
 import { it, tr } from "../lib/i18n";
 import { Card, Stat } from "./Card";
@@ -29,12 +34,15 @@ export function BenchmarkPanel({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [showImport, setShowImport] = useState(false);
+  const [yahooSymbol, setYahooSymbol] = useState("^GSPC");
+  const [yahooConsent, setYahooConsent] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     void listBenchmarks().then((rows) => {
       if (cancelled) return;
       setBenchmarks(rows);
+      if (rows.length === 0) setShowImport(true);
       setSelected((current) => {
         if (current && rows.some((row) => row.id === current)) return current;
         return rows[0]?.id ?? "";
@@ -70,6 +78,36 @@ export function BenchmarkPanel({
       cancelled = true;
     };
   }, [selected, period.start, period.end]);
+
+  const importFromYahoo = async () => {
+    const symbol = yahooSymbol.trim();
+    if (!symbol || !yahooConsent) {
+      setError(it.portfolio.benchmarkYahooRequired);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const imported = await importBenchmarkFromYahoo({ consent: true, symbol });
+      const rows = await listBenchmarks();
+      setBenchmarks(rows);
+      setSelected(imported.id);
+      setShowImport(false);
+      setYahooConsent(false);
+      setNotice(
+        tr(it.portfolio.benchmarkYahooImported, {
+          name: imported.name,
+          points: imported.points,
+          last: imported.last_date ? formatDate(imported.last_date) : "—",
+        }),
+      );
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : it.portfolio.benchmarkYahooError);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async () => {
     if (!name.trim() || !csv.trim()) {
@@ -180,54 +218,91 @@ export function BenchmarkPanel({
 
       {showImport && (
         <section className="mt-4 rounded-[8px] border border-line bg-base/40 p-4">
-          <div className="text-[13px] font-560">{it.portfolio.benchmarkImportTitle}</div>
-          <p className="mt-1 text-[11px] text-muted">{it.portfolio.benchmarkImportHint}</p>
+          <div className="text-[13px] font-560">{it.portfolio.benchmarkYahooTitle}</div>
+          <p className="mt-1 text-[11px] text-muted">{it.portfolio.benchmarkYahooHint}</p>
           <div className="mt-3 grid grid-cols-12 gap-2">
             <label className="col-span-12 md:col-span-6">
-              <span className="label">{it.portfolio.benchmarkName}</span>
+              <span className="label">{it.portfolio.benchmarkYahooSymbol}</span>
               <input
-                className="field mt-1 h-8"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder={it.portfolio.benchmarkNamePlaceholder}
+                className="field mt-1 h-8 uppercase"
+                value={yahooSymbol}
+                onChange={(event) => setYahooSymbol(event.target.value)}
+                placeholder={it.portfolio.benchmarkYahooSymbolPlaceholder}
+                maxLength={32}
               />
             </label>
-            <label className="col-span-6 md:col-span-3">
-              <span className="label">{it.portfolio.benchmarkCurrency}</span>
-              <select
-                className="field mt-1 h-8"
-                value={currency}
-                onChange={(event) => setCurrency(event.target.value)}
-              >
-                {["EUR", "USD", "GBP", "CHF", "JPY"].map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-              </select>
+            <label className="col-span-12 flex items-end gap-2 text-[11px] leading-snug text-muted md:col-span-4">
+              <input
+                type="checkbox"
+                checked={yahooConsent}
+                onChange={(event) => setYahooConsent(event.target.checked)}
+              />
+              <span>{it.portfolio.benchmarkYahooConsent}</span>
             </label>
-            <div className="col-span-6 flex items-end md:col-span-3">
+            <div className="col-span-12 flex items-end md:col-span-2">
               <button
                 type="button"
                 className="btn h-8 w-full text-[12px]"
-                disabled={busy}
-                onClick={() => void submit()}
+                disabled={busy || !yahooConsent || !yahooSymbol.trim()}
+                onClick={() => void importFromYahoo()}
               >
-                {it.portfolio.benchmarkImportSubmit}
+                {busy ? it.portfolio.benchmarkYahooBusy : it.portfolio.benchmarkYahooImport}
               </button>
             </div>
           </div>
-          <label className="mt-3 block" htmlFor="benchmark-csv">
-            <span className="label">{it.portfolio.benchmarkCsvLabel}</span>
-            <textarea
-              id="benchmark-csv"
-              className="field mt-1 h-24 w-full resize-y font-mono text-[12px]"
-              value={csv}
-              onChange={(event) => setCsv(event.target.value)}
-              placeholder={it.portfolio.benchmarkCsvPlaceholder}
-              spellCheck={false}
-            />
-          </label>
+          <p className="mt-2 text-[11px] text-muted">{it.portfolio.benchmarkYahooCacheHint}</p>
+
+          <details className="mt-4 border-t border-line pt-3">
+            <summary className="cursor-pointer text-[12px] font-560 text-muted">
+              {it.portfolio.benchmarkManual}
+            </summary>
+            <div className="mt-3 grid grid-cols-12 gap-2">
+              <label className="col-span-12 md:col-span-6">
+                <span className="label">{it.portfolio.benchmarkName}</span>
+                <input
+                  className="field mt-1 h-8"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder={it.portfolio.benchmarkNamePlaceholder}
+                />
+              </label>
+              <label className="col-span-6 md:col-span-3">
+                <span className="label">{it.portfolio.benchmarkCurrency}</span>
+                <select
+                  className="field mt-1 h-8"
+                  value={currency}
+                  onChange={(event) => setCurrency(event.target.value)}
+                >
+                  {["EUR", "USD", "GBP", "CHF", "JPY"].map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="col-span-6 flex items-end md:col-span-3">
+                <button
+                  type="button"
+                  className="btn h-8 w-full text-[12px]"
+                  disabled={busy}
+                  onClick={() => void submit()}
+                >
+                  {it.portfolio.benchmarkImportSubmit}
+                </button>
+              </div>
+            </div>
+            <label className="mt-3 block" htmlFor="benchmark-csv">
+              <span className="label">{it.portfolio.benchmarkCsvLabel}</span>
+              <textarea
+                id="benchmark-csv"
+                className="field mt-1 h-24 w-full resize-y font-mono text-[12px]"
+                value={csv}
+                onChange={(event) => setCsv(event.target.value)}
+                placeholder={it.portfolio.benchmarkCsvPlaceholder}
+                spellCheck={false}
+              />
+            </label>
+          </details>
         </section>
       )}
 

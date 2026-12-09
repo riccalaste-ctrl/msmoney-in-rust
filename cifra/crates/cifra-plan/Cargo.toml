@@ -12,6 +12,7 @@ chrono.workspace = true
 rust_decimal.workspace = true
 rand_chacha.workspace = true
 rand_core.workspace = true
+getrandom.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 

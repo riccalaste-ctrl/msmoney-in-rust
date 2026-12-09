@@ -5,6 +5,38 @@
 
 #![forbid(unsafe_code)]
 
+mod fire;
+pub use fire::{
+    monte_carlo_fire, resolve_fire_seed, FireMonteCarloParams, FireMonteCarloResult, FirePathPoint,
+};
+
+// Dataset storico conservato come riferimento documentale; il simulatore FIRE
+// usa ora i rendimenti e le volatilità dichiarati dall'utente.
+#[allow(dead_code)]
+mod historical;
+pub use historical::{
+    FIRE_HISTORICAL_FIRST_YEAR, FIRE_HISTORICAL_LAST_YEAR, FIRE_HISTORICAL_SOURCE,
+    FIRE_HISTORICAL_SOURCE_URL, FIRE_HISTORICAL_YEARS,
+};
+
+mod property;
+pub use property::{
+    analyze_properties, PropertyHoldingInput, PropertyHoldingResult, PropertyPortfolioInput,
+    PropertyPortfolioResult, RenovationResult,
+};
+
+mod debts;
+pub use debts::{
+    debt_position, early_repayment_outcome, rate_reset_outcome, DebtEarlyOutcome, DebtPosition,
+    DebtRateOutcome, DEBTS_RULE,
+};
+
+mod mifid;
+pub use mifid::{
+    analyze_mifid, MifidAdequacy, MifidAllocationRow, MifidInstrument, MifidInstrumentResult,
+    MifidKnowledge, MifidObjective, MifidProfileInput, MifidReport, MifidScoreComponent,
+};
+
 use chrono::{Datelike, Months, NaiveDate};
 use cifra_money::{Money, MoneyError, RoundingPolicy};
 use rand_chacha::rand_core::SeedableRng;
@@ -377,6 +409,12 @@ pub struct MonteCarloResult {
     pub p50: Money,
     pub p90: Money,
     pub success_probability: f64,
+    /// Errore standard della proporzione stimata (Glasserman 2004, §1.1).
+    pub success_rate_standard_error: f64,
+    /// Estremo inferiore dell'intervallo di confidenza al 95%.
+    pub success_rate_ci95_low: f64,
+    /// Estremo superiore dell'intervallo di confidenza al 95%.
+    pub success_rate_ci95_high: f64,
     pub scenarios: u32,
     pub seed: u64,
 }
@@ -419,15 +457,43 @@ pub fn monte_carlo(params: &MonteCarloParams) -> Result<MonteCarloResult, PlanEr
         .iter()
         .filter(|value| **value >= params.target.minor())
         .count();
+    let success_probability = successful as f64 / outcomes.len() as f64;
+    let (success_rate_standard_error, success_rate_ci95_low, success_rate_ci95_high) =
+        proportion_confidence_interval_95(success_probability, params.scenarios);
 
     Ok(MonteCarloResult {
         p10: Money::from_minor(percentile(0.10), currency),
         p50: Money::from_minor(percentile(0.50), currency),
         p90: Money::from_minor(percentile(0.90), currency),
-        success_probability: successful as f64 / outcomes.len() as f64,
+        success_probability,
+        success_rate_standard_error,
+        success_rate_ci95_low,
+        success_rate_ci95_high,
         scenarios: params.scenarios,
         seed: params.seed,
     })
+}
+
+/// Errore standard e intervallo di confidenza al 95% per una proporzione
+/// stimata con `scenarios` simulazioni indipendenti.
+pub fn proportion_confidence_interval_95(success_rate: f64, scenarios: u32) -> (f64, f64, f64) {
+    if !success_rate.is_finite() || scenarios < 2 {
+        return (
+            0.0,
+            success_rate.clamp(0.0, 1.0),
+            success_rate.clamp(0.0, 1.0),
+        );
+    }
+    let p = success_rate.clamp(0.0, 1.0);
+    let n = f64::from(scenarios);
+    let sample_std_dev = ((n / (n - 1.0)) * p * (1.0 - p)).sqrt();
+    let standard_error = sample_std_dev / n.sqrt();
+    let half_width = 1.959_963_984_540_054 * standard_error;
+    (
+        standard_error,
+        (p - half_width).max(0.0),
+        (p + half_width).min(1.0),
+    )
 }
 
 /// Tasso di prelievo sicuro usato per FIRE, con sensibilità mostrata in UI.
@@ -600,6 +666,9 @@ mod tests {
         assert!(first.p10.minor() < first.p50.minor());
         assert!(first.p50.minor() < first.p90.minor());
         assert!((0.0..=1.0).contains(&first.success_probability));
+        assert!(first.success_rate_ci95_low <= first.success_probability);
+        assert!(first.success_probability <= first.success_rate_ci95_high);
+        assert!(first.success_rate_standard_error >= 0.0);
 
         let mut other = params.clone();
         other.seed = 43;

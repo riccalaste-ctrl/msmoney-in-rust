@@ -24,6 +24,7 @@ cifra-plan.workspace = true
 cifra-report.workspace = true
 cifra-import.workspace = true
 cifra-market.workspace = true
+calamine.workspace = true
 chrono.workspace = true
 rust_decimal.workspace = true
 serde.workspace = true

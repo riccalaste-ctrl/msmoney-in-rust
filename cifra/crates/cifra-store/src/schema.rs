@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 10;
+pub const SCHEMA_VERSION: u32 = 14;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -19,6 +19,10 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (8, MIGRATION_8),
     (9, MIGRATION_9),
     (10, MIGRATION_10),
+    (11, MIGRATION_11),
+    (12, MIGRATION_12),
+    (13, MIGRATION_13),
+    (14, MIGRATION_14),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -651,4 +655,62 @@ CREATE TABLE lot_transfer (
     created_at  TEXT NOT NULL
 );
 CREATE INDEX idx_lot_transfer_from ON lot_transfer (from_lot_id, on_date);
+"#;
+
+/// v11 — costo di riferimento (PMC banca) per data, distinto dal prezzo di
+/// mercato. Il foglio Portafoglio della banca ricalcola il PMC a ogni chiusura
+/// annuale; senza questo dato uno stesso lotto non può quadrare con tutti e tre
+/// gli anni del rendiconto.
+pub const MIGRATION_11: &str = r#"
+CREATE TABLE cost_point (
+    security_id TEXT NOT NULL REFERENCES security(id) ON DELETE CASCADE,
+    on_date     TEXT NOT NULL,
+    value       TEXT NOT NULL,
+    currency    TEXT NOT NULL,
+    source      TEXT NOT NULL,
+    PRIMARY KEY (security_id, on_date, source)
+);
+CREATE INDEX idx_cost_point_security ON cost_point (security_id, on_date);
+"#;
+
+/// v12 — tag liberi sulle categorie (deducibile, casa, viaggio…).
+/// v13 — cadenza «una tantum» per scadenze e ricorrenze: il CHECK va ricreato.
+/// v14 — emittente dichiarato dello strumento, per la concentrazione.
+pub const MIGRATION_14: &str = r#"
+ALTER TABLE security ADD COLUMN issuer TEXT;
+"#;
+
+pub const MIGRATION_13: &str = r#"
+CREATE TABLE scheduled_item_new (
+    id          TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    amount_minor INTEGER NOT NULL,
+    currency    TEXT NOT NULL,
+    next_on     TEXT NOT NULL,
+    cadence     TEXT NOT NULL CHECK (cadence IN ('once', 'weekly', 'monthly', 'quarterly', 'yearly')),
+    account_id  TEXT NOT NULL REFERENCES account(id) ON DELETE CASCADE,
+    category_id TEXT REFERENCES category(id) ON DELETE SET NULL,
+    automatic   INTEGER NOT NULL DEFAULT 0 CHECK (automatic IN (0, 1)),
+    active      INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1))
+);
+INSERT INTO scheduled_item_new
+    SELECT id, name, amount_minor, currency, next_on, cadence, account_id, category_id, automatic, active
+    FROM scheduled_item;
+DROP TABLE scheduled_item;
+ALTER TABLE scheduled_item_new RENAME TO scheduled_item;
+CREATE INDEX idx_scheduled_next ON scheduled_item (next_on);
+"#;
+
+pub const MIGRATION_12: &str = r#"
+CREATE TABLE tag (
+    id   TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE
+);
+
+CREATE TABLE category_tag (
+    category_id TEXT NOT NULL REFERENCES category(id) ON DELETE CASCADE,
+    tag_id      TEXT NOT NULL REFERENCES tag(id) ON DELETE CASCADE,
+    PRIMARY KEY (category_id, tag_id)
+);
+CREATE INDEX idx_category_tag_tag ON category_tag (tag_id);
 "#;

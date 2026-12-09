@@ -3,17 +3,17 @@
 Stato: v1.0. Fonte di verità per l'aspetto. Se un valore non è qui, non esiste: si aggiunge un token con una PR dedicata.
 
 ## 1. Direzione
-**Minimalismo funzionale + Bento Grid + profondità 2.5D leggera.** Densità da strumento professionale (si lavora per ore), non da landing page.
+**Direzione editoriale confermata dal proprietario** (ADR 0013 accettata; DES-01 chiusa): una pagina del buon contabile, moderna, con un protagonista, filetti, note a margine e totali a doppia sottolineatura. Densità da strumento professionale, senza texture o nostalgia.
 Ergonomia: barra superiore con macro-aree, barra laterale contestuale, area centrale operativa. Aspetto volutamente distinto da qualsiasi software storico: nessuna parità pixel, nessuna terminologia ereditata.
 
-Principi: 1) i numeri sono i protagonisti; 2) un solo accento (verde petrolio); 3) profondità = gerarchia, mai decorazione; 4) tutto da tastiera; 5) ogni grafico ha una tabella equivalente.
+Principi: un protagonista per pagina; colore solo per azione, selezione, scostamento e avviso; ombra riservata a dialoghi, popover, trascinamento e hover di elementi cliccabili; tastiera completa; tabella equivalente per ogni grafico. Le schermate attuali restano da migrare pagina per pagina.
 
 ## 2. Token — colore (valori iniziali; contrasto verificato WCAG, ricontrollato in CI)
 
 | Token | Light | Dark | Uso |
 |---|---|---|---|
 | `--bg-base` | `#F3F1EA` | `#14191A` | sfondo app |
-| `--bg-panel` | `#FBFAF6` | `#1B2122` | contenitori Bento |
+| `--bg-panel` | `#FBFAF6` | `#1B2122` | superficie delle pagine e dei moduli |
 | `--bg-raised` | `#FFFFFF` | `#242C2D` | card attive, popover |
 | `--border-subtle` | `#E1DDD0` | `#2E3839` | bordi 1px |
 | `--border-strong` | `#C5C0AE` | `#44504F` | bordi di focus/selezione |
@@ -29,41 +29,37 @@ Principi: 1) i numeri sono i protagonisti; 2) un solo accento (verde petrolio); 
 | `--warn` | `#8A5A00` | `#E0AE4F` | avvisi (5,7:1 / 8,0:1) |
 | `--info` | `#1F5F8B` | `#6FB0DD` | informazioni (6,6:1 / 6,9:1) |
 
+Token editoriali aggiuntivi: `--terra` #A8481F / #E69A74; `--inchiostro-blu` #2B4A7A / #8FB0E6; `--ocra-testo` #7A5600 / #E2C25E; `--evidenziatore` #F1DC8C / #4A3E12 (light/dark). Scala heatmap `--heat-1…7`: #8C3A18, #B0501F, #E6B497, #F3F0E6, #B5D6CA, #4C9C82, #0F6E56; i numeri restano visibili e il testo va scelto per contrasto. Il secondo passo è stato corretto da #B85A2E a #B0501F: in deuteranopia simulata il testo migliore scendeva a 4,21:1; con il nuovo passo resta ≥ 4,66:1 e i passi adiacenti differiscono di ΔL* ≥ 9,9 anche in deuteranopia, protanopia e tritanopia. I token storici `--neg`, `--warn` e la palette categorie restano in uso nelle schermate precedenti: migrazione e validazione non sono implicite.
+
 Regole: mai `#000000` né `#FFFFFF` come sfondo di pagina; positivo/negativo **sempre** accompagnati da segno (+/−) o icona; palette categorie dei grafici: 8 tinte sobrie distinguibili anche in deuteranopia, definite come `--cat-1…8` (da generare e validare in M0-14 con simulatore di daltonismo).
 
 ## 3. Token — tipografia
-- **UI:** *Instrument Sans* (OFL). **Cifre e registro:** stessa famiglia con `font-variant-numeric: tabular-nums slashed-zero`; se il test di M0-14 mostra che le cifre tabellari non sono adeguate, fallback *IBM Plex Mono* (OFL) per importi. **Titoli grandi (patrimonio netto):** *Newsreader* (OFL), peso 500 — dà carattere alle cifre-eroe.
+- **UI:** *Instrument Sans* (OFL). **Cifre e registro:** stessa famiglia con `font-variant-numeric: tabular-nums slashed-zero`; se il test di M0-14 mostra che le cifre tabellari non sono adeguate, fallback *IBM Plex Mono* (OFL) per importi. **Titoli di pagina, sezione e cifre-eroe:** *Newsreader* (OFL), peso 500; corsivo per la domanda e le note a margine.
 - Tutti i font **in `woff2` locali**, subset latino esteso (con `€`, `à è é ì ò ù`). Nessun CDN. Fallback: `system-ui`.
 - Nota: Inter, Roboto, Plus Jakarta Sans e DM Sans sono scelte ormai onnipresenti nelle UI generate da IA: evitarle è parte dell'identità.
-- Scala (px, rapporto ~1.2): 11 · 12 · 13 · 14 (base) · 16 · 20 · 24 · 32 · 44. Interlinea 1.4 testo, 1.15 cifre-eroe.
+- Scala (px, rapporto ~1.2): 11 · 12 · 13 · 14 (base) · 16 · 20 · 24 · 32 · 44. Interlinea 1.4 testo, 1.15 cifre-eroe. In CSS sono token: `--fs-11…--fs-44`, `--line-body`, `--line-figure`, `--measure-ch` (68 caratteri). Un componente non scrive dimensioni tipografiche in px.
 - Allineamento: importi sempre **a destra**, stessa lunghezza decimali per colonna, simbolo valuta in colonna dedicata o suffisso fisso.
 
 ## 4. Token — spazio, forma, profondità, movimento
-- **Spaziatura:** base 4 px → `1:4 2:8 3:12 4:16 5:24 6:32 7:48`. Gap Bento: 16 px (comoda) / 12 px (compatta).
+- **Spaziatura:** base 4 px → `1:4 2:8 3:12 4:16 5:24 6:32 7:48`, come token `--space-1…--space-7`. Gap comoda 16 px / compatta 12 px. Anche margini, padding e gap usano questi token: restano in px solo i punti di rottura `@media`.
 - **Raggi:** `r-sm 6` · `r-md 10` · `r-lg 14`. Bordo standard 1 px `--border-subtle`.
-- **Elevazione (3 livelli, luce dall'alto):**
-  - `e0` sfondo base: nessuna ombra.
-  - `e1` contenitori Bento: bordo 1 px + `box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 1px 2px rgba(20,25,26,.06)`.
-  - `e2` card attiva/hover: `0 1px 0 rgba(255,255,255,.7) inset, 0 6px 16px -4px rgba(20,25,26,.14)`, traslazione −1 px.
-  - `e3` popover/palette: `0 12px 32px -8px rgba(20,25,26,.28)`.
-  - In dark: bordo superiore interno più chiaro (`rgba(255,255,255,.06)`), ombre più dense, mai glow.
+- **Filetti:** `--filetto` per sezioni, `--filetto-forte` per testate, `--doppio` per totali; margine 48 px e colonna laterale 280 px su desktop. Ritmo verticale 8 px, salti 24/48 px.
+- **Elevazione:** nessuna ombra sulle superfici statiche; ombre solo su popover, dialoghi, trascinamento e hover di elementi realmente cliccabili, massimo due contenitori con ombra per schermata. I vecchi token restano per schermate non ancora migrate.
 - **Movimento:** durate 120 / 160 / 200 ms; curva a molla leggera (`cubic-bezier(.2,.8,.2,1)`); solo `transform` e `opacity`. Rispettare `prefers-reduced-motion` (nessuna traslazione, solo dissolvenza). Nessun parallasse, nessuna animazione continua.
 - **Densità:** *Comoda* (riga 36 px) e *Compatta* (riga 28 px), commutabile da Impostazioni e da scorciatoia. Tutti i componenti la supportano.
 
 ## 4bis. Layout
 - Finestra minima 1100×680; ottimizzata 1366×768 → 2560×1440; scalatura Windows 100–200% testata.
 - **Struttura:** barra superiore (macro-aree, ricerca/Command Palette, Privacy Mode, blocco, periodo globale) · barra laterale contestuale (azioni rapide e sotto-sezioni, comprimibile) · area centrale. Barra di stato: stato cifratura, ultimo salvataggio, ultimo aggiornamento prezzi.
-- **Divisioni principali:** Quotidiano · Portafoglio · Patrimonio · Decisioni · Sistema. Il menu superiore non ripete mai le voci della sidebar.
+- **Divisioni principali:** Quotidiano · Portafoglio · Patrimonio · Rendiconti · Sistema. Il menu superiore non ripete mai le voci della sidebar.
 - **Sidebar contestuale:** contiene solo le sezioni interne alla divisione attiva (es. Portafoglio → Posizioni · Allocazione; Patrimonio → Sintesi · Voci patrimoniali). Sotto 1024 px le stesse sezioni restano raggiungibili con una barra compatta orizzontale sotto la testata.
 - Il layout deve ridursi con grazia sotto 1280 px mantenendo la navigazione interna compatta.
 
 ## 5. Panoramica (schermata iniziale)
-Griglia a 12 colonne, gap 16 px.
-1. **Riga eroe (12 col):** Sankey interattivo del periodo selezionato + selettore periodo + confronto con periodo precedente.
-2. **Riga 2:** Patrimonio netto con sparkline (4) · Conti e liquidità (4) · Scadenze imminenti (4).
-3. **Riga 3:** Portafoglio e rendimento (6) · Budget del mese (3) · Fatturazione (3).
-4. **Riga 4:** Rendiconti rapidi (6) · Insight automatici (6).
-Ogni card: titolo, cifra principale, una micro-visualizzazione, stato (ok/attenzione), azione "Apri" su tutta la card. Hover = `e2`. Focus visibile e navigabile con frecce.
+Direzione proposta: T1 Tavola con Sankey protagonista, annotazioni e totale; sotto, sezioni di larghezze diverse separate da filetti per conti, scadenze e portafoglio; note a margine. Non una griglia di card uniformi. Questa è la specifica futura: la schermata attuale non è stata migrata in DES-01.
+
+### Template T1–T6
+T1 Tavola: testata, protagonista e sezioni di supporto; T2 Registro: filtri, griglia virtualizzata fornita dalla pagina, stato; T3 Scheda: cifra-eroe, sezioni testuali, note; T4 Simulatore: parametri, risultato e ipotesi, con seme/data/regole e avvertenza; T5 Rendiconto: righe, totali e note stampabili; T6 Procedura: passi e azioni. Componenti e storie in `apps/cifra-desktop/src/components/EditorialTemplates*`. Ogni pagina concreta deve completare interazioni, accessibilità, dati e stampa secondo i propri requisiti.
 
 ### Reddito passivo (Panoramica)
 - Card a tutta larghezza: cinque indicatori in riga (ultimi 12 mesi, media mensile, previsione 12 mesi, yield on cost, yield corrente). La previsione dichiara se usa lo storico o i proventi futuri inseriti.
@@ -128,14 +124,14 @@ Griglia stile foglio di calcolo: celle modificabili in linea, **virtualizzata** 
 - **Command Palette** (`Ctrl+K`): registra un movimento, cerca beneficiario/titolo, salta a conto/pagina, esegui azioni. Navigabile solo da tastiera.
 - **Privacy Mode** (icona occhio, `Ctrl+Shift+P`): cifre offuscate; l'offuscamento è applicato ai dati della vista, non solo con blur CSS.
 - **Formati italiani:** `1.234,56 €`, date `gg/mm/aaaa`, percentuali `12,3 %`; tutti i testi in file di traduzione (`i18n`) dal giorno 1, mai stringhe nel JSX; formattazione tramite `Intl`.
-- **Stati vuoti, di caricamento, di errore:** progettati per ogni vista (testo utile, mai solo spinner; skeleton fedeli al layout).
+- **Stati vuoti, di caricamento, di errore:** progettati per ogni vista con testo utile e progresso reale dove disponibile; niente shimmer decorativo o spinner senza spiegazione.
 - **Tono dei testi:** asciutto, preciso, senza esclamazioni né gergo; ogni messaggio d'errore dice cosa è successo e cosa fare.
 
 ## 8. Accessibilità (obbligatoria)
-WCAG 2.2 AA · navigazione completa da tastiera con focus visibile (anello 2 px `--brand-600` + offset) · ruoli/etichette ARIA (usare primitive headless **Radix UI**) · mai solo colore · target minimi 24×24 px · tabella alternativa per ogni grafico · supporto a testo ingrandito e scalatura OS · `prefers-reduced-motion` e `prefers-color-scheme` (con override manuale).
+WCAG 2.2 AA · navigazione completa da tastiera con focus visibile (`--focus-ring`: anello 2 px `--brand-600`, offset `--focus-offset`) · ruoli/etichette ARIA (usare primitive headless **Radix UI**) · mai solo colore · target minimi 24×24 px · tabella alternativa per ogni grafico · supporto a testo ingrandito e scalatura OS · `prefers-reduced-motion` e `prefers-color-scheme` (con override manuale).
 
 ## 9. Componenti ammessi (libreria di riferimento)
-Button · IconButton · Input numerico/valuta/data · Select/Combobox · Table/Grid editabile · Card Bento · Stat (cifra + delta) · Sparkline · SankeyChart · LineChart/AreaChart · BarChart · Treemap/Donut (con tabella) · Tabs · Dialog · Drawer · Popover · Tooltip · Toast · Command Palette · Badge di stato · Skeleton · EmptyState · Banner (avviso fiscale/dati vecchi).
+Template T1–T6 · Button · IconButton · Input numerico/valuta/data · Select/Combobox · Table/Grid editabile · Card (solo moduli autonomi o interattivi, non griglie uniformi) · Stat (cifra + delta) · Sparkline · SankeyChart · LineChart/AreaChart · BarChart · Treemap/Donut (con tabella) · Tabs · Dialog · Drawer · Popover · Tooltip · Toast · Command Palette · Badge di stato · Skeleton · EmptyState · Banner (avviso fiscale/dati vecchi).
 Nessun componente fuori elenco senza aggiungerlo qui (con motivo).
 
 ## 10. Icone

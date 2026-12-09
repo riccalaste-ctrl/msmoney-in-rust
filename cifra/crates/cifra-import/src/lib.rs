@@ -6,6 +6,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod mny;
+
 use chrono::NaiveDate;
 use cifra_domain::ImportRow;
 use cifra_money::{Currency, Money, RoundingPolicy};

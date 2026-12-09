@@ -5,19 +5,57 @@ import type { InvokeOptions } from "@tauri-apps/api/core";
 
 /** Commands */
 export const commands = {
+	vaultState: (options?: InvokeOptions) => __TAURI_INVOKE<VaultStateDto>("vault_state", undefined, options),
 	unlock: (password: string, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("unlock", { password }, options),
 	takeRecoveryKey: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("take_recovery_key", undefined, options),
 	importPreview: (request: ImportPreviewRequest, options?: InvokeOptions) => __TAURI_INVOKE<ImportPreviewDto>("import_preview", { request }, options),
 	importCommit: (request: ImportCommitRequest, options?: InvokeOptions) => __TAURI_INVOKE<ImportResultDto>("import_commit", { request }, options),
+	mnyImportPreview: (request: MnyImportRequest, options?: InvokeOptions) => __TAURI_INVOKE<MnyPreviewDto>("mny_import_preview", { request }, options),
+	mnyImportCommit: (request: MnyImportRequest, options?: InvokeOptions) => __TAURI_INVOKE<ImportResultDto>("mny_import_commit", { request }, options),
+	rendicontiImportPreview: (request: RendicontiImportRequest, options?: InvokeOptions) => __TAURI_INVOKE<RendicontiPreviewDto>("rendiconti_import_preview", { request }, options),
+	rendicontiImportCommit: (request: RendicontiImportRequest, options?: InvokeOptions) => __TAURI_INVOKE<ImportResultDto>("rendiconti_import_commit", { request }, options),
 	importBatches: (options?: InvokeOptions) => __TAURI_INVOKE<ImportBatchDto[]>("import_batches", undefined, options),
 	importUndo: (request: ImportUndoRequest, options?: InvokeOptions) => __TAURI_INVOKE<ImportUndoResultDto>("import_undo", { request }, options),
+	payees: (request: PayeesRequest, options?: InvokeOptions) => __TAURI_INVOKE<PayeesDto>("payees", { request }, options),
+	payeeMerge: (request: PayeeMergeRequest, options?: InvokeOptions) => __TAURI_INVOKE<PayeeMergeDto>("payee_merge", { request }, options),
+	compare: (request: ComparisonRequest, options?: InvokeOptions) => __TAURI_INVOKE<ComparisonDto>("compare", { request }, options),
+	savings: (request: SavingsRequest, options?: InvokeOptions) => __TAURI_INVOKE<SavingsDto>("savings", { request }, options),
+	cashflow: (request: CashflowRequest, options?: InvokeOptions) => __TAURI_INVOKE<CashflowDto>("cashflow", { request }, options),
+	insights: (request: InsightsRequest, options?: InvokeOptions) => __TAURI_INVOKE<InsightsDto>("insights", { request }, options),
+	agenda: (request: AgendaRequest, options?: InvokeOptions) => __TAURI_INVOKE<AgendaDto>("agenda", { request }, options),
+	portfolioRegister: (request: PortfolioRegisterRequest, options?: InvokeOptions) => __TAURI_INVOKE<PortfolioRegisterDto>("portfolio_register", { request }, options),
+	securityCard: (request: SecurityCardRequest, options?: InvokeOptions) => __TAURI_INVOKE<SecurityCardDto>("security_card", { request }, options),
+	securityOperations: (request: SecurityOperationsRequest, options?: InvokeOptions) => __TAURI_INVOKE<SecurityOperationsDto>("security_operations", { request }, options),
+	securityLots: (request: LotsRequest, options?: InvokeOptions) => __TAURI_INVOKE<LotsRegisterDto>("security_lots", { request }, options),
+	performance: (request: PerformanceRequest, options?: InvokeOptions) => __TAURI_INVOKE<PerformanceReportDto>("performance", { request }, options),
+	allocation: (request: AllocationRequest, options?: InvokeOptions) => __TAURI_INVOKE<AllocationReportDto>("allocation", { request }, options),
+	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
+	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
+	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
+	declaration: (request: DeclarationRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeclarationDto>("declaration", { request }, options),
+	debts: (request: DebtsRequest, options?: InvokeOptions) => __TAURI_INVOKE<DebtsDto>("debts", { request }, options),
+	investmentIncome: (request: PassiveIncomeRequest, options?: InvokeOptions) => __TAURI_INVOKE<PassiveIncomeDto>("investment_income", { request }, options),
+	schedule: (request: ScheduleRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScheduleDto>("schedule", { request }, options),
+	scheduleSet: (request: ScheduleSetRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScheduleDto>("schedule_set", { request }, options),
+	scheduleDelete: (request: ScheduleDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScheduleDto>("schedule_delete", { request }, options),
+	budget: (request: BudgetRequest, options?: InvokeOptions) => __TAURI_INVOKE<BudgetDto>("budget", { request }, options),
+	budgetSet: (request: BudgetSetRequest, options?: InvokeOptions) => __TAURI_INVOKE<BudgetDto>("budget_set", { request }, options),
+	expenses: (request: ExpensesRequest, options?: InvokeOptions) => __TAURI_INVOKE<ExpensesDto>("expenses", { request }, options),
+	incomeOverview: (request: IncomeOverviewRequest, options?: InvokeOptions) => __TAURI_INVOKE<IncomeOverviewDto>("income_overview", { request }, options),
+	flows: (request: FlowsRequest, options?: InvokeOptions) => __TAURI_INVOKE<FlowsDto>("flows", { request }, options),
+	flowEntries: (request: FlowEntriesRequest, options?: InvokeOptions) => __TAURI_INVOKE<FlowEntriesDto>("flow_entries", { request }, options),
+	categoriesOverview: (request: CategoriesRequest, options?: InvokeOptions) => __TAURI_INVOKE<CategoriesOverviewDto>("categories_overview", { request }, options),
+	categoryEssential: (request: CategoryEssentialRequest, options?: InvokeOptions) => __TAURI_INVOKE<CategoriesOverviewDto>("category_essential", { request }, options),
+	categoryTag: (request: CategoryTagRequest, options?: InvokeOptions) => __TAURI_INVOKE<CategoriesOverviewDto>("category_tag", { request }, options),
 	rules: (options?: InvokeOptions) => __TAURI_INVOKE<CategoryRuleDto[]>("rules", undefined, options),
+	ruleTests: (request: RuleTestsRequest, options?: InvokeOptions) => __TAURI_INVOKE<RuleTestsDto>("rule_tests", { request }, options),
 	ruleSave: (request: RuleInputDto, options?: InvokeOptions) => __TAURI_INVOKE<CategoryRuleDto[]>("rule_save", { request }, options),
 	ruleDelete: (request: DeleteRuleRequest, options?: InvokeOptions) => __TAURI_INVOKE<CategoryRuleDto[]>("rule_delete", { request }, options),
 	amountParse: (request: AmountParseRequest, options?: InvokeOptions) => __TAURI_INVOKE<MoneyDto>("amount_parse", { request }, options),
 	ledgerFilters: (options?: InvokeOptions) => __TAURI_INVOKE<SavedLedgerFilterDto[]>("ledger_filters", undefined, options),
 	ledgerFilterSave: (request: SavedLedgerFilterInput, options?: InvokeOptions) => __TAURI_INVOKE<SavedLedgerFilterDto[]>("ledger_filter_save", { request }, options),
 	ledgerFilterDelete: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<SavedLedgerFilterDto[]>("ledger_filter_delete", { id }, options),
+	ledgerSelection: (request: LedgerSelectionRequest, options?: InvokeOptions) => __TAURI_INVOKE<LedgerSelectionDto>("ledger_selection", { request }, options),
 	reconciliation: (request: ReconciliationRequest, options?: InvokeOptions) => __TAURI_INVOKE<ReconciliationDto>("reconciliation", { request }, options),
 	reconciliationStatus: (request: ReconciliationUpdateRequest, options?: InvokeOptions) => __TAURI_INVOKE<ReconciliationDto>("reconciliation_status", { request }, options),
 	currencyState: (options?: InvokeOptions) => __TAURI_INVOKE<CurrencyStateDto>("currency_state", undefined, options),
@@ -25,9 +63,14 @@ export const commands = {
 	fxRateSave: (request: FxRateInputDto, options?: InvokeOptions) => __TAURI_INVOKE<CurrencyStateDto>("fx_rate_save", { request }, options),
 	fxFetch: (request: FetchRatesRequest, options?: InvokeOptions) => __TAURI_INVOKE<FxFetchResultDto>("fx_fetch", { request }, options),
 	fxHistoryFetch: (request: FxHistoryRequest, options?: InvokeOptions) => __TAURI_INVOKE<FxHistoryResultDto>("fx_history_fetch", { request }, options),
+	yahooSeries: (request: YahooSeriesRequest, options?: InvokeOptions) => __TAURI_INVOKE<YahooSeriesDto>("yahoo_series", { request }, options),
+	importYahooPrices: (request: YahooPriceImportRequest, options?: InvokeOptions) => __TAURI_INVOKE<YahooPriceImportDto>("import_yahoo_prices", { request }, options),
 	accountCreate: (request: NewAccountDto, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("account_create", { request }, options),
 	insightSilence: (request: InsightSilenceRequest, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("insight_silence", { request }, options),
 	insightSettingsSet: (request: InsightSettingsDto, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("insight_settings_set", { request }, options),
+	envelopes: (request: EnvelopesRequest, options?: InvokeOptions) => __TAURI_INVOKE<EnvelopesDto>("envelopes", { request }, options),
+	envelopeSave: (request: EnvelopeSaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<EnvelopesDto>("envelope_save", { request }, options),
+	envelopeDelete: (request: EnvelopeDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<EnvelopesDto>("envelope_delete", { request }, options),
 	invoiceCreate: (request: NewInvoiceDto, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("invoice_create", { request }, options),
 	invoicePay: (request: InvoicePayDto, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("invoice_pay", { request }, options),
 	currencyConvert: (request: ConversionInputDto, options?: InvokeOptions) => __TAURI_INVOKE<ConversionOutcomeDto>("currency_convert", { request }, options),
@@ -35,6 +78,7 @@ export const commands = {
 	privacySet: (request: PrivacyModeRequest, options?: InvokeOptions) => __TAURI_INVOKE<SecurityStateDto>("privacy_set", { request }, options),
 	autoLockSet: (request: AutoLockRequest, options?: InvokeOptions) => __TAURI_INVOKE<SecurityStateDto>("auto_lock_set", { request }, options),
 	passwordChange: (request: PasswordChangeRequest, options?: InvokeOptions) => __TAURI_INVOKE<SecurityStateDto>("password_change", { request }, options),
+	disableEncryption: (options?: InvokeOptions) => __TAURI_INVOKE<SecurityStateDto>("disable_encryption", undefined, options),
 	recoveryRotate: (request: CurrentPasswordRequest, options?: InvokeOptions) => __TAURI_INVOKE<RecoveryKeyDto>("recovery_rotate", { request }, options),
 	recoveryUnlock: (request: RecoveryUnlockRequest, options?: InvokeOptions) => __TAURI_INVOKE<RecoveryUnlockDto>("recovery_unlock", { request }, options),
 	lock: (options?: InvokeOptions) => __TAURI_INVOKE<null>("lock", undefined, options),
@@ -44,7 +88,26 @@ export const commands = {
 	securityPricesImport: (request: PriceImportRequest, options?: InvokeOptions) => __TAURI_INVOKE<PriceImportOutcomeDto>("security_prices_import", { request }, options),
 	benchmarks: (options?: InvokeOptions) => __TAURI_INVOKE<BenchmarkDto[]>("benchmarks", undefined, options),
 	benchmarkImport: (request: BenchmarkImportRequest, options?: InvokeOptions) => __TAURI_INVOKE<BenchmarkDto>("benchmark_import", { request }, options),
+	benchmarkImportYahoo: (request: BenchmarkYahooRequest, options?: InvokeOptions) => __TAURI_INVOKE<BenchmarkDto>("benchmark_import_yahoo", { request }, options),
 	benchmarkCompare: (request: BenchmarkComparisonRequest, options?: InvokeOptions) => __TAURI_INVOKE<BenchmarkComparisonDto>("benchmark_compare", { request }, options),
+	bondLadder: (request: BondLadderRequest, options?: InvokeOptions) => __TAURI_INVOKE<BondLadderDto>("bond_ladder", { request }, options),
+	monteCarlo: (request: MonteCarloRequest, options?: InvokeOptions) => __TAURI_INVOKE<MonteCarloDto>("monte_carlo", { request }, options),
+	mifidReport: (year: number, options?: InvokeOptions) => __TAURI_INVOKE<MifidReportDto>("mifid_report", { year }, options),
+	mifidHistory: (asOf: string, options?: InvokeOptions) => __TAURI_INVOKE<MifidHistoryDto>("mifid_history", { asOf }, options),
+	mifidBankHistory: (options?: InvokeOptions) => __TAURI_INVOKE<MifidBankHistoryDto>("mifid_bank_history", undefined, options),
+	setMifidBankHistory: (request: MifidBankHistoryDto, options?: InvokeOptions) => __TAURI_INVOKE<MifidBankHistoryDto>("set_mifid_bank_history", { request }, options),
+	mifidLive: (asOf: string, options?: InvokeOptions) => __TAURI_INVOKE<MifidLiveDto>("mifid_live", { asOf }, options),
+	mifidAdequacy: (request: MifidAdequacyRequest, options?: InvokeOptions) => __TAURI_INVOKE<MifidAdequacyDto>("mifid_adequacy", { request }, options),
+	fireMonteCarlo: (request: FireMonteCarloRequest, options?: InvokeOptions) => __TAURI_INVOKE<FireMonteCarloDto>("fire_monte_carlo", { request }, options),
+	fireConfig: (options?: InvokeOptions) => __TAURI_INVOKE<FireMonteCarloRequest | null>("fire_config", undefined, options),
+	setFireConfig: (request: FireMonteCarloRequest, options?: InvokeOptions) => __TAURI_INVOKE<FireMonteCarloRequest>("set_fire_config", { request }, options),
+	propertyAnalysis: (request: PropertyAnalysisRequest, options?: InvokeOptions) => __TAURI_INVOKE<PropertyAnalysisDto>("property_analysis", { request }, options),
+	propertyPortfolioAnalysis: (request: PropertyPortfolioRequest, options?: InvokeOptions) => __TAURI_INVOKE<PropertyPortfolioDto>("property_portfolio_analysis", { request }, options),
+	propertyConfig: (options?: InvokeOptions) => __TAURI_INVOKE<PropertyConfigDto | null>("property_config", undefined, options),
+	setPropertyConfig: (request: PropertyConfigDto, options?: InvokeOptions) => __TAURI_INVOKE<PropertyConfigDto>("set_property_config", { request }, options),
+	bondLadderPlan: (request: BondLadderPlanRequest, options?: InvokeOptions) => __TAURI_INVOKE<BondLadderPlanDto>("bond_ladder_plan", { request }, options),
+	bondLadderConfig: (options?: InvokeOptions) => __TAURI_INVOKE<BondLadderConfigDto | null>("bond_ladder_config", undefined, options),
+	setBondLadderConfig: (request: BondLadderConfigDto, options?: InvokeOptions) => __TAURI_INVOKE<BondLadderConfigDto>("set_bond_ladder_config", { request }, options),
 	updateTransaction: (input: UpdateTransaction, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("update_transaction", { input }, options),
 	deleteTransaction: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("delete_transaction", { id }, options),
 	undo: (options?: InvokeOptions) => __TAURI_INVOKE<HistoryActionDto>("undo", undefined, options),
@@ -69,6 +132,100 @@ export type AccountDto = {
 	in_overview: boolean,
 };
 
+/**  Conto con movimenti non riconciliati. */
+export type AgendaAccountDto = {
+	id: string,
+	name: string,
+	unreconciled: number,
+	/**  Data dell'ultimo movimento non riconciliato. */
+	last: string | null,
+};
+
+/**  Conteggi dell'Agenda, già fatti dal motore. */
+export type AgendaCountsDto = {
+	due: number,
+	overdue: number,
+	due_soon: number,
+	due_later: number,
+	accounts: number,
+	imports: number,
+	stale: number,
+};
+
+/**
+ *  L'Agenda del giorno: cosa scade, cosa resta da riconciliare, cosa è in
+ *  bozza e quali dati sono vecchi.
+ */
+export type AgendaDto = {
+	as_of: string,
+	horizon_days: number,
+	stale_after_days: number,
+	counts: AgendaCountsDto,
+	due: AgendaDueDto[],
+	accounts: AgendaAccountDto[],
+	imports: AgendaImportDto[],
+	stale: AgendaStaleDto[],
+	fiscal: AgendaFiscalDto,
+	/**  Sezioni senza nulla da fare, dichiarate dal motore. */
+	missing: string[],
+	rule: string,
+};
+
+/**  Una scadenza dentro l'orizzonte dell'Agenda. */
+export type AgendaDueDto = {
+	id: string,
+	name: string,
+	date: string,
+	amount: MoneyDto,
+	/**  Giorni da `as_of`: negativo se la voce è scaduta. */
+	days: number,
+	kind: string,
+	kind_label: string,
+	cadence: string,
+	cadence_label: string,
+	state: string,
+	state_label: string,
+	category: string | null,
+	source: string,
+};
+
+/**
+ *  Azioni fiscali: l'Agenda dichiara l'assenza del calendario invece di
+ *  mostrare una sezione vuota senza spiegazione.
+ */
+export type AgendaFiscalDto = {
+	available: boolean,
+	note: string,
+};
+
+/**  Import rimasto in bozza. */
+export type AgendaImportDto = {
+	id: string,
+	source: string,
+	rows: number,
+	imported_on: string,
+};
+
+export type AgendaRequest = {
+	as_of: string,
+};
+
+/**  Prezzo o cambio più vecchio della soglia. */
+export type AgendaStaleDto = {
+	kind: string,
+	label: string,
+	date: string,
+	days: number,
+};
+
+export type AllocationDimensionDto = {
+	dimension: string,
+	label: string,
+	/**  `diretto` oppure `look-through`. */
+	method: string,
+	slices: AllocationShareDto[],
+};
+
 /**  Una dimensione dell'allocazione (classe, area, settore, valuta). */
 export type AllocationGroupDto = {
 	/**  `asset_class`, `region`, `sector` o `currency`. */
@@ -77,6 +234,30 @@ export type AllocationGroupDto = {
 	/**  `diretto` oppure `look-through`. */
 	method: string,
 	slices: AllocationSliceDto[],
+};
+
+/**  Allocazione alla data (INV-5). */
+export type AllocationReportDto = {
+	as_of: string,
+	base: string,
+	total_value: MoneyDto,
+	dimensions: AllocationDimensionDto[],
+	concentration: ConcentrationDto,
+	missing: string[],
+	empty: boolean,
+	rule: string,
+	issuer_note: string,
+};
+
+export type AllocationRequest = {
+	as_of: string,
+};
+
+export type AllocationShareDto = {
+	label: string,
+	value: MoneyDto,
+	/**  Frazione del totale, da 0 a 1, come decimale grezzo. */
+	weight: string,
 };
 
 /**  Fetta di allocazione. */
@@ -102,6 +283,34 @@ export type AnalysisDto = {
 	essential_monthly: MoneyDto,
 	insights: InsightDto[],
 	silenced_insights: string[],
+};
+
+/**
+ *  FIS-1 — Quadro fiscale dell'anno: basi sempre esposte, imposte solo se
+ *  la regola è verificata.
+ */
+export type AnnualTaxDto = {
+	year: number,
+	as_of: string,
+	base: string,
+	realized_gains: MoneyDto,
+	realized_losses: MoneyDto,
+	net_realized: MoneyDto,
+	income: MoneyDto,
+	financial_assets: MoneyDto,
+	foreign_financial_assets: MoneyDto,
+	capital_gains_tax: MoneyDto | null,
+	stamp_duty: MoneyDto | null,
+	ivafe: MoneyDto | null,
+	total_tax: MoneyDto | null,
+	rule_info: TaxRuleInfoDto,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+export type AnnualTaxRequest = {
+	as_of: string,
 };
 
 /**  Stato dell'applicazione. */
@@ -205,6 +414,15 @@ export type BenchmarkImportRequest = {
 	text: string,
 };
 
+/**
+ *  Import automatico di un indice da Yahoo Finance. Il simbolo è l'unico dato
+ *  scelto dall'utente: nome e valuta arrivano dalla risposta Yahoo.
+ */
+export type BenchmarkYahooRequest = {
+	consent: boolean,
+	symbol: string,
+};
+
 /**  Situazione della fatturazione: partite aperte, scadute e incassate. */
 export type BillingDto = {
 	as_of: string,
@@ -215,6 +433,241 @@ export type BillingDto = {
 	overdue_count: number,
 	paid_count: number,
 	invoices: InvoiceDto[],
+};
+
+/**  Scelte della scala salvate nell'archivio, non nel `localStorage`. */
+export type BondLadderConfigDto = {
+	annual_expenses: string,
+	years: number,
+	available_capital: string,
+	inflation_percent: string,
+	equity_share_percent: string,
+	consent: boolean,
+};
+
+/**  Diagnostica strutturale della scala. */
+export type BondLadderDiagnosticsDto = {
+	rungs: BondLadderRungDto[],
+	first_maturity_year: number | null,
+	last_maturity_year: number | null,
+	missing_years: number[],
+	crowded_years: number[],
+	largest_rung_share: string,
+	uniformity: string,
+	average_spacing_months: string | null,
+	average_rung_nominal: MoneyDto,
+	matured_positions: number,
+	forward_annual_coupon_income: MoneyDto,
+	warnings: string[],
+};
+
+/**  Analisi completa della scala, al lordo delle imposte. */
+export type BondLadderDto = {
+	rows: BondLadderRowDto[],
+	nominal_total: MoneyDto,
+	book_value_total: MoneyDto,
+	market_value_total: MoneyDto,
+	monthly_coupon_income: MoneyDto,
+	forward_annual_coupon_income: MoneyDto,
+	weighted_duration: string,
+	weighted_modified_duration: string,
+	weighted_convexity: string,
+	dv01: MoneyDto,
+	diagnostics: BondLadderDiagnosticsDto,
+};
+
+/**  Piano di copertura con titoli MEF e prezzi Borsa Italiana. */
+export type BondLadderPlanDto = {
+	settlement: string,
+	monthly_expenses: MoneyDto,
+	annual_expenses: MoneyDto,
+	years: number,
+	annual_yield: string,
+	inflation: string,
+	available_capital: MoneyDto,
+	required_capital: MoneyDto,
+	bond_budget: MoneyDto,
+	bond_budget_target: MoneyDto,
+	equity_budget: MoneyDto,
+	funded_capital: MoneyDto,
+	coverage: string,
+	full_coverage: boolean,
+	annual_income_covered: MoneyDto,
+	covered_expenses: MoneyDto,
+	uncovered_expenses: MoneyDto,
+	total_invested: MoneyDto,
+	total_coupon_income: MoneyDto,
+	total_maturity_value: MoneyDto,
+	total_expected_interest: MoneyDto,
+	total_expenses: MoneyDto,
+	weighted_yield: string,
+	/**  Duration modificata media della scala, in anni: criterio Ongaro ~3. */
+	weighted_modified_duration: string,
+	/**  Quota azionaria effettiva dopo aver finanziato la scala. */
+	equity_share_actual: string,
+	mef_as_of: string,
+	market_yield_source: string,
+	market_yield_as_of: string | null,
+	interest_convention: string,
+	market_yields: BondMarketYieldDto[],
+	/**  Timestamp ISO-8601 del recupero (o del primo recupero in caso di cache). */
+	fetched_at: string,
+	/**  `live` per una richiesta nuova, `cache` per una risposta riusata. */
+	cache_status: string,
+	data_source: string,
+	source_status: string,
+	fallback_reason: string | null,
+	source_calls: BondSourceCallDto[],
+	rungs: BondLadderPlanRungDto[],
+	warnings: string[],
+};
+
+/**  Parametri del piano di copertura delle spese con una scala di BTP reali. */
+export type BondLadderPlanRequest = {
+	settlement: string,
+	annual_expenses: string,
+	years: number,
+	available_capital: string,
+	inflation_percent: string,
+	/**  Quota azionaria desiderata del capitale disponibile (0–100). */
+	equity_share_percent: string,
+	/**  Consenso esplicito alle richieste verso MEF, Borsa Italiana e Yahoo. */
+	consent: boolean,
+};
+
+/**  Scalino annuale con il titolo reale scelto e i flussi calcolati. */
+export type BondLadderPlanRungDto = {
+	year: number,
+	age: number | null,
+	expense: MoneyDto,
+	/**  Costo effettivo di acquisto oggi (prezzo tel quel × nominale). */
+	present_value: MoneyDto,
+	/**  Capitale investito nello scalino, al netto di commissioni e tasse. */
+	funded: MoneyDto,
+	coverage: string,
+	isin: string | null,
+	kind: string,
+	coupon: string | null,
+	maturity: string | null,
+	/**  Prezzo secco per 100 di nominale; `None` se nessun titolo. */
+	price: string | null,
+	yield_to_maturity: string | null,
+	quantity: number,
+	/**  Duration modificata del singolo scalino, in anni. */
+	modified_duration: string | null,
+	nominal: MoneyDto,
+	coupon_income: MoneyDto,
+	maturity_value: MoneyDto,
+	uncovered: MoneyDto,
+	/**  Mesi di distanza fra il 1° luglio dell'anno-obiettivo e la scadenza. */
+	maturity_gap_months: number,
+	price_on: string | null,
+	price_estimated: boolean,
+	price_source: string,
+	/**  Rendimento ETF Yahoo usato per l'interesse stimato. */
+	market_yield: string | null,
+	market_yield_symbol: string | null,
+	/**  Interesse semplice stimato dal rendimento Yahoo e dagli anni a scadenza. */
+	expected_interest: MoneyDto,
+	years_to_maturity: string,
+};
+
+/**  Richiesta di analisi della scala. `shock_bp` è opzionale (default 100). */
+export type BondLadderRequest = {
+	settlement: string,
+	positions: BondPositionInputDto[],
+	shock_bp: number | null,
+};
+
+/**  Riga della scala già calcolata dal motore Rust. */
+export type BondLadderRowDto = {
+	name: string,
+	isin: string | null,
+	maturity: string,
+	nominal: MoneyDto,
+	book_value: MoneyDto,
+	market_value: MoneyDto,
+	clean_market_value: MoneyDto,
+	accrued_interest: MoneyDto,
+	market_value_after_shock: MoneyDto,
+	pnl_vs_book: MoneyDto,
+	pnl_vs_book_percent: string,
+	shock_change_percent: string,
+	macaulay_duration: string,
+	modified_duration: string,
+};
+
+/**  Scalino annuale. */
+export type BondLadderRungDto = {
+	year: number,
+	positions: number,
+	nominal: MoneyDto,
+	market_value: MoneyDto,
+	nominal_share: string,
+};
+
+/**  Rendimento ETF BTP letto da Yahoo Finance, con provenienza e data. */
+export type BondMarketYieldDto = {
+	symbol: string,
+	name: string,
+	yield_percent: string,
+	price: string,
+	as_of: string,
+	anchor_years: number,
+};
+
+/**
+ *  Una posizione inserita nella scala obbligazionaria. I tassi sono espressi
+ *  in percentuale (3,5 = 3,5 %), non in forma decimale.
+ */
+export type BondPositionInputDto = {
+	name: string,
+	isin: string | null,
+	nominal: string,
+	purchase_price_per_100: string,
+	coupon_rate_percent: string,
+	frequency: number,
+	ytm_percent: string,
+	maturity: string,
+};
+
+/**  Chiamata di rete mostrata nella UI: cosa è stato chiamato e cosa ha risposto. */
+export type BondSourceCallDto = {
+	provider: string,
+	url: string,
+	outcome: string,
+	detail: string,
+};
+
+/**  Avviso su un budget: superato o vicino al limite. */
+export type BudgetAlertDto = {
+	category_id: string,
+	name: string,
+	state: string,
+	state_label: string,
+	/**  Sforamento per «superato», residuo per «vicino al limite». */
+	amount: MoneyDto,
+};
+
+/**  Riepilogo dei budget di una finestra. */
+export type BudgetDto = {
+	start: string,
+	end: string,
+	window: string,
+	window_label: string,
+	months: number,
+	rows: BudgetRowDto[],
+	budget_total: MoneyDto,
+	carry_total: MoneyDto,
+	available_total: MoneyDto,
+	spent_total: MoneyDto,
+	remaining_total: MoneyDto,
+	within: number,
+	warning: number,
+	over: number,
+	alerts: BudgetAlertDto[],
+	/**  Soglia di attenzione dichiarata dal motore. */
+	warning_at: string,
 };
 
 /**  Avanzamento di un budget. */
@@ -235,6 +688,126 @@ export type BudgetLineDto = {
 	over: boolean,
 };
 
+export type BudgetRequest = {
+	start: string,
+	end: string,
+	/**  `monthly` o `annual`. */
+	window: string,
+};
+
+/**  Un budget con stato e avanzamento. */
+export type BudgetRowDto = {
+	category_id: string,
+	name: string,
+	budget: MoneyDto,
+	carry: MoneyDto,
+	available: MoneyDto,
+	spent: MoneyDto,
+	remaining: MoneyDto,
+	/**  Avanzamento localizzato (es. «96,0%»). */
+	usage: string,
+	/**  Avanzamento come numero 0..∞ per la riga sottile (dal motore). */
+	usage_ratio: number | null,
+	/**  `within`, `warning` o `over`. */
+	state: string,
+	state_label: string,
+	months: number,
+	months_label: string,
+	carry_over: boolean,
+	over: boolean,
+};
+
+export type BudgetSetRequest = {
+	category_id: string,
+	period_start: string,
+	months: number,
+	amount: MoneyDto,
+	carry_over: boolean,
+	/**  Periodo della pagina da restituire dopo la modifica. */
+	start: string,
+	end: string,
+	window: string,
+};
+
+/**  Minusvalenza riportabile con la sua scadenza. */
+export type CarryLossDto = {
+	year: number,
+	amount: MoneyDto,
+	expiry_year: number | null,
+	expiring: boolean,
+};
+
+/**  Scadenza responsabile di un passaggio sotto la soglia. */
+export type CashflowCauseDto = {
+	name: string,
+	date: string,
+	amount: MoneyDto,
+};
+
+/**  Un mese in cui il saldo attraversa la soglia minima verso il basso. */
+export type CashflowCriticalDto = {
+	month: string,
+	label: string,
+	/**  Giorno del primo passaggio sotto la soglia, ISO. */
+	date: string,
+	balance: MoneyDto,
+	causes: CashflowCauseDto[],
+};
+
+/**  Previsione di cassa sui mesi successivi. */
+export type CashflowDto = {
+	as_of: string,
+	from: string,
+	to: string,
+	months: number,
+	opening: MoneyDto,
+	/**  Soglia minima; assente senza uscite nel periodo di riferimento. */
+	threshold: MoneyDto | null,
+	months_detail: CashflowMonthDto[],
+	closing: MoneyDto,
+	inflow: MoneyDto,
+	outflow: MoneyDto,
+	critical: CashflowCriticalDto[],
+	entries: number,
+	/**  Dichiarazione esplicita quando la finestra non ha scadenze. */
+	missing: string | null,
+	rule: string,
+};
+
+/**  Un mese della previsione di cassa. */
+export type CashflowMonthDto = {
+	/**  Primo giorno del mese, ISO. */
+	month: string,
+	label: string,
+	inflow: MoneyDto,
+	outflow: MoneyDto,
+	net: MoneyDto,
+	/**  Saldo di liquidità a fine mese. */
+	balance: MoneyDto,
+	/**  Saldo più basso toccato nel mese. */
+	low: MoneyDto,
+	critical: boolean,
+};
+
+export type CashflowRequest = {
+	from: string,
+	to: string,
+	/**  Mesi previsti (1–24, default 12). */
+	months?: number,
+};
+
+/**  Albero delle categorie, totali per categoria e per tag, suggerimenti. */
+export type CategoriesOverviewDto = {
+	rows: CategoryRowDto[],
+	tags: TagTotalDto[],
+	hints: CategoryHintDto[],
+};
+
+export type CategoriesRequest = {
+	start: string,
+	end: string,
+};
+
 /**  Categoria con totale del periodo. */
 export type CategoryDto = {
 	id: string,
@@ -242,6 +815,33 @@ export type CategoryDto = {
 	kind: string,
 	essential: boolean,
 	total: MoneyDto,
+};
+
+/**  Marca una categoria come essenziale o discrezionale. */
+export type CategoryEssentialRequest = {
+	category_id: string,
+	essential: boolean,
+	start: string,
+	end: string,
+};
+
+/**  Suggerimento del motore su categorie e tag (inutilizzati, duplicati). */
+export type CategoryHintDto = {
+	kind: string,
+	label: string,
+};
+
+/**  Una categoria dell'albero con i conteggi del periodo e i suoi tag. */
+export type CategoryRowDto = {
+	id: string,
+	parent_id: string | null,
+	name: string,
+	kind: string,
+	kind_label: string,
+	essential: boolean,
+	entries: number,
+	total: MoneyDto,
+	tags: TagRefDto[],
 };
 
 /**  Regola di categorizzazione, con il nome della categoria già risolto. */
@@ -255,6 +855,64 @@ export type CategoryRuleDto = {
 	min_minor: number | null,
 	max_minor: number | null,
 	enabled: boolean,
+};
+
+/**  Assegna o toglie un tag a una categoria; il tag si crea per nome. */
+export type CategoryTagRequest = {
+	category_id: string,
+	tag_name: string,
+	assigned: boolean,
+	start: string,
+	end: string,
+};
+
+/**  Confronto fra due periodi sull'intera base movimenti. */
+export type ComparisonDto = {
+	a: ComparisonPeriodDto,
+	b: ComparisonPeriodDto,
+	mode: string,
+	rows: ComparisonRowDto[],
+	total_a: MoneyDto,
+	total_b: MoneyDto,
+	delta: MoneyDto,
+	percent: number | null,
+	percent_text: string | null,
+	new_count: number,
+	gone_count: number,
+	rule: string,
+};
+
+/**  Un periodo effettivo del confronto. */
+export type ComparisonPeriodDto = {
+	from: string,
+	to: string,
+	label: string,
+	days: number,
+};
+
+export type ComparisonRequest = {
+	from: string,
+	to: string,
+	/**  `previous`, `year` o `custom`. */
+	mode: string,
+	/**  Solo per `custom`: intervallo di confronto esplicito. */
+	from_b: string | null,
+	to_b: string | null,
+};
+
+/**  Una categoria con le somme dei due periodi. */
+export type ComparisonRowDto = {
+	key: string,
+	name: string,
+	a: MoneyDto,
+	b: MoneyDto,
+	delta: MoneyDto,
+	/**  Differenza rispetto ad A in frazione; assente quando A è zero. */
+	percent: number | null,
+	percent_text: string | null,
+	/**  `both`, `new` (solo in B) o `gone` (solo in A). */
+	state: string,
+	state_label: string,
 };
 
 /**  Concentrazione sulle posizioni, non sulle classi. */
@@ -309,6 +967,133 @@ export type CurrentPasswordRequest = {
 	current_password: string,
 };
 
+/**  Dettaglio del debito scelto: piano e simulazioni richieste. */
+export type DebtDetailDto = {
+	loan_id: string,
+	schedule: DebtInstallmentDto[],
+	truncated: boolean,
+	total_installments: number,
+	early: DebtEarlyDto | null,
+	reset: DebtResetDto | null,
+};
+
+/**  Un debito alla data scelta. */
+export type DebtDto = {
+	id: string,
+	name: string,
+	kind_label: string,
+	principal: MoneyDto,
+	rate: string,
+	months: number,
+	payment: MoneyDto,
+	total_interest: MoneyDto,
+	paid_installments: number,
+	remaining_installments: number,
+	outstanding: MoneyDto,
+	interest_paid: MoneyDto,
+	interest_remaining: MoneyDto,
+	next_due: string | null,
+	next_payment: MoneyDto | null,
+	closed: boolean,
+};
+
+/**  Estinzione anticipata parziale sul debito scelto. */
+export type DebtEarlyDto = {
+	mode: string,
+	residual_before: MoneyDto,
+	amount: MoneyDto,
+	new_payment: MoneyDto,
+	new_months: number,
+	payment_delta: MoneyDto,
+	interest_before: MoneyDto,
+	interest_after: MoneyDto,
+	interest_saved: MoneyDto,
+};
+
+/**  Rata del piano con lo stato di pagamento alla data. */
+export type DebtInstallmentDto = {
+	index: number,
+	due_on: string,
+	payment: MoneyDto,
+	interest: MoneyDto,
+	principal: MoneyDto,
+	balance: MoneyDto,
+	paid: boolean,
+};
+
+/**  Reset del tasso variabile sul residuo del debito scelto. */
+export type DebtResetDto = {
+	new_rate: string,
+	old_payment: MoneyDto,
+	new_payment: MoneyDto,
+	payment_delta: MoneyDto,
+	new_months: number,
+	interest_before: MoneyDto,
+	interest_after: MoneyDto,
+	interest_delta: MoneyDto,
+};
+
+/**  PAT-6 — Debiti e prestiti. */
+export type DebtsDto = {
+	as_of: string,
+	debts: DebtDto[],
+	total_outstanding: MoneyDto,
+	total_monthly: MoneyDto,
+	total_interest_remaining: MoneyDto,
+	open_count: number,
+	closed_count: number,
+	selected: DebtDetailDto | null,
+	empty: boolean,
+	rule: string,
+	missing: string[],
+};
+
+/**  Richiesta dello stato dei debiti e delle simulazioni sul debito scelto. */
+export type DebtsRequest = {
+	as_of: string,
+	/**  Debito scelto: senza id la pagina parte dal primo dell'archivio. */
+	loan_id?: string | null,
+	/**  Importo dell'estinzione parziale scritto a mano («12.000,00»). */
+	early_amount?: string | null,
+	/**  `duration` = durata più corta; `payment` = rata più bassa. */
+	early_mode?: string | null,
+	/**  Nuovo TAN annuo scritto a mano («4,5»), in punti percentuali. */
+	new_rate?: string | null,
+};
+
+/**  Minusvalenza riportabile con l'anno di scadenza. */
+export type DeclarationCarryDto = {
+	year: number,
+	amount: MoneyDto,
+	expiry_year: number | null,
+};
+
+/**  Prospetto dei numeri dell'anno disposti per quadro. */
+export type DeclarationDto = {
+	year: number,
+	as_of: string,
+	base: string,
+	rows: DeclarationRowDto[],
+	carry: DeclarationCarryDto[],
+	rule_info: TaxRuleInfoDto,
+	rule: string,
+	empty: boolean,
+	missing: string[],
+};
+
+/**  FIS-4 — richiesta del prospetto di supporto alla dichiarazione. */
+export type DeclarationRequest = {
+	as_of: string,
+};
+
+/**  Una riga del prospetto: quadro, voce e importo quando esiste. */
+export type DeclarationRowDto = {
+	quadro: string,
+	label: string,
+	amount: MoneyDto | null,
+	note: string | null,
+};
+
 export type DeleteRuleRequest = {
 	id: string,
 };
@@ -327,6 +1112,120 @@ export type DemoBundle = {
 	generated_on: string,
 };
 
+export type EnvelopeDeleteRequest = {
+	id: string,
+	as_of: string,
+};
+
+/**  Busta (obiettivo di spesa) con stato e versamenti calcolati dal motore. */
+export type EnvelopeDto = {
+	id: string,
+	name: string,
+	target: MoneyDto,
+	allocated: MoneyDto,
+	gap: MoneyDto,
+	monthly: MoneyDto,
+	/**  Versamento mensile necessario per arrivare in tempo. */
+	required: MoneyDto,
+	/**  Importi in testo per il form di modifica, già formattati in Rust. */
+	target_input: string,
+	allocated_input: string,
+	monthly_input: string,
+	target_on: string,
+	/**  Data in ISO per il campo data del form di modifica. */
+	target_on_input: string,
+	months_left: number,
+	/**  Avanzamento tra 0 e 1, per la barra. */
+	progress: number | null,
+	progress_label: string,
+	/**  `reached`, `on_track`, `behind` o `overdue`. */
+	status: string,
+	status_label: string,
+};
+
+/**
+ *  Creazione o modifica di una busta. Gli importi arrivano in testo e sono
+ *  analizzati in Rust: l'interfaccia non converte nulla.
+ */
+export type EnvelopeSaveRequest = {
+	/**  Identificativo della busta da modificare; assente per una nuova. */
+	id: string | null,
+	name: string,
+	target: string,
+	allocated: string,
+	monthly: string,
+	target_on: string,
+	as_of: string,
+};
+
+/**  Buste alla data indicata: totali, copertura e regola. */
+export type EnvelopesDto = {
+	as_of: string,
+	items: EnvelopeDto[],
+	target_total: MoneyDto,
+	allocated_total: MoneyDto,
+	gap_total: MoneyDto,
+	monthly_total: MoneyDto,
+	required_total: MoneyDto,
+	/**  Riservato diviso obiettivo complessivo, tra 0 e 1. */
+	coverage: number | null,
+	coverage_label: string,
+	/**  Buste in ritardo o scadute. */
+	uncovered: number,
+	missing: string | null,
+	rule: string,
+};
+
+export type EnvelopesRequest = {
+	as_of: string,
+};
+
+/**  Una categoria di spesa con comportamento e peso nel periodo. */
+export type ExpenseCategoryDto = {
+	id: string,
+	name: string,
+	essential: boolean,
+	fixed: boolean,
+	behavior: string,
+	behavior_label: string,
+	total: MoneyDto,
+	entries: number,
+	active_months: number,
+	months: number,
+};
+
+/**  Un beneficiario di spesa nel periodo. */
+export type ExpensePayeeDto = {
+	id: string,
+	name: string,
+	total: MoneyDto,
+	entries: number,
+};
+
+/**
+ *  Uscite del periodo: categorie, essenziali vs discrezionali, fisse vs
+ *  variabili e beneficiari.
+ */
+export type ExpensesDto = {
+	start: string,
+	end: string,
+	months: number,
+	total: MoneyDto,
+	essential_total: MoneyDto,
+	discretionary_total: MoneyDto,
+	fixed_total: MoneyDto,
+	variable_total: MoneyDto,
+	categories: ExpenseCategoryDto[],
+	payees: ExpensePayeeDto[],
+	/**  Regola esplicita con cui il motore decide «fissa». */
+	fixed_rule: string,
+};
+
+export type ExpensesRequest = {
+	end: string,
+	months: number,
+};
+
 /**  File esportato, già codificato per il download nel webview. */
 export type ExportFileDto = {
 	file_name: string,
@@ -336,6 +1235,191 @@ export type ExportFileDto = {
 
 export type FetchRatesRequest = {
 	consent: boolean,
+};
+
+/**  Una composizione della heatmap azioni-obbligazioni. */
+export type FireAllocationCellDto = {
+	equity_percent: number,
+	bond_percent: number,
+	success_probability: string,
+	/**  Valore 0..1 usato dalla UI per il colore della heatmap. */
+	success_probability_value: number | null,
+	fire_reached_probability: string,
+	p50_final: MoneyDto,
+	p50_at_independence: MoneyDto,
+	median_years_to_fire: number | null,
+};
+
+/**  Matrice delle composizioni da 0/100 a 100/0 a passi del 10%. */
+export type FireAllocationHeatmapDto = {
+	step_percent: number,
+	scenarios: number,
+	seed: number,
+	cells: FireAllocationCellDto[],
+};
+
+/**  Assunzioni effettivamente usate dal motore, restituite alla UI. */
+export type FireAssumptionsDto = {
+	model: string,
+	inflation_percent: string,
+	expected_equity_return_percent: string,
+	equity_volatility_percent: string,
+	expected_bond_return_percent: string,
+	bond_volatility_percent: string,
+	withdrawal_rate_percent: string,
+	initial: MoneyDto,
+	annual_contribution: MoneyDto,
+	annual_expenses: MoneyDto,
+	pension_monthly: MoneyDto,
+	pension_age: number,
+	buffer_years: number,
+	equity_share_percent: string,
+	cost_basis_percent: string,
+	capital_gain_tax_percent: string,
+	annual_wealth_tax_percent: string,
+	withdrawal_fee_percent: string,
+	pension_tax_percent: string,
+	scenarios: number,
+	seed: number,
+};
+
+/**  Esito del simulatore FIRE, già formattato per la UI. */
+export type FireMonteCarloDto = {
+	current_age: number,
+	independence_age: number,
+	final_age: number,
+	fire_number: MoneyDto,
+	withdrawal_rate_percent: string,
+	success_probability: string,
+	success_rate_ci95_low: string,
+	success_rate_ci95_high: string,
+	fire_reached_probability: string,
+	p10_final_nominal: MoneyDto,
+	p50_final_nominal: MoneyDto,
+	p90_final_nominal: MoneyDto,
+	p10_final: MoneyDto,
+	p50_final: MoneyDto,
+	p90_final: MoneyDto,
+	p10_at_independence_nominal: MoneyDto,
+	p50_at_independence_nominal: MoneyDto,
+	p90_at_independence_nominal: MoneyDto,
+	p10_at_independence: MoneyDto,
+	p50_at_independence: MoneyDto,
+	p90_at_independence: MoneyDto,
+	fire_number_nominal_at_independence: MoneyDto,
+	/**
+	 *  Tasso di prelievo implicito: spese annue all'indipendenza / capitale
+	 *  mediano nominale. `None` se il capitale mediano è zero.
+	 */
+	implied_withdrawal_rate_percent: string | null,
+	sustainable_monthly_withdrawal: MoneyDto,
+	required_capital_at_independence: MoneyDto,
+	funding_gap: MoneyDto,
+	median_years_to_fire: number | null,
+	median_fire_age: number | null,
+	years_to_independence: number,
+	median_depletion_age: number | null,
+	paths: FirePathPointDto[],
+	scenarios: number,
+	seed: number,
+	heatmap: FireAllocationHeatmapDto,
+	assumptions: FireAssumptionsDto,
+	disclaimer: string,
+};
+
+/**  Parametri del simulatore FIRE richiesti dalla UI. */
+export type FireMonteCarloRequest = {
+	current_age: number,
+	independence_age: number,
+	final_age: number,
+	initial: string,
+	annual_contribution: string,
+	annual_expenses: string,
+	pension_monthly: string,
+	pension_age: number,
+	buffer_years: number,
+	equity_share_percent: string,
+	cost_basis_percent: string,
+	/**  Aliquota sulla plusvalenza realizzata, in percentuale (26 = 26%). */
+	capital_gain_tax_percent: string,
+	/**  Tassa patrimoniale annua, in percentuale (0,2 = 0,2%). */
+	annual_wealth_tax_percent: string,
+	/**  Commissione applicata a ogni prelievo, in percentuale (0,2 = 0,2%). */
+	withdrawal_fee_percent: string,
+	/**  Tassazione della pensione, in percentuale (26 = 26%). */
+	pension_tax_percent: string,
+	inflation_percent: string,
+	/**  Rendimento annuo atteso delle azioni (7 = 7%). */
+	expected_equity_return_percent: string,
+	/**  Volatilità annua delle azioni (15 = 15%). */
+	equity_volatility_percent: string,
+	/**  Rendimento annuo atteso delle obbligazioni (3 = 3%). */
+	expected_bond_return_percent: string,
+	/**  Volatilità annua delle obbligazioni (5 = 5%). */
+	bond_volatility_percent: string,
+	/**  Tasso di prelievo annuo usato per il numero FIRE (4 = 4%). */
+	withdrawal_rate_percent: string,
+	scenarios: number,
+	/**
+	 *  Zero genera un nuovo seed a ogni esecuzione; un valore positivo rende
+	 *  il risultato riproducibile.
+	 */
+	seed: number,
+};
+
+/**  Punto della traiettoria FIRE. */
+export type FirePathPointDto = {
+	age: number,
+	median: MoneyDto,
+	p10: MoneyDto,
+	p90: MoneyDto,
+	survival: string,
+};
+
+/**  Confronto di un nodo del Sankey con il periodo precedente. */
+export type FlowComparisonDto = {
+	id: string,
+	label: string,
+	current: MoneyDto,
+	previous: MoneyDto,
+	delta: MoneyDto,
+};
+
+/**  Dettaglio dei movimenti dietro un nodo del Sankey. */
+export type FlowEntriesDto = {
+	node_id: string,
+	label: string,
+	total: MoneyDto,
+	entries: FlowEntryDto[],
+};
+
+export type FlowEntriesRequest = {
+	start: string,
+	end: string,
+	node_id: string,
+};
+
+/**  Movimento che compone un nodo del Sankey. */
+export type FlowEntryDto = {
+	entry_id: string,
+	booked_on: string,
+	description: string,
+	payee: string | null,
+	account: string,
+	amount: MoneyDto,
+};
+
+/**  Sankey del periodo, confronto col precedente e date dei due periodi. */
+export type FlowsDto = {
+	sankey: SankeyDto,
+	comparison: FlowComparisonDto[],
+	previous_start: string,
+	previous_end: string,
+};
+
+export type FlowsRequest = {
+	start: string,
+	end: string,
 };
 
 /**  Esito di un aggiornamento del feed BCE. */
@@ -363,6 +1447,11 @@ export type FxHistoryResultDto = {
 	to: string,
 	fetched_at: string,
 	count: number,
+	/**  `hit`, `miss`, `refreshed` o `stale` (cache su disco, fuori dal vault). */
+	cache_status: string,
+	cache_age_seconds: number | null,
+	/**  Presente se la risposta viene da una cache stale. */
+	warning: string | null,
 };
 
 /**  Tasso di cambio salvato, in forma leggibile. */
@@ -520,6 +1609,46 @@ export type IncomeCalendarItemDto = {
 	security_id: string | null,
 };
 
+/**  Un mese della serie delle entrate, con l'etichetta pronta. */
+export type IncomeMonthDto = {
+	month: string,
+	label: string,
+	total: MoneyDto,
+};
+
+/**  Entrate degli ultimi mesi: fonti, serie mensile e stagionalità. */
+export type IncomeOverviewDto = {
+	months: string[],
+	month_labels: string[],
+	months_detail: IncomeMonthDto[],
+	sources: IncomeSourceDto[],
+	total: MoneyDto,
+	average: MoneyDto,
+	best_month: IncomeMonthDto | null,
+	worst_month: IncomeMonthDto | null,
+	/**  Il file non distingue lordo e netto: meglio dirlo che inventarlo. */
+	gross_net_available: boolean,
+};
+
+export type IncomeOverviewRequest = {
+	end: string,
+	months: number,
+};
+
+/**  Una fonte di entrata con la sua serie mensile e la ricorrenza letta dal motore. */
+export type IncomeSourceDto = {
+	id: string,
+	name: string,
+	monthly: MoneyDto[],
+	total: MoneyDto,
+	average: MoneyDto,
+	active_months: number,
+	months: number,
+	last_on: string | null,
+	recurrence: string,
+	recurrence_label: string,
+};
+
 /**  Indice dei prezzi usato per i valori reali. */
 export type InflationDto = {
 	area: string,
@@ -538,6 +1667,14 @@ export type InsightDto = {
 	amount: MoneyDto,
 };
 
+/**  Conteggio e totale di un tipo di osservazione. */
+export type InsightKindTotalDto = {
+	/**  `subscription`, `anomaly` o `concentration`. */
+	kind: string,
+	count: number,
+	total: MoneyDto,
+};
+
 /**  Soglie scelte dall'utente per gli insight locali. */
 export type InsightSettingsDto = {
 	/**  Peso massimo di una singola posizione prima dell'avviso (1–100). */
@@ -548,6 +1685,30 @@ export type InsightSettingsDto = {
 export type InsightSilenceRequest = {
 	id: string | null,
 	silenced: boolean,
+};
+
+/**  Osservazioni visibili del periodo con conteggi, totali e silenziate. */
+export type InsightsDto = {
+	from: string,
+	to: string,
+	label: string,
+	items: InsightDto[],
+	kinds: InsightKindTotalDto[],
+	/**  Somma degli importi medi degli abbonamenti: un mese di addebiti. */
+	subscriptions_monthly: MoneyDto,
+	anomalies_total: MoneyDto,
+	concentration_total: MoneyDto,
+	total_amount: MoneyDto,
+	total: number,
+	silenced: string[],
+	/**  Dichiarazione esplicita quando non c'è nulla da osservare. */
+	missing: string | null,
+	rule: string,
+};
+
+export type InsightsRequest = {
+	from: string,
+	to: string,
 };
 
 /**  Rata del piano di ammortamento. */
@@ -621,6 +1782,22 @@ export type LedgerRowDto = {
 	splits: LedgerSplitDto[],
 };
 
+/**  Somma di una selezione, già formattata dal motore. */
+export type LedgerSelectionDto = {
+	/**  Righe del periodo effettivamente trovate. */
+	count: number,
+	/**  Identificativi richiesti che non appartengono al periodo. */
+	missing: number,
+	/**  Un totale per valuta, in ordine di codice: valute diverse non si sommano. */
+	totals: MoneyDto[],
+};
+
+/**  Selezione di righe del registro di cui il motore calcola la somma. */
+export type LedgerSelectionRequest = {
+	/**  Identificativi dei posting selezionati (una riga = un posting). */
+	posting_ids: string[],
+};
+
 /**  Quota di una riga del registro, già ricondotta al segno del movimento. */
 export type LedgerSplitDto = {
 	category_id: string,
@@ -643,12 +1820,280 @@ export type LoanDto = {
 	paid_installments: number,
 };
 
+/**  Un lotto nel registro dei lotti. */
+export type LotRowDto = {
+	id: string,
+	security_id: string,
+	security_name: string,
+	account: string,
+	acquired_on: string,
+	quantity_open: string,
+	quantity_disposed: string,
+	unit_cost: string,
+	cost_currency: string,
+	cost: MoneyDto,
+	market_value: MoneyDto,
+	unrealized_gain: MoneyDto,
+	realized_gain: MoneyDto,
+	method: string,
+	method_label: string,
+	status: string,
+	priced: boolean,
+};
+
+/**  Registro dei lotti (INV-3). */
+export type LotsRegisterDto = {
+	as_of: string,
+	base: string,
+	rows: LotRowDto[],
+	accounts: SecurityCardOptionDto[],
+	securities: SecurityCardOptionDto[],
+	matching: number,
+	limit: number,
+	truncated: boolean,
+	open_count: number,
+	closed_count: number,
+	open_cost: MoneyDto,
+	open_value: MoneyDto,
+	unrealized_gain: MoneyDto,
+	realized_gain: MoneyDto,
+	empty: string | null,
+	rule: string,
+	missing: string[],
+};
+
+export type LotsRequest = {
+	as_of: string,
+	status: string | null,
+	account_id: string | null,
+	security_id: string | null,
+};
+
+/**  Adeguatezza MiFID II calcolata sui dati reali del portafoglio. */
+export type MifidAdequacyDto = {
+	as_of: string,
+	client_score: number,
+	client_score_raw: string,
+	client_category: string,
+	client_components: MifidScoreComponentDto[],
+	portfolio_score: string | null,
+	portfolio_class: number | null,
+	classified_weight: string,
+	unclassified_weight: string,
+	adequacy: string,
+	adequacy_label: string,
+	reasons: string[],
+	target_allocation: MifidAllocationDto[],
+	max_theoretical_loss: MoneyDto | null,
+	max_loss_ratio: string | null,
+	loss_capacity: MoneyDto,
+	liquidity_months: string | null,
+	instruments: MifidInstrumentDto[],
+	assumptions: string[],
+};
+
+/**
+ *  Richiesta di adeguatezza MiFID II. Gli importi sono testi con virgola o
+ *  punto decimale; le conoscenze e la tolleranza usano scale dichiarate.
+ */
+export type MifidAdequacyRequest = {
+	as_of: string,
+	net_worth: string,
+	annual_income: string,
+	annual_expenses: string,
+	liquidity_reserve: string,
+	investment_horizon_years: number,
+	/**  1–7. */
+	risk_tolerance: number,
+	loss_capacity: string,
+	/**  `preservation`, `income`, `growth`, `speculation`. */
+	objective: string,
+	/**  0–4 per categoria di strumento. */
+	knowledge_equity: number,
+	knowledge_bonds: number,
+	knowledge_funds: number,
+	knowledge_complex: number,
+};
+
+/**  Riga di allocazione attuale/target. */
+export type MifidAllocationDto = {
+	label: string,
+	current_weight: string,
+	target_weight: string,
+	current_value: MoneyDto,
+	target_value: MoneyDto,
+	/**  Punti percentuali, positivo = sovrappeso. */
+	drift: string,
+};
+
+/**  Confronto MiFID con la banca, per tutti gli anni compilati. */
+export type MifidBankHistoryDto = {
+	years: MifidBankYearDto[],
+};
+
+/**
+ *  Valori del rendiconto bancario inseriti dall'utente per un singolo anno.
+ *  Sono stringhe perché restano esattamente come copiate dal PDF, senza
+ *  conversioni o arrotondamenti nel front-end.
+ */
+export type MifidBankYearDto = {
+	year: number,
+	gross: string,
+	net: string,
+	fees: string,
+	average: string,
+};
+
+/**
+ *  Storico MiFID dal primo movimento dell'archivio all'anno della data scelta.
+ *  Ogni riga usa lo stesso motore del rendiconto annuale.
+ */
+export type MifidHistoryDto = {
+	first_year: number,
+	last_year: number,
+	as_of: string,
+	years: MifidYearDto[],
+};
+
+/**  Strumento con la classificazione usata o il motivo dell'assenza. */
+export type MifidInstrumentDto = {
+	name: string,
+	kind_label: string,
+	asset_class: string | null,
+	market_value: MoneyDto,
+	weight: string,
+	risk_class: number | null,
+	risk_source: string | null,
+	unclassified_reason: string | null,
+};
+
+/**  Proiezione MiFID dell'anno in corso, calcolata alla data richiesta. */
+export type MifidLiveDto = {
+	as_of: string,
+	year: number,
+	days_elapsed: number,
+	days_in_year: number,
+	ytd: PortfolioPeriodDto,
+	/**  Proiezione lineare del rendimento YTD a fine anno, non una previsione. */
+	projected_gross: string | null,
+	projected_net: string | null,
+	projected_real_net: string | null,
+	completed: boolean,
+	note: string,
+};
+
+/**  Una riga trimestrale del rendiconto MiFID annuale. */
+export type MifidQuarterDto = {
+	/**  1 = gennaio–marzo, 4 = ottobre–dicembre. */
+	quarter: number,
+	label: string,
+	performance: PortfolioPeriodDto,
+};
+
+/**
+ *  Rendiconto MiFID annuale: periodo, quattro trimestri e rendimento reale
+ *  lordo. I campi derivano dallo stesso motore del rendiconto periodico.
+ */
+export type MifidReportDto = {
+	year: number,
+	period: PortfolioPeriodDto,
+	real_return_gross: string | null,
+	real_return_net: string | null,
+	quarters: MifidQuarterDto[],
+};
+
+/**  Componente del punteggio cliente. */
+export type MifidScoreComponentDto = {
+	key: string,
+	label: string,
+	score: number,
+	detail: string,
+};
+
+/**
+ *  Riga annuale dello storico MiFID. Non contiene i trimestri: servono molti
+ *  anni in una sola risposta e il dettaglio resta nel rendiconto annuale.
+ */
+export type MifidYearDto = {
+	year: number,
+	period: PortfolioPeriodDto,
+	real_return_gross: string | null,
+	real_return_net: string | null,
+};
+
+export type MnyImportRequest = {
+	file_name: string,
+	content_base64: string,
+};
+
+/**
+ *  Anteprima dell'import `.mny`: conteggi reali e possibili problemi, senza
+ *  aver scritto nulla nell'archivio.
+ */
+export type MnyPreviewDto = {
+	file_name: string,
+	account_count: number,
+	category_count: number,
+	payee_count: number,
+	security_count: number,
+	transaction_count: number,
+	investment_count: number,
+	transfer_count: number,
+	lot_count: number,
+	price_count: number,
+	new_accounts: number,
+	new_categories: number,
+	new_payees: number,
+	new_securities: number,
+	new_count: number,
+	duplicate_count: number,
+	rejected_count: number,
+	warnings: string[],
+};
+
 /**  Importo formattato in italiano, con i minor unit per i calcoli del client. */
 export type MoneyDto = {
 	minor: number,
 	currency: string,
 	/**  Es. «2.000,00 €»: formattazione fatta in Rust, mai in TypeScript. */
 	text: string,
+};
+
+/**
+ *  Risultato Monte Carlo già formattato. Le percentuali sono probabilità di
+ *  successo, non rendimenti.
+ */
+export type MonteCarloDto = {
+	initial: MoneyDto,
+	monthly_contribution: MoneyDto,
+	target: MoneyDto,
+	years: number,
+	expected_return_percent: string,
+	volatility_percent: string,
+	inflation_percent: string,
+	scenarios: number,
+	seed: number,
+	p10: MoneyDto,
+	p50: MoneyDto,
+	p90: MoneyDto,
+	success_probability: string,
+	success_rate_standard_error: string,
+	success_rate_ci95_low: string,
+	success_rate_ci95_high: string,
+	disclaimer: string,
+};
+
+/**  Parametri di una simulazione Monte Carlo richiesta dalla UI. */
+export type MonteCarloRequest = {
+	initial: string,
+	monthly_contribution: string,
+	years: number,
+	expected_return_percent: string,
+	volatility_percent: string,
+	inflation_percent: string,
+	target: string,
+	scenarios: number,
+	seed: number,
 };
 
 /**  Punto mensile entrate/uscite. */
@@ -717,6 +2162,40 @@ export type OverviewDto = {
 	upcoming: UpcomingDto[],
 	monthly: MonthlyFlowDto[],
 	passive: PassiveIncomeDto,
+	/**  Vero quando il periodo non ha né entrate né uscite. */
+	empty: boolean,
+	/**  Al massimo tre annotazioni automatiche, già scritte. */
+	annotations: OverviewNoteDto[],
+	year: OverviewYearDto,
+	/**  Regola delle annotazioni, scritta nella colonna a margine. */
+	rule: string,
+};
+
+/**
+ *  Un'annotazione del quadro scritta dal motore: titolo breve e testo con le
+ *  cifre già formattate.
+ */
+export type OverviewNoteDto = {
+	/**  `top_expense`, `expense_share`, `net_worth_change`. */
+	kind: string,
+	title: string,
+	text: string,
+};
+
+/**  Andamento del portafoglio nell'anno di calendario del periodo scelto. */
+export type OverviewYearDto = {
+	start: string,
+	end: string,
+	start_value: MoneyDto,
+	end_value: MoneyDto,
+	net_flows: MoneyDto,
+	/**  Rendimento dell'anno già in percentuale; `None` senza capitale iniziale. */
+	return_rate: string | null,
+	/**  Primo benchmark dell'archivio, se c'è: nome, rendimento e scostamento. */
+	benchmark_name: string | null,
+	benchmark_return: string | null,
+	difference: string | null,
+	note: string,
 };
 
 /**  Reddito passivo. */
@@ -739,10 +2218,119 @@ export type PassiveIncomeDto = {
 	missing_fx: string[],
 };
 
+export type PassiveIncomeRequest = {
+	as_of: string,
+};
+
 /**  Cambio password: la password attuale viene verificata contro il portachiavi. */
 export type PasswordChangeRequest = {
 	current_password: string,
 	new_password: string,
+};
+
+/**  Due beneficiari che il motore considera lo stesso nome. */
+export type PayeeDuplicateDto = {
+	keep_id: string,
+	keep_name: string,
+	merge_id: string,
+	merge_name: string,
+	reason: string,
+	entries: number,
+};
+
+export type PayeeMergeDto = {
+	moved: number,
+	payees: PayeesDto,
+};
+
+/**  Unione di due beneficiari; il periodo serve a restituire i totali aggiornati. */
+export type PayeeMergeRequest = {
+	keep_id: string,
+	merge_id: string,
+	start: string,
+	end: string,
+};
+
+/**  Un beneficiario con i totali del periodo, già convertiti in valuta base. */
+export type PayeeRowDto = {
+	id: string,
+	name: string,
+	entries: number,
+	/**  Uscite del periodo, in positivo: è quanto si è speso. */
+	spent: MoneyDto,
+	/**  Entrate del periodo, in positivo: è quanto si è incassato. */
+	received: MoneyDto,
+	last_on: string | null,
+};
+
+/**  Anagrafica del periodo più i duplicati che il motore suggerisce di unire. */
+export type PayeesDto = {
+	rows: PayeeRowDto[],
+	duplicates: PayeeDuplicateDto[],
+};
+
+/**  Periodo su cui leggere l'anagrafica dei beneficiari. */
+export type PayeesRequest = {
+	start: string,
+	end: string,
+};
+
+export type PerformanceAttributionDto = {
+	starting_value: MoneyDto,
+	ending_value: MoneyDto,
+	net_flows: MoneyDto,
+	price_effect: MoneyDto,
+	income: MoneyDto,
+	fx_effect: MoneyDto,
+	costs: MoneyDto,
+	taxes: MoneyDto,
+	residual: MoneyDto,
+};
+
+export type PerformanceBenchmarkDto = {
+	name: string,
+	benchmark_return: string | null,
+	difference: string | null,
+	partial: boolean,
+};
+
+export type PerformanceMonthDto = {
+	start: string,
+	end: string,
+	twr: string | null,
+	benchmark_return: string | null,
+	difference: string | null,
+};
+
+/**  Report di performance del periodo (INV-4). */
+export type PerformanceReportDto = {
+	from: string,
+	to: string,
+	base: string,
+	start_value: MoneyDto,
+	end_value: MoneyDto,
+	net_flows: MoneyDto,
+	income: MoneyDto,
+	fees: MoneyDto,
+	twr: string | null,
+	twr_annualized: string | null,
+	mwr: string | null,
+	mwr_period: string | null,
+	net_return: string | null,
+	net_return_period: string | null,
+	inflation: string | null,
+	real_return: string | null,
+	cost_impact: string | null,
+	attribution: PerformanceAttributionDto,
+	benchmark: PerformanceBenchmarkDto | null,
+	periods: PerformanceMonthDto[],
+	rule: string,
+	missing: string[],
+};
+
+export type PerformanceRequest = {
+	from: string,
+	to: string,
 };
 
 /**  Periodo già calcolato per l'anteprima. */
@@ -755,6 +2343,11 @@ export type PeriodBundle = {
 	analysis: AnalysisDto,
 	report: ReportDto,
 	performance: PortfolioPeriodDto,
+	/**
+	 *  Portafoglio valorizzato alla fine del periodo selezionato, non alla
+	 *  data odierna: è il dato che l'utente confronta con il foglio annuale.
+	 */
+	portfolio: PortfolioDto,
 };
 
 /**  Pianificazione: prestiti, obiettivi, FIRE, fondo di emergenza. */
@@ -764,8 +2357,19 @@ export type PlanningDto = {
 	goals: GoalDto[],
 	fire_number: MoneyDto,
 	fire_progress: string,
+	/**  Spese degli ultimi dodici mesi, usate come base del simulatore FIRE. */
+	annual_expenses: MoneyDto,
+	/**  Spesa media mensile degli ultimi dodici mesi. */
+	average_monthly_expenses: MoneyDto,
+	/**  Risparmio medio mensile degli ultimi dodici mesi. */
+	monthly_savings: MoneyDto,
 	emergency_months: string,
 	emergency_target: MoneyDto,
+	/**
+	 *  Scenario Monte Carlo precompilato con i dati correnti; la UI può
+	 *  ricalcolarlo con parametri scelti dall'utente.
+	 */
+	monte_carlo: MonteCarloDto,
 	/**  Testo sempre presente: nessuna raccomandazione, solo aritmetica. */
 	disclaimer: string,
 };
@@ -796,6 +2400,39 @@ export type PortfolioDto = {
 	missing_metadata: string[],
 };
 
+/**  Quota di uno strumento in un conto titoli alla data del registro. */
+export type PortfolioLineAccountDto = {
+	id: string,
+	name: string,
+	quantity: string,
+};
+
+/**  Riga del registro del portafoglio: valore, costo, P/L e peso. */
+export type PortfolioLineDto = {
+	security_id: string,
+	name: string,
+	kind: string,
+	kind_label: string,
+	currency: string,
+	accounts: PortfolioLineAccountDto[],
+	quantity: string,
+	average_cost: string,
+	price: string,
+	cost: MoneyDto,
+	market_value: MoneyDto,
+	unrealized_gain: MoneyDto,
+	realized_gain: MoneyDto,
+	weight: string,
+	priced: boolean,
+	price_on: string | null,
+};
+
+/**  Scelta offerta da un filtro del registro. */
+export type PortfolioOptionDto = {
+	id: string,
+	label: string,
+};
+
 /**  Rendimento del portafoglio in un periodo (Modified Dietz). */
 export type PortfolioPeriodDto = {
 	start: string,
@@ -811,6 +2448,55 @@ export type PortfolioPeriodDto = {
 	 *  positivo e la UI mostra "—".
 	 */
 	return_rate: string | null,
+	/**  Rendiconto periodico MiFID: rendimento lordo, TWR, MWR e saldo medio. */
+	gross_return: string | null,
+	twr: string | null,
+	twr_annualized: string | null,
+	mwr: string | null,
+	mwr_period: string | null,
+	/**  MWRR lordo annualizzato: rendimento ante costi sulla giacenza media. */
+	mwr_gross: string | null,
+	/**  MWRR lordo del periodo, usato nel dettaglio trimestrale. */
+	mwr_gross_period: string | null,
+	/**  Netto additivo: MWRR lordo − impatto dei costi espliciti. */
+	net_return: string | null,
+	net_return_period: string | null,
+	average_balance: MoneyDto,
+	inflation: string | null,
+	real_return: string | null,
+	real_return_net: string | null,
+	cost_impact: string | null,
+};
+
+/**
+ *  Registro del portafoglio: righe, totali, scelte dei filtri e stati
+ *  (vuoto, limite) decisi dal motore.
+ */
+export type PortfolioRegisterDto = {
+	as_of: string,
+	base: string,
+	lines: PortfolioLineDto[],
+	accounts: PortfolioOptionDto[],
+	kinds: PortfolioOptionDto[],
+	currencies: PortfolioOptionDto[],
+	total_value: MoneyDto,
+	total_cost: MoneyDto,
+	unrealized_gain: MoneyDto,
+	realized_gain: MoneyDto,
+	/**  Posizioni che rispettano i filtri, comprese quelle oltre il limite. */
+	matching: number,
+	limit: number,
+	truncated: boolean,
+	/**  Dichiarazione di registro vuoto, del motore. */
+	empty: string | null,
+	rule: string,
+};
+
+export type PortfolioRegisterRequest = {
+	as_of: string,
+	account_id: string | null,
+	kind: string | null,
+	currency: string | null,
 };
 
 /**  Posizione in portafoglio. */
@@ -851,6 +2537,232 @@ export type PriceInputDto = {
 /**  Interruttore persistito della Privacy Mode. */
 export type PrivacyModeRequest = {
 	enabled: boolean,
+};
+
+/**  Analisi immobiliare statica e proiettata, al lordo delle imposte. */
+export type PropertyAnalysisDto = {
+	label: string,
+	purchase_date: string,
+	holding_years: number,
+	projection_years: number,
+	purchase_price: MoneyDto,
+	renovation_cost: MoneyDto,
+	total_invested: MoneyDto,
+	current_value: MoneyDto,
+	equity: MoneyDto,
+	mortgage_balance: MoneyDto,
+	annual_rent: MoneyDto,
+	annual_expenses: MoneyDto,
+	net_operating_income: MoneyDto,
+	gross_yield: string,
+	net_yield: string,
+	cap_rate: string,
+	ltv: string,
+	cash_on_cash: string | null,
+	value_gain: MoneyDto,
+	renovation_value_created: MoneyDto,
+	revaluation_cagr: string | null,
+	total_return: string | null,
+	annualized_return: string | null,
+	real_current_value: MoneyDto,
+	projected_value: MoneyDto,
+	projected_annual_rent: MoneyDto,
+	break_even_years: string | null,
+	warnings: string[],
+};
+
+/**
+ *  Richiesta di analisi immobiliare. Gli importi sono in euro, i tassi in
+ *  percentuale (3,5 = 3,5%).
+ */
+export type PropertyAnalysisRequest = {
+	label: string,
+	purchase_price: string,
+	purchase_date: string,
+	renovation_cost: string,
+	current_value: string,
+	annual_rent: string,
+	annual_expenses: string,
+	mortgage_balance: string,
+	mortgage_rate_percent: string,
+	holding_years: number,
+	projection_years: number,
+	revaluation_percent: string,
+	inflation_percent: string,
+};
+
+/**  Assunzioni immobiliari salvate nell'archivio, non nel `localStorage`. */
+export type PropertyConfigDto = {
+	projection_years: number,
+	annual_revaluation_percent: string,
+	inflation_percent: string,
+	properties: PropertyConfigHoldingDto[],
+};
+
+/**
+ *  Un immobile nella configurazione persistita: solo i campi che non arrivano
+ *  dalle voci patrimoniali del vault.
+ */
+export type PropertyConfigHoldingDto = {
+	label: string,
+	purchase_price: string,
+	purchase_date: string,
+	annual_rent: string,
+	annual_expenses: string,
+	mortgage_balance: string,
+	construction_year: number | null,
+	renovation_cost: string,
+	renovation_uplift_percent: string,
+	renovation_annual_rent_uplift: string,
+};
+
+/**  Analisi aggregata del patrimonio immobiliare. */
+export type PropertyPortfolioDto = {
+	as_of: string,
+	projection_years: number,
+	annual_revaluation: string,
+	inflation: string,
+	property_count: number,
+	valued_count: number,
+	rent_count: number,
+	renovation_count: number,
+	properties: PropertyPortfolioHoldingDto[],
+	total_current_value: MoneyDto | null,
+	total_projected_value: MoneyDto | null,
+	total_real_projected_value: MoneyDto | null,
+	total_projected_value_with_renovation: MoneyDto | null,
+	total_renovation_net_benefit: MoneyDto | null,
+	total_equity: MoneyDto | null,
+	total_projected_equity: MoneyDto | null,
+	cumulative_revaluation: string,
+	total_mortgage: MoneyDto,
+	total_annual_rent: MoneyDto | null,
+	total_annual_expenses: MoneyDto | null,
+	total_noi: MoneyDto | null,
+	total_gross_yield: string | null,
+	total_net_yield: string | null,
+	share_of_net_worth: string | null,
+	share_of_liquid_assets: string | null,
+	total_renovation_cost: MoneyDto | null,
+	total_renovation_value_created: MoneyDto | null,
+	warnings: string[],
+	assumptions: string[],
+};
+
+/**  Analisi di un immobile con la provenienza del valore. */
+export type PropertyPortfolioHoldingDto = {
+	label: string,
+	value_source: string,
+	valued_on: string,
+	mortgage_source: string,
+	current_value: MoneyDto | null,
+	purchase_price: MoneyDto | null,
+	projected_value: MoneyDto | null,
+	real_projected_value: MoneyDto | null,
+	projected_value_with_renovation: MoneyDto | null,
+	renovation_net_benefit: MoneyDto | null,
+	cumulative_revaluation: string,
+	equity: MoneyDto | null,
+	projected_equity: MoneyDto | null,
+	mortgage_balance: MoneyDto,
+	annual_rent: MoneyDto | null,
+	annual_expenses: MoneyDto | null,
+	net_operating_income: MoneyDto | null,
+	gross_yield: string | null,
+	net_yield: string | null,
+	ltv: string | null,
+	value_gain: MoneyDto | null,
+	revaluation_cagr: string | null,
+	share_of_net_worth: string | null,
+	share_of_liquid_assets: string | null,
+	age_years: number | null,
+	renovation: PropertyRenovationDto,
+	missing: string[],
+	notes: string[],
+};
+
+/**
+ *  Un immobile della richiesta. I campi opzionali vuoti restano assenti: nessun
+ *  default viene inventato dal motore.
+ */
+export type PropertyPortfolioHoldingRequest = {
+	label: string,
+	current_value: string,
+	purchase_price: string,
+	purchase_date: string,
+	annual_rent: string,
+	annual_expenses: string,
+	mortgage_balance: string,
+	construction_year: number | null,
+	renovation_cost: string,
+	renovation_uplift_percent: string,
+	renovation_annual_rent_uplift: string,
+	value_source: string,
+	valued_on: string,
+	mortgage_source: string,
+};
+
+/**  Richiesta dell'analisi patrimoniale immobiliare multi-immobile. */
+export type PropertyPortfolioRequest = {
+	as_of: string,
+	net_worth: string,
+	liquid_assets: string,
+	projection_years: number,
+	annual_revaluation_percent: string,
+	inflation_percent: string,
+	properties: PropertyPortfolioHoldingRequest[],
+};
+
+/**  Scenario di ristrutturazione calcolato per un immobile. */
+export type PropertyRenovationDto = {
+	cost: MoneyDto | null,
+	expected_uplift: string | null,
+	value_after: MoneyDto | null,
+	value_created: MoneyDto | null,
+	roi: string | null,
+	annual_rent_uplift: MoneyDto | null,
+	payback_years: string | null,
+	reasons: string[],
+};
+
+/**  FIS-2 — Plus e minusvalenze: righe dell'anno, latenti e riportabili. */
+export type RealizedDto = {
+	year: number,
+	as_of: string,
+	base: string,
+	realizations: RealizedLineDto[],
+	realized_gains: MoneyDto,
+	realized_losses: MoneyDto,
+	net_realized: MoneyDto,
+	latent_gains: MoneyDto,
+	latent_losses: MoneyDto,
+	net_latent: MoneyDto,
+	prior_losses: CarryLossDto[],
+	remaining_losses: CarryLossDto[],
+	compensable_loss: MoneyDto | null,
+	taxable_gain: MoneyDto | null,
+	tax_debit: MoneyDto | null,
+	tax_credit: MoneyDto | null,
+	carry_years: number | null,
+	rule_info: TaxRuleInfoDto,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**  Una riga di scarico: incasso, costo del lotto e risultato. */
+export type RealizedLineDto = {
+	date: string,
+	name: string,
+	quantity: string,
+	proceeds: MoneyDto,
+	cost: MoneyDto,
+	/**  Positivo = plusvalenza, negativo = minusvalenza. */
+	gain: MoneyDto,
+};
+
+export type RealizedRequest = {
+	as_of: string,
 };
 
 /**  Stato della riconciliazione di un conto nel periodo. */
@@ -925,6 +2837,40 @@ export type RejectedRowDto = {
 	raw: string,
 };
 
+/**  Un conto del foglio, con il nome Cifra su cui è stato mappato. */
+export type RendicontiAccountDto = {
+	source: string,
+	account_name: string,
+	rows: number,
+	new_count: number,
+	duplicate_count: number,
+	net: MoneyDto,
+	created: boolean,
+};
+
+export type RendicontiImportRequest = {
+	file_name: string,
+	content_base64: string,
+};
+
+/**  Anteprima dell'import di un rendiconto mensile. */
+export type RendicontiPreviewDto = {
+	file_name: string,
+	account_count: number,
+	transaction_count: number,
+	transfer_count: number,
+	new_count: number,
+	duplicate_count: number,
+	rejected_count: number,
+	new_accounts: number,
+	new_categories: number,
+	new_payees: number,
+	period_start: string | null,
+	period_end: string | null,
+	accounts: RendicontiAccountDto[],
+	warnings: string[],
+};
+
 /**  Ripartizione per conto patrimoniale. */
 export type ReportAccountDto = {
 	/**  `None` per i movimenti senza un conto patrimoniale collegato. */
@@ -993,6 +2939,15 @@ export type ReportPayeeDto = {
 	count: number,
 };
 
+/**  Quante volte una regola vince sui movimenti del periodo. */
+export type RuleHitDto = {
+	rule_id: string,
+	priority: number,
+	category_name: string,
+	explanation: string,
+	count: number,
+};
+
 /**  Creazione o modifica di una regola. `id` assente crea, presente aggiorna. */
 export type RuleInputDto = {
 	id: string | null,
@@ -1003,6 +2958,36 @@ export type RuleInputDto = {
 	min_minor: number | null,
 	max_minor: number | null,
 	enabled: boolean,
+};
+
+/**  Un movimento reale con l'esito della regola che vince, o nessuna regola. */
+export type RuleTestRowDto = {
+	entry_id: string,
+	date: string,
+	description: string,
+	amount: MoneyDto,
+	/**  Categoria gi\u00e0 assegnata alla scrittura nel registro. */
+	category: string,
+	matched_rule_id: string | null,
+	matched_priority: number | null,
+	explanation: string | null,
+	suggested_category: string | null,
+};
+
+/**  Esito complessivo del test delle regole sull'archivio reale. */
+export type RuleTestsDto = {
+	tested: number,
+	matched: number,
+	unmatched: number,
+	rows: RuleTestRowDto[],
+	hits: RuleHitDto[],
+};
+
+/**  Periodo e numero di righe da mettere alla prova delle regole. */
+export type RuleTestsRequest = {
+	start: string,
+	end: string,
+	limit: number,
 };
 
 /**  Sankey completo. */
@@ -1056,6 +3041,224 @@ export type SavedLedgerFilterInput = {
 	status: string,
 	from: string,
 	to: string,
+};
+
+/**  Risparmio del periodo, riserva disponibile e tendenza dei periodi precedenti. */
+export type SavingsDto = {
+	from: string,
+	to: string,
+	label: string,
+	days: number,
+	/**  Periodi della tendenza, riferimento compreso. */
+	months: number,
+	income: MoneyDto,
+	expenses: MoneyDto,
+	saved: MoneyDto,
+	rate: number | null,
+	rate_text: string | null,
+	/**  Liquidità a fine periodo: la riserva disponibile. */
+	reserve: MoneyDto,
+	/**  Uscite medie per mese di calendario nel periodo scelto. */
+	monthly_expenses: MoneyDto,
+	/**  Mesi di spesa coperti dalla riserva; assente senza uscite. */
+	emergency_months: number | null,
+	emergency_text: string | null,
+	trend: SavingsPointDto[],
+	rule: string,
+};
+
+/**  Un periodo della tendenza del risparmio. */
+export type SavingsPointDto = {
+	from: string,
+	to: string,
+	label: string,
+	income: MoneyDto,
+	expenses: MoneyDto,
+	saved: MoneyDto,
+	/**  Risparmio sulle entrate in frazione; assente senza entrate positive. */
+	rate: number | null,
+	rate_text: string | null,
+};
+
+export type SavingsRequest = {
+	from: string,
+	to: string,
+	/**  Periodi della tendenza, riferimento compreso (1–24, default 12). */
+	months?: number,
+};
+
+export type ScheduleDeleteRequest = {
+	id: string,
+	from: string,
+	months: number,
+};
+
+/**  Calendario di scadenze e ricorrenze. */
+export type ScheduleDto = {
+	/**  Data di riferimento degli stati di imminenza. */
+	as_of: string,
+	from: string,
+	to: string,
+	months: number,
+	horizon_days: number,
+	entries: ScheduleEntryDto[],
+	months_detail: ScheduleMonthDto[],
+	kind_totals: ScheduleKindTotalDto[],
+	total: MoneyDto,
+	overdue: number,
+	due: number,
+	future: number,
+	/**  Regola con cui il motore assegna il tipo. */
+	kind_rule: string,
+	/**  Regola con cui il motore rileva gli abbonamenti. */
+	detection_rule: string,
+};
+
+/**  Una voce del calendario di scadenze e ricorrenze. */
+export type ScheduleEntryDto = {
+	id: string,
+	/**  Identificativo della voce in archivio (per modifiche e cancellazioni). */
+	item_id: string,
+	name: string,
+	date: string,
+	amount: MoneyDto,
+	cadence: string,
+	cadence_label: string,
+	kind: string,
+	kind_label: string,
+	state: string,
+	state_label: string,
+	category: string | null,
+	/**  `schedule` per una voce in archivio, `detected` per un abbonamento. */
+	source: string,
+};
+
+/**  Totale per tipo di scadenza. */
+export type ScheduleKindTotalDto = {
+	kind: string,
+	kind_label: string,
+	total: MoneyDto,
+	count: number,
+};
+
+/**  Un mese del calendario, anche quando è vuoto. */
+export type ScheduleMonthDto = {
+	month: string,
+	label: string,
+	entries: ScheduleEntryDto[],
+	total: MoneyDto,
+};
+
+export type ScheduleRequest = {
+	from: string,
+	months: number,
+};
+
+export type ScheduleSetRequest = {
+	name: string,
+	amount: MoneyDto,
+	next_on: string,
+	/**  `once`, `weekly`, `monthly`, `quarterly` o `yearly`. */
+	cadence: string,
+	/**  Se assente, il motore usa il primo conto patrimoniale. */
+	account_id: string | null,
+	category_id: string | null,
+	automatic: boolean,
+	/**  Periodo da restituire dopo la modifica. */
+	from: string,
+	months: number,
+};
+
+/**  Contributi: latente, realizzato per lotto e proventi incassati. */
+export type SecurityCardContributionsDto = {
+	unrealized_gain: MoneyDto,
+	realized_gain: MoneyDto,
+	income: MoneyDto,
+	total: MoneyDto,
+};
+
+/**  Scheda completa di uno strumento. */
+export type SecurityCardDto = {
+	as_of: string,
+	base: string,
+	security: SecurityCardSecurityDto,
+	position: SecurityCardPositionDto,
+	contributions: SecurityCardContributionsDto,
+	lots: SecurityCardLotDto[],
+	movements: SecurityCardMovementDto[],
+	prices: SecurityCardPriceDto[],
+	/**  Strumenti selezionabili, in ordine di nome. */
+	securities: SecurityCardOptionDto[],
+	rule: string,
+	missing: string[],
+};
+
+/**  Lotto aperto o chiuso con il suo realizzato. */
+export type SecurityCardLotDto = {
+	id: string,
+	account: string,
+	acquired_on: string,
+	quantity_open: string,
+	quantity_disposed: string,
+	unit_cost: string,
+	cost_currency: string,
+	cost: MoneyDto,
+	market_value: MoneyDto,
+	unrealized_gain: MoneyDto,
+	realized_gain: MoneyDto,
+	status: string,
+};
+
+/**  Movimento ricostruito dai dati dello strumento. */
+export type SecurityCardMovementDto = {
+	on: string,
+	kind: string,
+	quantity: string | null,
+	unit_price: string | null,
+	amount: MoneyDto,
+	memo: string,
+};
+
+/**  Scelta dello strumento nella scheda. */
+export type SecurityCardOptionDto = {
+	id: string,
+	label: string,
+};
+
+/**  Posizione dello strumento alla data. */
+export type SecurityCardPositionDto = {
+	quantity: string,
+	average_cost: string,
+	price: string,
+	price_on: string | null,
+	priced: boolean,
+	cost: MoneyDto,
+	market_value: MoneyDto,
+	unrealized_gain: MoneyDto,
+	weight: string,
+};
+
+/**  Prezzo datato dello strumento. */
+export type SecurityCardPriceDto = {
+	on: string,
+	value: string,
+};
+
+export type SecurityCardRequest = {
+	security_id: string,
+	as_of: string,
+};
+
+/**  Anagrafica dello strumento nella scheda. */
+export type SecurityCardSecurityDto = {
+	id: string,
+	name: string,
+	kind: string,
+	kind_label: string,
+	ticker: string | null,
+	isin: string | null,
+	currency: string,
+	ter: string | null,
 };
 
 /**  Anagrafica essenziale di uno strumento finanziario. */
@@ -1118,11 +3321,113 @@ export type SecurityOperationKind = "buy" | "sell" |
  */
 "swap" | "dividend" | "coupon" | "split" | "fee" | "transfer";
 
+/**  Una operazione titoli del registro. */
+export type SecurityOperationRowDto = {
+	id: string,
+	on: string,
+	kind: string,
+	kind_label: string,
+	security_id: string,
+	security_name: string,
+	security_currency: string,
+	account: string,
+	quantity: string | null,
+	unit_price: string | null,
+	ratio: string | null,
+	amount: MoneyDto,
+	fees: MoneyDto | null,
+	memo: string,
+	entry_id: string | null,
+};
+
+/**  Registro delle operazioni del periodo. */
+export type SecurityOperationsDto = {
+	from: string,
+	to: string,
+	base: string,
+	rows: SecurityOperationRowDto[],
+	kinds: SecurityCardOptionDto[],
+	accounts: SecurityCardOptionDto[],
+	securities: SecurityCardOptionDto[],
+	range: string | null,
+	ranges: SecurityOperationsRangeDto[],
+	matching: number,
+	limit: number,
+	truncated: boolean,
+	purchase_total: MoneyDto,
+	sale_total: MoneyDto,
+	income_total: MoneyDto,
+	fees_total: MoneyDto,
+	empty: string | null,
+	rule: string,
+	missing: string[],
+};
+
+export type SecurityOperationsRangeDto = {
+	id: string,
+	from: string,
+	to: string,
+};
+
+export type SecurityOperationsRequest = {
+	from: string,
+	to: string,
+	kind: string | null,
+	account_id: string | null,
+	security_id: string | null,
+	/**  Periodo ampio scelto in pagina: `year`, `last12`, `previous`. */
+	range: string | null,
+};
+
 /**  Impostazioni di sicurezza persistite nell'archivio. */
 export type SecurityStateDto = {
 	auto_lock_minutes: number,
 	privacy_mode: boolean,
 	password_min_length: number,
+	/**  Falso quando l'archivio è in chiaro e si apre senza password. */
+	encrypted: boolean,
+};
+
+/**  Un lotto aperto nella simulazione. */
+export type SellLineDto = {
+	name: string,
+	account: string,
+	acquired_on: string,
+	quantity: string,
+	market_value: MoneyDto,
+	cost: MoneyDto,
+	/**  Positivo = plusvalenza latente, negativo = minusvalenza latente. */
+	gain: MoneyDto,
+	priced: boolean,
+};
+
+/**  Simulazione della vendita di tutte le posizioni aperte. */
+export type SellSimulatorDto = {
+	year: number,
+	as_of: string,
+	base: string,
+	lines: SellLineDto[],
+	lots: number,
+	total_value: MoneyDto,
+	total_cost: MoneyDto,
+	net_latent: MoneyDto,
+	latent_gains: MoneyDto,
+	latent_losses: MoneyDto,
+	prior_losses: CarryLossDto[],
+	compensable_loss: MoneyDto | null,
+	taxable_gain: MoneyDto | null,
+	tax_due: MoneyDto | null,
+	net_after_tax: MoneyDto | null,
+	rate: string | null,
+	rule_info: TaxRuleInfoDto,
+	rule: string,
+	empty: boolean,
+	missing: string[],
+};
+
+/**  FIS-3 — richiesta del simulatore «se vendo oggi». */
+export type SellSimulatorRequest = {
+	as_of: string,
 };
 
 /**  Conto economico del periodo. */
@@ -1134,6 +3439,36 @@ export type StatementDto = {
 	net: MoneyDto,
 	/**  Risparmio sul reddito in percentuale, es. «18,4%». */
 	savings_rate: string,
+};
+
+/**  Un tag applicato a una categoria. */
+export type TagRefDto = {
+	id: string,
+	name: string,
+};
+
+/**  Totale di un tag: somma delle categorie taggate. */
+export type TagTotalDto = {
+	id: string,
+	name: string,
+	categories: number,
+	entries: number,
+	total: MoneyDto,
+};
+
+/**  Fonte e stato della regola fiscale dichiarata in pagina (§3.7, ADR 0006). */
+export type TaxRuleInfoDto = {
+	year: number,
+	/**  `verified`, `unverified` oppure `missing`. */
+	status: string,
+	source: string | null,
+	verified_on: string | null,
+	verified_by: string | null,
+	notes: string | null,
+	/**  Aliquote come decimale grezzo: 0,26 è il 26%. */
+	capital_gains_rate: string | null,
+	stamp_duty_rate: string | null,
+	ivafe_rate: string | null,
 };
 
 /**  Costo dei fondi: copertura esplicita, nessuna stima per i titoli senza TER. */
@@ -1176,6 +3511,11 @@ export type UpdateTransaction = {
 	splits?: TransactionSplitInput[],
 };
 
+export type VaultStateDto = {
+	exists: boolean,
+	encrypted: boolean,
+};
+
 /**  Patrimonio dettagliato. */
 export type WealthDto = {
 	as_of: string,
@@ -1203,4 +3543,81 @@ export type WealthHistoryPointDto = {
 	assets: MoneyDto,
 	liabilities: MoneyDto,
 	asset_items: AssetDto[],
+};
+
+/**  Una barra gia formattata per la UI (decimali canonici, data ISO). */
+export type YahooBarDto = {
+	date: string,
+	open: string | null,
+	high: string | null,
+	low: string | null,
+	close: string,
+	adj_close: string | null,
+	volume: number | null,
+};
+
+/**
+ *  Esito dell'import delle quotazioni: il bundle aggiornato e i metadati della
+ *  risposta Yahoo. `imported` conta le chiusure scritte con fonte
+ *  `Yahoo Finance`; i prezzi manuali o CSV restano separati e hanno priorità.
+ */
+export type YahooPriceImportDto = {
+	bundle: DemoBundle,
+	source: string,
+	symbol: string,
+	currency: string,
+	from: string,
+	to: string,
+	fetched_at: string,
+	imported: number,
+	cache_status: string,
+	cache_age_seconds: number | null,
+	warning: string | null,
+};
+
+/**
+ *  Richiesta di import delle chiusure giornaliere Yahoo per uno strumento.
+ *  Il simbolo viene dal ticker dello strumento; nessun simbolo viene inventato
+ *  dal frontend.
+ */
+export type YahooPriceImportRequest = {
+	consent: boolean,
+	security_id: string,
+	from: string,
+	to: string,
+};
+
+/**  Serie storica pronta per il consumo UI: nessun calcolo nel frontend. */
+export type YahooSeriesDto = {
+	symbol: string,
+	currency: string | null,
+	interval: string,
+	source: string,
+	fetched_at: string,
+	updated_on: string,
+	cache_status: string,
+	cache_age_seconds: number | null,
+	warning: string | null,
+	count: number,
+	first_date: string,
+	last_date: string,
+	first_close: string,
+	last_close: string,
+	min_close: string,
+	max_close: string,
+	/**  Variazione sull'intero periodo, gia in percentuale (`12,3%`). */
+	change_percent: string,
+	bars: YahooBarDto[],
+};
+
+/**
+ *  Richiesta di una serie storica Yahoo Finance. Il simbolo e configurabile;
+ *  `ttl_seconds` e opzionale (default 900) e non viene salvato nel vault.
+ */
+export type YahooSeriesRequest = {
+	consent: boolean,
+	symbol: string,
+	range: string,
+	interval: string,
+	ttl_seconds: number | null,
 };

@@ -6,9 +6,10 @@ interface UnlockProps {
   onUnlock: (password: string) => Promise<void>;
   onRecover: (recoveryKey: string, newPassword: string) => Promise<void>;
   onDemo: () => void;
+  vaultState: { exists: boolean; encrypted: boolean } | null;
 }
 
-export function Unlock({ onUnlock, onRecover, onDemo }: UnlockProps) {
+export function Unlock({ onUnlock, onRecover, onDemo, vaultState }: UnlockProps) {
   const [mode, setMode] = useState<"password" | "recovery">("password");
   const [password, setPassword] = useState("");
   const [recoveryKey, setRecoveryKey] = useState("");
@@ -17,15 +18,17 @@ export function Unlock({ onUnlock, onRecover, onDemo }: UnlockProps) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const plaintext = vaultState?.exists === true && vaultState.encrypted === false;
+
   const submit = async () => {
-    if (password.length < 8) {
+    if (!plaintext && password.length < 8) {
       setError(tr("La password deve avere almeno 8 caratteri."));
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await onUnlock(password);
+      await onUnlock(plaintext ? "" : password);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : tr("Sblocco non riuscito"));
     } finally {
@@ -77,10 +80,21 @@ export function Unlock({ onUnlock, onRecover, onDemo }: UnlockProps) {
           <h1 className="hero-figure mt-14 max-w-[13ch] text-[56px] leading-[1.02] lg:text-[68px]">
             {it.unlock.title}
           </h1>
-          <p className="mt-6 max-w-[46ch] text-[15px] leading-relaxed text-ink-2">{it.unlock.lead}</p>
+          <p className="mt-6 max-w-[46ch] text-[15px] leading-relaxed text-ink-2">
+            {plaintext
+              ? tr("Cifra apre un archivio locale in chiaro sul tuo computer. Nessun account, nessun cloud, nessuna telemetria: i dati restano sul dispositivo.")
+              : it.unlock.lead}
+          </p>
 
           <ul className="mt-12 max-w-[52ch] space-y-3">
-            {[it.unlock.fact1, it.unlock.fact2, it.unlock.fact3].map((fact) => (
+            {(plaintext
+              ? [
+                  tr("L'archivio non è cifrato: non serve una password per aprirlo."),
+                  tr("Ogni calcolo finanziario avviene in Rust; l'interfaccia mostra solo risultati."),
+                  tr("Rete spenta per default. Nessun servizio esterno, nessun tracciamento."),
+                ]
+              : [it.unlock.fact1, it.unlock.fact2, it.unlock.fact3]
+            ).map((fact) => (
               <li key={fact} className="flex items-start gap-3 text-[13px] text-ink-2">
                 <span className="mt-0.5 text-brand">
                   <Icon name="check" size={15} />
@@ -97,7 +111,7 @@ export function Unlock({ onUnlock, onRecover, onDemo }: UnlockProps) {
         <div className="w-full max-w-[380px]">
           <div className="panel bg-raised p-6">
             <div className="mb-5 flex items-center gap-2 text-brand">
-              <Icon name={mode === "password" ? "lock" : "key"} size={18} />
+              <Icon name={mode === "password" && !plaintext ? "lock" : plaintext ? "check" : "key"} size={18} />
               <span className="text-[13px] font-semibold text-ink">
                 {mode === "password" ? it.app.local : tr("Recupero archivio")}
               </span>
@@ -105,44 +119,64 @@ export function Unlock({ onUnlock, onRecover, onDemo }: UnlockProps) {
 
             {mode === "password" ? (
               <>
-                <label className="label" htmlFor="password">
-                  {it.unlock.password}
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  className="field mt-2"
-                  value={password}
-                  autoComplete="current-password"
-                  onChange={(event) => {
-                    setPassword(event.target.value);
-                    setError(null);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") void submit();
-                  }}
-                />
-                {error && <p className="mt-2 text-[12px] text-neg">{error}</p>}
-                <button
-                  type="button"
-                  className="btn btn-primary mt-3 w-full justify-center"
-                  onClick={() => void submit()}
-                  disabled={busy}
-                >
-                  {busy ? tr("Sblocco in corso…") : it.unlock.open}
-                  <Icon name="arrowRight" size={15} />
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost mt-2 w-full justify-center text-[12px]"
-                  onClick={() => {
-                    setMode("recovery");
-                    setError(null);
-                  }}
-                >
-                  <Icon name="key" size={14} />
-                  {it.unlock.recovery}
-                </button>
+                {plaintext ? (
+                  <>
+                    <p className="mb-3 text-[12px] leading-relaxed text-muted">
+                      {tr("Questo archivio non è cifrato: si apre senza password.")}
+                    </p>
+                    {error && <p className="mb-2 text-[12px] text-neg">{error}</p>}
+                    <button
+                      type="button"
+                      className="btn btn-primary w-full justify-center"
+                      onClick={() => void submit()}
+                      disabled={busy}
+                    >
+                      {busy ? tr("Apertura in corso…") : tr("Apri senza password")}
+                      <Icon name="arrowRight" size={15} />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <label className="label" htmlFor="password">
+                      {it.unlock.password}
+                    </label>
+                    <input
+                      id="password"
+                      type="password"
+                      className="field mt-2"
+                      value={password}
+                      autoComplete="current-password"
+                      onChange={(event) => {
+                        setPassword(event.target.value);
+                        setError(null);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") void submit();
+                      }}
+                    />
+                    {error && <p className="mt-2 text-[12px] text-neg">{error}</p>}
+                    <button
+                      type="button"
+                      className="btn btn-primary mt-3 w-full justify-center"
+                      onClick={() => void submit()}
+                      disabled={busy}
+                    >
+                      {busy ? tr("Sblocco in corso…") : it.unlock.open}
+                      <Icon name="arrowRight" size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost mt-2 w-full justify-center text-[12px]"
+                      onClick={() => {
+                        setMode("recovery");
+                        setError(null);
+                      }}
+                    >
+                      <Icon name="key" size={14} />
+                      {it.unlock.recovery}
+                    </button>
+                  </>
+                )}
               </>
             ) : (
               <>

@@ -128,6 +128,7 @@ fn map_security(row: &Row<'_>) -> rusqlite::Result<Security> {
         asset_class: row.get("asset_class")?,
         region: row.get("region")?,
         sector: row.get("sector")?,
+        issuer: row.get("issuer")?,
     })
 }
 
@@ -223,8 +224,8 @@ fn map_lot_transfer(row: &Row<'_>) -> rusqlite::Result<LotTransfer> {
 impl Store {
     pub fn insert_security(&mut self, security: &Security) -> Result<(), StoreError> {
         self.connection().execute(
-            "INSERT INTO security (id, isin, ticker, name, kind, currency, ter, domicile, asset_class, region, sector) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+            "INSERT INTO security (id, isin, ticker, name, kind, currency, ter, domicile, asset_class, region, sector, issuer) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             params![
                 security.id.to_string(),
                 security.isin.as_deref(),
@@ -236,7 +237,8 @@ impl Store {
                 security.domicile.as_deref(),
                 security.asset_class.as_deref(),
                 security.region.as_deref(),
-                security.sector.as_deref()
+                security.sector.as_deref(),
+                security.issuer.as_deref()
             ],
         )?;
         Ok(())
@@ -246,7 +248,8 @@ impl Store {
     pub fn update_security(&mut self, security: &Security) -> Result<(), StoreError> {
         self.connection().execute(
             "UPDATE security SET isin = ?2, ticker = ?3, name = ?4, kind = ?5, currency = ?6,
-                ter = ?7, domicile = ?8, asset_class = ?9, region = ?10, sector = ?11
+                ter = ?7, domicile = ?8, asset_class = ?9, region = ?10, sector = ?11,
+                issuer = ?12
              WHERE id = ?1",
             params![
                 security.id.to_string(),
@@ -259,7 +262,8 @@ impl Store {
                 security.domicile.as_deref(),
                 security.asset_class.as_deref(),
                 security.region.as_deref(),
-                security.sector.as_deref()
+                security.sector.as_deref(),
+                security.issuer.as_deref()
             ],
         )?;
         Ok(())
@@ -688,6 +692,50 @@ impl Store {
 
     pub fn latest_price(&self, security: SecurityId) -> Result<Option<PricePoint>, StoreError> {
         self.price_at(security, NaiveDate::MAX)
+    }
+
+    /// Salva (o sostituisce) il costo unitario di riferimento alla data.
+    pub fn upsert_cost_point(&mut self, point: &PricePoint) -> Result<(), StoreError> {
+        self.connection().execute(
+            "INSERT INTO cost_point (security_id, on_date, value, currency, source) \
+             VALUES (?1, ?2, ?3, ?4, ?5) \
+             ON CONFLICT(security_id, on_date, source) DO UPDATE SET \
+             value = excluded.value, currency = excluded.currency",
+            params![
+                point.security_id.to_string(),
+                fmt_date(point.on),
+                point.value.to_string(),
+                point.currency.code(),
+                &point.source
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Costo unitario di riferimento alla data (o l'ultimo precedente).
+    pub fn cost_at(
+        &self,
+        security: SecurityId,
+        on: NaiveDate,
+    ) -> Result<Option<PricePoint>, StoreError> {
+        let mut stmt = self.connection().prepare(
+            "SELECT on_date, value, currency, source FROM cost_point \
+             WHERE security_id = ?1 AND on_date <= ?2 \
+             ORDER BY on_date DESC, source DESC LIMIT 1",
+        )?;
+        let mut rows = stmt.query(params![security.to_string(), fmt_date(on)])?;
+        if let Some(row) = rows.next()? {
+            let currency = parse_currency(&row.get::<_, String>(2)?)?;
+            return Ok(Some(PricePoint {
+                security_id: security,
+                on: parse_date(&row.get::<_, String>(0)?)?,
+                value: parse_decimal(&row.get::<_, String>(1)?)?,
+                currency,
+                source: row.get(3)?,
+                fetched_at: None,
+            }));
+        }
+        Ok(None)
     }
 
     pub fn prices_for(&self, security: SecurityId) -> Result<Vec<PricePoint>, StoreError> {

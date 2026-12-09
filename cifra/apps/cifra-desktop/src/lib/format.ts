@@ -194,6 +194,22 @@ export function formatMonthYear(text: string, locale: Locale = getLocale()): str
   return formatted.charAt(0).toLocaleUpperCase(localeTag(locale)) + formatted.slice(1);
 }
 
+/** «lunedì 30 novembre 2026»: la data in lettere della testata T1. */
+export function formatLongDate(text: string, locale: Locale = getLocale()): string {
+  const date = utcDate(text);
+  if (!date) return text;
+  const formatted = normalized(
+    new Intl.DateTimeFormat(localeTag(locale), {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(date),
+  );
+  return formatted.charAt(0).toLocaleUpperCase(localeTag(locale)) + formatted.slice(1);
+}
+
 /** «dic 2025» / «Dec 2025» per gli assi dei grafici. */
 export function formatMonthShort(text: string, locale: Locale = getLocale()): string {
   const date = utcDate(text);

@@ -9,6 +9,7 @@ import { demo } from "./lib/demo";
 import {
   loadBundle,
   loadSecurity,
+  loadVaultState,
   lockSession,
   recoverWithRecoveryKey,
   setPrivacyMode,
@@ -27,12 +28,36 @@ import {
 import { desktop, isDesktop } from "./lib/tauri";
 import { Billing } from "./screens/Billing";
 import { Overview } from "./screens/Overview";
+import { Agenda } from "./screens/Agenda";
+import { Accounts } from "./screens/Accounts";
+import { Reconciliation } from "./screens/Reconciliation";
+import { Rules } from "./screens/Rules";
+import { Payees } from "./screens/Payees";
+import { Categories } from "./screens/Categories";
+import { Flows } from "./screens/Flows";
+import { Budget } from "./screens/Budget";
+import { Schedule } from "./screens/Schedule";
+import { Compare } from "./screens/Compare";
+import { Savings } from "./screens/Savings";
+import { Cashflow } from "./screens/Cashflow";
+import { Insights } from "./screens/Insights";
+import { Envelopes } from "./screens/Envelopes";
+import { Expenses } from "./screens/Expenses";
+import { Income } from "./screens/Income";
 import { Ledger } from "./screens/Ledger";
 import { Portfolio } from "./screens/Portfolio";
 import { Wealth } from "./screens/Wealth";
 import { Analysis } from "./screens/Analysis";
 import { Reports } from "./screens/Reports";
 import { Planning } from "./screens/Planning";
+import { Fire } from "./screens/Fire";
+import { AnnualTax } from "./screens/AnnualTax";
+import { Realized } from "./screens/Realized";
+import { Declaration } from "./screens/Declaration";
+import { SellSimulator } from "./screens/SellSimulator";
+import { Property } from "./screens/Property";
+import { BondLadder } from "./screens/BondLadder";
+import { Debts } from "./screens/Debts";
 import { Settings } from "./screens/Settings";
 import { Import as ImportScreen } from "./screens/Import";
 
@@ -62,6 +87,7 @@ export interface ScreenProps {
 
 export interface AppProps {
   initialScreen?: ScreenId;
+  initialLeaf?: string;
   initialUnlocked?: boolean;
   initialTheme?: Theme;
   initialDensity?: Density;
@@ -72,6 +98,7 @@ const defaultSecurity: SecurityStateDto = {
   auto_lock_minutes: 5,
   privacy_mode: false,
   password_min_length: 8,
+  encrypted: true,
 };
 
 function readTheme(): Theme {
@@ -85,6 +112,7 @@ function readDensity(): Density {
 
 export function App({
   initialScreen = "overview",
+  initialLeaf,
   initialUnlocked = false,
   initialTheme,
   initialDensity,
@@ -92,11 +120,15 @@ export function App({
 }: AppProps = {}) {
   const [unlocked, setUnlocked] = useState(initialUnlocked);
   const [bundle, setBundle] = useState<DemoBundle>(initialBundle ?? demo);
-  const [leafId, setLeafId] = useState(() => defaultLeafFor(initialScreen));
-  const [periodIndex, setPeriodIndex] = useState(0);
+  const [leafId, setLeafId] = useState(() => initialLeaf ?? defaultLeafFor(initialScreen));
+  // null = periodo scelto non ancora dall'utente: si apre il più recente con dati.
+  const [periodIndex, setPeriodIndex] = useState<number | null>(null);
   const [ledgerQuery, setLedgerQuery] = useState("");
   const [privacy, setPrivacy] = useState(false);
   const [security, setSecurity] = useState<SecurityStateDto>(defaultSecurity);
+  const [vaultState, setVaultState] = useState<{ exists: boolean; encrypted: boolean } | null>(
+    null,
+  );
   const [newRecovery, setNewRecovery] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => initialTheme ?? readTheme());
@@ -134,6 +166,19 @@ export function App({
   const applySecurity = useCallback((state: SecurityStateDto) => {
     setSecurity(state);
     setPrivacy(state.privacy_mode);
+    if (isDesktop()) {
+      setVaultState((previous) => ({
+        exists: previous?.exists ?? true,
+        encrypted: state.encrypted,
+      }));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isDesktop()) return;
+    void loadVaultState()
+      .then(setVaultState)
+      .catch(() => undefined);
   }, []);
 
   const refreshSecurity = useCallback(async () => {
@@ -224,7 +269,9 @@ export function App({
   }, [handlePrivacy, privacy]);
 
   const periods = bundle.periods;
-  const period = periods[Math.min(periodIndex, Math.max(0, periods.length - 1))];
+  const latestWithData = periods.findIndex((entry) => entry.ledger.length > 0);
+  const activePeriod = periodIndex ?? (latestWithData > 0 ? latestWithData : 0);
+  const period = periods[Math.min(activePeriod, Math.max(0, periods.length - 1))];
 
   const commands = useMemo<Command[]>(() => {
     const items: Command[] = leaves.map((entry) => ({
@@ -295,7 +342,14 @@ export function App({
       setUnlocked(true);
       await refreshSecurity();
     };
-    return <Unlock onUnlock={handleUnlock} onRecover={handleRecover} onDemo={() => void enterDemo()} />;
+    return (
+      <Unlock
+        onUnlock={handleUnlock}
+        onRecover={handleRecover}
+        onDemo={() => void enterDemo()}
+        vaultState={vaultState}
+      />
+    );
   }
 
   if (!period) {
@@ -344,10 +398,10 @@ export function App({
           onClick={() => setLeafId(defaultLeafFor("overview"))}
           title={tr("Cifra, torna alla panoramica")}
         >
-          <span className="grid h-7 w-7 place-items-center rounded-[8px] bg-brand text-on-brand">
-            <span className="hero-figure text-[15px] leading-none">C</span>
+          <span className="font-serif text-[20px] font-medium leading-none text-brand-600" aria-hidden="true">
+            C
           </span>
-          <span className="text-[14px] font-semibold tracking-tight">Cifra</span>
+          <span className="font-serif text-[20px] font-medium tracking-tight">Cifra</span>
         </button>
 
         <span className="hidden h-5 w-px bg-line sm:block" />
@@ -359,7 +413,7 @@ export function App({
             <button
               key={division.id}
               type="button"
-              className={`btn btn-ghost h-8 px-2.5 text-[12px] ${activeDivision.id === division.id ? "bg-brand-soft text-brand-strong" : "text-ink-2"}`}
+              className={`flex h-14 items-center border-b-2 px-2 text-[13px] ${activeDivision.id === division.id ? "border-brand-600 text-ink" : "border-transparent text-ink-2 hover:text-ink"}`}
               onClick={() => openDivision(division)}
               aria-current={activeDivision.id === division.id ? "page" : undefined}
             >
@@ -398,12 +452,16 @@ export function App({
           <select
             id="period"
             className="h-8 rounded-[6px] border border-line bg-raised px-2 text-[12px]"
-            value={periodIndex}
+            value={activePeriod}
             onChange={(event) => setPeriodIndex(Number(event.target.value))}
           >
             {periods.map((entry, index) => (
               <option key={entry.start} value={index}>
-                {formatMonthYear(entry.start)}
+                {entry.label === "Ultimi 12 mesi" ||
+                entry.label === "Storico precedente" ||
+                entry.label.startsWith("Anno ")
+                  ? tr(entry.label)
+                  : formatMonthYear(entry.start)}
               </option>
             ))}
           </select>
@@ -454,8 +512,8 @@ export function App({
           <button
             key={leaf.id}
             type="button"
-            className={`btn btn-ghost h-8 shrink-0 px-2.5 text-[12px] ${
-              leafId === leaf.id ? "bg-brand-soft text-brand-strong" : "text-ink-2"
+            className={`flex h-8 shrink-0 items-center gap-1.5 border-b-2 px-2 text-[12px] ${
+              leafId === leaf.id ? "border-brand-600 text-ink" : "border-transparent text-ink-2"
             }`}
             onClick={() => setLeafId(leaf.id)}
             aria-current={leafId === leaf.id ? "page" : undefined}
@@ -473,7 +531,7 @@ export function App({
           data-print="hide"
         >
           <div className="mb-5">
-            <div className="label px-2 pb-2">{tr("Sezione")}</div>
+            <div className="px-2 pb-2 font-serif text-[16px] font-medium">{tr("Sezioni")}</div>
             <ul className="space-y-0.5">
               {activeDivision.leaves.map((leaf) => (
                 <li key={leaf.id}>
@@ -481,10 +539,10 @@ export function App({
                     type="button"
                     onClick={() => setLeafId(leaf.id)}
                     aria-current={leafId === leaf.id ? "page" : undefined}
-                    className={`flex w-full items-center gap-2.5 rounded-[7px] px-2 py-1.5 text-left text-[13px] transition-colors ${
+                    className={`flex w-full items-center gap-2.5 px-2 py-1.5 text-left text-[13px] transition-colors ${
                       leafId === leaf.id
-                        ? "bg-brand-soft font-560 text-brand-strong"
-                        : "text-ink-2 hover:bg-base"
+                        ? "bg-[var(--evidenziatore)] font-[560] text-ink"
+                        : "text-ink-2 hover:text-ink"
                     }`}
                   >
                     <Icon name={leaf.icon} size={16} />
@@ -495,11 +553,13 @@ export function App({
             </ul>
           </div>
 
-          <div className="mt-8 rounded-[8px] border border-line bg-base p-3">
-            <div className="label">{tr("Archivio")}</div>
+          <div className="mt-8 border-t border-line pt-3">
+            <div className="font-serif text-[16px] font-medium">{tr("Archivio")}</div>
             <p className="mt-1 text-[11px] leading-relaxed text-muted">
               {isDesktop()
-                ? tr("Archivio cifrato sul dispositivo.")
+                ? security.encrypted
+                  ? tr("Archivio cifrato sul dispositivo.")
+                  : tr("Archivio in chiaro sul dispositivo.")
                 : tr("Archivio dimostrativo sul server locale.")}
             </p>
             <div className="mt-2 flex items-center gap-1.5 text-[11px] text-pos">
@@ -511,10 +571,45 @@ export function App({
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-[1360px]">
+            {screen !== "overview" &&
+              screen !== "agenda" &&
+              screen !== "accounts" &&
+              screen !== "ledger" &&
+              screen !== "rules" &&
+              screen !== "payees" &&
+              screen !== "categories" &&
+              screen !== "flows" &&
+              screen !== "income" &&
+              screen !== "expenses" &&
+              screen !== "budget" &&
+              screen !== "schedule" &&
+              screen !== "compare" &&
+              screen !== "savings" &&
+              screen !== "cashflow" &&
+              screen !== "insights" &&
+              screen !== "envelopes" &&
+              screen !== "tax" &&
+              screen !== "realized" &&
+              screen !== "sell" &&
+              screen !== "declaration" &&
+              screen !== "wealth" &&
+              screen !== "debts" &&
+              screen !== "reconciliation" &&
+              (screen !== "portfolio" ||
+                (current.section !== "positions" &&
+                  current.section !== "card" &&
+                  current.section !== "operations" &&
+                  current.section !== "lots" &&
+                  current.section !== "performance" &&
+                  current.section !== "allocation" &&
+                  current.section !== "income")) &&
+              screen !== "import" && (
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div>
-                <div className="label">{it.app.demo}</div>
-                <h1 className="mt-1 text-[24px] font-semibold tracking-tight">
+                <div className="text-[12px] text-muted">
+                  {isDesktop() ? tr("Archivio locale") : it.app.demo}
+                </div>
+                <h1 className="mt-1 font-serif text-[32px] font-medium leading-[1.15] tracking-tight">
                   {activeDivision.label}{" "}
                   <span className="mx-1.5 text-muted" aria-hidden="true">
                     /
@@ -529,17 +624,56 @@ export function App({
                 </span>
               </div>
             </div>
+            )}
 
             <div className="fade-in">
               {screen === "overview" && <Overview {...screenProps} />}
+              {screen === "agenda" && <Agenda {...screenProps} />}
+              {screen === "accounts" && <Accounts {...screenProps} />}
               {screen === "billing" && <Billing {...screenProps} />}
               {screen === "import" && <ImportScreen {...screenProps} />}
-              {screen === "ledger" && <Ledger {...screenProps} query={ledgerQuery} onQuery={setLedgerQuery} />}
+              {screen === "ledger" && (
+                <Ledger
+                  {...screenProps}
+                  query={ledgerQuery}
+                  onQuery={setLedgerQuery}
+                  // Finché c'è solo il demo statico gli ID non esistono nel motore.
+                  live={bundle !== demo}
+                />
+              )}
+              {screen === "rules" && <Rules {...screenProps} />}
+              {screen === "payees" && <Payees {...screenProps} />}
+              {screen === "categories" && <Categories {...screenProps} />}
+              {screen === "flows" && <Flows {...screenProps} />}
+              {screen === "income" && <Income {...screenProps} />}
+              {screen === "expenses" && <Expenses {...screenProps} />}
+              {screen === "budget" && <Budget {...screenProps} />}
+              {screen === "schedule" && <Schedule {...screenProps} />}
+              {screen === "compare" && <Compare {...screenProps} />}
+              {screen === "savings" && <Savings {...screenProps} />}
+              {screen === "cashflow" && <Cashflow {...screenProps} />}
+              {screen === "insights" && <Insights {...screenProps} />}
+              {screen === "envelopes" && <Envelopes {...screenProps} />}
+              {screen === "reconciliation" && <Reconciliation {...screenProps} />}
               {screen === "portfolio" && <Portfolio {...screenProps} />}
               {screen === "wealth" && <Wealth {...screenProps} />}
-              {screen === "reports" && <Reports report={period.report} privacy={privacy} />}
+              {screen === "debts" && <Debts {...screenProps} />}
+              {screen === "reports" && (
+                <Reports
+                  report={period.report}
+                  monthly={period.analysis.monthly}
+                  privacy={privacy}
+                />
+              )}
               {screen === "analysis" && <Analysis {...screenProps} />}
               {screen === "planning" && <Planning {...screenProps} />}
+              {screen === "fire" && <Fire {...screenProps} />}
+              {screen === "tax" && <AnnualTax {...screenProps} />}
+              {screen === "realized" && <Realized {...screenProps} />}
+              {screen === "sell" && <SellSimulator {...screenProps} />}
+              {screen === "declaration" && <Declaration {...screenProps} />}
+              {screen === "property" && <Property {...screenProps} />}
+              {screen === "bond-ladder" && <BondLadder {...screenProps} />}
               {screen === "settings" && <Settings {...screenProps} />}
             </div>
           </div>
@@ -552,10 +686,10 @@ export function App({
       >
         <span className="flex items-center gap-1.5">
           <span className="h-1.5 w-1.5 rounded-full bg-pos" />
-          {tr("Archivio locale sigillato")}
+          {security.encrypted ? tr("Archivio locale sigillato") : tr("Archivio locale in chiaro")}
         </span>
         <span className="hidden sm:inline">{tr("Salvato automaticamente")}</span>
-        <span className="hidden md:inline">{tr("Prezzi dimostrativi · nessuna rete")}</span>
+        <span className="hidden md:inline">{tr("Prezzi locali · nessuna rete")}</span>
         <span className="ml-auto">Cifra 0.1.0</span>
       </footer>
 

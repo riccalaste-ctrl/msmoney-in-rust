@@ -16,12 +16,16 @@ compatibili con un prodotto proprietario; nessuna dipendenza copyleft forte.
 | `rusqlite` | 0.40 (`bundled`, `serialize`) | SQLite incorporato e serializzazione dell'immagine | MIT |
 | `toml` | 0.8 | regole fiscali come dati (`rules/IT/*.toml`) | MIT OR Apache-2.0 |
 | `quick-xml` | 0.37 | parsing CAMT.053 e feed XML BCE | MIT |
-| `ureq` | 2.12 (`tls`) | richiesta HTTPS opt-in del feed BCE (solo `cifra-market`) | MIT OR Apache-2.0 |
+| `calamine` | 0.35 (`chrono`) | lettura in memoria dei rendiconti mensili `.xlsx` importati dall'utente; nessun accesso di rete e nessuna scrittura sul file di origine | MIT |
+| `ureq` | 2.12 (`tls`) | richieste HTTPS opt-in del feed BCE e delle serie Yahoo Finance (solo `cifra-market`, mai dal webview) | MIT OR Apache-2.0 |
 | `argon2` | 0.5 | derivazione della chiave (Argon2id) | MIT OR Apache-2.0 |
 | `chacha20poly1305` | 0.10 | sigillo dell'immagine del database (XChaCha20-Poly1305) | MIT OR Apache-2.0 |
 | `getrandom` | 0.2 | entropia dal sistema operativo | MIT OR Apache-2.0 |
 | `zeroize` | 1 | cancellazione della memoria sensibile | MIT OR Apache-2.0 |
 | `sha2` | 0.10 | impronte di deduplica e hash dell'immagine | MIT OR Apache-2.0 |
+| `jetdb` | 0.4 | lettura delle tabelle Jet 4 dentro gli archivi `.mny` (solo `cifra-import`, in memoria, senza modificare il file) | MIT OR Apache-2.0 |
+| `md-5` | 0.10 | digest del vecchio schema password MSISAM: verifica solo che la password sia vuota, altrimenti rifiuta | MIT OR Apache-2.0 |
+| `sha1` | 0.10 | digest del nuovo schema password MSISAM: verifica solo che la password sia vuota, altrimenti rifiuta | MIT OR Apache-2.0 |
 | `rand_chacha` | 0.3 | generatore deterministico per Monte Carlo | MIT OR Apache-2.0 |
 | `rand_core` | 0.6 | trait del generatore | MIT OR Apache-2.0 |
 | `specta` | 2.0.0-rc.28 | generazione dei tipi TypeScript dai DTO Rust; alternativa scartata: `ts-rs`, che non copre i comandi Tauri né un unico drift check | MIT |

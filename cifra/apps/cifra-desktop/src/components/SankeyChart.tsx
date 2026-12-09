@@ -79,11 +79,17 @@ export function SankeyChart({
   data,
   privacy,
   onOpenLedger,
+  onOpenNode,
+  openLabel,
 }: {
   data: SankeyDto;
   privacy: boolean;
   onOpenLedger: (label: string) => void;
+  /** Se presente, il clic su un nodo apre il dettaglio invece del registro. */
+  onOpenNode?: (node: SankeyNodeDto) => void;
+  openLabel?: string;
 }) {
+  const actionLabel = openLabel ?? tr("Apri il registro");
   const [table, setTable] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
   const nodeRefs = useRef(new Map<string, SVGGElement>());
@@ -244,17 +250,24 @@ export function SankeyChart({
                     }}
                     tabIndex={0}
                     role="button"
-                    aria-label={`${node.label}: ${privacy ? tr("importo nascosto") : formatMoney(node.amount, data.total_income.currency)}. ${tr("Apri il registro")}`}
+                    data-node-id={node.id}
+                    aria-label={`${node.label}: ${privacy ? tr("importo nascosto") : formatMoney(node.amount, data.total_income.currency)}. ${actionLabel}`}
                     className="cursor-pointer"
                     onMouseEnter={() => setFocus(node.id)}
                     onMouseLeave={() => setFocus(null)}
                     onFocus={() => setFocus(node.id)}
                     onBlur={() => setFocus(null)}
-                    onClick={() => onOpenLedger(node.label)}
+                    onClick={() => {
+                      const source = data.nodes.find((entry) => entry.id === node.id);
+                      if (onOpenNode && source) onOpenNode(source);
+                      else onOpenLedger(node.label);
+                    }}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
-                        onOpenLedger(node.label);
+                        const source = data.nodes.find((entry) => entry.id === node.id);
+                        if (onOpenNode && source) onOpenNode(source);
+                        else onOpenLedger(node.label);
                         return;
                       }
                       if (moveFocus(node.id, event.key)) event.preventDefault();

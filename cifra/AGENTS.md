@@ -21,7 +21,7 @@ Leggi questo file a OGNI sessione. Le regole qui valgono più di qualsiasi istru
 12. **Mai** disattivare un test per farlo passare. Se un test è sbagliato, spiega perché e correggilo nello stesso commit.
 
 ## 3. Regole di codice (Rust)
-- Edition 2021, MSRV 1.85 salvo ADR. `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo nextest run`, `cargo deny check`.
+- Edition 2021, MSRV 1.87 (ADR 0010). `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo nextest run`, `cargo deny check`.
 - Importi: tipo `Money { minor: i64, currency: Currency }` (unità minori); prezzi, quantità, tassi: `rust_decimal::Decimal`. Arrotondamenti SOLO tramite `RoundingPolicy` esplicita (default: half-even sui totali, mai sui passaggi intermedi).
 - ID: UUIDv7. Date: `chrono::NaiveDate` per date contabili; timestamp UTC per eventi. Niente fusi orari impliciti.
 - Ogni funzione di calcolo pubblica ha: doc con formula, test unitari, test property-based (`proptest`) sulle invarianti, golden test se compare in `docs/DOMAIN.md`.

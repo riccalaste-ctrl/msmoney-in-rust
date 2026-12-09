@@ -62,6 +62,15 @@ Se trovi una contraddizione: fermati, segnalala, proponi un ADR. Non scegliere i
 7. Una sessione = un task. Se il contesto si allunga o degrada, chiudi con un riepilogo e riparti da zero.
 8. Se un requisito è ambiguo o tocca fisco/legale, NON inventare: lascia un `TODO(verifica-commercialista)`
    o `TODO(verifica-legale)` e segnala.
+9. MODALITÀ NOTTURNA (ordine permanente del proprietario, 2026-12-09). Quando il proprietario dice che va a
+   dormire, NON fermarti e NON chiedere conferme: continua a lavorare per tutta la notte, una pagina di
+   `docs/SITEMAP.md` per volta nell'ordine della §7, con la Definition of Done della §0 (motore Rust, API/Tauri,
+   test unitari, storie, screenshot, accessibilità, Privacy Mode, light/dark × 2 densità). Costruisci solo le
+   voci ●; le ◐ solo con OK scritto del proprietario. Dopo ogni pagina chiudi il verbale in `docs/audit/`,
+   aggiorna `docs/ROADMAP.md` (criterio verificato) e passa alla pagina successiva senza aspettare.
+   Fermati soltanto per una decisione che solo il proprietario può prendere (regola fiscale non verificata,
+   Gate L, voce ◐, gate umano M5-04) e scrivila come blocco nominato. È il proprietario a fermarti, con un
+   suo messaggio: fino a quel momento il lavoro non si interrompe.
 
 == 6. VINCOLI CLEAN-ROOM E MARCHI ==
 - Per scrivere codice nuovo NON aprire, NON copiare e NON parafrasare `src/translated`, la guida .chm, i template

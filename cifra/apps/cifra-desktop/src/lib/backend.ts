@@ -6,13 +6,65 @@ import type { BackupExportDto } from "../bindings.specta";
 import type { AmountParseRequest } from "../bindings.specta";
 import type { BackupRestoreDto } from "../bindings.specta";
 import type { BackupRestoreRequest } from "../bindings.specta";
+import type { ComparisonDto, ComparisonRequest } from "../bindings.specta";
+import type { SavingsDto, SavingsRequest } from "../bindings.specta";
+import type { CashflowDto, CashflowRequest } from "../bindings.specta";
 import type {
   BenchmarkComparisonDto,
   BenchmarkComparisonRequest,
   BenchmarkDto,
   BenchmarkImportRequest,
+  BenchmarkYahooRequest,
+} from "../bindings.specta";
+import type {
+  BondLadderConfigDto,
+  BondLadderDto,
+  BondLadderRequest,
+  BondLadderPlanDto,
+  BondLadderPlanRequest,
+  FireMonteCarloDto,
+  FireMonteCarloRequest,
+  MonteCarloDto,
+  MonteCarloRequest,
+  PortfolioRegisterDto,
+  PortfolioRegisterRequest,
+  AllocationReportDto,
+  AllocationRequest,
+  AnnualTaxDto,
+  AnnualTaxRequest,
+  DeclarationDto,
+  DeclarationRequest,
+  DebtsDto,
+  DebtsRequest,
+  RealizedDto,
+  RealizedRequest,
+  SellSimulatorDto,
+  SellSimulatorRequest,
+  PassiveIncomeDto,
+  PassiveIncomeRequest,
+  LotsRegisterDto,
+  LotsRequest,
+  PerformanceReportDto,
+  PerformanceRequest,
+  SecurityCardDto,
+  SecurityCardRequest,
+  SecurityOperationsDto,
+  SecurityOperationsRequest,
+  PropertyAnalysisDto,
+  PropertyAnalysisRequest,
+  PropertyConfigDto,
+  PropertyPortfolioDto,
+  PropertyPortfolioRequest,
 } from "../bindings.specta";
 import type { InsightSettingsDto } from "../bindings.specta";
+import type {
+  EnvelopeDeleteRequest,
+  EnvelopeSaveRequest,
+  EnvelopesDto,
+  EnvelopesRequest,
+  InsightsDto,
+  InsightsRequest,
+} from "../bindings.specta";
 import type { DemoBundle } from "../bindings.specta";
 import type { ExportFileDto } from "../bindings.specta";
 import type { ConversionInputDto } from "../bindings.specta";
@@ -27,6 +79,9 @@ import type { ImportMappingDto } from "../bindings.specta";
 import type { ImportPreviewDto } from "../bindings.specta";
 import type { ImportResultDto } from "../bindings.specta";
 import type { ImportUndoResultDto } from "../bindings.specta";
+import type { MnyPreviewDto } from "../bindings.specta";
+import type { MifidBankHistoryDto } from "../bindings.specta";
+import type { RendicontiPreviewDto } from "../bindings.specta";
 import type { HistoryActionDto } from "../bindings.specta";
 import type { InsightSilenceRequest } from "../bindings.specta";
 import type { InvoicePayDto } from "../bindings.specta";
@@ -35,9 +90,43 @@ import type { ReconciliationDto } from "../bindings.specta";
 import type { ReconciliationRequest } from "../bindings.specta";
 import type { ReconciliationUpdateRequest } from "../bindings.specta";
 import type { RuleInputDto } from "../bindings.specta";
+import type { CategoriesOverviewDto } from "../bindings.specta";
+import type { FlowEntriesDto } from "../bindings.specta";
+import type { FlowEntriesRequest } from "../bindings.specta";
+import type { FlowsDto } from "../bindings.specta";
+import type { FlowsRequest } from "../bindings.specta";
+import type { BudgetDto } from "../bindings.specta";
+import type { AgendaDto, AgendaRequest } from "../bindings.specta";
+import type { ScheduleDeleteRequest } from "../bindings.specta";
+import type { ScheduleDto } from "../bindings.specta";
+import type { ScheduleRequest } from "../bindings.specta";
+import type { ScheduleSetRequest } from "../bindings.specta";
+import type { BudgetRequest } from "../bindings.specta";
+import type { BudgetSetRequest } from "../bindings.specta";
+import type { ExpensesDto } from "../bindings.specta";
+import type { ExpensesRequest } from "../bindings.specta";
+import type { IncomeOverviewDto } from "../bindings.specta";
+import type { IncomeOverviewRequest } from "../bindings.specta";
+import type { CategoriesRequest } from "../bindings.specta";
+import type { CategoryEssentialRequest } from "../bindings.specta";
+import type { CategoryTagRequest } from "../bindings.specta";
+import type { PayeeMergeDto } from "../bindings.specta";
+import type { PayeeMergeRequest } from "../bindings.specta";
+import type { PayeesDto } from "../bindings.specta";
+import type { PayeesRequest } from "../bindings.specta";
+import type { RuleTestsDto } from "../bindings.specta";
+import type { RuleTestsRequest } from "../bindings.specta";
 import type { SavedLedgerFilterDto } from "../bindings.specta";
 import type { SavedLedgerFilterInput } from "../bindings.specta";
-import type { MoneyDto } from "../bindings.specta";
+import type {
+  MifidAdequacyDto,
+  MifidAdequacyRequest,
+  MifidHistoryDto,
+  MifidLiveDto,
+  MifidReportDto,
+  MoneyDto,
+} from "../bindings.specta";
+import type { LedgerSelectionDto, LedgerSelectionRequest } from "../bindings.specta";
 import type { NewAccountDto } from "../bindings.specta";
 import type { NewTransaction } from "../bindings.specta";
 import type { PriceImportOutcomeDto } from "../bindings.specta";
@@ -48,8 +137,11 @@ import type { RecoveryKeyDto } from "../bindings.specta";
 import type { RecoveryUnlockRequest } from "../bindings.specta";
 import type { ReportExportRequest } from "../bindings.specta";
 import type { SecurityStateDto } from "../bindings.specta";
+import type { VaultStateDto } from "../bindings.specta";
 import type { SecurityOperationInput } from "../bindings.specta";
 import type { UpdateTransaction } from "../bindings.specta";
+import type { YahooPriceImportDto, YahooPriceImportRequest } from "../bindings.specta";
+import type { YahooSeriesDto, YahooSeriesRequest } from "../bindings.specta";
 import { demo } from "./demo";
 import { messageForPayload } from "./errors";
 import { tr } from "./i18n";
@@ -66,6 +158,11 @@ export interface ImportCommitRequest extends ImportRequest {
   profile_name: string | null;
 }
 
+export interface MnyImportRequest {
+  file_name: string;
+  content_base64: string;
+}
+
 export class BackendError extends Error {}
 
 async function post<T>(path: string, body: unknown): Promise<T> {
@@ -76,6 +173,27 @@ async function post<T>(path: string, body: unknown): Promise<T> {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
+  } catch {
+    throw new BackendError(
+      tr(
+        "Server di anteprima non raggiungibile. Avvia `cargo run -p cifra-api --bin dev_server` e riprova.",
+      ),
+    );
+  }
+  const payload = (await response.json().catch(() => null)) as
+    | { code?: string; error?: string }
+    | T
+    | null;
+  if (!response.ok) {
+    throw new BackendError(messageForPayload(payload));
+  }
+  return payload as T;
+}
+
+async function get<T>(path: string): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path);
   } catch {
     throw new BackendError(
       tr(
@@ -115,6 +233,30 @@ export async function commitImport(request: ImportCommitRequest): Promise<Import
   return post<ImportResultDto>("/api/import/commit", request);
 }
 
+export async function previewMnyImport(request: MnyImportRequest): Promise<MnyPreviewDto> {
+  if (isDesktop()) return desktop.mnyImportPreview(request);
+  return post<MnyPreviewDto>("/api/import/mny/preview", request);
+}
+
+export async function commitMnyImport(request: MnyImportRequest): Promise<ImportResultDto> {
+  if (isDesktop()) return desktop.mnyImportCommit(request);
+  return post<ImportResultDto>("/api/import/mny/commit", request);
+}
+
+export async function previewRendicontiImport(
+  request: MnyImportRequest,
+): Promise<RendicontiPreviewDto> {
+  if (isDesktop()) return desktop.rendicontiImportPreview(request);
+  return post<RendicontiPreviewDto>("/api/import/rendiconti/preview", request);
+}
+
+export async function commitRendicontiImport(
+  request: MnyImportRequest,
+): Promise<ImportResultDto> {
+  if (isDesktop()) return desktop.rendicontiImportCommit(request);
+  return post<ImportResultDto>("/api/import/rendiconti/commit", request);
+}
+
 export async function listImportBatches(): Promise<ImportBatchDto[]> {
   if (isDesktop()) return desktop.importBatches();
   try {
@@ -150,6 +292,244 @@ export async function saveRule(request: RuleInputDto): Promise<CategoryRuleDto[]
 export async function deleteRule(id: string): Promise<CategoryRuleDto[]> {
   if (isDesktop()) return desktop.ruleDelete({ id });
   return post<CategoryRuleDto[]>("/api/rules/delete", { id });
+}
+
+/** Anagrafica dei beneficiari con totali e duplicati suggeriti dal motore. */
+export async function payees(request: PayeesRequest): Promise<PayeesDto> {
+  if (isDesktop()) return desktop.payees(request);
+  return post<PayeesDto>("/api/payees", request);
+}
+
+/** Unisce due beneficiari: le scritture passano a quello tenuto. */
+export async function payeeMerge(request: PayeeMergeRequest): Promise<PayeeMergeDto> {
+  if (isDesktop()) return desktop.payeeMerge(request);
+  return post<PayeeMergeDto>("/api/payees/merge", request);
+}
+
+/** Calendario di scadenze e ricorrenze: voci, mesi con totali, tipi e stati. */
+export async function schedule(request: ScheduleRequest): Promise<ScheduleDto> {
+  if (isDesktop()) return desktop.schedule(request);
+  return post<ScheduleDto>("/api/schedule", request);
+}
+
+/**
+ * L'Agenda del giorno: scadenze entro trenta giorni, conti da riconciliare,
+ * import in bozza e dati vecchi, con conteggi e dichiarazioni del motore.
+ */
+export async function agenda(request: AgendaRequest): Promise<AgendaDto> {
+  if (isDesktop()) return desktop.agenda(request);
+  return post<AgendaDto>("/api/agenda", request);
+}
+
+/**
+ * Il registro del portafoglio alla data: righe, pesi, P/L e filtri applicati
+ * dal motore, con la dichiarazione del registro vuoto e del limite di righe.
+ */
+export async function portfolioRegister(
+  request: PortfolioRegisterRequest,
+): Promise<PortfolioRegisterDto> {
+  if (isDesktop()) return desktop.portfolioRegister(request);
+  return post<PortfolioRegisterDto>("/api/portfolio/register", request);
+}
+
+export async function securityCard(
+  request: SecurityCardRequest,
+): Promise<SecurityCardDto> {
+  if (isDesktop()) return desktop.securityCard(request);
+  return post<SecurityCardDto>("/api/securities/card", request);
+}
+
+export async function investmentIncome(
+  request: PassiveIncomeRequest,
+): Promise<PassiveIncomeDto> {
+  if (isDesktop()) return desktop.investmentIncome(request);
+  return post<PassiveIncomeDto>("/api/portfolio/income", request);
+}
+
+export async function annualTax(
+  request: AnnualTaxRequest,
+): Promise<AnnualTaxDto> {
+  if (isDesktop()) return desktop.annualTax(request);
+  return post<AnnualTaxDto>("/api/tax/annual", request);
+}
+
+/**
+ * FIS-2 — Plus e minusvalenze: righe di scarico, risultato latente e
+ * minusvalenze riportabili con scadenza dal motore.
+ */
+export async function realized(request: RealizedRequest): Promise<RealizedDto> {
+  if (isDesktop()) return desktop.realized(request);
+  return post<RealizedDto>("/api/tax/realized", request);
+}
+
+/**
+ * FIS-3 — Simulatore «se vendo oggi»: lotti aperti, imposta stimata e netto
+ * arrivano dal motore, così come la compensazione dei riporti.
+ */
+export async function sellSimulator(
+  request: SellSimulatorRequest,
+): Promise<SellSimulatorDto> {
+  if (isDesktop()) return desktop.sellSimulator(request);
+  return post<SellSimulatorDto>("/api/tax/sell-simulator", request);
+}
+
+/**
+ * PAT-6 — Debiti e prestiti: stato, piano e simulazioni dal motore.
+ */
+export async function debts(request: DebtsRequest): Promise<DebtsDto> {
+  if (isDesktop()) return desktop.debts(request);
+  return post<DebtsDto>("/api/debts", request);
+}
+
+/**
+ * FIS-4 — Prospetto di supporto alla dichiarazione: righe per quadro,
+ * riporti e dati mancanti arrivano dal motore.
+ */
+export async function declaration(
+  request: DeclarationRequest,
+): Promise<DeclarationDto> {
+  if (isDesktop()) return desktop.declaration(request);
+  return post<DeclarationDto>("/api/tax/declaration", request);
+}
+
+export async function allocationReport(
+  request: AllocationRequest,
+): Promise<AllocationReportDto> {
+  if (isDesktop()) return desktop.allocation(request);
+  return post<AllocationReportDto>("/api/portfolio/allocation", request);
+}
+
+export async function performanceReport(
+  request: PerformanceRequest,
+): Promise<PerformanceReportDto> {
+  if (isDesktop()) return desktop.performance(request);
+  return post<PerformanceReportDto>("/api/portfolio/performance", request);
+}
+
+export async function securityLots(
+  request: LotsRequest,
+): Promise<LotsRegisterDto> {
+  if (isDesktop()) return desktop.securityLots(request);
+  return post<LotsRegisterDto>("/api/securities/lots", request);
+}
+
+export async function securityOperations(
+  request: SecurityOperationsRequest,
+): Promise<SecurityOperationsDto> {
+  if (isDesktop()) return desktop.securityOperations(request);
+  return post<SecurityOperationsDto>("/api/securities/operations", request);
+}
+
+export async function securityLotsDesktop(
+  request: LotsRequest,
+): Promise<LotsRegisterDto> {
+  return desktop.securityLots(request);
+}
+
+/** Aggiunge una scadenza e restituisce il calendario aggiornato. */
+export async function scheduleSet(request: ScheduleSetRequest): Promise<ScheduleDto> {
+  if (isDesktop()) return desktop.scheduleSet(request);
+  return post<ScheduleDto>("/api/schedule/set", request);
+}
+
+/** Cancella una scadenza e restituisce il calendario aggiornato. */
+export async function scheduleDelete(request: ScheduleDeleteRequest): Promise<ScheduleDto> {
+  if (isDesktop()) return desktop.scheduleDelete(request);
+  return post<ScheduleDto>("/api/schedule/delete", request);
+}
+
+/** Confronto fra due periodi per categoria: somme, differenze e percentuali dal motore. */
+export async function compare(request: ComparisonRequest): Promise<ComparisonDto> {
+  if (isDesktop()) return desktop.compare(request);
+  return post<ComparisonDto>("/api/compare", request);
+}
+
+/** Risparmio del periodo, riserva in mesi e tendenza, calcolati dal motore. */
+export async function cashflow(request: CashflowRequest): Promise<CashflowDto> {
+  if (isDesktop()) return desktop.cashflow(request);
+  return post<CashflowDto>("/api/cashflow", request);
+}
+
+export async function savings(request: SavingsRequest): Promise<SavingsDto> {
+  if (isDesktop()) return desktop.savings(request);
+  return post<SavingsDto>("/api/savings", request);
+}
+
+/** Riepilogo budget mensile o annuale: righe, totali, conteggi e avvisi. */
+export async function budget(request: BudgetRequest): Promise<BudgetDto> {
+  if (isDesktop()) return desktop.budget(request);
+  return post<BudgetDto>("/api/budget", request);
+}
+
+/** Inserisce o aggiorna un budget e restituisce il riepilogo aggiornato. */
+export async function budgetSet(request: BudgetSetRequest): Promise<BudgetDto> {
+  if (isDesktop()) return desktop.budgetSet(request);
+  return post<BudgetDto>("/api/budget/set", request);
+}
+
+/** Uscite del periodo: categorie, essenziali, fisse e beneficiari dal motore. */
+export async function expenses(request: ExpensesRequest): Promise<ExpensesDto> {
+  if (isDesktop()) return desktop.expenses(request);
+  return post<ExpensesDto>("/api/expenses/overview", request);
+}
+
+/** Entrate per fonte e stagionalità: fonti, serie e ricorrenza dal motore. */
+export async function incomeOverview(
+  request: IncomeOverviewRequest,
+): Promise<IncomeOverviewDto> {
+  if (isDesktop()) return desktop.incomeOverview(request);
+  return post<IncomeOverviewDto>("/api/income/overview", request);
+}
+
+/** Sankey del periodo e confronto col periodo precedente, dal motore. */
+export async function flows(request: FlowsRequest): Promise<FlowsDto> {
+  if (isDesktop()) return desktop.flows(request);
+  return post<FlowsDto>("/api/flows", request);
+}
+
+/** Movimenti che compongono un nodo del Sankey: drill-down dal grafico. */
+export async function flowEntries(request: FlowEntriesRequest): Promise<FlowEntriesDto> {
+  if (isDesktop()) return desktop.flowEntries(request);
+  return post<FlowEntriesDto>("/api/flows/entries", request);
+}
+
+/** Albero delle categorie, totali e suggerimenti calcolati dal motore. */
+export async function categoriesOverview(
+  request: CategoriesRequest,
+): Promise<CategoriesOverviewDto> {
+  if (isDesktop()) return desktop.categoriesOverview(request);
+  return post<CategoriesOverviewDto>("/api/categories/overview", request);
+}
+
+/** Essenziale o discrezionale: la modifica la applica il motore. */
+export async function categoryEssential(
+  request: CategoryEssentialRequest,
+): Promise<CategoriesOverviewDto> {
+  if (isDesktop()) return desktop.categoryEssential(request);
+  return post<CategoriesOverviewDto>("/api/categories/essential", request);
+}
+
+/** Assegna o toglie un tag: il tag si crea per nome nel motore. */
+export async function categoryTag(request: CategoryTagRequest): Promise<CategoriesOverviewDto> {
+  if (isDesktop()) return desktop.categoryTag(request);
+  return post<CategoriesOverviewDto>("/api/categories/tag", request);
+}
+
+/**
+ * Mette le regole alla prova sui movimenti reali: esiti, spiegazioni e
+ * conteggi li calcola il motore.
+ */
+export async function ruleTests(request: RuleTestsRequest): Promise<RuleTestsDto> {
+  if (isDesktop()) return desktop.ruleTests(request);
+  return post<RuleTestsDto>("/api/rules/tests", request);
+}
+
+/** Somma di una selezione di righe: la calcola il motore, non il front-end. */
+export async function ledgerSelection(
+  request: LedgerSelectionRequest,
+): Promise<LedgerSelectionDto> {
+  if (isDesktop()) return desktop.ledgerSelection(request);
+  return post<LedgerSelectionDto>("/api/ledger/selection", request);
 }
 
 export async function loadLedgerFilters(): Promise<SavedLedgerFilterDto[]> {
@@ -258,6 +638,48 @@ export async function fetchYahooRates(
   return post<FxHistoryResultDto>("/api/currency/fetch-yahoo", request);
 }
 
+export async function runYahooSeries(request: YahooSeriesRequest): Promise<YahooSeriesDto> {
+  if (isDesktop()) return desktop.yahooSeries(request);
+  return post<YahooSeriesDto>("/api/market/yahoo-series", request);
+}
+
+export async function importYahooPrices(
+  request: YahooPriceImportRequest,
+): Promise<YahooPriceImportDto> {
+  if (isDesktop()) return desktop.importYahooPrices(request);
+  return post<YahooPriceImportDto>("/api/market/yahoo-prices", request);
+}
+
+export async function runMifidReport(year: number): Promise<MifidReportDto> {
+  if (isDesktop()) return desktop.mifidReport(year);
+  return post<MifidReportDto>("/api/reports/mifid", { year });
+}
+
+export async function runMifidHistory(asOf: string): Promise<MifidHistoryDto> {
+  if (isDesktop()) return desktop.mifidHistory(asOf);
+  return post<MifidHistoryDto>("/api/reports/mifid-history", { as_of: asOf });
+}
+
+/** Confronto MiFID con la banca, persistito nell'archivio (non nel webview). */
+export async function loadMifidBankHistory(): Promise<MifidBankHistoryDto | null> {
+  if (isDesktop()) return desktop.mifidBankHistory();
+  return get<MifidBankHistoryDto>("/api/reports/mifid-bank");
+}
+
+export async function saveMifidBankHistory(
+  request: MifidBankHistoryDto,
+): Promise<MifidBankHistoryDto> {
+  if (isDesktop()) return desktop.setMifidBankHistory(request);
+  return post<MifidBankHistoryDto>("/api/reports/mifid-bank", request);
+}
+
+export async function runMifidAdequacy(
+  request: MifidAdequacyRequest,
+): Promise<MifidAdequacyDto> {
+  if (isDesktop()) return desktop.mifidAdequacy(request);
+  return post<MifidAdequacyDto>("/api/planning/mifid-adequacy", request);
+}
+
 export async function saveSecurityPrice(input: PriceInputDto): Promise<DemoBundle> {
   if (isDesktop()) return desktop.securityPrice(input);
   return post<DemoBundle>("/api/securities/price", input);
@@ -288,11 +710,104 @@ export async function importBenchmark(
   return post<BenchmarkDto>("/api/benchmarks/import", request);
 }
 
+export async function importBenchmarkFromYahoo(
+  request: BenchmarkYahooRequest,
+): Promise<BenchmarkDto> {
+  if (isDesktop()) return desktop.benchmarkImportYahoo(request);
+  return post<BenchmarkDto>("/api/benchmarks/yahoo", request);
+}
+
 export async function compareBenchmark(
   request: BenchmarkComparisonRequest,
 ): Promise<BenchmarkComparisonDto> {
   if (isDesktop()) return desktop.benchmarkCompare(request);
   return post<BenchmarkComparisonDto>("/api/benchmarks/compare", request);
+}
+
+export async function runBondLadder(
+  request: BondLadderRequest,
+): Promise<BondLadderDto> {
+  if (isDesktop()) return desktop.bondLadder(request);
+  return post<BondLadderDto>("/api/bonds/ladder", request);
+}
+
+export async function runMonteCarlo(
+  request: MonteCarloRequest,
+): Promise<MonteCarloDto> {
+  if (isDesktop()) return desktop.monteCarlo(request);
+  return post<MonteCarloDto>("/api/planning/monte-carlo", request);
+}
+
+export async function runFireMonteCarlo(
+  request: FireMonteCarloRequest,
+): Promise<FireMonteCarloDto> {
+  if (isDesktop()) return desktop.fireMonteCarlo(request);
+  return post<FireMonteCarloDto>("/api/planning/fire", request);
+}
+
+/** Configurazione FIRE salvata nell'archivio, non nel webview. */
+export async function loadFireConfig(): Promise<FireMonteCarloRequest | null> {
+  if (isDesktop()) return desktop.fireConfig();
+  return get<FireMonteCarloRequest | null>("/api/planning/fire-config");
+}
+
+export async function saveFireConfig(
+  request: FireMonteCarloRequest,
+): Promise<FireMonteCarloRequest> {
+  if (isDesktop()) return desktop.setFireConfig(request);
+  return post<FireMonteCarloRequest>("/api/planning/fire-config", request);
+}
+
+export async function runMifidLive(asOf: string): Promise<MifidLiveDto> {
+  if (isDesktop()) return desktop.mifidLive(asOf);
+  return post<MifidLiveDto>("/api/reports/mifid-live", { as_of: asOf });
+}
+
+export async function runPropertyAnalysis(
+  request: PropertyAnalysisRequest,
+): Promise<PropertyAnalysisDto> {
+  if (isDesktop()) return desktop.propertyAnalysis(request);
+  return post<PropertyAnalysisDto>("/api/property/analysis", request);
+}
+
+export async function runPropertyPortfolioAnalysis(
+  request: PropertyPortfolioRequest,
+): Promise<PropertyPortfolioDto> {
+  if (isDesktop()) return desktop.propertyPortfolioAnalysis(request);
+  return post<PropertyPortfolioDto>("/api/property/portfolio-analysis", request);
+}
+
+/** Assunzioni immobiliari salvate nell'archivio, non nel webview. */
+export async function loadPropertyConfig(): Promise<PropertyConfigDto | null> {
+  if (isDesktop()) return desktop.propertyConfig();
+  return get<PropertyConfigDto | null>("/api/property/config");
+}
+
+export async function savePropertyConfig(
+  request: PropertyConfigDto,
+): Promise<PropertyConfigDto> {
+  if (isDesktop()) return desktop.setPropertyConfig(request);
+  return post<PropertyConfigDto>("/api/property/config", request);
+}
+
+export async function runBondLadderPlan(
+  request: BondLadderPlanRequest,
+): Promise<BondLadderPlanDto> {
+  if (isDesktop()) return desktop.bondLadderPlan(request);
+  return post<BondLadderPlanDto>("/api/bonds/plan", request);
+}
+
+/** Scelte della scala salvate nell'archivio, non nel webview. */
+export async function loadBondLadderConfig(): Promise<BondLadderConfigDto | null> {
+  if (isDesktop()) return desktop.bondLadderConfig();
+  return get<BondLadderConfigDto | null>("/api/bonds/plan-config");
+}
+
+export async function saveBondLadderConfig(
+  request: BondLadderConfigDto,
+): Promise<BondLadderConfigDto> {
+  if (isDesktop()) return desktop.setBondLadderConfig(request);
+  return post<BondLadderConfigDto>("/api/bonds/plan-config", request);
 }
 
 export async function createCurrencyAccount(request: NewAccountDto): Promise<DemoBundle> {
@@ -303,6 +818,16 @@ export async function createCurrencyAccount(request: NewAccountDto): Promise<Dem
 export async function convertCurrency(request: ConversionInputDto): Promise<ConversionOutcomeDto> {
   if (isDesktop()) return desktop.currencyConvert(request);
   return post<ConversionOutcomeDto>("/api/currency/convert", request);
+}
+
+export async function loadVaultState(): Promise<VaultStateDto> {
+  if (isDesktop()) return desktop.vaultState();
+  return { exists: false, encrypted: true };
+}
+
+export async function disableEncryption(): Promise<SecurityStateDto> {
+  if (isDesktop()) return desktop.disableEncryption();
+  throw new BackendError(tr("Comando disponibile solo nell'app desktop"));
 }
 
 export async function loadSecurity(): Promise<SecurityStateDto> {
@@ -364,11 +889,31 @@ export async function restoreBackup(
   return post<BackupRestoreDto>("/api/backup/restore", request);
 }
 
+export async function insights(request: InsightsRequest): Promise<InsightsDto> {
+  if (isDesktop()) return desktop.insights(request);
+  return post<InsightsDto>("/api/insights", request);
+}
+
 export async function setInsightSilenced(
   request: InsightSilenceRequest,
 ): Promise<DemoBundle> {
   if (isDesktop()) return desktop.insightSilence(request);
   return post<DemoBundle>("/api/insights/silence", request);
+}
+
+export async function envelopes(request: EnvelopesRequest): Promise<EnvelopesDto> {
+  if (isDesktop()) return desktop.envelopes(request);
+  return post<EnvelopesDto>("/api/envelopes", request);
+}
+
+export async function saveEnvelope(request: EnvelopeSaveRequest): Promise<EnvelopesDto> {
+  if (isDesktop()) return desktop.envelopeSave(request);
+  return post<EnvelopesDto>("/api/envelopes/save", request);
+}
+
+export async function deleteEnvelope(request: EnvelopeDeleteRequest): Promise<EnvelopesDto> {
+  if (isDesktop()) return desktop.envelopeDelete(request);
+  return post<EnvelopesDto>("/api/envelopes/delete", request);
 }
 
 export async function setInsightSettings(

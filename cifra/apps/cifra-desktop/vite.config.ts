@@ -11,8 +11,9 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // La preview web parla con il server Rust locale: stessa logica di Tauri.
+    // La matrice visiva e2e punta a un secondo server con archivio proprio.
     proxy: {
-      "/api": "http://127.0.0.1:8787",
+      "/api": process.env.CIFRA_API_TARGET ?? "http://127.0.0.1:8787",
     },
   },
   build: {

@@ -4,7 +4,7 @@ import type { ScreenProps } from "../App";
 import type { DemoBundle } from "../bindings.specta";
 import { demo } from "../lib/demo";
 import { setLocale } from "../lib/i18n";
-import { Wealth } from "./Wealth";
+import { Wealth, WealthPreview } from "./Wealth";
 
 beforeEach(() => {
   setLocale("it");
@@ -38,8 +38,12 @@ function props(bundle: DemoBundle = demo, privacy = false): ScreenProps {
   };
 }
 
-test("la sintesi espone macchina del tempo, nominale, reale e tabella alternativa", () => {
+test("lo stato patrimoniale è un rendiconto con attività, passività e totale", () => {
   const page = renderToStaticMarkup(<Wealth {...props()} />);
+  expect(page).toContain("Stato patrimoniale");
+  expect(page).toContain("Quanto valgo, e di cosa sono fatto?");
+  expect(page).toContain("Totale attività");
+  expect(page).toContain("Patrimonio netto");
   expect(page).toContain("Macchina del tempo");
   expect(page).toContain('aria-label="Data dello stato patrimoniale"');
   expect(page).toContain("Nominale");
@@ -50,7 +54,8 @@ test("la sintesi espone macchina del tempo, nominale, reale e tabella alternativ
   expect(page).toContain("Tabella della composizione");
   expect(page).toContain("Voce");
   expect(page).toContain("Quota");
-  expect(page.match(/<tr>/g)?.length ?? 0).toBeGreaterThanOrEqual(24);
+  expect(page).toContain("ed-total");
+  expect(page.match(/<tr/g)?.length ?? 0).toBeGreaterThanOrEqual(24);
 });
 
 test("le voci patrimoniali usano le valutazioni datate, incluso il TFR", () => {
@@ -79,4 +84,33 @@ test("la privacy nasconde importi e valori reali ma non le etichette", () => {
   expect(page).toContain("Reale (euro di oggi)");
   expect(page).toContain("•••••");
   expect(page).not.toContain("3.200,00");
+});
+
+test("senza attività né passività la pagina dichiara il vuoto invece di elencare zeri", () => {
+  const wealth = structuredClone(demo.wealth);
+  const zero = { minor: 0, currency: "EUR", text: "0,00 €" };
+  wealth.net_worth = {
+    ...wealth.net_worth,
+    liquid: zero,
+    invested: zero,
+    other_assets: zero,
+    assets: zero,
+    liabilities: zero,
+    net: zero,
+  };
+  wealth.history = wealth.history.map((point) => ({
+    ...point,
+    net: zero,
+    real_net: zero,
+    liquid: zero,
+    invested: zero,
+    other_assets: zero,
+    assets: zero,
+    liabilities: zero,
+  }));
+  const page = renderToStaticMarkup(<WealthPreview wealth={wealth} />);
+  expect(page).toContain('data-wealth-empty="1"');
+  expect(page).toContain("Nessuna attività né passività alla data scelta: il patrimonio netto è zero.");
+  expect(page).not.toContain("Totale attività");
+  expect(page).toContain("Nessun dato");
 });

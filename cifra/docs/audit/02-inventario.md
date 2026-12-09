@@ -15,6 +15,10 @@ quantità sono conteggi di righe fisiche (`wc -l`), non righe logiche.
 | Commit | 106 |
 | Crate nel workspace legacy | 1 binario + moduli interni |
 
+Dopo la correzione di `mny_write` (M0-04) il target lib del legacy è **895
+pass / 8 fail / 1 ignored**: la riga 894/9 sopra è la misura precedente e resta
+solo come storico. Gli 8 rossi residui dipendono dalla fixture `.mny`.
+
 ## Ripartizione per modulo
 
 | Modulo | Righe | Note |

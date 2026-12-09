@@ -1,0 +1,72 @@
+.ed-page {
+  --ed-gap: var(--space-5);
+  --ed-small: var(--space-2);
+  color: var(--text-primary);
+  background: var(--bg-panel);
+  min-height: 100vh;
+  padding: var(--editorial-margin);
+  font-family: var(--font-sans);
+  font-size: var(--fs-14);
+  line-height: var(--line-body);
+}
+.ed-header { display: flex; justify-content: space-between; align-items: end; gap: var(--ed-gap); padding-bottom: var(--ed-gap); border-bottom: var(--filetto-forte); }
+.ed-header h1 { margin: 0; font: 500 var(--fs-32)/var(--line-figure) var(--font-serif); }
+.ed-question { margin: var(--ed-small) 0 0; font: italic var(--fs-16)/var(--line-body) var(--font-serif); color: var(--text-secondary); }
+.ed-period, .ed-meta, .ed-status, .ed-notes { color: var(--text-secondary); font-size: var(--fs-13); }
+.ed-layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--editorial-aside); gap: var(--space-7); padding-top: var(--ed-gap); }
+.ed-layout:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+.ed-content { min-width: 0; }
+.ed-content h2, .ed-parameters h2 { font: 500 var(--fs-20)/1.2 var(--font-serif); margin: 0 0 var(--space-4); }
+.ed-content p, .ed-aside p { max-width: var(--measure-ch); }
+.ed-aside { border-left: var(--filetto); padding-left: var(--space-5); color: var(--inchiostro-blu); font: italic var(--fs-16)/1.5 var(--font-serif); }
+.ed-link { padding: 0; border: 0; background: transparent; color: var(--inchiostro-blu); text-decoration: underline; cursor: pointer; font: 500 var(--fs-13)/var(--line-body) var(--font-sans); }
+.ed-hero { font: 500 var(--fs-44)/var(--line-figure) var(--font-serif); padding-top: var(--space-5); }
+.ed-tabs { display: flex; flex-wrap: wrap; gap: var(--space-5); border-bottom: var(--filetto); margin-bottom: var(--space-5); }
+.ed-tabs button { padding: var(--space-2) 0; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; font: inherit; color: var(--text-secondary); }
+.ed-tabs button[aria-current] { border-bottom-color: var(--text-primary); color: var(--text-primary); font-weight: 600; }
+.ed-register { display: flex; flex-direction: column; height: 100vh; }
+.ed-filters { padding: var(--space-4) 0; border-bottom: var(--filetto); }
+.ed-grid { min-height: 0; flex: 1; overflow: auto; }
+.ed-status { padding-top: var(--space-4); border-top: var(--filetto-forte); }
+/* Dentro la shell il registro non occupa lo schermo: scorre la griglia. */
+/* Dentro la shell il registro occupa l'altezza utile: la griglia si prende
+   lo spazio che avanza, così la barra di stato resta sempre visibile. */
+.ed-register-embedded { height: calc(100vh - 7rem); }
+.ed-page-embedded .ed-grid { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.ledger-row-selected { background: color-mix(in srgb, var(--evidenziatore) 45%, transparent); }
+.ed-simulator { display: grid; grid-template-columns: minmax(0,var(--editorial-parameters)) minmax(0,1fr) var(--editorial-aside); gap: var(--space-6); }
+.ed-simulator:has(> :nth-child(2):last-child) { grid-template-columns: minmax(0,var(--editorial-parameters)) minmax(0,1fr); }
+.ed-parameters { border-right: var(--filetto); padding-right: var(--space-5); }
+.ed-parameters label { display: block; margin: var(--space-4) 0; }
+.ed-parameters input { display: block; width: 100%; margin-top: var(--space-2); }
+.ed-disclaimer { margin: var(--space-5) 0; color: var(--ocra-testo); }
+.ed-meta, .ed-notes { border-top: var(--filetto); padding-top: var(--space-4); margin-top: var(--space-6); }
+.ed-procedure { display: grid; grid-template-columns: minmax(180px, 280px) minmax(0, 1fr); gap: var(--space-7); padding-top: var(--space-6); }
+.ed-procedure ol { list-style: decimal; padding-left: var(--space-5); margin: 0; }
+.ed-procedure li { padding: var(--space-2) 0; color: var(--text-secondary); }
+.ed-procedure li[aria-current] { color: var(--text-primary); font-weight: 600; }
+.ed-actions { display: flex; gap: var(--space-4); margin-top: var(--space-6); }
+.ed-button { padding: var(--space-2) var(--space-4); background: var(--bg-raised); border: var(--filetto-forte); color: var(--text-primary); cursor: pointer; font: inherit; }
+.ed-button:disabled { opacity: .55; cursor: default; }
+.ed-primary { background: var(--brand-600); color: var(--on-brand); border-color: var(--brand-600); }
+.ed-lines { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ed-lines th, .ed-lines td { padding: var(--space-2) 0; border-bottom: var(--filetto); text-align: left; }
+.ed-lines td:last-child, .ed-lines th:last-child { text-align: right; white-space: nowrap; }
+.ed-lines .ed-total td { border-bottom: var(--doppio); font-weight: 600; }
+/* Puntini di guida e doppia sottolineatura dei rendiconti (DESIGN_DIRECTION §4.4). */
+.ed-rule { flex: 1; border-bottom: 1px dotted var(--border-strong); }
+.ed-double { border-bottom: 3px double var(--border-strong); }
+.ed-leader { display: flex; align-items: baseline; gap: var(--space-2); }
+.ed-leader::after { content: ""; flex: 1; border-bottom: 1px dotted var(--border-strong); }
+.ed-ledger-scroll { overflow: auto; max-height: 100%; }
+.ed-story-section { padding: var(--space-5) 0; border-bottom: var(--filetto); }
+.ed-story-section:first-child { padding-top: 0; }
+.ed-example { max-width: var(--measure-ch); }
+.ed-field { padding: var(--space-2); background: var(--bg-raised); border: var(--filetto-forte); color: var(--text-primary); }
+.ed-page :focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+/* Dentro la shell la pagina non aggiunge margini né sfondo propri. */
+.ed-page-embedded { min-height: 0; padding: 0; background: transparent; }
+/* Punti di rottura in px: non sono valori di design ma soglie del viewport. */
+@media (max-width: 1000px) { .ed-page { padding: var(--space-5); } .ed-simulator { grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); } .ed-simulator .ed-aside { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .ed-layout, .ed-simulator, .ed-simulator:has(> :nth-child(2):last-child), .ed-procedure { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); } .ed-aside { border-left: 0; border-top: var(--filetto); padding: var(--space-4) 0 0; } .ed-parameters { border-right: 0; border-bottom: var(--filetto); padding: 0 0 var(--space-5); } .ed-header { align-items: start; flex-direction: column; } }
+@media print { .ed-page { min-height: 0; } .ed-statement .ed-link { display: none; } }

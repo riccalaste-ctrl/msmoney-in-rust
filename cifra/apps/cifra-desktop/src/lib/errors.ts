@@ -56,6 +56,14 @@ export function messageForCode(code: unknown): string {
  */
 export function messageForPayload(payload: unknown): string {
   if (typeof payload === "string") {
+    // `MarketError::Network` antepone un prefisso tecnico stabile. Se il
+    // dettaglio è una frase del catalogo, mostriamo quella (con la causa:
+    // MEF irraggiungibile) invece di scartare tutto come testo grezzo.
+    const networkPrefix = "rete non disponibile: ";
+    if (payload.toLowerCase().startsWith(networkPrefix)) {
+      const detail = payload.slice(networkPrefix.length);
+      return hasPhrase(detail) ? tr(detail) : tr("Rete non disponibile.");
+    }
     return hasPhrase(payload) ? tr(payload) : tr(FALLBACK);
   }
   if (payload && typeof payload === "object") {

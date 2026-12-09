@@ -63,6 +63,12 @@ describe("contrasto dei token UI", () => {
         }
       }
 
+      // I token editoriali sono usati come testo sul pannello o sull'evidenziatore.
+      for (const token of ["--terra", "--inchiostro-blu", "--ocra-testo"]) {
+        expect(contrast(tokens[token], tokens["--bg-panel"]), `${theme}: ${token}`).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrast(tokens["--ocra-testo"], tokens["--evidenziatore"]), `${theme}: evidenziatore`).toBeGreaterThanOrEqual(4.5);
+
       // La selezione della palette usa testo primario/secondario su brand-soft.
       expect(contrast(tokens["--text-primary"], tokens["--brand-100"])).toBeGreaterThanOrEqual(4.5);
       expect(contrast(tokens["--text-secondary"], tokens["--brand-100"])).toBeGreaterThanOrEqual(4.5);
@@ -87,4 +93,58 @@ describe("contrasto dei token UI", () => {
       }
     });
   }
+  test("heatmap: almeno un colore di testo raggiunge 4,5:1", () => {
+    const tokens = tokensFor(":root");
+    for (let i = 1; i <= 7; i += 1) {
+      expect(Math.max(contrast(tokens[`--heat-${i}`], "#1b2321"), contrast(tokens[`--heat-${i}`], "#ffffff"))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+/**
+ * Simulazione approssimata (Viénot 1999) per deuteranopia, protanopia e tritanopia.
+ * La scala heatmap deve restare leggibile per luminosità, non solo per tinta.
+ */
+const deficiencies: Record<string, number[][]> = {
+  deuteranopia: [[0.29275, 0.70795, -0.0007], [0.293, 0.707, 0], [-0.0206, 0.1381, 0.8825]],
+  protanopia: [[0.152, 0.848, 0], [0.115, 0.885, 0], [0, 0, 1]],
+  tritanopia: [[1.255, -0.076, -0.179], [-0.078, 0.931, 0.148], [0.004, 0, 0.996]],
+};
+
+const linearRgb = (hex: string): [number, number, number] =>
+  [1, 3, 5].map(offset => channel(parseInt(hex.slice(offset, offset + 2), 16))) as [number, number, number];
+const relative = (linear: [number, number, number]) => 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+/** Luminanza relativa simulata: la matrice Viénot lavora in RGB lineare. */
+const simulate = (matrix: number[][], hex: string): number => {
+  const rgb = linearRgb(hex);
+  return relative(matrix.map(row => row.reduce((sum, weight, i) => sum + weight * rgb[i], 0)) as [number, number, number]);
+};
+const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+const lStar = (value: number) => (value > 0.008856 ? 116 * Math.cbrt(value) - 16 : 903.3 * value);
+
+describe("scala heatmap in daltonismo", () => {
+  const tokens = tokensFor(":root");
+  const steps = Array.from({ length: 7 }, (_, i) => tokens[`--heat-${i + 1}`]);
+  for (const [name, matrix] of Object.entries(deficiencies)) {
+    test(`${name}: passi distinguibili e testo leggibile`, () => {
+      const simulated = steps.map(step => simulate(matrix, step));
+      for (let i = 1; i < simulated.length; i += 1) {
+        expect(Math.abs(lStar(simulated[i]) - lStar(simulated[i - 1])), `${name}: passo ${i}`).toBeGreaterThanOrEqual(8);
+      }
+      const ink = relative(linearRgb("#1b2321"));
+      const paper = relative(linearRgb("#ffffff"));
+      for (const step of simulated) {
+        expect(Math.max(ratio(ink, step), ratio(paper, step)), `${name}: testo`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+});
+
+describe("stili dei template editoriali", () => {
+  test("nessuna dimensione tipografica o spaziatura in px liberi", () => {
+    const editorial = readFileSync(join(import.meta.dir, "../components/EditorialTemplates.css"), "utf8");
+    const declared = editorial.slice(0, editorial.indexOf("@media"));
+    const literal = declared.match(/(?:padding|margin|gap|font-size|line-height)(?:[a-z-]*)?:\s*[^;]*\d+px/g) ?? [];
+    expect(literal, literal.join(" | ")).toEqual([]);
+  });
 });

@@ -101,7 +101,7 @@ frontend. I file importati sono input non fidato e non possono eseguire codice.
   esplicito e salva fonte e data. Test API per consenso assente e rete
   indisponibile.
 - **UI:** axe, tastiera, albero accessibile e reflow al 200% su 11 schermate;
-  suite Playwright completa 66/66 in un unico run (2026-12-04).
+  suite Playwright completa 67/67 in un unico run (2026-12-04).
 - **Dipendenze:** `cargo deny` per licenze e advisory, lockfile; audit
   aggiuntivo quando disponibile; il controllo del grafo impedisce dipendenze
   dal legacy.
@@ -112,10 +112,12 @@ frontend. I file importati sono input non fidato e non possono eseguire codice.
    automatici non sostituiscono un revisore indipendente.
 2. **Parametri Argon2id e ADR 0009 (M0-10):** 96 MiB / 3 passate, 553,5 ms su
    HP 250 G7; l'ADR è ancora proposto e attende l'approvazione del proprietario.
-3. **Fixture `.mny` (M0-04/M0-06):** la baseline legacy non è verde senza il
-   campione originale o una decisione esplicita.
-4. **Gate L (M5-05/M5-06/M5-07/M5-08):** installer firmato, EULA, SBOM,
-   licenze, beta e distribuzione non sono autorizzati.
+3. **Fixture `.mny` (M0-04):** la baseline legacy non è verde senza il
+   campione originale o una decisione esplicita. M0-06 è chiusa come quarantena
+   logica e non dipende più dalla fixture.
+4. **Gate L (M5-06/M5-08):** installer firmato, EULA, SBOM, licenze, beta e
+   distribuzione non sono autorizzati. M5-05 (installer) e M5-07 (build di
+   prodotto senza legacy) sono chiusi per la parte tecnica.
 5. **Limiti di risorse degli import:** il fuzz copre la robustezza logica, non
    un limite di dimensione/annidamento; da chiudere prima della distribuzione.
 

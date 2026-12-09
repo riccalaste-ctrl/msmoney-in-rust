@@ -4,6 +4,7 @@ use crate::{conversion_error, fmt_date, Store, StoreError};
 use chrono::NaiveDate;
 use cifra_domain::{Category, CategoryId, CategoryKind, PayeeId};
 use rusqlite::{params, OptionalExtension, Row};
+use uuid::Uuid;
 
 /// Utilizzo di una categoria (guardia per l'eliminazione).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -156,6 +157,38 @@ impl Store {
         Ok(())
     }
 
+    /// Unisce due beneficiari: le scritture del secondo passano al primo e il
+    /// secondo viene eliminato. Atomico: o si spostano tutte, o nessuna.
+    pub fn merge_payee(&mut self, keep: PayeeId, merge: PayeeId) -> Result<u64, StoreError> {
+        if keep == merge {
+            return Err(StoreError::Conflict(
+                "un beneficiario non può essere unito a se stesso".into(),
+            ));
+        }
+        let exists = |connection: &rusqlite::Connection, id: PayeeId| -> Result<bool, StoreError> {
+            let found: i64 = connection.query_row(
+                "SELECT COUNT(*) FROM payee WHERE id = ?1",
+                [id.to_string()],
+                |row| row.get(0),
+            )?;
+            Ok(found > 0)
+        };
+        let tx = self.connection_mut().transaction()?;
+        if !exists(&tx, keep)? {
+            return Err(StoreError::MissingEntity(keep.to_string()));
+        }
+        if !exists(&tx, merge)? {
+            return Err(StoreError::MissingEntity(merge.to_string()));
+        }
+        let moved = tx.execute(
+            "UPDATE journal_entry SET payee_id = ?1 WHERE payee_id = ?2",
+            params![keep.to_string(), merge.to_string()],
+        )?;
+        tx.execute("DELETE FROM payee WHERE id = ?1", [merge.to_string()])?;
+        tx.commit()?;
+        Ok(moved as u64)
+    }
+
     /// Elimina un beneficiario solo se nessuna scrittura lo referenzia più:
     /// l'ordine delle operazioni inverse garantisce che le scritture siano già
     /// state ripristinate prima di questo passaggio.
@@ -187,6 +220,113 @@ impl Store {
             |row| row.get(0),
         )?;
         Ok(CategoryUsage { postings })
+    }
+
+    /// Tutti i tag, ordinati per nome (minuscolo/normale).
+    pub fn tags(&self) -> Result<Vec<(String, String)>, StoreError> {
+        let mut stmt = self
+            .connection()
+            .prepare("SELECT id, name FROM tag ORDER BY name COLLATE NOCASE")?;
+        let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Coppie (categoria, tag) assegnate.
+    pub fn category_tags(&self) -> Result<Vec<(String, String)>, StoreError> {
+        let mut stmt = self
+            .connection()
+            .prepare("SELECT category_id, tag_id FROM category_tag ORDER BY category_id")?;
+        let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Restituisce il tag con quel nome (senza distinzione di maiuscole),
+    /// creandolo se manca: il nome è la chiave naturale del tag.
+    pub fn ensure_tag(&mut self, name: &str) -> Result<String, StoreError> {
+        let trimmed = name.trim();
+        if trimmed.is_empty() {
+            return Err(StoreError::Conflict("nome del tag vuoto".into()));
+        }
+        let existing: Option<String> = self
+            .connection()
+            .query_row(
+                "SELECT id FROM tag WHERE name = ?1 COLLATE NOCASE",
+                [trimmed],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if let Some(id) = existing {
+            return Ok(id);
+        }
+        let id = Uuid::now_v7().to_string();
+        self.connection().execute(
+            "INSERT INTO tag (id, name) VALUES (?1, ?2)",
+            params![id, trimmed],
+        )?;
+        Ok(id)
+    }
+
+    /// Assegna un tag a una categoria. Idempotente; rifiuta entità inesistenti.
+    pub fn assign_tag(&mut self, category: CategoryId, tag_id: &str) -> Result<(), StoreError> {
+        if self.category(category)?.is_none() {
+            return Err(StoreError::MissingEntity(category.to_string()));
+        }
+        let tag_exists: Option<String> = self
+            .connection()
+            .query_row("SELECT id FROM tag WHERE id = ?1", [tag_id], |row| {
+                row.get(0)
+            })
+            .optional()?;
+        if tag_exists.is_none() {
+            return Err(StoreError::MissingEntity(tag_id.to_string()));
+        }
+        self.connection().execute(
+            "INSERT OR IGNORE INTO category_tag (category_id, tag_id) VALUES (?1, ?2)",
+            params![category.to_string(), tag_id],
+        )?;
+        Ok(())
+    }
+
+    /// Toglie un tag da una categoria.
+    pub fn unassign_tag(&mut self, category: CategoryId, tag_id: &str) -> Result<(), StoreError> {
+        self.connection().execute(
+            "DELETE FROM category_tag WHERE category_id = ?1 AND tag_id = ?2",
+            params![category.to_string(), tag_id],
+        )?;
+        Ok(())
+    }
+
+    /// Cancella un tag rimasto senza categorie. Restituisce `true` se è stato
+    /// tolto: un tag senza categorie non è un dato, è un residuo.
+    pub fn delete_tag_if_unused(&mut self, tag_id: &str) -> Result<bool, StoreError> {
+        let used: i64 = self.connection().query_row(
+            "SELECT COUNT(*) FROM category_tag WHERE tag_id = ?1",
+            [tag_id],
+            |row| row.get(0),
+        )?;
+        if used > 0 {
+            return Ok(false);
+        }
+        let changed = self
+            .connection()
+            .execute("DELETE FROM tag WHERE id = ?1", [tag_id])?;
+        Ok(changed > 0)
+    }
+
+    /// Marca una categoria come essenziale o discrezionale.
+    pub fn set_category_essential(
+        &mut self,
+        category: CategoryId,
+        essential: bool,
+    ) -> Result<(), StoreError> {
+        let changed = self.connection().execute(
+            "UPDATE category SET essential = ?2 WHERE id = ?1",
+            params![category.to_string(), i64::from(essential)],
+        )?;
+        if changed == 0 {
+            return Err(StoreError::MissingEntity(category.to_string()));
+        }
+        Ok(())
     }
 
     /// Prima data con movimenti: serve per lo slider "macchina del tempo".

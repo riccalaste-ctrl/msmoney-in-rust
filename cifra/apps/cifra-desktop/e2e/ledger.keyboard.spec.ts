@@ -1,4 +1,10 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import type { DemoBundle } from "../src/bindings.specta";
+
+const demo = JSON.parse(
+  readFileSync(new URL("../src/demo/demo.json", import.meta.url), "utf8"),
+) as DemoBundle;
 
 test.describe.configure({ mode: "serial" });
 
@@ -60,8 +66,17 @@ test("M1-06a: 100k righe virtualizzate e navigabili da tastiera", async ({ page 
   await page.keyboard.press("Home");
   await expect.poll(() => activeRow(page), { timeout: 10_000 }).toBe("0");
 
+  // Pagina giù deve coprire la finestra visibile: la soglia si misura sulla
+  // griglia reale, non su un numero fisso legato al vecchio layout.
+  const visibleRows = await page.evaluate(() => {
+    const element = document.querySelector("[data-ledger-scroll]");
+    return element ? Math.floor(element.clientHeight / 36) : 0;
+  });
+  expect(visibleRows).toBeGreaterThan(2);
   await page.keyboard.press("PageDown");
-  await expect.poll(async () => Number(await activeRow(page)) || 0).toBeGreaterThan(5);
+  await expect
+    .poll(async () => Number(await activeRow(page)) || 0)
+    .toBeGreaterThanOrEqual(Math.max(2, visibleRows - 2));
   await page.keyboard.press("PageUp");
   await expect.poll(() => activeRow(page), { timeout: 10_000 }).toBe("0");
 
@@ -84,6 +99,12 @@ test("M1-06b: modifica in linea, nuova riga, undo/redo e duplicazione da tastier
   await openStory(page, "schermate--registro");
 
   await focusGrid(page);
+  // La griglia dichiara la riga attiva solo dopo il primo render con il focus:
+  // senza questa attesa F2 può arrivare prima che il cursore sia esposto.
+  await expect(page.locator("[data-ledger-scroll]")).toHaveAttribute(
+    "data-active-row",
+    "0",
+  );
   const payee = page.locator("#ledger-row-0 td").nth(1);
   const original = (await payee.textContent())?.trim() ?? "";
 
@@ -145,6 +166,59 @@ test("M1-06b: modifica in linea, nuova riga, undo/redo e duplicazione da tastier
   await expect
     .poll(async () => (await page.locator("#ledger-row-0 td").nth(1).textContent())?.trim())
     .toBe(original || "—");
+});
+
+test("M3-01: il trasferimento parziale dalla UI invia la quantità e lascia vuoto il totale", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const bundle = structuredClone(demo);
+  const second = structuredClone(
+    bundle.accounts.find((account) => account.kind === "security")!,
+  );
+  second.id = "e2e-security-destination";
+  second.name = "Conto titoli destinazione";
+  bundle.accounts.push(second);
+
+  await page.route("**/api/bundle", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(bundle),
+    }),
+  );
+  let submitted: Record<string, unknown> | null = null;
+  await page.route("**/api/securities/operation", async (route) => {
+    submitted = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(bundle),
+    });
+  });
+
+  await openStory(page, "schermate--operazioni");
+  // Il modulo di registrazione vive nel pannello a fisarmonica della pagina.
+  await page.locator("[data-operations-register] > summary").click();
+  await page.getByLabel("Tipo di operazione").selectOption("transfer");
+  const transferQuantity = page.getByLabel(/Quantità da trasferire/);
+  await expect(transferQuantity).toBeVisible();
+  await expect(transferQuantity).not.toHaveAttribute("required");
+  await transferQuantity.fill("2,5");
+  await page.getByRole("button", { name: "Registra operazione" }).click();
+
+  await expect(page.getByText("Operazione registrata.")).toBeVisible({ timeout: 15_000 });
+  expect(submitted).toMatchObject({
+    kind: "transfer",
+    quantity: "2.5",
+    destination_account_id: "e2e-security-destination",
+  });
+
+  // Con il campo vuoto il payload usa null: il motore trasferisce l'intera
+  // posizione, mentre «2,5» è il caso parziale.
+  await transferQuantity.fill("");
+  await page.getByRole("button", { name: "Registra operazione" }).click();
+  await expect.poll(() => submitted?.quantity).toBeNull();
 });
 
 test("M1-07: split, calcolo in linea, autocomplete e filtri salvabili", async ({ page }) => {
@@ -239,4 +313,108 @@ test("M1-07: split, calcolo in linea, autocomplete e filtri salvabili", async ({
   await page.getByRole("button", { name: "Elimina filtro" }).click();
   await expect(page.getByText("Filtro eliminato.")).toBeVisible({ timeout: 15_000 });
   await expect(savedFilter.locator("option", { hasText: "M1-07 filtro" })).toHaveCount(0);
+});
+
+const ENGINE = "http://127.0.0.1:8787";
+
+/** Chiede al motore la somma degli stessi posting e restituisce il testo mostrabile. */
+async function engineTotal(
+  request: import("@playwright/test").APIRequestContext,
+  postingIds: string[],
+): Promise<{ count: number; text: string }> {
+  const response = await request.post(`${ENGINE}/api/ledger/selection`, {
+    data: { posting_ids: postingIds },
+  });
+  expect(response.ok()).toBeTruthy();
+  const selection = await response.json();
+  expect(selection.count).toBe(postingIds.length);
+  return {
+    count: selection.count,
+    text: selection.totals.length > 0
+      ? selection.totals.map((total: { text: string }) => total.text).join(" · ")
+      : "—",
+  };
+}
+
+test("CNT-2: selezione multipla e somma calcolata dal motore", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  // La pagina mostra prima i dati dimostrativi e poi quelli dell'archivio:
+  // il test deve lavorare sulle righe del motore, non su quelle di partenza.
+  const bundleReady = page.waitForResponse("**/api/bundle");
+  await openStory(page, "schermate--registro");
+  await bundleReady;
+  // Due frame perché la sostituzione del bundle arrivi al DOM.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+
+  const rows = page.locator("[data-ledger-row]");
+  await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+
+  // Clic, Ctrl+clic e Shift+clic: il clic sceglie una riga, Ctrl la aggiunge,
+  // Shift estende dall'ancora l'intervallo (2, 3, 4).
+  await rows.nth(0).click();
+  await rows.nth(2).click({ modifiers: ["Control"] });
+  await rows.nth(4).click({ modifiers: ["Shift"] });
+  const count = page.locator("[data-selection-count]");
+  await expect(count).toHaveAttribute("data-selection-count", "3");
+
+  const selectedIds = await page.evaluate(() =>
+    [...document.querySelectorAll("[data-ledger-row][data-selected='true']")]
+      .map((row) => row.getAttribute("data-posting-id"))
+      .filter((id): id is string => Boolean(id)),
+  );
+  expect(selectedIds).toHaveLength(3);
+
+  // Il numero mostrato è il risultato del comando del motore, non di una somma JS.
+  const expected = await engineTotal(request, selectedIds);
+  await expect(page.locator("[data-selection-total]")).toHaveAttribute(
+    "data-selection-total",
+    expected.text,
+  );
+
+  // Tastiera, da selezione vuota: Spazio prende la riga attiva, Shift+frecce
+  // estende, Ctrl+A prende tutto quello che la griglia ha in finestra.
+  await page.keyboard.press("Escape");
+  await expect(count).toHaveAttribute("data-selection-count", "0");
+  await focusGrid(page);
+  await page.keyboard.press(" ");
+  await expect(count).toHaveAttribute("data-selection-count", "1");
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect(count).toHaveAttribute("data-selection-count", "2");
+  await page.keyboard.press("Control+a");
+  const rendered = await rows.count();
+  await expect
+    .poll(async () => Number(await count.getAttribute("data-selection-count")))
+    .toBe(rendered);
+  const allIds = await page.evaluate(() =>
+    [...document.querySelectorAll("[data-ledger-row]")]
+      .map((row) => row.getAttribute("data-posting-id"))
+      .filter((id): id is string => Boolean(id)),
+  );
+  const allExpected = await engineTotal(request, allIds);
+  await expect(page.locator("[data-selection-total]")).toHaveAttribute(
+    "data-selection-total",
+    allExpected.text,
+  );
+
+  await page.keyboard.press("Escape");
+  await expect(count).toHaveAttribute("data-selection-count", "0");
+  await expect(page.getByText("Nessun movimento selezionato")).toBeVisible();
+
+  // Filtro per conto e ricerca: riducono davvero le righe mostrate.
+  const accountCells = page.locator("[data-ledger-row] td:nth-child(5)");
+  const accountName = (await accountCells.first().textContent())?.trim() ?? "";
+  await page.getByLabel("Conto", { exact: true }).selectOption({ label: accountName });
+  await expect
+    .poll(async () => {
+      const texts = await accountCells.allTextContents();
+      return texts.length > 0 && texts.every((text) => text.trim() === accountName);
+    })
+    .toBe(true);
+
+  const beforeSearch = await rows.count();
+  await page.getByLabel("Cerca per descrizione, categoria o beneficiario").fill("Stipendio");
+  await expect.poll(async () => rows.count()).toBeLessThan(beforeSearch);
+  expect(await rows.count()).toBeGreaterThan(0);
 });

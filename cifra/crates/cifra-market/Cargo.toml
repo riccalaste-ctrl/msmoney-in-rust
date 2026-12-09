@@ -8,6 +8,7 @@ license.workspace = true
 [dependencies]
 cifra-money.workspace = true
 cifra-domain.workspace = true
+cifra-invest.workspace = true
 chrono.workspace = true
 rust_decimal.workspace = true
 serde.workspace = true
@@ -15,3 +16,6 @@ serde_json.workspace = true
 thiserror.workspace = true
 quick-xml.workspace = true
 ureq.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

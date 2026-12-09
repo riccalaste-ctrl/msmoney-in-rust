@@ -39,7 +39,9 @@ pub use accounts::AccountBalance;
 pub use assets::{Benchmark, BenchmarkPoint, SecurityMovement};
 pub use catalog::CategoryUsage;
 pub use entries::{EntryFilter, PostingDetail};
-pub use migration::{dry_run as dry_run_legacy_migration, MigrationReport};
+pub use migration::{
+    dry_run as dry_run_legacy_migration, migrate as migrate_legacy, MigrationReport,
+};
 pub use overview::OverviewFact;
 pub use schema::SCHEMA_VERSION;
 
@@ -52,8 +54,10 @@ use std::path::{Path, PathBuf};
 use thiserror::Error;
 use uuid::Uuid;
 
-/// Magic del file archivio.
+/// Magic del file archivio cifrato.
 const VAULT_MAGIC: &[u8; 8] = b"CIFRADB1";
+/// Magic del file archivio in chiaro (modalità senza password).
+const PLAIN_MAGIC: &[u8; 8] = b"CIFRAPL1";
 /// Versione del contenitore.
 const VAULT_VERSION: u8 = 1;
 /// AAD del sigillo dell'immagine SQLite.
@@ -121,6 +125,7 @@ pub struct Store {
     dek: SecretKey,
     device_id: Uuid,
     hlc: Hlc,
+    encrypted: bool,
 }
 
 impl Store {
@@ -132,15 +137,48 @@ impl Store {
         }
         let mut store = Self::in_memory(dek)?;
         store.path = Some(path);
+        store.encrypted = true;
+        store.save()?;
+        Ok(store)
+    }
+
+    /// Crea un archivio nuovo senza cifratura (modalità senza password).
+    pub fn create_plaintext(path: impl AsRef<Path>) -> Result<Self, StoreError> {
+        let path = path.as_ref().to_path_buf();
+        if path.exists() {
+            return Err(StoreError::AlreadyExists(path.display().to_string()));
+        }
+        let mut store = Self::in_memory_with_mode(SecretKey::from_bytes([0_u8; 32]), false)?;
+        store.path = Some(path);
         store.save()?;
         Ok(store)
     }
 
     /// Apre un archivio esistente decifrandolo con la DEK.
     pub fn open(path: impl AsRef<Path>, dek: SecretKey) -> Result<Self, StoreError> {
+        Self::open_with_optional_key(path, Some(dek))
+    }
+
+    /// Apre un archivio esistente in chiaro, senza password.
+    pub fn open_plaintext(path: impl AsRef<Path>) -> Result<Self, StoreError> {
+        Self::open_with_optional_key(path, None)
+    }
+
+    /// Indica se il file è un archivio in chiaro leggibile senza password.
+    pub fn is_plaintext(path: impl AsRef<Path>) -> bool {
+        let Ok(raw) = fs::read(path) else {
+            return false;
+        };
+        raw.len() >= PLAIN_MAGIC.len() && &raw[..PLAIN_MAGIC.len()] == PLAIN_MAGIC
+    }
+
+    fn open_with_optional_key(
+        path: impl AsRef<Path>,
+        dek: Option<SecretKey>,
+    ) -> Result<Self, StoreError> {
         let path = path.as_ref().to_path_buf();
         let raw = fs::read(&path).map_err(|_| StoreError::NotFound(path.display().to_string()))?;
-        if raw.len() < VAULT_MAGIC.len() + 1 || &raw[..8] != VAULT_MAGIC {
+        if raw.len() < 9 {
             return Err(StoreError::InvalidFile(
                 "intestazione non riconosciuta".into(),
             ));
@@ -151,15 +189,34 @@ impl Store {
                 raw[8]
             )));
         }
-        let image = aead_open(&dek, DB_AAD, &raw[9..])
-            .map_err(|_| StoreError::Crypto(CryptoError::WrongCredentials))?;
-        let mut store = Self::from_image(dek, &image)?;
+        let store_dek = dek
+            .clone()
+            .unwrap_or_else(|| SecretKey::from_bytes([0_u8; 32]));
+        let (image, encrypted) = if &raw[..8] == PLAIN_MAGIC {
+            (raw[9..].to_vec(), false)
+        } else if &raw[..8] == VAULT_MAGIC {
+            let key = dek
+                .as_ref()
+                .ok_or(StoreError::Crypto(CryptoError::WrongCredentials))?;
+            let image = aead_open(key, DB_AAD, &raw[9..])
+                .map_err(|_| StoreError::Crypto(CryptoError::WrongCredentials))?;
+            (image, true)
+        } else {
+            return Err(StoreError::InvalidFile(
+                "intestazione non riconosciuta".into(),
+            ));
+        };
+        let mut store = Self::from_image(store_dek, &image, encrypted)?;
         store.path = Some(path);
         Ok(store)
     }
 
     /// Archivio in memoria (test, prime esecuzioni, import massivi).
     pub fn in_memory(dek: SecretKey) -> Result<Self, StoreError> {
+        Self::in_memory_with_mode(dek, true)
+    }
+
+    fn in_memory_with_mode(dek: SecretKey, encrypted: bool) -> Result<Self, StoreError> {
         let conn = Connection::open_in_memory()?;
         let mut store = Self {
             conn,
@@ -167,13 +224,14 @@ impl Store {
             dek,
             device_id: Uuid::now_v7(),
             hlc: Hlc::new(),
+            encrypted,
         };
         store.prepare()?;
         store.migrate()?;
         Ok(store)
     }
 
-    fn from_image(dek: SecretKey, image: &[u8]) -> Result<Self, StoreError> {
+    fn from_image(dek: SecretKey, image: &[u8], encrypted: bool) -> Result<Self, StoreError> {
         let mut conn = Connection::open_in_memory()?;
         conn.deserialize_read_exact(rusqlite::MAIN_DB, image, image.len(), false)?;
         let mut store = Self {
@@ -182,6 +240,7 @@ impl Store {
             dek,
             device_id: Uuid::now_v7(),
             hlc: Hlc::new(),
+            encrypted,
         };
         store.prepare()?;
         // Un archivio aperto può essere più vecchio del codice: si migra in avanti.
@@ -264,18 +323,47 @@ impl Store {
         Ok(())
     }
 
+    /// Vero se l'archivio è sigillato con la DEK.
+    pub fn is_encrypted(&self) -> bool {
+        self.encrypted
+    }
+
+    /// Toglie la cifratura e riscrive subito il file in chiaro.
+    pub fn disable_encryption(&mut self) -> Result<(), StoreError> {
+        if self.encrypted {
+            self.encrypted = false;
+            self.save()?;
+        }
+        Ok(())
+    }
+
+    /// Attiva la cifratura con una nuova DEK e riscrive subito il file.
+    pub fn enable_encryption(&mut self, dek: SecretKey) -> Result<(), StoreError> {
+        self.dek = dek;
+        self.encrypted = true;
+        self.save()
+    }
+
     /// Sigilla e scrive l'archivio (atomico: temporaneo + rinomina).
     #[allow(clippy::needless_pass_by_ref_mut)]
     pub fn save(&mut self) -> Result<(), StoreError> {
         let image = self.image()?;
-        let sealed = aead_seal(&self.dek, DB_AAD, &image)?;
         let Some(path) = self.path.clone() else {
             return Ok(());
         };
-        let mut payload = Vec::with_capacity(9 + sealed.len());
-        payload.extend_from_slice(VAULT_MAGIC);
-        payload.push(VAULT_VERSION);
-        payload.extend_from_slice(&sealed);
+        let mut payload = Vec::new();
+        if self.encrypted {
+            let sealed = aead_seal(&self.dek, DB_AAD, &image)?;
+            payload.reserve(9 + sealed.len());
+            payload.extend_from_slice(VAULT_MAGIC);
+            payload.push(VAULT_VERSION);
+            payload.extend_from_slice(&sealed);
+        } else {
+            payload.reserve(9 + image.len());
+            payload.extend_from_slice(PLAIN_MAGIC);
+            payload.push(VAULT_VERSION);
+            payload.extend_from_slice(&image);
+        }
         write_atomic(&path, &payload)
     }
 
@@ -316,7 +404,7 @@ impl Store {
     /// la validazione l'archivio viene sostituito e salvato in modo atomico.
     pub fn restore_from_bytes(&mut self, sealed: &[u8], password: &str) -> Result<(), StoreError> {
         let image = cifra_crypto::open_backup(sealed, password)?;
-        let mut staged = Self::from_image(self.dek.clone(), &image)?;
+        let mut staged = Self::from_image(self.dek.clone(), &image, self.encrypted)?;
         staged.path = self.path.clone();
         staged.hlc = self.hlc.clone();
         if staged.path.is_some() {
@@ -582,6 +670,36 @@ mod tests {
         .unwrap();
         store.insert_entry(&entry).unwrap();
         (bank, salary)
+    }
+
+    #[test]
+    fn goals_upsert_and_delete_by_identity() {
+        let mut store = test_store();
+        let mut goal = cifra_domain::Goal::new(
+            "Vacanza",
+            Money::from_minor(120000, Currency::EUR),
+            date(2026, 8, 1),
+        );
+        goal.allocated = Money::from_minor(20000, Currency::EUR);
+        goal.monthly = Money::from_minor(10000, Currency::EUR);
+        store.upsert_goal(&goal).unwrap();
+
+        goal.monthly = Money::from_minor(15000, Currency::EUR);
+        goal.allocated = Money::from_minor(30000, Currency::EUR);
+        store.upsert_goal(&goal).unwrap();
+
+        let stored = store.goals().unwrap();
+        assert_eq!(stored.len(), 1);
+        assert_eq!(stored[0].id, goal.id);
+        assert_eq!(stored[0].monthly.minor(), 15000);
+        assert_eq!(stored[0].allocated.minor(), 30000);
+
+        store.delete_goal(&goal.id.to_string()).unwrap();
+        assert!(store.goals().unwrap().is_empty());
+        assert!(matches!(
+            store.delete_goal(&goal.id.to_string()),
+            Err(StoreError::MissingEntity(_))
+        ));
     }
 
     #[test]
@@ -1035,7 +1153,11 @@ mod tests {
                 .unwrap();
             store.conn.execute("DROP TABLE lot_transfer", []).unwrap();
             store.conn.execute("DROP TABLE lot_split", []).unwrap();
-            for column in ["asset_class", "region", "sector"] {
+            store.conn.execute("DROP TABLE cost_point", []).unwrap();
+            // v12: tag e legame categoria-tag, da ricreare insieme alle altre.
+            store.conn.execute("DROP TABLE category_tag", []).unwrap();
+            store.conn.execute("DROP TABLE tag", []).unwrap();
+            for column in ["asset_class", "region", "sector", "issuer"] {
                 store
                     .conn
                     .execute(&format!("ALTER TABLE security DROP COLUMN {column}"), [])
@@ -1225,6 +1347,33 @@ mod tests {
         let store = Store::open(&path, dek).unwrap();
         let accounts = store.accounts().unwrap();
         assert_eq!(accounts.len(), 2);
+    }
+
+    #[test]
+    fn plaintext_vault_opens_without_password_and_can_be_encrypted_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("in-chiaro.cifra");
+        let dek = SecretKey::from_bytes([5_u8; 32]);
+        {
+            let mut store = Store::create(&path, dek.clone()).unwrap();
+            bank_and_salary(&mut store);
+            store.disable_encryption().unwrap();
+            assert!(!store.is_encrypted());
+        }
+        let raw = fs::read(&path).unwrap();
+        assert_eq!(&raw[..8], PLAIN_MAGIC);
+        assert!(raw.windows(16).any(|window| window == b"SQLite format 3\0"));
+        assert!(Store::is_plaintext(&path));
+
+        let mut reopened = Store::open_plaintext(&path).unwrap();
+        assert!(!reopened.is_encrypted());
+        assert_eq!(reopened.accounts().unwrap().len(), 2);
+        reopened.enable_encryption(dek.clone()).unwrap();
+        assert!(reopened.is_encrypted());
+        assert!(!Store::is_plaintext(&path));
+
+        let encrypted = Store::open(&path, dek).unwrap();
+        assert_eq!(encrypted.accounts().unwrap().len(), 2);
     }
 
     #[test]

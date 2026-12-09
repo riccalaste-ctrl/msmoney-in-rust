@@ -14,6 +14,7 @@ use uuid::Uuid;
 
 fn cadence_to_str(cadence: Cadence) -> &'static str {
     match cadence {
+        Cadence::Once => "once",
         Cadence::Weekly => "weekly",
         Cadence::Monthly => "monthly",
         Cadence::Quarterly => "quarterly",
@@ -23,6 +24,7 @@ fn cadence_to_str(cadence: Cadence) -> &'static str {
 
 fn cadence_from_str(text: &str) -> rusqlite::Result<Cadence> {
     match text {
+        "once" => Ok(Cadence::Once),
         "weekly" => Ok(Cadence::Weekly),
         "monthly" => Ok(Cadence::Monthly),
         "quarterly" => Ok(Cadence::Quarterly),
@@ -136,6 +138,45 @@ impl Store {
                 i64::from(item.active)
             ],
         )?;
+        Ok(())
+    }
+
+    /// Inserisce o aggiorna una scadenza per identificativo.
+    pub fn upsert_scheduled(&mut self, item: &ScheduledItem) -> Result<(), StoreError> {
+        self.connection().execute(
+            "INSERT INTO scheduled_item (id, name, amount_minor, currency, next_on, cadence, \
+             account_id, category_id, automatic, active) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) \
+             ON CONFLICT(id) DO UPDATE SET \
+             name = excluded.name, amount_minor = excluded.amount_minor, \
+             currency = excluded.currency, next_on = excluded.next_on, \
+             cadence = excluded.cadence, account_id = excluded.account_id, \
+             category_id = excluded.category_id, automatic = excluded.automatic, \
+             active = excluded.active",
+            params![
+                item.id.to_string(),
+                &item.name,
+                item.amount.minor(),
+                item.amount.currency().code(),
+                fmt_date(item.next_on),
+                cadence_to_str(item.cadence),
+                item.account_id.to_string(),
+                item.category_id.map(|value| value.to_string()),
+                i64::from(item.automatic),
+                i64::from(item.active)
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Cancella una scadenza; errore se non esiste.
+    pub fn delete_scheduled(&mut self, id: &str) -> Result<(), StoreError> {
+        let removed = self
+            .connection()
+            .execute("DELETE FROM scheduled_item WHERE id = ?1", params![id])?;
+        if removed == 0 {
+            return Err(StoreError::MissingEntity(id.to_string()));
+        }
         Ok(())
     }
 
@@ -270,6 +311,39 @@ impl Store {
                 goal.monthly.minor()
             ],
         )?;
+        Ok(())
+    }
+
+    /// Inserisce o aggiorna una busta: l'identificativo resta quello scelto.
+    pub fn upsert_goal(&mut self, goal: &Goal) -> Result<(), StoreError> {
+        self.connection().execute(
+            "INSERT INTO goal (id, name, target_minor, currency, target_on, allocated_minor, monthly_minor) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) \
+             ON CONFLICT(id) DO UPDATE SET \
+             name = excluded.name, target_minor = excluded.target_minor, \
+             currency = excluded.currency, target_on = excluded.target_on, \
+             allocated_minor = excluded.allocated_minor, monthly_minor = excluded.monthly_minor",
+            params![
+                goal.id.to_string(),
+                &goal.name,
+                goal.target.minor(),
+                goal.target.currency().code(),
+                fmt_date(goal.target_on),
+                goal.allocated.minor(),
+                goal.monthly.minor()
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Cancella una busta; errore se non esiste.
+    pub fn delete_goal(&mut self, id: &str) -> Result<(), StoreError> {
+        let removed = self
+            .connection()
+            .execute("DELETE FROM goal WHERE id = ?1", params![id])?;
+        if removed == 0 {
+            return Err(StoreError::MissingEntity(id.to_string()));
+        }
         Ok(())
     }
 

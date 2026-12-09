@@ -147,7 +147,7 @@ fn to_hex(bytes: &[u8]) -> String {
 }
 
 fn from_hex(text: &str) -> Result<Vec<u8>, CryptoError> {
-    if text.len() % 2 != 0 {
+    if !text.len().is_multiple_of(2) {
         return Err(CryptoError::Corrupt);
     }
     let mut out = Vec::with_capacity(text.len() / 2);

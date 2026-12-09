@@ -3,18 +3,53 @@ import { it } from "./i18n";
 
 export type ScreenId =
   | "overview"
+  | "agenda"
+  | "accounts"
   | "import"
   | "ledger"
+  | "rules"
+  | "payees"
+  | "categories"
+  | "flows"
+  | "income"
+  | "expenses"
+  | "budget"
+  | "schedule"
+  | "compare"
+  | "savings"
+  | "cashflow"
+  | "insights"
+  | "envelopes"
+  | "reconciliation"
   | "billing"
   | "portfolio"
   | "wealth"
+  | "debts"
   | "reports"
+  | "tax"
+  | "realized"
+  | "sell"
+  | "declaration"
   | "analysis"
   | "planning"
+  | "fire"
+  | "property"
+  | "bond-ladder"
   | "settings";
 
 /** Sezione interna a una schermata che espone più viste. */
-export type ScreenSection = "positions" | "allocation" | "summary" | "assets";
+export type ScreenSection =
+  | "positions"
+  | "allocation"
+  | "card"
+  | "operations"
+  | "lots"
+  | "performance"
+  | "income"
+  | "summary"
+  | "assets"
+  | "ladder"
+  | "mifid";
 
 type IconName = Parameters<typeof Icon>[0]["name"];
 
@@ -29,7 +64,7 @@ export interface NavigationLeaf {
 
 /** Divisione principale mostrata nella barra superiore. */
 export interface Division {
-  id: "daily" | "portfolio" | "wealth" | "decisions" | "system";
+  id: "daily" | "portfolio" | "wealth" | "reports" | "system";
   label: string;
   leaves: NavigationLeaf[];
 }
@@ -41,14 +76,38 @@ export interface NavigationModel {
 
 const DEFAULT_LEAF: Record<ScreenId, string> = {
   overview: "overview",
+  agenda: "agenda",
+  accounts: "accounts",
   import: "import",
   ledger: "ledger",
+  rules: "rules",
+  payees: "payees",
+  categories: "categories",
+  flows: "flows",
+  income: "income",
+  expenses: "expenses",
+  budget: "budget",
+  schedule: "schedule",
+  compare: "compare",
+  savings: "savings",
+  cashflow: "cashflow",
+  insights: "insights",
+  envelopes: "envelopes",
+  reconciliation: "reconciliation",
   billing: "billing",
   portfolio: "portfolio-positions",
   wealth: "wealth-summary",
+  debts: "wealth-debts",
   reports: "reports",
+  tax: "tax",
+  realized: "realized",
+  sell: "sell",
+  declaration: "declaration",
   analysis: "analysis",
   planning: "planning",
+  fire: "fire",
+  property: "property",
+  "bond-ladder": "bond-ladder",
   settings: "settings",
 };
 
@@ -59,8 +118,19 @@ const DEFAULT_LEAF: Record<ScreenId, string> = {
 export function navigationModel(): NavigationModel {
   const leaves: NavigationLeaf[] = [
     { id: "overview", label: it.nav.overview, screen: "overview", icon: "overview" },
+    { id: "agenda", label: it.nav.agenda, screen: "agenda", icon: "check" },
+    { id: "accounts", label: it.nav.accounts, screen: "accounts", icon: "wealth" },
     { id: "import", label: it.nav.import, screen: "import", icon: "upload" },
     { id: "ledger", label: it.nav.ledger, screen: "ledger", icon: "ledger" },
+    { id: "rules", label: it.nav.rules, screen: "rules", icon: "analysis" },
+    { id: "payees", label: it.nav.payees, screen: "payees", icon: "portfolio" },
+    { id: "categories", label: it.nav.categories, screen: "categories", icon: "analysis" },
+    {
+      id: "reconciliation",
+      label: it.nav.reconciliation,
+      screen: "reconciliation",
+      icon: "check",
+    },
     { id: "billing", label: it.nav.billing, screen: "billing", icon: "ledger" },
     {
       id: "portfolio-positions",
@@ -77,12 +147,48 @@ export function navigationModel(): NavigationModel {
       icon: "analysis",
     },
     {
+      id: "portfolio-card",
+      label: it.nav.securityCard,
+      screen: "portfolio",
+      section: "card",
+      icon: "analysis",
+    },
+    {
+      id: "portfolio-operations",
+      label: it.nav.operations,
+      screen: "portfolio",
+      section: "operations",
+      icon: "ledger",
+    },
+    {
+      id: "portfolio-lots",
+      label: it.nav.lots,
+      screen: "portfolio",
+      section: "lots",
+      icon: "analysis",
+    },
+    {
+      id: "portfolio-performance",
+      label: it.nav.performance,
+      screen: "portfolio",
+      section: "performance",
+      icon: "analysis",
+    },
+    {
+      id: "portfolio-income",
+      label: it.nav.portfolioIncome,
+      screen: "portfolio",
+      section: "income",
+      icon: "analysis",
+    },
+    {
       id: "wealth-summary",
-      label: it.nav.summary,
+      label: it.nav.netWorth,
       screen: "wealth",
       section: "summary",
       icon: "wealth",
     },
+    { id: "wealth-debts", label: it.nav.debts, screen: "debts", icon: "ledger" },
     {
       id: "wealth-assets",
       label: it.nav.assetItems,
@@ -90,9 +196,38 @@ export function navigationModel(): NavigationModel {
       section: "assets",
       icon: "ledger",
     },
+    { id: "flows", label: it.nav.flows, screen: "flows", icon: "analysis" },
+    { id: "income", label: it.nav.income, screen: "income", icon: "analysis" },
+    { id: "expenses", label: it.nav.expenses, screen: "expenses", icon: "analysis" },
+    { id: "budget", label: it.nav.budget, screen: "budget", icon: "analysis" },
+    { id: "schedule", label: it.nav.schedule, screen: "schedule", icon: "analysis" },
+    { id: "compare", label: it.nav.compare, screen: "compare", icon: "analysis" },
+    { id: "savings", label: it.nav.savings, screen: "savings", icon: "analysis" },
+    { id: "cashflow", label: it.nav.cashflow, screen: "cashflow", icon: "analysis" },
+    { id: "insights", label: it.nav.insights, screen: "insights", icon: "analysis" },
+    { id: "envelopes", label: it.nav.envelopes, screen: "envelopes", icon: "planning" },
     { id: "reports", label: it.nav.reports, screen: "reports", icon: "analysis" },
+    { id: "tax", label: it.nav.annualTax, screen: "tax", icon: "analysis" },
+    { id: "realized", label: it.nav.realized, screen: "realized", icon: "analysis" },
+    { id: "sell", label: it.nav.sellToday, screen: "sell", icon: "analysis" },
+    { id: "declaration", label: it.nav.declaration, screen: "declaration", icon: "analysis" },
     { id: "analysis", label: it.nav.analysis, screen: "analysis", icon: "analysis" },
+    {
+      id: "analysis-mifid",
+      label: it.nav.mifid,
+      screen: "analysis",
+      section: "mifid",
+      icon: "analysis",
+    },
     { id: "planning", label: it.nav.planning, screen: "planning", icon: "planning" },
+    { id: "fire", label: it.nav.fire, screen: "fire", icon: "planning" },
+    { id: "property", label: it.nav.property, screen: "property", icon: "wealth" },
+    {
+      id: "bond-ladder",
+      label: it.nav.ladder,
+      screen: "bond-ladder",
+      icon: "analysis",
+    },
     { id: "settings", label: it.nav.settings, screen: "settings", icon: "settings" },
   ];
 
@@ -109,22 +244,60 @@ export function navigationModel(): NavigationModel {
       {
         id: "daily",
         label: it.nav.groupDaily,
-        leaves: leavesOf(["overview", "import", "ledger", "billing"]),
+        leaves: leavesOf([
+          "overview",
+          "agenda",
+          "accounts",
+          "import",
+          "ledger",
+          "reconciliation",
+          "billing",
+        ]),
       },
       {
         id: "portfolio",
         label: it.nav.portfolio,
-        leaves: leavesOf(["portfolio-positions", "portfolio-allocation"]),
+        leaves: leavesOf([
+          "portfolio-positions",
+          "portfolio-allocation",
+          "portfolio-card",
+          "portfolio-operations",
+          "portfolio-lots",
+          "portfolio-performance",
+          "portfolio-income",
+        ]),
       },
       {
         id: "wealth",
         label: it.nav.wealth,
-        leaves: leavesOf(["wealth-summary", "wealth-assets"]),
+        leaves: leavesOf(["wealth-summary", "wealth-debts", "wealth-assets"]),
       },
       {
-        id: "decisions",
-        label: it.nav.groupDecisions,
-        leaves: leavesOf(["reports", "analysis", "planning"]),
+        id: "reports",
+        label: it.nav.groupReports,
+        leaves: leavesOf([
+          "flows",
+          "income",
+          "expenses",
+          "budget",
+          "schedule",
+          "compare",
+          "savings",
+          "cashflow",
+          "insights",
+          "envelopes",
+          "reports",
+          "tax",
+          "realized",
+          "sell",
+          "declaration",
+          "analysis",
+          "analysis-mifid",
+          "planning",
+          "fire",
+          "property",
+          "bond-ladder",
+        ]),
       },
       {
         id: "system",

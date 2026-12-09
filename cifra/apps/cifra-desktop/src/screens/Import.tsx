@@ -5,6 +5,9 @@ import type { ImportMappingDto } from "../bindings.specta";
 import type { ImportPreviewDto } from "../bindings.specta";
 import type { ImportResultDto } from "../bindings.specta";
 import { Card } from "../components/Card";
+import { Procedura } from "../components/EditorialTemplates";
+import { MnyImportPanel } from "../components/MnyImportPanel";
+import { RendicontiImportPanel } from "../components/RendicontiImportPanel";
 import { Icon } from "../components/Icons";
 import { Money } from "../components/Money";
 import { commitImport, listImportBatches, previewImport, undoImport } from "../lib/backend";
@@ -77,6 +80,8 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
   const [busy, setBusy] = useState(false);
   const [profileName, setProfileName] = useState("");
   const [batches, setBatches] = useState<ImportBatchDto[]>([]);
+  // Passo della procedura T6: 0 file e conto, 1 anteprima ed esito.
+  const [step, setStep] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function refreshBatches() {
@@ -112,9 +117,11 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
       setProfileName((current) => current || data.saved_profile || "");
       setDirty(false);
       setPhase("preview");
+      setStep(1);
     } catch (cause) {
       setPreview(null);
       setPhase("file");
+      setStep(0);
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setBusy(false);
@@ -196,6 +203,7 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
       setDirty(false);
       setProfileName("");
       setPhase("file");
+      setStep(0);
       if (inputRef.current) inputRef.current.value = "";
       setNotice(
         undone.removed > 0
@@ -219,16 +227,9 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
     setError(null);
     setNotice(null);
     setPhase("file");
+    setStep(0);
     if (inputRef.current) inputRef.current.value = "";
   }
-
-  const steps: { id: Phase; label: string }[] = [
-    { id: "file", label: it.import.stepFile },
-    { id: "preview", label: it.import.stepMapping },
-    { id: "preview", label: it.import.stepPreview },
-    { id: "done", label: it.import.stepDone },
-  ];
-  const activeStep = phase === "done" ? 3 : phase === "preview" ? 2 : file ? 1 : 0;
   const commitLabel =
     preview && preview.new_count > 0
       ? it.import.commitMany.replace("{n}", String(preview.new_count))
@@ -248,26 +249,23 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
 
   return (
     <div className="grid grid-cols-12 gap-4">
-      <Card className="col-span-12" title={it.import.title} hint={it.import.subtitle}>
-        <ol className="flex flex-wrap items-center gap-2" aria-label={it.import.title}>
-          {steps.map((step, index) => (
-            <li key={`${step.label}-${index}`} className="flex items-center gap-2">
-              <span
-                className={`flex h-6 items-center gap-2 rounded-full border px-2.5 text-[11px] ${
-                  index <= activeStep
-                    ? "border-brand bg-brand-soft font-560 text-brand-strong"
-                    : "border-line text-muted"
-                }`}
-              >
-                <span className="tnum">{index + 1}</span>
-                {step.label}
-              </span>
-              {index < steps.length - 1 && <span className="h-px w-4 bg-line" />}
-            </li>
-          ))}
-        </ol>
-
-        <div className="mt-5 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="col-span-12">
+        <Procedura
+          embedded
+          title={it.import.title}
+          question={it.import.question}
+          steps={[it.import.stepFile, it.import.stepPreview]}
+          current={step}
+          onBack={() => {
+            if (step === 0) return;
+            reset();
+          }}
+          onContinue={() => {
+            if (step === 0) void analyze();
+          }}
+        >
+          {step === 0 && (
+            <div className="grid gap-4">
           <div className="rounded-[9px] border border-dashed border-line-strong bg-base/50 p-4">
             <div className="label">{it.import.fileTitle}</div>
             <p className="mt-1 max-w-[52ch] text-[12px] text-muted">{it.import.fileHint}</p>
@@ -378,6 +376,7 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
               <span className="label mb-1.5 block">{it.import.account}</span>
               <select
                 className="field w-full"
+                aria-label={it.import.account}
                 value={effectiveAccountId}
                 onChange={(event) => {
                   setAccountId(event.target.value);
@@ -395,61 +394,12 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
             <div className="mt-3 rounded-[7px] border border-line bg-base/60 p-3 text-[11px] leading-relaxed text-muted">
               {it.import.profileHint}
             </div>
-            {!preview && (
-              <button
-                type="button"
-                className="btn mt-3 h-9 w-full text-[12px]"
-                disabled={!file || busy}
-                onClick={() => void analyze()}
-              >
-                {it.import.analyze}
-              </button>
-            )}
           </div>
         </div>
-      </Card>
+          )}
 
-      {notice && (
-        <div
-          role="status"
-          className="col-span-12 flex items-start gap-2.5 rounded-[9px] border border-pos/40 bg-pos-soft px-4 py-3"
-        >
-          <Icon name="check" size={17} />
-          <p className="text-[12px] text-ink-2">{notice}</p>
-          <button
-            type="button"
-            className="btn btn-ghost ml-auto h-7 px-2"
-            onClick={() => setNotice(null)}
-            aria-label={it.import.dismiss}
-          >
-            <Icon name="close" size={14} />
-          </button>
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="col-span-12 rounded-[9px] border border-neg/40 bg-neg-soft px-4 py-3"
-        >
-          <div className="flex items-start gap-2.5">
-            <Icon name="alert" size={17} />
-            <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-560 text-neg">{it.import.errorTitle}</div>
-              <p className="mt-0.5 break-words text-[12px] text-ink-2">{error}</p>
-              <p className="mt-1 text-[11px] text-muted">{it.import.errorHint}</p>
-            </div>
-            <button
-              type="button"
-              className="btn btn-ghost h-7 px-2"
-              onClick={() => setError(null)}
-              aria-label={it.import.dismiss}
-            >
-              <Icon name="close" size={14} />
-            </button>
-          </div>
-        </div>
-      )}
+          {step === 1 && (
+            <div className="grid gap-4">
 
       {phase === "done" && result && (
         <Card className="col-span-12" title={it.import.doneTitle} hint={it.import.doneText}>
@@ -572,6 +522,7 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
                     <span className="label mb-1.5 block">{it.import.delimiter}</span>
                     <select
                       className="field w-full"
+                      aria-label={it.import.delimiter}
                       value={mapping.delimiter}
                       onChange={(event) => patch({ delimiter: event.target.value })}
                     >
@@ -586,6 +537,7 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
                     <span className="label mb-1.5 block">{it.import.dateFormat}</span>
                     <select
                       className="field w-full"
+                      aria-label={it.import.dateFormat}
                       value={mapping.date_format}
                       onChange={(event) => patch({ date_format: event.target.value })}
                     >
@@ -648,6 +600,7 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
                     <span className="label mb-1.5 block">{it.import.qifDateOrder}</span>
                     <select
                       className="field w-full"
+                      aria-label={it.import.qifDateOrder}
                       value={mapping.date_format}
                       onChange={(event) => patch({ date_format: event.target.value })}
                     >
@@ -832,6 +785,11 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
         </>
       )}
 
+            </div>
+          )}
+        </Procedura>
+
+      <div className="mt-4 grid gap-4">
       <Card
         className="col-span-12"
         title={it.import.batchesTitle}
@@ -879,6 +837,61 @@ export function Import({ bundle, privacy, onBundle, onOpenLedger }: ScreenProps)
           </div>
         )}
       </Card>
+      </div>
+
+      {notice && (
+        <div
+          role="status"
+          className="mt-4 flex items-start gap-2.5 rounded-[9px] border border-pos/40 bg-pos-soft px-4 py-3"
+        >
+          <Icon name="check" size={17} />
+          <p className="text-[12px] text-ink-2">{notice}</p>
+          <button
+            type="button"
+            className="btn btn-ghost ml-auto h-7 px-2"
+            onClick={() => setNotice(null)}
+            aria-label={it.import.dismiss}
+          >
+            <Icon name="close" size={14} />
+          </button>
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="mt-4 rounded-[9px] border border-neg/40 bg-neg-soft px-4 py-3"
+        >
+          <div className="flex items-start gap-2.5">
+            <Icon name="alert" size={17} />
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] font-560 text-neg">{it.import.errorTitle}</div>
+              <p className="mt-0.5 break-words text-[12px] text-ink-2">{error}</p>
+              <p className="mt-1 text-[11px] text-muted">{it.import.errorHint}</p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost h-7 px-2"
+              onClick={() => setError(null)}
+              aria-label={it.import.dismiss}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+      <RendicontiImportPanel
+        onBundle={onBundle}
+        onOpenLedger={onOpenLedger}
+        onImported={() => void refreshBatches()}
+        privacy={privacy}
+      />
+      <MnyImportPanel
+        onBundle={onBundle}
+        onOpenLedger={onOpenLedger}
+        onImported={() => void refreshBatches()}
+      />
     </div>
   );
 }

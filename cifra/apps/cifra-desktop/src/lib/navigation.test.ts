@@ -27,13 +27,43 @@ describe("navigazione a due livelli", () => {
     expect(new Set(signatures).size).toBe(divisions.length);
     expect(
       divisions.find((division) => division.id === "portfolio")?.leaves.map((leaf) => leaf.label),
-    ).toEqual(["Posizioni", "Allocazione"]);
+    ).toEqual([
+      "Posizioni",
+      "Allocazione",
+      "Scheda strumento",
+      "Operazioni",
+      "Lotti fiscali",
+      "Performance",
+      "Reddito",
+    ]);
     expect(
       divisions.find((division) => division.id === "wealth")?.leaves.map((leaf) => leaf.label),
-    ).toEqual(["Sintesi", "Voci patrimoniali"]);
+    ).toEqual(["Stato patrimoniale", "Debiti e prestiti", "Voci patrimoniali"]);
     expect(
-      divisions.find((division) => division.id === "decisions")?.leaves.map((leaf) => leaf.label),
-    ).toEqual(["Rendiconti", "Analisi", "Pianificazione"]);
+      divisions.find((division) => division.id === "reports")?.leaves.map((leaf) => leaf.label),
+    ).toEqual([
+      "Flussi",
+      "Entrate",
+      "Uscite",
+      "Budget",
+      "Scadenze",
+      "Confronti",
+      "Risparmio",
+      "Cassa",
+      "Insight",
+      "Salvadanai",
+      "Mensile",
+      "Quadro dell'anno",
+      "Plus e minusvalenze",
+      "Se vendo oggi",
+      "Supporto dichiarazione",
+      "Analisi",
+      "MiFID anni",
+      "Pianificazione",
+      "FIRE",
+      "Immobili",
+      "Bond ladder",
+    ]);
   });
 
   test("ogni schermata apre la sezione predefinita della propria divisione", () => {
@@ -47,9 +77,42 @@ describe("navigazione a due livelli", () => {
     const { divisions } = navigationModel();
     expect(
       divisions.find((division) => division.id === "portfolio")?.leaves.map((leaf) => leaf.label),
-    ).toEqual(["Positions", "Allocation"]);
+    ).toEqual([
+      "Positions",
+      "Allocation",
+      "Instrument card",
+      "Operations",
+      "Tax lots",
+      "Performance",
+      "Income",
+    ]);
     expect(
       divisions.find((division) => division.id === "wealth")?.leaves.map((leaf) => leaf.label),
-    ).toEqual(["Summary", "Asset items"]);
+    ).toEqual(["Statement of net worth", "Debts and loans", "Asset items"]);
+    expect(
+      divisions.find((division) => division.id === "reports")?.leaves.map((leaf) => leaf.label),
+    ).toEqual([
+      "Flows",
+      "Income",
+      "Spending",
+      "Budgets",
+      "Due dates",
+      "Comparisons",
+      "Savings",
+      "Cash flow",
+      "Insights",
+      "Envelopes",
+      "Monthly",
+      "Year in review",
+      "Gains and losses",
+      "If I sell today",
+      "Tax return support",
+      "Analysis",
+      "MiFID years",
+      "Planning",
+      "FIRE",
+      "Real estate",
+      "Bond ladder",
+    ]);
   });
 });

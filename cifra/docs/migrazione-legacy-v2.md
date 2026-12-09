@@ -1,11 +1,36 @@
 # Migrazione SQLite legacy → schema v2 (M0-16)
 
-- **Stato:** piano + prototipo di dry-run; nessuna migrazione eseguita
-- **Data:** 2026-12-03
+- **Stato:** piano, dry-run e writer reale; migrazione eseguita il 2026-12-04
+- **Data:** 2026-12-03 (piano), 2026-12-04 (esecuzione)
 - **Ambito:** database SQLite del legacy (`Microsoft Money Rust`, schema in
   `src/storage.rs`) → schema v2 di `cifra-store` (versione 5)
 - **Non riguarda:** file `.mny` MSISAM. La lettura `.mny` è un altro percorso
-  (Gate L, M1-02) e non è coperta da questo documento.
+  (Gate L, M1-14) e non è coperta da questo documento.
+
+## 0. Esito reale (2026-12-04)
+
+L'archivio SQLite dell'utente è stato copiato in
+`%LOCALAPPDATA%\Cifra-legacy-backup-20261204` (496 file, 92 MB) e poi migrato
+nel nuovo vault `%LOCALAPPDATA%\Cifra\cifra.vault` con
+`crates/cifra-store/examples/migrate_legacy.rs`:
+
+| Voce | Valore |
+|---|---:|
+| Conti legacy | 5 |
+| Categorie | 108 |
+| Movimenti | 1.063 |
+| Posting | 2.126 |
+| Titoli | 59 |
+| Errori del dry-run | 0 |
+| Avvisi del dry-run | 0 |
+
+I saldi per conto sono stati verificati dentro `migrate` prima del salvataggio;
+il vault è stato poi riaperto dall'app desktop e mostra le 1.063 scritture e i
+conti reali. La vecchia app installata è stata disinstallata e i file legacy
+sono stati rimossi dalla cartella dati solo dopo questa verifica; il backup
+resta la copia di sicurezza. Il percorso `.mny` nativo **non** è stato aperto:
+resta bloccato da Gate L/M1-14. I file base del nuovo Cifra sono `cifra.vault`
+e `keys.json`, non file `.mny`.
 
 ## 1. Regole
 
@@ -17,8 +42,9 @@
 3. **Partita doppia obbligatoria.** Ogni transazione legacy produce una
    `journal_entry` con almeno due `posting` bilanciati nella stessa valuta.
 4. **ID deterministici.** Le entità legacy hanno id interi; nella migrazione
-   diventano UUIDv5 calcolati da `(tabella, id)`. Ripetere il dry-run sullo
-   stesso archivio produce gli stessi id, quindi la migrazione è ripetibile.
+   diventano UUID deterministici (versione 8 custom, SHA-256 di
+   `(tipo, id)`). Ripetere la migrazione sullo stesso archivio produce gli
+   stessi id, quindi il writer è ripetibile su un vault vuoto.
 5. **Quarantena.** Ciò che non è mappabile non viene scartato: finisce in un
    report e, nella migrazione reale, in una tabella/JSON di quarantena.
 
@@ -26,7 +52,7 @@
 
 | Legacy | Schema v2 | Note |
 |---|---|---|
-| `accounts` | `account` | `kind`: bank/cash/investment/asset/invoice → `asset`; credit_card/loan → `liability`. `ITL` non è supportata da `cifra-money`. |
+| `accounts` | `account` | `kind`: bank/cash/asset/invoice → `asset`; investment → `security holding`; credit_card/loan → `liability`. `ITL` non è supportata da `cifra-money`. |
 | `categories` | `category` | spesa/reddito/trasferimento → expense/income/transfer; `parent_id` conservato. |
 | `transactions` | `journal_entry` + `posting` | Una riga sul conto, contropartita sul conto di trasferimento o sulla categoria. |
 | `tx_splits` | `posting` | Una riga per frazione; la somma delle frazioni deve uguagliare l'importo della transazione. |
@@ -80,16 +106,24 @@ v2 è gestita da `cifra-store`.
    aggiunta senza una decisione e una riga in `DEPENDENCIES.md` se cambia la
    libreria.
 
-## 4. Prototipo di dry-run
+## 4. Dry-run e writer
 
 Il prototipo è in `crates/cifra-store/src/migration.rs`. Legge le tabelle
 legacy, verifica i riferimenti e le frazioni, e restituisce un
-`MigrationReport` serializzabile. Non scrive nulla.
+`MigrationReport` serializzabile. La funzione `migrate` riusa lo stesso
+dry-run, rifiuta un vault non vuoto, scrive attraverso i repository di
+`Store` e verifica i saldi per conto prima del salvataggio.
 
 ```bash
 # Su un database legacy (sola lettura)
 cd cifra
 cargo run -p cifra-store --example migrazione_dry_run -- "percorso/legacy.db"
+
+# Migrazione reale in un vault nuovo (la password si legge da un file, mai
+# dalla riga di comando o dai log)
+CIFRA_MIGRATION_PASSWORD_FILE="percorso/password.txt" \
+  cargo run -p cifra-store --example migrate_legacy -- \
+  "%LOCALAPPDATA%/Cifra/money.db" "%LOCALAPPDATA%/Cifra"
 
 # Test sul dataset sintetico (2 conti, 2 categorie, 3 transazioni, 1 frazione,
 # 1 budget, 1 scadenza, 1 titolo): 4 test verdi
@@ -99,6 +133,17 @@ cargo test -p cifra-store migration
 Il report contiene: conti, categorie, transazioni, posting attesi, beneficiari,
 budget, scadenze, titoli, errori bloccanti e avvisi. `is_migratable()` è vero
 solo senza errori.
+
+### Copertura effettiva del writer
+
+Il writer migra i dati presenti nell'archivio reale: conti, categorie con
+gerarchia, transazioni (una scrittura bilanciata a due posting), titoli e
+holdings correnti come lotti. Le tabelle legacy vuote nell'archivio reale
+(`tx_splits`, budget, scadenze, fatture, prezzi, cambi, `lots`) non producono
+righe inventate. Le impostazioni lette sono `base_currency`; il saldo iniziale
+dei conti è zero e viene comunque verificato. La quarantena JSON per righe
+future non mappate resta un'estensione del piano, non è stata esercitata su
+questo archivio.
 
 ### Esito atteso sul dataset sintetico
 
@@ -118,16 +163,16 @@ solo senza errori.
 I test coprono anche: valuta `ITL` → avviso e nessuna conversione; conto
 inesistente → errore bloccante; frazioni che non quadrano → errore bloccante.
 
-## 5. Ordine di migrazione (quando sarà autorizzata)
+## 5. Ordine di migrazione (eseguito)
 
-1. Copia del file legacy; il dry-run gira sulla copia in sola lettura.
-2. Migrazione di `account`, `category`, `payee`, `customer` (anagrafiche).
-3. Migrazione di `journal_entry` + `posting` in una transazione unica, con
-   verifica `Σ posting = 0` per valuta.
-4. Migrazione di titoli, lotti, prezzi, cambi, budget, scadenze, fatture.
-5. Confronto dei saldi per conto e del patrimonio netto prima/dopo.
-6. Quarantena: tutto ciò che non è mappato, con motivo e JSON originale.
-7. Solo dopo il confronto e l'approvazione: sostituzione del vault.
+- [x] Copia del file legacy; il dry-run gira sulla copia in sola lettura.
+- [x] Migrazione di conti e categorie, con gerarchia delle categorie.
+- [x] Migrazione di `journal_entry` + `posting` bilanciati; conti tecnici
+  «Spese»/«Entrate» creati solo quando servono.
+- [x] Migrazione di titoli e lotti aperti correnti.
+- [x] Verifica dei saldi per conto prima del salvataggio e riapertura del vault.
+- [x] Rimozione della vecchia app e dei file legacy dopo la verifica, con
+  backup completo conservato.
 
 ## 6. Aperto / richiede conferma
 
@@ -136,5 +181,4 @@ inesistente → errore bloccante; frazioni che non quadrano → errore bloccante
 - [ ] Se le righe fattura e i pagamenti parziali devono entrare nello schema v2
       (richiede una migrazione nuova, non modificare la v5).
 - [ ] Se le frazioni delle scadenze giustificano una tabella dedicata.
-- [ ] Esecuzione su un archivio reale (non sintetico) e confronto saldi:
-      richiede autorizzazione sul file dell'utente.
+- [x] Esecuzione su un archivio reale e confronto saldi (2026-12-04).

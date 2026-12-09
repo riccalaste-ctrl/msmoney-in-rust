@@ -1,7 +1,9 @@
 # Cifra
 
-Gestionale di finanza personale **local-first** per Windows: archivio cifrato
-sul computer, nessun account, nessuna telemetria, rete spenta per default.
+Gestionale di finanza personale **local-first** per Windows: archivio locale sul
+computer, cifrato per impostazione predefinita e apribile anche senza password
+se l'utente rimuove la cifratura; nessun account, nessuna telemetria, rete spenta
+per default.
 
 Il prodotto nasce accanto al repository storico (che resta intatto) e lo
 sostituisce per gradi. Tutta la logica finanziaria vive in Rust; l'interfaccia
@@ -12,13 +14,13 @@ lingua scelta.
 
 | Area | Stato |
 |---|---|
-| Fondamenta (M0) | completate con le deroghe annotate in `docs/adr/0009` |
-| Conti e registro (M1) | schema v5 con saldi giornalieri materializzati e invalidazione transazionale, motore, CRUD, undo di sessione, import CSV/QIF/OFX con UI, profili, deduplica, regole di categorizzazione, riconciliazione, multi-valuta con tassi BCE opt-in, sicurezza utente (password, recovery monouso, auto-lock, Privacy Mode), backup/restore `.cifrabak` e interfaccia italiano/inglese con formati `Intl`; CAMT nel core |
+| Fondamenta (M0) | completate sul codice; restano le conferme del proprietario per M0-03, M0-04 e M0-10, annotate in `docs/ROADMAP.md`. La quarantena è logica: il prodotto non contiene né compila il legacy |
+| Conti e registro (M1) | schema v5 con saldi giornalieri materializzati e invalidazione transazionale, motore, CRUD, undo di sessione, import CSV/QIF/OFX e rendiconti `.xlsx` con UI, profili, deduplica, regole di categorizzazione, riconciliazione, multi-valuta con tassi BCE opt-in e serie storiche/quotazioni Yahoo Finance opt-in, sicurezza utente (password, recovery monouso, auto-lock, Privacy Mode, cifratura rimovibile con archivio in chiaro), backup/restore `.cifrabak` e interfaccia italiano/inglese con formati `Intl`; CAMT nel core |
 | Panoramica e rendiconti (M2) | Sankey accessibile (tastiera, tabella equivalente, audit in `docs/audit/04-accessibilita-sankey.md`), bento, rendiconti per categoria, beneficiario e conto con confronto tra periodi (audit in `docs/audit/05-accessibilita-rendiconti.md`), budget con riporto e avvisi, fatturazione gestionale non fiscale con incassi collegati al registro, scadenze, insight v1 con motivazione, silenziamento persistente e ripristino (audit in `docs/audit/06-accessibilita-insight.md`), revisione visiva della Panoramica con screenshot di riferimento e accessibilità misurata (audit in `docs/audit/07-panoramica.md`); query a 500k posting entro soglia (27,9 ms di mediana) grazie a M1-03 |
 | Investimenti (M3) | lotti FIFO/LIFO/medio, XIRR/TWR, portafoglio, regole fiscali come dati (non verificate) |
 | Analisi e pianificazione (M4) | patrimonio, allocazione, rischio, ribilanciamento, FIRE, Monte Carlo, mutui |
-| Report (M5) | CSV e PDF; Excel, installer e Gate L non ancora |
-| Qualità | 228 test Rust e 71 test frontend verdi, clippy `-D warnings`, `cargo xtask graph`, build front-end verde; audit visivo, a11y e prestazioni della Panoramica in `docs/audit/07-panoramica.md`; baseline M0-15 dello scaffold: 55,3 ms all'avvio (mediana) e 357,3 MiB di RAM (mediana) |
+| Report (M5) | CSV, PDF e XLSX; installer NSIS per-utente non firmato (M5-05), con disinstallatore; build di prodotto senza legacy (M5-07); checklist di release pronta in `docs/release-checklist.md`; firma e Gate L non ancora (M5-06/M5-08) |
+| Qualità | suite Rust verde (250 test, 3 ignored), 105 test frontend (500 expect) e 67/67 test Playwright nell'ultimo run registrato, clippy `-D warnings`, `cargo xtask graph` esteso al guscio Tauri, build front-end verde; audit visivo, a11y e prestazioni della Panoramica in `docs/audit/07-panoramica.md`; baseline M0-15 dello scaffold: 55,3 ms all'avvio (mediana) e 357,3 MiB di RAM (mediana) |
 
 Lo stato dettagliato, task per task, è in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -30,12 +32,12 @@ cifra/
     cifra-money      importi esatti, valute, formattazione italiana
     cifra-domain     entità e invarianti di partita doppia
     cifra-crypto     Argon2id, portachiavi, chiave di recupero, backup
-    cifra-store      archivio cifrato, migrazioni, repository
+    cifra-store      archivio cifrato o in chiaro, migrazioni, repository
     cifra-engine     saldi, rendiconti, Sankey, budget, insight
     cifra-invest     lotti, rendimenti, rischio, fiscalità come dati
     cifra-plan       ammortamenti, FIRE, fondo di emergenza, Monte Carlo
     cifra-import     CSV con profili banca, OFX, QIF, CAMT.053, deduplica
-    cifra-market     quotazioni manuali/CSV/BCE con consenso esplicito
+    cifra-market     quotazioni manuali/CSV/BCE e serie storiche Yahoo Finance con consenso esplicito
     cifra-report     PDF e CSV senza dipendenze esterne
     cifra-api        DTO, comandi, seed dimostrativo, export TypeScript
   apps/cifra-desktop guscio Tauri v2 + interfaccia React/TypeScript
@@ -74,16 +76,26 @@ bun test           # test frontend (lingua, formati, fallback)
 cd apps/cifra-desktop
 bun run tauri dev
 
-# build release con gli asset incorporati (non usare `cargo build --release`:
-# lascerebbe `devUrl` e avvierebbe una pagina di errore)
-bun run tauri build --no-bundle
+# build release installabile per-utente (NSIS, senza UAC); il comando genera
+# anche il frontend e l'artefatto in src-tauri/target/release/bundle/nsis/
+bun run tauri build
 ```
+
+L'installer prodotto è `Cifra Desktop_0.1.0_x64-setup.exe`. Installazione e
+disinstallazione sono per-utente: l'app va in
+`%LOCALAPPDATA%\Programs\Cifra Desktop`, mentre il vault resta in
+`%LOCALAPPDATA%\Cifra`. Il disinstallatore non rimuove la cartella dati senza
+una richiesta esplicita. L'artefatto **non è firmato**: la firma Authenticode e
+gli aggiornamenti firmati restano nel Gate L (M5-06), quindi non è ancora
+distribuibile. Il dettaglio della prova reale è in
+[`docs/release-notes-m5-05.md`](docs/release-notes-m5-05.md).
 
 Il guscio Tauri ha un workspace Cargo separato (`exclude` nel workspace
 principale): la CI del core non compila WebView2. `cargo check` e la build
-release del guscio sono verdi; l'avvio grafico è stato verificato in M0-15,
-mentre restano aperti i binding `tauri-specta` e il controllo di rete in CI
-(M0-12).
+release del guscio sono verdi; l'avvio grafico è stato verificato in M0-15.
+I binding `tauri-specta` sono generati e verificati dal contenuto con
+`cargo xtask bindings` (M0-12); il webview non ha permessi di rete e ogni
+fetch parte solo dal core dopo consenso esplicito.
 
 ## Sicurezza
 
@@ -98,7 +110,8 @@ mentre restano aperti i binding `tauri-specta` e il controllo di rete in CI
 - La **Privacy Mode** è persistita in `app_meta` e sostituisce gli importi nella vista (inclusi saldi, insight e testi derivati) con maschere, non con un blur CSS. Resta attiva dopo reload e riavvio.
 - Il webview non ha permessi di filesystem, shell o rete: solo `core:default`.
 - Nessuna richiesta di rete parte senza consenso esplicito e senza un provider
-  configurato. I provider di rete non sono implementati in questa fase.
+  configurato. I provider di rete (BCE e Yahoo Finance per le serie storiche)
+  partono solo dopo consenso esplicito e non sono attivi al primo avvio.
 - Il **backup cifrato** `.cifrabak` si crea da Impostazioni con una password dedicata (distinta da quella di sblocco). Il ripristino verifica password, formato, versione e schema in un archivio di appoggio prima di sostituire il vault; un file corrotto, troncato o una password errata non modificano né il file né i dati in memoria.
 
 ## Dati dimostrativi
@@ -138,6 +151,38 @@ segni. L'anteprima elenca i movimenti nuovi, segnala i duplicati e le righe
 scartate con il motivo, e mostra i totali del file. La conferma scrive batch,
 righe e scritture in un'unica transazione: un errore non lascia movimenti a metà
 e rieseguire lo stesso file produce zero nuovi movimenti.
+
+### Archivio Microsoft Money (`.mny`)
+
+La stessa schermata importa gli archivi `.mny` **senza password**: il file
+originale non viene mai modificato e un archivio protetto viene rifiutato
+perché senza la password non è possibile leggerlo. Il lettore proprio in
+`cifra-import/src/mny.rs` demaschera il contenitore MSISAM, verifica il
+controllo password, decifra le pagine Jet 4 e legge conti, categorie,
+beneficiari, titoli, lotti, prezzi e movimenti. L'anteprima mostra i conteggi
+prima di scrivere; la conferma crea conti, categorie, titoli e scritture
+normali, quindi restano modificabili con il Registro e aggiornabili con le
+quotazioni Yahoo. I movimenti più vecchi dell'ultimo anno sono raggiungibili
+dal periodo **Storico precedente**. Prova reale su un archivio da 10 MB:
+989 scritture, 68 lotti aperti, 8 titoli e 5.875 prezzi, zero righe scartate;
+un secondo import dello stesso file produce solo duplicati e l'undo del batch
+rimuove anche i lotti. L'uso in build distribuite resta subordinato al parere
+legale del Gate L.
+
+### Rendiconti mensili da foglio di calcolo (`.xlsx`)
+
+La schermata **Importa** accetta anche un foglio di calcolo con il foglio
+`contabilità`: le sezioni mensili sono già divise per conto (entrate e uscite)
+e vengono lette senza modificare il file. I conti `FINECO`, `POSTEPAY` e
+`REVOLUT` vengono mappati sui conti Cifra esistenti quando possibile, altrimenti
+creati; categorie e beneficiari nuovi restano normali anagrafiche modificabili.
+I giroconti tra due conti vengono accoppiati e diventano **trasferimenti**
+(una sola scrittura, esclusa dal reddito), non due movimenti di spesa/entrata.
+L'anteprima mostra righe lette, giroconti, movimenti nuovi, righe già presenti
+e saldo del periodo per ciascun conto. La conferma è un batch annullabile; le
+righe con stessa data, importo e conto già presenti non vengono duplicate.
+L'impronta delle righe già confermate evita di reinserire una riga anche dopo
+che il suo importo è stato modificato a mano.
 
 Ogni batch confermato è annullabile dalla schermata Importa. L'annullamento è
 atomico: elimina le scritture del batch, riporta registro e saldi allo stato

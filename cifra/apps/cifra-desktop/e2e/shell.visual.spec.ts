@@ -10,6 +10,45 @@ const viewports = [
 ] as const;
 const scales = [1, 1.5] as const;
 
+/**
+ * Storie che leggono il motore: lo scatto parte solo allo stato pronto della
+ * schermata. Senza questa attesa la matrice fotografia il testo di caricamento
+ * quando la macchina è sotto carico.
+ */
+const readySelectors: Record<string, string> = {
+  "schermate--panoramica": '[data-quadro-ready="1"]',
+  "schermate--quadro-vuoto": '[data-quadro-ready="1"]',
+  "schermate--quadro-disavanzo": '[data-quadro-ready="1"]',
+  "schermate--quadro-benchmark": '[data-quadro-ready="1"]',
+  "schermate--quadro-fiscale": '[data-annual-tax-ready="1"]',
+  "schermate--plus-e-minusvalenze": '[data-realized-ready="1"]',
+  "schermate--se-vendo-oggi": '[data-sell-ready="1"]',
+  "schermate--supporto-dichiarazione": '[data-declaration-ready="1"]',
+  "schermate--agenda": '[data-agenda-ready="1"]',
+  "schermate--regole": '[data-rules-ready="1"]',
+  "schermate--beneficiari": '[data-payees-ready="1"]',
+  "schermate--categorie": '[data-categories-ready="1"]',
+  "schermate--scadenze": '[data-schedule-ready="1"]',
+  "schermate--confronti": '[data-compare-ready="1"]',
+  "schermate--risparmio": '[data-savings-ready="1"]',
+  "schermate--previsione-cassa": '[data-cashflow-ready="1"]',
+  "schermate--insight": '[data-insights-ready="1"]',
+  "schermate--salvadanai": '[data-envelopes-ready="1"]',
+  "schermate--budget": '[data-budget-ready="1"]',
+  "schermate--uscite": '[data-expenses-ready="1"]',
+  "schermate--entrate": '[data-income-ready="1"]',
+  "schermate--reddito-investimenti": '[data-income-report-ready="1"]',
+  "schermate--flussi": '[data-flows-ready="1"]',
+  "schermate--riconciliazione": '[data-reconciliation-ready="1"]',
+  "schermate--portafoglio": '[data-portfolio-ready="1"]',
+  "schermate--scheda-strumento": '[data-security-card-ready="1"]',
+  "schermate--operazioni": '[data-operations-ready="1"]',
+  "schermate--lotti": '[data-lots-ready="1"]',
+  "schermate--performance": '[data-performance-ready="1"]',
+  "schermate--allocazione": '[data-allocation-ready="1"]',
+  "schermate--debiti": '[data-debts-ready="1"]',
+};
+
 async function openStory(
   browser: Browser,
   story: string,
@@ -27,15 +66,29 @@ async function openStory(
   // Le scadenze della Fatturazione usano il giorno corrente: la matrice
   // deve restare riproducibile anche domani e in CI.
   await page.clock.install({ time: new Date("2026-12-03T12:00:00Z") });
+  // La matrice usa la preview dedicata del progetto `chromium` (baseURL), che
+  // parla con il server Rust 8788 e con un archivio mai toccato dai test.
+  const baseURL = test.info().project.use.baseURL ?? "http://127.0.0.1:61000";
   await page.goto(
-    `http://127.0.0.1:61000/?story=${story}&theme=${theme}&density=${density}&mode=preview`,
+    `${baseURL}/?story=${story}&theme=${theme}&density=${density}&mode=preview`,
     { waitUntil: "domcontentloaded" },
   );
+  // Animazioni e transizioni non devono mai entrare nello scatto: le fermo
+  // prima del primo paint utile invece di aspettare che finiscano.
+  await page.addStyleTag({
+    content:
+      "*, *::before, *::after { animation: none !important; transition: none !important; } html { caret-color: transparent !important; }",
+  });
   await page.locator("#ladle-root [data-theme]").first().waitFor({ state: "visible" });
   await expect(page.locator("vite-error-overlay")).toHaveCount(0, { timeout: 5_000 });
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
+  // Le pagine che leggono il motore con una propria chiamata aspettano la
+  // risposta: la matrice non deve fotografare lo stato vuoto iniziale.
+  const ready = readySelectors[story];
+  if (ready) await page.locator(ready).waitFor({ state: "visible" });
+
   // Le animazioni di ingresso durano 200 ms; lo screenshot parte a layout fermo.
   await page.waitForTimeout(400);
 

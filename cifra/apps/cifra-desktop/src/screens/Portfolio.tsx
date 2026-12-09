@@ -1,12 +1,20 @@
 import type { ScreenProps } from "../App";
+import { PortfolioRegister } from "./PortfolioRegister";
+import { SecurityCard } from "./SecurityCard";
+import { Operations } from "./Operations";
+import { Lots } from "./Lots";
+import { Performance } from "./Performance";
+import { Allocation } from "./Allocation";
+import { InvestmentIncome } from "./InvestmentIncome";
 import { Card, Stat } from "../components/Card";
 import { Icon } from "../components/Icons";
 import { Money } from "../components/Money";
-import { SecurityOperations } from "../components/SecurityOperations";
 import { SecurityPrices } from "../components/SecurityPrices";
 import { BenchmarkPanel } from "../components/BenchmarkPanel";
+import { BondLadderPanel } from "../components/BondLadderPanel";
+import { BondLadderPlanner } from "../components/BondLadderPlanner";
+import { YahooSeriesPanel } from "../components/YahooSeriesPanel";
 import {
-  formatCurrencyText,
   formatDate,
   formatDecimalText,
   formatPercent,
@@ -15,8 +23,116 @@ import {
 import { it, tr } from "../lib/i18n";
 
 export function Portfolio({ bundle, period, privacy, section = "positions", onBundle }: ScreenProps) {
-  const portfolio = bundle.portfolio;
+  const portfolio = period.portfolio ?? bundle.portfolio;
   const allocation = section === "allocation";
+  const ladder = section === "ladder";
+  const card = section === "card";
+
+  // INV-1a: scheda T3 di un singolo strumento, con selettore a margine.
+  if (card) {
+    return <SecurityCard bundle={bundle} period={period} privacy={privacy} />;
+  }
+
+  // INV-3: registro dei lotti e del costo fiscale, T2.
+  if (section === "allocation") {
+    return <Allocation period={period} privacy={privacy} />;
+  }
+  if (section === "income") {
+    return <InvestmentIncome period={period} privacy={privacy} />;
+  }
+  if (section === "performance") {
+    return <Performance period={period} privacy={privacy} />;
+  }
+  if (section === "lots") {
+    return <Lots period={period} privacy={privacy} />;
+  }
+
+  // INV-2: registro operazioni T2, con il modulo che prima stava qui.
+  if (section === "operations") {
+    return (
+      <Operations
+        bundle={bundle}
+        period={period}
+        privacy={privacy}
+        onBundle={onBundle}
+      />
+    );
+  }
+
+  if (ladder) {
+    return (
+      <div className="grid grid-cols-12 gap-4">
+        <Card
+          className="col-span-12"
+          title={tr("Bond ladder · metodo Ongaro")}
+          hint={tr("Obbligazioni singole, scadenze vicine, duration media ~3 anni")}
+        >
+          <div className="grid gap-3 text-[12px] leading-relaxed text-ink-2 md:grid-cols-2 xl:grid-cols-4">
+            <p>
+              <strong>{tr("1. Titoli singoli")}</strong>{" "}
+              {tr("Obbligazioni governative a tasso fisso portate a scadenza: ogni scalino ha una data certa di rimborso, niente ETF obbligazionari che rollano senza scadenza.")}
+            </p>
+            <p>
+              <strong>{tr("2. Scadenze annuali")}</strong>{" "}
+              {tr("Uno scalino per ogni anno di spesa, così la liquidità arriva quando serve e non si è costretti a vendere in perdita.")}
+            </p>
+            <p>
+              <strong>{tr("3. Duration ~3 anni")}</strong>{" "}
+              {tr("La scala resta corta: con tassi in rialzo perde meno di un ETF 7–10 anni e i titoli vicini alla scadenza restano disponibili.")}
+            </p>
+            <p>
+              <strong>{tr("4. Parte azionaria")}</strong>{" "}
+              {tr("Il capitale che non serve nei prossimi anni resta in azioni o liquidità: la scala copre le spese, non l'intero patrimonio.")}
+            </p>
+          </div>
+        </Card>
+
+        <BondLadderPlanner bundle={bundle} privacy={privacy} />
+
+        <details className="col-span-12 rounded-xl border border-line bg-panel px-4 py-3">
+          <summary className="cursor-pointer text-[13px] font-semibold text-ink-2">
+            {tr("Verifica una scala già esistente (facoltativo)")}
+          </summary>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+            {tr(
+              "La scala automatica qui sopra è il percorso principale. Apri questa verifica solo se hai già titoli in portafoglio e vuoi controllarne duration e liquidità.",
+            )}
+          </p>
+          <div className="mt-3">
+            <BondLadderPanel bundle={bundle} privacy={privacy} />
+          </div>
+        </details>
+      </div>
+    );
+  }
+
+  // INV-1: la pagina è il registro T2 del motore; operazioni e prezzi restano
+  // raggiungibili come strumenti sotto la tavola.
+  if (!allocation) {
+    return (
+      <div className="grid grid-cols-12 gap-4">
+        <div className="col-span-12">
+          <PortfolioRegister period={period} privacy={privacy} />
+        </div>
+        <details className="col-span-12 rounded-xl border border-line bg-panel px-4 py-3">
+          <summary className="cursor-pointer text-[13px] font-semibold text-ink-2">
+            {tr("Prezzi e confronti")}
+          </summary>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+            {tr(
+              "Prezzi e confronti non fanno parte della tavola: servono a tenere aggiornati i dati che il motore legge. Le operazioni si registrano nella pagina Operazioni.",
+            )}
+          </p>
+          <div className="mt-3 grid gap-4">
+            <SecurityPrices bundle={bundle} onBundle={onBundle} />
+            <BenchmarkPanel period={period} privacy={privacy} />
+            <YahooSeriesPanel privacy={privacy} />
+          </div>
+        </details>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-12 gap-4">
       <Card className="col-span-12" title={it.portfolio.title} hint={`${it.portfolio.positions} · ${formatDate(portfolio.as_of)}`}>
@@ -83,83 +199,10 @@ export function Portfolio({ bundle, period, privacy, section = "positions", onBu
         </p>
       </Card>
 
-      {!allocation && <SecurityOperations bundle={bundle} onBundle={onBundle} />}
 
-      {!allocation && <SecurityPrices bundle={bundle} onBundle={onBundle} />}
 
-      {!allocation && <BenchmarkPanel period={period} privacy={privacy} />}
 
-      {!allocation && (
-      <Card className="col-span-12" title={it.portfolio.positions}>
-        {portfolio.positions.length === 0 ? (
-          <p className="py-10 text-center text-[13px] text-muted">{it.portfolio.empty}</p>
-        ) : (
-          <div className="overflow-auto" role="region" aria-label={tr("Posizioni in portafoglio")} tabIndex={0}>
-            <table className="grid" aria-label={tr("Posizioni in portafoglio")}>
-              <thead>
-                <tr>
-                  <th>{it.portfolio.positions}</th>
-                  <th className="text-right">{it.portfolio.quantity}</th>
-                  <th className="text-right">{it.portfolio.averageCost}</th>
-                  <th className="text-right">{it.portfolio.price}</th>
-                  <th className="text-right">{it.portfolio.value}</th>
-                  <th className="text-right">{it.portfolio.gain}</th>
-                  <th className="text-right">{it.portfolio.weight}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {portfolio.positions.map((position) => (
-                  <tr key={position.security_id}>
-                    <td>
-                      <div className="text-[13px] font-520">{position.name}</div>
-                      <div className="text-[11px] text-muted">
-                        {tr(position.kind)} ·{" "}
-                        {position.priced ? it.portfolio.pricedYes : it.portfolio.pricedNo}
-                      </div>
-                    </td>
-                    <td className="tnum text-right text-[12px]">{formatDecimalText(position.quantity, undefined, 4)}</td>
-                    <td className="tnum text-right text-[12px]">
-                      {privacy
-                        ? "•••••"
-                        : formatCurrencyText(
-                            position.average_cost,
-                            position.market_value.currency,
-                            undefined,
-                            4,
-                          )}
-                    </td>
-                    <td className="tnum text-right text-[12px]">
-                      {privacy
-                        ? "•••••"
-                        : formatCurrencyText(
-                            position.price,
-                            position.market_value.currency,
-                            undefined,
-                            4,
-                          )}
-                    </td>
-                    <td className="text-right">
-                      <Money value={position.market_value} privacy={privacy} className="text-[13px]" />
-                    </td>
-                    <td className="text-right">
-                      <Money
-                        value={position.unrealized_gain}
-                        privacy={privacy}
-                        tone="signed"
-                        className="text-[13px]"
-                      />
-                    </td>
-                    <td className="tnum text-right text-[12px] text-muted">{privacy ? "•••••" : formatPercentText(position.weight)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-      )}
 
-      {allocation && (
       <>
       <Card className="col-span-12" title={tr("Concentrazione e costi")} hint={formatDate(portfolio.as_of)}>
         <div className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-6">
@@ -229,7 +272,6 @@ export function Portfolio({ bundle, period, privacy, section = "positions", onBu
         {tr("La composizione usa i valori di mercato dei lotti. Nessun ribilanciamento automatico: gli obiettivi di allocazione sono scelte dell'utente.")}
       </div>
       </>
-      )}
     </div>
   );
 }

@@ -7,14 +7,25 @@
 #![forbid(unsafe_code)]
 
 use cifra_api::{
-    bundle_for, seed_demo, AmountParseRequest, Api, AutoLockRequest, BackupExportRequest,
-    BackupRestoreRequest, BenchmarkComparisonRequest, BenchmarkImportRequest, ConversionInputDto,
-    ConversionOutcomeDto, DemoBundle, FxRateInputDto, HistoryActionDto, ImportMappingDto,
-    InsightSettingsDto, InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto,
-    NewTransaction, PasswordChangeRequest, PriceImportRequest, PriceInputDto, PrivacyModeRequest,
-    ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest,
-    RuleInputDto, SavedLedgerFilterInput, SecurityOperationInput, SecurityVault, UpdateTransaction,
-    VerifyPasswordRequest,
+    bundle_for, seed_demo, AgendaRequest, AllocationRequest, AmountParseRequest, AnnualTaxRequest,
+    Api, AutoLockRequest, BackupExportRequest, BackupRestoreRequest, BenchmarkComparisonRequest,
+    BenchmarkImportRequest, BenchmarkYahooRequest, BondLadderConfigDto, BondLadderPlanRequest,
+    BondLadderRequest, BudgetRequest, BudgetSetRequest, CashflowRequest, CategoriesRequest,
+    CategoryEssentialRequest, CategoryTagRequest, ComparisonRequest, ConversionInputDto,
+    ConversionOutcomeDto, DebtsRequest, DeclarationRequest, DemoBundle, EnvelopeDeleteRequest,
+    EnvelopeSaveRequest, EnvelopesRequest, ExpensesRequest, FireMonteCarloRequest,
+    FlowEntriesRequest, FlowsRequest, FxRateInputDto, HistoryActionDto, ImportMappingDto,
+    IncomeOverviewRequest, InsightSettingsDto, InsightSilenceRequest, InsightsRequest,
+    InvoicePayDto, LedgerSelectionRequest, LotsRequest, MifidAdequacyRequest, MifidBankHistoryDto,
+    MifidReportRequest, MonteCarloRequest, NewAccountDto, NewInvoiceDto, NewTransaction,
+    PassiveIncomeRequest, PasswordChangeRequest, PayeeMergeRequest, PayeesRequest,
+    PerformanceRequest, PortfolioRegisterRequest, PriceImportRequest, PriceInputDto,
+    PrivacyModeRequest, PropertyAnalysisRequest, PropertyConfigDto, PropertyPortfolioRequest,
+    RealizedRequest, ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest,
+    ReportExportRequest, RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest,
+    ScheduleDeleteRequest, ScheduleRequest, ScheduleSetRequest, SecurityCardRequest,
+    SecurityOperationInput, SecurityOperationsRequest, SecurityVault, SellSimulatorRequest,
+    UpdateTransaction, VerifyPasswordRequest, YahooPriceImportRequest, YahooSeriesRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -52,6 +63,17 @@ struct UndoBatchRequest {
 }
 
 #[derive(Deserialize)]
+struct MnyImportRequest {
+    file_name: String,
+    content_base64: String,
+}
+
+#[derive(Deserialize)]
+struct MifidLiveRequest {
+    as_of: Option<String>,
+}
+
+#[derive(Deserialize)]
 struct DeleteRuleRequest {
     id: String,
 }
@@ -84,6 +106,15 @@ struct FetchHistoryRequest {
 }
 
 #[derive(Deserialize)]
+struct YahooSeriesHttpRequest {
+    consent: bool,
+    symbol: String,
+    range: String,
+    interval: String,
+    ttl_seconds: Option<u32>,
+}
+
+#[derive(Deserialize)]
 struct CurrentPasswordRequest {
     current_password: String,
 }
@@ -103,6 +134,15 @@ fn today() -> chrono::NaiveDate {
         .ok()
         .and_then(|value| chrono::NaiveDate::parse_from_str(value.trim(), "%Y-%m-%d").ok())
         .unwrap_or_else(|| chrono::Utc::now().date_naive())
+}
+
+/// La matrice visiva e2e usa un secondo server con archivio proprio, così le
+/// schermate non vedono le scritture del resto della suite.
+fn dev_port() -> u16 {
+    std::env::var("CIFRA_DEV_PORT")
+        .ok()
+        .and_then(|value| value.trim().parse::<u16>().ok())
+        .unwrap_or(8787)
 }
 
 fn dev_dir() -> PathBuf {
@@ -130,7 +170,10 @@ fn open_api() -> Result<Api, String> {
         let dek = keyring
             .unlock_password(&dev_password())
             .map_err(|_| "password di sviluppo non valida".to_string())?;
-        Api::open(&vault_path, dek, Currency::EUR).map_err(|error| error.to_string())
+        let mut api =
+            Api::open(&vault_path, dek, Currency::EUR).map_err(|error| error.to_string())?;
+        api.set_yahoo_cache_dir(dir.join("yahoo-cache"));
+        Ok(api)
     } else {
         if vault_path.exists() {
             std::fs::remove_file(&vault_path).map_err(|error| error.to_string())?;
@@ -150,6 +193,7 @@ fn open_api() -> Result<Api, String> {
             keyring.to_json().map_err(|error| error.to_string())?,
         )
         .map_err(|error| error.to_string())?;
+        api.set_yahoo_cache_dir(dir.join("yahoo-cache"));
         Ok(api)
     }
 }
@@ -162,15 +206,16 @@ fn main() {
             std::process::exit(1);
         }
     };
-    let listener = match TcpListener::bind("127.0.0.1:8787") {
+    let address = format!("127.0.0.1:{}", dev_port());
+    let listener = match TcpListener::bind(&address) {
         Ok(listener) => listener,
         Err(error) => {
-            eprintln!("server di anteprima: impossibile ascoltare su 127.0.0.1:8787: {error}");
+            eprintln!("server di anteprima: impossibile ascoltare su {address}: {error}");
             std::process::exit(1);
         }
     };
     println!(
-        "server di anteprima pronto su http://127.0.0.1:8787 (archivio: {})",
+        "server di anteprima pronto su http://{address} (archivio: {})",
         dev_dir().display()
     );
     for stream in listener.incoming() {
@@ -363,6 +408,132 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
             }
             match current_bundle(&guard) {
                 Ok(bundle) => respond_json(&mut stream, 200, &HistoryActionDto { applied, bundle }),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/import/mny/preview") => {
+            let request: MnyImportRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.preview_mny_import(&request.file_name, &request.content_base64) {
+                Ok(preview) => respond_json(&mut stream, 200, &preview),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/import/mny/commit") => {
+            let request: MnyImportRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.commit_mny_import(&request.file_name, &request.content_base64) {
+                Ok(result) => {
+                    if let Err(error) = guard.save() {
+                        return respond_error(&mut stream, error);
+                    }
+                    respond_json(&mut stream, 200, &result)
+                }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/import/rendiconti/preview") => {
+            let request: MnyImportRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.preview_rendiconti_import(&request.file_name, &request.content_base64) {
+                Ok(preview) => respond_json(&mut stream, 200, &preview),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/import/rendiconti/commit") => {
+            let request: MnyImportRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.commit_rendiconti_import(&request.file_name, &request.content_base64) {
+                Ok(result) => {
+                    if let Err(error) = guard.save() {
+                        return respond_error(&mut stream, error);
+                    }
+                    respond_json(&mut stream, 200, &result)
+                }
                 Err(error) => respond_error(&mut stream, error),
             }
         }
@@ -614,6 +785,39 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
             }
             respond_json(&mut stream, 200, &benchmark)
         }
+        ("POST", "/api/benchmarks/yahoo") => {
+            let request: BenchmarkYahooRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            let benchmark = match guard.import_yahoo_benchmark(&request) {
+                Ok(benchmark) => benchmark,
+                Err(error) => return respond_error(&mut stream, error),
+            };
+            if let Err(error) = guard.save() {
+                return respond_error(&mut stream, error);
+            }
+            respond_json(&mut stream, 200, &benchmark)
+        }
         ("POST", "/api/benchmarks/compare") => {
             let request: BenchmarkComparisonRequest = match serde_json::from_slice(&body) {
                 Ok(request) => request,
@@ -642,6 +846,517 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 Ok(comparison) => respond_json(&mut stream, 200, &comparison),
                 Err(error) => respond_error(&mut stream, error),
             }
+        }
+        ("POST", "/api/bonds/ladder") => {
+            let request: BondLadderRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.bond_ladder(&request) {
+                Ok(analysis) => respond_json(&mut stream, 200, &analysis),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/planning/monte-carlo") => {
+            let request: MonteCarloRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.monte_carlo(&request) {
+                Ok(result) => respond_json(&mut stream, 200, &result),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/ledger/selection") => {
+            let request: LedgerSelectionRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.ledger_selection(&request) {
+                Ok(selection) => respond_json(&mut stream, 200, &selection),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/reports/mifid") => {
+            let request: MifidReportRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.mifid_report(request.year) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/reports/mifid-history") => {
+            let request: MifidLiveRequest =
+                serde_json::from_slice(&body).unwrap_or(MifidLiveRequest { as_of: None });
+            let date = request
+                .as_of
+                .as_deref()
+                .and_then(|value| {
+                    chrono::NaiveDate::parse_from_str(value.trim(), "%d/%m/%Y")
+                        .or_else(|_| chrono::NaiveDate::parse_from_str(value.trim(), "%Y-%m-%d"))
+                        .ok()
+                })
+                .unwrap_or_else(today);
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.mifid_history(date) {
+                Ok(history) => respond_json(&mut stream, 200, &history),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("GET", "/api/reports/mifid-bank") => {
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.mifid_bank_history() {
+                Ok(history) => respond_json(&mut stream, 200, &history),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/reports/mifid-bank") => {
+            let request: MifidBankHistoryDto = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            let saved = match guard.set_mifid_bank_history(&request) {
+                Ok(saved) => saved,
+                Err(error) => return respond_error(&mut stream, error),
+            };
+            if let Err(error) = guard.save() {
+                return respond_error(&mut stream, error);
+            }
+            respond_json(&mut stream, 200, &saved)
+        }
+        ("POST", "/api/reports/mifid-live") => {
+            let request: MifidLiveRequest =
+                serde_json::from_slice(&body).unwrap_or(MifidLiveRequest { as_of: None });
+            let date = request
+                .as_of
+                .as_deref()
+                .and_then(|value| {
+                    chrono::NaiveDate::parse_from_str(value.trim(), "%d/%m/%Y")
+                        .or_else(|_| chrono::NaiveDate::parse_from_str(value.trim(), "%Y-%m-%d"))
+                        .ok()
+                })
+                .unwrap_or_else(today);
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.mifid_live(date) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/planning/mifid-adequacy") => {
+            let request: MifidAdequacyRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.mifid_adequacy(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/planning/fire") => {
+            let request: FireMonteCarloRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.fire_monte_carlo(&request) {
+                Ok(result) => respond_json(&mut stream, 200, &result),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("GET", "/api/planning/fire-config") => {
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.fire_config() {
+                Ok(config) => respond_json(&mut stream, 200, &config),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/planning/fire-config") => {
+            let request: FireMonteCarloRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            let saved = match guard.set_fire_config(&request) {
+                Ok(saved) => saved,
+                Err(error) => return respond_error(&mut stream, error),
+            };
+            if let Err(error) = guard.save() {
+                return respond_error(&mut stream, error);
+            }
+            respond_json(&mut stream, 200, &saved)
+        }
+        ("GET", "/api/property/config") => {
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.property_config() {
+                Ok(config) => respond_json(&mut stream, 200, &config),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/property/config") => {
+            let request: PropertyConfigDto = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            let saved = match guard.set_property_config(&request) {
+                Ok(saved) => saved,
+                Err(error) => return respond_error(&mut stream, error),
+            };
+            if let Err(error) = guard.save() {
+                return respond_error(&mut stream, error);
+            }
+            respond_json(&mut stream, 200, &saved)
+        }
+        ("POST", "/api/property/analysis") => {
+            let request: PropertyAnalysisRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.property_analysis(&request) {
+                Ok(result) => respond_json(&mut stream, 200, &result),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/property/portfolio-analysis") => {
+            let request: PropertyPortfolioRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.property_portfolio_analysis(&request) {
+                Ok(result) => respond_json(&mut stream, 200, &result),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/bonds/plan") => {
+            let request: BondLadderPlanRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.bond_ladder_plan(&request) {
+                Ok(result) => respond_json(&mut stream, 200, &result),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("GET", "/api/bonds/plan-config") => {
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.bond_ladder_config() {
+                Ok(config) => respond_json(&mut stream, 200, &config),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/bonds/plan-config") => {
+            let request: BondLadderConfigDto = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            let saved = match guard.set_bond_ladder_config(&request) {
+                Ok(saved) => saved,
+                Err(error) => return respond_error(&mut stream, error),
+            };
+            if let Err(error) = guard.save() {
+                return respond_error(&mut stream, error);
+            }
+            respond_json(&mut stream, 200, &saved)
         }
         ("GET", "/api/security") => {
             let guard = match api.lock() {
@@ -1058,6 +1773,76 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 Err(error) => respond_error(&mut stream, error),
             }
         }
+        ("POST", "/api/market/yahoo-series") => {
+            let request: YahooSeriesHttpRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            let request = YahooSeriesRequest {
+                consent: request.consent,
+                symbol: request.symbol,
+                range: request.range,
+                interval: request.interval,
+                ttl_seconds: request.ttl_seconds,
+            };
+            match guard.yahoo_series(&request) {
+                Ok(result) => respond_json(&mut stream, 200, &result),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/market/yahoo-prices") => {
+            let request: YahooPriceImportRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.import_yahoo_prices(&request) {
+                Ok(result) => {
+                    if let Err(error) = guard.save() {
+                        return respond_error(&mut stream, error);
+                    }
+                    respond_json(&mut stream, 200, &result)
+                }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
         ("POST", "/api/account/create") => {
             let request: NewAccountDto = match serde_json::from_slice(&body) {
                 Ok(request) => request,
@@ -1094,6 +1879,130 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 }
                 Err(error) => respond_error(&mut stream, error),
             }
+        }
+        ("POST", "/api/insights") => {
+            let request: InsightsRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.insights(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/envelopes") => {
+            let request: EnvelopesRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.envelopes(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/envelopes/save") => {
+            let request: EnvelopeSaveRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            let report = match guard.envelope_save(&request) {
+                Ok(report) => report,
+                Err(error) => return respond_error(&mut stream, error),
+            };
+            if let Err(error) = guard.save() {
+                return respond_error(&mut stream, error);
+            }
+            respond_json(&mut stream, 200, &report)
+        }
+        ("POST", "/api/envelopes/delete") => {
+            let request: EnvelopeDeleteRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            let report = match guard.envelope_delete(&request) {
+                Ok(report) => report,
+                Err(error) => return respond_error(&mut stream, error),
+            };
+            if let Err(error) = guard.save() {
+                return respond_error(&mut stream, error);
+            }
+            respond_json(&mut stream, 200, &report)
         }
         ("POST", "/api/insights/silence") => {
             let request: InsightSilenceRequest = match serde_json::from_slice(&body) {
@@ -1275,6 +2184,920 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                         Err(error) => respond_error(&mut stream, error),
                     }
                 }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/payees") => {
+            let request: PayeesRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.payees(&request) {
+                Ok(payees) => respond_json(&mut stream, 200, &payees),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/compare") => {
+            let request: ComparisonRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.compare(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/cashflow") => {
+            let request: CashflowRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.cashflow(&request) {
+                Ok(forecast) => respond_json(&mut stream, 200, &forecast),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/savings") => {
+            let request: SavingsRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.savings(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/schedule/delete") => {
+            let request: ScheduleDeleteRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.schedule_delete(&request) {
+                Ok(calendar) => respond_json(&mut stream, 200, &calendar),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/schedule/set") => {
+            let request: ScheduleSetRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.schedule_set(&request) {
+                Ok(calendar) => respond_json(&mut stream, 200, &calendar),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/schedule") => {
+            let request: ScheduleRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.schedule(&request) {
+                Ok(calendar) => respond_json(&mut stream, 200, &calendar),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/agenda") => {
+            let request: AgendaRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.agenda(&request) {
+                Ok(agenda) => respond_json(&mut stream, 200, &agenda),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/tax/annual") => {
+            let request: AnnualTaxRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.annual_tax(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/tax/realized") => {
+            let request: RealizedRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.realized(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/tax/declaration") => {
+            let request: DeclarationRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.declaration(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/debts") => {
+            let request: DebtsRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.debts(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/tax/sell-simulator") => {
+            let request: SellSimulatorRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.sell_simulator(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/portfolio/income") => {
+            let request: PassiveIncomeRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.investment_income(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/portfolio/allocation") => {
+            let request: AllocationRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.allocation(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/portfolio/performance") => {
+            let request: PerformanceRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.performance(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/portfolio/register") => {
+            let request: PortfolioRegisterRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.portfolio_register(&request) {
+                Ok(register) => respond_json(&mut stream, 200, &register),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/securities/card") => {
+            let request: SecurityCardRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.security_card(&request) {
+                Ok(card) => respond_json(&mut stream, 200, &card),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/securities/operations") => {
+            let request: SecurityOperationsRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.security_operations(&request) {
+                Ok(operations) => respond_json(&mut stream, 200, &operations),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/securities/lots") => {
+            let request: LotsRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.security_lots(&request) {
+                Ok(lots) => respond_json(&mut stream, 200, &lots),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/budget/set") => {
+            let request: BudgetSetRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.budget_set(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/budget") => {
+            let request: BudgetRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.budget(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/expenses/overview") => {
+            let request: ExpensesRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.expenses(&request) {
+                Ok(expenses) => respond_json(&mut stream, 200, &expenses),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/income/overview") => {
+            let request: IncomeOverviewRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.income_overview(&request) {
+                Ok(overview) => respond_json(&mut stream, 200, &overview),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/flows") => {
+            let request: FlowsRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.flows(&request) {
+                Ok(flows) => respond_json(&mut stream, 200, &flows),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/flows/entries") => {
+            let request: FlowEntriesRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.flow_entries(&request) {
+                Ok(entries) => respond_json(&mut stream, 200, &entries),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/categories/overview") => {
+            let request: CategoriesRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.categories_overview(&request) {
+                Ok(overview) => respond_json(&mut stream, 200, &overview),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/categories/essential") => {
+            let request: CategoryEssentialRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.category_essential(&request) {
+                Ok(overview) => {
+                    if let Err(error) = guard.save() {
+                        return respond_error(&mut stream, error);
+                    }
+                    respond_json(&mut stream, 200, &overview)
+                }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/categories/tag") => {
+            let request: CategoryTagRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.category_tag(&request) {
+                Ok(overview) => {
+                    if let Err(error) = guard.save() {
+                        return respond_error(&mut stream, error);
+                    }
+                    respond_json(&mut stream, 200, &overview)
+                }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/payees/merge") => {
+            let request: PayeeMergeRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.payee_merge(&request) {
+                Ok(merged) => {
+                    if let Err(error) = guard.save() {
+                        return respond_error(&mut stream, error);
+                    }
+                    respond_json(&mut stream, 200, &merged)
+                }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/rules/tests") => {
+            let request: RuleTestsRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.rule_tests(&request) {
+                Ok(tests) => respond_json(&mut stream, 200, &tests),
                 Err(error) => respond_error(&mut stream, error),
             }
         }

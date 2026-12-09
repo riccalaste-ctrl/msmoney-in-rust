@@ -1,13 +1,27 @@
 //! Dati di mercato e cambi (ADR 0008, ARCHITECTURE §7).
 //!
-//! **Nessuna rete per default.** Provider disponibili: manuale, import CSV e
-//! tassi di riferimento BCE (da file scaricato dall'utente o dal provider
-//! opt-in). Ogni valore porta `source` e `fetched_at`; la UI segnala i dati
-//! vecchi. Lo scraping è vietato.
+//! **Nessuna rete per default.** Provider disponibili: manuale, import CSV,
+//! tassi di riferimento BCE, serie storiche di cambio Yahoo Finance e scala di
+//! BTP reali MEF/Borsa Italiana (tutti i provider di rete solo opt-in). Ogni
+//! valore porta `source` e `fetched_at`; la UI segnala i dati vecchi. Lo
+//! scraping HTML dei dati è vietato: i BTP usano il CSV MEF e l'API JSON
+//! Borsa Italiana; della pagina Borsa si legge solo il token anonimo.
 
 #![forbid(unsafe_code)]
 
-use chrono::NaiveDate;
+pub mod btp;
+pub mod history;
+
+pub use btp::{
+    BtpLadderParams, BtpLadderPlan, BtpLadderRung, BtpMarketPrice, BtpMetadata, BtpProvider,
+    BtpSourceCall,
+};
+pub use history::{
+    parse_yahoo_chart, YahooBar, YahooCacheConfig, YahooCacheStatus, YahooChart,
+    YahooSeriesProvider, YahooSeriesResult, DEFAULT_YAHOO_CACHE_TTL, YAHOO_SERIES_SOURCE,
+};
+
+use chrono::{NaiveDate, NaiveTime};
 use cifra_domain::{FxPoint, PricePoint, SecurityId};
 use cifra_money::Currency;
 use quick_xml::events::Event;
@@ -30,6 +44,14 @@ pub enum MarketError {
     UnknownSymbol(String),
     #[error("rete non disponibile: {0}")]
     Network(String),
+    #[error("Yahoo Finance ha limitato le richieste (HTTP 429): riprova più tardi")]
+    RateLimited,
+}
+
+impl From<cifra_invest::bonds::BondError> for MarketError {
+    fn from(error: cifra_invest::bonds::BondError) -> Self {
+        Self::Invalid(error.to_string())
+    }
 }
 
 /// Feed XML giornaliero ufficiale della BCE. Contiene solo tassi di
@@ -109,6 +131,23 @@ pub trait QuoteProvider {
         symbols: &[String],
         on: NaiveDate,
     ) -> Result<Vec<(String, Decimal, Currency)>, MarketError>;
+}
+
+/// Provider di una serie storica giornaliera di cambi. È distinto da
+/// [`QuoteProvider`] perché una serie non è una singola quotazione: il
+/// chiamante deve fornire intervallo e coppia, e il provider restituisce tutti
+/// i punti disponibili. Le implementazioni di rete richiedono consenso e
+/// timeout espliciti; un provider offline può implementare lo stesso trait.
+pub trait FxHistoryProvider {
+    fn name(&self) -> &'static str;
+
+    fn series(
+        &self,
+        base: Currency,
+        quote: Currency,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<Vec<FxPoint>, MarketError>;
 }
 
 /// Quotazioni inserite a mano: nessun accesso esterno, sempre disponibili.
@@ -419,10 +458,12 @@ impl MarketService {
         self.consent.record(
             "remoto",
             symbols,
-            "richiesta bloccata: trasporto non implementato (fase desktop locale)",
+            "richiesta bloccata: provider remoto di quotazioni non configurato",
         );
         Err(MarketError::Unsupported(
-            "nessun provider di rete in questa fase: usare manuale o CSV".into(),
+            "nessun provider remoto di quotazioni configurato: usare manuale o CSV; \
+             lo storico cambi usa il provider Yahoo Finance"
+                .into(),
         ))
     }
 
@@ -586,16 +627,84 @@ pub fn fetch_ecb_daily_from(url: &str) -> Result<Vec<FxPoint>, MarketError> {
 /// dell'utente prima di invocare le funzioni `fetch_*`.
 pub const YAHOO_FX_CHART_URL: &str = "https://query1.finance.yahoo.com/v8/finance/chart";
 
+/// Provider HTTP della serie giornaliera Yahoo Finance.
+///
+/// La base URL è iniettabile per i test offline; in produzione resta
+/// [`YAHOO_FX_CHART_URL`]. Il timeout è obbligatorio e viene applicato alla
+/// richiesta ureq, così un host lento non blocca l'app. Il provider non decide
+/// se la rete è consentita: il consenso resta al chiamante/API.
+#[derive(Debug, Clone)]
+pub struct YahooFxProvider {
+    base_url: String,
+    timeout: Duration,
+    user_agent: String,
+}
+
+impl Default for YahooFxProvider {
+    fn default() -> Self {
+        Self {
+            base_url: YAHOO_FX_CHART_URL.to_string(),
+            timeout: Duration::from_secs(30),
+            user_agent: "Cifra/0.1".to_string(),
+        }
+    }
+}
+
+impl YahooFxProvider {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Sostituisce l'endpoint (usato dai test con un server locale).
+    pub fn with_base_url(mut self, base_url: impl Into<String>) -> Self {
+        self.base_url = base_url.into();
+        self
+    }
+
+    /// Timeout complessivo della singola richiesta HTTP.
+    pub fn with_timeout(mut self, timeout: Duration) -> Self {
+        self.timeout = timeout;
+        self
+    }
+
+    pub fn with_user_agent(mut self, user_agent: impl Into<String>) -> Self {
+        self.user_agent = user_agent.into();
+        self
+    }
+
+    pub fn base_url(&self) -> &str {
+        &self.base_url
+    }
+
+    pub fn timeout(&self) -> Duration {
+        self.timeout
+    }
+}
+
+impl FxHistoryProvider for YahooFxProvider {
+    fn name(&self) -> &'static str {
+        "Yahoo Finance"
+    }
+
+    fn series(
+        &self,
+        base: Currency,
+        quote: Currency,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<Vec<FxPoint>, MarketError> {
+        let url = yahoo_fx_url(&self.base_url, base, quote, from, to);
+        fetch_yahoo_fx_with(&url, base, quote, from, to, self.timeout, &self.user_agent)
+    }
+}
+
 /// Simbolo Yahoo per una coppia di valute, ad esempio `EURUSD=X`.
 pub fn yahoo_fx_symbol(base: Currency, quote: Currency) -> String {
     format!("{}{}=X", base.code(), quote.code())
 }
 
 fn yahoo_timestamp(date: NaiveDate) -> i64 {
-    date.and_hms_opt(0, 0, 0)
-        .expect("mezzanotte valida")
-        .and_utc()
-        .timestamp()
+    date.and_time(NaiveTime::MIN).and_utc().timestamp()
 }
 
 /// URL della serie giornaliera per una coppia. `to` è incluso per intero.
@@ -607,11 +716,8 @@ pub fn yahoo_fx_url(
     to: NaiveDate,
 ) -> String {
     let period1 = yahoo_timestamp(from);
-    let period2 = to
-        .and_hms_opt(23, 59, 59)
-        .expect("fine giornata valida")
-        .and_utc()
-        .timestamp();
+    let end_of_day = NaiveTime::from_hms_opt(23, 59, 59).unwrap_or(NaiveTime::MIN);
+    let period2 = to.and_time(end_of_day).and_utc().timestamp();
     format!(
         "{}/{symbol}?period1={period1}&period2={period2}&interval=1d",
         base_url.trim_end_matches('/'),
@@ -619,10 +725,13 @@ pub fn yahoo_fx_url(
     )
 }
 
-fn json_decimal(value: &serde_json::Value) -> Option<Decimal> {
+pub(crate) fn json_decimal(value: &serde_json::Value) -> Option<Decimal> {
     match value {
-        serde_json::Value::Number(number) => Decimal::from_str(&number.to_string()).ok(),
-        serde_json::Value::String(text) => Decimal::from_str(text).ok(),
+        serde_json::Value::Number(number) => number
+            .as_f64()
+            .filter(|value| value.is_finite())
+            .and_then(|_| Decimal::from_str(&number.to_string()).ok()),
+        serde_json::Value::String(text) => Decimal::from_str(text.trim()).ok(),
         _ => None,
     }
 }
@@ -712,6 +821,26 @@ pub fn fetch_yahoo_fx_from(
     from: NaiveDate,
     to: NaiveDate,
 ) -> Result<Vec<FxPoint>, MarketError> {
+    fetch_yahoo_fx_with(
+        url,
+        base,
+        quote,
+        from,
+        to,
+        Duration::from_secs(30),
+        "Cifra/0.1",
+    )
+}
+
+fn fetch_yahoo_fx_with(
+    url: &str,
+    base: Currency,
+    quote: Currency,
+    from: NaiveDate,
+    to: NaiveDate,
+    timeout: Duration,
+    user_agent: &str,
+) -> Result<Vec<FxPoint>, MarketError> {
     if base == quote {
         return Err(MarketError::Invalid(
             "la coppia della serie deve avere valute diverse".into(),
@@ -723,8 +852,8 @@ pub fn fetch_yahoo_fx_from(
         ));
     }
     let response = ureq::get(url)
-        .set("User-Agent", "Cifra/0.1")
-        .timeout(Duration::from_secs(30))
+        .set("User-Agent", user_agent)
+        .timeout(timeout)
         .call()
         .map_err(|error| MarketError::Network(error.to_string()))?;
     let body = response
@@ -740,8 +869,7 @@ pub fn fetch_yahoo_fx_history(
     from: NaiveDate,
     to: NaiveDate,
 ) -> Result<Vec<FxPoint>, MarketError> {
-    let url = yahoo_fx_url(YAHOO_FX_CHART_URL, base, quote, from, to);
-    fetch_yahoo_fx_from(&url, base, quote, from, to)
+    YahooFxProvider::new().series(base, quote, from, to)
 }
 
 #[cfg(test)]
@@ -907,6 +1035,34 @@ mod tests {
         assert!(url.contains("EURUSD=X"));
         assert!(url.contains("period1=1767225600"));
         assert!(url.contains("period2=1798761599"));
+    }
+
+    #[test]
+    fn yahoo_provider_uses_injected_endpoint_and_enforces_timeout() {
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            std::thread::sleep(Duration::from_millis(300));
+            drop(stream);
+        });
+        let provider = YahooFxProvider::new()
+            .with_base_url(format!("http://{address}/chart"))
+            .with_timeout(Duration::from_millis(50));
+        assert_eq!(provider.base_url(), format!("http://{address}/chart"));
+        assert_eq!(provider.timeout(), Duration::from_millis(50));
+        let error = provider
+            .series(
+                Currency::EUR,
+                Currency::USD,
+                date(2026, 1, 1),
+                date(2026, 1, 31),
+            )
+            .unwrap_err();
+        assert!(matches!(error, MarketError::Network(_)), "{error:?}");
+        server.join().unwrap();
     }
 
     use std::str::FromStr;

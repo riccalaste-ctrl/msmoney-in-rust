@@ -3,13 +3,17 @@ import type { ScreenProps } from "../App";
 import { Card, Stat } from "../components/Card";
 import { CategoryBars, MonthlyBars } from "../components/Charts";
 import { InsightList } from "../components/InsightList";
+import { MifidAdequacyPanel } from "../components/MifidAdequacyPanel";
+import { MifidReportPanel } from "../components/MifidReportPanel";
+import { MifidYearsPanel } from "../components/MifidYearsPanel";
 import { Money } from "../components/Money";
 import { setInsightSilenced } from "../lib/backend";
 import { formatMonthShort, formatMonthYear, formatPercentText } from "../lib/format";
 import { it, tr } from "../lib/i18n";
 
-export function Analysis({ period, privacy, onBundle }: ScreenProps) {
+export function Analysis({ bundle, period, privacy, section, onBundle }: ScreenProps) {
   const analysis = period.analysis;
+  const mifidOnly = section === "mifid";
   const top = analysis.top_expenses.map((category) => ({
     id: category.id,
     name: category.name,
@@ -37,6 +41,21 @@ export function Analysis({ period, privacy, onBundle }: ScreenProps) {
     } finally {
       setInsightBusy(false);
     }
+  }
+
+  if (mifidOnly) {
+    return (
+      <div className="grid grid-cols-12 gap-4">
+        <MifidYearsPanel asOf={period.end} privacy={privacy} />
+        <MifidReportPanel
+          year={Number(period.end.split("/")[2] ?? period.end.slice(0, 4))}
+          fallback={period.performance}
+          privacy={privacy}
+          asOf={period.end}
+        />
+        <MifidAdequacyPanel bundle={bundle} period={period} privacy={privacy} />
+      </div>
+    );
   }
 
   return (
@@ -104,7 +123,12 @@ export function Analysis({ period, privacy, onBundle }: ScreenProps) {
 
       <Card className="col-span-12" title={it.analysis.monthly} hint={tr("Ultimi 12 mesi")}>
         <MonthlyBars flows={analysis.monthly} privacy={privacy} />
-        <div className="mt-4 overflow-auto">
+        <div
+          className="mt-4 overflow-auto"
+          role="region"
+          aria-label={tr("Tabella mensile scorrevole")}
+          tabIndex={0}
+        >
           <table className="grid" aria-label={tr("Tabella di entrate e uscite mensili")}>
             <thead>
               <tr>
@@ -133,6 +157,17 @@ export function Analysis({ period, privacy, onBundle }: ScreenProps) {
           </table>
         </div>
       </Card>
+
+      <MifidYearsPanel asOf={period.end} privacy={privacy} />
+
+      <MifidReportPanel
+        year={Number(period.start.split("/")[2] ?? period.start.slice(0, 4))}
+        fallback={period.performance}
+        privacy={privacy}
+        asOf={period.end}
+      />
+
+      <MifidAdequacyPanel bundle={bundle} period={period} privacy={privacy} />
 
       <Card className="col-span-12" title={it.analysis.insights} hint={tr("Ogni osservazione cita i dati che la sostengono")}>
         <InsightList

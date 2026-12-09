@@ -977,6 +977,1180 @@ pub fn sankey(store: &Store, period: Period, base: Currency) -> Result<Sankey, E
     })
 }
 
+/// Annotazione automatica del quadro: una misura del periodo con i dati che
+/// servono a scriverla, senza aritmetica nella pagina.
+#[derive(Debug, Clone, PartialEq)]
+pub enum OverviewAnnotation {
+    /// Quanto pesano le uscite sulle entrate del periodo.
+    ExpenseShare {
+        expenses: Money,
+        income: Money,
+        share: Decimal,
+    },
+    /// La voce di spesa più pesante del periodo e il suo peso sulle uscite.
+    TopExpense {
+        name: String,
+        amount: Money,
+        share: Decimal,
+    },
+    /// Variazione del patrimonio netto dall'inizio alla fine del periodo.
+    NetWorthChange {
+        from: Money,
+        to: Money,
+        change: Money,
+    },
+}
+
+/// Regola delle annotazioni, scritta in fondo alla sezione del quadro.
+pub const OVERVIEW_RULE: &str = "annotazioni = misure del periodo calcolate dal motore: peso delle uscite sulle entrate, voce di spesa più pesante con il suo peso sulle uscite, variazione del patrimonio netto dall'inizio alla fine del periodo; nessun giudizio e nessuna previsione; le voci senza dati non compaiono";
+
+/// Al massimo tre annotazioni, in ordine di lettura. Si omettono quelle che non
+/// hanno dati: senza spese non c'è voce più pesante, senza entrate non c'è peso
+/// sulle entrate, con patrimonio invariato non c'è variazione da raccontare.
+pub fn overview_annotations(
+    statement: &IncomeStatement,
+    net_start: Option<&NetWorth>,
+    net_now: &NetWorth,
+) -> Vec<OverviewAnnotation> {
+    let mut notes = Vec::with_capacity(3);
+
+    if statement.total_expenses.is_positive() {
+        if let Some(top) = statement
+            .expenses
+            .iter()
+            .filter(|row| row.total.is_positive())
+            .max_by_key(|row| row.total.minor())
+        {
+            notes.push(OverviewAnnotation::TopExpense {
+                name: top.name.clone(),
+                amount: top.total,
+                share: Decimal::from(top.total.minor())
+                    / Decimal::from(statement.total_expenses.minor()),
+            });
+        }
+    }
+
+    if statement.total_income.is_positive() && statement.total_expenses.is_positive() {
+        notes.push(OverviewAnnotation::ExpenseShare {
+            expenses: statement.total_expenses,
+            income: statement.total_income,
+            share: Decimal::from(statement.total_expenses.minor())
+                / Decimal::from(statement.total_income.minor()),
+        });
+    }
+
+    // Senza il patrimonio a inizio periodo (per esempio un cambio mancante in
+    // quella data) la variazione non si racconta: non si inventa uno zero.
+    if let Some(net_start) = net_start {
+        let change = Money::from_minor(net_now.net.minor() - net_start.net.minor(), net_now.base);
+        if !change.is_zero() {
+            notes.push(OverviewAnnotation::NetWorthChange {
+                from: net_start.net,
+                to: net_now.net,
+                change,
+            });
+        }
+    }
+
+    notes
+}
+
+/// Come scegliere il periodo di confronto rispetto a quello di riferimento.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ComparisonMode {
+    /// Periodo precedente di pari durata.
+    Previous,
+    /// Stesso intervallo spostato indietro di dodici mesi.
+    Year,
+    /// Intervallo scelto esplicitamente.
+    Custom(Period),
+}
+
+/// Stato di una categoria fra i due periodi.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ComparisonState {
+    Both,
+    /// Presente solo nel periodo B.
+    New,
+    /// Presente solo nel periodo A.
+    Gone,
+}
+
+impl ComparisonState {
+    pub fn key(self) -> &'static str {
+        match self {
+            ComparisonState::Both => "both",
+            ComparisonState::New => "new",
+            ComparisonState::Gone => "gone",
+        }
+    }
+}
+
+/// Una categoria con le somme dei due periodi e la loro differenza.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ComparisonRow {
+    pub category_id: Option<String>,
+    pub name: String,
+    pub a: Money,
+    pub b: Money,
+    pub delta: Money,
+    /// Differenza rispetto ad A; assente quando A è zero.
+    pub percent: Option<Decimal>,
+    pub state: ComparisonState,
+}
+
+/// Confronto fra due periodi sull'intera base movimenti, per categoria.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PeriodComparison {
+    pub a: Period,
+    pub b: Period,
+    pub base: Currency,
+    pub rows: Vec<ComparisonRow>,
+    pub total_a: Money,
+    pub total_b: Money,
+    pub delta: Money,
+    pub percent: Option<Decimal>,
+    pub new_count: u32,
+    pub gone_count: u32,
+}
+
+/// Risolve i due periodi effettivi per un confronto.
+///
+/// `Year` sposta inizio e fine indietro di dodici mesi (il 29 febbraio si
+/// aggancia all'ultimo giorno del mese di arrivo). `Custom` richiede che i due
+/// intervalli non si sovrappongano: i movimenti sarebbero contati due volte.
+pub fn comparison_periods(
+    reference: Period,
+    mode: ComparisonMode,
+) -> Result<(Period, Period), EngineError> {
+    let other = match mode {
+        ComparisonMode::Previous => previous_year_or_period(reference, false)?,
+        ComparisonMode::Year => previous_year_or_period(reference, true)?,
+        ComparisonMode::Custom(period) => period,
+    };
+    if reference.start <= other.end && other.start <= reference.end {
+        return Err(EngineError::Invalid("periodi sovrapposti".into()));
+    }
+    Ok((reference, other))
+}
+
+/// Periodo di confronto: mese intero con mese intero, anno con anno,
+/// altrimenti intervallo di pari durata immediatamente precedente (o, per
+/// l'anno su anno, spostato di dodici mesi).
+fn previous_year_or_period(period: Period, year: bool) -> Result<Period, EngineError> {
+    if !year && period.start.day() == 1 {
+        let first =
+            Period::month(period.start.year(), period.start.month()).map_err(EngineError::from)?;
+        if first.end == period.end {
+            let (year, month) = if period.start.month() == 1 {
+                (period.start.year() - 1, 12)
+            } else {
+                (period.start.year(), period.start.month() - 1)
+            };
+            return Period::month(year, month).map_err(EngineError::from);
+        }
+    }
+    if year {
+        return previous_year(period);
+    }
+    period.previous().map_err(EngineError::from)
+}
+
+/// Periodo corrispondente dell'anno precedente: mese intero con mese intero,
+/// anno con anno, altrimenti stesso intervallo spostato di dodici mesi.
+fn previous_year(period: Period) -> Result<Period, EngineError> {
+    if period.start.day() == 1
+        && Period::month(period.start.year(), period.start.month())
+            .map(|month| month.end == period.end)
+            .unwrap_or(false)
+    {
+        return Period::month(period.start.year() - 1, period.start.month())
+            .map_err(EngineError::from);
+    }
+    if period.start.month() == 1
+        && period.start.day() == 1
+        && period.end.month() == 12
+        && period.end.day() == 31
+        && period.start.year() == period.end.year()
+    {
+        return Period::year(period.start.year() - 1).map_err(EngineError::from);
+    }
+    let start = shift_back_year(period.start)?;
+    let end = shift_back_year(period.end)?;
+    Period::new(start, end).map_err(EngineError::from)
+}
+
+fn shift_back_year(date: NaiveDate) -> Result<NaiveDate, EngineError> {
+    let year = date.year() - 1;
+    let month_end = Period::month(year, date.month())?.end;
+    NaiveDate::from_ymd_opt(year, date.month(), date.day().min(month_end.day()))
+        .ok_or_else(|| EngineError::Invalid("anno precedente".into()))
+}
+
+/// Confronta le somme per categoria di due periodi, sull'intera base movimenti.
+///
+/// Le differenze sono `B - A`; la percentuale è rapportata al valore assoluto di
+/// A ed è assente quando A vale zero. Le righe sono ordinate per impatto
+/// (differenza assoluta decrescente) e poi per nome.
+pub fn period_comparison(
+    store: &Store,
+    reference: Period,
+    mode: ComparisonMode,
+    base: Currency,
+) -> Result<PeriodComparison, EngineError> {
+    let (a, b) = comparison_periods(reference, mode)?;
+    let span = Period::new(a.start.min(b.start), a.end.max(b.end))?;
+    let details = store.postings_detail(Some(span))?;
+
+    let mut sums: HashMap<String, (String, i64, i64)> = HashMap::new();
+    let mut seen_a: HashSet<String> = HashSet::new();
+    let mut seen_b: HashSet<String> = HashSet::new();
+    let mut total_a = Money::zero(base);
+    let mut total_b = Money::zero(base);
+    for detail in &details {
+        // Solo i movimenti economici: entrate e uscite, una volta per scrittura.
+        if !matches!(
+            detail.account_kind,
+            AccountKind::Income | AccountKind::Expense
+        ) {
+            continue;
+        }
+        let key = detail
+            .category_id
+            .map(|id| id.to_string())
+            .unwrap_or_else(|| format!("account:{}", detail.account_name));
+        let bucket = if a.contains(detail.booked_on) {
+            seen_a.insert(key.clone());
+            &mut total_a
+        } else if b.contains(detail.booked_on) {
+            seen_b.insert(key.clone());
+            &mut total_b
+        } else {
+            continue;
+        };
+        let converted = to_base(store, detail.amount, base, detail.booked_on)?;
+        *bucket = bucket.checked_add(converted)?;
+        let name = detail
+            .category_name
+            .clone()
+            .unwrap_or_else(|| detail.account_name.clone());
+        let row = sums.entry(key.clone()).or_insert_with(|| (name, 0, 0));
+        if a.contains(detail.booked_on) {
+            row.1 += converted.minor();
+        } else {
+            row.2 += converted.minor();
+        }
+    }
+
+    let mut rows: Vec<ComparisonRow> = sums
+        .into_iter()
+        .map(|(key, (name, value_a, value_b))| {
+            let money_a = Money::from_minor(value_a, base);
+            let money_b = Money::from_minor(value_b, base);
+            let delta = Money::from_minor(value_b - value_a, base);
+            let percent = if value_a == 0 {
+                None
+            } else {
+                Some(Decimal::from(value_b - value_a) / Decimal::from(value_a.abs()))
+            };
+            let state = match (seen_a.contains(&key), seen_b.contains(&key)) {
+                (true, true) => ComparisonState::Both,
+                (false, true) => ComparisonState::New,
+                _ => ComparisonState::Gone,
+            };
+            ComparisonRow {
+                category_id: (!key.starts_with("account:")).then_some(key.clone()),
+                name,
+                a: money_a,
+                b: money_b,
+                delta,
+                percent,
+                state,
+            }
+        })
+        .collect();
+    rows.sort_by(|left, right| {
+        right
+            .delta
+            .minor()
+            .abs()
+            .cmp(&left.delta.minor().abs())
+            .then_with(|| left.name.cmp(&right.name))
+    });
+    let delta = Money::from_minor(total_b.minor() - total_a.minor(), base);
+    let percent = if total_a.minor() == 0 {
+        None
+    } else {
+        Some(
+            Decimal::from(total_b.minor() - total_a.minor()) / Decimal::from(total_a.minor().abs()),
+        )
+    };
+    Ok(PeriodComparison {
+        a,
+        b,
+        base,
+        new_count: rows
+            .iter()
+            .filter(|row| row.state == ComparisonState::New)
+            .count() as u32,
+        gone_count: rows
+            .iter()
+            .filter(|row| row.state == ComparisonState::Gone)
+            .count() as u32,
+        rows,
+        total_a,
+        total_b,
+        delta,
+        percent,
+    })
+}
+
+/// Periodo immediatamente precedente, di pari durata (giorni inclusi).
+/// Un periodo della tendenza del risparmio.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavingsPoint {
+    pub period: Period,
+    pub income: Money,
+    pub expenses: Money,
+    pub saved: Money,
+    /// Risparmio sulle entrate; `None` se le entrate non sono positive.
+    pub rate: Option<Decimal>,
+}
+
+/// Risparmio del periodo, riserva liquida e tendenza dei periodi precedenti.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavingsReport {
+    pub period: Period,
+    /// Numero di periodi della tendenza, riferimento compreso.
+    pub months: usize,
+    pub income: Money,
+    pub expenses: Money,
+    pub saved: Money,
+    pub rate: Option<Decimal>,
+    /// Liquidità a fine periodo: la riserva disponibile.
+    pub reserve: Money,
+    /// Uscite medie per mese di calendario nel periodo scelto.
+    pub monthly_expenses: Money,
+    /// Mesi di spesa coperti dalla riserva; `None` senza uscite.
+    pub emergency_months: Option<Decimal>,
+    pub trend: Vec<SavingsPoint>,
+}
+
+/// Mesi di calendario toccati dal periodo, almeno uno.
+fn period_months(period: Period) -> i64 {
+    let start = i64::from(period.start.year()) * 12 + i64::from(period.start.month());
+    let end = i64::from(period.end.year()) * 12 + i64::from(period.end.month());
+    (end - start + 1).max(1)
+}
+
+fn savings_point(
+    store: &Store,
+    period: Period,
+    base: Currency,
+) -> Result<SavingsPoint, EngineError> {
+    let statement = income_statement(store, period, base)?;
+    let rate = if statement.total_income.is_positive() {
+        Some(share(statement.net, statement.total_income))
+    } else {
+        None
+    };
+    Ok(SavingsPoint {
+        period,
+        income: statement.total_income,
+        expenses: statement.total_expenses,
+        saved: statement.net,
+        rate,
+    })
+}
+
+/// Periodo precedente dello stesso tipo: mese di calendario, anno di
+/// calendario o, per gli intervalli liberi, periodo di pari durata.
+fn preceding_savings_period(period: Period) -> Result<Period, EngineError> {
+    let whole_month = period.start.day() == 1
+        && period.end == Period::month(period.start.year(), period.start.month())?.end;
+    if whole_month {
+        let (year, month) = if period.start.month() == 1 {
+            (period.start.year() - 1, 12)
+        } else {
+            (period.start.year(), period.start.month() - 1)
+        };
+        return Period::month(year, month).map_err(EngineError::from);
+    }
+    let whole_year = period.start.month() == 1
+        && period.start.day() == 1
+        && period.end.month() == 12
+        && period.end.day() == 31;
+    if whole_year {
+        return Period::year(period.start.year() - 1).map_err(EngineError::from);
+    }
+    period.previous().map_err(EngineError::from)
+}
+
+/// Risparmio del periodo scelto, riserva liquida e tendenza sugli ultimi
+/// `months` periodi dello stesso tipo (mese, anno o pari durata).
+pub fn savings_report(
+    store: &Store,
+    reference: Period,
+    months: usize,
+    base: Currency,
+) -> Result<SavingsReport, EngineError> {
+    let months = months.clamp(1, 24);
+    let mut periods = Vec::with_capacity(months);
+    periods.push(reference);
+    let mut cursor = reference;
+    for _ in 1..months {
+        cursor = preceding_savings_period(cursor)?;
+        periods.push(cursor);
+    }
+    periods.reverse();
+    let trend = periods
+        .into_iter()
+        .map(|period| savings_point(store, period, base))
+        .collect::<Result<Vec<_>, EngineError>>()?;
+    let current = trend
+        .last()
+        .cloned()
+        .ok_or_else(|| EngineError::Invalid("periodo mancante".into()))?;
+
+    let span = period_months(reference);
+    let monthly_minor = if current.expenses.minor() >= 0 {
+        (current.expenses.minor() + span / 2) / span
+    } else {
+        (current.expenses.minor() - span / 2) / span
+    };
+    let monthly_expenses = Money::from_minor(monthly_minor, base);
+    let reserve = net_worth(store, reference.end, base)?.liquid;
+    let emergency_months = if monthly_expenses.is_positive() {
+        Some(Decimal::from(reserve.minor()) / Decimal::from(monthly_expenses.minor()))
+    } else {
+        None
+    };
+
+    Ok(SavingsReport {
+        period: reference,
+        months,
+        income: current.income,
+        expenses: current.expenses,
+        saved: current.saved,
+        rate: current.rate,
+        reserve,
+        monthly_expenses,
+        emergency_months,
+        trend,
+    })
+}
+
+/// Un mese della previsione di cassa.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CashflowMonth {
+    pub month: NaiveDate,
+    pub inflow: Money,
+    pub outflow: Money,
+    pub net: Money,
+    /// Saldo di liquidità a fine mese.
+    pub balance: Money,
+    /// Saldo più basso toccato nel mese.
+    pub low: Money,
+    /// True quando il saldo scende sotto la soglia dopo esserle stato sopra.
+    pub critical: bool,
+}
+
+/// Scadenza responsabile di un passaggio sotto la soglia.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CashflowCause {
+    pub name: String,
+    pub date: NaiveDate,
+    pub amount: Money,
+}
+
+/// Un mese in cui il saldo attraversa la soglia minima verso il basso.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CashflowCritical {
+    pub month: NaiveDate,
+    /// Giorno del primo passaggio sotto la soglia.
+    pub date: NaiveDate,
+    /// Saldo subito dopo il passaggio.
+    pub balance: Money,
+    pub causes: Vec<CashflowCause>,
+}
+
+/// Previsione di cassa sui mesi successivi, dalle scadenze già nel dominio.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CashflowForecast {
+    pub as_of: NaiveDate,
+    pub from: NaiveDate,
+    pub to: NaiveDate,
+    pub months: u32,
+    /// Liquidità al giorno di riferimento: lo stesso saldo delle altre pagine.
+    pub opening: Money,
+    /// Soglia minima: le uscite medie mensili del periodo scelto.
+    pub threshold: Option<Money>,
+    pub months_detail: Vec<CashflowMonth>,
+    pub closing: Money,
+    pub inflow: Money,
+    pub outflow: Money,
+    pub critical: Vec<CashflowCritical>,
+    /// Scadenze e ricorrenze considerate nella finestra.
+    pub entries: u32,
+    /// Perché la previsione è piatta, quando non ci sono scadenze.
+    pub missing: Option<&'static str>,
+    pub rule: &'static str,
+}
+
+/// Previsione della liquidità mese per mese sull'orizzonte richiesto.
+///
+/// Il saldo di partenza è la liquidità al giorno di riferimento (fine del
+/// periodo scelto); i movimenti sono le scadenze, le ricorrenze e gli
+/// abbonamenti rilevati che il calendario del motore conosce. Nessuna stima:
+/// se la finestra non ha scadenze il risultato lo dichiara.
+pub fn cashflow_forecast(
+    store: &Store,
+    reference: Period,
+    months: u32,
+    base: Currency,
+) -> Result<CashflowForecast, EngineError> {
+    let months = months.clamp(1, 24);
+    let as_of = reference.end;
+    let from = as_of
+        .checked_add_days(chrono::Days::new(1))
+        .ok_or_else(|| EngineError::Invalid("giorno successivo".into()))?;
+    let calendar = schedule_overview(store, from, months, base)?;
+    let opening = net_worth(store, as_of, base)?.liquid;
+    // Soglia minima: un mese di uscite medie sugli ultimi dodici mesi, così
+    // non sparisce quando il periodo scelto è un mese senza movimenti.
+    let history_start = as_of
+        .checked_sub_months(Months::new(12))
+        .and_then(|day| day.checked_add_days(chrono::Days::new(1)))
+        .ok_or_else(|| EngineError::Invalid("inizio storia".into()))?;
+    let history = Period::new(history_start, as_of)?;
+    let monthly_expenses = savings_report(store, history, 1, base)?.monthly_expenses;
+    let threshold = if monthly_expenses.is_positive() {
+        Some(monthly_expenses)
+    } else {
+        None
+    };
+
+    let mut balance = opening;
+    let mut inflow_total = Money::zero(base);
+    let mut outflow_total = Money::zero(base);
+    let mut months_detail = Vec::with_capacity(calendar.months_detail.len());
+    let mut critical = Vec::new();
+    for month in &calendar.months_detail {
+        let start_balance = balance;
+        let mut inflow = Money::zero(base);
+        let mut outflow = Money::zero(base);
+        let mut net = Money::zero(base);
+        let mut low = balance;
+        let mut crossing: Option<(NaiveDate, Money)> = None;
+        let mut causes: Vec<CashflowCause> = Vec::new();
+        for entry in &month.entries {
+            if entry.amount.minor() >= 0 {
+                inflow = inflow.checked_add(entry.amount)?;
+            } else {
+                outflow = outflow.checked_sub(entry.amount)?;
+            }
+            net = net.checked_add(entry.amount)?;
+            balance = balance.checked_add(entry.amount)?;
+            if balance.minor() < low.minor() {
+                low = balance;
+            }
+            if let Some(limit) = threshold {
+                let crossed = crossing.is_some();
+                if !crossed
+                    && start_balance.minor() >= limit.minor()
+                    && balance.minor() < limit.minor()
+                {
+                    crossing = Some((entry.date, balance));
+                }
+                if (crossing.is_some() || crossed)
+                    && entry.amount.minor() < 0
+                    && crossing.is_some_and(|(date, _)| entry.date <= date)
+                {
+                    causes.push(CashflowCause {
+                        name: entry.name.clone(),
+                        date: entry.date,
+                        amount: entry.amount,
+                    });
+                }
+            }
+        }
+        inflow_total = inflow_total.checked_add(inflow)?;
+        outflow_total = outflow_total.checked_add(outflow)?;
+        months_detail.push(CashflowMonth {
+            month: month.month,
+            inflow,
+            outflow,
+            net,
+            balance,
+            low,
+            critical: crossing.is_some(),
+        });
+        if let Some((date, after)) = crossing {
+            causes.truncate(6);
+            critical.push(CashflowCritical {
+                month: month.month,
+                date,
+                balance: after,
+                causes,
+            });
+        }
+    }
+
+    let entry_count = calendar
+        .entries
+        .iter()
+        .filter(|entry| entry.date >= from)
+        .count() as u32;
+    let missing = if entry_count == 0 {
+        Some("nessuna scadenza né ricorrenza nella finestra: il saldo atteso resta quello attuale")
+    } else {
+        None
+    };
+
+    Ok(CashflowForecast {
+        as_of,
+        from,
+        to: calendar.to,
+        months,
+        opening,
+        threshold,
+        months_detail,
+        closing: balance,
+        inflow: inflow_total,
+        outflow: outflow_total,
+        critical,
+        entries: entry_count,
+        missing,
+        rule: "saldo atteso = liquidità a fine periodo + incassi e pagamenti di scadenze, ricorrenze e abbonamenti rilevati, mese per mese; soglia minima = un mese di uscite medie degli ultimi dodici mesi, assente senza uscite; un mese è critico quando il saldo scende sotto la soglia dopo esserle stato sopra, e le cause sono le uscite fino a quel giorno; nessuna stima dove il calendario non ha scadenze",
+    })
+}
+
+pub fn previous_period(period: Period) -> Result<Period, EngineError> {
+    let days = (period.end - period.start).num_days() + 1;
+    let end = period.start - chrono::Duration::days(1);
+    let start = end - chrono::Duration::days(days - 1);
+    Period::new(start, end).map_err(EngineError::from)
+}
+
+/// Confronto di un nodo fra periodo corrente e precedente.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FlowComparisonRow {
+    pub id: String,
+    pub label: String,
+    pub current: Money,
+    pub previous: Money,
+    pub delta: Money,
+}
+
+/// Confronta i nodi del Sankey corrente con quelli del periodo precedente di
+/// pari durata. I nodi sono accoppiati per identificativo; quelli che esistono
+/// solo nel periodo precedente compaiono con valore corrente zero.
+pub fn flow_comparison(
+    store: &Store,
+    period: Period,
+    base: Currency,
+) -> Result<Vec<FlowComparisonRow>, EngineError> {
+    let current = sankey(store, period, base)?;
+    let previous = sankey(store, previous_period(period)?, base)?;
+    let before: HashMap<&str, &SankeyNode> = previous
+        .nodes
+        .iter()
+        .map(|node| (node.id.as_str(), node))
+        .collect();
+    let mut rows: Vec<FlowComparisonRow> = Vec::new();
+    for node in &current.nodes {
+        let previous_amount = before
+            .get(node.id.as_str())
+            .map(|node| node.amount)
+            .unwrap_or_else(|| Money::zero(base));
+        rows.push(FlowComparisonRow {
+            id: node.id.clone(),
+            label: node.label.clone(),
+            current: node.amount,
+            previous: previous_amount,
+            delta: node.amount.checked_sub(previous_amount)?,
+        });
+    }
+    for node in &previous.nodes {
+        if current.nodes.iter().any(|entry| entry.id == node.id) {
+            continue;
+        }
+        rows.push(FlowComparisonRow {
+            id: node.id.clone(),
+            label: node.label.clone(),
+            current: Money::zero(base),
+            previous: node.amount,
+            delta: Money::zero(base).checked_sub(node.amount)?,
+        });
+    }
+    Ok(rows)
+}
+
+/// Movimento dietro un nodo del Sankey.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FlowEntry {
+    pub entry_id: String,
+    pub booked_on: NaiveDate,
+    pub description: String,
+    pub payee: Option<String>,
+    pub account: String,
+    /// Importo economico nel segno del nodo: sempre positivo, sommabile al totale.
+    pub amount: Money,
+}
+
+/// Dettaglio di un nodo: i movimenti che lo compongono, nell'ordine del registro.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FlowDrilldown {
+    pub node_id: String,
+    pub label: String,
+    pub total: Money,
+    pub entries: Vec<FlowEntry>,
+}
+
+/// Movimenti che compongono un nodo del Sankey. Il nodo è identificato dallo
+/// stesso id del grafico (`src:cat:<uuid>`, `cat:<uuid>`…): nessuna euristica
+/// nel front-end e nessun conteggio duplicato.
+pub fn flow_entries(
+    store: &Store,
+    period: Period,
+    base: Currency,
+    node_id: &str,
+) -> Result<FlowDrilldown, EngineError> {
+    let graph = sankey(store, period, base)?;
+    let node = graph
+        .nodes
+        .iter()
+        .find(|node| node.id == node_id)
+        .ok_or_else(|| EngineError::Invalid(format!("nodo del Sankey sconosciuto: {node_id}")))?;
+    // Gli id del grafico sono `src:<categoria|account:nome>` per le entrate e
+    // `cat:<categoria|name:nome>` per le uscite: chiave unica, niente euristiche.
+    let (wants_income, key) = if let Some(key) = node_id.strip_prefix("src:") {
+        (true, key)
+    } else if let Some(key) = node_id.strip_prefix("cat:") {
+        (false, key)
+    } else {
+        (false, "")
+    };
+    let matches_key = |detail: &cifra_store::PostingDetail| -> bool {
+        if let Some(name) = key.strip_prefix("account:") {
+            detail.category_id.is_none() && detail.account_name == name
+        } else if let Some(name) = key.strip_prefix("name:") {
+            detail.category_id.is_none() && detail.account_name == name
+        } else {
+            !key.is_empty() && detail.category_id.map(|id| id.to_string()).as_deref() == Some(key)
+        }
+    };
+    let essential = match node_id {
+        "gruppo:essenziali" => Some(true),
+        "gruppo:variabili" => Some(false),
+        _ => None,
+    };
+    let mut entries = Vec::new();
+    let mut total = Money::zero(base);
+    for detail in store.postings_detail(Some(period))? {
+        let is_income = detail.account_kind == AccountKind::Income;
+        let is_expense = detail.account_kind == AccountKind::Expense;
+        let matches = if let Some(essential) = essential {
+            is_expense && detail.essential == essential
+        } else if wants_income {
+            is_income && matches_key(&detail)
+        } else if node_id.starts_with("cat:") {
+            is_expense && matches_key(&detail)
+        } else {
+            // Nodi di passaggio (`entrate`, gruppi, patrimonio): il dettaglio
+            // appartiene ai nodi foglia, non alla somma.
+            false
+        };
+        if !matches || detail.amount.is_zero() {
+            continue;
+        }
+        let converted = to_base(store, detail.amount, base, detail.booked_on)?;
+        let amount = if is_income {
+            converted.checked_neg()?
+        } else {
+            converted
+        };
+        total = total.checked_add(amount)?;
+        entries.push(FlowEntry {
+            entry_id: detail.entry_id.to_string(),
+            booked_on: detail.booked_on,
+            description: detail.memo.clone(),
+            payee: detail.payee_name.clone(),
+            account: detail.account_name.clone(),
+            amount,
+        });
+    }
+    entries.sort_by(|left, right| {
+        right
+            .booked_on
+            .cmp(&left.booked_on)
+            .then_with(|| left.description.cmp(&right.description))
+    });
+    Ok(FlowDrilldown {
+        node_id: node.id.clone(),
+        label: node.label.clone(),
+        total,
+        entries,
+    })
+}
+
+/// Una categoria di spesa con il suo comportamento nel periodo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExpenseCategory {
+    pub id: String,
+    pub name: String,
+    pub essential: bool,
+    pub total: Money,
+    pub entries: u32,
+    pub active_months: u32,
+    pub months: u32,
+    /// Fissa quando compare in ogni mese del periodo, altrimenti variabile.
+    pub fixed: bool,
+}
+
+/// Un beneficiario di spesa nel periodo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExpensePayee {
+    /// `None` quando il movimento non ha beneficiario.
+    pub name: Option<String>,
+    pub total: Money,
+    pub entries: u32,
+}
+
+/// Uscite del periodo: categorie, essenziali vs discrezionali, fisse vs
+/// variabili, beneficiari. Ogni numero nasce qui.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExpensesOverview {
+    pub months: u32,
+    pub total: Money,
+    pub essential_total: Money,
+    pub discretionary_total: Money,
+    pub fixed_total: Money,
+    pub variable_total: Money,
+    pub categories: Vec<ExpenseCategory>,
+    pub payees: Vec<ExpensePayee>,
+}
+
+/// Uscite degli ultimi `months` mesi che terminano nel mese di `until`, per
+/// categoria e beneficiario. Fissa è una categoria che spende in ogni mese
+/// della finestra: una regola, non un'impressione.
+pub fn expenses_overview(
+    store: &Store,
+    until: NaiveDate,
+    months: u32,
+    base: Currency,
+) -> Result<ExpensesOverview, EngineError> {
+    let months = months.max(1);
+    let first_month = {
+        let mut cursor = NaiveDate::from_ymd_opt(until.year(), until.month(), 1)
+            .ok_or_else(|| EngineError::Invalid("mese finale".into()))?;
+        for _ in 1..months {
+            cursor = cursor
+                .checked_sub_months(Months::new(1))
+                .ok_or_else(|| EngineError::Invalid("mese iniziale".into()))?;
+        }
+        cursor
+    };
+    let last_month = Period::month(until.year(), until.month())?;
+    let period = Period::new(first_month, last_month.end)?;
+    let index_of = |date: NaiveDate| -> usize {
+        (((date.year() as i64 - first_month.year() as i64) * 12 + date.month() as i64
+            - first_month.month() as i64)
+            .max(0)) as usize
+    };
+    let essential_by_id: HashMap<CategoryId, bool> = store
+        .categories()?
+        .into_iter()
+        .map(|category| (category.id, category.essential))
+        .collect();
+
+    struct Bucket {
+        name: String,
+        essential: bool,
+        per_month: Vec<i64>,
+        entries: std::collections::HashSet<String>,
+    }
+    let mut buckets: BTreeMap<String, Bucket> = BTreeMap::new();
+    let mut payees: BTreeMap<Option<String>, (i64, std::collections::HashSet<String>)> =
+        BTreeMap::new();
+    let mut total = 0i64;
+    for detail in store.postings_detail(Some(period))? {
+        if detail.account_kind != AccountKind::Expense || detail.amount.is_zero() {
+            continue;
+        }
+        let Some(index) =
+            (index_of(detail.booked_on) < months as usize).then(|| index_of(detail.booked_on))
+        else {
+            continue;
+        };
+        let converted = to_base(store, detail.amount, base, detail.booked_on)?;
+        let value = if converted.minor() < 0 {
+            converted.checked_neg()?
+        } else {
+            converted
+        };
+        let (id, name, essential) = match detail.category_id {
+            Some(category) => (
+                format!("cat:{category}"),
+                detail
+                    .category_name
+                    .clone()
+                    .unwrap_or_else(|| "Categoria".into()),
+                essential_by_id.get(&category).copied().unwrap_or(false),
+            ),
+            None => (
+                "uncategorized".to_string(),
+                "Senza categoria".to_string(),
+                false,
+            ),
+        };
+        let bucket = buckets.entry(id).or_insert_with(|| Bucket {
+            name,
+            essential,
+            per_month: vec![0; months as usize],
+            entries: std::collections::HashSet::new(),
+        });
+        bucket.per_month[index] += value.minor();
+        bucket.entries.insert(detail.entry_id.to_string());
+        let payee = detail
+            .payee_name
+            .clone()
+            .filter(|name| !name.trim().is_empty());
+        let bucket = payees.entry(payee).or_default();
+        bucket.0 += value.minor();
+        bucket.1.insert(detail.entry_id.to_string());
+        total += value.minor();
+    }
+
+    let mut categories: Vec<ExpenseCategory> = buckets
+        .into_iter()
+        .map(|(id, bucket)| {
+            let sum: i64 = bucket.per_month.iter().sum();
+            let active_months = bucket.per_month.iter().filter(|minor| **minor > 0).count() as u32;
+            ExpenseCategory {
+                id,
+                name: bucket.name,
+                essential: bucket.essential,
+                total: Money::from_minor(sum, base),
+                entries: bucket.entries.len() as u32,
+                active_months,
+                months,
+                fixed: active_months == months && months > 1,
+            }
+        })
+        .collect();
+    categories.sort_by(|left, right| {
+        right
+            .total
+            .minor()
+            .cmp(&left.total.minor())
+            .then_with(|| left.name.cmp(&right.name))
+    });
+    let mut essential_total = 0i64;
+    let mut fixed_total = 0i64;
+    for category in &categories {
+        if category.essential {
+            essential_total += category.total.minor();
+        }
+        if category.fixed {
+            fixed_total += category.total.minor();
+        }
+    }
+    let mut payees: Vec<ExpensePayee> = payees
+        .into_iter()
+        .map(|(name, (sum, entries))| ExpensePayee {
+            name,
+            total: Money::from_minor(sum, base),
+            entries: entries.len() as u32,
+        })
+        .collect();
+    payees.sort_by(|left, right| {
+        right
+            .total
+            .minor()
+            .cmp(&left.total.minor())
+            .then_with(|| left.name.cmp(&right.name))
+    });
+    Ok(ExpensesOverview {
+        months,
+        total: Money::from_minor(total, base),
+        essential_total: Money::from_minor(essential_total, base),
+        discretionary_total: Money::from_minor(total - essential_total, base),
+        fixed_total: Money::from_minor(fixed_total, base),
+        variable_total: Money::from_minor(total - fixed_total, base),
+        categories,
+        payees,
+    })
+}
+
+/// Un mese della serie delle entrate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IncomeMonth {
+    pub month: NaiveDate,
+    pub total: Money,
+}
+
+/// Una fonte di entrata con la sua serie mensile: la stabilità si legge da qui.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IncomeSource {
+    /// Stessa chiave dei nodi del Sankey (`cat:<uuid>` o `name:<conto>`).
+    pub id: String,
+    pub name: String,
+    /// Dal mese più vecchio al più recente, lunghezza pari a `months`.
+    pub monthly: Vec<Money>,
+    pub total: Money,
+    pub average: Money,
+    pub active_months: u32,
+    pub last_on: Option<NaiveDate>,
+}
+
+/// Fonti di entrata e loro serie mensile: tutto calcolato qui, mai in UI.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IncomeOverview {
+    pub months: Vec<NaiveDate>,
+    /// Totale delle entrate per ciascun mese, nello stesso ordine di `months`.
+    pub per_month: Vec<Money>,
+    pub total: Money,
+    pub average: Money,
+    pub sources: Vec<IncomeSource>,
+    pub best: Option<IncomeMonth>,
+    pub worst: Option<IncomeMonth>,
+}
+
+/// Entrate degli ultimi `months` mesi che terminano nel mese di `until`, fonte
+/// per fonte, con totali, media e mesi attivi. Le fonti sono ordinate per
+/// totale decrescente; i mesi dal più vecchio al più recente.
+pub fn income_overview(
+    store: &Store,
+    until: NaiveDate,
+    months: u32,
+    base: Currency,
+) -> Result<IncomeOverview, EngineError> {
+    let months = months.max(1);
+    let first_month = {
+        let mut cursor = NaiveDate::from_ymd_opt(until.year(), until.month(), 1)
+            .ok_or_else(|| EngineError::Invalid("mese finale".into()))?;
+        for _ in 1..months {
+            cursor = cursor
+                .checked_sub_months(Months::new(1))
+                .ok_or_else(|| EngineError::Invalid("mese iniziale".into()))?;
+        }
+        cursor
+    };
+    let last_month = Period::month(until.year(), until.month())?;
+    let window: Vec<NaiveDate> = (0..months)
+        .map(|index| {
+            first_month
+                .checked_add_months(Months::new(index))
+                .ok_or_else(|| EngineError::Invalid("mese della serie".into()))
+        })
+        .collect::<Result<Vec<_>, EngineError>>()?;
+    let index_of = |date: NaiveDate| -> Option<usize> {
+        let diff = (date.year() as i64 - first_month.year() as i64) * 12 + date.month() as i64
+            - first_month.month() as i64;
+        if diff < 0 || diff >= months as i64 {
+            None
+        } else {
+            Some(diff as usize)
+        }
+    };
+
+    struct Bucket {
+        name: String,
+        monthly: Vec<i64>,
+        last_on: Option<NaiveDate>,
+    }
+    let mut buckets: BTreeMap<String, Bucket> = BTreeMap::new();
+    let mut per_month = vec![0i64; months as usize];
+    for detail in store.postings_detail(Some(Period::new(first_month, last_month.end)?))? {
+        if detail.account_kind != AccountKind::Income || detail.amount.is_zero() {
+            continue;
+        }
+        let Some(index) = index_of(detail.booked_on) else {
+            continue;
+        };
+        let converted = to_base(store, detail.amount, base, detail.booked_on)?;
+        let amount = converted.checked_neg()?.minor();
+        let (id, name) = match detail.category_id {
+            Some(category) => (format!("cat:{category}"), detail.category_name.clone()),
+            None => (
+                format!("name:{}", detail.account_name),
+                Some(detail.account_name.clone()),
+            ),
+        };
+        let bucket = buckets.entry(id).or_insert_with(|| Bucket {
+            name: name.unwrap_or_else(|| "Entrate".into()),
+            monthly: vec![0; months as usize],
+            last_on: None,
+        });
+        bucket.monthly[index] += amount;
+        bucket.last_on = Some(match bucket.last_on {
+            Some(current) if current > detail.booked_on => current,
+            _ => detail.booked_on,
+        });
+        per_month[index] += amount;
+    }
+
+    let divisor = i64::from(months);
+    let mut sources: Vec<IncomeSource> = buckets
+        .into_iter()
+        .map(|(id, bucket)| {
+            let total: i64 = bucket.monthly.iter().sum();
+            IncomeSource {
+                id,
+                name: bucket.name,
+                monthly: bucket
+                    .monthly
+                    .iter()
+                    .map(|minor| Money::from_minor(*minor, base))
+                    .collect(),
+                total: Money::from_minor(total, base),
+                average: Money::from_minor(total / divisor, base),
+                active_months: bucket.monthly.iter().filter(|minor| **minor > 0).count() as u32,
+                last_on: bucket.last_on,
+            }
+        })
+        .collect();
+    sources.sort_by(|left, right| {
+        right
+            .total
+            .minor()
+            .cmp(&left.total.minor())
+            .then_with(|| left.name.cmp(&right.name))
+    });
+    let total_minor: i64 = per_month.iter().sum();
+    let best = per_month
+        .iter()
+        .enumerate()
+        .max_by_key(|(_, minor)| **minor)
+        .filter(|(_, minor)| **minor > 0)
+        .map(|(index, minor)| IncomeMonth {
+            month: window[index],
+            total: Money::from_minor(*minor, base),
+        });
+    let worst = per_month
+        .iter()
+        .enumerate()
+        .filter(|(_, minor)| **minor > 0)
+        .min_by_key(|(_, minor)| **minor)
+        .map(|(index, minor)| IncomeMonth {
+            month: window[index],
+            total: Money::from_minor(*minor, base),
+        });
+    Ok(IncomeOverview {
+        per_month: per_month
+            .iter()
+            .map(|minor| Money::from_minor(*minor, base))
+            .collect(),
+        months: window,
+        total: Money::from_minor(total_minor, base),
+        average: Money::from_minor(total_minor / divisor, base),
+        sources,
+        best,
+        worst,
+    })
+}
+
 // ---------------------------------------------------------------------------
 // Fatturazione gestionale
 // ---------------------------------------------------------------------------
@@ -1234,6 +2408,146 @@ pub fn budget_progress(
     }
     lines.sort_by_key(|item| std::cmp::Reverse(item.usage));
     Ok(lines)
+}
+
+/// Finestra di un budget: mensile o annuale.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BudgetWindow {
+    Monthly,
+    Annual,
+}
+
+impl BudgetWindow {
+    pub fn months(self) -> u32 {
+        match self {
+            BudgetWindow::Monthly => 1,
+            BudgetWindow::Annual => 12,
+        }
+    }
+}
+
+/// Stato di un budget: dentro, vicino al limite (dall'80%) o superato.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BudgetState {
+    Within,
+    Warning,
+    Over,
+}
+
+impl BudgetState {
+    pub fn key(self) -> &'static str {
+        match self {
+            BudgetState::Within => "within",
+            BudgetState::Warning => "warning",
+            BudgetState::Over => "over",
+        }
+    }
+}
+
+/// Un budget con il suo stato.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BudgetEntry {
+    pub line: BudgetLine,
+    pub state: BudgetState,
+}
+
+/// Avviso del motore su un budget: superato o vicino al limite.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BudgetAlert {
+    pub category_id: CategoryId,
+    pub name: String,
+    pub state: BudgetState,
+    /// Per «superato» è lo sforamento; per «vicino al limite» il residuo.
+    pub amount: Money,
+}
+
+/// Riepilogo dei budget della finestra: righe con stato, totali, conteggi e
+/// avvisi. La soglia di attenzione è l'80% del disponibile.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BudgetReport {
+    pub window: BudgetWindow,
+    pub months: u32,
+    pub rows: Vec<BudgetEntry>,
+    pub budget_total: Money,
+    pub carry_total: Money,
+    pub available_total: Money,
+    pub spent_total: Money,
+    pub remaining_total: Money,
+    pub within: u32,
+    pub warning: u32,
+    pub over: u32,
+    pub alerts: Vec<BudgetAlert>,
+}
+
+/// Riepilogo dei budget che intersecano `period`, filtrati per finestra.
+pub fn budget_report(
+    store: &Store,
+    period: Period,
+    window: BudgetWindow,
+    base: Currency,
+) -> Result<BudgetReport, EngineError> {
+    let lines = budget_progress(store, period, base)?;
+    let warning_threshold = Decimal::new(8, 1);
+    let mut rows = Vec::new();
+    let mut alerts = Vec::new();
+    let mut budget_total = Money::zero(base);
+    let mut carry_total = Money::zero(base);
+    let mut available_total = Money::zero(base);
+    let mut spent_total = Money::zero(base);
+    let mut remaining_total = Money::zero(base);
+    let mut within = 0;
+    let mut warning = 0;
+    let mut over = 0;
+    for line in lines {
+        if line.months != window.months() {
+            continue;
+        }
+        let state = if line.remaining.is_negative() {
+            BudgetState::Over
+        } else if line.usage >= warning_threshold {
+            BudgetState::Warning
+        } else {
+            BudgetState::Within
+        };
+        budget_total = budget_total.checked_add(line.budget)?;
+        carry_total = carry_total.checked_add(line.carry)?;
+        available_total = available_total.checked_add(line.available)?;
+        spent_total = spent_total.checked_add(line.spent)?;
+        remaining_total = remaining_total.checked_add(line.remaining)?;
+        match state {
+            BudgetState::Within => within += 1,
+            BudgetState::Warning => warning += 1,
+            BudgetState::Over => over += 1,
+        }
+        if state != BudgetState::Within {
+            let amount = if state == BudgetState::Over {
+                line.remaining.checked_neg()?
+            } else {
+                line.remaining
+            };
+            alerts.push(BudgetAlert {
+                category_id: line.category_id,
+                name: line.name.clone(),
+                state,
+                amount,
+            });
+        }
+        rows.push(BudgetEntry { line, state });
+    }
+    Ok(BudgetReport {
+        window,
+        months: window.months(),
+        rows,
+        budget_total,
+        carry_total,
+        available_total,
+        spent_total,
+        remaining_total,
+        within,
+        warning,
+        over,
+        alerts,
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -1563,6 +2877,241 @@ pub fn insights(
     Ok(out)
 }
 
+/// Conteggio e totale di un tipo di osservazione.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InsightKindTotal {
+    pub kind: InsightKind,
+    pub count: u32,
+    pub total: Money,
+}
+
+/// Riepilogo delle osservazioni visibili, calcolato dai loro importi.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InsightsSummary {
+    pub total: u32,
+    pub kinds: Vec<InsightKindTotal>,
+    /// Somma degli importi medi degli abbonamenti riconosciuti: un mese.
+    pub subscriptions_monthly: Money,
+    pub anomalies_total: Money,
+    pub concentration_total: Money,
+    pub total_amount: Money,
+}
+
+/// Regola delle osservazioni, mostrata a piè di pagina.
+pub const INSIGHTS_RULE: &str = "osservazioni calcolate dal motore sui movimenti dei dodici mesi fino alla fine del periodo: abbonamento = stessa controparte, importo entro ±5 % e almeno tre occorrenze in tre mesi; anomalia = categoria sopra la media dei mesi precedenti più due deviazioni standard; concentrazione = posizione sopra la soglia scelta nelle impostazioni; ogni osservazione cita i dati che la sostiene e le silenziate restano fuori dal conteggio finché non le ripristini";
+
+/// Conteggi e totali per tipo sulle osservazioni già calcolate dal motore.
+pub fn insights_summary(
+    insights: &[Insight],
+    base: Currency,
+) -> Result<InsightsSummary, EngineError> {
+    let mut kinds = Vec::new();
+    for kind in [
+        InsightKind::Subscription,
+        InsightKind::Anomaly,
+        InsightKind::Concentration,
+    ] {
+        let matching: Vec<&Insight> = insights.iter().filter(|item| item.kind == kind).collect();
+        if matching.is_empty() {
+            continue;
+        }
+        let mut total = Money::zero(base);
+        for item in &matching {
+            total = total.checked_add(item.amount)?;
+        }
+        kinds.push(InsightKindTotal {
+            kind,
+            count: matching.len() as u32,
+            total,
+        });
+    }
+    let total_for = |kind: InsightKind| {
+        kinds
+            .iter()
+            .find(|row| row.kind == kind)
+            .map(|row| row.total)
+            .unwrap_or(Money::zero(base))
+    };
+    let mut total_amount = Money::zero(base);
+    for item in insights {
+        total_amount = total_amount.checked_add(item.amount)?;
+    }
+    Ok(InsightsSummary {
+        total: insights.len() as u32,
+        subscriptions_monthly: total_for(InsightKind::Subscription),
+        anomalies_total: total_for(InsightKind::Anomaly),
+        concentration_total: total_for(InsightKind::Concentration),
+        total_amount,
+        kinds,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Salvadanai
+// ---------------------------------------------------------------------------
+
+/// Stato di una busta rispetto al suo obiettivo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EnvelopeStatus {
+    /// Obiettivo raggiunto: non manca nulla.
+    Reached,
+    /// Il versamento previsto basta ad arrivare in tempo.
+    OnTrack,
+    /// Il versamento previsto è sotto quello necessario.
+    Behind,
+    /// Data passata con importo ancora mancante.
+    Overdue,
+}
+
+/// Una busta (obiettivo di spesa) con i numeri che la riguardano.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Envelope {
+    pub id: uuid::Uuid,
+    pub name: String,
+    pub target: Money,
+    pub allocated: Money,
+    pub gap: Money,
+    /// Versamento mensile previsto dall'utente.
+    pub monthly: Money,
+    /// Versamento mensile necessario per arrivare in tempo.
+    pub required: Money,
+    pub target_on: NaiveDate,
+    /// Mesi interi che restano alla scadenza (mai negativi).
+    pub months_left: i64,
+    /// Riservato diviso obiettivo, tra 0 e 1.
+    pub progress: Decimal,
+    pub status: EnvelopeStatus,
+}
+
+/// Riepilogo delle buste: totali, copertura e quante sono scoperte.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EnvelopesReport {
+    pub as_of: NaiveDate,
+    pub items: Vec<Envelope>,
+    pub target_total: Money,
+    pub allocated_total: Money,
+    pub gap_total: Money,
+    /// Somma dei versamenti previsti.
+    pub monthly_total: Money,
+    /// Somma dei versamenti necessari per arrivare in tempo.
+    pub required_total: Money,
+    /// Riservato diviso obiettivo complessivo, tra 0 e 1.
+    pub coverage: Decimal,
+    /// Buste in ritardo o scadute.
+    pub uncovered: u32,
+    pub missing: Option<String>,
+    pub rule: &'static str,
+}
+
+/// Regola delle buste, mostrata a piè di pagina.
+pub const ENVELOPES_RULE: &str = "mancante = obiettivo − riservato, mai negativo; mesi che restano = giorni alla data diviso trenta; versamento necessario = mancante diviso i mesi, arrotondato per eccesso al centesimo, con l'intero mancante a data passata o con meno di un mese; in ritardo sotto il versamento necessario, scaduta a data passata con importi mancanti; nessuna resa finanziaria ipotizzata";
+
+/// Rapporto tra due importi in unità minori, limitato tra 0 e 1.
+fn clamp_ratio(part: i64, whole: i64) -> Decimal {
+    if whole <= 0 {
+        return Decimal::ZERO;
+    }
+    let ratio = Decimal::from(part) / Decimal::from(whole);
+    if ratio < Decimal::ZERO {
+        Decimal::ZERO
+    } else if ratio > Decimal::ONE {
+        Decimal::ONE
+    } else {
+        ratio
+    }
+}
+
+/// Stato e numeri di ogni busta alla data indicata, con totali complessivi.
+pub fn envelopes_report(
+    goals: &[cifra_domain::Goal],
+    as_of: NaiveDate,
+    base: Currency,
+) -> Result<EnvelopesReport, EngineError> {
+    let mut items = Vec::with_capacity(goals.len());
+    for goal in goals {
+        let gap = goal.gap()?;
+        let days = (goal.target_on - as_of).num_days();
+        let months_left = if days <= 0 { 0 } else { days / 30 };
+        let required = if gap.is_zero() {
+            Money::zero(gap.currency())
+        } else if months_left > 0 {
+            let months = months_left;
+            Money::from_minor((gap.minor() + months - 1) / months, gap.currency())
+        } else {
+            gap
+        };
+        let status = if gap.is_zero() {
+            EnvelopeStatus::Reached
+        } else if goal.target_on < as_of {
+            EnvelopeStatus::Overdue
+        } else if goal.monthly.minor() < required.minor() {
+            EnvelopeStatus::Behind
+        } else {
+            EnvelopeStatus::OnTrack
+        };
+        items.push(Envelope {
+            id: goal.id,
+            name: goal.name.clone(),
+            target: goal.target,
+            allocated: goal.allocated,
+            gap,
+            monthly: goal.monthly,
+            required,
+            target_on: goal.target_on,
+            months_left,
+            progress: clamp_ratio(goal.allocated.minor(), goal.target.minor()),
+            status,
+        });
+    }
+    items.sort_by(|a, b| {
+        a.target_on
+            .cmp(&b.target_on)
+            .then_with(|| a.name.cmp(&b.name))
+    });
+
+    let mut target_total = Money::zero(base);
+    let mut allocated_total = Money::zero(base);
+    let mut gap_total = Money::zero(base);
+    let mut monthly_total = Money::zero(base);
+    let mut required_total = Money::zero(base);
+    let mut uncovered = 0u32;
+    for item in &items {
+        target_total = target_total.checked_add(item.target)?;
+        allocated_total = allocated_total.checked_add(item.allocated)?;
+        gap_total = gap_total.checked_add(item.gap)?;
+        monthly_total = monthly_total.checked_add(item.monthly)?;
+        required_total = required_total.checked_add(item.required)?;
+        if matches!(
+            item.status,
+            EnvelopeStatus::Behind | EnvelopeStatus::Overdue
+        ) {
+            uncovered += 1;
+        }
+    }
+    let coverage = clamp_ratio(allocated_total.minor(), target_total.minor());
+    let missing = if items.is_empty() {
+        Some(
+            "nessuna busta: un obiettivo di spesa si apre con nome, importo, data e versamento mensile"
+                .into(),
+        )
+    } else {
+        None
+    };
+    Ok(EnvelopesReport {
+        as_of,
+        items,
+        target_total,
+        allocated_total,
+        gap_total,
+        monthly_total,
+        required_total,
+        coverage,
+        uncovered,
+        missing,
+        rule: ENVELOPES_RULE,
+    })
+}
+
 // ---------------------------------------------------------------------------
 // Scadenze e flussi
 // ---------------------------------------------------------------------------
@@ -1603,6 +3152,422 @@ pub fn upcoming(
     }
     out.sort_by_key(|item| item.due_on);
     Ok(out)
+}
+
+// ---------------------------------------------------------------------------
+// Calendario di scadenze e ricorrenze
+// ---------------------------------------------------------------------------
+
+/// Tipo di scadenza: rata, abbonamento, tributo o altro.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScheduleKind {
+    Installment,
+    Subscription,
+    Tax,
+    Other,
+}
+
+impl ScheduleKind {
+    pub fn key(self) -> &'static str {
+        match self {
+            ScheduleKind::Installment => "installment",
+            ScheduleKind::Subscription => "subscription",
+            ScheduleKind::Tax => "tax",
+            ScheduleKind::Other => "other",
+        }
+    }
+}
+
+/// Imminenza di una scadenza rispetto alla data di partenza.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScheduleState {
+    /// Data già passata rispetto alla partenza.
+    Overdue,
+    /// Entro la soglia di giorni.
+    Due,
+    /// Oltre la soglia.
+    Future,
+}
+
+impl ScheduleState {
+    pub fn key(self) -> &'static str {
+        match self {
+            ScheduleState::Overdue => "overdue",
+            ScheduleState::Due => "due",
+            ScheduleState::Future => "future",
+        }
+    }
+}
+
+/// Una scadenza o ricorrenza dentro la finestra.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScheduleEntry {
+    /// Identificativo dell'occorrenza (voce + data).
+    pub id: String,
+    /// Identificativo della voce in archivio (o della controparte rilevata).
+    pub item_id: String,
+    pub name: String,
+    pub date: NaiveDate,
+    /// Importo come registrato: negativo se è un'uscita.
+    pub amount: Money,
+    pub cadence: cifra_domain::Cadence,
+    pub kind: ScheduleKind,
+    pub state: ScheduleState,
+    pub category: Option<String>,
+    /// `schedule` per una voce in archivio, `detected` per un abbonamento
+    /// ricavato dai movimenti.
+    pub source: &'static str,
+}
+
+/// Un mese della finestra, anche quando è vuoto.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScheduleMonth {
+    pub month: NaiveDate,
+    pub entries: Vec<ScheduleEntry>,
+    pub total: Money,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScheduleKindTotal {
+    pub kind: ScheduleKind,
+    pub total: Money,
+    pub count: u32,
+}
+
+/// Calendario delle scadenze: voci, mesi con totali, totali per tipo e
+/// conteggi per stato.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScheduleOverview {
+    /// Data a cui si riferiscono gli stati di imminenza.
+    pub as_of: NaiveDate,
+    pub from: NaiveDate,
+    pub to: NaiveDate,
+    pub months: u32,
+    pub horizon_days: i64,
+    pub entries: Vec<ScheduleEntry>,
+    pub months_detail: Vec<ScheduleMonth>,
+    pub kind_totals: Vec<ScheduleKindTotal>,
+    pub total: Money,
+    pub overdue: u32,
+    pub due: u32,
+    pub future: u32,
+}
+
+/// Giorni entro cui una scadenza è «imminente».
+pub const SCHEDULE_HORIZON_DAYS: i64 = 7;
+
+fn next_occurrence(date: NaiveDate, cadence: cifra_domain::Cadence) -> Option<NaiveDate> {
+    match cadence {
+        cifra_domain::Cadence::Once => None,
+        cifra_domain::Cadence::Weekly => date.checked_add_days(chrono::Days::new(7)),
+        cifra_domain::Cadence::Monthly => date.checked_add_months(Months::new(1)),
+        cifra_domain::Cadence::Quarterly => date.checked_add_months(Months::new(3)),
+        cifra_domain::Cadence::Yearly => date.checked_add_months(Months::new(12)),
+    }
+}
+
+fn schedule_kind(
+    name: &str,
+    category: Option<&str>,
+    tags: &[String],
+    detected: bool,
+) -> ScheduleKind {
+    if detected {
+        return ScheduleKind::Subscription;
+    }
+    let haystack = format!(
+        "{} {}",
+        name.to_lowercase(),
+        category.unwrap_or_default().to_lowercase()
+    );
+    let has = |needle: &str| haystack.contains(needle);
+    if tags.iter().any(|tag| tag.eq_ignore_ascii_case("tributo"))
+        || ["imu", "tribut", "f24", "tassa", "tasse", "bollo"]
+            .iter()
+            .any(|needle| has(needle))
+    {
+        return ScheduleKind::Tax;
+    }
+    if ["rata", "mutuo", "prestito", "finanziamento"]
+        .iter()
+        .any(|needle| has(needle))
+    {
+        return ScheduleKind::Installment;
+    }
+    if ["abbonament", "netflix", "spotify", "palestra", "canone"]
+        .iter()
+        .any(|needle| has(needle))
+    {
+        return ScheduleKind::Subscription;
+    }
+    ScheduleKind::Other
+}
+
+/// Scadenze e ricorrenze degli `months` mesi che iniziano nel mese di `from`.
+///
+/// Voci in archivio espanse secondo la cadenza (una tantum una sola volta),
+/// più gli abbonamenti rilevati dai movimenti degli ultimi 12 mesi con la
+/// stessa regola degli insight (stessa controparte, importo entro ±5%, almeno
+/// tre occorrenze in almeno tre mesi).
+pub fn schedule_overview(
+    store: &Store,
+    from: NaiveDate,
+    months: u32,
+    base: Currency,
+) -> Result<ScheduleOverview, EngineError> {
+    let months = months.max(1);
+    let first_month = NaiveDate::from_ymd_opt(from.year(), from.month(), 1)
+        .ok_or_else(|| EngineError::Invalid("mese iniziale".into()))?;
+    let last_month_start = first_month
+        .checked_add_months(Months::new(months))
+        .and_then(|date| date.checked_sub_months(Months::new(1)))
+        .ok_or_else(|| EngineError::Invalid("fine finestra".into()))?;
+    let to = Period::month(last_month_start.year(), last_month_start.month())?.end;
+    let horizon_end = from
+        .checked_add_days(chrono::Days::new(SCHEDULE_HORIZON_DAYS as u64))
+        .unwrap_or(from.max(to));
+    let state_of = |date: NaiveDate| -> ScheduleState {
+        if date < from {
+            ScheduleState::Overdue
+        } else if date <= horizon_end {
+            ScheduleState::Due
+        } else {
+            ScheduleState::Future
+        }
+    };
+
+    let categories = store.categories()?;
+    let category_names: HashMap<CategoryId, String> = categories
+        .iter()
+        .map(|category| (category.id, category.name.clone()))
+        .collect();
+    let mut tags_by_category: HashMap<String, Vec<String>> = HashMap::new();
+    let tag_names: HashMap<String, String> = store.tags()?.into_iter().collect();
+    for (category_id, tag_id) in store.category_tags()? {
+        if let Some(name) = tag_names.get(&tag_id) {
+            tags_by_category
+                .entry(category_id)
+                .or_default()
+                .push(name.clone());
+        }
+    }
+
+    let mut entries: Vec<ScheduleEntry> = Vec::new();
+    let mut scheduled_names: Vec<String> = Vec::new();
+    for item in store.scheduled_items()? {
+        if !item.active {
+            continue;
+        }
+        scheduled_names.push(item.name.trim().to_lowercase());
+        let category = item
+            .category_id
+            .and_then(|id| category_names.get(&id).cloned());
+        let tags = item
+            .category_id
+            .and_then(|id| tags_by_category.get(&id.to_string()).cloned())
+            .unwrap_or_default();
+        let kind = schedule_kind(&item.name, category.as_deref(), &tags, false);
+        let amount = if item.amount.currency() == base {
+            item.amount
+        } else {
+            to_base(store, item.amount, base, item.next_on)?
+        };
+        let mut date = item.next_on;
+        if date < from {
+            entries.push(ScheduleEntry {
+                id: format!("{}:{}", item.id, date),
+                item_id: item.id.to_string(),
+                name: item.name.clone(),
+                date,
+                amount,
+                cadence: item.cadence,
+                kind,
+                state: ScheduleState::Overdue,
+                category: category.clone(),
+                source: "schedule",
+            });
+            while date < from {
+                match next_occurrence(date, item.cadence) {
+                    Some(next) => date = next,
+                    None => break,
+                }
+            }
+        }
+        if date >= from {
+            loop {
+                if date > to {
+                    break;
+                }
+                entries.push(ScheduleEntry {
+                    id: format!("{}:{}", item.id, date),
+                    item_id: item.id.to_string(),
+                    name: item.name.clone(),
+                    date,
+                    amount,
+                    cadence: item.cadence,
+                    kind,
+                    state: state_of(date),
+                    category: category.clone(),
+                    source: "schedule",
+                });
+                match next_occurrence(date, item.cadence) {
+                    Some(next) => date = next,
+                    None => break,
+                }
+            }
+        }
+    }
+
+    // Abbonamenti rilevati dai movimenti: stessa regola degli insight.
+    let history_start = from.checked_sub_months(Months::new(12)).unwrap_or(from);
+    let history = Period::new(history_start, from)?;
+    let details = store.postings_detail(Some(history))?;
+    let mut by_payee: HashMap<String, Vec<(NaiveDate, i64, Option<String>)>> = HashMap::new();
+    for detail in &details {
+        // Solo uscite: uno storno positivo non è un addebito ricorrente.
+        if detail.account_kind != AccountKind::Expense || detail.amount.minor() >= 0 {
+            continue;
+        }
+        let Some(payee) = detail
+            .payee_name
+            .clone()
+            .filter(|value| !value.trim().is_empty())
+        else {
+            continue;
+        };
+        let converted = to_base(store, detail.amount, base, detail.booked_on)?;
+        by_payee.entry(payee).or_default().push((
+            detail.booked_on,
+            converted.minor(),
+            detail.category_name.clone(),
+        ));
+    }
+    for (payee, mut occurrences) in by_payee {
+        if scheduled_names.contains(&payee.trim().to_lowercase()) {
+            continue;
+        }
+        if occurrences.len() < 3 {
+            continue;
+        }
+        let amounts: Vec<i64> = occurrences.iter().map(|(_, minor, _)| *minor).collect();
+        let min = *amounts.iter().min().unwrap_or(&0);
+        let max = *amounts.iter().max().unwrap_or(&0);
+        let mean = amounts.iter().sum::<i64>() / amounts.len() as i64;
+        if mean == 0 {
+            continue;
+        }
+        if ((max - min) as f64) / (mean.abs() as f64) > 0.05 {
+            continue;
+        }
+        let mut months_seen: Vec<u32> = occurrences
+            .iter()
+            .map(|(date, _, _)| date.month())
+            .collect();
+        months_seen.sort_unstable();
+        months_seen.dedup();
+        if months_seen.len() < 3 {
+            continue;
+        }
+        occurrences.sort_by_key(|(date, _, _)| *date);
+        let Some((last_on, _, _)) = occurrences.last() else {
+            continue;
+        };
+        let Some(next) = last_on.checked_add_months(Months::new(1)) else {
+            continue;
+        };
+        if next < from || next > to {
+            continue;
+        }
+        let category = occurrences
+            .iter()
+            .rev()
+            .find_map(|(_, _, name)| name.clone());
+        entries.push(ScheduleEntry {
+            id: format!("sub:{}:{}", payee, next),
+            item_id: format!("sub:{payee}"),
+            name: payee.clone(),
+            date: next,
+            amount: Money::from_minor(mean, base),
+            cadence: cifra_domain::Cadence::Monthly,
+            kind: ScheduleKind::Subscription,
+            state: state_of(next),
+            category,
+            source: "detected",
+        });
+    }
+
+    entries.sort_by(|left, right| {
+        left.date
+            .cmp(&right.date)
+            .then_with(|| left.name.cmp(&right.name))
+    });
+
+    let mut months_detail: Vec<ScheduleMonth> = Vec::with_capacity(months as usize);
+    let mut cursor = first_month;
+    for _ in 0..months {
+        let month_end = Period::month(cursor.year(), cursor.month())?.end;
+        let in_month: Vec<ScheduleEntry> = entries
+            .iter()
+            .filter(|entry| entry.date >= cursor && entry.date <= month_end)
+            .cloned()
+            .collect();
+        let mut total = Money::zero(base);
+        for entry in &in_month {
+            total = total.checked_add(entry.amount)?;
+        }
+        months_detail.push(ScheduleMonth {
+            month: cursor,
+            entries: in_month,
+            total,
+        });
+        cursor = cursor
+            .checked_add_months(Months::new(1))
+            .ok_or_else(|| EngineError::Invalid("mese successivo".into()))?;
+    }
+
+    let mut kind_totals: Vec<ScheduleKindTotal> = Vec::new();
+    for kind in [
+        ScheduleKind::Installment,
+        ScheduleKind::Subscription,
+        ScheduleKind::Tax,
+        ScheduleKind::Other,
+    ] {
+        let matching: Vec<&ScheduleEntry> =
+            entries.iter().filter(|entry| entry.kind == kind).collect();
+        if matching.is_empty() {
+            continue;
+        }
+        let mut total = Money::zero(base);
+        for entry in &matching {
+            total = total.checked_add(entry.amount)?;
+        }
+        kind_totals.push(ScheduleKindTotal {
+            kind,
+            total,
+            count: matching.len() as u32,
+        });
+    }
+    let mut total = Money::zero(base);
+    for entry in &entries {
+        total = total.checked_add(entry.amount)?;
+    }
+    let count = |state: ScheduleState| -> u32 {
+        entries.iter().filter(|entry| entry.state == state).count() as u32
+    };
+    Ok(ScheduleOverview {
+        as_of: from,
+        from: first_month,
+        to,
+        months,
+        horizon_days: SCHEDULE_HORIZON_DAYS,
+        overdue: count(ScheduleState::Overdue),
+        due: count(ScheduleState::Due),
+        future: count(ScheduleState::Future),
+        entries,
+        months_detail,
+        kind_totals,
+        total,
+    })
 }
 
 /// Flusso mensile (entrate, uscite, saldo).
@@ -1789,6 +3754,352 @@ pub fn trial_balance(
     Ok(out)
 }
 
+// ---------------------------------------------------------------------------
+// Agenda
+// ---------------------------------------------------------------------------
+
+/// Orizzonte dell'Agenda: le scadenze dei prossimi trenta giorni. Le voci già
+/// scadute restano in cima anche se la data è più vecchia.
+pub const AGENDA_HORIZON_DAYS: i64 = 30;
+
+/// Oltre questi giorni un prezzo o un cambio è «vecchio» per l'Agenda: il
+/// numero è dichiarato nella risposta, non deciso dall'interfaccia.
+pub const AGENDA_STALE_DAYS: i64 = 30;
+
+/// Il calendario fiscale non è ancora nel motore (M3-11): l'Agenda lo dice
+/// invece di lasciare la sezione senza spiegazione.
+pub const AGENDA_FISCAL_NOTE: &str =
+    "Il calendario fiscale non è ancora nel motore (M3-11): nessuna azione fiscale da mostrare.";
+
+pub const AGENDA_RULE: &str = "agenda = scadenze e ricorrenze entro trenta giorni (le scadute restano in cima), conti con movimenti non riconciliati, import in bozza, posizioni e cambi più vecchi di trenta giorni; le sezioni senza nulla da fare e il calendario fiscale assente sono dichiarati; nessun valore è calcolato nell'interfaccia";
+
+/// Una scadenza o ricorrenza dentro l'orizzonte dell'Agenda.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgendaDue {
+    pub id: String,
+    pub name: String,
+    pub date: NaiveDate,
+    /// Importo come registrato: negativo se è un'uscita.
+    pub amount: Money,
+    /// Giorni da `as_of`: negativo se la voce è scaduta.
+    pub days: i64,
+    pub kind: ScheduleKind,
+    pub cadence: cifra_domain::Cadence,
+    pub state: ScheduleState,
+    pub category: Option<String>,
+    pub source: &'static str,
+}
+
+/// Conto con movimenti non riconciliati.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgendaAccount {
+    pub id: String,
+    pub name: String,
+    pub unreconciled: u32,
+    pub last: Option<NaiveDate>,
+}
+
+/// Import rimasto in bozza: non è ancora entrato nel registro.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgendaImport {
+    pub id: String,
+    pub source: String,
+    pub rows: u32,
+    /// Data e ora ISO-8601 come registrata dal motore.
+    pub imported_on: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AgendaStaleKind {
+    Price,
+    Fx,
+}
+
+impl AgendaStaleKind {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Price => "price",
+            Self::Fx => "fx",
+        }
+    }
+}
+
+/// Prezzo o cambio più vecchio della soglia dichiarata.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgendaStale {
+    pub kind: AgendaStaleKind,
+    pub label: String,
+    pub on: NaiveDate,
+    pub days: i64,
+}
+
+/// Tutto ciò che l'Agenda mostra, con i conteggi già fatti.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgendaReport {
+    pub as_of: NaiveDate,
+    pub horizon_days: i64,
+    pub stale_after_days: i64,
+    pub due: Vec<AgendaDue>,
+    pub overdue: u32,
+    /// Entro la soglia di imminenza delle scadenze (sette giorni).
+    pub due_soon: u32,
+    /// Dentro i trenta giorni ma oltre la soglia di imminenza.
+    pub due_later: u32,
+    pub accounts: Vec<AgendaAccount>,
+    pub imports: Vec<AgendaImport>,
+    pub stale: Vec<AgendaStale>,
+    /// Dichiarazione dell'assenza del calendario fiscale.
+    pub fiscal: String,
+    /// Sezioni senza nulla da fare, dichiarate una per una.
+    pub missing: Vec<String>,
+    pub rule: String,
+}
+
+/// Costruisce l'Agenda da fatti già letti dall'archivio: il motore decide
+/// ordine, orizzonte, soglia dei dati vecchi e conteggi; l'API formatta soltanto.
+#[allow(clippy::too_many_arguments)]
+pub fn agenda_report(
+    schedule: &ScheduleOverview,
+    mut accounts: Vec<AgendaAccount>,
+    mut imports: Vec<AgendaImport>,
+    stale: Vec<AgendaStale>,
+    as_of: NaiveDate,
+) -> AgendaReport {
+    let limit = as_of
+        .checked_add_days(chrono::Days::new(AGENDA_HORIZON_DAYS as u64))
+        .unwrap_or(as_of);
+    let mut due: Vec<AgendaDue> = schedule
+        .entries
+        .iter()
+        .filter(|entry| entry.date <= limit)
+        .map(|entry| AgendaDue {
+            id: entry.id.clone(),
+            name: entry.name.clone(),
+            date: entry.date,
+            amount: entry.amount,
+            days: (entry.date - as_of).num_days(),
+            kind: entry.kind,
+            cadence: entry.cadence,
+            state: entry.state,
+            category: entry.category.clone(),
+            source: entry.source,
+        })
+        .collect();
+    due.sort_by(|left, right| {
+        left.date
+            .cmp(&right.date)
+            .then_with(|| left.name.cmp(&right.name))
+    });
+    let overdue = due.iter().filter(|item| item.days < 0).count() as u32;
+    let due_soon = due
+        .iter()
+        .filter(|item| (0..=SCHEDULE_HORIZON_DAYS).contains(&item.days))
+        .count() as u32;
+    let due_later = due
+        .iter()
+        .filter(|item| item.days > SCHEDULE_HORIZON_DAYS)
+        .count() as u32;
+
+    accounts.retain(|account| account.unreconciled > 0);
+    accounts.sort_by(|left, right| {
+        right
+            .unreconciled
+            .cmp(&left.unreconciled)
+            .then_with(|| left.name.cmp(&right.name))
+    });
+
+    imports.sort_by(|left, right| right.imported_on.cmp(&left.imported_on));
+
+    let mut stale: Vec<AgendaStale> = stale
+        .into_iter()
+        .map(|item| AgendaStale {
+            days: (as_of - item.on).num_days(),
+            ..item
+        })
+        .filter(|item| item.days > AGENDA_STALE_DAYS)
+        .collect();
+    stale.sort_by(|left, right| {
+        right
+            .days
+            .cmp(&left.days)
+            .then_with(|| left.label.cmp(&right.label))
+    });
+
+    let mut missing = Vec::new();
+    if due.is_empty() {
+        missing.push("Nessuna scadenza o ricorrenza nei prossimi trenta giorni.".to_string());
+    }
+    if accounts.is_empty() {
+        missing.push("Nessun conto con movimenti da riconciliare.".to_string());
+    }
+    if imports.is_empty() {
+        missing.push("Nessun import in sospeso.".to_string());
+    }
+    if stale.is_empty() {
+        missing.push(format!(
+            "Nessun prezzo o cambio più vecchio di {AGENDA_STALE_DAYS} giorni."
+        ));
+    }
+
+    AgendaReport {
+        as_of,
+        horizon_days: AGENDA_HORIZON_DAYS,
+        stale_after_days: AGENDA_STALE_DAYS,
+        due,
+        overdue,
+        due_soon,
+        due_later,
+        accounts,
+        imports,
+        stale,
+        fiscal: AGENDA_FISCAL_NOTE.to_string(),
+        missing,
+        rule: AGENDA_RULE.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod agenda_tests {
+    use super::*;
+
+    fn date(y: i32, m: u32, d: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(y, m, d).unwrap()
+    }
+
+    fn entry(id: &str, name: &str, on: NaiveDate, days: i64) -> ScheduleEntry {
+        ScheduleEntry {
+            id: id.into(),
+            item_id: id.into(),
+            name: name.into(),
+            date: on,
+            amount: Money::from_minor(-1250, Currency::EUR),
+            cadence: cifra_domain::Cadence::Monthly,
+            kind: ScheduleKind::Other,
+            state: if days < 0 {
+                ScheduleState::Overdue
+            } else if days <= SCHEDULE_HORIZON_DAYS {
+                ScheduleState::Due
+            } else {
+                ScheduleState::Future
+            },
+            category: None,
+            source: "schedule",
+        }
+    }
+
+    fn overview(entries: Vec<ScheduleEntry>, as_of: NaiveDate) -> ScheduleOverview {
+        ScheduleOverview {
+            as_of,
+            from: as_of,
+            to: as_of,
+            months: 2,
+            horizon_days: SCHEDULE_HORIZON_DAYS,
+            entries,
+            months_detail: Vec::new(),
+            kind_totals: Vec::new(),
+            total: Money::from_minor(0, Currency::EUR),
+            overdue: 0,
+            due: 0,
+            future: 0,
+        }
+    }
+
+    #[test]
+    fn agenda_puts_overdue_first_and_counts_the_horizon() {
+        let as_of = date(2026, 12, 3);
+        let schedule = overview(
+            vec![
+                entry("a", "Affitto", date(2026, 12, 8), 5),
+                entry("b", "Bolletta", date(2026, 11, 30), -3),
+                entry("c", "Assicurazione", date(2026, 12, 15), 12),
+                entry("d", "Bollo", date(2026, 12, 3), 0),
+                entry("e", "Fuori orizzonte", date(2027, 1, 20), 48),
+            ],
+            as_of,
+        );
+        let report = agenda_report(
+            &schedule,
+            vec![
+                AgendaAccount {
+                    id: "1".into(),
+                    name: "Conto corrente".into(),
+                    unreconciled: 3,
+                    last: Some(date(2026, 12, 2)),
+                },
+                AgendaAccount {
+                    id: "2".into(),
+                    name: "Conto chiuso".into(),
+                    unreconciled: 0,
+                    last: None,
+                },
+            ],
+            vec![AgendaImport {
+                id: "batch".into(),
+                source: "estratto.csv".into(),
+                rows: 42,
+                imported_on: "2026-12-02T09:00:00Z".into(),
+            }],
+            vec![
+                AgendaStale {
+                    kind: AgendaStaleKind::Price,
+                    label: "ETF World".into(),
+                    on: date(2026, 10, 1),
+                    days: 0,
+                },
+                AgendaStale {
+                    kind: AgendaStaleKind::Fx,
+                    label: "EUR/USD".into(),
+                    on: date(2026, 12, 1),
+                    days: 0,
+                },
+            ],
+            as_of,
+        );
+
+        assert_eq!(report.due.len(), 4);
+        assert_eq!(report.due[0].name, "Bolletta");
+        assert_eq!(report.due[0].days, -3);
+        assert_eq!(report.due[1].name, "Bollo");
+        assert_eq!(report.overdue, 1);
+        assert_eq!(report.due_soon, 2);
+        assert_eq!(report.due_later, 1);
+        assert_eq!(report.accounts.len(), 1);
+        assert_eq!(report.accounts[0].name, "Conto corrente");
+        assert_eq!(report.imports.len(), 1);
+        assert_eq!(report.stale.len(), 1);
+        assert_eq!(report.stale[0].kind, AgendaStaleKind::Price);
+        assert_eq!(report.stale[0].days, 63);
+        assert!(report.missing.is_empty());
+        assert_eq!(report.fiscal, AGENDA_FISCAL_NOTE);
+    }
+
+    #[test]
+    fn agenda_declares_every_empty_section_instead_of_showing_zeros() {
+        let as_of = date(2026, 12, 3);
+        let report = agenda_report(
+            &overview(Vec::new(), as_of),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            as_of,
+        );
+
+        assert!(report.due.is_empty());
+        assert_eq!(report.overdue, 0);
+        assert_eq!(report.due_soon, 0);
+        assert_eq!(report.due_later, 0);
+        assert_eq!(report.missing.len(), 4);
+        assert!(report.missing.iter().any(|line| line.contains("scadenza")));
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("riconciliare")));
+        assert!(report.missing.iter().any(|line| line.contains("import")));
+        assert!(report.missing.iter().any(|line| line.contains("prezzo")));
+        assert!(report.fiscal.contains("M3-11"));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1894,6 +4205,213 @@ mod tests {
         assert_eq!(statement.net.minor(), 2040000);
         assert_eq!(statement.expenses.len(), 2);
         assert!(statement.savings_rate > Decimal::from_str("0.5").unwrap());
+    }
+
+    #[test]
+    fn savings_rate_uses_engine_income_and_expenses() {
+        let f = fixture();
+        let march = Period::month(2025, 3).unwrap();
+        let report = savings_report(&f.store, march, 6, Currency::EUR).unwrap();
+        assert_eq!(report.income.minor(), 300000);
+        assert_eq!(report.expenses.minor(), 130000);
+        assert_eq!(report.saved.minor(), 170000);
+        assert_eq!(
+            report.rate,
+            Some(Decimal::from(170000) / Decimal::from(300000))
+        );
+        assert_eq!(report.months, 6);
+        assert_eq!(report.trend.len(), 6);
+        // La tendenza procede per mesi di calendario, dal più vecchio al riferimento.
+        assert_eq!(
+            report.trend.first().unwrap().period,
+            Period::month(2024, 10).unwrap()
+        );
+        assert_eq!(report.trend.last().unwrap().period, march);
+        assert_eq!(report.trend.last().unwrap().income.minor(), 300000);
+        assert_eq!(report.trend.last().unwrap().expenses.minor(), 130000);
+        // I mesi senza movimenti restano nella serie con zero, non spariscono.
+        assert_eq!(report.trend[0].income.minor(), 0);
+        assert_eq!(report.trend[0].rate, None);
+    }
+
+    #[test]
+    fn savings_report_reserve_covers_actual_monthly_expenses() {
+        let f = fixture();
+        let december = Period::month(2025, 12).unwrap();
+        let report = savings_report(&f.store, december, 3, Currency::EUR).unwrap();
+        // Il conto corrente ha incassato 170.000 al mese per dodici mesi.
+        assert_eq!(report.reserve.minor(), 2040000);
+        assert_eq!(report.monthly_expenses.minor(), 130000);
+        assert_eq!(
+            report.emergency_months,
+            Some(Decimal::from(2040000) / Decimal::from(130000))
+        );
+
+        // Anno intero: la media mensile è il totale diviso dodici.
+        let year = savings_report(&f.store, Period::year(2025).unwrap(), 2, Currency::EUR).unwrap();
+        assert_eq!(year.income.minor(), 3600000);
+        assert_eq!(year.expenses.minor(), 1560000);
+        assert_eq!(year.saved.minor(), 2040000);
+        assert_eq!(year.monthly_expenses.minor(), 130000);
+        assert_eq!(year.trend.len(), 2);
+        assert_eq!(year.trend[0].period, Period::year(2024).unwrap());
+    }
+
+    #[test]
+    fn savings_rate_is_absent_without_income() {
+        let mut f = fixture();
+        let expenses = f
+            .store
+            .accounts()
+            .unwrap()
+            .into_iter()
+            .find(|account| account.name == "Spese")
+            .unwrap()
+            .id;
+        entry_with_category(
+            &mut f.store,
+            f.bank,
+            expenses,
+            f.food,
+            date(2026, 2, 3),
+            -10000,
+            "Solo uscita",
+        );
+        let report =
+            savings_report(&f.store, Period::month(2026, 2).unwrap(), 1, Currency::EUR).unwrap();
+        assert_eq!(report.income.minor(), 0);
+        assert_eq!(report.expenses.minor(), 10000);
+        assert_eq!(report.saved.minor(), -10000);
+        assert_eq!(report.rate, None, "senza entrate non c'è tasso");
+        assert_eq!(report.monthly_expenses.minor(), 10000);
+        assert_eq!(report.months, 1);
+        assert_eq!(report.trend.len(), 1);
+    }
+
+    #[test]
+    fn savings_of_an_empty_archive_has_no_rate_and_no_months() {
+        let store = Store::in_memory(SecretKey::from_bytes([9_u8; 32])).unwrap();
+        let report =
+            savings_report(&store, Period::month(2026, 5).unwrap(), 4, Currency::EUR).unwrap();
+        assert_eq!(report.income.minor(), 0);
+        assert_eq!(report.expenses.minor(), 0);
+        assert_eq!(report.saved.minor(), 0);
+        assert_eq!(report.rate, None);
+        assert_eq!(report.reserve.minor(), 0);
+        assert_eq!(report.monthly_expenses.minor(), 0);
+        assert_eq!(report.emergency_months, None);
+        assert_eq!(report.trend.len(), 4);
+        assert!(report.trend.iter().all(|point| point.rate.is_none()));
+    }
+
+    #[test]
+    fn savings_trend_of_a_partial_period_follows_the_period_length() {
+        let f = fixture();
+        let partial = Period::new(date(2025, 1, 10), date(2025, 2, 10)).unwrap();
+        let report = savings_report(&f.store, partial, 2, Currency::EUR).unwrap();
+        assert_eq!(report.months, 2);
+        assert_eq!(report.trend[1].period, partial);
+        // Il periodo precedente ha la stessa durata e termina il giorno prima.
+        assert_eq!(report.trend[0].period.end, date(2025, 1, 9));
+        assert_eq!(report.trend[0].period.days(), partial.days());
+        // Due mesi di calendario: la media mensile è la metà delle uscite.
+        let expenses = report.trend[1].expenses.minor();
+        assert!(expenses > 0);
+        assert_eq!(report.monthly_expenses.minor(), (expenses + 1) / 2);
+    }
+
+    #[test]
+    fn cashflow_forecast_is_flat_without_scheduled_items() {
+        let f = fixture();
+        let december = Period::month(2025, 12).unwrap();
+        let forecast = cashflow_forecast(&f.store, december, 12, Currency::EUR).unwrap();
+        assert_eq!(forecast.as_of, date(2025, 12, 31));
+        assert_eq!(forecast.from, date(2026, 1, 1));
+        assert_eq!(forecast.months, 12);
+        assert_eq!(forecast.opening.minor(), 2040000);
+        assert_eq!(
+            forecast.threshold,
+            Some(Money::from_minor(130000, Currency::EUR))
+        );
+        assert_eq!(forecast.entries, 0);
+        assert!(forecast.missing.is_some());
+        assert!(forecast.critical.is_empty());
+        assert_eq!(forecast.months_detail.len(), 12);
+        assert!(forecast
+            .months_detail
+            .iter()
+            .all(|month| month.balance.minor() == 2040000));
+        assert_eq!(forecast.closing.minor(), 2040000);
+    }
+
+    #[test]
+    fn cashflow_flags_crossings_with_the_entries_that_cause_them() {
+        let mut f = fixture();
+        let mut rent = cifra_domain::ScheduledItem::new(
+            "Rata mutuo",
+            Money::from_minor(-2000000, Currency::EUR),
+            date(2026, 1, 5),
+            cifra_domain::Cadence::Monthly,
+            f.bank,
+        );
+        rent.automatic = true;
+        f.store.upsert_scheduled(&rent).unwrap();
+        let forecast = cashflow_forecast(
+            &f.store,
+            Period::month(2025, 12).unwrap(),
+            12,
+            Currency::EUR,
+        )
+        .unwrap();
+        assert_eq!(forecast.entries, 12);
+        assert!(forecast.missing.is_none());
+        assert_eq!(
+            forecast.critical.len(),
+            1,
+            "il passaggio si segnala una volta"
+        );
+        let first = &forecast.critical[0];
+        assert_eq!(first.month, date(2026, 1, 1));
+        assert_eq!(first.date, date(2026, 1, 5));
+        assert_eq!(first.balance.minor(), 40000);
+        assert_eq!(first.causes.len(), 1);
+        assert_eq!(first.causes[0].name, "Rata mutuo");
+        assert_eq!(first.causes[0].amount.minor(), -2000000);
+        assert!(forecast.months_detail[0].critical);
+        assert_eq!(forecast.months_detail[0].low.minor(), 40000);
+        assert_eq!(forecast.closing.minor(), 2040000 - 12 * 2000000);
+        assert_eq!(
+            forecast.closing.minor(),
+            forecast.opening.minor() + forecast.inflow.minor() - forecast.outflow.minor()
+        );
+    }
+
+    #[test]
+    fn cashflow_without_expenses_has_no_threshold() {
+        let store = Store::in_memory(SecretKey::from_bytes([5_u8; 32])).unwrap();
+        let forecast =
+            cashflow_forecast(&store, Period::month(2026, 5).unwrap(), 3, Currency::EUR).unwrap();
+        assert_eq!(forecast.opening.minor(), 0);
+        assert_eq!(forecast.threshold, None);
+        assert_eq!(forecast.entries, 0);
+        assert!(forecast.critical.is_empty());
+        assert_eq!(forecast.months_detail.len(), 3);
+        assert!(forecast.missing.is_some());
+    }
+
+    #[test]
+    fn cashflow_threshold_averages_the_year_of_history() {
+        let f = fixture();
+        let year = Period::year(2025).unwrap();
+        let forecast = cashflow_forecast(&f.store, year, 6, Currency::EUR).unwrap();
+        // Gennaio–dicembre 2025: un anno intero di uscite, 130.000 al mese.
+        assert_eq!(forecast.threshold.unwrap().minor(), 130000);
+        assert_eq!(forecast.from, date(2026, 1, 1));
+        assert_eq!(forecast.months_detail.len(), 6);
+        // Un mese senza movimenti mantiene la soglia della storia recente.
+        let january =
+            cashflow_forecast(&f.store, Period::month(2026, 1).unwrap(), 3, Currency::EUR).unwrap();
+        assert!(january.threshold.is_some_and(|money| money.is_positive()));
     }
 
     #[test]
@@ -2160,6 +4678,797 @@ mod tests {
         assert_eq!(lines[0].spent.minor(), 40000);
         assert_eq!(lines[0].remaining.minor(), -5000);
         assert!(lines[0].over);
+    }
+
+    fn entry_with_category(
+        store: &mut Store,
+        bank: cifra_domain::AccountId,
+        expenses: cifra_domain::AccountId,
+        category: cifra_domain::CategoryId,
+        on: NaiveDate,
+        minor: i64,
+        memo: &str,
+    ) {
+        let mut entry = JournalEntry::transfer(
+            on,
+            bank,
+            expenses,
+            Money::from_minor(minor, Currency::EUR),
+            memo,
+        )
+        .unwrap();
+        entry.postings[1].category_id = Some(category);
+        store.insert_entry(&entry).unwrap();
+    }
+
+    #[test]
+    fn comparison_lists_categories_only_in_a_period_as_gone() {
+        let f = fixture();
+        let report = period_comparison(
+            &f.store,
+            Period::month(2025, 1).unwrap(),
+            ComparisonMode::Previous,
+            Currency::EUR,
+        )
+        .unwrap();
+        assert_eq!(report.b.end, date(2024, 12, 31));
+        assert_eq!(report.total_a.minor(), -170000);
+        assert_eq!(report.total_b.minor(), 0);
+        assert_eq!(report.delta.minor(), 170000);
+        assert_eq!(report.percent, Some(Decimal::from(1)));
+        assert_eq!(report.gone_count, 3);
+        assert_eq!(report.new_count, 0);
+        assert!(report
+            .rows
+            .iter()
+            .all(|row| row.state == ComparisonState::Gone));
+        assert!(report
+            .rows
+            .iter()
+            .any(|row| row.name == "Alimentari" && row.a.minor() == 40000));
+        assert!(report.rows.iter().any(|row| row.name == "Stipendio"));
+    }
+
+    #[test]
+    fn comparison_of_two_empty_periods_has_no_rows() {
+        let store = Store::in_memory(SecretKey::from_bytes([9_u8; 32])).unwrap();
+        let report = period_comparison(
+            &store,
+            Period::month(2025, 3).unwrap(),
+            ComparisonMode::Year,
+            Currency::EUR,
+        )
+        .unwrap();
+        assert!(report.rows.is_empty());
+        assert_eq!(report.total_a.minor(), 0);
+        assert_eq!(report.total_b.minor(), 0);
+        assert_eq!(report.percent, None);
+        assert_eq!(report.new_count + report.gone_count, 0);
+    }
+
+    #[test]
+    fn comparison_marks_new_categories_and_orders_by_impact() {
+        let mut f = fixture();
+        let expenses = f
+            .store
+            .accounts()
+            .unwrap()
+            .into_iter()
+            .find(|account| account.name == "Spese")
+            .unwrap()
+            .id;
+        // Febbraio 2026: nuova spesa alimentare, gennaio 2026 vuoto.
+        entry_with_category(
+            &mut f.store,
+            f.bank,
+            expenses,
+            f.food,
+            date(2026, 2, 20),
+            -5000,
+            "Spesa nuova",
+        );
+        let report = period_comparison(
+            &f.store,
+            Period::month(2026, 1).unwrap(),
+            ComparisonMode::Custom(Period::month(2026, 2).unwrap()),
+            Currency::EUR,
+        )
+        .unwrap();
+        assert_eq!(report.rows.len(), 1);
+        assert_eq!(report.rows[0].state, ComparisonState::New);
+        assert_eq!(report.rows[0].a.minor(), 0);
+        assert_eq!(report.rows[0].b.minor(), 5000);
+        assert_eq!(report.rows[0].delta.minor(), 5000);
+        assert_eq!(report.rows[0].percent, None);
+        assert_eq!(report.new_count, 1);
+        assert_eq!(report.total_b.minor(), 5000);
+        assert_eq!(report.percent, None);
+
+        // Giro inverso: la stessa categoria risulta sparita.
+        let reverse = period_comparison(
+            &f.store,
+            Period::month(2026, 2).unwrap(),
+            ComparisonMode::Custom(Period::month(2026, 1).unwrap()),
+            Currency::EUR,
+        )
+        .unwrap();
+        assert_eq!(reverse.rows[0].state, ComparisonState::Gone);
+        assert_eq!(reverse.rows[0].percent, Some(Decimal::from(-1)));
+        assert_eq!(reverse.gone_count, 1);
+    }
+
+    #[test]
+    fn comparison_percent_handles_zero_and_sign() {
+        let mut f = fixture();
+        let expenses = f
+            .store
+            .accounts()
+            .unwrap()
+            .into_iter()
+            .find(|account| account.name == "Spese")
+            .unwrap()
+            .id;
+        entry_with_category(
+            &mut f.store,
+            f.bank,
+            expenses,
+            f.food,
+            date(2025, 2, 20),
+            -10000,
+            "Spesa extra",
+        );
+        let report = period_comparison(
+            &f.store,
+            Period::month(2025, 2).unwrap(),
+            ComparisonMode::Previous,
+            Currency::EUR,
+        )
+        .unwrap();
+        let food = report
+            .rows
+            .iter()
+            .find(|row| row.name == "Alimentari")
+            .expect("la categoria alimentari è nei due periodi");
+        assert_eq!(food.a.minor(), 50000);
+        assert_eq!(food.b.minor(), 40000);
+        assert_eq!(food.delta.minor(), -10000);
+        assert_eq!(food.percent, Some(Decimal::new(-20, 2)));
+        assert_eq!(food.state, ComparisonState::Both);
+        assert_eq!(report.rows[0].name, "Alimentari", "ordine per impatto");
+        assert_eq!(report.total_b.minor(), report.total_a.minor() - 10000);
+    }
+
+    #[test]
+    fn comparison_uses_exact_partial_periods_and_leap_days() {
+        let mut f = fixture();
+        let expenses = f
+            .store
+            .accounts()
+            .unwrap()
+            .into_iter()
+            .find(|account| account.name == "Spese")
+            .unwrap()
+            .id;
+        for (on, minor) in [
+            (date(2024, 2, 15), -7000),
+            (date(2024, 2, 29), -1000),
+            (date(2025, 2, 28), -1000),
+        ] {
+            entry_with_category(&mut f.store, f.bank, expenses, f.food, on, minor, "Confine");
+        }
+        let report = period_comparison(
+            &f.store,
+            Period::new(date(2024, 2, 28), date(2024, 2, 29)).unwrap(),
+            ComparisonMode::Custom(Period::new(date(2025, 2, 28), date(2025, 2, 28)).unwrap()),
+            Currency::EUR,
+        )
+        .unwrap();
+        assert_eq!(
+            report.total_a.minor(),
+            1000,
+            "15 e 28 febbraio 2024 esclusi"
+        );
+        assert_eq!(report.total_b.minor(), 1000, "28 febbraio 2025 incluso");
+        assert_eq!(report.delta.minor(), 0);
+        assert_eq!(report.percent, Some(Decimal::ZERO));
+        assert_eq!(report.rows.len(), 1);
+        assert_eq!(report.rows[0].state, ComparisonState::Both);
+    }
+
+    #[test]
+    fn comparison_year_shifts_back_and_rejects_overlap() {
+        let f = fixture();
+        let (a, b) =
+            comparison_periods(Period::month(2025, 2).unwrap(), ComparisonMode::Year).unwrap();
+        assert_eq!(a.start, date(2025, 2, 1));
+        assert_eq!(b.start, date(2024, 2, 1));
+        assert_eq!(b.end, date(2024, 2, 29));
+        let overlapping = comparison_periods(
+            Period::month(2025, 2).unwrap(),
+            ComparisonMode::Custom(Period::new(date(2025, 2, 10), date(2025, 2, 20)).unwrap()),
+        );
+        assert!(overlapping.is_err());
+        let report = period_comparison(
+            &f.store,
+            Period::month(2025, 1).unwrap(),
+            ComparisonMode::Year,
+            Currency::EUR,
+        )
+        .unwrap();
+        assert_eq!(report.b.start.year(), 2024);
+        assert_eq!(report.rows.len(), 3, "gennaio 2024 non ha movimenti");
+        assert_eq!(report.gone_count, 3);
+    }
+
+    #[test]
+    fn schedule_expands_cadences_and_marks_imminence() {
+        let mut f = fixture();
+        f.store
+            .insert_scheduled(&cifra_domain::ScheduledItem::new(
+                "Palestra",
+                Money::from_minor(-4000, Currency::EUR),
+                date(2025, 1, 5),
+                cifra_domain::Cadence::Monthly,
+                f.bank,
+            ))
+            .unwrap();
+        let report = schedule_overview(&f.store, date(2025, 1, 1), 3, Currency::EUR).unwrap();
+        assert_eq!(report.months, 3);
+        assert_eq!(report.entries.len(), 3);
+        assert_eq!(report.entries[0].date, date(2025, 1, 5));
+        assert_eq!(report.entries[0].state, ScheduleState::Due);
+        assert_eq!(report.entries[1].date, date(2025, 2, 5));
+        assert_eq!(report.entries[1].state, ScheduleState::Future);
+        assert_eq!(report.entries[0].kind, ScheduleKind::Subscription);
+        assert_eq!(report.due, 1);
+        assert_eq!(report.future, 2);
+        assert_eq!(report.overdue, 0);
+        assert_eq!(report.months_detail.len(), 3);
+        assert_eq!(report.months_detail[0].entries.len(), 1);
+        assert_eq!(report.months_detail[0].total.minor(), -4000);
+        assert_eq!(report.months_detail[2].total.minor(), -4000);
+        assert_eq!(report.kind_totals.len(), 1);
+        assert_eq!(report.kind_totals[0].count, 3);
+        assert_eq!(report.total.minor(), -12000);
+        assert_eq!(report.horizon_days, SCHEDULE_HORIZON_DAYS);
+    }
+
+    #[test]
+    fn schedule_keeps_overdue_once_and_zero_amounts() {
+        let mut f = fixture();
+        f.store
+            .insert_scheduled(&cifra_domain::ScheduledItem::new(
+                "Rata mutuo",
+                Money::from_minor(-50000, Currency::EUR),
+                date(2024, 11, 15),
+                cifra_domain::Cadence::Monthly,
+                f.bank,
+            ))
+            .unwrap();
+        f.store
+            .insert_scheduled(&cifra_domain::ScheduledItem::new(
+                "IMU 2025",
+                Money::from_minor(0, Currency::EUR),
+                date(2025, 2, 10),
+                cifra_domain::Cadence::Once,
+                f.bank,
+            ))
+            .unwrap();
+        let report = schedule_overview(&f.store, date(2025, 1, 1), 3, Currency::EUR).unwrap();
+        let overdue = report
+            .entries
+            .iter()
+            .filter(|entry| entry.state == ScheduleState::Overdue)
+            .collect::<Vec<_>>();
+        assert_eq!(overdue.len(), 1, "una sola voce scaduta, quella arretrata");
+        assert_eq!(overdue[0].date, date(2024, 11, 15));
+        assert_eq!(report.overdue, 1);
+        assert!(report
+            .entries
+            .iter()
+            .any(|entry| entry.date == date(2025, 2, 10)));
+        let once: Vec<_> = report
+            .entries
+            .iter()
+            .filter(|entry| entry.cadence == cifra_domain::Cadence::Once)
+            .collect();
+        assert_eq!(once.len(), 1, "una tantum compare una volta sola");
+        assert_eq!(once[0].amount.minor(), 0, "importo zero conservato");
+        assert_eq!(once[0].kind, ScheduleKind::Tax);
+        let installment = report
+            .kind_totals
+            .iter()
+            .find(|total| total.kind == ScheduleKind::Installment)
+            .unwrap();
+        assert!(installment.count >= 3);
+        assert_eq!(
+            report
+                .entries
+                .iter()
+                .map(|entry| entry.amount.minor())
+                .sum::<i64>(),
+            report.total.minor()
+        );
+    }
+
+    #[test]
+    fn schedule_yearly_outside_window_and_empty_months() {
+        let mut f = fixture();
+        f.store
+            .insert_scheduled(&cifra_domain::ScheduledItem::new(
+                "Bollo auto",
+                Money::from_minor(-23000, Currency::EUR),
+                date(2024, 6, 1),
+                cifra_domain::Cadence::Yearly,
+                f.bank,
+            ))
+            .unwrap();
+        let report = schedule_overview(&f.store, date(2025, 1, 1), 12, Currency::EUR).unwrap();
+        let yearly: Vec<_> = report
+            .entries
+            .iter()
+            .filter(|entry| {
+                entry.cadence == cifra_domain::Cadence::Yearly
+                    && entry.state != ScheduleState::Overdue
+            })
+            .collect();
+        assert_eq!(yearly.len(), 1, "l'annuale cade una volta nella finestra");
+        assert_eq!(yearly[0].date, date(2025, 6, 1));
+        assert_eq!(yearly[0].kind, ScheduleKind::Tax);
+        assert_eq!(
+            report
+                .entries
+                .iter()
+                .filter(|entry| entry.state == ScheduleState::Overdue)
+                .count(),
+            1,
+            "la scadenza arretrata resta visibile una volta"
+        );
+        assert!(report.months_detail[1].entries.is_empty());
+        assert_eq!(report.months_detail[1].total.minor(), 0);
+
+        // Annuale che cade oltre la finestra: nessuna occorrenza, nessun arretrato.
+        let mut later = fixture();
+        later
+            .store
+            .insert_scheduled(&cifra_domain::ScheduledItem::new(
+                "Bollo auto",
+                Money::from_minor(-23000, Currency::EUR),
+                date(2025, 6, 1),
+                cifra_domain::Cadence::Yearly,
+                later.bank,
+            ))
+            .unwrap();
+        let outside = schedule_overview(&later.store, date(2025, 1, 1), 2, Currency::EUR).unwrap();
+        assert!(outside.entries.is_empty(), "l'annuale resta fuori finestra");
+
+        let empty =
+            schedule_overview(&fixture().store, date(2025, 1, 1), 3, Currency::EUR).unwrap();
+        assert!(empty.entries.is_empty());
+        assert_eq!(empty.total.minor(), 0);
+        assert_eq!(empty.due + empty.future + empty.overdue, 0);
+        assert_eq!(empty.months_detail.len(), 3);
+    }
+
+    #[test]
+    fn budget_report_filters_by_window_and_marks_states() {
+        let mut f = fixture();
+        f.store
+            .upsert_budget(&cifra_domain::Budget::new(
+                f.food,
+                date(2025, 1, 1),
+                1,
+                Money::from_minor(100000, Currency::EUR),
+            ))
+            .unwrap();
+        let monthly = budget_report(
+            &f.store,
+            Period::month(2025, 1).unwrap(),
+            BudgetWindow::Monthly,
+            Currency::EUR,
+        )
+        .unwrap();
+        assert_eq!(monthly.months, 1);
+        assert_eq!(
+            monthly.rows.len(),
+            1,
+            "la finestra mensile esclude l'annuale"
+        );
+        assert_eq!(monthly.rows[0].state, BudgetState::Within);
+        assert_eq!(monthly.rows[0].line.spent.minor(), 40000);
+        assert_eq!(monthly.rows[0].line.remaining.minor(), 60000);
+        assert_eq!(monthly.within, 1);
+        assert_eq!(monthly.over, 0);
+        assert!(monthly.alerts.is_empty());
+        assert_eq!(monthly.spent_total.minor(), 40000);
+        assert_eq!(monthly.available_total.minor(), 100000);
+
+        // Un secondo archivio: la chiave del budget è (categoria, inizio),
+        // quindi mensile e annuale della stessa categoria non convivono.
+        let mut f = fixture();
+        f.store
+            .upsert_budget(&cifra_domain::Budget::new(
+                f.food,
+                date(2025, 1, 1),
+                12,
+                Money::from_minor(500000, Currency::EUR),
+            ))
+            .unwrap();
+        let annual = budget_report(
+            &f.store,
+            Period::year(2025).unwrap(),
+            BudgetWindow::Annual,
+            Currency::EUR,
+        )
+        .unwrap();
+        assert_eq!(annual.months, 12);
+        assert_eq!(
+            annual.rows.len(),
+            1,
+            "la finestra annuale esclude il mensile"
+        );
+        assert_eq!(
+            annual.rows[0].state,
+            BudgetState::Warning,
+            "96% è oltre soglia"
+        );
+        assert_eq!(annual.warning, 1);
+        assert_eq!(annual.alerts.len(), 1);
+        assert_eq!(annual.alerts[0].state, BudgetState::Warning);
+        assert_eq!(annual.alerts[0].amount.minor(), 20000);
+    }
+
+    #[test]
+    fn budget_report_handles_zero_limit_over_and_zero_spend() {
+        let mut f = fixture();
+        f.store
+            .upsert_budget(&cifra_domain::Budget::new(
+                f.food,
+                date(2025, 1, 1),
+                1,
+                Money::from_minor(0, Currency::EUR),
+            ))
+            .unwrap();
+        let zero_limit = budget_report(
+            &f.store,
+            Period::month(2025, 1).unwrap(),
+            BudgetWindow::Monthly,
+            Currency::EUR,
+        )
+        .unwrap();
+        assert_eq!(zero_limit.rows.len(), 1);
+        assert_eq!(zero_limit.rows[0].line.available.minor(), 0);
+        assert_eq!(zero_limit.rows[0].line.spent.minor(), 40000);
+        assert_eq!(zero_limit.rows[0].line.remaining.minor(), -40000);
+        assert_eq!(zero_limit.rows[0].state, BudgetState::Over);
+        assert_eq!(zero_limit.over, 1);
+        assert_eq!(zero_limit.alerts[0].amount.minor(), 40000);
+        assert_eq!(zero_limit.remaining_total.minor(), -40000);
+
+        let mut f = fixture();
+        let category = Category::new(CategoryKind::Expense, "Nessuna spesa");
+        f.store.insert_category(&category).unwrap();
+        f.store
+            .upsert_budget(&cifra_domain::Budget::new(
+                category.id,
+                date(2025, 2, 1),
+                1,
+                Money::from_minor(0, Currency::EUR),
+            ))
+            .unwrap();
+        let zero_spend = budget_report(
+            &f.store,
+            Period::month(2025, 2).unwrap(),
+            BudgetWindow::Monthly,
+            Currency::EUR,
+        )
+        .unwrap();
+        assert_eq!(zero_spend.rows[0].line.spent.minor(), 0);
+        assert_eq!(zero_spend.rows[0].line.remaining.minor(), 0);
+        assert_eq!(
+            zero_spend.rows[0].state,
+            BudgetState::Within,
+            "senza spesa non si è oltre il limite"
+        );
+        assert!(zero_spend.alerts.is_empty());
+    }
+
+    #[test]
+    fn budget_report_carries_positive_and_negative_residuals() {
+        let mut f = fixture();
+        for (month, amount) in [(1_u32, 50000_i64), (2, 50000)] {
+            let mut budget = cifra_domain::Budget::new(
+                f.food,
+                date(2025, month, 1),
+                1,
+                Money::from_minor(amount, Currency::EUR),
+            );
+            budget.carry_over = true;
+            f.store.upsert_budget(&budget).unwrap();
+        }
+        let positive = budget_report(
+            &f.store,
+            Period::month(2025, 2).unwrap(),
+            BudgetWindow::Monthly,
+            Currency::EUR,
+        )
+        .unwrap();
+        assert_eq!(positive.rows[0].line.carry.minor(), 10000);
+        assert_eq!(positive.rows[0].line.available.minor(), 60000);
+        assert_eq!(positive.carry_total.minor(), 10000);
+        assert_eq!(positive.rows[0].state, BudgetState::Within);
+
+        let mut f = fixture();
+        for (month, amount) in [(1_u32, 30000_i64), (2, 30000)] {
+            let mut budget = cifra_domain::Budget::new(
+                f.food,
+                date(2025, month, 1),
+                1,
+                Money::from_minor(amount, Currency::EUR),
+            );
+            budget.carry_over = true;
+            f.store.upsert_budget(&budget).unwrap();
+        }
+        let negative = budget_report(
+            &f.store,
+            Period::month(2025, 2).unwrap(),
+            BudgetWindow::Monthly,
+            Currency::EUR,
+        )
+        .unwrap();
+        assert_eq!(negative.rows[0].line.carry.minor(), -10000);
+        assert_eq!(negative.rows[0].line.available.minor(), 20000);
+        assert_eq!(negative.rows[0].state, BudgetState::Over);
+        assert_eq!(negative.alerts[0].amount.minor(), 20000);
+        assert_eq!(negative.carry_total.minor(), -10000);
+
+        let empty = budget_report(
+            &fixture().store,
+            Period::month(2025, 2).unwrap(),
+            BudgetWindow::Monthly,
+            Currency::EUR,
+        )
+        .unwrap();
+        assert!(empty.rows.is_empty());
+        assert!(empty.alerts.is_empty());
+        assert_eq!(empty.budget_total.minor(), 0);
+        assert_eq!(empty.spent_total.minor(), 0);
+    }
+
+    #[test]
+    fn insights_summary_counts_kinds_and_totals() {
+        let mut f = fixture();
+        let payee = f.store.ensure_payee("Palestra").unwrap();
+        for month in 1..=4 {
+            let mut entry = JournalEntry::transfer(
+                date(2025, month, 5),
+                f.bank,
+                f.store.accounts_of_kind(AccountKind::Expense).unwrap()[0].id,
+                Money::from_minor(-3000, Currency::EUR),
+                "Abbonamento",
+            )
+            .unwrap();
+            entry.payee_id = Some(payee);
+            entry.postings[1].category_id = Some(f.food);
+            f.store.insert_entry(&entry).unwrap();
+        }
+        let found = insights(&f.store, Period::month(2025, 12).unwrap(), Currency::EUR).unwrap();
+        let summary = insights_summary(&found, Currency::EUR).unwrap();
+        assert_eq!(summary.total, found.len() as u32);
+        let subs = summary
+            .kinds
+            .iter()
+            .find(|row| row.kind == InsightKind::Subscription)
+            .expect("abbonamenti");
+        assert_eq!(
+            subs.count as usize,
+            found
+                .iter()
+                .filter(|item| item.kind == InsightKind::Subscription)
+                .count()
+        );
+        let subs_sum: i64 = found
+            .iter()
+            .filter(|item| item.kind == InsightKind::Subscription)
+            .map(|item| item.amount.minor())
+            .sum();
+        assert_eq!(subs.total.minor(), subs_sum);
+        assert!(subs.count >= 1);
+        assert!(found.iter().any(|item| item.title.contains("Palestra")));
+        assert_eq!(summary.subscriptions_monthly, subs.total);
+        assert_eq!(
+            summary.total_amount.minor(),
+            found.iter().map(|item| item.amount.minor()).sum::<i64>()
+        );
+        let empty = insights_summary(&[], Currency::EUR).unwrap();
+        assert_eq!(empty.total, 0);
+        assert!(empty.kinds.is_empty());
+        assert_eq!(empty.total_amount.minor(), 0);
+        assert!(INSIGHTS_RULE.contains("±5 %"));
+    }
+
+    #[test]
+    fn overview_annotations_measure_the_period_without_judgement() {
+        let period = Period::month(2026, 11).unwrap();
+        let expense = |name: &str, minor: i64| CategoryTotal {
+            category_id: None,
+            name: name.to_string(),
+            kind: CategoryKind::Expense,
+            total: Money::from_minor(minor, Currency::EUR),
+            essential: false,
+            share: Decimal::from(minor) / Decimal::from(200_000),
+        };
+        let statement = IncomeStatement {
+            period,
+            base: Currency::EUR,
+            income: Vec::new(),
+            expenses: vec![expense("Casa", 120_000), expense("Spesa", 80_000)],
+            total_income: Money::from_minor(400_000, Currency::EUR),
+            total_expenses: Money::from_minor(200_000, Currency::EUR),
+            net: Money::from_minor(200_000, Currency::EUR),
+            savings_rate: Decimal::from(1) / Decimal::from(2),
+        };
+        let net = |minor: i64| NetWorth {
+            as_of: period.end,
+            base: Currency::EUR,
+            liquid: Money::zero(Currency::EUR),
+            invested: Money::zero(Currency::EUR),
+            other_assets: Money::zero(Currency::EUR),
+            assets: Money::from_minor(minor, Currency::EUR),
+            liabilities: Money::zero(Currency::EUR),
+            net: Money::from_minor(minor, Currency::EUR),
+        };
+
+        let notes = overview_annotations(&statement, Some(&net(4_800_000)), &net(4_950_000));
+        assert_eq!(notes.len(), 3);
+        match &notes[0] {
+            OverviewAnnotation::TopExpense {
+                name,
+                amount,
+                share,
+            } => {
+                assert_eq!(name, "Casa");
+                assert_eq!(amount.minor(), 120_000);
+                assert_eq!(*share, Decimal::from(3) / Decimal::from(5));
+            }
+            other => panic!("prima annotazione inattesa: {other:?}"),
+        }
+        match &notes[1] {
+            OverviewAnnotation::ExpenseShare { share, .. } => {
+                assert_eq!(*share, Decimal::from(1) / Decimal::from(2));
+            }
+            other => panic!("seconda annotazione inattesa: {other:?}"),
+        }
+        match &notes[2] {
+            OverviewAnnotation::NetWorthChange { change, .. } => {
+                assert_eq!(change.minor(), 150_000);
+            }
+            other => panic!("terza annotazione inattesa: {other:?}"),
+        }
+
+        // Senza entrate e con patrimonio invariato restano solo le spese.
+        let mut quiet = statement.clone();
+        quiet.income.clear();
+        quiet.total_income = Money::zero(Currency::EUR);
+        let notes = overview_annotations(&quiet, Some(&net(4_800_000)), &net(4_800_000));
+        assert_eq!(notes.len(), 1);
+        assert!(matches!(notes[0], OverviewAnnotation::TopExpense { .. }));
+
+        // Periodo senza movimenti: nessuna annotazione da scrivere.
+        let zero = IncomeStatement {
+            income: Vec::new(),
+            expenses: Vec::new(),
+            total_income: Money::zero(Currency::EUR),
+            total_expenses: Money::zero(Currency::EUR),
+            net: Money::zero(Currency::EUR),
+            savings_rate: Decimal::from(0),
+            ..quiet
+        };
+        assert!(overview_annotations(&zero, Some(&net(4_800_000)), &net(4_800_000)).is_empty());
+        // Patrimonio iniziale non disponibile: la sola variazione sparisce.
+        assert_eq!(
+            overview_annotations(&statement, None, &net(4_800_000)).len(),
+            2
+        );
+    }
+
+    #[test]
+    fn envelopes_report_covers_every_state_and_total() {
+        let as_of = date(2026, 1, 1);
+        let goal = |name: &str, target: i64, allocated: i64, monthly: i64, target_on| {
+            let mut goal =
+                cifra_domain::Goal::new(name, Money::from_minor(target, Currency::EUR), target_on);
+            goal.allocated = Money::from_minor(allocated, Currency::EUR);
+            goal.monthly = Money::from_minor(monthly, Currency::EUR);
+            goal
+        };
+        let goals = vec![
+            // Raggiunto: non manca nulla, nessun versamento necessario.
+            goal("Raggiunto", 100000, 120000, 0, date(2026, 4, 1)),
+            // In linea: 120.000 in 3 mesi = 40.000 al mese.
+            goal("In linea", 120000, 0, 40000, date(2026, 4, 1)),
+            // In ritardo: 50.000 in 2 mesi = 25.000, ne versa 10.000.
+            goal("In ritardo", 60000, 10000, 10000, date(2026, 3, 2)),
+            // Scaduta: data passata con importo ancora mancante.
+            goal("Scaduta", 50000, 0, 5000, date(2025, 12, 1)),
+            // Arrotondamento per eccesso: 30.001 / 3 = 10.000,33 → 10.001.
+            goal("Arrotondata", 30001, 0, 0, date(2026, 4, 1)),
+            // Meno di un mese: il mancante si versa tutto subito.
+            goal("Prossima", 20000, 0, 0, date(2026, 1, 21)),
+        ];
+        let report = envelopes_report(&goals, as_of, Currency::EUR).unwrap();
+        assert_eq!(report.as_of, as_of);
+        assert_eq!(report.items.len(), 6);
+        // Ordine per data della busta, poi nome.
+        assert_eq!(report.items[0].name, "Scaduta");
+        assert_eq!(report.items[1].name, "Prossima");
+        let by_name = |name: &str| report.items.iter().find(|item| item.name == name).unwrap();
+
+        let reached = by_name("Raggiunto");
+        assert_eq!(reached.status, EnvelopeStatus::Reached);
+        assert_eq!(reached.gap.minor(), 0);
+        assert_eq!(reached.required.minor(), 0);
+        assert_eq!(reached.progress, Decimal::ONE);
+
+        let on_track = by_name("In linea");
+        assert_eq!(on_track.months_left, 3);
+        assert_eq!(on_track.required.minor(), 40000);
+        assert_eq!(on_track.status, EnvelopeStatus::OnTrack);
+
+        let behind = by_name("In ritardo");
+        assert_eq!(behind.months_left, 2);
+        assert_eq!(behind.required.minor(), 25000);
+        assert_eq!(behind.status, EnvelopeStatus::Behind);
+
+        let overdue = by_name("Scaduta");
+        assert_eq!(overdue.months_left, 0);
+        assert_eq!(overdue.required.minor(), 50000);
+        assert_eq!(overdue.status, EnvelopeStatus::Overdue);
+
+        let rounded = by_name("Arrotondata");
+        assert_eq!(rounded.required.minor(), 10001);
+
+        let soon = by_name("Prossima");
+        assert_eq!(soon.months_left, 0);
+        assert_eq!(soon.required.minor(), 20000);
+        assert_eq!(soon.status, EnvelopeStatus::Behind);
+
+        // Totali dai singoli articoli, copertura limitata e buste scoperte.
+        assert_eq!(
+            report.target_total.minor(),
+            report
+                .items
+                .iter()
+                .map(|item| item.target.minor())
+                .sum::<i64>()
+        );
+        assert_eq!(
+            report.gap_total.minor(),
+            report
+                .items
+                .iter()
+                .map(|item| item.gap.minor())
+                .sum::<i64>()
+        );
+        assert_eq!(
+            report.required_total.minor(),
+            report
+                .items
+                .iter()
+                .map(|item| item.required.minor())
+                .sum::<i64>()
+        );
+        assert_eq!(report.monthly_total.minor(), 55000);
+        assert_eq!(report.uncovered, 4);
+        assert!(report.coverage > Decimal::ZERO && report.coverage <= Decimal::ONE);
+        assert!(report.missing.is_none());
+        assert!(report.rule.contains("arrotondato per eccesso"));
+
+        let empty = envelopes_report(&[], as_of, Currency::EUR).unwrap();
+        assert!(empty.items.is_empty());
+        assert_eq!(empty.coverage, Decimal::ZERO);
+        assert_eq!(empty.uncovered, 0);
+        assert!(empty.missing.is_some());
     }
 
     #[test]

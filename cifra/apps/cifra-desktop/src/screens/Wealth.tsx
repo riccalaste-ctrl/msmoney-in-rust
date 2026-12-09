@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ScreenProps } from "../App";
-import type { WealthDto, WealthHistoryPointDto } from "../bindings.specta";
-import { Card, Stat } from "../components/Card";
+import type { MoneyDto, WealthDto, WealthHistoryPointDto } from "../bindings.specta";
+import { Card } from "../components/Card";
+import { Rendiconto } from "../components/EditorialTemplates";
 import { Money } from "../components/Money";
-import { formatDate, formatMoney, formatMonthShort, formatPercent } from "../lib/format";
+import { formatDate, formatLongDate, formatMonthShort, formatPercent } from "../lib/format";
 import { it, tr } from "../lib/i18n";
 
 function HistoryChart({
@@ -16,8 +17,7 @@ function HistoryChart({
   selectedIndex: number;
 }) {
   const width = 820;
-  const height = 230;
-  const padLeft = 8;
+  const height = 200;
   const padBottom = 24;
   const nominal = points.map((point) => point.net.minor);
   const real = points.map((point) => point.real_net?.minor ?? null);
@@ -25,13 +25,14 @@ function HistoryChart({
   if (points.length < 2) return null;
   const min = Math.min(...all);
   const max = Math.max(...all);
-  const span = max - min || 1;
+  // Una storia di soli zeri non ha una forma da mostrare: la tabella basta.
+  if (max === min) return null;
+  const span = max - min;
   const step = width / (nominal.length - 1);
   const x = (index: number) => index * step;
   const y = (value: number) => height - padBottom - ((value - min) / span) * (height - padBottom - 12);
   const coords = nominal.map((value, index) => [x(index), y(value)] as const);
   const line = coords.map(([xx, yy], index) => `${index === 0 ? "M" : "L"}${xx.toFixed(1)},${yy.toFixed(1)}`).join(" ");
-  const area = `${line} L${width},${height - padBottom} L0,${height - padBottom} Z`;
   const realCoords = real.flatMap((value, index) =>
     value === null ? [] : [[x(index), y(value)] as const],
   );
@@ -43,17 +44,16 @@ function HistoryChart({
 
   return (
     <div>
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img" aria-label={tr("Andamento del patrimonio netto negli ultimi 24 mesi")}>
-        <defs>
-          <linearGradient id="wealth-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--brand-600)" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="var(--brand-600)" stopOpacity="0.01" />
-          </linearGradient>
-        </defs>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="w-full"
+        role="img"
+        aria-label={tr("Andamento del patrimonio netto negli ultimi 24 mesi")}
+      >
         {reference.map((ratio) => (
           <line
             key={ratio}
-            x1={padLeft}
+            x1={0}
             x2={width}
             y1={12 + ratio * (height - padBottom - 12)}
             y2={12 + ratio * (height - padBottom - 12)}
@@ -61,10 +61,9 @@ function HistoryChart({
             strokeDasharray="2 4"
           />
         ))}
-        <path d={area} fill="url(#wealth-fill)" />
-        <path d={line} fill="none" stroke="var(--brand-600)" strokeWidth="2" strokeLinejoin="round" />
+        <path d={line} fill="none" stroke="var(--brand-600)" strokeWidth="1.5" strokeLinejoin="round" />
         {realCoords.length === points.length && (
-          <path d={realLine} fill="none" stroke="var(--cat-3)" strokeWidth="1.7" strokeDasharray="5 4" strokeLinejoin="round" />
+          <path d={realLine} fill="none" stroke="var(--cat-3)" strokeWidth="1.5" strokeDasharray="5 4" strokeLinejoin="round" />
         )}
         {selected && (
           <line
@@ -72,8 +71,7 @@ function HistoryChart({
             x2={selected[0]}
             y1={12}
             y2={height - padBottom}
-            stroke="var(--ink-2)"
-            strokeOpacity="0.35"
+            stroke="var(--text-muted)"
             strokeDasharray="3 3"
           />
         )}
@@ -90,58 +88,6 @@ function HistoryChart({
           );
         })}
       </svg>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
-        <div className="flex gap-4">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-[2px] w-4 rounded-full bg-brand-600" />
-            {tr("Nominale")}
-          </span>
-          {realCoords.length === points.length && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-[2px] w-4 rounded-full border-t border-dashed" style={{ borderColor: "var(--cat-3)" }} />
-              {tr("Reale (euro di oggi)")}
-            </span>
-          )}
-        </div>
-        <span>
-          {privacy || !points[0]
-            ? "•••••"
-            : formatMoney(points[0].net.minor, points[0].net.currency)}
-          {" → "}
-          {privacy || !points.at(-1)
-            ? "•••••"
-            : formatMoney(points.at(-1)!.net.minor, points.at(-1)!.net.currency)}
-        </span>
-      </div>
-      <details className="mt-3 rounded-lg border border-hairline px-3 py-2">
-        <summary className="cursor-pointer text-[12px] text-ink-2">{tr("Tabella dei valori del patrimonio")}</summary>
-        <table className="mt-2 grid" aria-label={tr("Valori del patrimonio nel tempo")}>
-          <thead>
-            <tr>
-              <th>{tr("Mese")}</th>
-              <th className="text-right">{tr("Nominale")}</th>
-              <th className="text-right">{tr("Reale (euro di oggi)")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {points.map((point) => (
-              <tr key={point.date}>
-                <td className="text-[12px]">{point.label}</td>
-                <td className="text-right">
-                  <Money value={point.net} privacy={privacy} className="text-[12px]" />
-                </td>
-                <td className="text-right">
-                  {point.real_net ? (
-                    <Money value={point.real_net} privacy={privacy} className="text-[12px]" />
-                  ) : (
-                    <span className="text-muted">—</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
     </div>
   );
 }
@@ -159,58 +105,282 @@ function TimeMachine({
   if (points.length === 0) return null;
   const selected = points[selectedIndex] ?? points.at(-1)!;
   const last = points.length - 1;
-  const inflation = wealth.inflation;
 
   return (
     <div>
-      <div className="flex items-center gap-3">
-        <span className="w-16 text-[11px] text-muted">{points[0]?.label ?? ""}</span>
-        <input
-          type="range"
-          min={0}
-          max={last}
-          step={1}
-          value={selectedIndex}
-          onChange={(event) => onChange(Number(event.target.value))}
-          aria-label={tr("Data dello stato patrimoniale")}
-          aria-valuetext={formatDate(selected.date)}
-          className="h-1.5 flex-1 cursor-pointer accent-brand-600"
-        />
-        <span className="w-16 text-right text-[11px] text-muted">{points[last]?.label ?? ""}</span>
+      <input
+        type="range"
+        min={0}
+        max={last}
+        step={1}
+        value={selectedIndex}
+        onChange={(event) => onChange(Number(event.target.value))}
+        aria-label={tr("Data dello stato patrimoniale")}
+        aria-valuetext={formatDate(selected.date)}
+        className="h-1.5 w-full cursor-pointer accent-brand-600"
+      />
+      <div className="mt-1 flex items-center justify-between gap-2 text-[10px] text-muted">
+        <span>{points[0]?.label ?? ""}</span>
+        <span>{points[last]?.label ?? ""}</span>
         <button
           type="button"
-          className="rounded-md border border-hairline px-2.5 py-1 text-[12px] text-ink-2 transition hover:bg-brand-soft disabled:opacity-40"
+          className="not-italic rounded-md border border-hairline px-1.5 py-0.5 text-[11px] text-ink-2 transition hover:bg-brand-soft disabled:opacity-40"
           onClick={() => onChange(last)}
           disabled={selectedIndex === last}
         >
           {tr("Oggi")}
         </button>
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px]">
-        <span className="text-ink-2">
-          {tr("Patrimonio al {date}", { date: formatDate(selected.date) })}
-        </span>
-        <span className="text-muted">
-          {inflation
-            ? tr("Indice prezzi {area} del {date}, fonte {source}: valori reali in euro di oggi.", {
-                area: inflation.area,
-                date: formatDate(inflation.on_date),
-                source: inflation.source,
-              })
-            : tr("Indice dei prezzi non disponibile: i valori reali restano nascosti.")}
-        </span>
-      </div>
+      <p className="mt-2 text-[12px] text-ink-2">
+        {tr("Patrimonio al {date}", { date: formatDate(selected.date) })}
+      </p>
     </div>
   );
 }
 
-export function Wealth({ bundle, privacy, section = "summary" }: ScreenProps) {
-  const wealth = bundle.wealth;
-  const assetsOnly = section === "assets";
-  const net = wealth.net_worth;
+/** Riga del rendiconto: etichetta con puntini di guida e importo a destra. */
+function Line({
+  name,
+  label,
+  value,
+  privacy,
+  total,
+}: {
+  name: string;
+  label: string;
+  value: MoneyDto;
+  privacy: boolean;
+  total?: boolean;
+}) {
+  return (
+    <tr className={total ? "ed-total" : undefined} data-wealth-row={name} data-wealth-amount={value.minor}>
+      <th scope="row" className="font-normal">
+        <span className="ed-leader">{label}</span>
+      </th>
+      <td className="text-right">
+        <Money value={value} privacy={privacy} />
+      </td>
+    </tr>
+  );
+}
+
+/** Barra di stato: `footer` solo fuori dalla shell, che ha già il suo. */
+function Status({ standalone, children }: { standalone: boolean; children: ReactNode }) {
+  const className = "ed-status mt-4 flex flex-wrap items-center justify-between gap-2";
+  return standalone ? (
+    <footer className={className} data-wealth-status="1">
+      {children}
+    </footer>
+  ) : (
+    <div className={className} data-wealth-status="1">
+      {children}
+    </div>
+  );
+}
+
+function StatementView({
+  wealth,
+  privacy,
+  standalone = false,
+}: {
+  wealth: WealthDto;
+  privacy: boolean;
+  standalone?: boolean;
+}) {
   const lastIndex = Math.max(0, wealth.history.length - 1);
   const [stateIndex, setStateIndex] = useState(lastIndex);
   const selectedIndex = Math.min(stateIndex, lastIndex);
+  const selected = wealth.history[selectedIndex] ?? {
+    date: wealth.as_of,
+    label: "",
+    net: wealth.net_worth.net,
+    real_net: null,
+    liquid: wealth.net_worth.liquid,
+    invested: wealth.net_worth.invested,
+    other_assets: wealth.net_worth.other_assets,
+    assets: wealth.net_worth.assets,
+    liabilities: wealth.net_worth.liabilities,
+    asset_items: wealth.assets,
+  };
+  const empty = selected.assets.minor === 0 && selected.liabilities.minor === 0;
+  const total = Math.max(1, selected.assets.minor);
+  const slices = [
+    { label: it.wealth.liquid, value: selected.liquid },
+    { label: it.wealth.invested, value: selected.invested },
+    { label: it.wealth.other, value: selected.other_assets },
+  ];
+
+  return (
+    <Rendiconto
+      title={it.wealth.statement}
+      question={it.wealth.question}
+      period={formatLongDate(selected.date)}
+      embedded={!standalone}
+      notes={
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-x-6 gap-y-1">
+          {!empty && (
+          <details aria-label={it.wealth.compositionTable}>
+            <summary className="cursor-pointer text-[12px] text-ink-2">{it.wealth.compositionTable}</summary>
+            <table className="ed-lines mt-2" aria-label={it.wealth.compositionTable}>
+              <thead>
+                <tr>
+                  <th scope="col">{it.wealth.item}</th>
+                  <th scope="col">{it.wealth.value}</th>
+                  <th scope="col">{it.wealth.share}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {slices.map((slice) => (
+                  <tr key={slice.label}>
+                    <td>{slice.label}</td>
+                    <td>
+                      <Money value={slice.value} privacy={privacy} />
+                    </td>
+                    <td>{privacy ? "•••••" : formatPercent(slice.value.minor / total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+          )}
+
+          <details aria-label={it.wealth.historyTableLabel}>
+            <summary className="cursor-pointer text-[12px] text-ink-2">{it.wealth.historyTable}</summary>
+              <div role="region" aria-label={it.wealth.historyTableLabel} tabIndex={0} className="mt-2 max-h-64 overflow-auto">
+                <table className="ed-lines" aria-label={it.wealth.historyTableLabel}>
+                  <thead>
+                    <tr>
+                      <th scope="col">{it.wealth.month}</th>
+                      <th scope="col">{it.wealth.nominal}</th>
+                      <th scope="col">{it.wealth.real}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {wealth.history.map((point) => (
+                      <tr key={point.date} aria-current={point.date === selected.date ? "true" : undefined}>
+                        <td>{point.label}</td>
+                        <td>
+                          <Money value={point.net} privacy={privacy} />
+                        </td>
+                        <td>{point.real_net ? <Money value={point.real_net} privacy={privacy} /> : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+          </details>
+          </div>
+          <div role="region" aria-label={it.wealth.historyTableLabel} tabIndex={0} className="max-h-64 overflow-auto">
+            <HistoryChart points={wealth.history} privacy={privacy} selectedIndex={selectedIndex} />
+          </div>
+        </div>
+      }
+      margin={
+        <div role="region" aria-label={it.wealth.rule} tabIndex={0} className="max-h-[calc(100dvh-320px)] space-y-3 overflow-y-auto pr-1">
+          <section aria-label={it.wealth.timeMachine}>
+            <h2 className="text-[11px] uppercase tracking-wide text-muted">{it.wealth.timeMachine}</h2>
+            <div className="mt-2 not-italic">
+              <TimeMachine wealth={wealth} selectedIndex={selectedIndex} onChange={setStateIndex} />
+            </div>
+          </section>
+          <p data-wealth-rule="1">{it.wealth.ruleText}</p>
+          <p>
+            {wealth.inflation
+              ? tr("Indice prezzi {area} del {date}, fonte {source}: valori reali in euro di oggi.", {
+                  area: wealth.inflation.area,
+                  date: formatDate(wealth.inflation.on_date),
+                  source: wealth.inflation.source,
+                })
+              : it.wealth.inflationMissing}
+          </p>
+          <p>{it.wealth.statusNote}</p>
+        </div>
+      }
+    >
+      <div data-wealth-ready="1" data-wealth-date={selected.date} data-wealth-net={selected.net.minor}>
+        <section aria-label={it.wealth.net} className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] uppercase tracking-wide text-muted">{it.wealth.net}</p>
+            <p className="ed-hero">
+              {empty ? <span className="text-muted">{it.wealth.notAvailable}</span> : <Money value={selected.net} privacy={privacy} />}
+            </p>
+          </div>
+          <dl className="grid grid-cols-2 gap-6 text-[13px]">
+            <div>
+              <dt className="text-[11px] uppercase tracking-wide text-muted">{it.wealth.nominal}</dt>
+              <dd className="mt-1">
+                {empty ? <span className="text-muted">—</span> : <Money value={selected.net} privacy={privacy} />}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] uppercase tracking-wide text-muted">{it.wealth.real}</dt>
+              <dd className="mt-1">
+                {!empty && selected.real_net ? <Money value={selected.real_net} privacy={privacy} /> : <span className="text-muted">—</span>}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section aria-label={it.wealth.statement} className="mt-6">
+          {empty ? (
+            <p data-wealth-empty="1" className="rounded-md border border-line bg-panel p-4 text-[13px]">
+              {it.wealth.empty}
+            </p>
+          ) : (
+            <div
+              role="region"
+              aria-label={it.wealth.statement}
+              tabIndex={0}
+              className="max-h-[calc(100dvh-420px)] overflow-auto"
+            >
+            <table className="ed-lines" aria-label={it.wealth.statement}>
+              <caption className="sr-only">{it.wealth.statement}</caption>
+              <tbody>
+                <tr>
+                  <th scope="colgroup" colSpan={2} style={{ textAlign: "left" }} className="border-b border-line pt-1 text-[11px] uppercase tracking-wide text-ink-2">
+                    {it.wealth.assetsSection}
+                  </th>
+                </tr>
+                <Line name="liquid" label={it.wealth.liquid} value={selected.liquid} privacy={privacy} />
+                <Line name="invested" label={it.wealth.invested} value={selected.invested} privacy={privacy} />
+                <Line name="other" label={it.wealth.other} value={selected.other_assets} privacy={privacy} />
+                <Line name="assets" label={it.wealth.assetsTotal} value={selected.assets} privacy={privacy} total />
+                <tr>
+                  <th scope="colgroup" colSpan={2} style={{ textAlign: "left" }} className="border-b border-line pt-4 text-[11px] uppercase tracking-wide text-ink-2">
+                    {it.wealth.liabilitiesSection}
+                  </th>
+                </tr>
+                <Line name="liabilities" label={it.wealth.liabilities} value={selected.liabilities} privacy={privacy} />
+                <Line name="net" label={it.wealth.net} value={selected.net} privacy={privacy} total />
+              </tbody>
+            </table>
+            </div>
+          )}
+        </section>
+
+        <Status standalone={standalone}>
+          <span>
+            {it.wealth.status}: {wealth.history.length} {it.wealth.statusRows}
+          </span>
+          <span>{formatDate(selected.date)}</span>
+        </Status>
+      </div>
+    </Rendiconto>
+  );
+}
+
+/** Anteprima con dati fissi, usata dalle storie Ladle. */
+export function WealthPreview({ wealth, privacy = false }: { wealth: WealthDto; privacy?: boolean }) {
+  return <StatementView wealth={wealth} privacy={privacy} standalone />;
+}
+
+/** Voci patrimoniali (PAT-8): resta la tavola delle valutazioni datate. */
+function AssetsSection({ wealth, privacy }: { wealth: WealthDto; privacy: boolean }) {
+  const lastIndex = Math.max(0, wealth.history.length - 1);
+  const [stateIndex, setStateIndex] = useState(lastIndex);
+  const selectedIndex = Math.min(stateIndex, lastIndex);
+  const net = wealth.net_worth;
   const selected = wealth.history[selectedIndex] ?? {
     date: wealth.as_of,
     label: "",
@@ -223,105 +393,16 @@ export function Wealth({ bundle, privacy, section = "summary" }: ScreenProps) {
     liabilities: net.liabilities,
     asset_items: wealth.assets,
   };
-  const slices = [
-    { label: it.wealth.liquid, value: selected.liquid, color: "var(--cat-2)" },
-    { label: it.wealth.invested, value: selected.invested, color: "var(--cat-1)" },
-    { label: it.wealth.other, value: selected.other_assets, color: "var(--cat-3)" },
-  ];
-  const total = Math.max(1, selected.assets.minor);
 
   return (
     <div className="grid grid-cols-12 gap-4">
-      {!assetsOnly && (
-      <>
-      <Card className="col-span-12 xl:col-span-7" title={it.wealth.net} hint={formatDate(selected.date)}>
-        <div className="hero-figure text-[40px]">
-          <Money value={selected.net} privacy={privacy} />
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-4">
-          <Stat label={tr("Nominale")} value={<Money value={selected.net} privacy={privacy} />} />
-          <Stat
-            label={tr("Reale (euro di oggi)")}
-            value={
-              selected.real_net ? (
-                <Money value={selected.real_net} privacy={privacy} />
-              ) : (
-                <span className="text-muted">—</span>
-              )
-            }
-          />
-        </div>
-        <div className="mt-4">
-          <HistoryChart points={wealth.history} privacy={privacy} selectedIndex={selectedIndex} />
-        </div>
-      </Card>
-
-      <Card className="col-span-12 xl:col-span-5" title={it.wealth.history} hint={formatDate(selected.date)}>
-        <div className="space-y-4">
-          {slices.map((slice) => (
-            <div key={slice.label}>
-              <div className="mb-1 flex items-baseline justify-between">
-                <span className="text-[13px]">{slice.label}</span>
-                <Money value={slice.value} privacy={privacy} className="text-[13px]" />
-              </div>
-              <div className="h-[7px] overflow-hidden rounded-full bg-brand-soft/50">
-                <div
-                  className="h-full rounded-full"
-                  style={{ width: `${(slice.value.minor / total) * 100}%`, background: slice.color }}
-                />
-              </div>
-            </div>
-          ))}
-          <details className="rounded-lg border border-hairline px-3 py-2">
-            <summary className="cursor-pointer text-[12px] text-ink-2">
-              {it.wealth.compositionTable}
-            </summary>
-            <table className="mt-2 grid" aria-label={it.wealth.compositionTable}>
-              <thead>
-                <tr>
-                  <th>{it.wealth.item}</th>
-                  <th className="text-right">{it.wealth.value}</th>
-                  <th className="text-right">{it.wealth.share}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {slices.map((slice) => (
-                  <tr key={slice.label}>
-                    <td className="text-[12px]">{slice.label}</td>
-                    <td className="text-right">
-                      <Money value={slice.value} privacy={privacy} className="text-[12px]" />
-                    </td>
-                    <td className="tnum text-right text-[12px] text-ink-2">
-                      {privacy ? "•••••" : formatPercent(slice.value.minor / total)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </details>
-          <div className="hairline pt-4">
-            <div className="flex items-baseline justify-between">
-              <span className="text-[13px] text-ink-2">{it.wealth.liabilities}</span>
-              <Money value={selected.liabilities} privacy={privacy} className="text-[13px] text-neg" />
-            </div>
-          </div>
-        </div>
-        <div className="mt-5 grid grid-cols-2 gap-4">
-          <Stat label={tr("Attività")} value={<Money value={selected.assets} privacy={privacy} />} />
-          <Stat label={tr("Passività")} value={<Money value={selected.liabilities} privacy={privacy} />} tone="neg" />
-        </div>
-      </Card>
-      </>
-      )}
-
       <Card className="col-span-12" title={tr("Macchina del tempo")} hint={formatDate(selected.date)}>
         <TimeMachine wealth={wealth} selectedIndex={selectedIndex} onChange={setStateIndex} />
       </Card>
 
-      {assetsOnly && (
       <Card className="col-span-12" title={it.wealth.assets} hint={tr("Valutazioni al {date}", { date: formatDate(selected.date) })}>
         {selected.asset_items.length === 0 ? (
-          <p className="py-10 text-center text-[13px] text-muted">{it.wealth.empty}</p>
+          <p className="py-10 text-center text-[13px] text-muted">{it.wealth.assetsEmpty}</p>
         ) : (
           <table className="grid" aria-label={tr("Voci patrimoniali")}>
             <thead>
@@ -349,7 +430,13 @@ export function Wealth({ bundle, privacy, section = "summary" }: ScreenProps) {
           </table>
         )}
       </Card>
-      )}
     </div>
   );
+}
+
+export function Wealth({ bundle, privacy, section = "summary" }: ScreenProps) {
+  if (section === "assets") {
+    return <AssetsSection wealth={bundle.wealth} privacy={privacy} />;
+  }
+  return <StatementView wealth={bundle.wealth} privacy={privacy} />;
 }

@@ -7,20 +7,28 @@
 
 use chrono::{NaiveDate, Utc};
 use cifra_api::{
-    bundle_for, seed_demo, AmountParseRequest, Api, AutoLockRequest, BackupExportDto, BackupExportRequest,
-    BackupRestoreDto, BackupRestoreRequest, BenchmarkComparisonDto, BenchmarkComparisonRequest,
-    BenchmarkDto, BenchmarkImportRequest, CategoryRuleDto, ConversionInputDto,
-    ConversionOutcomeDto, CurrencyStateDto, DemoBundle, ExportFileDto, FxFetchResultDto,
-    FxHistoryRequest, FxHistoryResultDto, FxRateInputDto,
-    HistoryActionDto, ImportBatchDto, ImportMappingDto, ImportPreviewDto, ImportResultDto,
-    ImportUndoResultDto,
-    InsightSettingsDto, InsightSilenceRequest, InvoicePayDto, NewAccountDto, NewInvoiceDto,
-    NewTransaction,
-    PasswordChangeRequest, PrivacyModeRequest, ReconciliationDto, ReconciliationRequest,
+    bundle_for, seed_demo, AmountParseRequest, Api, AutoLockRequest, BackupExportDto,
+    BackupExportRequest, BackupRestoreDto, BackupRestoreRequest, BenchmarkComparisonDto,
+    BenchmarkComparisonRequest, BenchmarkDto, BenchmarkImportRequest, BenchmarkYahooRequest,
+    BondLadderConfigDto, BondLadderDto, BondLadderPlanDto, BondLadderPlanRequest,
+    BondLadderRequest, CashflowDto, CashflowRequest, CategoryRuleDto, ConversionInputDto,
+    ConversionOutcomeDto, CurrencyStateDto, DebtsDto, DebtsRequest,
+    DemoBundle, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesDto, EnvelopesRequest,
+    ExportFileDto, FireMonteCarloDto, FireMonteCarloRequest, FxFetchResultDto,
+    FxHistoryRequest, FxHistoryResultDto, FxRateInputDto, HistoryActionDto, ImportBatchDto,
+    ImportMappingDto, ImportPreviewDto, ImportResultDto, ImportUndoResultDto, InsightSettingsDto,
+    InsightSilenceRequest, InsightsDto, InsightsRequest, InvoicePayDto, MifidAdequacyDto, MifidAdequacyRequest,
+    MifidBankHistoryDto, MifidHistoryDto, MifidLiveDto, MifidReportDto, MnyPreviewDto, MoneyDto,
+    MonteCarloDto, MonteCarloRequest, NewAccountDto, NewInvoiceDto, NewTransaction,
+    PasswordChangeRequest, PriceImportOutcomeDto, PriceImportRequest, PriceInputDto,
+    PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest, PropertyConfigDto,
+    PropertyPortfolioDto, PropertyPortfolioRequest, ReconciliationDto, ReconciliationRequest,
     ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto, RecoveryUnlockRequest,
-    MoneyDto, PriceImportOutcomeDto, PriceImportRequest, PriceInputDto, RuleInputDto, ReportExportRequest,
-    SavedLedgerFilterDto, SavedLedgerFilterInput, SecurityStateDto, SecurityOperationInput,
-    SecurityVault, UpdateTransaction,
+    RendicontiPreviewDto, ReportExportRequest, RuleInputDto, SavedLedgerFilterDto, SavingsDto,
+    SavingsRequest,
+    SavedLedgerFilterInput, SecurityOperationInput, SecurityStateDto, SecurityVault,
+    UpdateTransaction, YahooPriceImportDto, YahooPriceImportRequest, YahooSeriesDto,
+    YahooSeriesRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -52,13 +60,23 @@ fn today() -> NaiveDate {
 }
 
 fn open_or_create(password: &str) -> Result<(Api, Option<String>), String> {
-    if password.len() < 8 {
-        return Err("La password deve avere almeno 8 caratteri".into());
-    }
     let dir = data_dir()?;
     let keyring_path = dir.join("keys.json");
     let vault_path = dir.join("cifra.vault");
     let params = Argon2Params::default();
+
+    // Un archivio in chiaro si apre senza password, anche se esiste ancora un
+    // portachiavi vecchio: la modalità la decide l'intestazione del vault.
+    if vault_path.exists() && cifra_store::Store::is_plaintext(&vault_path) {
+        let mut api =
+            Api::open_plaintext(&vault_path, Currency::EUR).map_err(|error| error.to_string())?;
+        api.set_yahoo_cache_dir(dir.join("yahoo-cache"));
+        return Ok((api, None));
+    }
+
+    if password.len() < 8 {
+        return Err("La password deve avere almeno 8 caratteri".into());
+    }
 
     if keyring_path.exists() {
         let text = std::fs::read_to_string(&keyring_path).map_err(|error| error.to_string())?;
@@ -67,7 +85,9 @@ fn open_or_create(password: &str) -> Result<(Api, Option<String>), String> {
         let dek = keyring
             .unlock_password(password)
             .map_err(|_| "Password non corretta".to_string())?;
-        let api = Api::open(&vault_path, dek, Currency::EUR).map_err(|error| error.to_string())?;
+        let mut api =
+            Api::open(&vault_path, dek, Currency::EUR).map_err(|error| error.to_string())?;
+        api.set_yahoo_cache_dir(dir.join("yahoo-cache"));
         Ok((api, None))
     } else {
         let (keyring, dek, recovery) = Keyring::create(password, &Utc::now().to_rfc3339(), params)
@@ -81,8 +101,26 @@ fn open_or_create(password: &str) -> Result<(Api, Option<String>), String> {
         .map_err(|error| error.to_string())?;
         seed_demo(api.store_mut()).map_err(|error| error.to_string())?;
         api.save().map_err(|error| error.to_string())?;
+        api.set_yahoo_cache_dir(dir.join("yahoo-cache"));
         Ok((api, Some(recovery.to_human_string())))
     }
+}
+
+#[derive(serde::Serialize, specta::Type)]
+struct VaultStateDto {
+    exists: bool,
+    encrypted: bool,
+}
+
+#[tauri::command]
+#[specta::specta]
+fn vault_state() -> Result<VaultStateDto, String> {
+    let vault_path = data_dir()?.join("cifra.vault");
+    let exists = vault_path.exists();
+    Ok(VaultStateDto {
+        exists,
+        encrypted: !exists || !cifra_store::Store::is_plaintext(&vault_path),
+    })
 }
 
 #[tauri::command]
@@ -137,6 +175,18 @@ struct ImportCommitRequest {
 #[derive(serde::Deserialize, specta::Type)]
 struct ImportUndoRequest {
     batch_id: String,
+}
+
+#[derive(serde::Deserialize, specta::Type)]
+struct MnyImportRequest {
+    file_name: String,
+    content_base64: String,
+}
+
+#[derive(serde::Deserialize, specta::Type)]
+struct RendicontiImportRequest {
+    file_name: String,
+    content_base64: String,
 }
 
 #[derive(serde::Deserialize, specta::Type)]
@@ -213,6 +263,72 @@ fn import_commit(
 
 #[tauri::command]
 #[specta::specta]
+fn mny_import_preview(
+    request: MnyImportRequest,
+    session: State<'_, Session>,
+) -> Result<MnyPreviewDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.preview_mny_import(&request.file_name, &request.content_base64)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn mny_import_commit(
+    request: MnyImportRequest,
+    session: State<'_, Session>,
+) -> Result<ImportResultDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let result = api
+        .commit_mny_import(&request.file_name, &request.content_base64)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(result)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn rendiconti_import_preview(
+    request: RendicontiImportRequest,
+    session: State<'_, Session>,
+) -> Result<RendicontiPreviewDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.preview_rendiconti_import(&request.file_name, &request.content_base64)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn rendiconti_import_commit(
+    request: RendicontiImportRequest,
+    session: State<'_, Session>,
+) -> Result<ImportResultDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let result = api
+        .commit_rendiconti_import(&request.file_name, &request.content_base64)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(result)
+}
+
+#[tauri::command]
+#[specta::specta]
 fn import_batches(session: State<'_, Session>) -> Result<Vec<ImportBatchDto>, String> {
     let guard = session
         .0
@@ -249,6 +365,454 @@ fn rules(session: State<'_, Session>) -> Result<Vec<CategoryRuleDto>, String> {
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
     api.rules().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn payees(request: PayeesRequest, session: State<'_, Session>) -> Result<PayeesDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.payees(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn payee_merge(
+    request: PayeeMergeRequest,
+    session: State<'_, Session>,
+) -> Result<PayeeMergeDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let merged = api.payee_merge(&request).map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(merged)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn compare(
+    request: ComparisonRequest,
+    session: State<'_, Session>,
+) -> Result<ComparisonDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.compare(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn savings(
+    request: SavingsRequest,
+    session: State<'_, Session>,
+) -> Result<SavingsDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.savings(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn cashflow(
+    request: CashflowRequest,
+    session: State<'_, Session>,
+) -> Result<CashflowDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.cashflow(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn schedule(
+    request: ScheduleRequest,
+    session: State<'_, Session>,
+) -> Result<ScheduleDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.schedule(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn agenda(
+    request: AgendaRequest,
+    session: State<'_, Session>,
+) -> Result<AgendaDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.agenda(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn portfolio_register(
+    request: PortfolioRegisterRequest,
+    session: State<'_, Session>,
+) -> Result<PortfolioRegisterDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.portfolio_register(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn security_card(
+    request: SecurityCardRequest,
+    session: State<'_, Session>,
+) -> Result<SecurityCardDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.security_card(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn security_operations(
+    request: SecurityOperationsRequest,
+    session: State<'_, Session>,
+) -> Result<SecurityOperationsDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.security_operations(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn security_lots(
+    request: LotsRequest,
+    session: State<'_, Session>,
+) -> Result<LotsRegisterDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.security_lots(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn investment_income(
+    request: PassiveIncomeRequest,
+    session: State<'_, Session>,
+) -> Result<PassiveIncomeDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.investment_income(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn annual_tax(
+    request: AnnualTaxRequest,
+    session: State<'_, Session>,
+) -> Result<AnnualTaxDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.annual_tax(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn sell_simulator(
+    request: SellSimulatorRequest,
+    session: State<'_, Session>,
+) -> Result<SellSimulatorDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.sell_simulator(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn declaration(
+    request: DeclarationRequest,
+    session: State<'_, Session>,
+) -> Result<DeclarationDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.declaration(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn debts(
+    request: DebtsRequest,
+    session: State<'_, Session>,
+) -> Result<DebtsDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.debts(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn realized(
+    request: RealizedRequest,
+    session: State<'_, Session>,
+) -> Result<RealizedDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.realized(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn allocation(
+    request: AllocationRequest,
+    session: State<'_, Session>,
+) -> Result<AllocationReportDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.allocation(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn performance(
+    request: PerformanceRequest,
+    session: State<'_, Session>,
+) -> Result<PerformanceReportDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.performance(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn schedule_set(
+    request: ScheduleSetRequest,
+    session: State<'_, Session>,
+) -> Result<ScheduleDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.schedule_set(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn schedule_delete(
+    request: ScheduleDeleteRequest,
+    session: State<'_, Session>,
+) -> Result<ScheduleDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.schedule_delete(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn budget(request: BudgetRequest, session: State<'_, Session>) -> Result<BudgetDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.budget(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn budget_set(
+    request: BudgetSetRequest,
+    session: State<'_, Session>,
+) -> Result<BudgetDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.budget_set(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn expenses(request: ExpensesRequest, session: State<'_, Session>) -> Result<ExpensesDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.expenses(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn income_overview(
+    request: IncomeOverviewRequest,
+    session: State<'_, Session>,
+) -> Result<IncomeOverviewDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.income_overview(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn flows(request: FlowsRequest, session: State<'_, Session>) -> Result<FlowsDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.flows(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn flow_entries(
+    request: FlowEntriesRequest,
+    session: State<'_, Session>,
+) -> Result<FlowEntriesDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.flow_entries(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn categories_overview(
+    request: CategoriesRequest,
+    session: State<'_, Session>,
+) -> Result<CategoriesOverviewDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.categories_overview(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn category_essential(
+    request: CategoryEssentialRequest,
+    session: State<'_, Session>,
+) -> Result<CategoriesOverviewDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let overview = api
+        .category_essential(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(overview)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn category_tag(
+    request: CategoryTagRequest,
+    session: State<'_, Session>,
+) -> Result<CategoriesOverviewDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let overview = api
+        .category_tag(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(overview)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn rule_tests(
+    request: RuleTestsRequest,
+    session: State<'_, Session>,
+) -> Result<RuleTestsDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.rule_tests(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -296,7 +860,8 @@ fn amount_parse(
         .lock()
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
-    api.parse_amount(&request).map_err(|error| error.to_string())
+    api.parse_amount(&request)
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -475,6 +1040,39 @@ fn fx_history_fetch(
 
 #[tauri::command]
 #[specta::specta]
+fn yahoo_series(
+    request: YahooSeriesRequest,
+    session: State<'_, Session>,
+) -> Result<YahooSeriesDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.yahoo_series(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn import_yahoo_prices(
+    request: YahooPriceImportRequest,
+    session: State<'_, Session>,
+) -> Result<YahooPriceImportDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let result = api
+        .import_yahoo_prices(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(result)
+}
+
+#[tauri::command]
+#[specta::specta]
 fn account_create(
     request: NewAccountDto,
     session: State<'_, Session>,
@@ -492,6 +1090,20 @@ fn account_create(
 
 #[tauri::command]
 #[specta::specta]
+fn insights(
+    request: InsightsRequest,
+    session: State<'_, Session>,
+) -> Result<InsightsDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.insights(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
 fn insight_silence(
     request: InsightSilenceRequest,
     session: State<'_, Session>,
@@ -505,6 +1117,56 @@ fn insight_silence(
         .map_err(|error| error.to_string())?;
     api.save().map_err(|error| error.to_string())?;
     loaded_bundle(api)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn envelopes(
+    request: EnvelopesRequest,
+    session: State<'_, Session>,
+) -> Result<EnvelopesDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.envelopes(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn envelope_save(
+    request: EnvelopeSaveRequest,
+    session: State<'_, Session>,
+) -> Result<EnvelopesDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .envelope_save(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn envelope_delete(
+    request: EnvelopeDeleteRequest,
+    session: State<'_, Session>,
+) -> Result<EnvelopesDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .envelope_delete(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
 }
 
 #[tauri::command]
@@ -624,6 +1286,28 @@ fn auto_lock_set(
 
 #[tauri::command]
 #[specta::specta]
+fn disable_encryption(session: State<'_, Session>) -> Result<SecurityStateDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.disable_encryption()
+        .map_err(|error| error.to_string())?;
+    // Il vault è già stato riscritto in chiaro: il portachiavi non serve più.
+    // Se la rinomina fallisce l'apertura resta corretta perché vince il magic
+    // del vault, ma conserviamo comunque il file per un ripristino manuale.
+    if let Ok(dir) = data_dir() {
+        let keys = dir.join("keys.json");
+        if keys.exists() {
+            let _ = std::fs::rename(&keys, dir.join("keys.json.disabled"));
+        }
+    }
+    api.security_state().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
 fn password_change(
     request: PasswordChangeRequest,
     session: State<'_, Session>,
@@ -668,8 +1352,9 @@ fn recovery_unlock(
     let dek = keyring
         .unlock_password(&request.new_password)
         .map_err(|_| "Nuova password non valida".to_string())?;
-    let api = Api::open(dir.join("cifra.vault"), dek, Currency::EUR)
+    let mut api = Api::open(dir.join("cifra.vault"), dek, Currency::EUR)
         .map_err(|error| error.to_string())?;
+    api.set_yahoo_cache_dir(dir.join("yahoo-cache"));
     let bundle = bundle_for(&api, today()).map_err(|error| error.to_string())?;
     let mut guard = session
         .0
@@ -735,10 +1420,7 @@ fn security_operation(
 
 #[tauri::command]
 #[specta::specta]
-fn security_price(
-    input: PriceInputDto,
-    session: State<'_, Session>,
-) -> Result<DemoBundle, String> {
+fn security_price(input: PriceInputDto, session: State<'_, Session>) -> Result<DemoBundle, String> {
     let mut guard = session
         .0
         .lock()
@@ -799,6 +1481,24 @@ fn benchmark_import(
 
 #[tauri::command]
 #[specta::specta]
+fn benchmark_import_yahoo(
+    request: BenchmarkYahooRequest,
+    session: State<'_, Session>,
+) -> Result<BenchmarkDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let benchmark = api
+        .import_yahoo_benchmark(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(benchmark)
+}
+
+#[tauri::command]
+#[specta::specta]
 fn benchmark_compare(
     request: BenchmarkComparisonRequest,
     session: State<'_, Session>,
@@ -810,6 +1510,264 @@ fn benchmark_compare(
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
     api.compare_benchmark(&request)
         .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn bond_ladder(
+    request: BondLadderRequest,
+    session: State<'_, Session>,
+) -> Result<BondLadderDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.bond_ladder(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn monte_carlo(
+    request: MonteCarloRequest,
+    session: State<'_, Session>,
+) -> Result<MonteCarloDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.monte_carlo(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn mifid_report(year: i32, session: State<'_, Session>) -> Result<MifidReportDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.mifid_report(year).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn mifid_history(as_of: String, session: State<'_, Session>) -> Result<MifidHistoryDto, String> {
+    let date = NaiveDate::parse_from_str(as_of.trim(), "%d/%m/%Y")
+        .or_else(|_| NaiveDate::parse_from_str(as_of.trim(), "%Y-%m-%d"))
+        .map_err(|_| "data non valida".to_string())?;
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.mifid_history(date).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn mifid_bank_history(session: State<'_, Session>) -> Result<MifidBankHistoryDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.mifid_bank_history().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn set_mifid_bank_history(
+    request: MifidBankHistoryDto,
+    session: State<'_, Session>,
+) -> Result<MifidBankHistoryDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let saved = api
+        .set_mifid_bank_history(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(saved)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn mifid_live(as_of: String, session: State<'_, Session>) -> Result<MifidLiveDto, String> {
+    let date = NaiveDate::parse_from_str(as_of.trim(), "%d/%m/%Y")
+        .or_else(|_| NaiveDate::parse_from_str(as_of.trim(), "%Y-%m-%d"))
+        .map_err(|_| "data non valida".to_string())?;
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.mifid_live(date).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn mifid_adequacy(
+    request: MifidAdequacyRequest,
+    session: State<'_, Session>,
+) -> Result<MifidAdequacyDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.mifid_adequacy(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+async fn fire_monte_carlo(
+    request: FireMonteCarloRequest,
+    session: State<'_, Session>,
+) -> Result<FireMonteCarloDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.fire_monte_carlo(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn fire_config(session: State<'_, Session>) -> Result<Option<FireMonteCarloRequest>, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.fire_config().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn set_fire_config(
+    request: FireMonteCarloRequest,
+    session: State<'_, Session>,
+) -> Result<FireMonteCarloRequest, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let saved = api
+        .set_fire_config(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(saved)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn property_analysis(
+    request: PropertyAnalysisRequest,
+    session: State<'_, Session>,
+) -> Result<PropertyAnalysisDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.property_analysis(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn property_portfolio_analysis(
+    request: PropertyPortfolioRequest,
+    session: State<'_, Session>,
+) -> Result<PropertyPortfolioDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.property_portfolio_analysis(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn property_config(session: State<'_, Session>) -> Result<Option<PropertyConfigDto>, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.property_config().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn set_property_config(
+    request: PropertyConfigDto,
+    session: State<'_, Session>,
+) -> Result<PropertyConfigDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let saved = api
+        .set_property_config(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(saved)
+}
+
+#[tauri::command]
+#[specta::specta]
+async fn bond_ladder_plan(
+    request: BondLadderPlanRequest,
+    session: State<'_, Session>,
+) -> Result<BondLadderPlanDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.bond_ladder_plan(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn bond_ladder_config(session: State<'_, Session>) -> Result<Option<BondLadderConfigDto>, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.bond_ladder_config().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn set_bond_ladder_config(
+    request: BondLadderConfigDto,
+    session: State<'_, Session>,
+) -> Result<BondLadderConfigDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let saved = api
+        .set_bond_ladder_config(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(saved)
 }
 
 #[tauri::command]
@@ -916,6 +1874,38 @@ fn backup_restore(
         .map_err(|error| error.to_string())
 }
 
+use cifra_api::{
+    AgendaDto, AgendaRequest, CategoriesOverviewDto, CategoriesRequest, CategoryEssentialRequest, CategoryTagRequest,
+    PortfolioRegisterDto, PortfolioRegisterRequest, SecurityCardDto, SecurityCardRequest,
+    AllocationReportDto, AllocationRequest, AnnualTaxDto, AnnualTaxRequest, LotsRegisterDto,
+    DeclarationCarryDto, DeclarationDto, DeclarationRequest, DeclarationRowDto,
+    RealizedDto, RealizedRequest, SellLineDto, SellSimulatorDto, SellSimulatorRequest,
+    LotsRequest, PassiveIncomeDto, PassiveIncomeRequest, PerformanceReportDto, PerformanceRequest,
+    SecurityOperationsDto, SecurityOperationsRequest,
+    BudgetDto, BudgetRequest, BudgetSetRequest, ExpensesDto, ExpensesRequest, FlowEntriesDto,
+    ComparisonDto, ComparisonRequest, ScheduleDeleteRequest, ScheduleDto, ScheduleRequest,
+    ScheduleSetRequest,
+    FlowEntriesRequest, FlowsDto, FlowsRequest,
+    IncomeOverviewDto, IncomeOverviewRequest, LedgerSelectionDto, LedgerSelectionRequest,
+    PayeeMergeDto, PayeeMergeRequest, PayeesDto, PayeesRequest,
+    RuleTestsDto, RuleTestsRequest,
+};
+
+#[tauri::command]
+#[specta::specta]
+fn ledger_selection(
+    request: LedgerSelectionRequest,
+    session: State<'_, Session>,
+) -> Result<LedgerSelectionDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.ledger_selection(&request)
+        .map_err(|error| error.to_string())
+}
+
 #[tauri::command]
 #[specta::specta]
 fn export_csv(label: String, session: State<'_, Session>) -> Result<String, String> {
@@ -987,19 +1977,57 @@ fn specta_builder() -> Builder<tauri::Wry> {
         // evita i doppioni `_Serialize`/`_Deserialize` nel file.
         .disable_serde_phases()
         .commands(collect_commands![
+            vault_state,
             unlock,
             take_recovery_key,
             import_preview,
             import_commit,
+            mny_import_preview,
+            mny_import_commit,
+            rendiconti_import_preview,
+            rendiconti_import_commit,
             import_batches,
             import_undo,
+            payees,
+            payee_merge,
+            compare,
+            savings,
+            cashflow,
+            insights,
+            agenda,
+            portfolio_register,
+            security_card,
+            security_operations,
+            security_lots,
+            performance,
+            allocation,
+            annual_tax,
+            realized,
+            sell_simulator,
+            declaration,
+            debts,
+            investment_income,
+            schedule,
+            schedule_set,
+            schedule_delete,
+            budget,
+            budget_set,
+            expenses,
+            income_overview,
+            flows,
+            flow_entries,
+            categories_overview,
+            category_essential,
+            category_tag,
             rules,
+            rule_tests,
             rule_save,
             rule_delete,
             amount_parse,
             ledger_filters,
             ledger_filter_save,
             ledger_filter_delete,
+            ledger_selection,
             reconciliation,
             reconciliation_status,
             currency_state,
@@ -1007,9 +2035,14 @@ fn specta_builder() -> Builder<tauri::Wry> {
             fx_rate_save,
             fx_fetch,
             fx_history_fetch,
+            yahoo_series,
+            import_yahoo_prices,
             account_create,
             insight_silence,
             insight_settings_set,
+            envelopes,
+            envelope_save,
+            envelope_delete,
             invoice_create,
             invoice_pay,
             currency_convert,
@@ -1017,6 +2050,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             privacy_set,
             auto_lock_set,
             password_change,
+            disable_encryption,
             recovery_rotate,
             recovery_unlock,
             lock,
@@ -1026,7 +2060,26 @@ fn specta_builder() -> Builder<tauri::Wry> {
             security_prices_import,
             benchmarks,
             benchmark_import,
+            benchmark_import_yahoo,
             benchmark_compare,
+            bond_ladder,
+            monte_carlo,
+            mifid_report,
+            mifid_history,
+            mifid_bank_history,
+            set_mifid_bank_history,
+            mifid_live,
+            mifid_adequacy,
+            fire_monte_carlo,
+            fire_config,
+            set_fire_config,
+            property_analysis,
+            property_portfolio_analysis,
+            property_config,
+            set_property_config,
+            bond_ladder_plan,
+            bond_ladder_config,
+            set_bond_ladder_config,
             update_transaction,
             delete_transaction,
             undo,

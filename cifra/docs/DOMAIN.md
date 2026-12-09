@@ -64,6 +64,9 @@ Acquisti: 10 @ 100 (10/01/2025); 10 @ 120 (10/06/2025). Vendita: 15 @ 130 (10/01
 Imposta sostitutiva di esempio al 26 % su 350 = **91,00 €**.
 Il simulatore "se vendo oggi, quanto pago" usa lo stesso motore con prezzo di mercato corrente e mostra imposta stimata, minusvalenze compensabili e netto.
 
+### 5.2 Conversione e dati mostrati (INV-3)
+Costo e valore dei lotti aperti sono convertiti nella valuta base **alla data di valutazione**; il realizzato è convertito **al giorno dello scarico**. Esempio (dato demo): 10 quote acquistate a 50,00 € e scaricate a 60,00 € → ricavo 600,00, costo 500,00, realizzato **100,00 €**. Il metodo mostrato è quello registrato sullo scarico (FIFO, LIFO, costo medio, lotto specifico); la scelta del metodo fiscale resta un parametro di `rules/` (ADR 0006) e non è applicata dalla pagina.
+
 ### Minusvalenze
 Registro per anno e per categoria di reddito; riporto e scadenza secondo regola dell'anno (seed: riportabili per i quattro anni successivi, **da verificare**); compensazione solo tra categorie compatibili. Mostra residuo disponibile e anno di scadenza.
 
@@ -71,10 +74,18 @@ Registro per anno e per categoria di reddito; riporto e scadenza secondo regola 
 Identità da rispettare (test): `ΔValore = Versamenti netti + Effetto prezzo + Proventi + Effetto cambio − Costi − Imposte`.
 Effetto cambio: variazione del tasso applicata al valore in valuta estera, separata dall'effetto prezzo locale. Benchmark: confronto con indice scelto dall'utente (dati importati), stesso periodo e stessi flussi (benchmark replicato con i versamenti dell'utente).
 
+**Convenzione applicata da INV-4.** L'effetto cambio è calcolato sulle posizioni aperte a inizio periodo in valuta estera: quantità iniziale × prezzo iniziale × (cambio a fine − cambio a inizio), convertito in valuta base. L'effetto prezzo è il resto della variazione: `prezzo = (valore finale − valore iniziale) − versamenti netti − proventi − effetto cambio + costi + imposte`; non è un secondo calcolo indipendente, quindi il residuo dell'identità è zero per costruzione. Imposte e ritenute non sono calcolate e restano a zero, dichiarate in pagina. I flussi esterni, i proventi e le commissioni sono quelli di `period_performance`.
+
+**Golden 6.1.** Posizione iniziale 100 USD, cambio 0,90 EUR/USD → 90,00 €. A fine periodo stesso prezzo e cambio 0,95: valore 95,00 €. Effetto cambio = 100 × (0,95 − 0,90) = **5,00 €**; effetto prezzo = (95,00 − 90,00) − 5,00 = **0,00 €**; residuo **0,00 €**.
+
 ## 7. Asset allocation e concentrazione
 - Pesi `w_i = valore_i / totale`; viste per classe, area geografica, valuta, settore, strumento.
 - **HHI** = Σ w_i²; **N effettivo** = 1/HHI. Esempio pesi 50/30/20 % → HHI = **0,38**, N effettivo = **2,63**.
 - Look-through ETF solo con dati di composizione disponibili; altrimenti dichiararlo.
+
+**Convenzione applicata da INV-5.** I pesi sono `valore_i / valore totale` alla data. Classe, area e settore usano le quote look-through dichiarate; la quota non coperta da composizione è attribuita al dato diretto dello strumento e, se manca, a «Non classificato» con il dettaglio nei dati mancanti. La valuta è quella dello strumento. L'emittente è quello dello strumento (società di gestione per un fondo, debitore per un'obbligazione), non gli emittenti delle partecipazioni. HHI e numero effettivo sono calcolati sulle posizioni, non sulle classi.
+
+**Golden 7.1.** Posizioni 16.821,00 € (63,06 %) e 9.855,00 € (36,94 %) su 26.676,00 €: HHI = 0,6306² + 0,3694² = **0,5341**; numero effettivo = 1/0,5341 = **1,8723**.
 
 ## 8. Rischio
 - **Volatilità annua** = dev. standard dei rendimenti periodici × √(periodi/anno) (252 giornalieri, 52 settimanali, 12 mensili).
@@ -132,3 +143,93 @@ Voci: liquidità, investimenti (valore di mercato), immobili, veicoli, fondi pen
 
 ## 15. Fatturazione (gestionale, non fiscale)
 Anagrafiche, documenti, partite, pagamenti collegati a scritture. Niente IVA/SdI/conservazione a norma in questa fase: la UI lo dichiara.
+
+## 16. Simulatore «se vendo oggi» (FIS-3)
+La pagina risponde a una domanda sola: se vendessi oggi le posizioni aperte, quanto resterebbe dopo l'imposta stimata. Non è un ordine, non è una previsione e non applica il metodo fiscale per lotto: usa il costo che il registro dei lotti dichiara alla data.
+
+Per ogni lotto aperto alla data `as_of` (quantità aperta > 0):
+- valore di mercato = quantità aperta × prezzo dello strumento alla data, in valuta base al giorno; senza prezzo il lotto vale al costo e la riga lo dichiara;
+- costo residuo = quantità aperta × costo unitario rettificato dagli split, in valuta base al giorno;
+- risultato latente = valore di mercato − costo residuo (positivo = plusvalenza, negativo = minusvalenza).
+
+Totali e imposta:
+- plusvalenze latenti = somma dei risultati positivi; minusvalenze latenti = somma dei risultati negativi, riportata in positivo;
+- base imponibile = plusvalenze latenti, **non** ridotte dalle minusvalenze latenti: una minusvalenza non realizzata non compensa, la compensazione vale solo sui realizzi;
+- compensazione = minusvalenze riportabili degli anni precedenti ancora valide all'anno di `as_of`, consumate dalla più vecchia (stessa funzione `compensate` di §12);
+- imposta stimata = aliquota della regola dell'anno × (plusvalenze latenti − compensazione), mai negativa;
+- netto dopo l'imposta = valore di mercato totale − imposta stimata.
+
+Senza regola fiscale **verificata** (ADR 0006) il motore espone righe, totali e basi, lascia compensazione, imposta e netto vuoti e dichiara la regola «non verificata».
+
+### Golden 16.1 — imposta e netto su un lotto
+Un lotto aperto di 10 quote, costo unitario 50,00 € (costo residuo 500,00 €), prezzo alla data 60,00 €: valore di mercato 600,00 €, risultato latente +100,00 €. Minusvalenza riportabile dell'anno precedente: 30,00 €. Aliquota 26 %.
+- base imponibile = 100,00 − 30,00 = 70,00 €
+- imposta stimata = 70,00 × 0,26 = 18,20 €
+- netto dopo l'imposta = 600,00 − 18,20 = 581,80 €
+
+Verifica indipendente: 600,00 − 500,00 = 100,00; 70 × 26 / 100 = 18,20; 600,00 − 18,20 = 581,80. Con la regola non verificata gli stessi dati mostrano 600,00 € di valore, 100,00 € di latente e nessuna imposta.
+
+## 17. Prospetto di supporto alla dichiarazione (FIS-4)
+La pagina non calcola nulla di nuovo: prende le basi del quadro dell'anno (§13) e le righe delle plusvalenze realizzate (§14) e le dispone per quadro, con la riga occupata da ogni numero, l'elenco delle minusvalenze riportabili con l'anno di scadenza e i dati mancanti. Il prospetto è un orientamento alla compilazione: non è un modello, non è una dichiarazione e non sostituisce il commercialista.
+
+Righe, nell'ordine:
+- **RL — redditi diversi**: plusvalenze realizzate nell'anno, minusvalenze realizzate nell'anno, saldo realizzato, minusvalenze degli anni precedenti compensate (disponibili a inizio anno meno residue dopo la compensazione);
+- **RM — redditi di capitale**: proventi da capitale incassati;
+- **RW — attività finanziarie**: prodotti finanziari alla data, di cui con domicilio fiscale estero, IVAFE stimata;
+- **IM — imposte**: imposta sulle plusvalenze, imposta di bollo, totale delle imposte stimate.
+
+Ogni importo viene dai due report: il prospetto somma e riordina, non ricalcola. Senza regola fiscale **verificata** (ADR 0006) le imposte, l'IVAFE e la compensazione restano assenti, la pagina lo dichiara e la colonna degli importi è vuota per quelle righe.
+
+### Golden 17.1 — prospetto di un anno
+Lotto di 20 quote a 50,00 € (1.000,00 €), 10 quote vendute il 2026-05-04 con incasso di 600,00 €, prezzo alla data 60,00 € (restano 10 quote), nessun provento. Aliquota 26 %, bollo 0,20 %.
+- RL plusvalenze = 600,00 − 500,00 = 100,00 €; minusvalenze = 0,00 €; saldo realizzato = 100,00 €; pregresse compensate = 0,00 €
+- RM proventi = 0,00 €
+- RW prodotti finanziari = 10 × 60,00 = 600,00 €; di cui estero = 0,00 €; IVAFE = 0,00 €
+- IM imposta plusvalenze = 100,00 × 0,26 = 26,00 €; bollo = 600,00 × 0,002 = 1,20 €; totale = 27,20 €
+
+Verifica indipendente: 10 × 60 = 600; 600 − 500 = 100; 100 × 26 / 100 = 26; 600 × 0,2 / 100 = 1,2; 26 + 1,2 = 27,2. Con la regola non verificata restano saldo 100,00 € e prodotti 600,00 €, senza imposte né compensazione.
+
+## 18. Debiti e prestiti (PAT-6)
+La pagina risponde a due domande insieme: quanto resta da pagare oggi, e come cambia il piano se estinguo una parte o se il tasso si muove. **Non introduce formule nuove**: usa il piano di ammortamento alla francese di §10 (`amortize`), l'estinzione anticipata (`early_repayment`) e il reset del tasso (`rate_reset`); il motore nuovo conta soltanto le rate scadute e dispone gli esiti.
+
+Input: un prestito dell'archivio (capitale, TAN annuo, numero di rate, data della prima rata) e la data scelta `as_of`. Le rate sono mensili, in valuta base, con la stessa rata costante di §10.
+
+Stato alla data:
+- una rata è **pagata** quando la sua scadenza è minore o uguale a `as_of` (stessa regola di `loan_dto`);
+- rate pagate = conteggio delle rate con scadenza ≤ `as_of`; rate che restano = rate del piano − pagate;
+- **residuo** = saldo del piano dopo l'ultima rata pagata (capitale intero se nessuna rata è pagata, zero a prestito finito);
+- interessi pagati = somma degli interessi delle rate pagate; interessi che restano = somma degli interessi delle rate future; i due importi sommano sempre agli interessi totali del piano;
+- prossima rata = prima scadenza successiva a `as_of`, con il suo importo; senza rate future il prestito è **estinto**;
+- totale dei debiti = somma dei residui dei prestiti non estinti; rata mensile complessiva = somma delle rate dei prestiti non estinti.
+
+Estinzione anticipata parziale, applicata alla rata successiva (le rate pagate non si toccano):
+- importo versato > 0 e minore del residuo, altrimenti la richiesta è rifiutata;
+- residuo prima = saldo dopo l'ultima rata pagata; nuovo piano = `early_repayment` sul residuo con due modi: **durata più corta** (stessa rata, meno rate) o **rata più bassa** (stesse rate che restavano, rata minore);
+- interessi risparmiati = interessi che restavano − interessi del nuovo piano, mai negativi per costruzione; differenza di rata = rata nuova − rata del piano.
+
+Tasso variabile (reset), applicato alla rata successiva:
+- nuovo TAN annuo in punti percentuali, maggiore di zero e al massimo 100;
+- nuovo piano = `rate_reset` sul residuo per le rate che restavano, con la stessa data di prima rata;
+- differenza di rata = rata nuova − rata del piano; differenza di interessi = interessi nuovi − interessi che restavano (positiva = più cari).
+
+Fuori da questa voce: la surroga completa (cambio banca, spese, perizia), il confronto tra estinguere e investire (PIA-7), le commissioni e le spese di apertura, i piani a tasso misto o indicizzato. La pagina dichiara queste assenze fra i dati mancanti.
+
+### Golden 18.1 — stato e estinzione a tasso zero
+Prestito di 1.200 € in 12 rate mensili a TAN 0 %, prima rata 2026-01-01: rata 100,00 €, interessi totali 0,00 €. Data scelta 2026-04-30.
+- rate pagate = 4 (gennaio–aprile), rate che restano = 8
+- residuo = 1.200,00 − 4 × 100,00 = 800,00 €; interessi pagati 0,00 €; interessi che restano 0,00 €
+- prossima rata = 2026-05-01, 100,00 €
+
+Estinzione di 300,00 € versati con la rata di maggio:
+- residuo prima = 800,00 €, residuo dopo = 500,00 €
+- **durata più corta**: rata 100,00 €, 5 rate (500,00 / 100,00), interessi risparmiati 0,00 €
+- **rata più bassa**: 500,00 / 8 = 62,50 € per 8 rate, differenza di rata −37,50 €
+
+Verifica indipendente: 4 × 100 = 400; 1.200 − 400 = 800; 800 − 300 = 500; 500 / 100 = 5 rate; 500 / 8 = 62,50; 62,50 − 100,00 = −37,50.
+
+### Esempio 18.2 — reset del tasso (Golden 10.1)
+Mutuo di 100.000 € a TAN 3,6 % in 240 rate, prima rata 2026-01-01: rata 585,11 €, interessi della prima rata 300,00 €. Dopo 12 rate pagate:
+- residuo = saldo del piano dopo la dodicesima rata; gli interessi pagati più gli interessi che restano valgono gli interessi totali del piano;
+- reset al 5 % sul residuo per le 228 rate che restano: rata nuova più alta della precedente e interessi nuovi maggiori di quelli che restavano, cioè il debito costa di più;
+- reset al 2 %: rata nuova più bassa e interessi nuovi minori.
+Il calcolo del nuovo piano è lo stesso `rate_reset` di §10: cambiano solo il tasso e il residuo di partenza, non la formula.

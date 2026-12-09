@@ -8,11 +8,12 @@ beforeEach(() => {
   setLocale("it");
 });
 
-function render(screen: ScreenId): string {
+function render(screen: ScreenId, leaf?: string): string {
   return renderToStaticMarkup(
     <App
       initialUnlocked
       initialScreen={screen}
+      initialLeaf={leaf}
       initialTheme="light"
       initialDensity="comfortable"
       initialBundle={demo}
@@ -40,17 +41,17 @@ describe("shell di navigazione", () => {
     const page = render("overview");
     const top = topNavigation(page);
 
-    for (const division of ["Quotidiano", "Portafoglio", "Patrimonio", "Decisioni", "Sistema"]) {
+    for (const division of ["Quotidiano", "Portafoglio", "Patrimonio", "Rendiconti", "Sistema"]) {
       expect(top).toContain(division);
     }
-    for (const leaf of ["Panoramica", "Posizioni", "Sintesi", "Rendiconti", "Impostazioni"]) {
+    for (const leaf of ["Il quadro", "Posizioni", "Sintesi", "Mensile", "Impostazioni"]) {
       expect(top).not.toContain(`>${leaf}<`);
     }
   });
 
-  test("Panoramica e Portafoglio mostrano sidebar diverse e senza voci del top", () => {
+  test("Il quadro e Portafoglio mostrano sidebar diverse e senza voci del top", () => {
     const overview = sidebar(render("overview"));
-    expect(overview).toContain("Panoramica");
+    expect(overview).toContain("Il quadro");
     expect(overview).toContain("Registro");
     expect(overview).not.toContain("Portafoglio");
     expect(overview).not.toContain("Posizioni");
@@ -63,11 +64,11 @@ describe("shell di navigazione", () => {
     expect(top).not.toContain("Allocazione");
     expect(portfolio).toContain("Posizioni");
     expect(portfolio).toContain("Allocazione");
-    expect(portfolio).not.toContain("Panoramica");
+    expect(portfolio).not.toContain("Il quadro");
     expect(portfolio).not.toContain("Registro");
   });
 
-  test("Panoramica espone calendario, rendimento per strumento e previsione", () => {
+  test("Il quadro espone calendario, rendimento per strumento e previsione", () => {
     const page = render("overview");
     expect(page).toContain("Reddito passivo");
     expect(page).toContain("Prossimi 12 mesi");
@@ -76,15 +77,15 @@ describe("shell di navigazione", () => {
     expect(page).toContain("Affitto garage");
   });
 
-  test("Patrimonio espone Sintesi e Voci patrimoniali senza duplicare il top", () => {
+  test("Patrimonio espone Stato patrimoniale e Voci patrimoniali senza duplicare il top", () => {
     const page = render("wealth");
     const top = topNavigation(page);
     const wealth = sidebar(page);
 
     expect(top).toContain("Patrimonio");
-    expect(top).not.toContain("Sintesi");
+    expect(top).not.toContain("Stato patrimoniale");
     expect(top).not.toContain("Voci patrimoniali");
-    expect(wealth).toContain("Sintesi");
+    expect(wealth).toContain("Stato patrimoniale");
     expect(wealth).toContain("Voci patrimoniali");
     expect(wealth).not.toContain("Portafoglio");
     expect(page).toContain("Patrimonio");
@@ -94,38 +95,38 @@ describe("shell di navigazione", () => {
     const page = render("overview");
     const compact = between(page, 'aria-label="Navigazione rapida · Quotidiano"', "</nav>");
 
-    for (const leaf of ["Panoramica", "Importa", "Registro", "Fatturazione"]) {
+    for (const leaf of ["Il quadro", "Importa", "Registro", "Fatturazione"]) {
       expect(compact).toContain(leaf);
     }
     expect(compact).not.toContain("Portafoglio");
     expect(compact).not.toContain("Posizioni");
   });
 
-  test("Decisioni mostra le sue tre sezioni e non le divisioni del top", () => {
+  test("Rendiconti mostra le sue tre sezioni e non le divisioni del top", () => {
     const page = render("analysis");
     const top = topNavigation(page);
-    const decisions = sidebar(page);
+    const reports = sidebar(page);
 
-    expect(top).toContain("Decisioni");
-    for (const leaf of ["Rendiconti", "Analisi", "Pianificazione"]) {
-      expect(decisions).toContain(leaf);
+    expect(top).toContain("Rendiconti");
+    for (const leaf of ["Mensile", "Analisi", "Pianificazione"]) {
+      expect(reports).toContain(leaf);
     }
     for (const division of ["Quotidiano", "Portafoglio", "Patrimonio", "Sistema"]) {
-      expect(decisions).not.toContain(division);
+      expect(reports).not.toContain(division);
     }
   });
 
-  test("Portafoglio espone performance realizzata e del periodo", () => {
+  test("Portafoglio apre il registro del motore con gli strumenti sotto la tavola", () => {
     const page = render("portfolio");
-    expect(page).toContain("Plusvalenza realizzata");
-    expect(page).toContain("Rendimento del periodo");
-    expect(page).toContain("Flussi netti");
-    expect(page).toContain("Proventi del periodo");
-    expect(page).toContain("Commissioni del periodo");
+    expect(page).toContain("Cosa possiedo e come va?");
+    expect(page).toContain("Leggo il registro dal motore");
+    expect(page).toContain("Prezzi e confronti");
+    // Il vecchio riepilogo a schede non precede più il registro.
+    expect(page).not.toContain("Plusvalenza non realizzata");
   });
 
-  test("Portafoglio espone tutte le operazioni titoli con campi etichettati", () => {
-    const page = render("portfolio");
+  test("Operazioni espone tutti i tipi con campi etichettati", () => {
+    const page = render("portfolio", "portfolio-operations");
     expect(page).toContain("Operazioni titoli");
     for (const label of [
       "Tipo di operazione",

@@ -61,6 +61,7 @@ export function SecurityOperations({
   const [cashId, setCashId] = useState("");
   const [destinationId, setDestinationId] = useState("");
   const [quantity, setQuantity] = useState("1");
+  const [transferQuantity, setTransferQuantity] = useState("");
   const [destinationQuantity, setDestinationQuantity] = useState("1");
   const [price, setPrice] = useState("");
   const [fees, setFees] = useState("");
@@ -150,6 +151,17 @@ export function SecurityOperations({
       setError(it.portfolio.operationQuantity);
       return;
     }
+    // Campo vuoto = trasferisci l'intera posizione; una quantità esplicita
+    // abilita il trasferimento parziale. La validazione positiva resta nel
+    // motore Rust.
+    const transferQuantityValue =
+      kind === "transfer" && transferQuantity.trim()
+        ? decimalFrom(transferQuantity)
+        : null;
+    if (kind === "transfer" && transferQuantity.trim() && transferQuantityValue === null) {
+      setError(it.portfolio.operationTransferQuantity);
+      return;
+    }
     const priceValue = needsPrice ? decimalFrom(price) : null;
     if (needsPrice && priceValue === null) {
       setError(it.portfolio.operationPrice);
@@ -186,7 +198,7 @@ export function SecurityOperations({
       account_id: kind === "fee" ? cashAccount : securityAccount,
       cash_account_id: needsCash ? cashAccount : null,
       destination_account_id: kind === "transfer" ? destination : null,
-      quantity: quantityValue,
+      quantity: kind === "transfer" ? transferQuantityValue : quantityValue,
       unit_price: priceValue,
       fees_minor: feeValue,
       amount_minor: amountValue,
@@ -202,6 +214,7 @@ export function SecurityOperations({
       setNotice(it.portfolio.operationSaved);
       setFees("");
       setAmount("");
+      setTransferQuantity("");
       setMemo("");
     } catch (cause) {
       fail(cause);
@@ -362,15 +375,21 @@ export function SecurityOperations({
             </select>
           </label>
         )}
-        {needsQuantity && (
+        {(needsQuantity || kind === "transfer") && (
           <label className="block text-[11px] text-muted">
-            {it.portfolio.operationQuantity}
+            {kind === "transfer"
+              ? it.portfolio.operationTransferQuantity
+              : it.portfolio.operationQuantity}
             <input
               className="field mt-1 h-8 w-full tnum"
               inputMode="decimal"
-              value={quantity}
-              onChange={(event) => setQuantity(event.target.value)}
-              required
+              value={kind === "transfer" ? transferQuantity : quantity}
+              onChange={(event) =>
+                kind === "transfer"
+                  ? setTransferQuantity(event.target.value)
+                  : setQuantity(event.target.value)
+              }
+              required={needsQuantity}
             />
           </label>
         )}

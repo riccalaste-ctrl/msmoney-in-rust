@@ -27,8 +27,8 @@ beforeEach(() => {
 
 describe("catalogo delle traduzioni", () => {
   test("traduce le chiavi del catalogo in entrambe le lingue", () => {
-    expect(i18n.translate("it", "overview.title")).toBe("Panoramica");
-    expect(i18n.translate("en", "overview.title")).toBe("Overview");
+    expect(i18n.translate("it", "overview.title")).toBe("Il quadro");
+    expect(i18n.translate("en", "overview.title")).toBe("The picture");
     expect(i18n.translate("en", "ledger.statusReconciled")).toBe("Reconciled");
   });
 

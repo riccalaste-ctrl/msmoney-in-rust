@@ -145,6 +145,20 @@ pub fn load_year(directory: impl AsRef<Path>, year: i32) -> Result<Option<TaxRul
     Ok(Some(TaxRules::from_toml(&text)?))
 }
 
+/// Regole incluse nel binario per l'anno: servono a dichiarare fonte e stato
+/// della regola anche quando il chiamante non ha accesso al filesystem.
+///
+/// L'esito è identico a [`load_year`] applicato a `rules/IT`; il contenuto è
+/// copiato a compile time, quindi senza percorsi a runtime.
+pub fn bundled_year(year: i32) -> Result<Option<TaxRules>, TaxError> {
+    let text = match year {
+        2025 => include_str!("../../../rules/IT/2025.toml"),
+        2026 => include_str!("../../../rules/IT/2026.toml"),
+        _ => return Ok(None),
+    };
+    Ok(Some(TaxRules::from_toml(text)?))
+}
+
 /// Carica le regole **solo se verificate**: è la porta usata dai calcoli.
 pub fn load_verified_year(directory: impl AsRef<Path>, year: i32) -> Result<TaxRules, TaxError> {
     match load_year(directory, year)? {

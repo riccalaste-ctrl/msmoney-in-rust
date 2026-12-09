@@ -32,7 +32,11 @@ async function waitForEngineBundle(page: Page) {
 }
 
 function card(page: Page, title: string): Locator {
-  return page.locator("section").filter({ has: page.getByRole("heading", { name: title }) });
+  // Il template a procedura contiene le carte: si cercano i pannelli veri,
+  // non ogni `section` che si trova ad avere quel titolo dentro.
+  return page
+    .locator("section.panel")
+    .filter({ has: page.getByRole("heading", { name: title }) });
 }
 
 function stat(cardLocator: Locator, label: string): Locator {
@@ -182,4 +186,43 @@ test("M1-08: import QIF e OFX con anteprima, commit e undo", async ({ page }) =>
   await doneCard.getByRole("button", { name: "Annulla questo import" }).click();
   await expect(page.getByRole("status")).toContainText("2 movimenti rimossi");
   await expect.poll(() => entryCount(page)).toBe(baselineEntries);
+});
+
+test("CNT-4: i numeri dell'anteprima sono quelli del motore", async ({ page }) => {
+  test.setTimeout(180_000);
+  await openImport(page);
+  await loadCsvSample(page);
+  const previewCard = card(page, "Movimenti da importare");
+
+  const csv = await (await page.request.get("/esempi/estratto-novembre-2026.csv")).text();
+  const bundle = (await (await page.request.get("/api/bundle")).json()) as {
+    accounts: { id: string; name: string }[];
+  };
+  const account = bundle.accounts.find((entry) => entry.name === "Conto corrente");
+  expect(account).toBeDefined();
+  const response = await page.request.post("/api/import/preview", {
+    data: {
+      account_id: account!.id,
+      file_name: "estratto-novembre-2026.csv",
+      content: csv,
+      mapping: null,
+    },
+  });
+  expect(response.ok()).toBe(true);
+  const engine = (await response.json()) as {
+    row_count: number;
+    new_count: number;
+    duplicate_count: number;
+    rejected_count: number;
+    totals: { income: { text: string }; expenses: { text: string }; balance: { text: string } };
+  };
+
+  // Stessi numeri del motore, non solo «nessun errore».
+  await expect(stat(previewCard, "righe individuate")).toContainText(String(engine.row_count));
+  await expect(stat(previewCard, "Nuovi")).toContainText(String(engine.new_count));
+  await expect(stat(previewCard, "Duplicati")).toContainText(String(engine.duplicate_count));
+  await expect(stat(previewCard, "Scartati")).toContainText(String(engine.rejected_count));
+  await expect(stat(previewCard, "Entrate del file")).toContainText(engine.totals.income.text);
+  await expect(stat(previewCard, "Uscite del file")).toContainText(engine.totals.expenses.text);
+  await expect(stat(previewCard, "Saldo del file")).toContainText(engine.totals.balance.text);
 });

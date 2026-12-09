@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { ReportDto } from "../bindings.specta";
+import type { MonthlyFlowDto, ReportDto } from "../bindings.specta";
 import { setLocale } from "../lib/i18n";
 import { Reports } from "./Reports";
 
@@ -93,8 +93,27 @@ const report: ReportDto = {
   },
 };
 
+const monthlyFlows: MonthlyFlowDto[] = [
+  {
+    month: "2025-12-01",
+    label: "dic 2025",
+    income: money(300000),
+    expenses: money(150000),
+    net: money(150000),
+  },
+  {
+    month: "2026-01-01",
+    label: "gen 2026",
+    income: money(320000),
+    expenses: money(160000),
+    net: money(160000),
+  },
+];
+
 function html(privacy = false) {
-  return renderToStaticMarkup(<Reports report={report} privacy={privacy} />);
+  return renderToStaticMarkup(
+    <Reports report={report} monthly={monthlyFlows} privacy={privacy} />,
+  );
 }
 
 beforeEach(() => {
@@ -138,12 +157,20 @@ describe("rendiconti", () => {
     expect(spesa).toBeLessThan(salute);
   });
 
+  test("mostra il rendiconto mese per mese", () => {
+    const page = html();
+    expect(page).toContain("Month by month");
+    expect(page).toContain("Monthly income and expenses");
+    expect(page).toContain("December 2025");
+    expect(page).toContain("January 2026");
+  });
+
   test("le tabelle hanno didascalia, intestazioni e regione focalizzabile", () => {
     const page = html();
-    expect(page.match(/<caption/g)?.length).toBe(3);
+    expect(page.match(/<caption/g)?.length).toBe(4);
     expect(page.match(/scope="col"/g)?.length).toBeGreaterThanOrEqual(15);
-    expect(page.match(/role="region"/g)?.length).toBe(3);
-    expect(page.match(/tabindex="0"/g)?.length).toBe(3);
+    expect(page.match(/role="region"/g)?.length).toBe(4);
+    expect(page.match(/tabindex="0"/g)?.length).toBe(4);
   });
 
   test("la baseline assente non inventa una percentuale", () => {
@@ -185,7 +212,7 @@ describe("rendiconti", () => {
         categories: [],
       },
     };
-    const page = renderToStaticMarkup(<Reports report={empty} privacy={false} />);
+    const page = renderToStaticMarkup(<Reports report={empty} monthly={[]} privacy={false} />);
     expect(page.match(/No income or expense entries in the period\./g)?.length).toBe(3);
     expect(page).not.toContain("<caption");
   });

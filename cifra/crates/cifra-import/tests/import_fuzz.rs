@@ -87,22 +87,22 @@ fn fuzz_profile(state: &mut u64) -> BankProfile {
     let column = |state: &mut u64| (next(state) % 6) as usize;
     let date = column(state);
     let description = column(state);
-    let amount = if next(state) % 3 == 0 {
+    let amount = if next(state).is_multiple_of(3) {
         None
     } else {
         Some(column(state))
     };
-    let debit = if next(state) % 4 == 0 {
+    let debit = if next(state).is_multiple_of(4) {
         Some(column(state))
     } else {
         None
     };
-    let credit = if next(state) % 4 == 0 {
+    let credit = if next(state).is_multiple_of(4) {
         Some(column(state))
     } else {
         None
     };
-    let payee = if next(state) % 2 == 0 {
+    let payee = if next(state).is_multiple_of(2) {
         Some(column(state))
     } else {
         None
@@ -120,7 +120,7 @@ fn fuzz_profile(state: &mut u64) -> BankProfile {
         name: "fuzz".into(),
         delimiter,
         date_format,
-        decimal_comma: next(state) % 2 == 0,
+        decimal_comma: next(state).is_multiple_of(2),
         columns: ColumnMap {
             date,
             amount,
@@ -129,9 +129,9 @@ fn fuzz_profile(state: &mut u64) -> BankProfile {
             description,
             payee,
         },
-        invert_sign: next(state) % 2 == 0,
+        invert_sign: next(state).is_multiple_of(2),
         skip_rows: (next(state) % 4) as usize,
-        has_header: next(state) % 2 == 0,
+        has_header: next(state).is_multiple_of(2),
     }
 }
 
@@ -156,8 +156,8 @@ fn import_parsers_never_panic_on_deterministic_fuzz() {
             let _ = import_csv(&input, &profile, Currency::EUR, "conto-fuzz");
             let _ = import_csv_lenient(&input, &profile, Currency::EUR, "conto-fuzz");
 
-            let day_first = next(&mut state) % 2 == 0;
-            let invert_sign = next(&mut state) % 2 == 0;
+            let day_first = next(&mut state).is_multiple_of(2);
+            let invert_sign = next(&mut state).is_multiple_of(2);
             let _ = import_ofx(&input, Currency::EUR, "conto-fuzz");
             let _ = import_ofx_lenient(&input, Currency::EUR, "conto-fuzz", invert_sign);
             let _ = import_qif(&input, Currency::EUR, "conto-fuzz", day_first);

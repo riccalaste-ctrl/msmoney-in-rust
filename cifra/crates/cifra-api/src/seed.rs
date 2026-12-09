@@ -221,7 +221,7 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
                 Money::from_minor(7500 + i64::from((month + week) % 5) * 640, Currency::EUR),
                 "Spesa settimanale",
             )?;
-            entry.payee_id = Some(store.ensure_payee(if week % 2 == 0 {
+            entry.payee_id = Some(store.ensure_payee(if week.is_multiple_of(2) {
                 "Esselunga"
             } else {
                 "Mercato"
@@ -301,6 +301,7 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
     etf.ter = Some(Decimal::new(20, 4));
     etf.asset_class = Some("Azioni".into());
     etf.region = Some("Globale".into());
+    etf.issuer = Some("iShares".into());
     let mut bond = Security::new(
         "Obbligazione governativa",
         SecurityKind::Bond,
@@ -310,6 +311,7 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
     bond.asset_class = Some("Obbligazioni".into());
     bond.region = Some("Italia".into());
     bond.sector = Some("Governativo".into());
+    bond.issuer = Some("Repubblica Italiana".into());
     store.insert_security(&etf)?;
     store.insert_security(&bond)?;
     store.replace_security_exposures(
@@ -373,6 +375,38 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
             .checked_add_months(Months::new(5))
             .unwrap_or(opening),
     ))?;
+
+    // Un lotto interamente scaricato: serve alla pagina dei lotti per mostrare
+    // un lotto chiuso con il metodo registrato e il realizzato, senza toccare
+    // le posizioni aperte né il registro delle operazioni degli ultimi 12 mesi.
+    let mut sold = Security::new("Azione europea", SecurityKind::Stock, Currency::EUR);
+    sold.ticker = Some("EUDEMO".into());
+    sold.asset_class = Some("Azioni".into());
+    sold.issuer = Some("Società europea".into());
+    sold.region = Some("Europa".into());
+    store.insert_security(&sold)?;
+    let sold_lot = cifra_domain::Lot::new(
+        sold.id,
+        broker.id,
+        Decimal::from(10),
+        Decimal::from(50),
+        Currency::EUR,
+        opening
+            .checked_add_months(Months::new(1))
+            .unwrap_or(opening),
+    );
+    store.insert_lot(&sold_lot)?;
+    store.insert_disposal(&cifra_domain::LotDisposal {
+        id: uuid::Uuid::now_v7(),
+        lot_id: sold_lot.id,
+        entry_id: None,
+        qty: Decimal::from(10),
+        proceeds: Money::from_minor(60_000, Currency::EUR),
+        method: cifra_domain::CostMethod::Fifo,
+        disposed_on: opening
+            .checked_add_months(Months::new(8))
+            .unwrap_or(opening),
+    })?;
 
     for month in 0..24_u32 {
         let on = first_of_month(today)?

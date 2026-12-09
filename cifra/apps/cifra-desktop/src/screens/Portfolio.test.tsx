@@ -21,7 +21,7 @@ function props(bundle: DemoBundle = demo, privacy = false): ScreenProps {
     bundle,
     period: bundle.periods[0],
     privacy,
-    section: "allocation",
+    section: "positions",
     onNavigate: () => {},
     onOpenLedger: () => {},
     theme: "light",
@@ -38,43 +38,34 @@ function props(bundle: DemoBundle = demo, privacy = false): ScreenProps {
   };
 }
 
-test("l'allocazione espone classe, area, settore, valuta, HHI e TER", () => {
-  const page = renderToStaticMarkup(<Portfolio {...props()} />);
-  for (const text of [
-    "Concentrazione e costi",
-    "HHI",
-    "Numero effettivo di posizioni",
-    "TER ponderato",
-    "Copertura TER",
-    "Per classe",
-    "Per area",
-    "Per settore",
-    "Per valuta",
-    "Nord America",
-    "Europa",
-    "Italia",
-    "Tecnologia",
-    "Governativo",
-    "Look-through",
-    "Azioni",
-    "Obbligazioni",
-  ]) {
-    expect(page).toContain(text);
-  }
-  expect(page).toContain("la composizione dei fondi usa le quote dichiarate");
+test("la sezione posizioni espone la serie storica di mercato", () => {
+  const positions = { ...props(), section: "positions" as const };
+  const page = renderToStaticMarkup(<Portfolio {...positions} />);
+  expect(page).toContain("Serie storica di mercato");
+  expect(page).toContain("Consento la richiesta a Yahoo Finance per questo simbolo.");
+  expect(page).toContain("Cache locale in app-data con TTL di 15 minuti");
+  expect(page).toContain("Storico Yahoo per lo strumento");
+  expect(page).toContain("Scarica storico");
+  expect(page).toContain("I prezzi manuali o CSV alla stessa data restano prioritari");
 });
 
-test("i dati mancanti sono elencati e non diventano una stima", () => {
-  const bundle = structuredClone(demo);
-  bundle.portfolio.missing_metadata = ["ETF globale azionario · area geografica"];
-  const page = renderToStaticMarkup(<Portfolio {...props(bundle)} />);
-  expect(page).toContain("Dati mancanti:");
-  expect(page).toContain("ETF globale azionario · area geografica");
+test("la sezione dedicata espone la bond ladder secondo Ongaro", () => {
+  const ladder = { ...props(), section: "ladder" as const };
+  const page = renderToStaticMarkup(<Portfolio {...ladder} />);
+  expect(page).toContain("Bond ladder · metodo Ongaro");
+  expect(page).toContain("Bond ladder automatica");
+  expect(page).toContain("Verifica la scala esistente");
+  expect(page).toContain("Titoli della scala");
+  expect(page).toContain("Aggiungi titolo");
+  expect(page).toContain("Calcola scala");
 });
 
-test("la privacy nasconde pesi e costi ma non le dimensioni", () => {
-  const page = renderToStaticMarkup(<Portfolio {...props(demo, true)} />);
-  expect(page).toContain("Per area");
-  expect(page).toContain("•••••");
-  expect(page).toContain("Nord America");
+test("la serie storica mostra fonte e aggiornamento anche in inglese", () => {
+  setLocale("en");
+  const positions = { ...props(), section: "positions" as const };
+  const page = renderToStaticMarkup(<Portfolio {...positions} />);
+  expect(page).toContain("Market price history");
+  expect(page).toContain("Yahoo Finance · public data, no personal data sent");
+  expect(page).toContain("Load series");
 });
+

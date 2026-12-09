@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { ReportDto } from "../bindings.specta";
+import type { MonthlyFlowDto, ReportDto } from "../bindings.specta";
 import { Card, Stat } from "../components/Card";
-import { CategoryBars } from "../components/Charts";
+import { CategoryBars, MonthlyBars } from "../components/Charts";
 import { Money } from "../components/Money";
 import { exportReport } from "../lib/backend";
 import { formatDate, formatMonthYear, formatPercentText } from "../lib/format";
@@ -48,7 +48,15 @@ function kindLabel(kind: string): string {
   return kind === "income" ? it.reports.income : it.reports.expenses;
 }
 
-export function Reports({ report, privacy }: { report: ReportDto; privacy: boolean }) {
+export function Reports({
+  report,
+  monthly,
+  privacy,
+}: {
+  report: ReportDto;
+  monthly: MonthlyFlowDto[];
+  privacy: boolean;
+}) {
   const statement = report.statement;
   const comparison = report.comparison;
   const [granularity, setGranularity] = useState<ExportGranularity>("month");
@@ -89,6 +97,67 @@ export function Reports({ report, privacy }: { report: ReportDto; privacy: boole
       <p className="col-span-12 text-[12px] text-muted">
         {it.reports.comparison}: {formatMonthYear(comparison.start)} – {formatDate(comparison.end)}
       </p>
+
+      {monthly.length > 0 && (
+        <Card
+          className="col-span-12"
+          title={it.reports.monthlyTitle}
+          hint={it.reports.monthlyHint}
+        >
+          <MonthlyBars flows={monthly} privacy={privacy} />
+          <div
+            className="mt-5 max-h-[420px] overflow-auto rounded-[8px] border border-line"
+            tabIndex={0}
+            role="region"
+            aria-label={it.reports.monthlyTable}
+          >
+            <table className="grid min-w-[640px]">
+              <caption className="sr-only">{it.reports.monthlyTable}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{it.reports.month}</th>
+                  <th scope="col" className="text-right">
+                    {it.reports.income}
+                  </th>
+                  <th scope="col" className="text-right">
+                    {it.reports.expenses}
+                  </th>
+                  <th scope="col" className="text-right">
+                    {it.reports.net}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {monthly.map((flow) => {
+                  const selected =
+                    formatMonthYear(flow.month).toLocaleLowerCase() ===
+                    report.period_label.toLocaleLowerCase();
+                  return (
+                    <tr
+                      key={flow.month}
+                      className={selected ? "bg-brand-soft/60 font-560" : undefined}
+                      aria-current={selected ? "true" : undefined}
+                    >
+                      <th scope="row" className="text-left text-[12px]">
+                        {formatMonthYear(flow.month)}
+                      </th>
+                      <td className="text-right">
+                        <Money value={flow.income} privacy={privacy} className="text-[12px] text-pos" />
+                      </td>
+                      <td className="text-right">
+                        <Money value={flow.expenses} privacy={privacy} className="text-[12px] text-neg" />
+                      </td>
+                      <td className="text-right">
+                        <Money value={flow.net} privacy={privacy} tone="signed" className="text-[12px]" />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       <Card
         className="col-span-12"

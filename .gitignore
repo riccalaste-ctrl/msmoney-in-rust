@@ -58,3 +58,7 @@ Microsoft Money Rust/.ci-home/
 Microsoft Money Rust/tmp_*.png
 *.exp
 *.obj
+
+# Ritagli di prova e marcatori della build Tauri: mai nel repository.
+ZZZ-ARCHIVE-TEST-archivio.json
+**/.tauri-build.exit

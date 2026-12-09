@@ -41,6 +41,8 @@ pub struct Security {
     pub region: Option<String>,
     /// Settore dichiarato, quando lo strumento non ha look-through.
     pub sector: Option<String>,
+    /// Emittente dello strumento (fondo o debitore), per la concentrazione.
+    pub issuer: Option<String>,
 }
 
 impl Security {
@@ -57,6 +59,7 @@ impl Security {
             asset_class: None,
             region: None,
             sector: None,
+            issuer: None,
         }
     }
 }
@@ -348,6 +351,8 @@ impl Budget {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Cadence {
+    /// Una sola volta, alla data indicata.
+    Once,
     Weekly,
     Monthly,
     Quarterly,
@@ -358,6 +363,7 @@ impl Cadence {
     /// Numero di occorrenze in un anno (per le previsioni a 12 mesi).
     pub fn per_year(self) -> u32 {
         match self {
+            Self::Once => 1,
             Self::Weekly => 52,
             Self::Monthly => 12,
             Self::Quarterly => 4,
@@ -367,6 +373,7 @@ impl Cadence {
 
     pub fn months(self) -> u32 {
         match self {
+            Self::Once => 0,
             Self::Weekly => 0,
             Self::Monthly => 1,
             Self::Quarterly => 3,

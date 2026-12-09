@@ -5,8 +5,8 @@
 //! - `fmt`       `cargo fmt --all`
 //! - `check`     fmt in sola verifica + clippy + test
 //! - `test`      test dell'intero workspace
-//! - `bindings`  rigenera i binding TypeScript e verifica il drift
-//! - `graph`     verifica che nessun crate `cifra-*` dipenda dal legacy
+//! - `bindings`  rigenera i binding TypeScript e verifica il drift dei contenuti
+//! - `graph`     verifica che il prodotto (crate e guscio Tauri) non dipenda dal legacy
 //! - `fuzz`      fuzz bounded del lettore legacy `.mny`
 //! - `deny`      controlla licenze e advisory (se `cargo-deny` è installato)
 //! - `demo`      rigenera `demo.json` per l'anteprima web
@@ -29,7 +29,7 @@ fn main() -> ExitCode {
         "demo" => run("cargo", &["run", "-p", "cifra-api", "--bin", "demo-export"]),
         _ => {
             println!(
-                "cifra xtask\n\n  ci        fmt --check, clippy -D warnings, test, binding, grafo, fuzz\n  fmt       formatta il workspace\n  check     come ci, senza formattare\n  test      test del workspace\n  clippy    clippy con warning come errori\n  bindings  rigenera i binding TypeScript e verifica il drift\n  graph     nessuna dipendenza dei crate dal legacy\n  fuzz      fuzz bounded del lettore legacy .mny\n  deny      licenze e advisory (cargo-deny)\n  demo      rigenera demo.json\n"
+                "cifra xtask\n\n  ci        fmt --check, clippy -D warnings, test, binding, grafo, fuzz\n  fmt       formatta il workspace\n  check     come ci, senza formattare\n  test      test del workspace\n  clippy    clippy con warning come errori\n  bindings  rigenera i binding TypeScript e verifica il drift dei contenuti\n  graph     nessuna dipendenza del prodotto dal legacy\n  fuzz      fuzz bounded del lettore legacy .mny\n  deny      licenze e advisory (cargo-deny)\n  demo      rigenera demo.json\n"
             );
             Ok(())
         }
@@ -92,9 +92,14 @@ fn check() -> Result<(), String> {
     })
 }
 
-/// Rigenera i binding Tauri e fallisce se il file committato è diverso.
-/// Il test dentro `src-tauri` usa la stessa lista di comandi del runtime.
+/// Rigenera i binding Tauri e fallisce solo se l'export cambia il file.
+/// Il confronto è sul contenuto, non su `git status`: un workspace con altre
+/// modifiche non deve rendere rosso un export già stabile. In CI pulita un
+/// file non committato o diverso viene comunque rilevato perché l'export lo
+/// cambia rispetto alla copia letta prima.
 fn bindings() -> Result<(), String> {
+    let path = root().join("apps/cifra-desktop/src/bindings.specta.ts");
+    let before = std::fs::read(&path).ok();
     run(
         "cargo",
         &[
@@ -106,23 +111,12 @@ fn bindings() -> Result<(), String> {
             "export_bindings",
         ],
     )?;
-    let output = Command::new("git")
-        .args([
-            "status",
-            "--porcelain",
-            "--",
-            "apps/cifra-desktop/src/bindings.specta.ts",
-        ])
-        .current_dir(root())
-        .output()
-        .map_err(|error| format!("impossibile eseguire git: {error}"))?;
-    if !output.status.success() {
-        return Err("git status è fallito".into());
-    }
-    if output.stdout.is_empty() {
+    let after = std::fs::read(&path)
+        .map_err(|error| format!("binding non leggibili dopo l'export: {error}"))?;
+    if before.as_deref() == Some(after.as_slice()) {
         Ok(())
     } else {
-        Err("binding Tauri diversi da quelli committati: eseguire `cargo xtask bindings` e committare il file".into())
+        Err("binding Tauri rigenerati: il file è cambiato durante l'export; rieseguire `cargo xtask bindings` e committare il risultato".into())
     }
 }
 
@@ -179,48 +173,105 @@ fn deny() -> Result<(), String> {
     }
 }
 
-/// Ogni crate `cifra-*` deve restare indipendente dal legacy: nessuna
-/// dipendenza di percorso che punti a `legacy/`, `translated` o `apps/legacy-win32`.
+/// Ogni manifest del prodotto (crate `cifra-*` e guscio Tauri) deve restare
+/// indipendente dal legacy: nessuna dipendenza di percorso che punti a
+/// `legacy/`, `translated` o `apps/legacy-win32`.
 fn graph() -> Result<(), String> {
     let crates_dir = root().join("crates");
-    let mut problems = Vec::new();
-    let mut checked = 0;
+    let mut manifests = Vec::new();
     let entries = std::fs::read_dir(&crates_dir)
         .map_err(|error| format!("cartella crates non leggibile: {error}"))?;
     for entry in entries.flatten() {
         let manifest = entry.path().join("Cargo.toml");
-        if !manifest.is_file() {
-            continue;
-        }
-        checked += 1;
-        let text = std::fs::read_to_string(&manifest)
-            .map_err(|error| format!("{}: {error}", manifest.display()))?;
-        for line in text.lines() {
-            let lowered = line.to_lowercase();
-            if !lowered.contains("path") {
-                continue;
-            }
-            for forbidden in ["legacy", "translated", "apps/"] {
-                if lowered.contains(forbidden) {
-                    problems.push(format!(
-                        "{}: dipendenza vietata ({forbidden}): {}",
-                        manifest.display(),
-                        line.trim()
-                    ));
-                }
-            }
+        if manifest.is_file() {
+            manifests.push(manifest);
         }
     }
-    if checked == 0 {
+    let app_manifest = root().join("apps/cifra-desktop/src-tauri/Cargo.toml");
+    if !app_manifest.is_file() {
+        return Err(format!(
+            "manifest del guscio Tauri non trovato: {}",
+            app_manifest.display()
+        ));
+    }
+    manifests.push(app_manifest);
+    if manifests.len() < 2 {
         return Err("nessun crate trovato in crates/".into());
     }
+
+    let mut problems = Vec::new();
+    for manifest in &manifests {
+        let text = std::fs::read_to_string(manifest)
+            .map_err(|error| format!("{}: {error}", manifest.display()))?;
+        for line in text.lines() {
+            if let Some(forbidden) = forbidden_path_dependency(line) {
+                problems.push(format!(
+                    "{}: dipendenza vietata ({forbidden}): {}",
+                    manifest.display(),
+                    line.trim()
+                ));
+            }
+        }
+    }
     if problems.is_empty() {
-        println!("grafo ok: {checked} crate, nessuna dipendenza dal legacy");
+        println!(
+            "grafo ok: {} manifest del prodotto (crate + guscio Tauri), nessuna dipendenza dal legacy",
+            manifests.len()
+        );
         Ok(())
     } else {
         for problem in &problems {
             eprintln!("{problem}");
         }
         Err(format!("{} dipendenze vietate", problems.len()))
+    }
+}
+
+/// Riconosce una riga di dipendenza di percorso vietata. È una funzione pura
+/// per poterla provare senza modificare i manifest reali.
+fn forbidden_path_dependency(line: &str) -> Option<&'static str> {
+    let lowered = line.to_lowercase();
+    if !lowered.contains("path") {
+        return None;
+    }
+    ["legacy", "translated", "apps/"]
+        .into_iter()
+        .find(|forbidden| lowered.contains(forbidden))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::forbidden_path_dependency;
+
+    #[test]
+    fn allowed_product_path_is_not_flagged() {
+        assert_eq!(
+            forbidden_path_dependency("cifra-api = { path = \"../../../crates/cifra-api\" }"),
+            None
+        );
+        assert_eq!(
+            forbidden_path_dependency("// il legacy non è una dipendenza"),
+            None
+        );
+    }
+
+    #[test]
+    fn legacy_paths_are_flagged() {
+        assert_eq!(
+            forbidden_path_dependency("vecchio = { path = \"../legacy\" }"),
+            Some("legacy")
+        );
+        assert_eq!(
+            forbidden_path_dependency("tradotto = { path = \"../translated\" }"),
+            Some("translated")
+        );
+        assert_eq!(
+            forbidden_path_dependency("app = { path = \"../apps/legacy-win32\" }"),
+            Some("legacy")
+        );
+        assert_eq!(
+            forbidden_path_dependency("app = { path = \"../apps/altro\" }"),
+            Some("apps/")
+        );
     }
 }

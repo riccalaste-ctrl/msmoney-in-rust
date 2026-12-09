@@ -253,6 +253,13 @@ impl Store {
                  COALESCE((SELECT MAX(seq) FROM change_log), 0) WHERE id = 1",
                 [],
             )?;
+            // I lotti aperti dalle scritture del batch non devono restare
+            // orfani: senza le scritture non sarebbero più ricostruibili.
+            tx.execute(
+                "DELETE FROM lot WHERE opened_entry_id IN (\
+                 SELECT id FROM journal_entry WHERE import_batch_id = ?1)",
+                [id.to_string()],
+            )?;
             tx.execute(
                 "DELETE FROM journal_entry WHERE import_batch_id = ?1",
                 [id.to_string()],
@@ -416,6 +423,19 @@ impl Store {
         Ok(())
     }
 
+    /// Prima regola che vince, nell'ordine di applicazione (priorità, pattern).
+    /// Serve anche a spiegare l'esito su un movimento reale, non solo in import.
+    pub fn matching_rule(
+        &self,
+        description: &str,
+        amount: &Money,
+    ) -> Result<Option<CategoryRule>, StoreError> {
+        Ok(self
+            .rules()?
+            .into_iter()
+            .find(|rule| rule.matches(description, amount)))
+    }
+
     /// Applica le regole in ordine di priorità. Restituisce la categoria e la
     /// spiegazione da mostrare all'utente ("regola: contiene «esselunga»").
     pub fn categorise(
@@ -423,20 +443,17 @@ impl Store {
         description: &str,
         amount: &Money,
     ) -> Result<Option<(CategoryId, String)>, StoreError> {
-        for rule in self.rules()? {
-            if rule.matches(description, amount) {
-                let explanation = format!(
-                    "regola: {} «{}»",
-                    match rule.kind {
-                        RuleKind::Contains => "contiene",
-                        RuleKind::StartsWith => "inizia con",
-                        RuleKind::Exact => "uguale a",
-                    },
-                    rule.pattern
-                );
-                return Ok(Some((rule.category_id, explanation)));
-            }
-        }
-        Ok(None)
+        Ok(self.matching_rule(description, amount)?.map(|rule| {
+            let explanation = format!(
+                "regola: {} «{}»",
+                match rule.kind {
+                    RuleKind::Contains => "contiene",
+                    RuleKind::StartsWith => "inizia con",
+                    RuleKind::Exact => "uguale a",
+                },
+                rule.pattern
+            );
+            (rule.category_id, explanation)
+        }))
     }
 }

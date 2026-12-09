@@ -83,9 +83,9 @@ describe("accessibilità del Sankey", () => {
     const html = renderToStaticMarkup(
       <SankeyChart data={shuffled} privacy={false} onOpenLedger={() => {}} />,
     );
-    const labels = [...html.matchAll(/tabindex="0" role="button" aria-label="([^":]+):/g)].map(
-      (match) => match[1],
-    );
+    const labels = [
+      ...html.matchAll(/tabindex="0" role="button"[^>]*aria-label="([^":]+):/g),
+    ].map((match) => match[1]);
     expect(labels).toEqual(["Stipendio", "Entrate", "Spese essenziali", "Casa"]);
   });
 
