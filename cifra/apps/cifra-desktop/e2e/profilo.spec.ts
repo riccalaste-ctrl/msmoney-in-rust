@@ -133,14 +133,21 @@ async function openStory(page: Page, story = STORY): Promise<{ asOf: string; fac
 async function answerAll(page: Page, answers: number[]): Promise<void> {
   // Passo 0: fatti finanziari già precompilati dall'archivio.
   await page.getByRole("button", { name: "Continua" }).click();
-  for (let group = 0; group < 4; group++) {
-    const start = group === 3 ? 11 : group * 4;
-    const end = group === 3 ? 12 : group * 4 + 4;
+  // Un passo per dimensione, nell'ordine del questionario: Capacità q01–q04,
+  // Propensione q05–q08, Conoscenza q09–q11, Obiettivo q12 (una sola domanda).
+  const ranges: [number, number][] = [
+    [0, 4],
+    [4, 8],
+    [8, 11],
+    [11, 12],
+  ];
+  for (let group = 0; group < ranges.length; group++) {
+    const [start, end] = ranges[group]!;
     for (let index = start; index < end; index++) {
       const questionId = `q${String(index + 1).padStart(2, "0")}`;
       await page.locator(`[data-profile-option="${questionId}:${answers[index]!}"]`).check();
     }
-    if (group < 3) {
+    if (group < ranges.length - 1) {
       await page.getByRole("button", { name: "Continua" }).click();
     }
   }
@@ -157,7 +164,9 @@ test("INV-11: questionario, livello e coerenza sono quelli del motore", async ({
   await calculate(page);
   const data = await engine(page.request, asOf, facts, GOLDEN_ANSWERS);
 
-  const result = page.locator("[data-profile-calculated]");
+  // Livello e coerenza vivono sul contenitore del risultato (`data-profile-level`),
+  // non sul div esterno che porta solo `data-profile-calculated`.
+  const result = page.locator("[data-profile-level]");
   await expect(result).toHaveAttribute("data-profile-level", String(data.profile_level));
   await expect(result).toHaveAttribute("data-profile-label", data.profile_label);
   await expect(result).toHaveAttribute("data-profile-band", data.volatility_band);
@@ -262,7 +271,7 @@ test("INV-11: cambiare una risposta aggiorna il profilo", async ({ page }) => {
   const { asOf, facts } = await openStory(page);
   await answerAll(page, GOLDEN_ANSWERS);
   await calculate(page);
-  await expect(page.locator("[data-profile-calculated]")).toHaveAttribute(
+  await expect(page.locator("[data-profile-level]")).toHaveAttribute(
     "data-profile-level",
     "5",
   );
@@ -281,11 +290,11 @@ test("INV-11: cambiare una risposta aggiorna il profilo", async ({ page }) => {
   const data = await engine(page.request, asOf, facts, changed);
   expect(data.profile_level).toBe(2);
   expect(data.profile_label).toBe("Prudente");
-  await expect(page.locator("[data-profile-calculated]")).toHaveAttribute(
+  await expect(page.locator("[data-profile-level]")).toHaveAttribute(
     "data-profile-level",
     "2",
   );
-  await expect(page.locator("[data-profile-calculated]")).toHaveAttribute(
+  await expect(page.locator("[data-profile-level]")).toHaveAttribute(
     "data-profile-label",
     "Prudente",
   );
