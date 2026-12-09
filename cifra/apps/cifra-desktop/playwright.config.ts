@@ -54,6 +54,7 @@ export default defineConfig({
         /profilo\.spec\.ts/,
         /ribilanciamento\.spec\.ts/,
         /patrimonio\.spec\.ts/,
+        /evoluzione\.spec\.ts/,
         /debiti\.spec\.ts/,
         /primo-avvio\.spec\.ts/,
         /shell\.visual\.spec\.ts/,
@@ -367,6 +368,12 @@ export default defineConfig({
       // Lo stato patrimoniale legge soltanto l'archivio.
       name: "patrimonio",
       testMatch: /patrimonio\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // L'evoluzione legge soltanto l'archivio.
+      name: "evolution",
+      testMatch: /evoluzione\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
