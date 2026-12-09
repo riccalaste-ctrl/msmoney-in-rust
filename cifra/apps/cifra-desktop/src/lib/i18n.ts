@@ -3676,6 +3676,60 @@ export function translate(locale: Locale, path: string): string {
 
 /** Catalogo delle frasi residue, indicizzato dal testo italiano. */
 const phrasesEn: Record<string, string> = {
+  // GLO-7 Primo avvio.
+  "Primo avvio": "First start",
+  "Da dove parto?": "Where do I start?",
+  "Cartella dati": "Data folder",
+  "Cartella dei dati": "Data folder",
+  "Password": "Password",
+  "Ripeti la password": "Repeat the password",
+  "Valuta base": "Base currency",
+  "Valuta di riferimento": "Base currency",
+  "Primo conto": "First account",
+  "Nome del conto": "Account name",
+  "Tipo di conto": "Account type",
+  "Conto corrente": "Current account",
+  "Conto corrente o liquidità": "Current account or cash",
+  "Carta di credito o debito": "Credit card or loan",
+  "Conto titoli": "Brokerage account",
+  "Usa la cartella consigliata": "Use the suggested folder",
+  "Dove salvo l'archivio": "Where do I keep the archive",
+  "Cartella consigliata": "Suggested folder",
+  "Scrivi il percorso": "Type the path",
+  "Cosa viene scritto nella cartella": "What Cifra writes in the folder",
+  "Nella cartella finiscono tre file: cifra.vault (l'archivio cifrato), keys.json (le chiavi protette dalla password) e config.json (il puntatore alla cartella).":
+    "The folder holds three files: cifra.vault (the encrypted archive), keys.json (the keys protected by the password) and config.json (the pointer to the folder).",
+  "Cartella scelta": "Chosen folder",
+  "Archivio creato in": "Archive created in",
+  "Copiata": "Copied",
+  "Stampa": "Print",
+  "Ho copiato o stampato la chiave di recupero": "I copied or printed the recovery key",
+  "Scegli la cartella dei dati.": "Choose the data folder.",
+  "Le due password non coincidono.": "The two passwords do not match.",
+  "Creazione non riuscita.": "The archive could not be created.",
+  "Chiusura non riuscita.": "The setup could not finish.",
+  "Conferma di aver copiato o stampato la chiave.":
+    "Confirm that you copied or printed the key.",
+  "Copia non disponibile: seleziona il testo e copialo a mano.":
+    "Copy is not available: select the text and copy it by hand.",
+  "La chiave compare qui dopo la creazione.": "The key appears here after the archive is created.",
+  "Preparazione in corso…": "Preparing…",
+  "Crea il conto e apri Cifra": "Create the account and open Cifra",
+  "Apri Cifra senza conti": "Open Cifra without accounts",
+  "Qui Cifra crea l'archivio cifrato. Nessun account, nessun cloud: la cartella resta sul tuo computer.":
+    "Cifra creates the encrypted archive here. No account, no cloud: the folder stays on your computer.",
+  "In una cartella già usata da Cifra l'archivio non viene sovrascritto.":
+    "Cifra never overwrites an archive in a folder it already uses.",
+  "La password sigilla l'archivio. Con la chiave di recupero potrai riaprirle anche se la dimentichi.":
+    "The password seals the archive. With the recovery key you can open it again if you forget it.",
+  "Almeno 8 caratteri. La password non viene salvata da nessuna parte.":
+    "At least 8 characters. The password is never stored.",
+  "Questa chiave apre l'archivio se dimentichi la password. Viene mostrata una sola volta: stampala o custodiscila in un posto sicuro.":
+    "This key opens the archive if you forget the password. Cifra shows it once: print it or keep it in a safe place.",
+  "I report e i totali usano questa valuta. I movimenti restano nella valuta del loro conto.":
+    "Reports and totals use this currency. Entries keep the currency of their account.",
+  "Puoi registrare il primo conto adesso oppure importare un estratto conto dalla pagina Importazioni.":
+    "You can record the first account now, or import a bank statement from the Import page.",
   "Nessun periodo disponibile": "No period available",
   "Nessun movimento selezionato": "No entry selected",
   "{n} movimenti selezionati": "{n} entries selected",

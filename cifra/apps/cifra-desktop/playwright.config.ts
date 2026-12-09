@@ -51,6 +51,7 @@ export default defineConfig({
         /allocation\.spec\.ts/,
         /patrimonio\.spec\.ts/,
         /debiti\.spec\.ts/,
+        /primo-avvio\.spec\.ts/,
         /shell\.visual\.spec\.ts/,
         // La matrice editoriale ha una propria configurazione e un proprio
         // suffisso di snapshot: qui girerebbe con riferimenti inesistenti.
@@ -340,6 +341,12 @@ export default defineConfig({
       // I debiti leggono soltanto l'archivio.
       name: "debiti",
       testMatch: /debiti\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Il primo avvio lavora solo sulle storie dell'anteprima: nessun archivio.
+      name: "first-run",
+      testMatch: /primo-avvio\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {

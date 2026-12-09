@@ -25,7 +25,10 @@ type Name =
   | "table"
   | "close"
   | "check"
-  | "alert";
+  | "alert"
+  | "folder"
+  | "copy"
+  | "print";
 
 const paths: Record<Name, ReactNode> = {
   overview: (
@@ -157,6 +160,20 @@ const paths: Record<Name, ReactNode> = {
     <>
       <path d="M12 4l9 16H3z" />
       <path d="M12 10v4M12 17v.5" />
+    </>
+  ),
+  folder: <path d="M3.5 7.5a2 2 0 012-2h4l2 2.5h7a2 2 0 012 2v7a2 2 0 01-2 2h-13a2 2 0 01-2-2z" />,
+  copy: (
+    <>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M15 6.5V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7a2 2 0 002 2h.5" />
+    </>
+  ),
+  print: (
+    <>
+      <path d="M7 8V4h10v4" />
+      <rect x="4" y="8" width="16" height="8" rx="2" />
+      <path d="M7 16h10v4H7z" />
     </>
   ),
 };

@@ -12,23 +12,22 @@ use cifra_api::{
     BenchmarkComparisonRequest, BenchmarkDto, BenchmarkImportRequest, BenchmarkYahooRequest,
     BondLadderConfigDto, BondLadderDto, BondLadderPlanDto, BondLadderPlanRequest,
     BondLadderRequest, CashflowDto, CashflowRequest, CategoryRuleDto, ConversionInputDto,
-    ConversionOutcomeDto, CurrencyStateDto, DebtsDto, DebtsRequest,
-    DemoBundle, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesDto, EnvelopesRequest,
-    ExportFileDto, FireMonteCarloDto, FireMonteCarloRequest, FxFetchResultDto,
-    FxHistoryRequest, FxHistoryResultDto, FxRateInputDto, HistoryActionDto, ImportBatchDto,
-    ImportMappingDto, ImportPreviewDto, ImportResultDto, ImportUndoResultDto, InsightSettingsDto,
-    InsightSilenceRequest, InsightsDto, InsightsRequest, InvoicePayDto, MifidAdequacyDto, MifidAdequacyRequest,
-    MifidBankHistoryDto, MifidHistoryDto, MifidLiveDto, MifidReportDto, MnyPreviewDto, MoneyDto,
-    MonteCarloDto, MonteCarloRequest, NewAccountDto, NewInvoiceDto, NewTransaction,
-    PasswordChangeRequest, PriceImportOutcomeDto, PriceImportRequest, PriceInputDto,
-    PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest, PropertyConfigDto,
-    PropertyPortfolioDto, PropertyPortfolioRequest, ReconciliationDto, ReconciliationRequest,
-    ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto, RecoveryUnlockRequest,
-    RendicontiPreviewDto, ReportExportRequest, RuleInputDto, SavedLedgerFilterDto, SavingsDto,
-    SavingsRequest,
-    SavedLedgerFilterInput, SecurityOperationInput, SecurityStateDto, SecurityVault,
-    UpdateTransaction, YahooPriceImportDto, YahooPriceImportRequest, YahooSeriesDto,
-    YahooSeriesRequest,
+    ConversionOutcomeDto, CurrencyStateDto, DebtsDto, DebtsRequest, DemoBundle,
+    EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesDto, EnvelopesRequest, ExportFileDto,
+    FireMonteCarloDto, FireMonteCarloRequest, FxFetchResultDto, FxHistoryRequest,
+    FxHistoryResultDto, FxRateInputDto, HistoryActionDto, ImportBatchDto, ImportMappingDto,
+    ImportPreviewDto, ImportResultDto, ImportUndoResultDto, InsightSettingsDto,
+    InsightSilenceRequest, InsightsDto, InsightsRequest, InvoicePayDto, MifidAdequacyDto,
+    MifidAdequacyRequest, MifidBankHistoryDto, MifidHistoryDto, MifidLiveDto, MifidReportDto,
+    MnyPreviewDto, MoneyDto, MonteCarloDto, MonteCarloRequest, NewAccountDto, NewInvoiceDto,
+    NewTransaction, PasswordChangeRequest, PriceImportOutcomeDto, PriceImportRequest,
+    PriceInputDto, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
+    PropertyConfigDto, PropertyPortfolioDto, PropertyPortfolioRequest, ReconciliationDto,
+    ReconciliationRequest, ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto,
+    RecoveryUnlockRequest, RendicontiPreviewDto, ReportExportRequest, RuleInputDto,
+    SavedLedgerFilterDto, SavedLedgerFilterInput, SavingsDto, SavingsRequest,
+    SecurityOperationInput, SecurityStateDto, SecurityVault, UpdateTransaction,
+    YahooPriceImportDto, YahooPriceImportRequest, YahooSeriesDto, YahooSeriesRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -45,7 +44,27 @@ struct PendingRecovery(Mutex<Option<String>>);
 fn data_dir() -> Result<PathBuf, String> {
     let base = dirs_data_dir().ok_or_else(|| "cartella dati non disponibile".to_string())?;
     std::fs::create_dir_all(&base).map_err(|error| error.to_string())?;
+    // La cartella scelta al primo avvio resta la sede dell'archivio: il
+    // puntatore vive accanto ai file di Cifra, non dentro l'archivio.
+    if let Ok(text) = std::fs::read_to_string(base.join("config.json")) {
+        if let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) {
+            if let Some(dir) = value.get("data_dir").and_then(|entry| entry.as_str()) {
+                let path = PathBuf::from(dir);
+                std::fs::create_dir_all(&path).map_err(|error| error.to_string())?;
+                return Ok(path);
+            }
+        }
+    }
     Ok(base)
+}
+
+/// Scrive il puntatore alla cartella dati scelta al primo avvio.
+fn remember_data_dir(folder: &std::path::Path) -> Result<(), String> {
+    let base = dirs_data_dir().ok_or_else(|| "cartella dati non disponibile".to_string())?;
+    std::fs::create_dir_all(&base).map_err(|error| error.to_string())?;
+    let config = serde_json::json!({ "data_dir": folder.to_string_lossy() });
+    let text = serde_json::to_vec_pretty(&config).map_err(|error| error.to_string())?;
+    std::fs::write(base.join("config.json"), text).map_err(|error| error.to_string())
 }
 
 fn dirs_data_dir() -> Option<PathBuf> {
@@ -143,6 +162,116 @@ fn unlock(
         }
     }
     Ok(bundle)
+}
+
+/// Primo avvio, passo 1-2: cartella e password. Crea l'archivio vuoto e
+/// restituisce la chiave di recupero, che esiste solo dopo la creazione.
+#[derive(serde::Deserialize, specta::Type)]
+struct FirstRunStartRequest {
+    folder: String,
+    password: String,
+}
+
+#[derive(serde::Serialize, specta::Type)]
+struct FirstRunStartDto {
+    data_dir: String,
+    recovery_key: String,
+}
+
+/// Primo avvio, passi 4-5: valuta di riferimento e primo conto.
+#[derive(serde::Deserialize, specta::Type)]
+struct FirstRunFinishRequest {
+    base_currency: String,
+    account_name: Option<String>,
+    account_kind: Option<String>,
+}
+
+#[tauri::command]
+#[specta::specta]
+fn default_data_dir() -> Result<String, String> {
+    Ok(data_dir()?.to_string_lossy().to_string())
+}
+
+/// Crea l'archivio vuoto, il portachiavi e la chiave di recupero. Non tocca la
+/// cartella di configurazione: quella la ricorda il comando.
+fn start_first_run(folder: &std::path::Path, password: &str) -> Result<(Api, String), String> {
+    if folder.as_os_str().is_empty() {
+        return Err("Scegli la cartella dei dati".into());
+    }
+    if password.chars().count() < 8 {
+        return Err("La password deve avere almeno 8 caratteri".into());
+    }
+    std::fs::create_dir_all(folder)
+        .map_err(|error| format!("Cartella non utilizzabile: {error}"))?;
+    let vault = folder.join("cifra.vault");
+    let keys = folder.join("keys.json");
+    if vault.exists() || keys.exists() {
+        return Err("Nella cartella c'è già un archivio Cifra".into());
+    }
+    let (keyring, dek, recovery) =
+        Keyring::create(password, &Utc::now().to_rfc3339(), Argon2Params::default())
+            .map_err(|error| error.to_string())?;
+    let mut api = Api::create(&vault, dek, Currency::EUR).map_err(|error| error.to_string())?;
+    let text = keyring.to_json().map_err(|error| error.to_string())?;
+    std::fs::write(&keys, text).map_err(|error| error.to_string())?;
+    api.set_yahoo_cache_dir(folder.join("yahoo-cache"));
+    api.save().map_err(|error| error.to_string())?;
+    Ok((api, recovery.to_human_string()))
+}
+
+#[tauri::command]
+#[specta::specta]
+fn first_run_start(
+    request: FirstRunStartRequest,
+    session: State<'_, Session>,
+) -> Result<FirstRunStartDto, String> {
+    let folder = PathBuf::from(request.folder.trim());
+    let (api, recovery_key) = start_first_run(&folder, &request.password)?;
+    remember_data_dir(&folder)?;
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "stato non disponibile".to_string())?;
+    *guard = Some(api);
+    Ok(FirstRunStartDto {
+        data_dir: folder.to_string_lossy().to_string(),
+        recovery_key,
+    })
+}
+
+#[tauri::command]
+#[specta::specta]
+fn first_run_finish(
+    request: FirstRunFinishRequest,
+    session: State<'_, Session>,
+) -> Result<DemoBundle, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "stato non disponibile".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.set_base_currency(&request.base_currency)
+        .map_err(|error| error.to_string())?;
+    if let Some(name) = request
+        .account_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        let account = NewAccountDto {
+            name: name.to_string(),
+            kind: request
+                .account_kind
+                .clone()
+                .unwrap_or_else(|| "asset".to_string()),
+            currency: request.base_currency.to_ascii_uppercase(),
+            opened_on: None,
+        };
+        api.create_account(&account)
+            .map_err(|error| error.to_string())?;
+    }
+    api.save().map_err(|error| error.to_string())?;
+    loaded_bundle(api)
 }
 
 #[tauri::command]
@@ -389,7 +518,9 @@ fn payee_merge(
         .lock()
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_mut().ok_or("sessione non sbloccata")?;
-    let merged = api.payee_merge(&request).map_err(|error| error.to_string())?;
+    let merged = api
+        .payee_merge(&request)
+        .map_err(|error| error.to_string())?;
     api.save().map_err(|error| error.to_string())?;
     Ok(merged)
 }
@@ -410,10 +541,7 @@ fn compare(
 
 #[tauri::command]
 #[specta::specta]
-fn savings(
-    request: SavingsRequest,
-    session: State<'_, Session>,
-) -> Result<SavingsDto, String> {
+fn savings(request: SavingsRequest, session: State<'_, Session>) -> Result<SavingsDto, String> {
     let guard = session
         .0
         .lock()
@@ -424,10 +552,7 @@ fn savings(
 
 #[tauri::command]
 #[specta::specta]
-fn cashflow(
-    request: CashflowRequest,
-    session: State<'_, Session>,
-) -> Result<CashflowDto, String> {
+fn cashflow(request: CashflowRequest, session: State<'_, Session>) -> Result<CashflowDto, String> {
     let guard = session
         .0
         .lock()
@@ -438,10 +563,7 @@ fn cashflow(
 
 #[tauri::command]
 #[specta::specta]
-fn schedule(
-    request: ScheduleRequest,
-    session: State<'_, Session>,
-) -> Result<ScheduleDto, String> {
+fn schedule(request: ScheduleRequest, session: State<'_, Session>) -> Result<ScheduleDto, String> {
     let guard = session
         .0
         .lock()
@@ -452,10 +574,7 @@ fn schedule(
 
 #[tauri::command]
 #[specta::specta]
-fn agenda(
-    request: AgendaRequest,
-    session: State<'_, Session>,
-) -> Result<AgendaDto, String> {
+fn agenda(request: AgendaRequest, session: State<'_, Session>) -> Result<AgendaDto, String> {
     let guard = session
         .0
         .lock()
@@ -550,8 +669,7 @@ fn annual_tax(
         .lock()
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
-    api.annual_tax(&request)
-        .map_err(|error| error.to_string())
+    api.annual_tax(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -580,16 +698,12 @@ fn declaration(
         .lock()
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
-    api.declaration(&request)
-        .map_err(|error| error.to_string())
+    api.declaration(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
 #[specta::specta]
-fn debts(
-    request: DebtsRequest,
-    session: State<'_, Session>,
-) -> Result<DebtsDto, String> {
+fn debts(request: DebtsRequest, session: State<'_, Session>) -> Result<DebtsDto, String> {
     let guard = session
         .0
         .lock()
@@ -600,17 +714,13 @@ fn debts(
 
 #[tauri::command]
 #[specta::specta]
-fn realized(
-    request: RealizedRequest,
-    session: State<'_, Session>,
-) -> Result<RealizedDto, String> {
+fn realized(request: RealizedRequest, session: State<'_, Session>) -> Result<RealizedDto, String> {
     let guard = session
         .0
         .lock()
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
-    api.realized(&request)
-        .map_err(|error| error.to_string())
+    api.realized(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -624,8 +734,7 @@ fn allocation(
         .lock()
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
-    api.allocation(&request)
-        .map_err(|error| error.to_string())
+    api.allocation(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -639,8 +748,7 @@ fn performance(
         .lock()
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
-    api.performance(&request)
-        .map_err(|error| error.to_string())
+    api.performance(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -686,10 +794,7 @@ fn budget(request: BudgetRequest, session: State<'_, Session>) -> Result<BudgetD
 
 #[tauri::command]
 #[specta::specta]
-fn budget_set(
-    request: BudgetSetRequest,
-    session: State<'_, Session>,
-) -> Result<BudgetDto, String> {
+fn budget_set(request: BudgetSetRequest, session: State<'_, Session>) -> Result<BudgetDto, String> {
     let mut guard = session
         .0
         .lock()
@@ -1090,10 +1195,7 @@ fn account_create(
 
 #[tauri::command]
 #[specta::specta]
-fn insights(
-    request: InsightsRequest,
-    session: State<'_, Session>,
-) -> Result<InsightsDto, String> {
+fn insights(request: InsightsRequest, session: State<'_, Session>) -> Result<InsightsDto, String> {
     let guard = session
         .0
         .lock()
@@ -1875,20 +1977,18 @@ fn backup_restore(
 }
 
 use cifra_api::{
-    AgendaDto, AgendaRequest, CategoriesOverviewDto, CategoriesRequest, CategoryEssentialRequest, CategoryTagRequest,
-    PortfolioRegisterDto, PortfolioRegisterRequest, SecurityCardDto, SecurityCardRequest,
-    AllocationReportDto, AllocationRequest, AnnualTaxDto, AnnualTaxRequest, LotsRegisterDto,
-    DeclarationCarryDto, DeclarationDto, DeclarationRequest, DeclarationRowDto,
-    RealizedDto, RealizedRequest, SellLineDto, SellSimulatorDto, SellSimulatorRequest,
-    LotsRequest, PassiveIncomeDto, PassiveIncomeRequest, PerformanceReportDto, PerformanceRequest,
-    SecurityOperationsDto, SecurityOperationsRequest,
-    BudgetDto, BudgetRequest, BudgetSetRequest, ExpensesDto, ExpensesRequest, FlowEntriesDto,
-    ComparisonDto, ComparisonRequest, ScheduleDeleteRequest, ScheduleDto, ScheduleRequest,
-    ScheduleSetRequest,
-    FlowEntriesRequest, FlowsDto, FlowsRequest,
+    AgendaDto, AgendaRequest, AllocationReportDto, AllocationRequest, AnnualTaxDto,
+    AnnualTaxRequest, BudgetDto, BudgetRequest, BudgetSetRequest, CategoriesOverviewDto,
+    CategoriesRequest, CategoryEssentialRequest, CategoryTagRequest, ComparisonDto,
+    ComparisonRequest, DeclarationCarryDto, DeclarationDto, DeclarationRequest, DeclarationRowDto,
+    ExpensesDto, ExpensesRequest, FlowEntriesDto, FlowEntriesRequest, FlowsDto, FlowsRequest,
     IncomeOverviewDto, IncomeOverviewRequest, LedgerSelectionDto, LedgerSelectionRequest,
-    PayeeMergeDto, PayeeMergeRequest, PayeesDto, PayeesRequest,
-    RuleTestsDto, RuleTestsRequest,
+    LotsRegisterDto, LotsRequest, PassiveIncomeDto, PassiveIncomeRequest, PayeeMergeDto,
+    PayeeMergeRequest, PayeesDto, PayeesRequest, PerformanceReportDto, PerformanceRequest,
+    PortfolioRegisterDto, PortfolioRegisterRequest, RealizedDto, RealizedRequest, RuleTestsDto,
+    RuleTestsRequest, ScheduleDeleteRequest, ScheduleDto, ScheduleRequest, ScheduleSetRequest,
+    SecurityCardDto, SecurityCardRequest, SecurityOperationsDto, SecurityOperationsRequest,
+    SellLineDto, SellSimulatorDto, SellSimulatorRequest,
 };
 
 #[tauri::command]
@@ -1979,6 +2079,9 @@ fn specta_builder() -> Builder<tauri::Wry> {
         .commands(collect_commands![
             vault_state,
             unlock,
+            default_data_dir,
+            first_run_start,
+            first_run_finish,
             take_recovery_key,
             import_preview,
             import_commit,
@@ -2106,6 +2209,43 @@ fn main() {
 mod binding_tests {
     use super::*;
     use specta_typescript::Typescript;
+
+    /// GLO-7: l'archivio del primo avvio nasce cifrato, riapre con la stessa
+    /// password e rifiuta una cartella già usata.
+    #[test]
+    fn first_run_creates_an_encrypted_archive_that_reopens() {
+        let stamp = Utc::now().timestamp_nanos_opt().unwrap_or_default();
+        let dir = std::env::temp_dir().join(format!("cifra-first-run-{stamp}"));
+        let (mut api, recovery) = start_first_run(&dir, "password-lunga").expect("creazione");
+        assert!(recovery.chars().count() >= 8, "chiave di recupero vuota");
+
+        api.create_account(&NewAccountDto {
+            name: "Conto principale".into(),
+            kind: "asset".into(),
+            currency: "EUR".into(),
+            opened_on: None,
+        })
+        .expect("primo conto");
+        api.set_base_currency("USD").expect("valuta base");
+        api.save().expect("salvataggio");
+
+        let vault = dir.join("cifra.vault");
+        assert!(vault.exists(), "vault assente");
+        assert!(dir.join("keys.json").exists(), "portachiavi assente");
+
+        // La stessa cartella non si sovrascrive e la password corta è rifiutata.
+        assert!(start_first_run(&dir, "password-lunga").is_err());
+        assert!(start_first_run(&dir.join("nuova"), "corta").is_err());
+
+        // Riapertura con la stessa password: la valuta base resta quella scelta.
+        let text = std::fs::read_to_string(dir.join("keys.json")).expect("chiavi");
+        let keyring = Keyring::from_json(&text).expect("portachiavi");
+        let dek = keyring.unlock_password("password-lunga").expect("sblocco");
+        let reopened = Api::open(&vault, dek, Currency::EUR).expect("riapertura");
+        assert_eq!(reopened.currency_state().expect("stato valute").base, "USD");
+
+        std::fs::remove_dir_all(&dir).ok();
+    }
 
     #[test]
     fn export_bindings() {

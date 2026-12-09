@@ -58,6 +58,7 @@ import { SellSimulator } from "./screens/SellSimulator";
 import { Property } from "./screens/Property";
 import { BondLadder } from "./screens/BondLadder";
 import { Debts } from "./screens/Debts";
+import { FirstRun, type FirstRunFinishInput, type FirstRunStartInput } from "./screens/FirstRun";
 import { Settings } from "./screens/Settings";
 import { Import as ImportScreen } from "./screens/Import";
 
@@ -133,6 +134,8 @@ export function App({
   const [vaultState, setVaultState] = useState<{ exists: boolean; encrypted: boolean } | null>(
     null,
   );
+  // GLO-7: la cartella proposta al primo avvio arriva dal guscio desktop.
+  const [defaultFolder, setDefaultFolder] = useState("");
   const [newRecovery, setNewRecovery] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => initialTheme ?? readTheme());
@@ -187,6 +190,10 @@ export function App({
     if (!isDesktop()) return;
     void loadVaultState()
       .then(setVaultState)
+      .catch(() => undefined);
+    void desktop
+      .defaultDataDir()
+      .then(setDefaultFolder)
       .catch(() => undefined);
   }, []);
 
@@ -341,7 +348,35 @@ export function App({
     await refreshSecurity();
   };
 
+  const handleFirstRunStart = async ({ folder, password }: FirstRunStartInput) => {
+    const result = await desktop.firstRunStart({ folder, password });
+    setVaultState({ exists: true, encrypted: true });
+    return { recoveryKey: result.recovery_key, dataDir: result.data_dir };
+  };
+
+  const handleFirstRunFinish = async (input: FirstRunFinishInput) => {
+    const loaded = await desktop.firstRunFinish({
+      base_currency: input.baseCurrency,
+      account_name: input.accountName.length > 0 ? input.accountName : null,
+      account_kind: input.accountKind,
+    });
+    setBundle(loaded);
+    setUnlocked(true);
+    await refreshSecurity();
+  };
+
   if (!unlocked) {
+    // Senza archivio sul disco non si chiede una password che non esiste: si
+    // apre il primo avvio (GLO-7).
+    if (isDesktop() && vaultState?.exists === false) {
+      return (
+        <FirstRun
+          defaultFolder={defaultFolder}
+          onStart={handleFirstRunStart}
+          onFinish={handleFirstRunFinish}
+        />
+      );
+    }
     const enterDemo = async () => {
       try {
         setBundle(await loadBundle());

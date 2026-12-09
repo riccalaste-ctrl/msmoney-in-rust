@@ -7,6 +7,9 @@ import type { InvokeOptions } from "@tauri-apps/api/core";
 export const commands = {
 	vaultState: (options?: InvokeOptions) => __TAURI_INVOKE<VaultStateDto>("vault_state", undefined, options),
 	unlock: (password: string, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("unlock", { password }, options),
+	defaultDataDir: (options?: InvokeOptions) => __TAURI_INVOKE<string>("default_data_dir", undefined, options),
+	firstRunStart: (request: FirstRunStartRequest, options?: InvokeOptions) => __TAURI_INVOKE<FirstRunStartDto>("first_run_start", { request }, options),
+	firstRunFinish: (request: FirstRunFinishRequest, options?: InvokeOptions) => __TAURI_INVOKE<DemoBundle>("first_run_finish", { request }, options),
 	takeRecoveryKey: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("take_recovery_key", undefined, options),
 	importPreview: (request: ImportPreviewRequest, options?: InvokeOptions) => __TAURI_INVOKE<ImportPreviewDto>("import_preview", { request }, options),
 	importCommit: (request: ImportCommitRequest, options?: InvokeOptions) => __TAURI_INVOKE<ImportResultDto>("import_commit", { request }, options),
@@ -1374,6 +1377,27 @@ export type FirePathPointDto = {
 	p10: MoneyDto,
 	p90: MoneyDto,
 	survival: string,
+};
+
+/**  Primo avvio, passi 4-5: valuta di riferimento e primo conto. */
+export type FirstRunFinishRequest = {
+	base_currency: string,
+	account_name: string | null,
+	account_kind: string | null,
+};
+
+export type FirstRunStartDto = {
+	data_dir: string,
+	recovery_key: string,
+};
+
+/**
+ *  Primo avvio, passo 1-2: cartella e password. Crea l'archivio vuoto e
+ *  restituisce la chiave di recupero, che esiste solo dopo la creazione.
+ */
+export type FirstRunStartRequest = {
+	folder: string,
+	password: string,
 };
 
 /**  Confronto di un nodo del Sankey con il periodo precedente. */

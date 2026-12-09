@@ -1,6 +1,8 @@
 /** Storie che compongono la matrice visuale M1-05. */
 export const screenStories = [
   "schermate--accesso--base",
+  "schermate--primo-avvio",
+  "schermate--primo-avvio-chiave",
   "schermate--conti",
   "schermate--panoramica",
   "schermate--agenda",

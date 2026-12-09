@@ -15,6 +15,12 @@ const scales = [1, 1.5] as const;
  * schermata. Senza questa attesa la matrice fotografia il testo di caricamento
  * quando la macchina è sotto carico.
  */
+/**
+ * Storie fuori dal guscio: non hanno la barra di stato né il bundle della
+ * shell, quindi niente attesa di `data-bundle` e niente controllo del piè.
+ */
+const standalone = ["accesso", "primo-avvio"];
+
 const readySelectors: Record<string, string> = {
   "schermate--panoramica": '[data-quadro-ready="1"]',
   "schermate--quadro-vuoto": '[data-quadro-ready="1"]',
@@ -89,7 +95,8 @@ async function openStory(
   // date e saldi diversi dall'archivio. Le storie con un bundle proprio
   // (`initialBundle`) lo dichiarano con `data-bundle-fixed`; le storie senza
   // shell (accesso a parte) si riconoscono dalla pagina fuori dal guscio.
-  if (!story.includes("accesso")) {
+  const inShell = !standalone.some((name) => story.includes(name));
+  if (inShell) {
     await page
       .locator('[data-bundle="live"], [data-bundle-fixed="1"], .ed-page:not(.ed-page-embedded)')
       .first()
@@ -103,7 +110,7 @@ async function openStory(
   // Le animazioni di ingresso durano 200 ms; lo screenshot parte a layout fermo.
   await page.waitForTimeout(400);
 
-  if (!story.includes("accesso")) {
+  if (inShell) {
     const layout = await page.evaluate(() => {
       const footer = document.querySelector("footer");
       return {
