@@ -105,6 +105,9 @@ export const commands = {
 	setMifidBankHistory: (request: MifidBankHistoryDto, options?: InvokeOptions) => __TAURI_INVOKE<MifidBankHistoryDto>("set_mifid_bank_history", { request }, options),
 	mifidLive: (asOf: string, options?: InvokeOptions) => __TAURI_INVOKE<MifidLiveDto>("mifid_live", { asOf }, options),
 	mifidAdequacy: (request: MifidAdequacyRequest, options?: InvokeOptions) => __TAURI_INVOKE<MifidAdequacyDto>("mifid_adequacy", { request }, options),
+	profile: (request: ProfileRequest, options?: InvokeOptions) => __TAURI_INVOKE<ProfileDto>("profile", { request }, options),
+	profileSave: (request: ProfileRequest, options?: InvokeOptions) => __TAURI_INVOKE<ProfileDto>("profile_save", { request }, options),
+	profileHistory: (request: ProfileHistoryRequest, options?: InvokeOptions) => __TAURI_INVOKE<ProfileHistoryDto>("profile_history", { request }, options),
 	fireMonteCarlo: (request: FireMonteCarloRequest, options?: InvokeOptions) => __TAURI_INVOKE<FireMonteCarloDto>("fire_monte_carlo", { request }, options),
 	fireConfig: (options?: InvokeOptions) => __TAURI_INVOKE<FireMonteCarloRequest | null>("fire_config", undefined, options),
 	setFireConfig: (request: FireMonteCarloRequest, options?: InvokeOptions) => __TAURI_INVOKE<FireMonteCarloRequest>("set_fire_config", { request }, options),
@@ -2022,6 +2025,133 @@ export type MifidAdequacyRequest = {
 	knowledge_bonds: number,
 	knowledge_funds: number,
 	knowledge_complex: number,
+};
+
+/**  INV-11 — Una risposta al questionario: id della domanda e indice dell'opzione scelta (0–3). */
+export type ProfileAnswerDto = {
+	question_id: string,
+	option_index: number,
+};
+
+/**
+ *  INV-11 — Richiesta di profilo. Gli importi sono testi con virgola o
+ *  punto decimale; le risposte sono le 12 del questionario nella versione indicata.
+ */
+export type ProfileRequest = {
+	as_of: string,
+	questionnaire_version: number,
+	net_worth: string,
+	annual_income: string,
+	annual_expenses: string,
+	liquidity_reserve: string,
+	answers: ProfileAnswerDto[],
+};
+
+/**  INV-11 — Richiesta dello storico: la data serve al promemoria di rivalutazione annuale. */
+export type ProfileHistoryRequest = {
+	as_of: string,
+};
+
+/**  INV-11 — Un'opzione di una domanda del questionario. */
+export type ProfileQuestionOptionDto = {
+	text: string,
+	points: number,
+};
+
+/**  INV-11 — Una domanda del questionario, con testi dal motore: l'interfaccia rende i passi da qui, senza hard-codare domande né opzioni. */
+export type ProfileQuestionDto = {
+	id: string,
+	dimension: string,
+	dimension_label: string,
+	text: string,
+	options: ProfileQuestionOptionDto[],
+};
+
+/**  INV-11 — Punteggio di una dimensione (1–7) con i punti che lo compongono. */
+export type ProfileDimensionDto = {
+	key: string,
+	label: string,
+	points: number,
+	max_points: number,
+	score: number,
+};
+
+/**
+ *  INV-11 — Coerenza fra profilo e portafoglio reale. Descrive, non giudica:
+ *  nessuno stato è un «adatto/non adatto» e non ci sono indicazioni di
+ *  acquisto o vendita.
+ */
+export type ProfileCoherenceDto = {
+	/**  Volatilità annua effettiva, percentuale formattata; assente sotto 6 mesi di rendimenti. */
+	volatility: string | null,
+	/**  Fascia di volatilità compatibile col livello, percentuale formattata. */
+	volatility_band: string,
+	/**  `in_fascia`, `sopra_fascia`, `sotto_fascia` o `non_calcolabile`. */
+	volatility_state: string,
+	volatility_text: string,
+	/**  Peso azionario effettivo (INV-5), percentuale formattata; assente senza fetta `Azioni`. */
+	equity_weight: string | null,
+	/**  Peso azionario target del livello, percentuale formattata. */
+	equity_target: string,
+	/**  Scostamento effettivo − target, punti percentuali; assente senza peso. */
+	equity_drift: string | null,
+	/**  `in_linea`, `sopra`, `sotto`, `molto_sopra`, `molto_sotto` o `non_calcolabile`. */
+	allocation_state: string,
+	/**  `coerente`, `scostamenti` o `non_verificabile`. */
+	outcome: string,
+	text: string,
+};
+
+/**
+ *  INV-11 — Profilo investitore: questionario, punteggi per dimensione,
+ *  livello descrittivo, coerenza con volatilità e allocazione effettive.
+ *  Non contiene il giudizio di adeguatezza di `MifidAdequacyDto`: il profilo
+ *  descrive, non consiglia.
+ */
+export type ProfileDto = {
+	as_of: string,
+	questionnaire_version: number,
+	questions: ProfileQuestionDto[],
+	dimensions: ProfileDimensionDto[],
+	objective_label: string,
+	objective_cap: number,
+	knowledge_level: number,
+	profile_level: number,
+	profile_label: string,
+	/**  Fascia di volatilità compatibile col livello, percentuale formattata. */
+	volatility_band: string,
+	coherence: ProfileCoherenceDto,
+	client_score_raw: string,
+	client_components: MifidScoreComponentDto[],
+	target_allocation: MifidAllocationDto[],
+	max_theoretical_loss: MoneyDto | null,
+	max_loss_ratio: string | null,
+	loss_capacity: MoneyDto,
+	liquidity_months: string | null,
+	assumptions: string[],
+	missing: string[],
+	rule: string,
+	disclaimer: string,
+};
+
+/**  INV-11 — Una compilazione salvata: istantanea storica, non ricalcolata. */
+export type ProfileResponseDto = {
+	id: string,
+	questionnaire_version: number,
+	completed_on: string,
+	answers: ProfileAnswerDto[],
+	profile_level: number,
+	profile_label: string,
+};
+
+/**  INV-11 — Storico delle compilazioni e promemoria di rivalutazione annuale. */
+export type ProfileHistoryDto = {
+	latest: ProfileResponseDto | null,
+	responses: ProfileResponseDto[],
+	/**  Ultima compilazione + 12 mesi; assente senza compilazioni. */
+	next_review_on: string | null,
+	/**  Vero quando `as_of` raggiunge la prossima revisione. */
+	review_due: boolean,
 };
 
 /**  Riga di allocazione attuale/target. */

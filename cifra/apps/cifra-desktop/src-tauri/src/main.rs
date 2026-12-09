@@ -21,7 +21,8 @@ use cifra_api::{
     MifidAdequacyRequest, MifidBankHistoryDto, MifidHistoryDto, MifidLiveDto, MifidReportDto,
     MnyPreviewDto, MoneyDto, MonteCarloDto, MonteCarloRequest, NewAccountDto, NewInvoiceDto,
     NewTransaction,     PasswordChangeRequest, PolicyDeleteRequest, PolicySaveRequest, PriceImportOutcomeDto,
-    PriceImportRequest, PriceInputDto, RiskDto, RiskRequest, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
+    PriceImportRequest, PriceInputDto, ProfileDto, ProfileHistoryDto, ProfileHistoryRequest,
+    ProfileRequest, RiskDto, RiskRequest, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
     PropertyConfigDto, PropertyPortfolioDto, PropertyPortfolioRequest, ReconciliationDto,
     ReconciliationRequest, ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto,
     RecoveryUnlockRequest, RendicontiPreviewDto, ReportExportRequest, RuleInputDto,
@@ -1785,6 +1786,53 @@ fn mifid_adequacy(
 
 #[tauri::command]
 #[specta::specta]
+fn profile(
+    request: ProfileRequest,
+    session: State<'_, Session>,
+) -> Result<ProfileDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.profile(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn profile_save(
+    request: ProfileRequest,
+    session: State<'_, Session>,
+) -> Result<ProfileDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .profile_save(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn profile_history(
+    request: ProfileHistoryRequest,
+    session: State<'_, Session>,
+) -> Result<ProfileHistoryDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.profile_history(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
 async fn fire_monte_carlo(
     request: FireMonteCarloRequest,
     session: State<'_, Session>,
@@ -2235,6 +2283,9 @@ fn specta_builder() -> Builder<tauri::Wry> {
             set_mifid_bank_history,
             mifid_live,
             mifid_adequacy,
+            profile,
+            profile_save,
+            profile_history,
             fire_monte_carlo,
             fire_config,
             set_fire_config,

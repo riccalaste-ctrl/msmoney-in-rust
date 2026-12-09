@@ -20,13 +20,13 @@ use cifra_api::{
     MifidBankHistoryDto, MifidReportRequest, MonteCarloRequest, NewAccountDto, NewInvoiceDto,
     NewTransaction, PassiveIncomeRequest, PasswordChangeRequest, PayeeMergeRequest, PayeesRequest,
     PerformanceRequest, PolicyDeleteRequest, PolicySaveRequest, PortfolioRegisterRequest,
-    PriceImportRequest, PriceInputDto, PrivacyModeRequest, PropertyAnalysisRequest,
-    PropertyConfigDto, PropertyPortfolioRequest, RealizedRequest, ReconciliationRequest,
-    ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest, RiskRequest,
-    RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest, ScheduleDeleteRequest,
-    ScheduleRequest, ScheduleSetRequest, SecurityCardRequest, SecurityOperationInput,
-    SecurityOperationsRequest, SecurityVault, SellSimulatorRequest, UpdateTransaction,
-    VerifyPasswordRequest, YahooPriceImportRequest, YahooSeriesRequest,
+    PriceImportRequest, PriceInputDto, PrivacyModeRequest, ProfileHistoryRequest, ProfileRequest,
+    PropertyAnalysisRequest, PropertyConfigDto, PropertyPortfolioRequest, RealizedRequest,
+    ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest,
+    RiskRequest, RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest,
+    ScheduleDeleteRequest, ScheduleRequest, ScheduleSetRequest, SecurityCardRequest,
+    SecurityOperationInput, SecurityOperationsRequest, SecurityVault, SellSimulatorRequest,
+    UpdateTransaction, VerifyPasswordRequest, YahooPriceImportRequest, YahooSeriesRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -1093,6 +1093,98 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
             };
             match guard.mifid_adequacy(&request) {
                 Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/profile") => {
+            let request: ProfileRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.profile(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/profile/save") => {
+            let request: ProfileRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.profile_save(&request) {
+                Ok(report) => {
+                    if let Err(error) = guard.save() {
+                        return respond_error(&mut stream, error);
+                    }
+                    respond_json(&mut stream, 200, &report)
+                }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/profile/history") => {
+            let request: ProfileHistoryRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.profile_history(&request) {
+                Ok(history) => respond_json(&mut stream, 200, &history),
                 Err(error) => respond_error(&mut stream, error),
             }
         }
