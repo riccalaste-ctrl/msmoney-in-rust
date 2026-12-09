@@ -57,6 +57,7 @@ export const screenStories = [
   "schermate--rendiconti",
   "schermate--analisi",
   "schermate--pianificazione",
+  "schermate--decumulo",
   "schermate--impostazioni",
 ] as const;
 
@@ -136,6 +137,9 @@ export const allStories = [
   "schermate--previdenza-vuoto",
   "schermate--crediti-pieno",
   "schermate--crediti-vuoto",
+  "schermate--decumulo-pieno",
+  "schermate--decumulo-esaurimento",
+  "schermate--decumulo-vuoto",
   "schermate--profilo-pieno",
   "schermate--profilo-vuoto",
   "schermate--ribilanciamento-pieno",

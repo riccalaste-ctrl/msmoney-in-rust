@@ -398,6 +398,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // Il decumulo legge l'archivio e la configurazione FIRE salvata.
+      name: "decumulo",
+      testMatch: /decumulo\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       // I debiti leggono soltanto l'archivio.
       name: "debiti",
       testMatch: /debiti\.spec\.ts/,
