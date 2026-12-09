@@ -40,6 +40,7 @@ export const commands = {
 	risk: (request: RiskRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk", { request }, options),
 	riskPolicySave: (request: PolicySaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk_policy_save", { request }, options),
 	riskPolicyDelete: (request: PolicyDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk_policy_delete", { request }, options),
+	costs: (request: CostsRequest, options?: InvokeOptions) => __TAURI_INVOKE<CostsDto>("costs", { request }, options),
 	investmentIncome: (request: PassiveIncomeRequest, options?: InvokeOptions) => __TAURI_INVOKE<PassiveIncomeDto>("investment_income", { request }, options),
 	schedule: (request: ScheduleRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScheduleDto>("schedule", { request }, options),
 	scheduleSet: (request: ScheduleSetRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScheduleDto>("schedule_set", { request }, options),
@@ -955,6 +956,74 @@ export type ConversionResultDto = {
 	from_amount: MoneyDto,
 	to_amount: MoneyDto,
 	rate: string,
+};
+
+/**  Impatto composto su un orizzonte: finali lordo e netto, drag e costo semplice cumulato. */
+export type CompoundImpactDto = {
+	years: number,
+	gross_final: MoneyDto,
+	net_final: MoneyDto,
+	drag: MoneyDto,
+	simple_cumulative_cost: MoneyDto,
+};
+
+/**  Una riga della tavola dei costi: strumento, valore, TER e costo annuo. */
+export type CostLineDto = {
+	name: string,
+	value: MoneyDto,
+	/**  TER grezzo come frazione («0.0020»); assente senza TER. */
+	ter: string | null,
+	annual_cost: MoneyDto | null,
+	covered: boolean,
+};
+
+/**
+ *  INV-7 — Costi: TER, commissioni, bollo e impatto composto. Le frazioni
+ *  grezze sono stringhe; le percentuali formattate restano al client solo
+ *  come testo già pronto (`coverage`, `ter_weighted`).
+ */
+export type CostsDto = {
+	as_of: string,
+	base: string,
+	total_value: MoneyDto,
+	lines: CostLineDto[],
+	/**  TER medio ponderato solo sul valore coperto, assente senza TER. */
+	ter_weighted: string | null,
+	ter_annual_cost: MoneyDto,
+	/**  Quota del portafoglio coperta da un TER, percentuale formattata. */
+	coverage: string,
+	uncovered_value: MoneyDto,
+	fees_annual: MoneyDto,
+	fees_period_start: string,
+	fees_period_end: string,
+	fees_operations: number,
+	stamp_duty_base: MoneyDto,
+	stamp_duty: MoneyDto | null,
+	/**  Aliquota del bollo grezza; assente senza regola verificata. */
+	stamp_duty_rate: string | null,
+	/**  `verified`, `unverified` oppure `missing`: stato della regola fiscale. */
+	stamp_duty_status: string,
+	total_annual_cost: MoneyDto,
+	total_is_partial: boolean,
+	/**  Costo totale annuo noto / valore, frazione grezza; assente se nullo. */
+	annual_cost_rate: string | null,
+	impact: CompoundImpactDto[],
+	impact_absent_reason: string | null,
+	missing: string[],
+	empty: string | null,
+	rule: string,
+};
+
+/**
+ *  INV-7 — Richiesta costi. Il rendimento lordo è una frazione in testo
+ *  («0.05» = 5 %): vuoto significa che l'utente non l'ha scelto e la sezione
+ *  impatto composto resta assente. Il versamento annuo è in testo come gli
+ *  importi dei form (virgola dei centesimi); vuoto = 0 €.
+ */
+export type CostsRequest = {
+	as_of: string,
+	gross_return: string,
+	annual_contribution: string,
 };
 
 export type CurrencyRequest = {

@@ -12,9 +12,9 @@ use cifra_api::{
     BenchmarkComparisonRequest, BenchmarkDto, BenchmarkImportRequest, BenchmarkYahooRequest,
     BondLadderConfigDto, BondLadderDto, BondLadderPlanDto, BondLadderPlanRequest,
     BondLadderRequest, CashflowDto, CashflowRequest, CategoryRuleDto, ConversionInputDto,
-    ConversionOutcomeDto, CurrencyStateDto, DebtsDto, DebtsRequest, DemoBundle,
-    EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesDto, EnvelopesRequest, ExportFileDto,
-    FireMonteCarloDto, FireMonteCarloRequest, FxFetchResultDto, FxHistoryRequest,
+    ConversionOutcomeDto, CostsDto, CostsRequest, CurrencyStateDto, DebtsDto, DebtsRequest,
+    DemoBundle, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesDto, EnvelopesRequest,
+    ExportFileDto, FireMonteCarloDto, FireMonteCarloRequest, FxFetchResultDto, FxHistoryRequest,
     FxHistoryResultDto, FxRateInputDto, HistoryActionDto, ImportBatchDto, ImportMappingDto,
     ImportPreviewDto, ImportResultDto, ImportUndoResultDto, InsightSettingsDto,
     InsightSilenceRequest, InsightsDto, InsightsRequest, InvoicePayDto, MifidAdequacyDto,
@@ -721,6 +721,17 @@ fn risk(request: RiskRequest, session: State<'_, Session>) -> Result<RiskDto, St
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
     api.risk(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn costs(request: CostsRequest, session: State<'_, Session>) -> Result<CostsDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.costs(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -2159,6 +2170,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             risk,
             risk_policy_save,
             risk_policy_delete,
+            costs,
             investment_income,
             schedule,
             schedule_set,
