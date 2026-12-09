@@ -50,6 +50,7 @@ export default defineConfig({
         /performance\.spec\.ts/,
         /allocation\.spec\.ts/,
         /rischio\.spec\.ts/,
+        /costi\.spec\.ts/,
         /patrimonio\.spec\.ts/,
         /debiti\.spec\.ts/,
         /primo-avvio\.spec\.ts/,
@@ -315,6 +316,12 @@ export default defineConfig({
       name: "risk",
       testMatch: /rischio\.spec\.ts/,
       dependencies: ["mutations", "imports", "rules", "payees", "categories"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // I costi leggono soltanto: nessuna dipendenza dalle mutazioni.
+      name: "costs",
+      testMatch: /costi\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
