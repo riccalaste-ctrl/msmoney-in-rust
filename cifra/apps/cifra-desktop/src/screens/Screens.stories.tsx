@@ -18,6 +18,7 @@ import { PerformancePreview } from "./Performance";
 import { AllocationPreview } from "./Allocation";
 import { RiskPreview } from "./Risk";
 import { CostsPreview } from "./Costs";
+import { ProfilePreview } from "./Profile";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
 import { AnnualTaxPreview } from "./AnnualTax";
 import { RealizedPreview } from "./Realized";
@@ -48,6 +49,8 @@ import type {
   AllocationReportDto,
   RiskDto,
   CostsDto,
+  ProfileDto,
+  ProfileHistoryDto,
   AnnualTaxDto,
   DeclarationDto,
   DeclarationRowDto,
@@ -116,6 +119,7 @@ export const Performance = screenStory("portfolio", "portfolio-performance");
 export const Allocazione = screenStory("portfolio", "portfolio-allocation");
 export const Rischio = screenStory("portfolio", "portfolio-risk");
 export const Costi = screenStory("portfolio", "portfolio-costs");
+export const Profilo = screenStory("portfolio", "portfolio-profile");
 export const RedditoInvestimenti = screenStory("portfolio", "portfolio-income");
 export const Patrimonio = screenStory("wealth");
 export const Debiti = screenStory("debts");
@@ -2837,6 +2841,409 @@ const COSTS_EMPTY: CostsDto = {
 
 export const CostiPieno = () => <CostsPreview data={COSTS_REPORT} />;
 export const CostiVuoto = () => <CostsPreview data={COSTS_EMPTY} />;
+
+/**
+ * Profilo demo: risposte del golden DOMAIN §21.1 sul portafoglio demo
+ * (verifica live del verbale INV-11: livello 5 Bilanciato, volatilità 20,2 %
+ * sopra la fascia 13,0 %–17,0 %, peso azionario 63,1 % contro target 65,0 %,
+ * scostamento −1,9 pp, esito scostamenti). La riga Azioni della tavola
+ * riporta `current_weight` «63,0 %» (troncato): la pagina mostra il peso
+ * effettivo una sola volta, nella sezione Coerenza («63,1 %», arrotondato).
+ */
+const PROFILE_QUESTIONS: ProfileDto["questions"] = [
+  {
+    id: "q01",
+    dimension: "capacita",
+    dimension_label: "Capacità di sostenere perdite",
+    text: "Per quanto tempo puoi lasciare investito questo denaro senza averne bisogno?",
+    options: [
+      { text: "Meno di 1 anno", points: 0 },
+      { text: "1–3 anni", points: 1 },
+      { text: "3–10 anni", points: 2 },
+      { text: "Oltre 10 anni", points: 3 },
+    ],
+  },
+  {
+    id: "q02",
+    dimension: "capacita",
+    dimension_label: "Capacità di sostenere perdite",
+    text: "Quanti mesi di spese hai in liquidità disponibile?",
+    options: [
+      { text: "Meno di 1 mese", points: 0 },
+      { text: "1–3 mesi", points: 1 },
+      { text: "3–6 mesi", points: 2 },
+      { text: "Oltre 6 mesi", points: 3 },
+    ],
+  },
+  {
+    id: "q03",
+    dimension: "capacita",
+    dimension_label: "Capacità di sostenere perdite",
+    text: "Quale perdita sul patrimonio investito potresti sopportare senza cambiare i tuoi piani?",
+    options: [
+      { text: "Nessuna", points: 0 },
+      { text: "Fino al 10 %", points: 1 },
+      { text: "Fino al 25 %", points: 2 },
+      { text: "Oltre il 25 %", points: 3 },
+    ],
+  },
+  {
+    id: "q04",
+    dimension: "capacita",
+    dimension_label: "Capacità di sostenere perdite",
+    text: "Quanto è stabile il tuo reddito?",
+    options: [
+      { text: "Instabile o insufficiente", points: 0 },
+      { text: "Variabile", points: 1 },
+      { text: "Stabile", points: 2 },
+      { text: "Stabile, con risparmio regolare", points: 3 },
+    ],
+  },
+  {
+    id: "q05",
+    dimension: "propensione",
+    dimension_label: "Propensione al rischio",
+    text: "Se il tuo portafoglio perdesse il 10 % in un anno, cosa faresti?",
+    options: [
+      { text: "Venderei tutto", points: 0 },
+      { text: "Venderei in parte", points: 1 },
+      { text: "Terrei tutto", points: 2 },
+      { text: "Comprerei ancora", points: 3 },
+    ],
+  },
+  {
+    id: "q06",
+    dimension: "propensione",
+    dimension_label: "Propensione al rischio",
+    text: "E se perdesse il 20 %?",
+    options: [
+      { text: "Venderei tutto", points: 0 },
+      { text: "Venderei in parte", points: 1 },
+      { text: "Terrei tutto", points: 2 },
+      { text: "Comprerei ancora", points: 3 },
+    ],
+  },
+  {
+    id: "q07",
+    dimension: "propensione",
+    dimension_label: "Propensione al rischio",
+    text: "Quale coppia rendimento atteso / oscillazione sceglieresti?",
+    options: [
+      { text: "1 % con oscillazioni minime", points: 0 },
+      { text: "3 % con oscillazioni moderate", points: 1 },
+      { text: "5 % con oscillazioni ampie", points: 2 },
+      { text: "7 % o più, con oscillazioni anche forti", points: 3 },
+    ],
+  },
+  {
+    id: "q08",
+    dimension: "propensione",
+    dimension_label: "Propensione al rischio",
+    text: "In un calo dei mercati in passato, come ti sei comportato?",
+    options: [
+      { text: "Non ho mai investito", points: 0 },
+      { text: "Ho venduto", points: 1 },
+      { text: "Ho tenuto", points: 2 },
+      { text: "Ho comprato", points: 3 },
+    ],
+  },
+  {
+    id: "q09",
+    dimension: "conoscenza",
+    dimension_label: "Conoscenza ed esperienza",
+    text: "Quali strumenti hai già usato?",
+    options: [
+      { text: "Nessuno", points: 0 },
+      { text: "Conto deposito o obbligazioni", points: 1 },
+      { text: "Fondi o ETF", points: 2 },
+      { text: "Azioni o derivati", points: 3 },
+    ],
+  },
+  {
+    id: "q10",
+    dimension: "conoscenza",
+    dimension_label: "Conoscenza ed esperienza",
+    text: "Da quanti anni investi?",
+    options: [
+      { text: "Non ho mai investito", points: 0 },
+      { text: "Meno di 2 anni", points: 1 },
+      { text: "2–5 anni", points: 2 },
+      { text: "Oltre 5 anni", points: 3 },
+    ],
+  },
+  {
+    id: "q11",
+    dimension: "conoscenza",
+    dimension_label: "Conoscenza ed esperienza",
+    text: "Quali nozioni conosci?",
+    options: [
+      { text: "Nessuna", points: 0 },
+      { text: "Diversificazione", points: 1 },
+      { text: "Rischio/rendimento e inflazione", points: 2 },
+      { text: "Duration, volatilità, derivati", points: 3 },
+    ],
+  },
+  {
+    id: "q12",
+    dimension: "obiettivo",
+    dimension_label: "Obiettivo",
+    text: "Qual è l'obiettivo principale di questi investimenti?",
+    options: [
+      { text: "Preservazione", points: 0 },
+      { text: "Reddito", points: 1 },
+      { text: "Crescita", points: 2 },
+      { text: "Speculazione", points: 3 },
+    ],
+  },
+];
+
+const PROFILE_ASSUMPTIONS = [
+  "Punteggio cliente = minimo fra tolleranza dichiarata, capacità finanziaria, orizzonte, obiettivo e conoscenze. Scala 1–7: assunzione del motore, non SRI del KID.",
+  "Capacità finanziaria = 45% perdita sopportabile/patrimonio, 20% mesi di liquidità, 15% tasso di risparmio, 20% orizzonte. Soglie: 5/10/15/25/35/50%, 1/3/6/9/12 mesi e tasso di risparmio 0/10/20/30%.",
+  "Allocazione target per classe: 1) 10/85/5, 2) 20/75/5, 3) 35/60/5, 4) 50/45/5, 5) 65/30/5, 6) 80/15/5, 7) 95/0/5 (Azioni/Obbligazioni/Altro). Assunzione dichiarata.",
+  "Perdita teorica = perdita di scenario per classe di rischio (1%–100%) applicata ai valori reali; a orizzonte 0 è 0. Non è una perdita massima legale né una previsione.",
+  "Le classi di rischio degli strumenti derivano dall'anagrafica: asset_class, poi nome anagrafico solo per parole esplicite (azionario/obbligazionario/monetario), poi il tipo se sufficiente. Una classe non riconosciuta resta non classificata.",
+  "Riferimenti: Direttiva 2014/65/UE art. 25(2); Reg. delegato (UE) 2017/565 artt. 54–55; ESMA35-43-3172.",
+];
+
+const PROFILE_RULE =
+  "Questionario di autovalutazione in stile MiFID II, versione 1: 12 domande, 4 opzioni ciascuna (0–3 punti). Punteggio per dimensione = 1 + arrotondamento di (6 × punti / massimo), scala 1–7. Il livello del profilo è il minimo fra tolleranza (propensione), capacità finanziaria, orizzonte, obiettivo e conoscenze, calcolato dal motore MiFID esistente. Fasce di volatilità e soglie di scostamento sono assunzioni dichiarate del motore, non lo SRI del KID.";
+
+const PROFILE_DISCLAIMER =
+  "Autovalutazione, non valutazione di adeguatezza o appropriatezza svolta da un intermediario. Il profilo descrive, non consiglia: non contiene indicazioni di acquisto o vendita.";
+
+const PROFILE_REPORT: ProfileDto = {
+  as_of: "30/11/2026",
+  questionnaire_version: 1,
+  questions: PROFILE_QUESTIONS,
+  dimensions: [
+    { key: "capacita", label: "Capacità di sostenere perdite", points: 11, max_points: 12, score: 7 },
+    { key: "propensione", label: "Propensione al rischio", points: 8, max_points: 12, score: 5 },
+    { key: "conoscenza", label: "Conoscenza ed esperienza", points: 6, max_points: 9, score: 5 },
+  ],
+  objective_label: "Crescita",
+  objective_cap: 6,
+  knowledge_level: 3,
+  profile_level: 5,
+  profile_label: "Bilanciato",
+  volatility_band: "13,0%–17,0%",
+  coherence: {
+    volatility: "20,2%",
+    volatility_band: "13,0%–17,0%",
+    volatility_state: "sopra_fascia",
+    volatility_text:
+      "La volatilità storica del portafoglio è 20,2%; il profilo indica 13,0–17,0%. Valore sopra la fascia.",
+    equity_weight: "63,1%",
+    equity_target: "65,0%",
+    equity_drift: "-1,9%",
+    allocation_state: "in_linea",
+    outcome: "scostamenti",
+    text: "Il portafoglio si discosta dal profilo dichiarato sulle misure calcolabili: vedi i confronti sopra.",
+  },
+  client_score_raw: "6,4",
+  client_components: [
+    {
+      key: "capacita_perdita",
+      label: "Capacità di sopportare perdite",
+      score: 6,
+      detail: "95.430,76 € su patrimonio netto 190.861,53 €.",
+    },
+    {
+      key: "conoscenze",
+      label: "Conoscenze/esperienze",
+      score: 5,
+      detail: "media 2,25/4; tetto al profilo 5/7.",
+    },
+    {
+      key: "liquidita",
+      label: "Riserva di liquidità",
+      score: 7,
+      detail: "20,0 mesi di spese correnti.",
+    },
+    { key: "obiettivo", label: "Obiettivo dichiarato", score: 6, detail: "Crescita; tetto 6/7." },
+    { key: "orizzonte", label: "Orizzonte temporale", score: 7, detail: "20 anni dichiarati." },
+    {
+      key: "reddito",
+      label: "Reddito e risparmio",
+      score: 6,
+      detail: "reddito 32.000,00 € e spese 23.960,25 €: tasso di risparmio 25,1%.",
+    },
+    {
+      key: "tolleranza",
+      label: "Tolleranza al rischio dichiarata",
+      score: 5,
+      detail: "5/7, usata come tetto di volontà.",
+    },
+  ],
+  target_allocation: [
+    {
+      label: "Azioni",
+      current_weight: "63,0%",
+      target_weight: "65,0%",
+      current_value: PERFORMANCE_MONEY(1682100, "16.821,00 €"),
+      target_value: PERFORMANCE_MONEY(1733940, "17.339,40 €"),
+      drift: "-1,9%",
+    },
+    {
+      label: "Obbligazioni",
+      current_weight: "36,9%",
+      target_weight: "30,0%",
+      current_value: PERFORMANCE_MONEY(985500, "9.855,00 €"),
+      target_value: PERFORMANCE_MONEY(800280, "8.002,80 €"),
+      drift: "6,9%",
+    },
+    {
+      label: "Altro",
+      current_weight: "0,0%",
+      target_weight: "5,0%",
+      current_value: PERFORMANCE_MONEY(0, "0,00 €"),
+      target_value: PERFORMANCE_MONEY(133380, "1.333,80 €"),
+      drift: "-5,0%",
+    },
+  ],
+  max_theoretical_loss: PERFORMANCE_MONEY(806220, "8.062,20 €"),
+  max_loss_ratio: "30,2%",
+  loss_capacity: PERFORMANCE_MONEY(9543076, "95.430,76 €"),
+  liquidity_months: "20,0 mesi",
+  assumptions: PROFILE_ASSUMPTIONS,
+  missing: [],
+  rule: PROFILE_RULE,
+  disclaimer: PROFILE_DISCLAIMER,
+};
+
+const PROFILE_HISTORY: ProfileHistoryDto = {
+  latest: {
+    id: "profilo-2026-11-30",
+    questionnaire_version: 1,
+    completed_on: "30/11/2026",
+    answers: [3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2].map((option_index, index) => ({
+      question_id: `q${String(index + 1).padStart(2, "0")}`,
+      option_index,
+    })),
+    profile_level: 5,
+    profile_label: "Bilanciato",
+  },
+  responses: [
+    {
+      id: "profilo-2026-11-30",
+      questionnaire_version: 1,
+      completed_on: "30/11/2026",
+      answers: [3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2].map((option_index, index) => ({
+        question_id: `q${String(index + 1).padStart(2, "0")}`,
+        option_index,
+      })),
+      profile_level: 5,
+      profile_label: "Bilanciato",
+    },
+  ],
+  next_review_on: "30/11/2027",
+  review_due: false,
+};
+
+/**
+ * Profilo vuoto: questionario tutto a 0 (livello 1 Prudente) e portafoglio
+ * senza misure calcolabili — coerenza non verificabile, storico assente.
+ * Stato sintetico per la matrice visuale, non un golden del motore.
+ */
+const PROFILE_EMPTY: ProfileDto = {
+  ...PROFILE_REPORT,
+  dimensions: [
+    { key: "capacita", label: "Capacità di sostenere perdite", points: 0, max_points: 12, score: 1 },
+    { key: "propensione", label: "Propensione al rischio", points: 0, max_points: 12, score: 1 },
+    { key: "conoscenza", label: "Conoscenza ed esperienza", points: 0, max_points: 9, score: 1 },
+  ],
+  objective_label: "Preservazione",
+  objective_cap: 2,
+  knowledge_level: 0,
+  profile_level: 1,
+  profile_label: "Prudente",
+  volatility_band: "0,0%–3,0%",
+  coherence: {
+    volatility: null,
+    volatility_band: "0,0%–3,0%",
+    volatility_state: "non_calcolabile",
+    volatility_text: "Volatilità non calcolabile: meno di 6 mesi di rendimenti.",
+    equity_weight: null,
+    equity_target: "10,0%",
+    equity_drift: null,
+    allocation_state: "non_calcolabile",
+    outcome: "non_verificabile",
+    text: "Coerenza non verificabile: portafoglio vuoto o misure non calcolabili.",
+  },
+  client_score_raw: "1,0",
+  client_components: [
+    {
+      key: "capacita_perdita",
+      label: "Capacità di sopportare perdite",
+      score: 2,
+      detail: "0,00 € su patrimonio netto 190.861,53 €.",
+    },
+    {
+      key: "conoscenze",
+      label: "Conoscenze/esperienze",
+      score: 3,
+      detail: "media 0,00/4; tetto al profilo 3/7.",
+    },
+    {
+      key: "liquidita",
+      label: "Riserva di liquidità",
+      score: 7,
+      detail: "20,0 mesi di spese correnti.",
+    },
+    { key: "obiettivo", label: "Obiettivo dichiarato", score: 2, detail: "Preservazione; tetto 2/7." },
+    { key: "orizzonte", label: "Orizzonte temporale", score: 1, detail: "0 anni dichiarati." },
+    {
+      key: "reddito",
+      label: "Reddito e risparmio",
+      score: 6,
+      detail: "reddito 32.000,00 € e spese 23.960,25 €: tasso di risparmio 25,1%.",
+    },
+    {
+      key: "tolleranza",
+      label: "Tolleranza al rischio dichiarata",
+      score: 1,
+      detail: "1/7, usata come tetto di volontà.",
+    },
+  ],
+  target_allocation: [
+    {
+      label: "Azioni",
+      current_weight: "0,0%",
+      target_weight: "10,0%",
+      current_value: PERFORMANCE_MONEY(0, "0,00 €"),
+      target_value: PERFORMANCE_MONEY(0, "0,00 €"),
+      drift: "0,0%",
+    },
+    {
+      label: "Obbligazioni",
+      current_weight: "0,0%",
+      target_weight: "85,0%",
+      current_value: PERFORMANCE_MONEY(0, "0,00 €"),
+      target_value: PERFORMANCE_MONEY(0, "0,00 €"),
+      drift: "0,0%",
+    },
+    {
+      label: "Altro",
+      current_weight: "0,0%",
+      target_weight: "5,0%",
+      current_value: PERFORMANCE_MONEY(0, "0,00 €"),
+      target_value: PERFORMANCE_MONEY(0, "0,00 €"),
+      drift: "0,0%",
+    },
+  ],
+  max_theoretical_loss: null,
+  max_loss_ratio: null,
+  loss_capacity: PERFORMANCE_MONEY(0, "0,00 €"),
+  liquidity_months: "20,0 mesi",
+  missing: [
+    "Volatilità non calcolabile: meno di 6 mesi di rendimenti nel portafoglio.",
+    "Peso azionario non calcolabile: nessuna fetta «Azioni» nell'allocazione per classe.",
+    "Nessuna posizione valorizzata: l'allocazione non è calcolabile.",
+  ],
+};
+
+export const ProfiloPieno = () => <ProfilePreview data={PROFILE_REPORT} history={PROFILE_HISTORY} />;
+export const ProfiloVuoto = () => <ProfilePreview data={PROFILE_EMPTY} history={null} />;
 
 const INCOME_REPORT: PassiveIncomeDto = {
   trailing: money(320_000, "3.200,00 €"),
