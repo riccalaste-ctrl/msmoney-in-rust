@@ -37,7 +37,7 @@ API: `DebtsRequest`/`DebtsDto` (+ `DebtDto`, `DebtDetailDto`, `DebtInstallmentDt
 - `playwright test --project=debiti` → **4/4**: debiti e importi uguali alla risposta `POST /api/debts`, piano con le rate e le pagate del motore, estinzione e reset uguali agli esiti del motore, vuoto dichiarato.
 - `playwright test --project=a11y -g "schermate--debiti"` → **8/8**: axe senza violazioni serie o critiche, tastiera con focus visibile, reflow al 200%, landmark e nomi accessibili.
 - `playwright test --project=chromium -g "schermate--debiti rispetta" --update-snapshots` → **16 PNG** (light/dark × comoda/compatta × 1366×768 e 1920×1080 × scala 1×/1,5×), poi verde senza aggiornamento. Rigenerati anche i 16 PNG di `schermate--patrimonio`: la nuova voce di sidebar cambia quella pagina senza modificarla.
-- `playwright test --project=chromium` (matrice completa, 47 storie) → esito nel log; vedi sotto.
+- `playwright test --project=chromium` (matrice completa, 48 storie, 768 PNG) → **48/48 in una sola esecuzione**, 0 riferimenti mancanti (verbale della correzione in `docs/audit/m1-05-matrice-visiva.md`).
 - Scatti ispezionati a 1366×768 (chiaro e scuro compatto), 1920×1080 chiaro e vuoto compatto: nessuna riga tagliata, nessun titolo duplicato, totali leggibili, colonna importi a destra allineata sulla virgola. Numeri visti: residuo complessivo **166.724,03 €**, rata **1.016,39 €**, rate pagate **24/240**, interessi che restano **52.817,23 €**.
 
 ## Checklist `DESIGN_DIRECTION.md` §10
