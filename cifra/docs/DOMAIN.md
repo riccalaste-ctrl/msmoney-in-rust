@@ -264,3 +264,58 @@ Spese essenziali annuali 24.000,00 €, debiti residui 8.000,00 €, una polizza
 - premi annui = **300,00 €** (la polizza scaduta non entra); lacune = **2**
 
 Verifica indipendente: 5 × 24.000 = 120.000; 8.000 + 24.000 = 32.000; 32.000 − 20.000 = 12.000; premi 300,00; lacune 2 (invalidità e responsabilità civile).
+
+## 20. Costi e impatto composto (INV-7)
+La pagina risponde a «Quanto mi costa investire?» con i costi annui noti del portafoglio alla data e, quando l'utente sceglie un rendimento lordo ipotetico, con l'impatto composto su 10, 20 e 30 anni. Nessuna stima: gli strumenti senza TER sono esclusi da media ponderata e totale e dichiarati; il bollo è calcolato solo con una regola fiscale verificata (ADR 0006).
+
+Costo TER annuo per strumento:
+- costo TER annuo = valore × TER (§4), con arrotondamento half-even all'ultimo passaggio;
+- TER medio ponderato = Σ costo TER / Σ valore coperto, solo sul valore coperto; assente senza TER;
+- copertura TER = valore coperto / valore totale; il valore non coperto è esposto e il dettaglio è nei dati mancanti.
+
+Commissioni annue note:
+- somma delle commissioni registrate negli ultimi 12 mesi che terminano alla data, una sola volta per scrittura (`entry_id`), in valuta base alla data del movimento — la stessa somma di `period_performance.fees` sullo stesso intervallo;
+- il periodo è esposto (`fees_period`) e mostrato in pagina.
+
+Bollo:
+- base = valore dei prodotti finanziari alla data (stessa base di FIS-1); bollo = base × aliquota, solo con regola verificata;
+- senza regola verificata il bollo è assente, il totale annuo è dichiarato parziale e la riga è nei dati mancanti; il seed non verificato non è mai usato come imposta calcolata.
+
+Costo totale annuo noto = costo TER + commissioni + bollo (se presente). Costo annuo in frazione `c` = costo totale annuo noto / valore del portafoglio.
+
+Impatto composto (capitalizzazione annua, costi a fine anno; il costo è modellato come riduzione del rendimento annuo):
+- valore finale lordo: `V_lordo(n) = V0·(1+g)^n + C·((1+g)^n − 1)/g` se `g ≠ 0`, altrimenti `V0 + C·n`;
+- valore finale netto: `V_netto(n) = V0·(1+g−c)^n + C·((1+g−c)^n − 1)/(g−c)` se `g−c ≠ 0`, altrimenti `V0 + C·n`;
+- costo composto (drag) = `V_lordo(n) − V_netto(n)`;
+- costo semplice cumulato = costo annuo × `n`, solo come confronto didattico.
+- `V0` = valore attuale del portafoglio; `C` = versamento annuo futuro a fine anno (default 0 €); `g` = rendimento lordo ipotetico scelto dall'utente, senza default: se vuoto, la sezione impatto è assente con la spiegazione «scegli un rendimento lordo ipotetico». Etichetta fissa: «scenario simulato, non previsione».
+
+Fuori da questa voce: adeguamento all'inflazione, imposte sulle plusvalenze nell'impatto, IVAFE (resta in FIS-1), variazione del TER nel tempo, commissioni future (quelle note sono storiche: il loro inserimento in `c` è un'ipotesi dichiarata), suggerimenti su strumenti a basso costo.
+
+### Golden 20.1 — costi e impatto composto
+Portafoglio alla data, valuta base EUR, nessun versamento futuro (`C = 0`), rendimento lordo ipotizzato `g = 5,00 %` (ipotesi di esempio, non raccomandazione):
+
+| Strumento | Valore | TER | Costo TER annuo |
+|---|---:|---:|---:|
+| A — ETF azionario | 60.000,00 € | 0,20 % | 60.000 × 0,0020 = **120,00 €** |
+| B — ETF obbligazionario | 30.000,00 € | 0,10 % | 30.000 × 0,0010 = **30,00 €** |
+| C — Azione singola | 10.000,00 € | assente | — (non coperto) |
+| **Totale** | **100.000,00 €** | — | **150,00 €** |
+
+- Valore coperto: 90.000,00 €; **copertura TER = 90.000 / 100.000 = 90,00 %**.
+- **TER medio ponderato (sul coperto) = 150,00 / 90.000 = 0,1667 %**.
+- Commissioni annue note (ultimi 12 mesi, esempio): **45,00 €**.
+- Bollo: regola **non verificata** → **non disponibile** (nessun importo inventato).
+- Costo totale annuo noto: 150,00 + 45,00 = **195,00 €** (parziale, senza bollo); `c = 195 / 100.000 = 0,195 %`; rendimento netto `g − c = 4,805 %`.
+
+Impatto composto (`V0 = 100.000 €`, `g = 5,00 %`, `c = 0,195 %`, `C = 0`):
+
+| Orizzonte | Valore finale lordo | Valore finale netto | Costo composto (drag) | Costo semplice cumulato |
+|---:|---:|---:|---:|---:|
+| 10 anni | 162.889,46 € | 159.889,53 € | **2.999,93 €** (1,84 % del lordo) | 1.950,00 € |
+| 20 anni | 265.329,77 € | 255.646,61 € | **9.683,16 €** (3,65 % del lordo) | 3.900,00 € |
+| 30 anni | 432.194,24 € | 408.752,17 € | **23.442,07 €** (5,42 % del lordo) | 5.850,00 € |
+
+Passaggi (10 anni): `1,05^10 = 1,6288946…` → lordo `100.000 × 1,6288946 = 162.889,46 €`; `1,04805^10 = 1,5988953…` → netto `159.889,53 €`; drag `162.889,46 − 159.889,53 = 2.999,93 €`. Verifica indipendente in Python (Decimal, precisione 28, + controllo float): stessi valori al centesimo.
+
+**Ramo illustrativo con bollo verificato** (solo per mostrare l'effetto del cancello; non è il golden principale perché oggi la regola non è verificata): bollo `100.000 × 0,20 % = 200,00 €`; costo annuo `395,00 €`; `c = 0,395 %`; netto `4,605 %`; finali netti **156.864,42 € / 246.064,45 € / 385.987,57 €**; drag **6.025,05 € / 19.265,32 € / 46.206,67 €**.
