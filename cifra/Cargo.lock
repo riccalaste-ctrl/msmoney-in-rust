@@ -447,6 +447,7 @@ dependencies = [
  "cifra-domain",
  "cifra-money",
  "getrandom 0.2.17",
+ "proptest",
  "rand_chacha 0.3.1",
  "rand_core 0.6.4",
  "rust_decimal",
