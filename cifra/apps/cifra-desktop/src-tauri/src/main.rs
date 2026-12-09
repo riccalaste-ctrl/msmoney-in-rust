@@ -13,6 +13,7 @@ use cifra_api::{
     BondLadderConfigDto, BondLadderDto, BondLadderPlanDto, BondLadderPlanRequest,
     BondLadderRequest, CashflowDto, CashflowRequest, CategoryRuleDto, ConversionInputDto,
     ConversionOutcomeDto, CostsDto, CostsRequest, CreditsDto, CreditsRequest, CurrencyStateDto, DebtsDto, DebtsRequest,
+    DecumulationDto, DecumulationRequest,
     DemoBundle, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesDto, EnvelopesRequest,
     EvolutionDto, EvolutionRequest, ExportFileDto, FireMonteCarloDto, FireMonteCarloRequest,
     FxFetchResultDto, FxHistoryRequest,
@@ -892,6 +893,23 @@ fn credits(
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
     api.credits(&request).map_err(|error| error.to_string())
+}
+
+/// PIA-6 — Decumulo e pensione (piano di prelievo deterministico anno
+/// per anno con soglie di guardia, ordine di prelievo e confronto
+/// rendita vs capitale).
+#[tauri::command]
+#[specta::specta]
+fn decumulation(
+    request: DecumulationRequest,
+    session: State<'_, Session>,
+) -> Result<DecumulationDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.decumulation(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -2314,6 +2332,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             vehicles,
             pension,
             credits,
+            decumulation,
             annual_tax,
             realized,
             sell_simulator,

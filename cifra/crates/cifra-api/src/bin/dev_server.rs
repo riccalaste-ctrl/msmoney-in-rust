@@ -13,9 +13,9 @@ use cifra_api::{
     BondLadderRequest, BudgetRequest, BudgetSetRequest, CashflowRequest, CategoriesRequest,
     CategoryEssentialRequest, CategoryTagRequest, ComparisonRequest, ConversionInputDto,
     ConversionOutcomeDto, CostsRequest, CreditsRequest, DebtsRequest, DeclarationRequest,
-    DemoBundle, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesRequest, EvolutionRequest,
-    ExpensesRequest, FireMonteCarloRequest, FlowEntriesRequest, FlowsRequest, FxRateInputDto,
-    HistoryActionDto, ImportMappingDto, IncomeOverviewRequest, InsightSettingsDto,
+    DecumulationRequest, DemoBundle, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesRequest,
+    EvolutionRequest, ExpensesRequest, FireMonteCarloRequest, FlowEntriesRequest, FlowsRequest,
+    FxRateInputDto, HistoryActionDto, ImportMappingDto, IncomeOverviewRequest, InsightSettingsDto,
     InsightSilenceRequest, InsightsRequest, InvoicePayDto, LedgerSelectionRequest, LotsRequest,
     MifidAdequacyRequest, MifidBankHistoryDto, MifidReportRequest, MonteCarloRequest,
     NewAccountDto, NewInvoiceDto, NewTransaction, PassiveIncomeRequest, PasswordChangeRequest,
@@ -3037,6 +3037,35 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 }
             };
             match guard.credits(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/planning/decumulation") => {
+            let request: DecumulationRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.decumulation(&request) {
                 Ok(report) => respond_json(&mut stream, 200, &report),
                 Err(error) => respond_error(&mut stream, error),
             }

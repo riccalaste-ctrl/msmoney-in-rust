@@ -44,6 +44,8 @@ import type {
   PensionRequest,
   CreditsDto,
   CreditsRequest,
+  DecumulationDto,
+  DecumulationRequest,
   AnnualTaxDto,
   AnnualTaxRequest,
   DeclarationDto,
@@ -454,6 +456,13 @@ export async function pensionReport(request: PensionRequest): Promise<PensionDto
 export async function creditsReport(request: CreditsRequest): Promise<CreditsDto> {
   if (isDesktop()) return desktop.credits(request);
   return post<CreditsDto>("/api/wealth/credits", request);
+}
+
+export async function runDecumulation(
+  request: DecumulationRequest,
+): Promise<DecumulationDto> {
+  if (isDesktop()) return desktop.decumulation(request);
+  return post<DecumulationDto>("/api/planning/decumulation", request);
 }
 
 /**

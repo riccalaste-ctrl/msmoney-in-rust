@@ -46,6 +46,9 @@ export const commands = {
 	// PAT-8 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
 	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
 	credits: (request: CreditsRequest, options?: InvokeOptions) => __TAURI_INVOKE<CreditsDto>("credits", { request }, options),
+	// PIA-6 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	decumulation: (request: DecumulationRequest, options?: InvokeOptions) => __TAURI_INVOKE<DecumulationDto>("decumulation", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -3367,6 +3370,122 @@ export type CreditsDto = {
 	base: string,
 	credits: CreditDto[],
 	totals: CreditsTotalsDto,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**
+ * PIA-6 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+ * crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+ * Tipi speculari a `DecumulationRequest`/`DecumulationDto` in cifra-api.
+ */
+export type DecumulationRequest = {
+	as_of: string,
+	liquid: string | null,
+	invested: string | null,
+	pension: string | null,
+	annual_expenses: string,
+	pension_monthly: string | null,
+	pension_start_year: number | null,
+	net_return_percent: string,
+	inflation_percent: string,
+	horizon_years: number,
+	guard_high_percent: string,
+	guard_low_percent: string,
+	cut_percent: string,
+	boost_percent: string,
+	/** Ordine di prelievo fra i comparti ("liquid", "invested", "pension"); vuoto = ordine di default. */
+	order: string[],
+	annuity_rate_percent: string | null,
+	current_age: number | null,
+};
+
+/** PIA-6 — Importi per comparto (liquidità, investimenti, previdenza). */
+export type DecumulationBucketsDto = {
+	liquid: MoneyDto,
+	invested: MoneyDto,
+	pension: MoneyDto,
+};
+
+/** PIA-6 — Una riga del piano di decumulo: un anno, con tutti i valori intermedi. */
+export type DecumulationYearDto = {
+	year: number,
+	age: number | null,
+	start: MoneyDto,
+	target_spending: MoneyDto,
+	/** Tasso di prelievo obiettivo, come decimale grezzo; assente se il capitale di inizio anno è zero. */
+	withdrawal_rate: string | null,
+	/** "alto", "basso" o "nessuno". */
+	guardrail: string,
+	effective_spending: MoneyDto,
+	pension: MoneyDto,
+	need: MoneyDto,
+	total_return: MoneyDto,
+	withdrawal: MoneyDto,
+	withdrawal_by_bucket: DecumulationBucketsDto,
+	end: MoneyDto,
+	end_by_bucket: DecumulationBucketsDto,
+	shortfall: MoneyDto,
+};
+
+/** PIA-6 — Totali del piano di decumulo. */
+export type DecumulationTotalsDto = {
+	effective_spending_total: MoneyDto,
+	pension_total: MoneyDto,
+	withdrawal_total: MoneyDto,
+	return_total: MoneyDto,
+	final_capital: MoneyDto,
+	average_withdrawal: MoneyDto,
+	average_effective_spending: MoneyDto,
+	depletion_year: number | null,
+	guard_high_years: number,
+	guard_low_years: number,
+};
+
+/** PIA-6 — Confronto rendita vs capitale sullo stesso orizzonte. */
+export type DecumulationAnnuityDto = {
+	/** Tasso di rendita fornito dall'utente, come decimale grezzo. */
+	rate: string,
+	annual_annuity: MoneyDto,
+	average_withdrawal: MoneyDto,
+	average_effective_spending: MoneyDto,
+	final_capital: MoneyDto,
+	years_covered: number,
+};
+
+/** PIA-6 — Parametri effettivamente usati dal motore, restituiti alla UI. */
+export type DecumulationAssumptionsDto = {
+	liquid: MoneyDto,
+	invested: MoneyDto,
+	pension: MoneyDto,
+	/** Patrimonio netto alla data scelta. */
+	net_worth: MoneyDto,
+	/** Patrimonio netto meno i comparti prelevabili: escluso dal piano in v1. */
+	non_withdrawable: MoneyDto,
+	annual_expenses: MoneyDto,
+	pension_monthly: MoneyDto,
+	pension_start_year: number | null,
+	net_return_percent: string,
+	inflation_percent: string,
+	horizon_years: number,
+	guard_high_percent: string,
+	guard_low_percent: string,
+	cut_percent: string,
+	boost_percent: string,
+	order: string[],
+	annuity_rate_percent: string | null,
+	current_age: number | null,
+};
+
+/** PIA-6 — Decumulo e pensione: piano di prelievo deterministico anno per anno con soglie di guardia, ordine di prelievo e confronto rendita vs capitale. */
+export type DecumulationDto = {
+	as_of: string,
+	base: string,
+	years: DecumulationYearDto[],
+	totals: DecumulationTotalsDto,
+	annuity: DecumulationAnnuityDto | null,
+	assumptions: DecumulationAssumptionsDto,
 	rule: string,
 	missing: string[],
 	empty: boolean,

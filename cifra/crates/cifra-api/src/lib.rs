@@ -3960,6 +3960,137 @@ pub struct CreditsDto {
     pub empty: bool,
 }
 
+/// PIA-6 — Richiesta del piano di decumulo. Gli importi e le percentuali
+/// sono testi (come in `FireMonteCarloRequest`); le percentuali sono in
+/// punti ("4" = 4 %). I comparti, la pensione e l'età assenti (`None` o
+/// testo vuoto) sono precompilati dall'archivio: liquidità e investimenti
+/// dal patrimonio netto, previdenza dai totali di PAT-5, pensione ed età
+/// da `fire_config`.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct DecumulationRequest {
+    pub as_of: String,
+    pub liquid: Option<String>,
+    pub invested: Option<String>,
+    pub pension: Option<String>,
+    pub annual_expenses: String,
+    pub pension_monthly: Option<String>,
+    pub pension_start_year: Option<u32>,
+    pub net_return_percent: String,
+    pub inflation_percent: String,
+    pub horizon_years: u32,
+    pub guard_high_percent: String,
+    pub guard_low_percent: String,
+    pub cut_percent: String,
+    pub boost_percent: String,
+    /// Ordine di prelievo fra i comparti ("liquid", "invested",
+    /// "pension"); vuoto = ordine di default.
+    pub order: Vec<String>,
+    pub annuity_rate_percent: Option<String>,
+    pub current_age: Option<u32>,
+}
+
+/// PIA-6 — Importi per comparto (liquidità, investimenti, previdenza).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct DecumulationBucketsDto {
+    pub liquid: MoneyDto,
+    pub invested: MoneyDto,
+    pub pension: MoneyDto,
+}
+
+/// PIA-6 — Una riga del piano di decumulo: un anno, con tutti i valori
+/// intermedi. Il tasso di prelievo è un decimale grezzo; assente se il
+/// capitale di inizio anno è zero.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct DecumulationYearDto {
+    pub year: u32,
+    pub age: Option<u32>,
+    pub start: MoneyDto,
+    pub target_spending: MoneyDto,
+    pub withdrawal_rate: Option<String>,
+    /// "alto", "basso" o "nessuno".
+    pub guardrail: String,
+    pub effective_spending: MoneyDto,
+    pub pension: MoneyDto,
+    pub need: MoneyDto,
+    pub total_return: MoneyDto,
+    pub withdrawal: MoneyDto,
+    pub withdrawal_by_bucket: DecumulationBucketsDto,
+    pub end: MoneyDto,
+    pub end_by_bucket: DecumulationBucketsDto,
+    pub shortfall: MoneyDto,
+}
+
+/// PIA-6 — Totali del piano di decumulo.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct DecumulationTotalsDto {
+    pub effective_spending_total: MoneyDto,
+    pub pension_total: MoneyDto,
+    pub withdrawal_total: MoneyDto,
+    pub return_total: MoneyDto,
+    pub final_capital: MoneyDto,
+    pub average_withdrawal: MoneyDto,
+    pub average_effective_spending: MoneyDto,
+    pub depletion_year: Option<u32>,
+    pub guard_high_years: u32,
+    pub guard_low_years: u32,
+}
+
+/// PIA-6 — Confronto rendita vs capitale sullo stesso orizzonte.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct DecumulationAnnuityDto {
+    /// Tasso di rendita fornito dall'utente, come decimale grezzo.
+    pub rate: String,
+    pub annual_annuity: MoneyDto,
+    pub average_withdrawal: MoneyDto,
+    pub average_effective_spending: MoneyDto,
+    pub final_capital: MoneyDto,
+    pub years_covered: u32,
+}
+
+/// PIA-6 — Parametri effettivamente usati dal motore, restituiti alla UI
+/// così che la pagina mostri le ipotesi senza ricalcolarle.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct DecumulationAssumptionsDto {
+    pub liquid: MoneyDto,
+    pub invested: MoneyDto,
+    pub pension: MoneyDto,
+    /// Patrimonio netto alla data scelta.
+    pub net_worth: MoneyDto,
+    /// Patrimonio netto meno i comparti prelevabili (immobili, veicoli,
+    /// crediti, altri beni, meno passività): escluso dal piano in v1.
+    pub non_withdrawable: MoneyDto,
+    pub annual_expenses: MoneyDto,
+    pub pension_monthly: MoneyDto,
+    pub pension_start_year: Option<u32>,
+    pub net_return_percent: String,
+    pub inflation_percent: String,
+    pub horizon_years: u32,
+    pub guard_high_percent: String,
+    pub guard_low_percent: String,
+    pub cut_percent: String,
+    pub boost_percent: String,
+    pub order: Vec<String>,
+    pub annuity_rate_percent: Option<String>,
+    pub current_age: Option<u32>,
+}
+
+/// PIA-6 — Decumulo e pensione: piano di prelievo deterministico anno
+/// per anno con soglie di guardia, ordine di prelievo e confronto
+/// rendita vs capitale. Etichetta fissa: "Scenario simulato, non
+/// previsione" (responsabilità della UI).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct DecumulationDto {
+    pub as_of: String,
+    pub base: String,
+    pub years: Vec<DecumulationYearDto>,
+    pub totals: DecumulationTotalsDto,
+    pub annuity: Option<DecumulationAnnuityDto>,
+    pub assumptions: DecumulationAssumptionsDto,
+    pub rule: String,
+    pub missing: Vec<String>,
+    pub empty: bool,
+}
+
 /// Rata del piano di ammortamento.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct InstallmentDto {
@@ -11114,29 +11245,31 @@ impl Api {
     /// dichiara in `missing` e PAT-5 non la scrive. Nessuna rivalutazione
     /// legale calcolata (D3); versamenti, rendimento e costi del fondo e
     /// contributi pubblici non hanno fonte dati in v1 (D5).
+    /// D4: lettura sola da `fire_config` della stima di pensione pubblica
+    /// inserita dall'utente; una stima non interpretabile o non positiva
+    /// equivale a «non inserita» (il motore lo dichiara in `missing`) e
+    /// non fa fallire la lettura della pagina. Usata da `pension` (PAT-5)
+    /// e da `decumulation` (PIA-6).
+    fn public_pension_from_fire_config(&self) -> Result<Option<PublicPensionEstimate>, ApiError> {
+        let Some(config) = self.fire_config()? else {
+            return Ok(None);
+        };
+        let monthly = parse_decimal_text(&config.pension_monthly, "pensione mensile")
+            .ok()
+            .and_then(|value| Money::from_major(value, self.base, RoundingPolicy::HalfEven).ok());
+        Ok(match monthly {
+            Some(monthly) if monthly.minor() > 0 => Some(PublicPensionEstimate {
+                monthly,
+                from_age: config.pension_age,
+            }),
+            _ => None,
+        })
+    }
+
     pub fn pension(&self, request: &PensionRequest) -> Result<PensionDto, ApiError> {
         let as_of = parse_date(&request.as_of)?;
         let valuations = self.store.valuations()?;
-        // D4: lettura sola da `fire_config`; una stima non interpretabile
-        // o non positiva equivale a «non inserita» (il motore lo dichiara
-        // in `missing`) e non fa fallire la lettura della pagina.
-        let public_pension = match self.fire_config()? {
-            Some(config) => {
-                let monthly = parse_decimal_text(&config.pension_monthly, "pensione mensile")
-                    .ok()
-                    .and_then(|value| {
-                        Money::from_major(value, self.base, RoundingPolicy::HalfEven).ok()
-                    });
-                match monthly {
-                    Some(monthly) if monthly.minor() > 0 => Some(PublicPensionEstimate {
-                        monthly,
-                        from_age: config.pension_age,
-                    }),
-                    _ => None,
-                }
-            }
-            None => None,
-        };
+        let public_pension = self.public_pension_from_fire_config()?;
         let report = analyze_pension(&valuations, as_of, self.base, public_pension)?;
         let decimal = |value: Option<Decimal>| value.map(|item| item.to_string());
         let holding_dto = |holding: &cifra_plan::RetirementHolding| RetirementHoldingDto {
@@ -11241,6 +11374,237 @@ impl Api {
             },
             rule: report.rule.to_string(),
             missing: report.missing.clone(),
+            empty: report.empty,
+        })
+    }
+
+    /// PIA-6 — Decumulo e pensione: piano di prelievo deterministico anno
+    /// per anno con soglie di guardia, ordine di prelievo e confronto
+    /// rendita vs capitale. I comparti assenti sono precompilati
+    /// dall'archivio (E1: liquidità e investimenti dal patrimonio netto,
+    /// previdenza dai totali di PAT-5); la pensione assente è letta da
+    /// `fire_config` (E3). La differenza fra patrimonio netto e somma dei
+    /// comparti è dichiarata in `missing` con l'importo (E1).
+    pub fn decumulation(&self, request: &DecumulationRequest) -> Result<DecumulationDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let net_worth = engine::net_worth(&self.store, as_of, self.base)?;
+        let valuations = self.store.valuations()?;
+        let config = self.fire_config()?;
+        let public_pension = self.public_pension_from_fire_config()?;
+        let pension_report = analyze_pension(&valuations, as_of, self.base, public_pension)?;
+        let optional_money =
+            |value: &Option<String>, label: &str| -> Result<Option<Money>, ApiError> {
+                match value {
+                    Some(text) if !text.trim().is_empty() => {
+                        Ok(Some(parse_money_text(text, label, self.base)?))
+                    }
+                    _ => Ok(None),
+                }
+            };
+        let liquid = optional_money(&request.liquid, "liquidità")?.unwrap_or(net_worth.liquid);
+        let invested =
+            optional_money(&request.invested, "investimenti")?.unwrap_or(net_worth.invested);
+        let pension_bucket = optional_money(&request.pension, "previdenza")?
+            .unwrap_or(pension_report.totals.current);
+        let compartments_total = liquid.checked_add(invested)?.checked_add(pension_bucket)?;
+        let non_withdrawable = net_worth.net.checked_sub(compartments_total)?;
+        let annual_expenses = parse_money_text(
+            &request.annual_expenses,
+            "spesa annua desiderata",
+            self.base,
+        )?;
+        // Pensione: esplicita nella richiesta, altrimenti da `fire_config`
+        // (mensile e anno di inizio ricavato dalle età, minimo anno 1).
+        let config_pension = config.as_ref().and_then(|config| {
+            parse_decimal_text(&config.pension_monthly, "pensione mensile")
+                .ok()
+                .and_then(|value| {
+                    Money::from_major(value, self.base, RoundingPolicy::HalfEven).ok()
+                })
+                .filter(|monthly| monthly.minor() > 0)
+                .map(|monthly| {
+                    let start_year = config.pension_age.saturating_sub(config.current_age).max(1);
+                    (monthly, start_year)
+                })
+        });
+        let pension_monthly = optional_money(&request.pension_monthly, "pensione mensile")?
+            .unwrap_or_else(|| {
+                config_pension
+                    .as_ref()
+                    .map_or(Money::zero(self.base), |(monthly, _)| *monthly)
+            });
+        let pension_start_year = request
+            .pension_start_year
+            .or_else(|| config_pension.as_ref().map(|(_, start_year)| *start_year));
+        let pension_start_year = if pension_monthly.minor() > 0 {
+            pension_start_year
+        } else {
+            None
+        };
+        let current_age = request
+            .current_age
+            .or_else(|| config.as_ref().map(|config| config.current_age));
+        let percent = |text: &str, label: &str| -> Result<Decimal, ApiError> {
+            Ok(parse_decimal_text(text, label)? / Decimal::from(100))
+        };
+        let net_return = percent(&request.net_return_percent, "rendimento netto atteso")?;
+        let inflation = percent(&request.inflation_percent, "inflazione attesa")?;
+        let guard_high = percent(&request.guard_high_percent, "soglia di guardia alta")?;
+        let guard_low = percent(&request.guard_low_percent, "soglia di guardia bassa")?;
+        let cut = percent(&request.cut_percent, "taglio di spesa")?;
+        let boost = percent(&request.boost_percent, "aumento di spesa")?;
+        let annuity_rate = match &request.annuity_rate_percent {
+            Some(text) if !text.trim().is_empty() => Some(percent(text, "tasso di rendita")?),
+            _ => None,
+        };
+        let order = if request.order.is_empty() {
+            [
+                cifra_plan::Bucket::Liquid,
+                cifra_plan::Bucket::Invested,
+                cifra_plan::Bucket::Pension,
+            ]
+        } else {
+            let mut parsed = Vec::with_capacity(3);
+            for key in &request.order {
+                parsed.push(match key.as_str() {
+                    "liquid" => cifra_plan::Bucket::Liquid,
+                    "invested" => cifra_plan::Bucket::Invested,
+                    "pension" => cifra_plan::Bucket::Pension,
+                    _ => {
+                        return Err(ApiError::Invalid(format!(
+                            "comparto sconosciuto nell'ordine di prelievo: {key}"
+                        )));
+                    }
+                });
+            }
+            match <[cifra_plan::Bucket; 3]>::try_from(parsed) {
+                Ok(order) => order,
+                Err(_) => {
+                    return Err(ApiError::Invalid(
+                        "l'ordine di prelievo deve contenere i tre comparti".into(),
+                    ));
+                }
+            }
+        };
+        let params = cifra_plan::DecumulationParams {
+            buckets: cifra_plan::BucketAmounts {
+                liquid,
+                invested,
+                pension: pension_bucket,
+            },
+            annual_expenses,
+            pension_monthly,
+            pension_start_year,
+            net_return,
+            inflation,
+            horizon_years: request.horizon_years,
+            guard_high,
+            guard_low,
+            cut,
+            boost,
+            order,
+            annuity_rate,
+            current_age,
+            base: self.base,
+        };
+        let report = cifra_plan::plan_decumulation(&params)?;
+        let decimal = |value: Option<Decimal>| value.map(|item| item.to_string());
+        let buckets = |amounts: &cifra_plan::BucketAmounts| DecumulationBucketsDto {
+            liquid: MoneyDto::from(&amounts.liquid),
+            invested: MoneyDto::from(&amounts.invested),
+            pension: MoneyDto::from(&amounts.pension),
+        };
+        let mut missing = report.missing.clone();
+        // E1: la parte di patrimonio non prelevabile in v1, con l'importo.
+        // Se i comparti indicati superano il patrimonio netto, lo si
+        // dichiara invece di mostrare un importo negativo.
+        if non_withdrawable.minor() >= 0 {
+            missing.push(format!(
+                "Di cui non prelevabile in v1: {} (immobili, veicoli, crediti, altri beni, meno passività). Le rate dei debiti non sono sottratte dal piano: inserirle nella spesa annua desiderata.",
+                money_text(&non_withdrawable)
+            ));
+        } else {
+            let excess = compartments_total.checked_sub(net_worth.net)?;
+            missing.push(format!(
+                "I comparti indicati superano il patrimonio netto di {}: verificare gli importi inseriti.",
+                money_text(&excess)
+            ));
+        }
+        Ok(DecumulationDto {
+            as_of: format_date(as_of),
+            base: self.base.code().to_string(),
+            years: report
+                .years
+                .iter()
+                .map(|year| DecumulationYearDto {
+                    year: year.year,
+                    age: year.age,
+                    start: MoneyDto::from(&year.start),
+                    target_spending: MoneyDto::from(&year.target_spending),
+                    withdrawal_rate: decimal(year.withdrawal_rate),
+                    guardrail: year.guardrail.key().to_string(),
+                    effective_spending: MoneyDto::from(&year.effective_spending),
+                    pension: MoneyDto::from(&year.pension),
+                    need: MoneyDto::from(&year.need),
+                    total_return: MoneyDto::from(&year.total_return),
+                    withdrawal: MoneyDto::from(&year.withdrawal),
+                    withdrawal_by_bucket: buckets(&year.withdrawal_by_bucket),
+                    end: MoneyDto::from(&year.end),
+                    end_by_bucket: buckets(&year.end_by_bucket),
+                    shortfall: MoneyDto::from(&year.shortfall),
+                })
+                .collect(),
+            totals: DecumulationTotalsDto {
+                effective_spending_total: MoneyDto::from(&report.totals.effective_spending_total),
+                pension_total: MoneyDto::from(&report.totals.pension_total),
+                withdrawal_total: MoneyDto::from(&report.totals.withdrawal_total),
+                return_total: MoneyDto::from(&report.totals.return_total),
+                final_capital: MoneyDto::from(&report.totals.final_capital),
+                average_withdrawal: MoneyDto::from(&report.totals.average_withdrawal),
+                average_effective_spending: MoneyDto::from(
+                    &report.totals.average_effective_spending,
+                ),
+                depletion_year: report.totals.depletion_year,
+                guard_high_years: report.totals.guard_high_years,
+                guard_low_years: report.totals.guard_low_years,
+            },
+            annuity: report
+                .annuity
+                .as_ref()
+                .map(|annuity| DecumulationAnnuityDto {
+                    rate: annuity.rate.to_string(),
+                    annual_annuity: MoneyDto::from(&annuity.annual_annuity),
+                    average_withdrawal: MoneyDto::from(&annuity.average_withdrawal),
+                    average_effective_spending: MoneyDto::from(&annuity.average_effective_spending),
+                    final_capital: MoneyDto::from(&annuity.final_capital),
+                    years_covered: annuity.years_covered,
+                }),
+            assumptions: DecumulationAssumptionsDto {
+                liquid: MoneyDto::from(&liquid),
+                invested: MoneyDto::from(&invested),
+                pension: MoneyDto::from(&pension_bucket),
+                net_worth: MoneyDto::from(&net_worth.net),
+                non_withdrawable: MoneyDto::from(&non_withdrawable),
+                annual_expenses: MoneyDto::from(&annual_expenses),
+                pension_monthly: MoneyDto::from(&pension_monthly),
+                pension_start_year,
+                net_return_percent: request.net_return_percent.clone(),
+                inflation_percent: request.inflation_percent.clone(),
+                horizon_years: request.horizon_years,
+                guard_high_percent: request.guard_high_percent.clone(),
+                guard_low_percent: request.guard_low_percent.clone(),
+                cut_percent: request.cut_percent.clone(),
+                boost_percent: request.boost_percent.clone(),
+                order: params
+                    .order
+                    .iter()
+                    .map(|bucket| bucket.key().to_string())
+                    .collect(),
+                annuity_rate_percent: request.annuity_rate_percent.clone(),
+                current_age,
+            },
+            rule: report.rule.to_string(),
+            missing,
             empty: report.empty,
         })
     }
@@ -23939,5 +24303,192 @@ mod rebalance_api_tests {
             credits.totals.current.minor,
             wealth.net_worth.other_assets.minor - 800_000
         );
+    }
+
+    fn decumulation_request_for_test() -> DecumulationRequest {
+        DecumulationRequest {
+            as_of: "2026-11-30".into(),
+            liquid: Some("30000".into()),
+            invested: Some("240000".into()),
+            pension: Some("30000".into()),
+            annual_expenses: "24000".into(),
+            pension_monthly: Some("1500".into()),
+            pension_start_year: Some(6),
+            net_return_percent: "4".into(),
+            inflation_percent: "2".into(),
+            horizon_years: 30,
+            guard_high_percent: "6".into(),
+            guard_low_percent: "3".into(),
+            cut_percent: "10".into(),
+            boost_percent: "10".into(),
+            order: vec!["liquid".into(), "invested".into(), "pension".into()],
+            annuity_rate_percent: Some("5".into()),
+            current_age: None,
+        }
+    }
+
+    /// PIA-6 — il golden §3.1 (verificato in Python) passa dall'API con
+    /// i comparti espliciti; le ipotesi effettive sono restituite.
+    #[test]
+    fn decumulation_matches_golden_a_via_api() {
+        let api = Api::new(
+            Store::in_memory(cifra_crypto::SecretKey::from_bytes([91_u8; 32])).unwrap(),
+            Currency::EUR,
+        );
+        let plan = api.decumulation(&decumulation_request_for_test()).unwrap();
+        assert!(!plan.empty);
+        assert_eq!(plan.years.len(), 30);
+        assert_eq!(plan.years[0].effective_spending.minor, 2_160_000);
+        assert_eq!(plan.years[0].end.minor, 29_040_000);
+        assert_eq!(plan.years[5].pension.minor, 1_987_345);
+        assert_eq!(plan.years[5].need.minor, 397_470);
+        assert_eq!(plan.years[29].end.minor, 44_516_388);
+        assert_eq!(plan.totals.final_capital.minor, 44_516_388);
+        assert_eq!(plan.totals.withdrawal_total.minor, 23_971_779);
+        assert_eq!(plan.totals.average_withdrawal.minor, 799_059);
+        assert_eq!(plan.totals.depletion_year, None);
+        assert_eq!(plan.totals.guard_high_years, 30);
+        let annuity = plan.annuity.as_ref().unwrap();
+        assert_eq!(annuity.annual_annuity.minor, 1_500_000);
+        assert_eq!(annuity.years_covered, 30);
+        assert_eq!(plan.assumptions.liquid.minor, 3_000_000);
+        assert_eq!(plan.assumptions.invested.minor, 24_000_000);
+        assert_eq!(plan.assumptions.pension.minor, 3_000_000);
+        assert_eq!(plan.assumptions.net_worth.minor, 0);
+        // Archivio vuoto ma comparti espliciti: i comparti superano il
+        // patrimonio netto e lo si dichiara.
+        assert!(plan
+            .missing
+            .iter()
+            .any(|line| line.contains("superano il patrimonio netto")));
+        assert!(plan.rule.contains("soglie di guardia"));
+    }
+
+    /// PIA-6, E1 — con i comparti assenti, liquidità e investimenti
+    /// vengono dal patrimonio netto e la previdenza dai totali di PAT-5;
+    /// la parte non prelevabile è dichiarata con l'importo.
+    #[test]
+    fn decumulation_defaults_come_from_vault() {
+        let mut store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([92_u8; 32])).unwrap();
+        let date = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
+        for (kind, label, minor) in [
+            (
+                cifra_domain::ValuationKind::Property,
+                "Casa di proprietà",
+                28_500_000,
+            ),
+            (
+                cifra_domain::ValuationKind::Vehicle,
+                "Auto familiare",
+                1_450_000,
+            ),
+            (cifra_domain::ValuationKind::Tfr, "TFR maturato", 1_800_000),
+        ] {
+            store
+                .insert_valuation(&cifra_domain::AssetValuation::new(
+                    kind,
+                    label,
+                    date,
+                    Money::from_minor(minor, Currency::EUR),
+                ))
+                .unwrap();
+        }
+        let api = Api::new(store, Currency::EUR);
+        let mut request = decumulation_request_for_test();
+        request.liquid = None;
+        request.invested = None;
+        request.pension = None;
+        request.pension_monthly = None;
+        request.pension_start_year = None;
+        let plan = api.decumulation(&request).unwrap();
+        assert_eq!(plan.assumptions.liquid.minor, 0);
+        assert_eq!(plan.assumptions.invested.minor, 0);
+        // Previdenza: il TFR corrente (PAT-5).
+        assert_eq!(plan.assumptions.pension.minor, 1_800_000);
+        // Patrimonio netto: Casa + Auto + TFR = 317.500,00 €.
+        assert_eq!(plan.assumptions.net_worth.minor, 31_750_000);
+        // Non prelevabile: 317.500 − 18.000 = 299.500,00 €.
+        assert_eq!(plan.assumptions.non_withdrawable.minor, 29_950_000);
+        assert!(plan
+            .missing
+            .iter()
+            .any(|line| line.contains("299.500,00") && line.contains("non prelevabile")));
+        // Senza `fire_config` la pensione è assente e lo si dichiara.
+        assert!(plan
+            .missing
+            .iter()
+            .any(|line| line.contains("Pensione pubblica stimata non inserita")));
+        assert_eq!(plan.totals.pension_total.minor, 0);
+    }
+
+    /// Configurazione FIRE di prova (copia di `fire_request_for_test` di
+    /// `mod tests`, non visibile da questo modulo): 1.000 €/mese di
+    /// pensione da 67 anni, età corrente 40.
+    fn fire_config_with_pension() -> FireMonteCarloRequest {
+        FireMonteCarloRequest {
+            current_age: 40,
+            independence_age: 60,
+            final_age: 90,
+            initial: "300000".into(),
+            annual_contribution: "12000".into(),
+            annual_expenses: "24000".into(),
+            pension_monthly: "1000".into(),
+            pension_age: 67,
+            buffer_years: 1,
+            equity_share_percent: "70".into(),
+            cost_basis_percent: "80".into(),
+            capital_gain_tax_percent: "26".into(),
+            annual_wealth_tax_percent: "0,2".into(),
+            withdrawal_fee_percent: "0,2".into(),
+            pension_tax_percent: "0".into(),
+            inflation_percent: "2".into(),
+            expected_equity_return_percent: "7".into(),
+            equity_volatility_percent: "15".into(),
+            expected_bond_return_percent: "3".into(),
+            bond_volatility_percent: "5".into(),
+            withdrawal_rate_percent: "4".into(),
+            scenarios: 250,
+            seed: 7,
+        }
+    }
+
+    /// PIA-6, E3 — con `fire_config`, pensione mensile e anno di inizio
+    /// (età pensione − età corrente) sono precompilati da lì.
+    #[test]
+    fn decumulation_pension_default_comes_from_fire_config() {
+        let mut api = Api::new(
+            Store::in_memory(cifra_crypto::SecretKey::from_bytes([93_u8; 32])).unwrap(),
+            Currency::EUR,
+        );
+        api.set_fire_config(&fire_config_with_pension()).unwrap();
+        let mut request = decumulation_request_for_test();
+        request.pension_monthly = None;
+        request.pension_start_year = None;
+        let plan = api.decumulation(&request).unwrap();
+        // `fire_request_for_test`: 1.000 €/mese, età 67 − 40 = anno 27.
+        assert_eq!(plan.assumptions.pension_monthly.minor, 100_000);
+        assert_eq!(plan.assumptions.pension_start_year, Some(27));
+        assert_eq!(plan.years[25].pension.minor, 0);
+        assert!(plan.years[26].pension.minor > 0);
+        assert!(plan.totals.pension_total.minor > 0);
+    }
+
+    /// PIA-6 — ordine di prelievo non valido: comparto sconosciuto,
+    /// comparto ripetuto o elenco incompleto.
+    #[test]
+    fn decumulation_rejects_invalid_order() {
+        let api = Api::new(
+            Store::in_memory(cifra_crypto::SecretKey::from_bytes([94_u8; 32])).unwrap(),
+            Currency::EUR,
+        );
+        let mut request = decumulation_request_for_test();
+        request.order = vec!["cash".into(), "invested".into(), "pension".into()];
+        assert!(api.decumulation(&request).is_err());
+        let mut request = decumulation_request_for_test();
+        request.order = vec!["liquid".into(), "liquid".into(), "pension".into()];
+        assert!(api.decumulation(&request).is_err());
+        let mut request = decumulation_request_for_test();
+        request.order = vec!["liquid".into(), "invested".into()];
+        assert!(api.decumulation(&request).is_err());
     }
 }
