@@ -64,6 +64,12 @@ pub use pension::{
     PublicPensionEstimate, RetirementHolding, PENSION_EMPTY, PENSION_RULE, PUBLIC_PENSION_SOURCE,
 };
 
+mod credits;
+pub use credits::{
+    analyze_credits, Credit, CreditCurvePoint, CreditsReport, CreditsTotals, CREDITS_EMPTY,
+    CREDITS_NO_RECOVERY_ESTIMATE, CREDITS_OTHER_REDIRECT, CREDITS_RULE,
+};
+
 use chrono::{Datelike, Months, NaiveDate};
 use cifra_money::{Money, MoneyError, RoundingPolicy};
 use rand_chacha::rand_core::SeedableRng;
