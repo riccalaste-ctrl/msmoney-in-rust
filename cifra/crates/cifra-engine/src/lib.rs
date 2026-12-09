@@ -90,6 +90,13 @@ pub fn invested_value(
     let splits = store.lot_splits()?;
     let transfers = store.lot_transfers()?;
     for lot in store.lots(None)? {
+        // Un lotto non esiste prima della sua data di acquisizione: senza
+        // questo filtro un acquisto futuro gonfierebbe il valore passato
+        // (stesso filtro di `portfolio()` in cifra-invest). PAT-2: il lotto
+        // acquistato a ottobre non conta nel netto al 30/09/2026.
+        if lot.acquired_on > as_of {
+            continue;
+        }
         let quantity = lot.qty_open_at_with_events(as_of, &disposals, &splits, &transfers);
         if quantity <= Decimal::ZERO {
             continue;

@@ -8,6 +8,11 @@
 
 mod seed;
 pub use seed::seed_demo;
+mod evolution;
+pub use evolution::{
+    net_worth_evolution, EvolutionMilestone, EvolutionMonth, EvolutionTotals, NetWorthEvolution,
+    EVOLUTION_RULE, EVOLUTION_WINDOW_MONTHS,
+};
 mod mny_import;
 pub use mny_import::MnyPreviewDto;
 mod rendiconti_import;
@@ -3643,6 +3648,82 @@ pub struct WealthDto {
     pub history: Vec<WealthHistoryPointDto>,
     /// Presente solo se esiste un indice alla data corrente.
     pub inflation: Option<InflationDto>,
+}
+
+/// PAT-2 — Richiesta dell'evoluzione del patrimonio netto.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct EvolutionRequest {
+    pub as_of: String,
+}
+
+/// PAT-2 — Un mese dell'evoluzione, con la scomposizione della variazione.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct EvolutionMonthDto {
+    /// Mese in forma `2026-10`.
+    pub month: String,
+    pub label: String,
+    pub end: String,
+    pub savings: MoneyDto,
+    pub market: MoneyDto,
+    pub fx: MoneyDto,
+    pub revaluations: MoneyDto,
+    pub delta_net: MoneyDto,
+    /// Differenza fra variazione effettiva e componenti: mai nascosto.
+    pub residual: MoneyDto,
+    pub net_end: MoneyDto,
+    /// Quote di `Δnet`, da 0 a 1 come decimale grezzo; assenti se `Δnet = 0`.
+    pub savings_share: Option<String>,
+    pub market_share: Option<String>,
+    pub fx_share: Option<String>,
+    pub revaluations_share: Option<String>,
+}
+
+/// PAT-2 — Totali sul periodo: somma delle componenti mensili.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct EvolutionTotalsDto {
+    pub savings: MoneyDto,
+    pub market: MoneyDto,
+    pub fx: MoneyDto,
+    pub revaluations: MoneyDto,
+    pub delta_net: MoneyDto,
+    pub residual: MoneyDto,
+    pub savings_share: Option<String>,
+    pub market_share: Option<String>,
+    pub fx_share: Option<String>,
+    pub revaluations_share: Option<String>,
+}
+
+/// PAT-2 — Primo superamento di una soglia tonda dentro la finestra.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct EvolutionMilestoneDto {
+    pub threshold: MoneyDto,
+    /// Mese del superamento in forma `2026-12`.
+    pub month: String,
+    pub reached_on: String,
+    pub net: MoneyDto,
+}
+
+/// PAT-2 — Evoluzione del patrimonio netto: serie mensile scomposta,
+/// totali e pietre miliari.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct EvolutionDto {
+    pub as_of: String,
+    pub base: String,
+    pub starting_net: MoneyDto,
+    pub ending_net: MoneyDto,
+    pub total_change: MoneyDto,
+    /// Variazione totale in frazione del netto iniziale; assente se zero.
+    pub total_change_percent: Option<String>,
+    pub months: Vec<EvolutionMonthDto>,
+    pub totals: EvolutionTotalsDto,
+    pub milestones: Vec<EvolutionMilestoneDto>,
+    pub max_net: MoneyDto,
+    pub max_on: String,
+    pub window_months: u32,
+    pub window_shortened: bool,
+    pub rule: String,
+    pub missing: Vec<String>,
+    pub empty: bool,
 }
 
 /// Rata del piano di ammortamento.
@@ -10668,6 +10749,72 @@ impl Api {
                 index: format_decimal(point.index),
                 source: point.source,
             }),
+        })
+    }
+
+    /// PAT-2 — Evoluzione del patrimonio netto: serie mensile scomposta in
+    /// risparmio, mercato, cambio e rivalutazioni, con residuo esposto,
+    /// totali e pietre miliari. Finestra: ultimi 24 mesi.
+    pub fn evolution(&self, request: &EvolutionRequest) -> Result<EvolutionDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let report = evolution::net_worth_evolution(&self.store, as_of, self.base)?;
+        let share = |value: Option<Decimal>| value.map(|item| item.to_string());
+        Ok(EvolutionDto {
+            as_of: format_date(report.as_of),
+            base: report.base.code().to_string(),
+            starting_net: MoneyDto::from(&report.starting_net),
+            ending_net: MoneyDto::from(&report.ending_net),
+            total_change: MoneyDto::from(&report.total_change),
+            total_change_percent: share(report.total_change_percent),
+            months: report
+                .months
+                .iter()
+                .map(|row| EvolutionMonthDto {
+                    month: row.month.format("%Y-%m").to_string(),
+                    label: month_label(row.end),
+                    end: format_date(row.end),
+                    savings: MoneyDto::from(&row.savings),
+                    market: MoneyDto::from(&row.market),
+                    fx: MoneyDto::from(&row.fx),
+                    revaluations: MoneyDto::from(&row.revaluations),
+                    delta_net: MoneyDto::from(&row.delta_net),
+                    residual: MoneyDto::from(&row.residual),
+                    net_end: MoneyDto::from(&row.net_end),
+                    savings_share: share(row.savings_share),
+                    market_share: share(row.market_share),
+                    fx_share: share(row.fx_share),
+                    revaluations_share: share(row.revaluations_share),
+                })
+                .collect(),
+            totals: EvolutionTotalsDto {
+                savings: MoneyDto::from(&report.totals.savings),
+                market: MoneyDto::from(&report.totals.market),
+                fx: MoneyDto::from(&report.totals.fx),
+                revaluations: MoneyDto::from(&report.totals.revaluations),
+                delta_net: MoneyDto::from(&report.totals.delta_net),
+                residual: MoneyDto::from(&report.totals.residual),
+                savings_share: share(report.totals.savings_share),
+                market_share: share(report.totals.market_share),
+                fx_share: share(report.totals.fx_share),
+                revaluations_share: share(report.totals.revaluations_share),
+            },
+            milestones: report
+                .milestones
+                .iter()
+                .map(|item| EvolutionMilestoneDto {
+                    threshold: MoneyDto::from(&item.threshold),
+                    month: item.month.format("%Y-%m").to_string(),
+                    reached_on: format_date(item.reached_on),
+                    net: MoneyDto::from(&item.net),
+                })
+                .collect(),
+            max_net: MoneyDto::from(&report.max_net),
+            max_on: format_date(report.max_on),
+            window_months: report.window_months,
+            window_shortened: report.window_shortened,
+            rule: report.rule.to_string(),
+            missing: report.missing.clone(),
+            empty: report.months.is_empty(),
         })
     }
 
