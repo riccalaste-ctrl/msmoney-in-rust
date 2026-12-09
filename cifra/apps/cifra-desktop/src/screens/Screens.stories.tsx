@@ -24,6 +24,7 @@ import { PensionPreview } from "./Pension";
 import { CreditsPreview } from "./Credits";
 import { DecumulationPreview } from "./Decumulation";
 import { MortgageSimulatorPreview } from "./MortgageSimulator";
+import { LifeLinePreview } from "./LifeLine";
 import {
   DECUMULATION_DEPLETION,
   DECUMULATION_EMPTY,
@@ -38,6 +39,11 @@ import {
   MORTGAGE_SURROGA,
   MORTGAGE_VUOTO,
 } from "./MortgageSimulatorFixtures";
+import {
+  LIFELINE_AZZERAMENTO,
+  LIFELINE_GOLDEN_A,
+  LIFELINE_VUOTO,
+} from "./LifeLineFixtures";
 import { ProfilePreview } from "./Profile";
 import { RebalancePreview } from "./Rebalance";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
@@ -159,6 +165,7 @@ export const Analisi = screenStory("analysis");
 export const Pianificazione = screenStory("planning");
 export const Decumulo = screenStory("decumulation");
 export const SimulatoreMutui = screenStory("mortgage-simulator");
+export const LineaVita = screenStory("lifeline");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3757,6 +3764,21 @@ export const SimulatoreMutuiSurroga = () => (
 export const SimulatoreMutuiVuoto = () => (
   <MortgageSimulatorPreview data={MORTGAGE_VUOTO} form={MORTGAGE_FORM_VUOTO} />
 );
+
+/**
+ * Linea della vita demo: golden A §3.1 della preparazione PIA-8 (15 anni,
+ * capitale 200.000 €, reddito 48.000 €, spesa 36.000 €, rendimento 4 %,
+ * inflazione 2 %: pensionamento −30.000 €/anno da t=11, acquisto casa
+ * −60.000 € a t=3, nascita figlio +6.000 €/anno da t=2, eredità +40.000 €
+ * a t=8: finale 257.839,48 €, baseline 633.233,79 €, impatto −375.394,31 €);
+ * mini D (capitale −250.000 € a t=1: scoperto 30.000,00 €, ricostruzione a
+ * 53.504,95 € a t=5); archivio vuoto (baseline).
+ */
+export const LineaVitaPiena = () => <LifeLinePreview data={LIFELINE_GOLDEN_A} />;
+export const LineaVitaAzzeramento = () => (
+  <LifeLinePreview data={LIFELINE_AZZERAMENTO} />
+);
+export const LineaVitaVuota = () => <LifeLinePreview data={LIFELINE_VUOTO} />;
 
 /**
  * Profilo demo: risposte del golden DOMAIN §21.1 sul portafoglio demo
