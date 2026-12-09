@@ -21,6 +21,7 @@ import { CostsPreview } from "./Costs";
 import { EvolutionPreview } from "./Evolution";
 import { VehiclesPreview } from "./Vehicles";
 import { PensionPreview } from "./Pension";
+import { CreditsPreview } from "./Credits";
 import { ProfilePreview } from "./Profile";
 import { RebalancePreview } from "./Rebalance";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
@@ -56,6 +57,7 @@ import type {
   EvolutionDto,
   VehiclesDto,
   PensionDto,
+  CreditsDto,
   ProfileDto,
   ProfileHistoryDto,
   RebalanceDto,
@@ -134,6 +136,7 @@ export const Patrimonio = screenStory("wealth");
 export const Evoluzione = screenStory("evolution");
 export const Veicoli = screenStory("vehicles");
 export const Previdenza = screenStory("pension");
+export const Crediti = screenStory("credits");
 export const Debiti = screenStory("debts");
 export const Rendiconti = screenStory("reports");
 export const Analisi = screenStory("analysis");
@@ -3558,6 +3561,125 @@ const PENSION_EMPTY: PensionDto = {
 
 export const PrevidenzaPieno = () => <PensionPreview data={PENSION_REPORT} />;
 export const PrevidenzaVuoto = () => <PensionPreview data={PENSION_EMPTY} />;
+
+function CREDITS_MONEY(minor: number, text: string) {
+  return { minor, currency: "EUR", text };
+}
+
+/**
+ * Crediti demo: golden §3 di `credits.rs` al 30/11/2026. «Prestito a Marco»
+ * 5.000,00 € (01/01/2025) → 1.000,00 €, variazione −4.000,00 € (−80,00 %),
+ * tasso −2.093,12 €/anno su 698 giorni, variazioni −1.000 / −1.500 / −1.500;
+ * «Anticipo fornitore» 2.000,00 € → 2.000,00 €, variazione 0 su 639 giorni;
+ * totali 7.000,00 / 3.000,00 / −4.000,00 € (−57,14 %).
+ */
+const CREDITS_REPORT: CreditsDto = {
+  as_of: "30/11/2026",
+  base: "EUR",
+  credits: [
+    {
+      label: "Anticipo fornitore",
+      initial_on: "01/03/2025",
+      initial_value: CREDITS_MONEY(200000, "2.000,00 €"),
+      current_on: "30/11/2026",
+      current_value: CREDITS_MONEY(200000, "2.000,00 €"),
+      points: [
+        {
+          valued_on: "01/03/2025",
+          value: CREDITS_MONEY(200000, "2.000,00 €"),
+          change: null,
+          days_since_previous: null,
+        },
+        {
+          valued_on: "30/11/2026",
+          value: CREDITS_MONEY(200000, "2.000,00 €"),
+          change: CREDITS_MONEY(0, "0,00 €"),
+          days_since_previous: 639,
+        },
+      ],
+      change: CREDITS_MONEY(0, "0,00 €"),
+      change_percent: "0",
+      days: 639,
+      years: "1.749486652977412731006160164",
+      average_linear_rate_per_year: CREDITS_MONEY(0, "0,00 €"),
+      single_valuation: false,
+    },
+    {
+      label: "Prestito a Marco",
+      initial_on: "01/01/2025",
+      initial_value: CREDITS_MONEY(500000, "5.000,00 €"),
+      current_on: "30/11/2026",
+      current_value: CREDITS_MONEY(100000, "1.000,00 €"),
+      points: [
+        {
+          valued_on: "01/01/2025",
+          value: CREDITS_MONEY(500000, "5.000,00 €"),
+          change: null,
+          days_since_previous: null,
+        },
+        {
+          valued_on: "30/06/2025",
+          value: CREDITS_MONEY(400000, "4.000,00 €"),
+          change: CREDITS_MONEY(-100000, "-1.000,00 €"),
+          days_since_previous: 180,
+        },
+        {
+          valued_on: "31/12/2025",
+          value: CREDITS_MONEY(250000, "2.500,00 €"),
+          change: CREDITS_MONEY(-150000, "-1.500,00 €"),
+          days_since_previous: 184,
+        },
+        {
+          valued_on: "30/11/2026",
+          value: CREDITS_MONEY(100000, "1.000,00 €"),
+          change: CREDITS_MONEY(-150000, "-1.500,00 €"),
+          days_since_previous: 334,
+        },
+      ],
+      change: CREDITS_MONEY(-400000, "-4.000,00 €"),
+      change_percent: "-0.8",
+      days: 698,
+      years: "1.911019849418206707734428474",
+      average_linear_rate_per_year: CREDITS_MONEY(-209312, "-2.093,12 €"),
+      single_valuation: false,
+    },
+  ],
+  totals: {
+    initial: CREDITS_MONEY(700000, "7.000,00 €"),
+    current: CREDITS_MONEY(300000, "3.000,00 €"),
+    change: CREDITS_MONEY(-400000, "-4.000,00 €"),
+    change_percent: "-0.5714285714285714285714285714",
+  },
+  rule: "Crediti da valutazioni datate inserite dall'utente: la curva unisce i soli valori registrati, senza stime di recuperabilità né proiezioni. La variazione è la differenza fra l'ultimo e il primo valore registrato; il rimborso si vede come riduzione del valore registrato. Oro, arte, collezioni, quote societarie e altri beni con valutazioni datate sono mostrati in Veicoli e beni durevoli.",
+  missing: [
+    "Oro, arte, collezioni, quote societarie e altri beni con valutazioni datate sono mostrati in Veicoli e beni durevoli; la distinzione fra queste categorie richiede una classificazione esplicita.",
+    "Nessuna stima di recuperabilità: nessuna probabilità di incasso, nessuna svalutazione calcolata e nessuna scadenza attesa, perché il modello dati non registra debitore né scadenza.",
+    "I crediti sono raggruppati per nome esatto: due crediti con lo stesso nome si fondono in un'unica riga.",
+  ],
+  empty: false,
+};
+
+const CREDITS_EMPTY: CreditsDto = {
+  as_of: "30/11/2026",
+  base: "EUR",
+  credits: [],
+  totals: {
+    initial: CREDITS_MONEY(0, "0,00 €"),
+    current: CREDITS_MONEY(0, "0,00 €"),
+    change: CREDITS_MONEY(0, "0,00 €"),
+    change_percent: null,
+  },
+  rule: "Crediti da valutazioni datate inserite dall'utente: la curva unisce i soli valori registrati, senza stime di recuperabilità né proiezioni. La variazione è la differenza fra l'ultimo e il primo valore registrato; il rimborso si vede come riduzione del valore registrato. Oro, arte, collezioni, quote societarie e altri beni con valutazioni datate sono mostrati in Veicoli e beni durevoli.",
+  missing: [
+    "Oro, arte, collezioni, quote societarie e altri beni con valutazioni datate sono mostrati in Veicoli e beni durevoli; la distinzione fra queste categorie richiede una classificazione esplicita.",
+    "Nessuna stima di recuperabilità: nessuna probabilità di incasso, nessuna svalutazione calcolata e nessuna scadenza attesa, perché il modello dati non registra debitore né scadenza.",
+    "Nessun credito registrato.",
+  ],
+  empty: true,
+};
+
+export const CreditiPieno = () => <CreditsPreview data={CREDITS_REPORT} />;
+export const CreditiVuoto = () => <CreditsPreview data={CREDITS_EMPTY} />;
 
 /**
  * Profilo demo: risposte del golden DOMAIN §21.1 sul portafoglio demo

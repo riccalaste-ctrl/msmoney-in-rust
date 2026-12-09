@@ -42,6 +42,8 @@ import type {
   VehiclesRequest,
   PensionDto,
   PensionRequest,
+  CreditsDto,
+  CreditsRequest,
   AnnualTaxDto,
   AnnualTaxRequest,
   DeclarationDto,
@@ -446,6 +448,12 @@ export async function vehiclesReport(request: VehiclesRequest): Promise<Vehicles
 export async function pensionReport(request: PensionRequest): Promise<PensionDto> {
   if (isDesktop()) return desktop.pension(request);
   return post<PensionDto>("/api/wealth/pension", request);
+}
+
+/** PAT-8 — Crediti e altri beni: variazione dei crediti da valutazioni datate. */
+export async function creditsReport(request: CreditsRequest): Promise<CreditsDto> {
+  if (isDesktop()) return desktop.credits(request);
+  return post<CreditsDto>("/api/wealth/credits", request);
 }
 
 /**

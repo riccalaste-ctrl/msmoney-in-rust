@@ -61,6 +61,7 @@ import { Debts } from "./screens/Debts";
 import { Evolution } from "./screens/Evolution";
 import { Vehicles } from "./screens/Vehicles";
 import { Pension } from "./screens/Pension";
+import { Credits } from "./screens/Credits";
 import { FirstRun, type FirstRunFinishInput, type FirstRunStartInput } from "./screens/FirstRun";
 import { Settings } from "./screens/Settings";
 import { Import as ImportScreen } from "./screens/Import";
@@ -647,6 +648,7 @@ export function App({
               screen !== "evolution" &&
               screen !== "vehicles" &&
               screen !== "pension" &&
+              screen !== "credits" &&
               screen !== "debts" &&
               screen !== "reconciliation" &&
               (screen !== "portfolio" ||
@@ -718,6 +720,7 @@ export function App({
               {screen === "evolution" && <Evolution {...screenProps} />}
               {screen === "vehicles" && <Vehicles {...screenProps} />}
               {screen === "pension" && <Pension {...screenProps} />}
+              {screen === "credits" && <Credits {...screenProps} />}
               {screen === "debts" && <Debts {...screenProps} />}
               {screen === "reports" && (
                 <Reports
