@@ -70,6 +70,14 @@ pub use credits::{
     CREDITS_NO_RECOVERY_ESTIMATE, CREDITS_OTHER_REDIRECT, CREDITS_RULE,
 };
 
+mod decumulation;
+pub use decumulation::{
+    plan_decumulation, AnnuityComparison, Bucket, BucketAmounts, DecumulationParams,
+    DecumulationReport, DecumulationTotals, DecumulationYear, Guardrail, DECUMULATION_EMPTY,
+    DECUMULATION_NO_ANNUITY, DECUMULATION_NO_PENSION, DECUMULATION_NO_TAXES, DECUMULATION_RULE,
+    DECUMULATION_SINGLE_RETURN,
+};
+
 use chrono::{Datelike, Months, NaiveDate};
 use cifra_money::{Money, MoneyError, RoundingPolicy};
 use rand_chacha::rand_core::SeedableRng;

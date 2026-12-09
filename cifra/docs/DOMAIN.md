@@ -131,6 +131,20 @@ Stesso portafoglio del golden 9.1 (70.000 azioni / 30.000 obbligazioni, target 6
 - **Monte Carlo:** generatore `ChaCha8` con **seme esplicito** (riproducibile); parametri: rendimento atteso, volatilità, inflazione, contributi, prelievi, orizzonte; output: percentili 10/50/90, probabilità di successo con intervallo. Test: stessa semente ⇒ stesso risultato; proprietà statistiche entro tolleranza. Etichetta fissa: "Scenario simulato, non previsione".
 - **Obiettivi** (casa, pensione, studi): importo, data, risorse assegnate, gap, contributo mensile necessario.
 
+### Golden 10.2 — Decumulo e pensione (piano di prelievo deterministico, PIA-6)
+
+Per ogni anno `t = 1..N`, con `B_t` capitale a inizio anno (somma dei comparti liquidità, investimenti, previdenza), `S_0` spesa annua desiderata (anno 1, euro di oggi), `i` inflazione, `r` rendimento netto atteso, ordine fisso delle operazioni: prima il rendimento, poi il prelievo.
+
+1. Spesa obiettivo: `S_t = S_0 · (1+i)^(t−1)`, half-even al centesimo.
+2. Soglie di guardia (una sola valutazione per anno, su `w_t = S_t / B_t`): se `w_t > soglia alta` la spesa effettiva è `S_t · (1 − taglio)`; se `w_t < soglia bassa` è `S_t · (1 + aumento)`; altrimenti è `S_t`. Con `B_t = 0` nessuna soglia scatta.
+3. Pensione: se `t ≥ anno di inizio`, `P_t = pensione mensile · 12 · (1+i)^(t−1)`, half-even al centesimo; altrimenti `P_t = 0`. Nessuna tassazione in v1.
+4. Bisogno: `bisogno_t = max(0, S_eff,t − P_t)`.
+5. Rendimento per comparto: `saldo · r`, half-even al centesimo; il capitale dopo il rendimento è `B'_t`.
+6. Prelievo: `W_t = min(bisogno_t, B'_t)`, preso dai comparti cresciuti nell'ordine scelto; scoperto `= bisogno_t − W_t`.
+7. Capitale fine anno: `E_t = B'_t − W_t`. Se `E_t = 0` e scoperto `> 0`, `t` è l'anno di esaurimento; gli anni successivi restano nel piano con capitale zero e scoperto pari al bisogno.
+
+Esempio verificato (Python, Decimal): capitale 300.000 € (liquidità 30.000 / investimenti 240.000 / previdenza 30.000), spesa 24.000 €, rendimento 4 %, inflazione 2 %, pensione 1.500 €/mese da anno 6, orizzonte 30 anni, soglie 3 % / 6 %, taglio/aumento 10 %. Anno 1: tasso di prelievo 8,00 % (soglia alta), spesa effettiva **21.600,00 €**, capitale fine **290.400,00 €**. Anno 6: pensione **19.873,45 €** (18.000 · 1,02⁵), bisogno 3.974,70 €, capitale fine 249.180,03 €. Anno 30: capitale finale **445.163,88 €**, nessun esaurimento. Totali: spesa effettiva 876.270,49 €, pensione 636.552,70 €, prelievo 239.717,79 € (medio 7.990,59 €/anno). Con tasso di rendita fornito dall'utente 5 %: rendita annua fissa **15.000,00 €**, capitale convertito 0 €. Etichetta fissa: "Scenario simulato, non previsione".
+
 ### Golden 10.1 — Mutuo a rata costante (ammortamento alla francese)
 `rata = P·i / (1 − (1+i)^−n)`. Con P = 100.000 €, TAN 3,6 % annuo (i = 0,003 mensile), n = 240:
 - **rata = 585,11 €**
