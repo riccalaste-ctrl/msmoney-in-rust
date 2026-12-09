@@ -59,20 +59,30 @@ jobs:
 
       - name: Build iOS (senza firma)
         working-directory: cifra/apps/cifra-mobile
-        env:
-          CODE_SIGNING_ALLOWED: "NO"
-        run: cargo tauri ios build
+        # --no-sign è il meccanismo corretto di tauri-cli 2.13.0 per la
+        # build non firmata (skip_codesign in cargo-mobile2 + IPA creato
+        # direttamente dall'archivio). La sola variabile
+        # CODE_SIGNING_ALLOWED=NO NON basta: xcodebuild falliva con
+        # "Signing requires a development team" (run 48411093265).
+        run: cargo tauri ios build --no-sign
 
       - name: Impacchetta l'IPA non firmato
         working-directory: cifra/apps/cifra-mobile
         run: |
-          APP="$(find src-tauri/gen/apple/build -type d -name '*.app' | head -n 1)"
-          echo "app trovata: $APP"
-          test -n "$APP"
-          rm -rf Payload Cifra.ipa
-          mkdir -p Payload
-          cp -R "$APP" Payload/
-          ditto -c -k --sequesterRsrc --keepParent Payload Cifra.ipa
+          # Con --no-sign tauri-cli crea già l'IPA in gen/apple/build.
+          IPA="$(find src-tauri/gen/apple/build -type f -name '*.ipa' | head -n 1)"
+          if [ -n "$IPA" ]; then
+            echo "IPA creato da tauri-cli: $IPA"
+            cp "$IPA" Cifra.ipa
+          else
+            APP="$(find src-tauri/gen/apple/build -type d -name '*.app' | head -n 1)"
+            echo "app trovata: $APP"
+            test -n "$APP"
+            rm -rf Payload Cifra.ipa
+            mkdir -p Payload
+            cp -R "$APP" Payload/
+            ditto -c -k --sequesterRsrc --keepParent Payload Cifra.ipa
+          fi
           ls -la Cifra.ipa
           shasum -a 256 Cifra.ipa
 

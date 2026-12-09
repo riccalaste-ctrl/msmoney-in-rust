@@ -47,10 +47,12 @@ workflow è pronto, non ancora eseguito).
 ## Decisioni di Riccardo (2026-12-09, ore 18:42)
 
 - **Priorità: iOS prima.** Dispositivo di riferimento: **iPhone 16e,
-  iOS 27.2.1**. Il target minimo è iOS 27.2 (la versione sul telefono di
-  Riccardo, unico destinatario); se l'SDK Xcode del runner CI non dovesse
-  supportare il 27.2, il workflow lo segnala e si usa la versione SDK
-  disponibile più vicina, dichiarandolo nel rapporto.
+  iOS 27.2.1**. Il target minimo era iOS 27.2, ma il runner CI
+  (`macos-latest`, Xcode 26.6) ha **SDK iOS 26.5** e non supporta un
+  deployment target 27.2 (warning di Xcode nella run 48411093265):
+  **il minimo è stato abbassato a iOS 26.0**. L'app resta installabile e
+  utilizzabile sull'iPhone 16e di Riccardo (iOS 27.2.1 ≥ 26.0); il 26.0 è
+  un pavimento, non la versione richiesta.
 - **Android** si costruisce comunque e si verifica con l'emulatore
   (Riccardo non ha un telefono Android).
 - **Installazione su iPhone da decidere insieme a Riccardo il 2026-12-10**:
