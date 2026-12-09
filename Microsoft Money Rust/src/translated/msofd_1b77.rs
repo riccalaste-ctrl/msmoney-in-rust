@@ -31,13 +31,15 @@
 
 #![allow(dead_code)]
 
-#[link(name = "oleaut32")]
+// `oleaut32` e `advapi32` esistono solo su Windows: senza la condizione il
+// linker degli altri bersagli riceve `-loleaut32` / `-ladvapi32` e fallisce.
+#[cfg_attr(windows, link(name = "oleaut32"))]
 extern "system" {
     fn SysFreeString(bstr: *mut u16);
     fn SysStringLen(bstr: *const u16) -> u32;
 }
 
-#[link(name = "advapi32")]
+#[cfg_attr(windows, link(name = "advapi32"))]
 extern "system" {
     fn RegCloseKey(hkey: *mut u8) -> i32;
 }

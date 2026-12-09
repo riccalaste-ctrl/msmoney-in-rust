@@ -12,7 +12,9 @@
 
 #![allow(dead_code)]
 
-#[link(name = "oleaut32")]
+// `oleaut32` esiste solo su Windows: senza la condizione il link dei bersagli
+// Linux riceve `-loleaut32` e fallisce.
+#[cfg_attr(windows, link(name = "oleaut32"))]
 extern "system" {
     fn SysFreeString(bstr: *mut u16);
 }

@@ -20,7 +20,9 @@
 
 use super::mfc::{rd32, wr32};
 
-#[link(name = "oleaut32")]
+// `oleaut32` e `kernel32` esistono solo su Windows: senza la condizione il
+// linker degli altri bersagli riceve `-loleaut32` / `-lkernel32` e fallisce.
+#[cfg_attr(windows, link(name = "oleaut32"))]
 extern "system" {
     fn VariantClear(pvarg: *mut u8) -> i32;
     fn VariantCopy(dest: *mut u8, source: *const u8) -> i32;
@@ -28,7 +30,7 @@ extern "system" {
     fn SysStringByteLen(bstr: *const u16) -> u32;
 }
 
-#[link(name = "kernel32")]
+#[cfg_attr(windows, link(name = "kernel32"))]
 extern "system" {
     fn EnterCriticalSection(section: *mut u8);
     fn LeaveCriticalSection(section: *mut u8);

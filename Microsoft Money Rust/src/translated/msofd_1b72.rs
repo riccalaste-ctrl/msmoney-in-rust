@@ -25,12 +25,14 @@
 
 use super::mfc::{rd32, wr32};
 
-#[link(name = "oleaut32")]
+// Le DLL Win32 esistono solo su Windows: senza questa condizione il linker
+// degli altri bersagli riceve `-loleaut32` / `-lkernel32` e fallisce.
+#[cfg_attr(windows, link(name = "oleaut32"))]
 extern "system" {
     fn VarR8FromCy(value: u64, out: *mut f64) -> i32;
 }
 
-#[link(name = "kernel32")]
+#[cfg_attr(windows, link(name = "kernel32"))]
 extern "system" {
     fn WideCharToMultiByte(
         codepage: u32,

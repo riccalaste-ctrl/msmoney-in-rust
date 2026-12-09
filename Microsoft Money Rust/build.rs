@@ -1,64 +1,103 @@
-//! Compila l'icona e il manifest di Cifra e li collega ai binari Windows.
+//! Compila icona e manifest sui target Windows e prepara il link altrove.
 //!
-//! `windres` non è nel PATH quando Cargo parte dal prompt di Windows: si
-//! cercano prima i percorsi noti di MSYS2, poi il PATH. Su altri sistemi la
-//! risorsa non esiste e il build continua senza icona.
+//! I moduli `translated` sono trascrizioni 1:1 di codice Win32 e dichiarano
+//! `#[link(name = "oleaut32")]`, `kernel32`, `advapi32`: su Linux e macOS
+//! quelle librerie non esistono e il linker fallisce. Il build script crea
+//! archivi d'importazione vuoti, cosi' la compilazione e i test restano
+//! completi; un simbolo realmente usato resta non risolto.
+//!
+//! La risorsa (icona e manifest) non e' obbligatoria: se il compilatore di
+//! risorse non c'e' il build prosegue con un avviso.
 
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn main() {
-    println!("cargo:rerun-if-changed=assets/cifra.rc");
-    println!("cargo:rerun-if-changed=assets/cifra.ico");
-    println!("cargo:rerun-if-changed=assets/cifra.manifest");
+    println!("cargo:rerun-if-changed=assets/money.rc");
+    println!("cargo:rerun-if-changed=assets/money.ico");
+    println!("cargo:rerun-if-changed=assets/money.manifest");
+
+    let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     if std::env::var("CARGO_CFG_TARGET_OS").ok().as_deref() != Some("windows") {
+        stub_win32_imports(&out_dir);
         return;
     }
 
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let assets = manifest.join("assets");
-    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("cifra.res.o");
+    let msvc = std::env::var("CARGO_CFG_TARGET_ENV").ok().as_deref() == Some("msvc");
 
-    // windres invoca il preprocessore con una riga di comando non protetta: se il
-    // percorso contiene spazi (`...\Microsoft Money Rust\assets`) `cc1` lo spezza
-    // e la compilazione fallisce. Si lavora quindi in una cartella temporanea
-    // senza spazi, con argomenti tutti relativi.
-    let stage = std::env::temp_dir().join(format!("cifra_res_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&stage);
-    std::fs::create_dir_all(&stage)
-        .unwrap_or_else(|err| panic!("cartella di lavoro non creabile ({}): {err}", stage.display()));
-    for nome in ["cifra.rc", "cifra.ico", "cifra.manifest"] {
-        let sorgente = assets.join(nome);
-        std::fs::copy(&sorgente, stage.join(nome))
-            .unwrap_or_else(|err| panic!("risorsa non copiata ({}): {err}", sorgente.display()));
+    // MSVC: `rc.exe` produce un `.res` che link.exe accetta direttamente.
+    if msvc {
+        let out = out_dir.join("money.res");
+        match Command::new("rc.exe")
+            .current_dir(&assets)
+            .arg("/nologo")
+            .arg("/fo")
+            .arg(&out)
+            .arg("money.rc")
+            .status()
+        {
+            Ok(status) if status.success() => {
+                println!("cargo:rustc-link-arg={}", out.display());
+            }
+            Ok(status) => panic!("rc.exe ha fallito su assets/money.rc: {status}"),
+            Err(err) => println!(
+                "cargo:warning=rc.exe non disponibile ({err}): icona e manifest non inclusi"
+            ),
+        }
+        return;
     }
 
-    let windres = find_windres();
+    // MinGW: `windres` produce l'oggetto COFF atteso da GNU ld.
+    let Some(windres) = find_windres() else {
+        println!("cargo:warning=windres non disponibile: icona e manifest non inclusi");
+        return;
+    };
+    let out = out_dir.join("money.res.o");
     let status = Command::new(&windres)
-        .current_dir(&stage)
+        .current_dir(&assets)
         .arg("-O")
         .arg("coff")
-        .arg("-I")
-        .arg(".")
-        .arg("cifra.rc")
+        .arg("money.rc")
         .arg("-o")
-        .arg("cifra.res.o")
-        .status()
-        .unwrap_or_else(|err| panic!("windres non eseguibile ({}): {err}", windres.display()));
-    if !status.success() {
-        panic!("windres ha fallito su {}", assets.join("cifra.rc").display());
+        .arg(&out)
+        .status();
+    match status {
+        Ok(status) if status.success() => println!("cargo:rustc-link-arg={}", out.display()),
+        Ok(status) => panic!("windres ha fallito: {status}"),
+        Err(err) => panic!("windres non eseguibile ({}): {err}", windres.display()),
     }
-    std::fs::copy(stage.join("cifra.res.o"), &out)
-        .unwrap_or_else(|err| panic!("risorsa non copiata in target ({}): {err}", out.display()));
-    let _ = std::fs::remove_dir_all(&stage);
-    println!("cargo:rustc-link-arg={}", out.display());
 }
 
-fn find_windres() -> PathBuf {
+/// Archivi vuoti (`!<arch>\n`) per le import library Win32 citate dai moduli
+/// tradotti: soddisfano `-loleaut32` e simili senza fornire alcun simbolo.
+fn stub_win32_imports(out_dir: &Path) {
+    let dir = out_dir.join("win32-import-stubs");
+    if fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    for name in [
+        "oleaut32",
+        "kernel32",
+        "advapi32",
+        "user32",
+        "gdi32",
+        "shell32",
+        "comctl32",
+        "comdlg32",
+    ] {
+        let _ = fs::write(dir.join(format!("lib{name}.a")), b"!<arch>\n");
+    }
+    println!("cargo:rustc-link-search=native={}", dir.display());
+}
+
+fn find_windres() -> Option<PathBuf> {
     if let Ok(value) = std::env::var("WINDRES") {
         let path = PathBuf::from(value);
         if path.is_file() {
-            return path;
+            return Some(path);
         }
     }
     for path in [
@@ -68,8 +107,14 @@ fn find_windres() -> PathBuf {
     ] {
         let path = Path::new(path);
         if path.is_file() {
-            return path.to_path_buf();
+            return Some(path.to_path_buf());
         }
     }
-    PathBuf::from("windres")
+    // Ultimo tentativo: windres nel PATH.
+    Command::new("windres")
+        .arg("--version")
+        .output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|_| PathBuf::from("windres"))
 }

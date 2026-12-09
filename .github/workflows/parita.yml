@@ -1,0 +1,36 @@
+name: Parita' byte a byte
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parita:
+    name: parita-bytes (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        working-directory: Microsoft Money Rust
+    env:
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Riscrittura identica del campione
+        # Il test apre assets/sample.mny, ricostruisce ogni pagina dati e TDEF e
+        # confronta i byte. Le stampe (--nocapture) riportano pagina e offset
+        # del primo byte diverso, cosi' la causa si legge dal log del job.
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --test parita_bytes -- --nocapture 2>&1 | tee parita.log
