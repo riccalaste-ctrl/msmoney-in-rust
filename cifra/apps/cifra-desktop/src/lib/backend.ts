@@ -40,6 +40,8 @@ import type {
   EvolutionRequest,
   VehiclesDto,
   VehiclesRequest,
+  PensionDto,
+  PensionRequest,
   AnnualTaxDto,
   AnnualTaxRequest,
   DeclarationDto,
@@ -438,6 +440,12 @@ export async function evolutionReport(request: EvolutionRequest): Promise<Evolut
 export async function vehiclesReport(request: VehiclesRequest): Promise<VehiclesDto> {
   if (isDesktop()) return desktop.vehicles(request);
   return post<VehiclesDto>("/api/wealth/vehicles", request);
+}
+
+/** PAT-5 — Previdenza e TFR: crescita da valutazioni datate, pensione pubblica stimata. */
+export async function pensionReport(request: PensionRequest): Promise<PensionDto> {
+  if (isDesktop()) return desktop.pension(request);
+  return post<PensionDto>("/api/wealth/pension", request);
 }
 
 /**
