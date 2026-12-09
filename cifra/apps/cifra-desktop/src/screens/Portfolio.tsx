@@ -8,6 +8,7 @@ import { Allocation } from "./Allocation";
 import { Risk } from "./Risk";
 import { Costs } from "./Costs";
 import { Profile } from "./Profile";
+import { Rebalance } from "./Rebalance";
 import { InvestmentIncome } from "./InvestmentIncome";
 import { Card, Stat } from "../components/Card";
 import { Icon } from "../components/Icons";
@@ -48,6 +49,9 @@ export function Portfolio({ bundle, period, privacy, section = "positions", onBu
   }
   if (section === "profile") {
     return <Profile bundle={bundle} period={period} privacy={privacy} />;
+  }
+  if (section === "rebalance") {
+    return <Rebalance period={period} privacy={privacy} />;
   }
   if (section === "income") {
     return <InvestmentIncome period={period} privacy={privacy} />;

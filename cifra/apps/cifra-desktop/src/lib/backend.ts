@@ -135,6 +135,9 @@ import type {
   ProfileHistoryDto,
   ProfileHistoryRequest,
   ProfileRequest,
+  RebalanceDto,
+  RebalanceRequest,
+  RebalanceTargetsSetRequest,
 } from "../bindings.specta";
 import type { LedgerSelectionDto, LedgerSelectionRequest } from "../bindings.specta";
 import type { NewAccountDto } from "../bindings.specta";
@@ -446,6 +449,23 @@ export async function profileHistory(
 ): Promise<ProfileHistoryDto> {
   if (isDesktop()) return desktop.profileHistory(request);
   return post<ProfileHistoryDto>("/api/profile/history", request);
+}
+
+/**
+ * INV-10 — Ribilanciamento: scostamenti per classe, quota del versamento e
+ * ribilanciamento completo, calcolati dal motore.
+ */
+export async function rebalanceReport(request: RebalanceRequest): Promise<RebalanceDto> {
+  if (isDesktop()) return desktop.rebalance(request);
+  return post<RebalanceDto>("/api/portfolio/rebalance", request);
+}
+
+/** INV-10 — Salva i pesi target per classe e restituisce il report aggiornato. */
+export async function rebalanceTargetsSet(
+  request: RebalanceTargetsSetRequest,
+): Promise<RebalanceDto> {
+  if (isDesktop()) return desktop.rebalanceTargetsSet(request);
+  return post<RebalanceDto>("/api/portfolio/rebalance/targets", request);
 }
 
 export async function riskPolicySave(request: PolicySaveRequest): Promise<RiskDto> {

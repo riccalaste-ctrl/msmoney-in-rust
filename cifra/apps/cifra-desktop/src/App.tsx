@@ -653,6 +653,7 @@ export function App({
                   current.section !== "risk" &&
                   current.section !== "costs" &&
                   current.section !== "profile" &&
+                  current.section !== "rebalance" &&
                   current.section !== "income")) &&
               screen !== "import" && (
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">

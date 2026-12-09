@@ -44,6 +44,7 @@ export type ScreenSection =
   | "risk"
   | "costs"
   | "profile"
+  | "rebalance"
   | "card"
   | "operations"
   | "lots"
@@ -171,6 +172,13 @@ export function navigationModel(): NavigationModel {
       icon: "analysis",
     },
     {
+      id: "portfolio-rebalance",
+      label: it.nav.rebalance,
+      screen: "portfolio",
+      section: "rebalance",
+      icon: "analysis",
+    },
+    {
       id: "portfolio-card",
       label: it.nav.securityCard,
       screen: "portfolio",
@@ -287,6 +295,7 @@ export function navigationModel(): NavigationModel {
           "portfolio-risk",
           "portfolio-costs",
           "portfolio-profile",
+          "portfolio-rebalance",
           "portfolio-card",
           "portfolio-operations",
           "portfolio-lots",
