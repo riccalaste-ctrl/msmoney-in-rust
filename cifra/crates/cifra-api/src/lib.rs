@@ -44,11 +44,13 @@ use cifra_invest::{
 use cifra_market as market;
 use cifra_money::{Currency, Money, MoneyError, RoundingPolicy};
 use cifra_plan::{
-    analyze_mifid, analyze_properties, MifidAdequacy, MifidInstrument, MifidKnowledge,
+    analyze_mifid, analyze_properties, assess_coherence, mifid_input, profile_label,
+    score_questionnaire, volatility_band, MifidAdequacy, MifidInstrument, MifidKnowledge,
     MifidObjective, MifidProfileInput, PropertyHoldingInput, PropertyPortfolioInput,
+    QuestionAnswer, PROFILE_DISCLAIMER, PROFILE_RULE, QUESTIONNAIRE_VERSION, QUESTIONS,
 };
 use cifra_report::{Report, Section, Table};
-use cifra_store::{Store, StoreError};
+use cifra_store::{InvestorProfileResponse, Store, StoreError};
 use rust_decimal::prelude::ToPrimitive;
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Deserialize, Serialize};
@@ -1901,6 +1903,215 @@ fn risk_dto(store: &Store, as_of: NaiveDate, base: Currency) -> Result<RiskDto, 
     })
 }
 
+/// Posizioni del portafoglio alla data come strumenti MiFID: valore, peso e
+/// classificazione di rischio dichiarata. Condiviso da `mifid_adequacy` e
+/// `profile`: una sola classificazione, due letture.
+fn mifid_instruments(
+    store: &Store,
+    as_of: NaiveDate,
+    base: Currency,
+) -> Result<Vec<MifidInstrument>, ApiError> {
+    let summary = invest_portfolio::portfolio(store, as_of, base)?;
+    let securities = store.securities()?;
+    let by_id = securities
+        .iter()
+        .map(|security| (security.id, security))
+        .collect::<HashMap<_, _>>();
+    Ok(summary
+        .positions
+        .iter()
+        .map(|position| {
+            let security = by_id.get(&position.security_id).copied();
+            let (risk_class, risk_source, unclassified_reason, asset_class) =
+                mifid_instrument_risk(security);
+            MifidInstrument {
+                name: position.name.clone(),
+                kind_label: security_kind_label(position.kind).to_string(),
+                asset_class,
+                market_value: position.market_value,
+                weight: position.weight,
+                risk_class,
+                risk_source,
+                unclassified_reason,
+            }
+        })
+        .collect())
+}
+
+/// INV-11 — Costruisce il profilo da una richiesta già validata nella
+/// versione del questionario: punteggi, livello MiFID, coerenza con
+/// volatilità e allocazione effettive. Non salva nulla.
+fn profile_dto(
+    store: &Store,
+    as_of: NaiveDate,
+    base: Currency,
+    request: &ProfileRequest,
+) -> Result<ProfileDto, ApiError> {
+    if request.questionnaire_version != QUESTIONNAIRE_VERSION {
+        return Err(ApiError::Invalid(format!(
+            "versione del questionario non supportata: {}; usare {}",
+            request.questionnaire_version, QUESTIONNAIRE_VERSION
+        )));
+    }
+    let answers: Vec<QuestionAnswer> = request
+        .answers
+        .iter()
+        .map(|answer| QuestionAnswer::new(answer.question_id.clone(), answer.option_index))
+        .collect();
+    let scores = score_questionnaire(&answers)?;
+    let net_worth = parse_money_text(&request.net_worth, "patrimonio netto", base)?;
+    let annual_income = parse_money_text(&request.annual_income, "reddito annuo", base)?;
+    let annual_expenses = parse_money_text(&request.annual_expenses, "spese annue", base)?;
+    let liquidity_reserve =
+        parse_money_text(&request.liquidity_reserve, "riserva di liquidità", base)?;
+    let input = mifid_input(
+        &scores,
+        net_worth,
+        annual_income,
+        annual_expenses,
+        liquidity_reserve,
+    )?;
+    let instruments = mifid_instruments(store, as_of, base)?;
+    let report = analyze_mifid(&input, &instruments)?;
+
+    let market = cifra_invest::risk::market_risk(store, as_of, base)?;
+    let volatility = market.metrics.volatility;
+    let allocation = invest_allocation::allocation_report(store, as_of, base)?;
+    let equity_weight = allocation
+        .dimensions
+        .iter()
+        .find(|dimension| dimension.key == "asset_class")
+        .and_then(|dimension| {
+            dimension
+                .slices
+                .iter()
+                .find(|slice| slice.label == "Azioni")
+                .map(|slice| slice.weight)
+        });
+    let target_equity = report
+        .target_allocation
+        .iter()
+        .find(|row| row.label == "Azioni")
+        .map(|row| row.target_weight)
+        .unwrap_or(Decimal::ZERO);
+    let coherence = assess_coherence(
+        report.client_score,
+        volatility,
+        equity_weight,
+        target_equity,
+    );
+
+    let mut missing = Vec::new();
+    if volatility.is_none() {
+        missing.push(
+            "Volatilità non calcolabile: meno di 6 mesi di rendimenti nel portafoglio.".to_string(),
+        );
+    }
+    if equity_weight.is_none() {
+        missing.push(
+            "Peso azionario non calcolabile: nessuna fetta «Azioni» nell'allocazione per classe."
+                .to_string(),
+        );
+    }
+    if !report.unclassified_weight.is_zero() {
+        missing.push(format!(
+            "Il {} del portafoglio non è classificato per il rischio.",
+            percent(report.unclassified_weight)
+        ));
+    }
+    if allocation.empty {
+        missing.push("Nessuna posizione valorizzata: l'allocazione non è calcolabile.".to_string());
+    }
+    let (band_low, band_high) = volatility_band(report.client_score);
+    let band = match band_high {
+        Some(high) => format!("{}–{}", percent_rounded(band_low), percent_rounded(high)),
+        None => format!("oltre {}", percent_rounded(band_low)),
+    };
+
+    Ok(ProfileDto {
+        as_of: format_date(as_of),
+        questionnaire_version: QUESTIONNAIRE_VERSION,
+        questions: QUESTIONS
+            .iter()
+            .map(|question| ProfileQuestionDto {
+                id: question.id.into(),
+                dimension: question.dimension.key().into(),
+                dimension_label: question.dimension.label_it().into(),
+                text: question.text.into(),
+                options: question
+                    .options
+                    .iter()
+                    .map(|option| ProfileQuestionOptionDto {
+                        text: option.text.into(),
+                        points: option.points,
+                    })
+                    .collect(),
+            })
+            .collect(),
+        dimensions: [&scores.capacity, &scores.propensity, &scores.knowledge]
+            .iter()
+            .map(|dimension| ProfileDimensionDto {
+                key: dimension.key.into(),
+                label: dimension.label.into(),
+                points: dimension.points,
+                max_points: dimension.max_points,
+                score: dimension.score,
+            })
+            .collect(),
+        objective_label: scores.objective.label_it().into(),
+        objective_cap: scores.objective_cap,
+        knowledge_level: scores.knowledge_level,
+        profile_level: report.client_score,
+        profile_label: profile_label(report.client_score).into(),
+        volatility_band: band.clone(),
+        coherence: ProfileCoherenceDto {
+            volatility: volatility.map(percent_rounded),
+            volatility_band: band,
+            volatility_state: coherence.volatility.key().into(),
+            volatility_text: coherence.volatility_text,
+            equity_weight: equity_weight.map(percent_rounded),
+            equity_target: percent_rounded(target_equity),
+            equity_drift: coherence.equity_drift.map(percent_rounded),
+            allocation_state: coherence.allocation.key().into(),
+            outcome: coherence.outcome.key().into(),
+            text: coherence.text,
+        },
+        client_score_raw: format_decimal(report.client_score_raw),
+        client_components: report
+            .client_components
+            .into_iter()
+            .map(|component| MifidScoreComponentDto {
+                key: component.key,
+                label: component.label,
+                score: component.score,
+                detail: component.detail,
+            })
+            .collect(),
+        target_allocation: report
+            .target_allocation
+            .into_iter()
+            .map(|row| MifidAllocationDto {
+                label: row.label,
+                current_weight: percent(row.current_weight),
+                target_weight: percent(row.target_weight),
+                current_value: MoneyDto::from(&row.current_value),
+                target_value: MoneyDto::from(&row.target_value),
+                drift: percent(row.drift),
+            })
+            .collect(),
+        max_theoretical_loss: report.max_theoretical_loss.as_ref().map(MoneyDto::from),
+        max_loss_ratio: report.max_loss_ratio.map(percent),
+        loss_capacity: MoneyDto::from(&report.loss_capacity),
+        liquidity_months: report
+            .liquidity_months
+            .map(|months| format!("{months:.1} mesi").replace('.', ",")),
+        assumptions: report.assumptions,
+        missing,
+        rule: PROFILE_RULE.into(),
+        disclaimer: PROFILE_DISCLAIMER.into(),
+    })
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct AnnualTaxRequest {
     pub as_of: String,
@@ -2627,6 +2838,143 @@ pub struct MifidAdequacyDto {
     pub liquidity_months: Option<String>,
     pub instruments: Vec<MifidInstrumentDto>,
     pub assumptions: Vec<String>,
+}
+
+/// INV-11 — Una risposta al questionario: id della domanda e indice
+/// dell'opzione scelta (0–3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ProfileAnswerDto {
+    pub question_id: String,
+    pub option_index: u8,
+}
+
+/// INV-11 — Richiesta di profilo. Gli importi sono testi con virgola o punto
+/// decimale; le risposte sono le 12 del questionario nella versione indicata.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ProfileRequest {
+    pub as_of: String,
+    pub questionnaire_version: u32,
+    pub net_worth: String,
+    pub annual_income: String,
+    pub annual_expenses: String,
+    pub liquidity_reserve: String,
+    pub answers: Vec<ProfileAnswerDto>,
+}
+
+/// INV-11 — Richiesta dello storico: la data serve al promemoria di
+/// rivalutazione annuale.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ProfileHistoryRequest {
+    pub as_of: String,
+}
+
+/// INV-11 — Un'opzione di una domanda del questionario.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ProfileQuestionOptionDto {
+    pub text: String,
+    pub points: u8,
+}
+
+/// INV-11 — Una domanda del questionario, con testi dal motore: l'interfaccia
+/// rende i passi da qui, senza hard-codare domande né opzioni.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ProfileQuestionDto {
+    pub id: String,
+    pub dimension: String,
+    pub dimension_label: String,
+    pub text: String,
+    pub options: Vec<ProfileQuestionOptionDto>,
+}
+
+/// INV-11 — Punteggio di una dimensione (1–7) con i punti che lo compongono.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ProfileDimensionDto {
+    pub key: String,
+    pub label: String,
+    pub points: u32,
+    pub max_points: u32,
+    pub score: u8,
+}
+
+/// INV-11 — Coerenza fra profilo e portafoglio reale. Descrive, non giudica:
+/// nessuno stato è un «adatto/non adatto» e non ci sono indicazioni di
+/// acquisto o vendita.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ProfileCoherenceDto {
+    /// Volatilità annua effettiva, percentuale formattata; assente sotto 6
+    /// mesi di rendimenti.
+    pub volatility: Option<String>,
+    /// Fascia di volatilità compatibile col livello, percentuale formattata.
+    pub volatility_band: String,
+    /// `in_fascia`, `sopra_fascia`, `sotto_fascia` o `non_calcolabile`.
+    pub volatility_state: String,
+    pub volatility_text: String,
+    /// Peso azionario effettivo (INV-5), percentuale formattata; assente
+    /// senza fetta `Azioni`.
+    pub equity_weight: Option<String>,
+    /// Peso azionario target del livello, percentuale formattata.
+    pub equity_target: String,
+    /// Scostamento effettivo − target, punti percentuali; assente senza peso.
+    pub equity_drift: Option<String>,
+    /// `in_linea`, `sopra`, `sotto`, `molto_sopra`, `molto_sotto` o
+    /// `non_calcolabile`.
+    pub allocation_state: String,
+    /// `coerente`, `scostamenti` o `non_verificabile`.
+    pub outcome: String,
+    pub text: String,
+}
+
+/// INV-11 — Profilo investitore: questionario, punteggi per dimensione,
+/// livello descrittivo, coerenza con volatilità e allocazione effettive.
+/// Non contiene il giudizio di adeguatezza di `MifidAdequacyDto`: il profilo
+/// descrive, non consiglia.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ProfileDto {
+    pub as_of: String,
+    pub questionnaire_version: u32,
+    pub questions: Vec<ProfileQuestionDto>,
+    pub dimensions: Vec<ProfileDimensionDto>,
+    pub objective_label: String,
+    pub objective_cap: u8,
+    pub knowledge_level: u8,
+    pub profile_level: u8,
+    pub profile_label: String,
+    /// Fascia di volatilità compatibile col livello, percentuale formattata.
+    pub volatility_band: String,
+    pub coherence: ProfileCoherenceDto,
+    pub client_score_raw: String,
+    pub client_components: Vec<MifidScoreComponentDto>,
+    pub target_allocation: Vec<MifidAllocationDto>,
+    pub max_theoretical_loss: Option<MoneyDto>,
+    pub max_loss_ratio: Option<String>,
+    pub loss_capacity: MoneyDto,
+    pub liquidity_months: Option<String>,
+    pub assumptions: Vec<String>,
+    pub missing: Vec<String>,
+    pub rule: String,
+    pub disclaimer: String,
+}
+
+/// INV-11 — Una compilazione salvata: istantanea storica, non ricalcolata.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ProfileResponseDto {
+    pub id: String,
+    pub questionnaire_version: u32,
+    pub completed_on: String,
+    pub answers: Vec<ProfileAnswerDto>,
+    pub profile_level: u8,
+    pub profile_label: String,
+}
+
+/// INV-11 — Storico delle compilazioni e promemoria di rivalutazione annuale.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ProfileHistoryDto {
+    pub latest: Option<ProfileResponseDto>,
+    pub responses: Vec<ProfileResponseDto>,
+    /// Ultima compilazione + 12 mesi; assente senza compilazioni.
+    pub next_review_on: Option<String>,
+    /// Vero quando `as_of` raggiunge la prossima revisione.
+    pub review_due: bool,
 }
 
 /// Richiesta di analisi immobiliare. Gli importi sono in euro, i tassi in
@@ -8149,31 +8497,7 @@ impl Api {
             },
         };
 
-        let summary = invest_portfolio::portfolio(&self.store, as_of, self.base)?;
-        let securities = self.store.securities()?;
-        let by_id = securities
-            .iter()
-            .map(|security| (security.id, security))
-            .collect::<HashMap<_, _>>();
-        let instruments = summary
-            .positions
-            .iter()
-            .map(|position| {
-                let security = by_id.get(&position.security_id).copied();
-                let (risk_class, risk_source, unclassified_reason, asset_class) =
-                    mifid_instrument_risk(security);
-                MifidInstrument {
-                    name: position.name.clone(),
-                    kind_label: security_kind_label(position.kind).to_string(),
-                    asset_class,
-                    market_value: position.market_value,
-                    weight: position.weight,
-                    risk_class,
-                    risk_source,
-                    unclassified_reason,
-                }
-            })
-            .collect::<Vec<_>>();
+        let instruments = mifid_instruments(&self.store, as_of, self.base)?;
         let report = analyze_mifid(&profile, &instruments)?;
         let adequacy = match report.adequacy {
             MifidAdequacy::Adequate => "adequate",
@@ -8236,6 +8560,98 @@ impl Api {
                 })
                 .collect(),
             assumptions: report.assumptions,
+        })
+    }
+
+    /// INV-11 — Profilo investitore: questionario, punteggi per dimensione,
+    /// livello descrittivo e coerenza con volatilità e allocazione effettive.
+    /// Calcolo senza salvataggio; non espone il giudizio di adeguatezza.
+    pub fn profile(&self, request: &ProfileRequest) -> Result<ProfileDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        profile_dto(&self.store, as_of, self.base, request)
+    }
+
+    /// INV-11 — Salva le risposte del questionario e restituisce il profilo
+    /// calcolato. La scrittura passa dalla foto dell'archivio: in caso di
+    /// errore lo store torna allo stato precedente.
+    pub fn profile_save(&mut self, request: &ProfileRequest) -> Result<ProfileDto, ApiError> {
+        self.snapshot_command(|api| api.profile_save_inner(request))
+    }
+
+    fn profile_save_inner(&mut self, request: &ProfileRequest) -> Result<ProfileDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let dto = profile_dto(&self.store, as_of, self.base, request)?;
+        let answers = request
+            .answers
+            .iter()
+            .map(|answer| (answer.question_id.clone(), answer.option_index))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        let response = InvestorProfileResponse::new(
+            QUESTIONNAIRE_VERSION,
+            as_of,
+            answers,
+            dto.profile_level,
+            dto.profile_label.clone(),
+        );
+        self.store.insert_profile_response(&response)?;
+        Ok(dto)
+    }
+
+    /// INV-11 — Storico delle compilazioni e promemoria di rivalutazione
+    /// annuale (prossima revisione = ultima compilazione + 12 mesi).
+    pub fn profile_history(
+        &self,
+        request: &ProfileHistoryRequest,
+    ) -> Result<ProfileHistoryDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let responses = self.store.profile_responses()?;
+        let latest = responses.first();
+        let (next_review_on, review_due) = match latest {
+            Some(response) => {
+                let next = response
+                    .completed_on
+                    .checked_add_months(Months::new(12))
+                    .unwrap_or(response.completed_on);
+                (Some(format_date(next)), as_of >= next)
+            }
+            None => (None, false),
+        };
+        Ok(ProfileHistoryDto {
+            latest: latest.map(|response| ProfileResponseDto {
+                id: response.id.to_string(),
+                questionnaire_version: response.questionnaire_version,
+                completed_on: format_date(response.completed_on),
+                answers: response
+                    .answers
+                    .iter()
+                    .map(|(question_id, option_index)| ProfileAnswerDto {
+                        question_id: question_id.clone(),
+                        option_index: *option_index,
+                    })
+                    .collect(),
+                profile_level: response.profile_level,
+                profile_label: response.profile_label.clone(),
+            }),
+            responses: responses
+                .iter()
+                .map(|response| ProfileResponseDto {
+                    id: response.id.to_string(),
+                    questionnaire_version: response.questionnaire_version,
+                    completed_on: format_date(response.completed_on),
+                    answers: response
+                        .answers
+                        .iter()
+                        .map(|(question_id, option_index)| ProfileAnswerDto {
+                            question_id: question_id.clone(),
+                            option_index: *option_index,
+                        })
+                        .collect(),
+                    profile_level: response.profile_level,
+                    profile_label: response.profile_label.clone(),
+                })
+                .collect(),
+            next_review_on,
+            review_due,
         })
     }
 
@@ -13669,6 +14085,16 @@ pub fn percent(value: Decimal) -> String {
     format!("{:.1}", value * Decimal::from(100)).replace('.', ",") + "%"
 }
 
+/// Percentuale a 1 decimale con arrotondamento half-away. Serve dove il
+/// campo numerico e la frase che lo cita devono coincidere: `percent()`
+/// tronca (`rust_decimal` non arrotonda con `{:.1}`), quindi 30,3918 %
+/// diventerebbe «30,3 %» mentre il testo del motore dice «30,4 %».
+fn percent_rounded(value: Decimal) -> String {
+    let rounded = (value * Decimal::from(100))
+        .round_dp_with_strategy(1, RoundingStrategy::MidpointAwayFromZero);
+    format!("{rounded:.1}").replace('.', ",") + "%"
+}
+
 /// Rendimento con tre decimali: serve a ricostruire a mano l'interesse
 /// stimato (`nominale × rendimento × anni`) senza perdere i punti base.
 fn percent_precise(value: Decimal) -> String {
@@ -14719,6 +15145,272 @@ mod tests {
             .assumptions
             .iter()
             .any(|assumption| assumption.contains("Direttiva 2014/65/UE")));
+    }
+
+    /// Richiesta INV-11 con le risposte del golden DOMAIN §21.
+    fn profile_request_golden(as_of: &str) -> ProfileRequest {
+        ProfileRequest {
+            as_of: as_of.into(),
+            questionnaire_version: QUESTIONNAIRE_VERSION,
+            net_worth: "190861,53".into(),
+            annual_income: "32000".into(),
+            annual_expenses: "23960,25".into(),
+            liquidity_reserve: "40000".into(),
+            answers: [3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+                .iter()
+                .enumerate()
+                .map(|(index, option)| ProfileAnswerDto {
+                    question_id: format!("q{:02}", index + 1),
+                    option_index: *option,
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn profile_on_demo_matches_engine_directly() {
+        let api = demo_api();
+        let request = profile_request_golden("05/12/2026");
+        let dto = api.profile(&request).unwrap();
+
+        assert_eq!(dto.as_of, "05/12/2026");
+        assert_eq!(dto.questionnaire_version, QUESTIONNAIRE_VERSION);
+        assert_eq!(dto.questions.len(), 12);
+        assert_eq!(dto.questions[0].id, "q01");
+        assert_eq!(dto.questions[0].options.len(), 4);
+        assert_eq!(dto.dimensions.len(), 3);
+        let capacity = dto
+            .dimensions
+            .iter()
+            .find(|dimension| dimension.key == "capacita")
+            .unwrap();
+        assert_eq!(
+            (capacity.points, capacity.max_points, capacity.score),
+            (11, 12, 7)
+        );
+        let propensity = dto
+            .dimensions
+            .iter()
+            .find(|dimension| dimension.key == "propensione")
+            .unwrap();
+        assert_eq!(
+            (propensity.points, propensity.max_points, propensity.score),
+            (8, 12, 5)
+        );
+        let knowledge = dto
+            .dimensions
+            .iter()
+            .find(|dimension| dimension.key == "conoscenza")
+            .unwrap();
+        assert_eq!(
+            (knowledge.points, knowledge.max_points, knowledge.score),
+            (6, 9, 5)
+        );
+        assert_eq!(dto.objective_label, "Crescita");
+        assert_eq!(dto.objective_cap, 6);
+        assert_eq!(dto.knowledge_level, 3);
+        assert_eq!(dto.profile_level, 5);
+        assert_eq!(dto.profile_label, "Bilanciato");
+        assert_eq!(dto.volatility_band, "13,0%–17,0%");
+        assert_eq!(dto.loss_capacity.minor, 9_543_076);
+        assert_eq!(dto.client_score_raw, "6,4");
+        assert_eq!(dto.target_allocation.len(), 3);
+        assert!(dto
+            .target_allocation
+            .iter()
+            .any(|row| row.label == "Azioni" && row.target_weight == "65,0%"));
+        assert!(dto.rule.contains("autovalutazione"));
+        assert!(dto.disclaimer.contains("non valutazione di adeguatezza"));
+
+        // Confronto diretto col motore: stessi input, stessi valori.
+        let answers: Vec<QuestionAnswer> = request
+            .answers
+            .iter()
+            .map(|answer| QuestionAnswer::new(answer.question_id.clone(), answer.option_index))
+            .collect();
+        let scores = score_questionnaire(&answers).unwrap();
+        assert_eq!(scores.capacity.score, capacity.score);
+        assert_eq!(scores.propensity.score, propensity.score);
+        assert_eq!(scores.knowledge.score, knowledge.score);
+        let as_of = NaiveDate::from_ymd_opt(2026, 12, 5).unwrap();
+        let market = cifra_invest::risk::market_risk(api.store(), as_of, Currency::EUR).unwrap();
+        assert_eq!(
+            dto.coherence.volatility,
+            market.metrics.volatility.map(percent_rounded)
+        );
+        let allocation =
+            invest_allocation::allocation_report(api.store(), as_of, Currency::EUR).unwrap();
+        let equity = allocation
+            .dimensions
+            .iter()
+            .find(|dimension| dimension.key == "asset_class")
+            .and_then(|dimension| {
+                dimension
+                    .slices
+                    .iter()
+                    .find(|slice| slice.label == "Azioni")
+                    .map(|slice| slice.weight)
+            });
+        assert_eq!(dto.coherence.equity_weight, equity.map(percent_rounded));
+
+        // Il DTO non contiene il giudizio di adeguatezza.
+        let json = serde_json::to_string(&dto).unwrap();
+        assert!(!json.contains("adequacy"));
+        assert!(!json.contains("not_adequate"));
+        assert!(!json.contains("reasons"));
+    }
+
+    /// Portafoglio golden DOMAIN §21: un solo ETF azionario con la serie
+    /// prezzi del test di `risk.rs` (11 prezzi, 10 rendimenti mensili).
+    fn store_golden_profile() -> Store {
+        let mut store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([95_u8; 32])).unwrap();
+        let broker = Account::new(
+            AccountKind::SecurityHolding,
+            "Titoli",
+            Currency::EUR,
+            NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+        );
+        store.insert_account(&broker).unwrap();
+        let mut etf = Security::new("ETF rischio", SecurityKind::Etf, Currency::EUR);
+        etf.asset_class = Some("Azioni".into());
+        etf.sector = Some("Diversificato".into());
+        etf.issuer = Some("Fondo unico".into());
+        store.insert_security(&etf).unwrap();
+        store
+            .insert_lot(&Lot::new(
+                etf.id,
+                broker.id,
+                Decimal::from(100),
+                Decimal::from(100),
+                Currency::EUR,
+                NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+            ))
+            .unwrap();
+        for (on, value) in [
+            (NaiveDate::from_ymd_opt(2026, 1, 31).unwrap(), 100),
+            (NaiveDate::from_ymd_opt(2026, 2, 28).unwrap(), 110),
+            (NaiveDate::from_ymd_opt(2026, 3, 31).unwrap(), 99),
+            (NaiveDate::from_ymd_opt(2026, 4, 30).unwrap(), 105),
+            (NaiveDate::from_ymd_opt(2026, 5, 31).unwrap(), 96),
+            (NaiveDate::from_ymd_opt(2026, 6, 30).unwrap(), 108),
+            (NaiveDate::from_ymd_opt(2026, 7, 31).unwrap(), 112),
+            (NaiveDate::from_ymd_opt(2026, 8, 31).unwrap(), 104),
+            (NaiveDate::from_ymd_opt(2026, 9, 30).unwrap(), 118),
+            (NaiveDate::from_ymd_opt(2026, 10, 31).unwrap(), 121),
+            (NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(), 117),
+        ] {
+            store
+                .upsert_price(&PricePoint {
+                    security_id: etf.id,
+                    on,
+                    value: Decimal::from(value),
+                    currency: Currency::EUR,
+                    source: "manuale".into(),
+                    fetched_at: None,
+                })
+                .unwrap();
+        }
+        store
+    }
+
+    #[test]
+    fn golden_21_profile_coherence_on_fixed_portfolio() {
+        let store = store_golden_profile();
+        let api = Api::new(store, Currency::EUR);
+        let dto = api.profile(&profile_request_golden("30/11/2026")).unwrap();
+
+        assert_eq!(dto.profile_level, 5);
+        assert_eq!(dto.profile_label, "Bilanciato");
+        assert_eq!(dto.coherence.volatility, Some("30,4%".into()));
+        assert_eq!(dto.coherence.volatility_state, "sopra_fascia");
+        assert!(dto.coherence.volatility_text.contains("30,4%"));
+        assert!(dto.coherence.volatility_text.contains("13,0–17,0%"));
+        assert_eq!(dto.coherence.equity_weight, Some("100,0%".into()));
+        assert_eq!(dto.coherence.equity_target, "65,0%");
+        assert_eq!(dto.coherence.equity_drift, Some("35,0%".into()));
+        assert_eq!(dto.coherence.allocation_state, "molto_sopra");
+        assert_eq!(dto.coherence.outcome, "scostamenti");
+        assert!(dto.missing.is_empty());
+    }
+
+    #[test]
+    fn profile_without_history_is_not_calculable() {
+        let store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([96_u8; 32])).unwrap();
+        let api = Api::new(store, Currency::EUR);
+        let dto = api.profile(&profile_request_golden("30/11/2026")).unwrap();
+        assert_eq!(dto.profile_level, 5);
+        assert_eq!(dto.coherence.volatility, None);
+        assert_eq!(dto.coherence.volatility_state, "non_calcolabile");
+        assert_eq!(dto.coherence.equity_weight, None);
+        assert_eq!(dto.coherence.allocation_state, "non_calcolabile");
+        assert_eq!(dto.coherence.outcome, "non_verificabile");
+        assert!(dto
+            .missing
+            .iter()
+            .any(|line| line.contains("Volatilità non calcolabile")));
+    }
+
+    #[test]
+    fn profile_rejects_invalid_answers_and_version() {
+        let api = demo_api();
+        let mut request = profile_request_golden("05/12/2026");
+        request.answers.pop();
+        assert!(api.profile(&request).is_err());
+
+        let mut request = profile_request_golden("05/12/2026");
+        request.answers[0].question_id = "q99".into();
+        assert!(api.profile(&request).is_err());
+
+        let mut request = profile_request_golden("05/12/2026");
+        request.answers[0].option_index = 4;
+        assert!(api.profile(&request).is_err());
+
+        let mut request = profile_request_golden("05/12/2026");
+        request.questionnaire_version = QUESTIONNAIRE_VERSION + 1;
+        assert!(api.profile(&request).is_err());
+    }
+
+    #[test]
+    fn profile_save_and_history_survive_a_store_reload() {
+        let mut api = demo_api();
+        let request = profile_request_golden("09/12/2026");
+        let dto = api.profile_save(&request).unwrap();
+        assert_eq!(dto.profile_level, 5);
+        assert_eq!(dto.profile_label, "Bilanciato");
+
+        let history = api
+            .profile_history(&ProfileHistoryRequest {
+                as_of: "09/12/2026".into(),
+            })
+            .unwrap();
+        assert_eq!(history.responses.len(), 1);
+        let latest = history.latest.as_ref().unwrap();
+        assert_eq!(latest.profile_level, 5);
+        assert_eq!(latest.profile_label, "Bilanciato");
+        assert_eq!(latest.completed_on, "09/12/2026");
+        assert_eq!(latest.answers.len(), 12);
+        assert_eq!(history.next_review_on, Some("09/12/2027".into()));
+        assert!(!history.review_due);
+
+        let due = api
+            .profile_history(&ProfileHistoryRequest {
+                as_of: "09/12/2027".into(),
+            })
+            .unwrap();
+        assert!(due.review_due);
+
+        let image = api.store.image().unwrap();
+        let mut reopened_store =
+            Store::in_memory(cifra_crypto::SecretKey::from_bytes([97_u8; 32])).unwrap();
+        reopened_store.load_image(&image).unwrap();
+        let reopened = Api::new(reopened_store, Currency::EUR);
+        let reloaded = reopened
+            .profile_history(&ProfileHistoryRequest {
+                as_of: "09/12/2026".into(),
+            })
+            .unwrap();
+        assert_eq!(reloaded.responses.len(), 1);
+        assert_eq!(reloaded.latest.as_ref().unwrap().profile_level, 5);
     }
 
     #[test]

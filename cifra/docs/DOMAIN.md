@@ -319,3 +319,69 @@ Impatto composto (`V0 = 100.000 €`, `g = 5,00 %`, `c = 0,195 %`, `C = 0`):
 Passaggi (10 anni): `1,05^10 = 1,6288946…` → lordo `100.000 × 1,6288946 = 162.889,46 €`; `1,04805^10 = 1,5988953…` → netto `159.889,53 €`; drag `162.889,46 − 159.889,53 = 2.999,93 €`. Verifica indipendente in Python (Decimal, precisione 28, + controllo float): stessi valori al centesimo.
 
 **Ramo illustrativo con bollo verificato** (solo per mostrare l'effetto del cancello; non è il golden principale perché oggi la regola non è verificata): bollo `100.000 × 0,20 % = 200,00 €`; costo annuo `395,00 €`; `c = 0,395 %`; netto `4,605 %`; finali netti **156.864,42 € / 246.064,45 € / 385.987,57 €**; drag **6.025,05 € / 19.265,32 € / 46.206,67 €**.
+
+## 21. Profilo investitore (INV-11)
+La pagina risponde a «Che investitore sono, e il mio portafoglio gli somiglia?» con un questionario di autovalutazione in stile MiFID II, un punteggio per dimensione e un confronto descrittivo con la volatilità e l'allocazione effettive. **Non** è una valutazione di adeguatezza/appropriatezza svolta da un intermediario e va etichettata così; non contiene giudizi «adatto/non adatto» né indicazioni di acquisto o vendita. Se il prodotto verrà distribuito: far valutare a un legale il rischio di qualificazione come consulenza (Gate L).
+
+### Questionario v1
+12 domande, 4 opzioni ciascuna (0–3 punti). Le domande e i testi vivono nel motore (`cifra-plan/src/profile.rs`, `QUESTIONS`); l'interfaccia li riceve, non li hard-coda.
+
+| ID | Dimensione | Domanda | Opzioni (punti) |
+|---|---|---|---|
+| q01 | capacità | Per quanto tempo puoi lasciare investito questo denaro senza averne bisogno? | Meno di 1 anno (0) · 1–3 anni (1) · 3–10 anni (2) · Oltre 10 anni (3) → anni rappresentativi 0 / 2 / 7 / 20 |
+| q02 | capacità | Quanti mesi di spese hai in liquidità disponibile? | Meno di 1 mese (0) · 1–3 mesi (1) · 3–6 mesi (2) · Oltre 6 mesi (3) |
+| q03 | capacità | Quale perdita sul patrimonio investito potresti sopportare senza cambiare i tuoi piani? | Nessuna (0) · Fino al 10 % (1) · Fino al 25 % (2) · Oltre il 25 % (3) → perdita sopportabile 0 % / 10 % / 25 % / 50 % del patrimonio netto |
+| q04 | capacità | Quanto è stabile il tuo reddito? | Instabile o insufficiente (0) · Variabile (1) · Stabile (2) · Stabile, con risparmio regolare (3) |
+| q05 | propensione | Se il tuo portafoglio perdesse il 10 % in un anno, cosa faresti? | Venderei tutto (0) · Venderei in parte (1) · Terrei tutto (2) · Comprerei ancora (3) |
+| q06 | propensione | E se perdesse il 20 %? | Venderei tutto (0) · Venderei in parte (1) · Terrei tutto (2) · Comprerei ancora (3) |
+| q07 | propensione | Quale coppia rendimento atteso / oscillazione sceglieresti? | 1 % con oscillazioni minime (0) · 3 % con oscillazioni moderate (1) · 5 % con oscillazioni ampie (2) · 7 % o più, con oscillazioni anche forti (3) |
+| q08 | propensione | In un calo dei mercati in passato, come ti sei comportato? | Non ho mai investito (0) · Ho venduto (1) · Ho tenuto (2) · Ho comprato (3) |
+| q09 | conoscenza | Quali strumenti hai già usato? | Nessuno (0) · Conto deposito o obbligazioni (1) · Fondi o ETF (2) · Azioni o derivati (3) |
+| q10 | conoscenza | Da quanti anni investi? | Non ho mai investito (0) · Meno di 2 anni (1) · 2–5 anni (2) · Oltre 5 anni (3) |
+| q11 | conoscenza | Quali nozioni conosci? | Nessuna (0) · Diversificazione (1) · Rischio/rendimento e inflazione (2) · Duration, volatilità, derivati (3) |
+| q12 | obiettivo | Qual è l'obiettivo principale di questi investimenti? | Preservazione (tetto 2) · Reddito (tetto 4) · Crescita (tetto 6) · Speculazione (tetto 7) |
+
+### Punteggi per dimensione
+Per dimensione con `n` domande e massimo `3n` punti: `punteggio = 1 + arrotonda(6 × punti / massimo)`, arrotondamento half-away-from-zero, clamp 1–7. Capacità: q01–q04 (max 12). Propensione: q05–q08 (max 12). Conoscenza: q09–q11 (max 9). Livello di conoscenza `L` (0–4) = `arrotonda(4 × (q09+q10+q11) / 9)`; vale per azioni, obbligazioni e fondi; per gli strumenti complessi vale solo se q09 = 3 («Azioni o derivati»), altrimenti 0.
+
+### Livello del profilo
+Il questionario alimenta il motore MiFID esistente (`analyze_mifid`): orizzonte da q01, tolleranza = punteggio di propensione, perdita sopportabile = percentuale q03 × patrimonio netto (half-even), obiettivo da q12, conoscenze da `L`. Il livello (1–7) è il minimo fra tolleranza, capacità finanziaria, orizzonte, obiettivo e conoscenze. Etichette descrittive a 5 livelli: 1–2 **Prudente**, 3 **Conservatore**, 4–5 **Bilanciato**, 6 **Dinamico**, 7 **Aggressivo**.
+
+### Fasce di volatilità compatibile (assunzioni dichiarate, non SRI del KID)
+| Livello | Fascia di volatilità annua |
+|---|---|
+| 1 | [0 %, 3 %) |
+| 2 | [3 %, 6 %) |
+| 3 | [6 %, 9 %) |
+| 4 | [9 %, 13 %) |
+| 5 | [13 %, 17 %) |
+| 6 | [17 %, 22 %) |
+| 7 | [22 %, ∞) |
+
+### Coerenza con il portafoglio reale
+- **Volatilità:** volatilità annua effettiva da `market_risk` (§8, ultimi 36 mesi, almeno 6 campioni). Sotto 6 campioni è assente e lo stato è `non_calcolabile`. Altrimenti: sotto la fascia → `sotto_fascia`; dentro → `in_fascia`; sopra → `sopra_fascia`. Frase: «la volatilità storica del tuo portafoglio è X; il tuo profilo indica Y–Z».
+- **Allocazione:** peso azionario effettivo = fetta `Azioni` della dimensione `asset_class` di `allocation_report` (§7); target = riga `Azioni` dell'allocazione target del motore MiFID. Scostamento = effettivo − target. `|scostamento| ≤ 5 pp` → `in_linea`; 5–15 pp → `sopra` / `sotto`; oltre 15 pp → `molto_sopra` / `molto_sotto`. Senza fetta `Azioni` il peso è 0 e la riga è nei dati mancanti (gli ETF senza classe dichiarata non contano come azioni: limite dichiarato, mai stimato).
+- **Esito complessivo:** `coerente` (misure calcolabili in fascia/in linea), `scostamenti` (almeno una fuori), `non_verificabile` (portafoglio vuoto o nessuna misura calcolabile).
+
+### Persistenza
+Risposte datate e versionate (`investor_profile_response`, schema v16): una riga per compilazione con versione del questionario, data, risposte e livello calcolato alla data (istantanea storica, non ricalcolata). Promemoria di rivalutazione annuale: prossima revisione = ultima compilazione + 12 mesi.
+
+### Golden 21.1 — questionario, livello e coerenza
+Risposte (indici opzione): q01=3, q02=3, q03=3, q04=2, q05=2, q06=2, q07=2, q08=2, q09=2, q10=2, q11=2, q12=2. Fatti: patrimonio netto 190.861,53 €; reddito annuo 32.000,00 €; spese annue 23.960,25 €; riserva di liquidità 40.000,00 €. Portafoglio: un ETF azionario, 100 quote, prezzi di fine mese 100, 110, 99, 105, 96, 108, 112, 104, 118, 121, 117 (gen–nov 2026), valore finale 117.000,00 €.
+
+| Voce | Valore |
+|---|---:|
+| Capacità (11/12) | **7** |
+| Propensione (8/12) | **5** |
+| Conoscenza (6/9) | **5** |
+| Livello conoscenza L | **3** (media conoscenze 2,25 → tetto 5) |
+| Perdita sopportabile (50 % × 190.861,53) | **95.430,76 €** (95.430,765 € → half-even 95.430,76 €; rapporto 0,49999997… < 0,50 → punteggio perdita 6) |
+| Capacità finanziaria (ability_raw 6,40) | **6** (perdita 6, liquidità 7 con 20,03 mesi, reddito 6 con risparmio 25,12 %, orizzonte 7 con 20 anni) |
+| **Livello del profilo** = min(5, 6, 6, 5, 7) | **5 — Bilanciato** |
+| Fascia di volatilità del livello 5 | **[13 %, 17 %)** |
+| Volatilità annua effettiva | **30,39 %** (rendimenti mensili +10,00 %, −10,00 %, +6,06 %, −8,57 %, +12,50 %, +3,70 %, −7,14 %, +13,46 %, +2,54 %, −3,31 %; media 1,92 %, sd campionaria 8,77 % × √12). Valore esatto 30,3918 %; mostrato come **30,4 %** (1 decimale, half-away). Nota: l'helper condiviso `percent()` tronca invece di arrotondare, quindi i campi di coerenza usano un arrotondamento esplicito a 1 decimale perché campo e frase devono coincidere. |
+| Coerenza volatilità | **sopra_fascia** |
+| Peso azionario effettivo | **100 %**; target livello 5 **65 %**; scostamento **+35 pp** → **molto_sopra** |
+| Esito complessivo | **scostamenti** |
+
+Verifica indipendente in Python (Decimal, precisione 28, + controllo float): stessi valori al centesimo e al punto. Passaggi volatilità: media mensile 1,9248 %; varianza campionaria con 9 gradi di libertà; sd 8,7733 %; × √12 = **30,3918 %**. Max drawdown della serie −12,73 %, peggior mese −10,00 % (coerenti col test di `risk.rs`).
