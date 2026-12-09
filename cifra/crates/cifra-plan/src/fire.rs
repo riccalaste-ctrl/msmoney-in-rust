@@ -14,8 +14,21 @@
 //! possono simulare aliquote italiane o di altri paesi. Con `seed = 0` ogni
 //! esecuzione genera un nuovo scenario; un seed esplicito rende il risultato
 //! riproducibile. I risultati sono simulazioni, non previsioni.
+//!
+//! Aggiustamenti della linea della vita (PIA-8, `YearAdjustment` in
+//! `lifeline.rs`): in accumulo il versamento dell'anno diventa
+//! `versamento + delta reddito − delta spesa + delta capitale` (dopo il
+//! rendimento); in fase FIRE il bisogno diventa
+//! `max(0, spese + delta spesa − pensione − reddito_t)` con
+//! `reddito_t = (versamento + spese) · fattore inflazione + delta reddito`
+//! (il reddito base in FIRE è versamento + spese: ciò che si risparmia più
+//! ciò che si spende). Senza aggiustamenti il comportamento è quello
+//! storico: nessun reddito in fase FIRE. Gli aggiustamenti con anno fuori
+//! orizzonte sono ignorati. Un versamento netto negativo in accumulo
+//! (spesa superiore al reddito) riduce il portafoglio senza tassazione:
+//! è un'uscita di cassa, non una vendita.
 
-use crate::{proportion_confidence_interval_95, PlanError};
+use crate::{lifeline::YearAdjustment, proportion_confidence_interval_95, PlanError};
 use cifra_money::Money;
 use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
@@ -65,6 +78,10 @@ pub struct FireMonteCarloParams {
     /// Zero genera un nuovo seed a ogni esecuzione; un valore positivo rende
     /// il risultato riproducibile.
     pub seed: u64,
+    /// Aggiustamenti annui della linea della vita (PIA-8), anno 1-based
+    /// (1 = primo anno simulato). Vuoto = nessun evento: comportamento
+    /// storico, nessuna regressione sui test esistenti.
+    pub yearly_adjustments: Vec<YearAdjustment>,
 }
 
 /// Punto della traiettoria patrimoniale, in euro di oggi.
@@ -298,9 +315,20 @@ pub fn monte_carlo_fire(params: &FireMonteCarloParams) -> Result<FireMonteCarloR
             portfolio = (portfolio - stamp).max(0.0);
 
             inflation_cum *= 1.0 + params.inflation;
+            // Aggiustamento della linea della vita per l'anno simulato
+            // (anno 1-based: l'anno 0 del ciclo è il primo anno del piano).
+            let adjustment = params
+                .yearly_adjustments
+                .iter()
+                .find(|item| item.year == year as u32 + 1);
+            let delta = |value: Money| value.minor() as f64 / 100.0;
             if age < params.independence_age {
-                let contribution =
+                let mut contribution =
                     params.annual_contribution.minor() as f64 / 100.0 * inflation_cum;
+                if let Some(item) = adjustment {
+                    contribution += delta(item.income_delta) - delta(item.spending_delta)
+                        + delta(item.capital_delta);
+                }
                 portfolio += contribution;
                 basis += contribution;
             } else {
@@ -313,7 +341,41 @@ pub fn monte_carlo_fire(params: &FireMonteCarloParams) -> Result<FireMonteCarloR
                 } else {
                     0.0
                 };
-                let need = (expenses - pension).max(0.0);
+                // Evento di capitale dell'anno: dopo il rendimento, prima
+                // del prelievo (stesso ordine del deterministico, §2.2).
+                if let Some(item) = adjustment {
+                    let capital = delta(item.capital_delta);
+                    portfolio = (portfolio + capital).max(0.0);
+                    basis = (basis + capital).max(0.0);
+                }
+                let need = match adjustment {
+                    Some(item) => {
+                        // Reddito base in fase FIRE: versamento + spese
+                        // (ciò che si risparmia più ciò che si spende),
+                        // rivalutato, più il delta di reddito dell'anno.
+                        let income = (params.annual_contribution.minor() as f64 / 100.0
+                            + params.annual_expenses.minor() as f64 / 100.0)
+                            * inflation_cum
+                            + delta(item.income_delta);
+                        let gross = expenses + delta(item.spending_delta) - pension - income;
+                        if gross <= 0.0 {
+                            // Il reddito supera la spesa: il surplus si
+                            // accumula nel portafoglio, come nel
+                            // deterministico (la pensione in eccedenza
+                            // resta invece non accreditata, come nello
+                            // storico del Monte Carlo).
+                            let surplus = income - (expenses + delta(item.spending_delta));
+                            if surplus > 0.0 {
+                                portfolio += surplus;
+                                basis += surplus;
+                            }
+                            0.0
+                        } else {
+                            gross
+                        }
+                    }
+                    None => (expenses - pension).max(0.0),
+                };
                 if need > 0.0 && (portfolio > 0.0 || cash > 0.0) {
                     let basis_share = if portfolio > 0.0 {
                         (basis / portfolio).clamp(0.0, 1.0)
@@ -518,6 +580,7 @@ mod tests {
             withdrawal_rate: 0.04,
             scenarios: 500,
             seed: 7,
+            yearly_adjustments: Vec::new(),
         }
     }
 
@@ -670,5 +733,145 @@ mod tests {
         stressed.annual_expenses = Money::from_minor(100_000_000, Currency::EUR);
         let result = monte_carlo_fire(&stressed).unwrap();
         assert!(result.success_probability < 0.5);
+    }
+
+    #[test]
+    fn monte_carlo_con_aggiustamenti_riproduce_il_deterministico() {
+        // Ponte fra deterministico (PIA-8, DOMAIN §10.4) e stocastico
+        // (PIA-3): con volatilità zero e gli aggiustamenti del golden A, il
+        // Monte Carlo deve riprodurre la proiezione deterministica.
+        // Convenzioni allineate così:
+        // - il primo anno del Monte Carlo è già rivalutato di un anno
+        //   (`inflation_cum` si moltiplica prima dell'uso), mentre l'anno 1
+        //   della linea della vita è in euro di oggi: versamento e spese
+        //   base sono pre-deflazionati di un anno (12.000/1,02 =
+        //   11.764,71 €; 36.000/1,02 = 35.294,12 €);
+        // - il confronto usa `p50_final_nominal`, non `p50_final`: il
+        //   secondo è in euro di oggi (deflazionato) e non è confrontabile
+        //   col finale nominale del golden A (la preparazione §2.4 scrive
+        //   `p50_final`: è un errore della preparazione, corretto qui);
+        // - lo scarto residuo è l'arrotondamento `f64` del Monte Carlo
+        //   contro l'half-even al centesimo del deterministico, più la
+        //   conversione in centesimi del capitale finale.
+        use crate::lifeline::{project_lifeline, LifeLineParams};
+        use chrono::NaiveDate;
+        use cifra_domain::{LifeEvent, LifeEventEffect, LifeEventKind, LifeEventRecurrence};
+
+        let date = |year: i32| NaiveDate::from_ymd_opt(year, 1, 1).unwrap();
+        let lifeline = project_lifeline(&LifeLineParams {
+            as_of: NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
+            initial_capital: Money::from_minor(20_000_000, Currency::EUR),
+            base_income: Money::from_minor(4_800_000, Currency::EUR),
+            base_spending: Money::from_minor(3_600_000, Currency::EUR),
+            net_return: rust_decimal::Decimal::new(4, 2),
+            inflation: rust_decimal::Decimal::new(2, 2),
+            horizon_years: 15,
+            events: vec![
+                LifeEvent::new(
+                    "Pensionamento",
+                    LifeEventKind::Retirement,
+                    LifeEventEffect::Income,
+                    LifeEventRecurrence::Recurring,
+                    Money::from_minor(-3_000_000, Currency::EUR),
+                    date(2037),
+                ),
+                LifeEvent::new(
+                    "Acquisto casa",
+                    LifeEventKind::HomePurchase,
+                    LifeEventEffect::Capital,
+                    LifeEventRecurrence::Once,
+                    Money::from_minor(-6_000_000, Currency::EUR),
+                    date(2029),
+                ),
+                LifeEvent::new(
+                    "Nascita figlio",
+                    LifeEventKind::Child,
+                    LifeEventEffect::Spending,
+                    LifeEventRecurrence::Recurring,
+                    Money::from_minor(600_000, Currency::EUR),
+                    date(2028),
+                ),
+                LifeEvent::new(
+                    "Eredità",
+                    LifeEventKind::Inheritance,
+                    LifeEventEffect::Capital,
+                    LifeEventRecurrence::Once,
+                    Money::from_minor(4_000_000, Currency::EUR),
+                    date(2034),
+                ),
+            ],
+            base: Currency::EUR,
+        })
+        .unwrap();
+        assert_eq!(lifeline.totals.final_capital.minor(), 25_783_948);
+        let mut mc = params();
+        mc.current_age = 40;
+        mc.independence_age = 54;
+        mc.final_age = 55;
+        mc.initial_capital = Money::from_minor(20_000_000, Currency::EUR);
+        mc.annual_contribution = Money::from_minor(1_176_471, Currency::EUR);
+        mc.annual_expenses = Money::from_minor(3_529_412, Currency::EUR);
+        mc.pension_monthly = Money::zero(Currency::EUR);
+        mc.pension_age = 67;
+        mc.buffer_years = 0.0;
+        mc.equity_share = 1.0;
+        mc.cost_basis_share = 1.0;
+        mc.capital_gain_tax = 0.0;
+        mc.annual_wealth_tax = 0.0;
+        mc.withdrawal_fee = 0.0;
+        mc.pension_tax = 0.0;
+        mc.inflation = 0.02;
+        mc.expected_equity_return = 0.04;
+        mc.equity_volatility = 0.0;
+        mc.expected_bond_return = 0.04;
+        mc.bond_volatility = 0.0;
+        mc.withdrawal_rate = 0.04;
+        mc.scenarios = 50;
+        mc.seed = 7;
+        mc.yearly_adjustments = lifeline.adjustments.clone();
+        let result = monte_carlo_fire(&mc).unwrap();
+        let gap = (result.p50_final_nominal.minor() - lifeline.totals.final_capital.minor()).abs();
+        assert!(
+            gap <= 100,
+            "scarto Monte Carlo/deterministico: {gap} centesimi (atteso al massimo 100)"
+        );
+        assert_eq!(result.success_probability, 1.0);
+    }
+
+    #[test]
+    fn aggiustamenti_fuori_orizzonte_sono_ignorati() {
+        let base = monte_carlo_fire(&params()).unwrap();
+        let mut out = params();
+        out.yearly_adjustments = vec![YearAdjustment {
+            year: 999,
+            income_delta: Money::from_minor(10_000_000, Currency::EUR),
+            spending_delta: Money::from_minor(10_000_000, Currency::EUR),
+            capital_delta: Money::from_minor(10_000_000, Currency::EUR),
+        }];
+        let result = monte_carlo_fire(&out).unwrap();
+        assert_eq!(result, base);
+    }
+
+    #[test]
+    fn aggiustamenti_in_fase_fire_modellano_il_reddito() {
+        // Con aggiustamenti, in fase FIRE il reddito base (versamento +
+        // spese) riduce il bisogno e il surplus si accumula: il portafoglio
+        // finale cresce rispetto alla simulazione senza eventi. È la
+        // conseguenza dichiarata della regola E6, non una regressione.
+        let base = monte_carlo_fire(&params()).unwrap();
+        let mut with_events = params();
+        // Aggiustamenti a zero su tutti gli anni: i delta sono nulli, ma
+        // la presenza dell'aggiustamento attiva la regola E6 in fase FIRE
+        // (reddito base = versamento + spese).
+        with_events.yearly_adjustments = (1..=50)
+            .map(|year| YearAdjustment {
+                year,
+                income_delta: Money::zero(Currency::EUR),
+                spending_delta: Money::zero(Currency::EUR),
+                capital_delta: Money::zero(Currency::EUR),
+            })
+            .collect();
+        let adjusted = monte_carlo_fire(&with_events).unwrap();
+        assert!(adjusted.p50_final.minor() > base.p50_final.minor());
     }
 }

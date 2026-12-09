@@ -587,6 +587,179 @@ impl Goal {
     }
 }
 
+/// Tipo di evento della linea della vita (PIA-8). Elenco chiuso (E3):
+/// un tipo libero in testo comprometterebbe i raggruppamenti di PIA-9.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LifeEventKind {
+    Retirement,
+    JobChange,
+    HomePurchase,
+    Child,
+    OneOffExpense,
+    Inheritance,
+    Other,
+}
+
+impl LifeEventKind {
+    /// Chiave stabile usata da archivio, API e interfaccia.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Retirement => "retirement",
+            Self::JobChange => "job-change",
+            Self::HomePurchase => "home-purchase",
+            Self::Child => "child",
+            Self::OneOffExpense => "one-off-expense",
+            Self::Inheritance => "inheritance",
+            Self::Other => "other",
+        }
+    }
+
+    pub fn from_key(text: &str) -> Option<Self> {
+        match text {
+            "retirement" => Some(Self::Retirement),
+            "job-change" => Some(Self::JobChange),
+            "home-purchase" => Some(Self::HomePurchase),
+            "child" => Some(Self::Child),
+            "one-off-expense" => Some(Self::OneOffExpense),
+            "inheritance" => Some(Self::Inheritance),
+            "other" => Some(Self::Other),
+            _ => None,
+        }
+    }
+
+    pub fn label_it(self) -> &'static str {
+        match self {
+            Self::Retirement => "Pensionamento",
+            Self::JobChange => "Cambio lavoro/reddito",
+            Self::HomePurchase => "Acquisto casa",
+            Self::Child => "Nascita figli",
+            Self::OneOffExpense => "Spesa una tantum",
+            Self::Inheritance => "Eredità",
+            Self::Other => "Altro",
+        }
+    }
+}
+
+/// Su cosa incide l'evento: reddito annuo, spesa annua o capitale.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LifeEventEffect {
+    Income,
+    Spending,
+    Capital,
+}
+
+impl LifeEventEffect {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Income => "income",
+            Self::Spending => "spending",
+            Self::Capital => "capital",
+        }
+    }
+
+    pub fn from_key(text: &str) -> Option<Self> {
+        match text {
+            "income" => Some(Self::Income),
+            "spending" => Some(Self::Spending),
+            "capital" => Some(Self::Capital),
+            _ => None,
+        }
+    }
+
+    pub fn label_it(self) -> &'static str {
+        match self {
+            Self::Income => "Reddito",
+            Self::Spending => "Spesa",
+            Self::Capital => "Capitale",
+        }
+    }
+}
+
+/// Ricorrenza dell'evento: una sola volta nell'anno di inizio, oppure
+/// ogni anno da `starts_on` fino a `ends_on` (o fine orizzonte).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LifeEventRecurrence {
+    Once,
+    Recurring,
+}
+
+impl LifeEventRecurrence {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Once => "once",
+            Self::Recurring => "recurring",
+        }
+    }
+
+    pub fn from_key(text: &str) -> Option<Self> {
+        match text {
+            "once" => Some(Self::Once),
+            "recurring" => Some(Self::Recurring),
+            _ => None,
+        }
+    }
+
+    pub fn label_it(self) -> &'static str {
+        match self {
+            Self::Once => "Una tantum",
+            Self::Recurring => "Ricorrente",
+        }
+    }
+}
+
+/// Evento pianificato della linea della vita (PIA-8). L'importo è
+/// firmato nel verso dell'effetto: negativo = riduzione di reddito,
+/// uscita di capitale, aumento di spesa secondo l'effetto (per la
+/// spesa il segno è quello dell'aumento: +6.000 €/anno di spesa in
+/// più; per il reddito il segno è quello della variazione: −30.000
+/// €/anno di reddito in meno). Gli importi ricorrenti sono annui in
+/// euro di oggi e vengono rivalutati; gli una tantum di capitale sono
+/// nominali, non rivalutati (E4). Il collegamento a un obiettivo è di
+/// sola lettura: l'evento non modifica `goal` (E5).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LifeEvent {
+    pub id: Uuid,
+    pub name: String,
+    pub kind: LifeEventKind,
+    pub effect: LifeEventEffect,
+    pub recurrence: LifeEventRecurrence,
+    pub amount: Money,
+    pub starts_on: NaiveDate,
+    pub ends_on: Option<NaiveDate>,
+    pub goal_id: Option<Uuid>,
+    pub note: String,
+}
+
+impl LifeEvent {
+    pub fn new(
+        name: impl Into<String>,
+        kind: LifeEventKind,
+        effect: LifeEventEffect,
+        recurrence: LifeEventRecurrence,
+        amount: Money,
+        starts_on: NaiveDate,
+    ) -> Self {
+        Self {
+            id: Uuid::now_v7(),
+            name: name.into(),
+            kind,
+            effect,
+            recurrence,
+            amount,
+            starts_on,
+            ends_on: None,
+            goal_id: None,
+            note: String::new(),
+        }
+    }
+
+    /// Anno dell'evento rispetto a `as_of` (1 = primo anno del piano);
+    /// 0 o negativo = anno corrente o passato (evento escluso, E8).
+    pub fn year_index(&self, as_of: NaiveDate) -> i64 {
+        i64::from(self.starts_on.year()) - i64::from(as_of.year())
+    }
+}
+
 /// Peso target per il ribilanciamento (calcolo, non raccomandazione).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AllocationTarget {

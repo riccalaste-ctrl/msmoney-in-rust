@@ -85,6 +85,13 @@ pub use mortgage::{
     MORTGAGE_NO_TAXES, MORTGAGE_RATE_DIFF_NOT_INVESTED, MORTGAGE_RETURN_ASSUMPTION, MORTGAGE_RULE,
 };
 
+mod lifeline;
+pub use lifeline::{
+    project_lifeline, validate_life_event, LifeLineParams, LifeLineReport, LifeLineTotals,
+    LifeLineYear, YearAdjustment, LIFELINE_EMPTY, LIFELINE_NO_PENSION, LIFELINE_NO_TAXES,
+    LIFELINE_RULE, LIFELINE_SINGLE_RETURN,
+};
+
 use chrono::{Datelike, Months, NaiveDate};
 use cifra_money::{Money, MoneyError, RoundingPolicy};
 use rand_chacha::rand_core::SeedableRng;

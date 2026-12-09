@@ -15,8 +15,8 @@ rand_core.workspace = true
 getrandom.workspace = true
 serde.workspace = true
 thiserror.workspace = true
+uuid.workspace = true
 
 [dev-dependencies]
 cifra-crypto.workspace = true
 proptest.workspace = true
-uuid.workspace = true
