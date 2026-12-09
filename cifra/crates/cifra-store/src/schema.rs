@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 15;
+pub const SCHEMA_VERSION: u32 = 16;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -24,6 +24,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (13, MIGRATION_13),
     (14, MIGRATION_14),
     (15, MIGRATION_15),
+    (16, MIGRATION_16),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -677,6 +678,22 @@ CREATE INDEX idx_cost_point_security ON cost_point (security_id, on_date);
 /// v12 — tag liberi sulle categorie (deducibile, casa, viaggio…).
 /// v13 — cadenza «una tantum» per scadenze e ricorrenze: il CHECK va ricreato.
 /// v14 — emittente dichiarato dello strumento, per la concentrazione.
+/// v16 — risposte al questionario del profilo investitore (INV-11).
+/// Una riga per compilazione: versione del questionario, data, risposte e
+/// livello calcolato alla data (istantanea storica, non ricalcolata).
+pub const MIGRATION_16: &str = r#"
+CREATE TABLE investor_profile_response (
+    id                    TEXT PRIMARY KEY,
+    questionnaire_version INTEGER NOT NULL,
+    completed_on          TEXT NOT NULL,
+    answers_json          TEXT NOT NULL,
+    profile_level         INTEGER NOT NULL,
+    profile_label         TEXT NOT NULL,
+    created_at            TEXT NOT NULL
+);
+CREATE INDEX idx_profile_response_completed ON investor_profile_response (completed_on);
+"#;
+
 /// v15 — polizze assicurative registrate dall'utente (INV-6, PAT-7).
 pub const MIGRATION_15: &str = r#"
 CREATE TABLE insurance_policy (

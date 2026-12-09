@@ -34,6 +34,7 @@ mod insurance;
 pub mod migration;
 mod overview;
 mod planning;
+mod profile;
 mod schema;
 
 pub use accounts::AccountBalance;
@@ -44,6 +45,7 @@ pub use migration::{
     dry_run as dry_run_legacy_migration, migrate as migrate_legacy, MigrationReport,
 };
 pub use overview::OverviewFact;
+pub use profile::InvestorProfileResponse;
 pub use schema::SCHEMA_VERSION;
 
 use chrono::Utc;
@@ -1162,6 +1164,11 @@ mod tests {
             store
                 .conn
                 .execute("DROP TABLE insurance_policy", [])
+                .unwrap();
+            // v16: risposte al questionario del profilo (INV-11).
+            store
+                .conn
+                .execute("DROP TABLE investor_profile_response", [])
                 .unwrap();
             for column in ["asset_class", "region", "sector", "issuer"] {
                 store
