@@ -233,7 +233,11 @@ describe("catalogo delle traduzioni", () => {
       }
     }
     expect(missing).toEqual([]);
-  });
+    // Timeout esplicito: il test attraversa l'intero `src` con il parser TS e
+    // impiega 3,4–5,0 s, al limite del default di 5 s: oltre il limite fallisce
+    // per timeout anche se è verde (flake visto in 1 run su 5). Nessun
+    // comportamento cambiato, solo margine.
+  }, 20000);
 });
 
 describe("tr", () => {
