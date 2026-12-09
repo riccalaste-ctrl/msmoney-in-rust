@@ -49,6 +49,9 @@ export const commands = {
 	// PIA-6 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
 	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
 	decumulation: (request: DecumulationRequest, options?: InvokeOptions) => __TAURI_INVOKE<DecumulationDto>("decumulation", { request }, options),
+	// PIA-7 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	mortgageSimulator: (request: MortgageSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<MortgageSimulatorDto>("mortgage_simulator", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -3486,6 +3489,76 @@ export type DecumulationDto = {
 	totals: DecumulationTotalsDto,
 	annuity: DecumulationAnnuityDto | null,
 	assumptions: DecumulationAssumptionsDto,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**
+ * PIA-7 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+ * crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+ * Tipi speculari a `MortgageSimulatorRequest`/`MortgageSimulatorDto` in cifra-api.
+ */
+export type MortgageSimulatorRequest = {
+	as_of: string,
+	loan_id: string | null,
+	prepay_amount: string | null,
+	prepay_mode: string | null,
+	subrogation_rate_percent: string | null,
+	subrogation_months: number | null,
+	subrogation_costs: string | null,
+	new_rate_percent: string | null,
+	expected_return_percent: string | null,
+};
+
+/** PIA-7 — Uno scenario del confronto: rata, mesi, interessi residui, totale ancora da pagare, risparmio rispetto alla base. */
+export type MortgageScenarioDto = {
+	/** "base" | "partial" | "full" | "subrogation" | "rate-reset". */
+	kind: string,
+	payment: MoneyDto,
+	months: number,
+	interest_remaining: MoneyDto,
+	total_due: MoneyDto,
+	saving: MoneyDto,
+	months_saved: number,
+	breakeven_month: number | null,
+	payment_delta: MoneyDto,
+};
+
+/** PIA-7 — Confronto «estinguere vs investire» sull'importo unico. */
+export type MortgageInvestDto = {
+	amount: MoneyDto,
+	future_value: MoneyDto,
+	gain: MoneyDto,
+	prepay_saving: MoneyDto,
+	/** "investire" | "estinguere" | "pari". */
+	outcome: string,
+};
+
+/** PIA-7 — Parametri effettivamente usati dal motore, restituiti alla UI. */
+export type MortgageAssumptionsDto = {
+	prepay_amount: MoneyDto,
+	/** "duration" | "payment". */
+	prepay_mode: string,
+	subrogation_rate_percent: string | null,
+	subrogation_months: number | null,
+	subrogation_costs: MoneyDto,
+	new_rate_percent: string | null,
+	expected_return_percent: string,
+};
+
+/** PIA-7 — Mutui e debiti: simulatore. Confronto deterministico fra scenari sullo stesso debito e sulla stessa data, con piano residuo del debito scelto. */
+export type MortgageSimulatorDto = {
+	as_of: string,
+	base: string,
+	loan_id: string | null,
+	loan_name: string | null,
+	scenarios: MortgageScenarioDto[],
+	invest: MortgageInvestDto | null,
+	assumptions: MortgageAssumptionsDto,
+	schedule: DebtInstallmentDto[],
+	total_installments: number,
+	truncated: boolean,
 	rule: string,
 	missing: string[],
 	empty: boolean,

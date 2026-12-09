@@ -46,6 +46,8 @@ import type {
   CreditsRequest,
   DecumulationDto,
   DecumulationRequest,
+  MortgageSimulatorDto,
+  MortgageSimulatorRequest,
   AnnualTaxDto,
   AnnualTaxRequest,
   DeclarationDto,
@@ -463,6 +465,14 @@ export async function runDecumulation(
 ): Promise<DecumulationDto> {
   if (isDesktop()) return desktop.decumulation(request);
   return post<DecumulationDto>("/api/planning/decumulation", request);
+}
+
+/** PIA-7 — Mutui e debiti: simulatore. Confronto fra scenari sullo stesso debito. */
+export async function runMortgageSimulator(
+  request: MortgageSimulatorRequest,
+): Promise<MortgageSimulatorDto> {
+  if (isDesktop()) return desktop.mortgageSimulator(request);
+  return post<MortgageSimulatorDto>("/api/planning/mortgage-simulator", request);
 }
 
 /**

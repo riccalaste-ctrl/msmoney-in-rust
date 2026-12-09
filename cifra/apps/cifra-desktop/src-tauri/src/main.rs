@@ -912,6 +912,23 @@ fn decumulation(
     api.decumulation(&request).map_err(|error| error.to_string())
 }
 
+/// PIA-7 — Mutui e debiti: simulatore (confronto fra scenari sullo
+/// stesso debito e sulla stessa data).
+#[tauri::command]
+#[specta::specta]
+fn mortgage_simulator(
+    request: MortgageSimulatorRequest,
+    session: State<'_, Session>,
+) -> Result<MortgageSimulatorDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.mortgage_simulator(&request)
+        .map_err(|error| error.to_string())
+}
+
 #[tauri::command]
 #[specta::specta]
 fn performance(
@@ -2333,6 +2350,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             pension,
             credits,
             decumulation,
+            mortgage_simulator,
             annual_tax,
             realized,
             sell_simulator,
