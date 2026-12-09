@@ -1,0 +1,38 @@
+[package]
+name = "cifra-mobile"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.87"
+license = "LicenseRef-Proprietary"
+description = "Cifra — finanze personali in locale (app mobile iOS/Android)"
+
+[lib]
+name = "cifra_mobile"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+# Guscio con workspace proprio: il workspace cifra/ non può essere toccato da
+# questa branch, quindi il guscio mobile non ne è membro (come il desktop,
+# che è escluso in cifra/Cargo.toml).
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+specta = { version = "2.0.0-rc.28", features = ["derive"] }
+specta-typescript = "0.0.15"
+tauri-specta = { version = "2.0.0-rc.29", features = ["derive", "typescript"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+cifra-api = { path = "../../../crates/cifra-api" }
+cifra-crypto = { path = "../../../crates/cifra-crypto" }
+cifra-store = { path = "../../../crates/cifra-store" }
+cifra-domain = { path = "../../../crates/cifra-domain" }
+cifra-money = { path = "../../../crates/cifra-money" }
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

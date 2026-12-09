@@ -1,0 +1,17 @@
+# Build Rust e front-end (rigenerati)
+/target/
+dist/
+node_modules/
+# Artefatti mobili: mai nel repository (solo sorgenti)
+*.apk
+*.ipa
+*.aab
+# Output di build dei progetti nativi generati
+src-tauri/gen/android/.gradle/
+src-tauri/gen/android/app/build/
+src-tauri/gen/android/build/
+src-tauri/gen/android/local.properties
+src-tauri/gen/apple/build/
+src-tauri/gen/apple/*.xcworkspace/xcuserdata/
+*.log
+.DS_Store

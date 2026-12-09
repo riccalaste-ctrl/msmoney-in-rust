@@ -1,0 +1,148 @@
+# Cifra Mobile — scelta tecnica
+
+Data: 2026-12-09. Stato: APK Android x86_64 release costruito e verificato
+strutturalmente in locale (2026-12-09 ore 21:03, vedi sotto); verifica di
+avvio in corso su emulatore ARM64 (l'emulatore x86_64 non si avvia senza
+KVM in questa VM); build iOS da verificare in CI su runner macOS (il
+workflow è pronto, non ancora eseguito).
+
+## Decisione
+
+**Tauri Mobile (Tauri v2.13.0, la stessa versione del desktop).** La stessa app
+— stesso core Rust, stessa interfaccia — dentro un contenitore nativo Android
+(`.apk`) e iOS (`.ipa`).
+
+## Perché questa via (evidenze)
+
+- Il desktop è già Tauri v2: `tauri 2.13.0` in
+  `cifra/apps/cifra-desktop/src-tauri/Cargo.lock`. Tauri v2 include il supporto
+  mobile ufficiale: `cargo tauri android init` e `cargo tauri ios init`
+  generano i progetti nativi `src-tauri/gen/android` (Gradle) e
+  `src-tauri/gen/apple` (Xcode).
+- Il core non cambia: `cifra-api` e tutti i crate `cifra-*` sono dipendenze
+  `path` anche del guscio mobile. Nessuna logica duplicata: i calcoli restano
+  tutti in Rust, il front-end riceve solo valori già calcolati.
+- L'interfaccia non cambia: il guscio mobile serve lo stesso bundle del
+  desktop (`cifra/apps/cifra-desktop`, build Vite), con gli stessi comandi
+  Tauri e gli stessi tipi generati (`tauri-specta`).
+- Il punto di ingresso mobile è lo standard Tauri v2: `src-tauri/src/lib.rs`
+  con `#[cfg_attr(mobile, tauri::mobile_entry_point)]` e
+  `crate-type = ["staticlib", "cdylib", "rlib"]` in `Cargo.toml`. Su Android
+  il Rust viene compilato come libreria nativa (`.so`); su iOS come libreria
+  statica dentro l'app Xcode.
+
+## Cosa questa via NON è
+
+- **Non è una riscrittura nativa SwiftUI / Jetpack Compose.** Riscrivere
+  l'intera interfaccia (circa 40 schermate) in due linguaggi nativi, con
+  doppia manutenzione e doppia parità di comportamento, è fuori portata per
+  la scadenza del 2026-12-10 ore 10:00. Non è stata iniziata: va decisa con
+  Riccardo come lavoro futuro, se mai, pesando UX nativa contro costo
+  doppio. La via Tauri è l'unica che rende la STESSA app disponibile su
+  entrambi i telefoni in questa scadenza.
+- **Non è un'app web mascherata.** Il contenitore è nativo (WebView di
+  sistema + libreria Rust nativa); l'archivio resta locale e cifrato come sul
+  desktop, con le stesse regole (Argon2id, SQLCipher, Privacy Mode).
+
+## Decisioni di Riccardo (2026-12-09, ore 18:42)
+
+- **Priorità: iOS prima.** Dispositivo di riferimento: **iPhone 16e,
+  iOS 27.2.1**. Il target minimo è iOS 27.2 (la versione sul telefono di
+  Riccardo, unico destinatario); se l'SDK Xcode del runner CI non dovesse
+  supportare il 27.2, il workflow lo segnala e si usa la versione SDK
+  disponibile più vicina, dichiarandolo nel rapporto.
+- **Android** si costruisce comunque e si verifica con l'emulatore
+  (Riccardo non ha un telefono Android).
+- **Installazione su iPhone da decidere insieme a Riccardo il 2026-12-10**:
+  stanotte si preparano build e guida, non la scelta del metodo.
+- **Scadenza**: alle 10:00 del 2026-12-10 serve qualcosa di dimostrabile
+  (scaffold, build Android verificata, stato build iOS), non per forza
+  l'app finita; il lavoro prosegue dopo le 10:00 fino a una soluzione
+  solida.
+
+## Limiti noti della prima versione
+
+1. **Interfaccia desktop in un telefono.** Il layout è quello desktop
+   (pensato per finestre di almeno 1100 px): su telefono si vede la stessa
+   interfaccia, da scorrere/zoomare. Un layout ridisegnato per telefono è un
+   lavoro successivo, da decidere (vedi sotto).
+2. **Cartella dati fissa.** Su mobile non c'è scelta della cartella al primo
+   avvio: l'archivio vive nella cartella dati privata dell'app di sistema
+   (`app_data_dir`). Il passo "scegli cartella" del primo avvio va nascosto o
+   adattato in un secondo momento.
+3. **Niente notifiche push, niente widget** in questa versione.
+4. **iOS: firma gratuita con limiti Apple** (7 giorni, 3 app, circa 10 App ID
+   a settimana): vedi `DISTRIBUZIONE.md`.
+5. **iOS non si compila su Linux**: serve Xcode su macOS. La build iOS
+   avviene solo in GitHub Actions (`.github/workflows/mobile-ios.yml`) e
+   produce un `.ipa` non firmato, da firmare all'installazione (AltStore /
+   SideStore / Xcode). Dettaglio verificato: su Linux `cargo tauri ios`
+   non esiste proprio — il sottocomando è `#[cfg(target_os = "macos")]`
+   in tauri-cli 2.13.0 — quindi `gen/apple` non si può generare qui: lo
+   genera il workflow sul runner macOS (`cargo tauri ios init` se assente).
+6. **Emulatore Android x86_64 non avviabile in questa VM**: manca KVM
+   (CPU AMD EPYC senza SVM esposto, nessun modulo kvm, `/dev/kvm`
+   assente) e l'emulatore 37.3.10 rifiuta l'immagine x86_64 senza
+   accelerazione hardware ("x86_64 emulation currently requires hardware
+   acceleration!"). La verifica di avvio usa l'immagine ARM64
+   (`arm64-v8a`, emulazione TCG) con l'APK `aarch64`.
+7. **APK non firmato di default**: `cargo tauri android build` produce un
+   APK release **non firmato** (verificato: `apksigner verify` = "DOES NOT
+   VERIFY / Missing META-INF/MANIFEST.MF"). Per installarlo serve una
+   firma: in locale solo una chiave di test (`debug-test.keystore`, mai da
+   usare per distribuire); la firma di distribuzione è bloccata da Gate L.
+
+## Stato verificato (2026-12-09)
+
+- **APK x86_64 release**: `app-universal-release-unsigned.apk`,
+  22.634.465 byte, SHA-256
+  `775888f6a88dfe3493eca1d0aa85f9d12ff5cd572d0e285525cf91c4d9620145`.
+  `aapt2 dump badging`: package `it.cifra.mobile`, versionCode 1000,
+  versionName 0.1.0, compileSdk/targetSdk 37, minSdk 24, label "Cifra",
+  activity `it.cifra.mobile.MainActivity`, solo ABI x86_64. Contiene
+  `lib/x86_64/libcifra_mobile.so` (21.018.792 byte, solo librerie di
+  sistema come dipendenze, entry point JNI `Java_it_cifra_mobile_Rust_*`
+  presenti) e il bundle front-end. Build Rust release: 22m 26s la prima
+  volta. Con firma di test: "Verifies", schemi v2+v3, 1 firmatario.
+- **Avvio su emulatore: NON ancora verificato** (in corso su ARM64).
+- **iOS: NON ancora verificato** (workflow pronto, run da eseguire).
+- **Avviso noto (non bloccante)**: `src-tauri/src/lib.rs:2135` importa
+  `DeclarationCarryDto`, `DeclarationRowDto`, `SellLineDto` non usati
+  nella build mobile (eredità del file desktop). Un `warning`, non un
+  errore: da ripulire.
+- **Correzione di configurazione**: `bundle.targets: ["apk"]` in
+  `tauri.conf.json` è invalido nello schema Tauri 2.13 (accetta solo
+  target desktop: deb/rpm/appimage/msi/nsis/app/dmg); il campo è stato
+  rimosso — APK/AAB si scelgono con i flag di `cargo tauri android build`
+  (`--apk` / `--aab`), non dalla configurazione.
+
+## Struttura
+
+```
+cifra/apps/cifra-mobile/
+  README.md            questa app: scopo, build, limiti
+  ARCHITETTURA.md      questo file
+  DISTRIBUZIONE.md     canali gratuiti di condivisione (solo documentazione)
+  package.json         script di build del front-end (riusa cifra-desktop)
+  scripts/
+    build-frontend.sh  compila il bundle desktop in cifra-mobile/dist
+  src-tauri/
+    Cargo.toml         guscio Rust: dipendenze path ai crate cifra-*
+    src/lib.rs         comandi Tauri (specchio del desktop) + entry point mobile
+    src/main.rs        avvio desktop-style (solo per `cargo run` di prova)
+    tauri.conf.json    identifier it.cifra.mobile, frontendDist ../dist
+    capabilities/      minime: core:default
+    icons/             icona Cifra (1024x1024 generata dal sorgente desktop)
+    gen/android        progetto Gradle (generato, versionato)
+    gen/apple          progetto Xcode (generato, versionato)
+```
+
+## Regole rispettate
+
+- Nessuna modifica a file esistenti fuori da `cifra/apps/cifra-mobile/` (e
+  al workflow `.github/workflows/mobile-ios.yml`, nuovo file sulla branch
+  `mobile`).
+- Nessun calcolo finanziario/fiscale nel front-end; niente `f32`/`f64` per
+  importi; niente segreti o dati reali nei log; niente dipendenze nuove senza
+  verifica di licenza; niente test disabilitati; niente marchi di terzi.
+- Nessuna distribuzione, pubblicazione o vendita: Gate M5-06 non completato.

@@ -1,0 +1,1 @@
+{"description":"Cifra — finanze personali in locale (app mobile iOS/Android, Tauri Mobile)","name":"cifra-mobile","private":true,"scripts":{"build":"bash scripts/build-frontend.sh","tauri":"cargo tauri"},"version":"0.1.0"}
