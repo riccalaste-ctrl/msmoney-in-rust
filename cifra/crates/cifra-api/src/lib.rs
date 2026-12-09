@@ -32,6 +32,7 @@ use cifra_invest::{
 };
 use cifra_invest::{
     annual_tax::{annual_tax_report, ANNUAL_TAX_RULE},
+    costs::{costs_report, CostAssumptions},
     realized::{realized_report, REALIZED_RULE},
     tax::bundled_year,
 };
@@ -1718,6 +1719,75 @@ pub struct PolicySaveRequest {
 pub struct PolicyDeleteRequest {
     pub id: String,
     pub as_of: String,
+}
+
+/// INV-7 — Richiesta costi. Il rendimento lordo è una frazione in testo
+/// («0.05» = 5 %): vuoto significa che l'utente non l'ha scelto e la sezione
+/// impatto composto resta assente. Il versamento annuo è in testo come gli
+/// importi dei form (virgola dei centesimi); vuoto = 0 €.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct CostsRequest {
+    pub as_of: String,
+    pub gross_return: String,
+    pub annual_contribution: String,
+}
+
+/// Una riga della tavola dei costi: strumento, valore, TER e costo annuo.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct CostLineDto {
+    pub name: String,
+    pub value: MoneyDto,
+    /// TER grezzo come frazione («0.0020»); assente senza TER.
+    pub ter: Option<String>,
+    pub annual_cost: Option<MoneyDto>,
+    pub covered: bool,
+}
+
+/// Impatto composto su un orizzonte: finali lordo e netto, drag e costo
+/// semplice cumulato.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct CompoundImpactDto {
+    pub years: u32,
+    pub gross_final: MoneyDto,
+    pub net_final: MoneyDto,
+    pub drag: MoneyDto,
+    pub simple_cumulative_cost: MoneyDto,
+}
+
+/// INV-7 — Costi: TER, commissioni, bollo e impatto composto. Le frazioni
+/// grezze sono stringhe; le percentuali formattate restano al client solo
+/// come testo già pronto (`coverage`, `ter_weighted`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct CostsDto {
+    pub as_of: String,
+    pub base: String,
+    pub total_value: MoneyDto,
+    pub lines: Vec<CostLineDto>,
+    /// TER medio ponderato solo sul valore coperto, assente senza TER.
+    pub ter_weighted: Option<String>,
+    pub ter_annual_cost: MoneyDto,
+    /// Quota del portafoglio coperta da un TER, percentuale formattata.
+    pub coverage: String,
+    pub uncovered_value: MoneyDto,
+    pub fees_annual: MoneyDto,
+    pub fees_period_start: String,
+    pub fees_period_end: String,
+    pub fees_operations: u32,
+    pub stamp_duty_base: MoneyDto,
+    pub stamp_duty: Option<MoneyDto>,
+    /// Aliquota del bollo grezza; assente senza regola verificata.
+    pub stamp_duty_rate: Option<String>,
+    /// `verified`, `unverified` oppure `missing`: stato della regola fiscale.
+    pub stamp_duty_status: String,
+    pub total_annual_cost: MoneyDto,
+    pub total_is_partial: bool,
+    /// Costo totale annuo noto / valore, frazione grezza; assente se nullo.
+    pub annual_cost_rate: Option<String>,
+    pub impact: Vec<CompoundImpactDto>,
+    pub impact_absent_reason: Option<String>,
+    pub missing: Vec<String>,
+    pub empty: Option<String>,
+    pub rule: String,
 }
 
 /// Costruisce il report di rischio: mercato e concentrazione dal motore degli
@@ -6890,6 +6960,94 @@ impl Api {
     pub fn risk(&self, request: &RiskRequest) -> Result<RiskDto, ApiError> {
         let as_of = parse_date(&request.as_of)?;
         risk_dto(&self.store, as_of, self.base)
+    }
+
+    /// INV-7 — Costi: TER, commissioni, bollo e impatto composto. Il
+    /// rendimento lordo è un'ipotesi dell'utente: vuoto = sezione impatto
+    /// assente. Il bollo è calcolato solo con la regola dell'anno verificata
+    /// (ADR 0006); senza di essa resta assente e il totale è parziale.
+    pub fn costs(&self, request: &CostsRequest) -> Result<CostsDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let gross_return = if request.gross_return.trim().is_empty() {
+            None
+        } else {
+            let value = parse_decimal_text(&request.gross_return, "rendimento lordo")?;
+            if value <= Decimal::from(-1) || value > Decimal::from(10) {
+                return Err(ApiError::Invalid(
+                    "il rendimento lordo deve essere maggiore di -100% e al massimo 1000%".into(),
+                ));
+            }
+            Some(value)
+        };
+        let annual_contribution = if request.annual_contribution.trim().is_empty() {
+            Money::zero(self.base)
+        } else {
+            parse_money_text(&request.annual_contribution, "versamento annuo", self.base)?
+        };
+        let rules =
+            bundled_year(as_of.year()).map_err(|error| ApiError::Invalid(error.to_string()))?;
+        let verified = rules.as_ref().filter(|rules| rules.is_verified());
+        let stamp_duty_status = match &rules {
+            Some(rules) if rules.is_verified() => "verified",
+            Some(_) => "unverified",
+            None => "missing",
+        };
+        let report = costs_report(
+            &self.store,
+            as_of,
+            self.base,
+            verified,
+            CostAssumptions::new(gross_return, annual_contribution),
+        )
+        .map_err(costs_error)?;
+        Ok(CostsDto {
+            as_of: format_date(report.as_of),
+            base: report.base.code().to_string(),
+            total_value: MoneyDto::from(&report.total_value),
+            lines: report
+                .lines
+                .into_iter()
+                .map(|line| CostLineDto {
+                    name: line.name,
+                    value: MoneyDto::from(&line.value),
+                    ter: line.ter.map(|ter| ter.to_string()),
+                    annual_cost: line.annual_cost.as_ref().map(MoneyDto::from),
+                    covered: line.covered,
+                })
+                .collect(),
+            ter_weighted: report
+                .ter_weighted
+                .map(|weighted| percent(weighted.round_dp(4))),
+            ter_annual_cost: MoneyDto::from(&report.ter_annual_cost),
+            coverage: percent(report.coverage.round_dp(4)),
+            uncovered_value: MoneyDto::from(&report.uncovered_value),
+            fees_annual: MoneyDto::from(&report.fees_annual),
+            fees_period_start: format_date(report.fees_period_start),
+            fees_period_end: format_date(report.fees_period_end),
+            fees_operations: report.fees_operations as u32,
+            stamp_duty_base: MoneyDto::from(&report.stamp_duty_base),
+            stamp_duty: report.stamp_duty.as_ref().map(MoneyDto::from),
+            stamp_duty_rate: report.stamp_duty_rate.map(|rate| rate.to_string()),
+            stamp_duty_status: stamp_duty_status.into(),
+            total_annual_cost: MoneyDto::from(&report.total_annual_cost),
+            total_is_partial: report.total_is_partial,
+            annual_cost_rate: report.annual_cost_rate.map(|rate| rate.to_string()),
+            impact: report
+                .impact
+                .into_iter()
+                .map(|point| CompoundImpactDto {
+                    years: point.years,
+                    gross_final: MoneyDto::from(&point.gross_final),
+                    net_final: MoneyDto::from(&point.net_final),
+                    drag: MoneyDto::from(&point.drag),
+                    simple_cumulative_cost: MoneyDto::from(&point.simple_cumulative_cost),
+                })
+                .collect(),
+            impact_absent_reason: report.impact_absent_reason.map(str::to_string),
+            missing: report.missing,
+            empty: report.empty.map(str::to_string),
+            rule: report.rule.to_string(),
+        })
     }
 
     /// Salva una polizza e restituisce il rischio aggiornato.
@@ -12565,6 +12723,17 @@ fn tax_error(error: cifra_invest::AnnualTaxError) -> ApiError {
         cifra_invest::AnnualTaxError::Money(inner) => ApiError::Money(inner),
         cifra_invest::AnnualTaxError::Portfolio(inner) => ApiError::Invest(inner),
         cifra_invest::AnnualTaxError::Tax(inner) => ApiError::Invalid(inner.to_string()),
+    }
+}
+
+/// Converte gli errori dei costi nei codici stabili della superficie.
+fn costs_error(error: cifra_invest::CostsError) -> ApiError {
+    match error {
+        cifra_invest::CostsError::Store(inner) => ApiError::Store(inner),
+        cifra_invest::CostsError::Money(inner) => ApiError::Money(inner),
+        cifra_invest::CostsError::Portfolio(inner) => ApiError::Invest(inner),
+        cifra_invest::CostsError::Tax(inner) => ApiError::Invalid(inner.to_string()),
+        cifra_invest::CostsError::InvalidPeriod => ApiError::Invalid("periodo non valido".into()),
     }
 }
 
@@ -20646,6 +20815,200 @@ mod annual_tax_api_tests {
             })
             .unwrap_err();
         assert_eq!(error.code(), "invalid");
+    }
+}
+
+#[cfg(test)]
+mod costs_api_tests {
+    use super::*;
+
+    fn demo_api() -> Api {
+        let mut store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([67_u8; 32])).unwrap();
+        seed_demo(&mut store).unwrap();
+        Api::new(store, Currency::EUR)
+    }
+
+    fn costs_request(gross_return: &str) -> CostsRequest {
+        CostsRequest {
+            as_of: "2026-11-30".into(),
+            gross_return: gross_return.into(),
+            annual_contribution: "0".into(),
+        }
+    }
+
+    /// Il demo ha un ETF con TER e un'obbligazione senza: il totale TER del
+    /// DTO coincide al centesimo con `ter_summary` di `portfolio()` (A3) e
+    /// il bollo resta assente perché la regola 2026 è un seed non verificato.
+    #[test]
+    fn costs_on_demo_matches_portfolio_ter_and_has_no_stamp_duty() {
+        let api = demo_api();
+        let report = api.costs(&costs_request("0.05")).unwrap();
+        let as_of = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
+        let portfolio = api.portfolio(as_of).unwrap();
+
+        assert_eq!(report.as_of, "30/11/2026");
+        assert_eq!(report.base, "EUR");
+        assert_eq!(report.rule, cifra_invest::costs::COSTS_RULE);
+        assert_eq!(report.total_value.minor, portfolio.total_value.minor);
+        assert_eq!(
+            report.ter_annual_cost.minor,
+            portfolio
+                .ter_summary
+                .annual_cost
+                .as_ref()
+                .map(|cost| cost.minor)
+                .unwrap_or(0)
+        );
+        assert_eq!(report.coverage, portfolio.ter_summary.coverage);
+        assert!(report.ter_weighted.is_some());
+        assert!(
+            report.uncovered_value.minor > 0,
+            "l'obbligazione è scoperta"
+        );
+        assert!(report.lines.iter().any(|line| !line.covered));
+        assert_eq!(report.fees_annual.minor, 0, "il demo non ha movimenti");
+        assert_eq!(report.fees_period_start, "01/12/2025");
+        assert_eq!(report.fees_period_end, "30/11/2026");
+
+        // Bollo assente: regola non verificata, totale parziale.
+        assert!(report.stamp_duty.is_none());
+        assert!(report.stamp_duty_rate.is_none());
+        assert_eq!(report.stamp_duty_status, "unverified");
+        assert!(report.total_is_partial);
+        assert_eq!(
+            report.total_annual_cost.minor, report.ter_annual_cost.minor,
+            "senza bollo né commissioni il totale è il solo TER"
+        );
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Bollo non disponibile")));
+
+        // Impatto composto: tre orizzonti, drag = lordo − netto.
+        assert_eq!(report.impact.len(), 3);
+        assert_eq!(
+            report
+                .impact
+                .iter()
+                .map(|point| point.years)
+                .collect::<Vec<_>>(),
+            vec![10, 20, 30]
+        );
+        for point in &report.impact {
+            assert_eq!(
+                point.drag.minor,
+                point.gross_final.minor - point.net_final.minor
+            );
+            assert!(point.net_final.minor < point.gross_final.minor);
+            assert_eq!(
+                point.simple_cumulative_cost.minor,
+                report.total_annual_cost.minor * i64::from(point.years)
+            );
+        }
+        assert!(report.impact_absent_reason.is_none());
+        assert!(report.empty.is_none());
+    }
+
+    /// Confronto diretto col motore sullo stesso archivio: il DTO è la
+    /// stessa risposta del motore, senza ricalcoli in API.
+    #[test]
+    fn costs_matches_the_engine_directly() {
+        let mut store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([68_u8; 32])).unwrap();
+        let broker = Account::new(
+            AccountKind::SecurityHolding,
+            "Titoli",
+            Currency::EUR,
+            NaiveDate::from_ymd_opt(2025, 1, 1).unwrap(),
+        );
+        store.insert_account(&broker).unwrap();
+        let mut etf = Security::new("ETF", SecurityKind::Etf, Currency::EUR);
+        etf.ter = Some(Decimal::from_str("0.0020").unwrap());
+        store.insert_security(&etf).unwrap();
+        store
+            .insert_lot(&Lot::new(
+                etf.id,
+                broker.id,
+                Decimal::from(100),
+                Decimal::from(100),
+                Currency::EUR,
+                NaiveDate::from_ymd_opt(2025, 1, 1).unwrap(),
+            ))
+            .unwrap();
+        store
+            .upsert_price(&PricePoint {
+                security_id: etf.id,
+                on: NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
+                value: Decimal::from(100),
+                currency: Currency::EUR,
+                source: "test".into(),
+                fetched_at: None,
+            })
+            .unwrap();
+        let as_of = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
+        let engine = cifra_invest::costs::costs_report(
+            &store,
+            as_of,
+            Currency::EUR,
+            None,
+            cifra_invest::costs::CostAssumptions::new(
+                Some(Decimal::from_str("0.05").unwrap()),
+                Money::zero(Currency::EUR),
+            ),
+        )
+        .unwrap();
+        let api = Api::new(store, Currency::EUR);
+        let dto = api.costs(&costs_request("0.05")).unwrap();
+
+        assert_eq!(dto.total_value.minor, engine.total_value.minor());
+        assert_eq!(dto.ter_annual_cost.minor, engine.ter_annual_cost.minor());
+        assert_eq!(
+            dto.total_annual_cost.minor,
+            engine.total_annual_cost.minor()
+        );
+        assert_eq!(dto.impact.len(), engine.impact.len());
+        for (point, expected) in dto.impact.iter().zip(engine.impact.iter()) {
+            assert_eq!(point.years, expected.years);
+            assert_eq!(point.gross_final.minor, expected.gross_final.minor());
+            assert_eq!(point.net_final.minor, expected.net_final.minor());
+            assert_eq!(point.drag.minor, expected.drag.minor());
+        }
+    }
+
+    /// Senza rendimento lordo scelto l'impatto è assente ma i costi annui
+    /// restano calcolati (A1).
+    #[test]
+    fn costs_without_gross_return_has_no_impact() {
+        let api = demo_api();
+        let report = api.costs(&costs_request("")).unwrap();
+        assert!(report.impact.is_empty());
+        assert_eq!(
+            report.impact_absent_reason.as_deref(),
+            Some(cifra_invest::costs::COSTS_IMPACT_NO_RETURN)
+        );
+        assert!(report.total_annual_cost.minor > 0);
+    }
+
+    #[test]
+    fn costs_rejects_an_invalid_gross_return() {
+        let api = demo_api();
+        let error = api.costs(&costs_request("non-un-numero")).unwrap_err();
+        assert_eq!(error.code(), "invalid");
+        let error = api.costs(&costs_request("-1.5")).unwrap_err();
+        assert_eq!(error.code(), "invalid");
+    }
+
+    #[test]
+    fn costs_on_empty_archive_is_empty() {
+        let store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([69_u8; 32])).unwrap();
+        let api = Api::new(store, Currency::EUR);
+        let report = api.costs(&costs_request("0.05")).unwrap();
+        assert_eq!(
+            report.empty.as_deref(),
+            Some(cifra_invest::costs::COSTS_EMPTY)
+        );
+        assert_eq!(report.total_value.minor, 0);
+        assert!(report.impact.is_empty());
+        assert!(report.total_is_partial);
     }
 }
 
