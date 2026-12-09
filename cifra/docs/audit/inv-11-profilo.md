@@ -1,6 +1,6 @@
 # INV-11 — Profilo investitore (T6)
 
-Stato: **chiusa** il 2026-12-09, con i limiti dichiarati in «Verifiche» (e2e, a11y e matrice visiva non eseguiti in questa VM: browser Playwright bloccato; binding specta da rigenerare su Windows). Voce `| INV-11 | **Profilo investitore** | "Che investitore sono, e il mio portafoglio gli somiglia?" | questionario in stile MiFID (§4), punteggio per dimensione, coerenza con volatilità e allocazione effettive | T6 | ● |` (`SITEMAP.md` §3.5), undicesima pagina dell'ordine §7, dopo INV-7. La voce riserva **una sola schermata**, il profilo.
+Stato: **chiusa** il 2026-12-09, con i limiti dichiarati in «Verifiche» (binding specta da rigenerare su Windows; snapshot `-win32` della matrice da rigenerare su Windows). E2E, a11y e matrice visiva sono stati **eseguiti e superati in questa VM il 2026-12-09** (vedi «Verifiche»), dopo la correzione di due difetti del solo file di test `e2e/profilo.spec.ts` (vedi sotto): il blocco browser segnalato alla chiusura si è rivelato transitorio — il download da `cdn.playwright.dev` funziona e Chromium 1255 gira in headless. Voce `| INV-11 | **Profilo investitore** | "Che investitore sono, e il mio portafoglio gli somiglia?" | questionario in stile MiFID (§4), punteggio per dimensione, coerenza con volatilità e allocazione effettive | T6 | ● |` (`SITEMAP.md` §3.5), undicesima pagina dell'ordine §7, dopo INV-7. La voce riserva **una sola schermata**, il profilo.
 
 ## Il motore (nessuna UI in questo verbale)
 
@@ -26,7 +26,12 @@ Stato: **chiusa** il 2026-12-09, con i limiti dichiarati in «Verifiche» (e2e, 
 - `cargo check -p cifra-api --bins`: rotte dev server compilano.
 - `POST /api/profile` live sul dev server (demo, `as_of` 30/11/2026, richiesta golden §21.1): **HTTP 200**, livello **5 Bilanciato**, `client_score_raw` 6,4, dimensioni capacità 11/12 punteggio 7, propensione 8/12 punteggio 5, conoscenza 6/9 punteggio 5, `knowledge_level` 3, obiettivo Crescita con tetto 6, volatilità 20,2 %, fascia 13,0 %–17,0 %, `sopra_fascia`, peso azionario 63,1 % vs target 65,0 %, scostamento −1,9 pp, esito `scostamenti`. `/api/profile/save` → salvato; `/api/profile/history` → 1 risposta, ultima livello 5, `next_review_on` 30/11/2027, `review_due` false.
 - UI: `bun test src` **175 pass, 0 fail, 976 expect()**, 34 file (inclusi 9 test nuovi in `Profile.test.tsx`); `npx tsc -b` **0 errori**; `bun run build` **0 errori** (solo il warning preesistente sui chunk > 500 kB). Catalogo inglese: 18 coppie duplicate preesistenti, 0 nuove.
-- E2E `--project=profile`: **6 test scritti, caricati (`--list` ok), mai eseguiti** — browser Playwright bloccato in questa VM (nessun Chromium, download da `cdn.playwright.dev` bloccato). A11y e matrice visiva: non eseguiti, stesso blocco; storie `schermate--profilo`, `schermate--profilo-pieno/vuoto` registrate in `allStories`/`screenStories`.
+- E2E `--project=profile`: **6/6 pass** (43,9 s, rieseguiti dal coordinatore il 2026-12-09 dopo l'installazione di Chromium 1255). La prima esecuzione (3 pass / 3 fail) ha fatto emergere **due difetti del solo file di test `e2e/profilo.spec.ts`**, mai eseguito prima; la UI era corretta in entrambi i casi e non è stata toccata:
+  - `answerAll` raggruppava le domande in [4,4,4,1], mentre la procedura le raggruppa **per dimensione** (Capacità q01–q04, Propensione q05–q08, Conoscenza q09–q11, Obiettivo q12): il test attendeva `q12` nel passo Conoscenza e andava in timeout. Corretto con gli intervalli [0,4],[4,8],[8,11],[11,12].
+  - Due asserzioni su livello/etichetta usavano il locatore `[data-profile-calculated]` (il div esterno, che non porta quegli attributi); gli attributi vivono sul contenitore del risultato, locatore `[data-profile-level]` (lo stesso usato dal test della storia, che passava). Corretto il locatore nelle due asserzioni.
+  Dopo le due correzioni: 6/6 pass. Le correzioni seguono la regola `cifra/AGENTS.md` §2.12 (test sbagliato corretto nello stesso commit, con spiegazione).
+- A11y `--project=a11y -g "profilo"`: **6/6 pass** (49,4 s, 2026-12-09: tastiera, reflow 200 %, screenreader, axe chiaro/scuro sulle 3 storie, nessuna violazione seria o critica).
+- Matrice visiva: 16 snapshot `-chromium-linux` generati per `schermate--profilo` (2 temi × 2 densità × 2 viewport × 2 scale); secondo run senza `--update-snapshots` **pass** (confronto stabile). Gli snapshot `-win32` per `profilo` mancano ancora (rigenerazione su Windows).
 - `cargo deny` non eseguito (nessuna nuova dipendenza aggiunta; l'esito preesistente di INV-7 resta quello registrato nel verbale INV-7).
 - Il crate Tauri **non compila in questa VM Linux** (manca `gdk-3.0`/GTK, già noto da INV-7): `main.rs` verificato solo con `rustfmt` e coerenza coi comandi esistenti; rigenerazione specta su Windows da confermare.
 
@@ -42,7 +47,7 @@ Stato: **chiusa** il 2026-12-09, con i limiti dichiarati in «Verifiche» (e2e, 
 
 ## Resta da fare
 
-- E2E `--project=profile` (6 test scritti, mai eseguiti: browser Playwright bloccato in questa VM), a11y su `Profilo`/`ProfiloPieno`/`ProfiloVuoto`, rigenerazione matrice visiva e rigenerazione binding specta su Windows, prima della chiusura definitiva della voce.
+- Rigenerazione matrice visiva e rigenerazione binding specta su Windows, prima della chiusura definitiva della voce.
 - TODO(verifica-legale): qualificazione come consulenza se il prodotto verrà distribuito (Gate L).
 - Fasce di volatilità (§21) da confermare o correggere prima della distribuzione.
 - Prove umane M5-04; Gate L (M5-06: nessuna distribuzione prima del completamento).

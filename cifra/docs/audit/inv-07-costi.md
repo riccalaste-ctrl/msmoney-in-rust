@@ -1,6 +1,6 @@
 # INV-7 — Costi (T1)
 
-Stato: **chiusa** il 2026-12-09, con i limiti dichiarati in «Verifiche» (e2e, a11y e matrice visiva non eseguiti in questa VM: browser Playwright bloccato). Voce `| INV-7 | **Costi** | "Quanto mi costa investire?" | TER, commissioni, bollo, impatto composto in 10/20/30 anni | T1 | ● |` (`SITEMAP.md` §3.5), decima pagina dell'ordine §7, dopo INV-6. La voce riserva **una sola schermata**, i costi.
+Stato: **chiusa** il 2026-12-09, con i limiti dichiarati in «Verifiche» (binding specta da rigenerare su Windows; snapshot `-win32` della matrice da rigenerare su Windows). E2E, a11y e matrice visiva sono stati **eseguiti e superati in questa VM il 2026-12-09** (vedi «Verifiche»): il blocco browser segnalato alla chiusura si è rivelato transitorio — il download da `cdn.playwright.dev` funziona e Chromium 1255 gira in headless. Voce `| INV-7 | **Costi** | "Quanto mi costa investire?" | TER, commissioni, bollo, impatto composto in 10/20/30 anni | T1 | ● |` (`SITEMAP.md` §3.5), decima pagina dell'ordine §7, dopo INV-6. La voce riserva **una sola schermata**, i costi.
 
 ## La pagina
 
@@ -36,15 +36,15 @@ Stato: **chiusa** il 2026-12-09, con i limiti dichiarati in «Verifiche» (e2e, 
 - `cargo deny check` (cargo-deny 0.22.3, installato in questa VM perché assente): **exit 5 — licenses FAILED (204 rifiuti), advisories FAILED, bans ok, sources ok**. Preesistente e non causato da INV-7: nessun `Cargo.toml`/`Cargo.lock` modificato, albero delle dipendenze identico alla testa `9bc675d`; nel repo non esiste un `deny.toml` (config di default). La correzione della configurazione deny è un task separato, fuori da INV-7.
 - `tsc -b`: **0 errori**; `bun test src`: **166 pass, 0 fail, 890 expect()**, 33 file (inclusi 6 test nuovi in `Costs.test.tsx`); `bun run build`: **0 errori** (solo il warning preesistente sui chunk > 500 kB).
 - `POST /api/costs` live sul dev server (demo, `as_of` 2026-11-30, `gross_return` 0.05, contributo 0): **HTTP 200**, TER 33,64 €, copertura 63,0 %, commissioni 0,00 €, bollo assente, totale 33,64 € parziale, drag 519,05 / 1.680,87 / 4.082,46 € a 10/20/30 anni, `missing` con «Obbligazione governativa · senza TER» e «Bollo non disponibile: regola fiscale non verificata (ADR 0006)».
-- E2E `--project=costs`: **5 test scritti, mai eseguiti** — `npx playwright install chromium` fallisce (download da `cdn.playwright.dev` bloccato); l'unico Chromium presente (`/opt/meta-chromium/chrome`) rifiuta l'avvio headless sotto Playwright e da riga di comando (`Hatch WebGL domain policy is required for browser startup`, exit 13).
-- A11y `--project=a11y -g "costi"`: **non eseguito**, stesso blocco browser. Le storie sono registrate in `allStories`/`screenStories`, quindi i progetti a11y e la matrice visiva le copriranno dove un browser è disponibile.
-- Matrice visiva: storie `schermate--costi`, `schermate--costi-pieno/vuoto` aggiunte; snapshot **non rigenerati** (serve il browser).
+- E2E `--project=costs`: **5/5 pass** (43,6 s, rieseguiti dal coordinatore il 2026-12-09 dopo l'installazione di Chromium 1255: `npx playwright install chromium`, download da `cdn.playwright.dev` funzionante; il blocco segnalato alla chiusura era transitorio).
+- A11y `--project=a11y -g "costi"`: **6/6 pass** (59,9 s, 2026-12-09: tastiera, reflow 200 %, screenreader, axe chiaro/scuro sulle 3 storie, nessuna violazione seria o critica).
+- Matrice visiva: 16 snapshot `-chromium-linux` generati per `schermate--costi` (2 temi × 2 densità × 2 viewport × 2 scale); secondo run senza `--update-snapshots` **pass** (confronto stabile). Gli snapshot `-win32` per `costi` mancano ancora (rigenerazione su Windows).
 - Binding specta **aggiornati a mano, non rigenerati**: il crate Tauri non compila in questa VM Linux (manca `gdk-3.0`/GTK). La coerenza con la risposta live di `/api/costs` è verificata via curl; la rigenerazione su Windows resta da confermare.
 - Invarianti §2.4 della preparazione: implementati come cicli pseudo-casuali deterministici con seme fisso, senza `proptest` (nessuna dipendenza aggiunta, per non toccare `Cargo.toml`/`DEPENDENCIES.md`); deviazione dalla regola AGENTS.md §3 (proptest) dichiarata qui.
 
 ## Resta da fare
 
-- E2E `--project=costs` (5 test), a11y su `Costi`/`CostiPieno`/`CostiVuoto` (6/6 come INV-6), rigenerazione matrice visiva e rigenerazione binding specta su Windows, prima della chiusura definitiva della voce.
+- Rigenerazione matrice visiva e rigenerazione binding specta su Windows, prima della chiusura definitiva della voce.
 - Adeguamento all'inflazione nell'impatto composto, imposte sulle plusvalenze nell'impatto, IVAFE in pagina, suggerimenti su strumenti a basso costo (fuori perimetro per scelta).
 - Grafico a linee lordo vs netto, se e quando il progetto avrà un componente grafico a linee riusabile.
 - Prove umane M5-04; Gate L (M5-06: nessuna distribuzione prima del completamento).
