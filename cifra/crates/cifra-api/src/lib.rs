@@ -4091,6 +4091,103 @@ pub struct DecumulationDto {
     pub empty: bool,
 }
 
+/// PIA-7 — Richiesta del simulatore mutui e debiti. Gli importi e le
+/// percentuali sono testi (come in `DebtsRequest`); le percentuali sono in
+/// punti ("2,4" = 2,4 %). L'importo da estinguere assente o vuoto
+/// disattiva gli scenari di estinzione e il confronto «investire»; i TAN
+/// assenti disattivano surroga e tasso variabile; il rendimento atteso
+/// assente usa il default 4,00 % (stessa convenzione di PIA-6).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct MortgageSimulatorRequest {
+    pub as_of: String,
+    /// Debito scelto: senza id la pagina parte dal primo dell'archivio.
+    #[serde(default)]
+    pub loan_id: Option<String>,
+    /// Importo da estinguere scritto a mano («20.000,00»).
+    #[serde(default)]
+    pub prepay_amount: Option<String>,
+    /// `duration` = durata più corta; `payment` = rata più bassa.
+    #[serde(default)]
+    pub prepay_mode: Option<String>,
+    /// Nuovo TAN di surroga scritto a mano («2,4»), in punti percentuali.
+    #[serde(default)]
+    pub subrogation_rate_percent: Option<String>,
+    /// Nuova durata di surroga in mesi; vuota = stessa durata residua.
+    #[serde(default)]
+    pub subrogation_months: Option<u32>,
+    /// Costi di surroga scritti a mano; vuoti = 0,00 €.
+    #[serde(default)]
+    pub subrogation_costs: Option<String>,
+    /// Nuovo TAN per lo scenario tasso variabile («4,5»), in punti.
+    #[serde(default)]
+    pub new_rate_percent: Option<String>,
+    /// Rendimento netto atteso annuo («4» = 4 %); assente = 4,00 %.
+    #[serde(default)]
+    pub expected_return_percent: Option<String>,
+}
+
+/// PIA-7 — Uno scenario del confronto: rata, mesi, interessi residui,
+/// totale ancora da pagare, risparmio rispetto alla base.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct MortgageScenarioDto {
+    /// "base" | "partial" | "full" | "subrogation" | "rate-reset".
+    pub kind: String,
+    pub payment: MoneyDto,
+    pub months: u32,
+    pub interest_remaining: MoneyDto,
+    pub total_due: MoneyDto,
+    pub saving: MoneyDto,
+    pub months_saved: u32,
+    pub breakeven_month: Option<u32>,
+    pub payment_delta: MoneyDto,
+}
+
+/// PIA-7 — Confronto «estinguere vs investire» sull'importo unico.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct MortgageInvestDto {
+    pub amount: MoneyDto,
+    pub future_value: MoneyDto,
+    pub gain: MoneyDto,
+    pub prepay_saving: MoneyDto,
+    /// "investire" | "estinguere" | "pari".
+    pub outcome: String,
+}
+
+/// PIA-7 — Parametri effettivamente usati dal motore, restituiti alla UI
+/// così che la pagina mostri le ipotesi senza ricalcolarle.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct MortgageAssumptionsDto {
+    pub prepay_amount: MoneyDto,
+    /// "duration" | "payment".
+    pub prepay_mode: String,
+    pub subrogation_rate_percent: Option<String>,
+    pub subrogation_months: Option<u32>,
+    pub subrogation_costs: MoneyDto,
+    pub new_rate_percent: Option<String>,
+    pub expected_return_percent: String,
+}
+
+/// PIA-7 — Mutui e debiti: simulatore. Confronto deterministico fra
+/// scenari sullo stesso debito e sulla stessa data, con piano residuo
+/// del debito scelto (riuso della vista di PAT-6). Etichetta fissa:
+/// "Scenario simulato, non previsione" (responsabilità della UI).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct MortgageSimulatorDto {
+    pub as_of: String,
+    pub base: String,
+    pub loan_id: Option<String>,
+    pub loan_name: Option<String>,
+    pub scenarios: Vec<MortgageScenarioDto>,
+    pub invest: Option<MortgageInvestDto>,
+    pub assumptions: MortgageAssumptionsDto,
+    pub schedule: Vec<DebtInstallmentDto>,
+    pub total_installments: u32,
+    pub truncated: bool,
+    pub rule: String,
+    pub missing: Vec<String>,
+    pub empty: bool,
+}
+
 /// Rata del piano di ammortamento.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct InstallmentDto {
@@ -11606,6 +11703,216 @@ impl Api {
             rule: report.rule.to_string(),
             missing,
             empty: report.empty,
+        })
+    }
+
+    /// PIA-7 — Mutui e debiti: simulatore. Confronta gli scenari sul
+    /// debito scelto alla data scelta, con il piano residuo (riuso della
+    /// vista di PAT-6). Un solo debito alla volta (E1): gli altri debiti
+    /// dell'archivio sono dichiarati in `missing`.
+    pub fn mortgage_simulator(
+        &self,
+        request: &MortgageSimulatorRequest,
+    ) -> Result<MortgageSimulatorDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let loans = self.store.loans()?;
+        let percent = |text: &str, label: &str| -> Result<Decimal, ApiError> {
+            let value = parse_decimal_text(text, label)?;
+            if value <= Decimal::ZERO || value > Decimal::from(100) {
+                return Err(ApiError::Invalid(format!(
+                    "{label} deve essere tra zero e 100 per cento"
+                )));
+            }
+            Ok(value / Decimal::from(100))
+        };
+        let empty_assumptions = || MortgageAssumptionsDto {
+            prepay_amount: MoneyDto::from(&Money::zero(self.base)),
+            prepay_mode: "duration".into(),
+            subrogation_rate_percent: None,
+            subrogation_months: None,
+            subrogation_costs: MoneyDto::from(&Money::zero(self.base)),
+            new_rate_percent: None,
+            expected_return_percent: "4".into(),
+        };
+        let selected_loan = match request.loan_id.as_deref() {
+            Some(id) => loans
+                .iter()
+                .find(|loan| loan.id.to_string() == id)
+                .ok_or_else(|| ApiError::NotFound("debito".into()))?,
+            None => match loans.first() {
+                Some(loan) => loan,
+                None => {
+                    return Ok(MortgageSimulatorDto {
+                        as_of: format_date(as_of),
+                        base: self.base.code().to_string(),
+                        loan_id: None,
+                        loan_name: None,
+                        scenarios: Vec::new(),
+                        invest: None,
+                        assumptions: empty_assumptions(),
+                        schedule: Vec::new(),
+                        total_installments: 0,
+                        truncated: false,
+                        rule: cifra_plan::MORTGAGE_RULE.to_string(),
+                        // Il vuoto ha un solo messaggio, quello dichiarato dalla pagina.
+                        missing: vec![cifra_plan::MORTGAGE_EMPTY.to_string()],
+                        empty: true,
+                    });
+                }
+            },
+        };
+        let plan = cifra_plan::amortize(
+            selected_loan.principal,
+            selected_loan.annual_rate,
+            selected_loan.months,
+            selected_loan.start_on,
+        )?;
+        let currency = selected_loan.principal.currency();
+        let prepay_amount = match request.prepay_amount.as_deref() {
+            Some(text) if !text.trim().is_empty() => {
+                parse_envelope_money(text, "importo da estinguere", currency)?
+            }
+            _ => Money::zero(self.base),
+        };
+        let prepay_mode = match request.prepay_mode.as_deref() {
+            Some("payment") => cifra_plan::EarlyRepayment::ReducePayment,
+            _ => cifra_plan::EarlyRepayment::ReduceDuration,
+        };
+        let subrogation_rate = match request.subrogation_rate_percent.as_deref() {
+            Some(text) if !text.trim().is_empty() => {
+                Some(percent(text, "il nuovo TAN di surroga")?)
+            }
+            _ => None,
+        };
+        let subrogation_costs = match request.subrogation_costs.as_deref() {
+            Some(text) if !text.trim().is_empty() => {
+                parse_envelope_money(text, "costi di surroga", currency)?
+            }
+            _ => Money::zero(self.base),
+        };
+        let new_rate = match request.new_rate_percent.as_deref() {
+            Some(text) if !text.trim().is_empty() => Some(percent(text, "il nuovo tasso")?),
+            _ => None,
+        };
+        let expected_return = match request.expected_return_percent.as_deref() {
+            Some(text) if !text.trim().is_empty() => {
+                parse_decimal_text(text, "rendimento netto atteso")? / Decimal::from(100)
+            }
+            _ => Decimal::from(4) / Decimal::from(100),
+        };
+        let params = cifra_plan::MortgageCompareParams {
+            plan: &plan,
+            as_of,
+            prepay_amount,
+            prepay_mode,
+            subrogation_rate,
+            subrogation_months: request.subrogation_months,
+            subrogation_costs,
+            new_rate,
+            expected_return,
+            base: self.base,
+        };
+        let comparison = cifra_plan::compare_mortgage(&params)?;
+        const SCHEDULE_LIMIT: usize = 480;
+        let schedule = plan
+            .rows
+            .iter()
+            .take(SCHEDULE_LIMIT)
+            .map(|row| DebtInstallmentDto {
+                index: row.index,
+                due_on: format_date(row.due_on),
+                payment: MoneyDto::from(&row.payment),
+                interest: MoneyDto::from(&row.interest),
+                principal: MoneyDto::from(&row.principal),
+                balance: MoneyDto::from(&row.balance),
+                paid: row.due_on <= as_of,
+            })
+            .collect();
+        let kind_key = |kind: cifra_plan::ScenarioKind| match kind {
+            cifra_plan::ScenarioKind::Base => "base",
+            cifra_plan::ScenarioKind::PartialPrepay => "partial",
+            cifra_plan::ScenarioKind::FullPrepay => "full",
+            cifra_plan::ScenarioKind::Subrogation => "subrogation",
+            cifra_plan::ScenarioKind::RateReset => "rate-reset",
+        };
+        let mut missing: Vec<String> = Vec::new();
+        if comparison.empty {
+            missing.push(cifra_plan::MORTGAGE_EMPTY.to_string());
+        } else {
+            missing.push(cifra_plan::MORTGAGE_NO_TAXES.to_string());
+            missing.push(cifra_plan::MORTGAGE_RETURN_ASSUMPTION.to_string());
+            missing.push(cifra_plan::MORTGAGE_RATE_DIFF_NOT_INVESTED.to_string());
+            if subrogation_rate.is_none() {
+                missing.push(cifra_plan::MORTGAGE_NO_SUBROGATION.to_string());
+            }
+            if new_rate.is_none() {
+                missing.push(cifra_plan::MORTGAGE_NO_RESET.to_string());
+            }
+            if subrogation_rate.is_some() && subrogation_costs.minor() == 0 {
+                missing.push(
+                    "Costi di surroga non inseriti: il pareggio è calcolato a costi zero."
+                        .to_string(),
+                );
+            }
+            let other_loans = loans.len().saturating_sub(1) as u32;
+            if other_loans > 0 {
+                missing.push(format!(
+                    "Altri {other_loans} debiti non confrontati in questa simulazione."
+                ));
+            }
+        }
+        Ok(MortgageSimulatorDto {
+            as_of: format_date(as_of),
+            base: self.base.code().to_string(),
+            loan_id: Some(selected_loan.id.to_string()),
+            loan_name: Some(selected_loan.name.clone()),
+            scenarios: comparison
+                .scenarios
+                .iter()
+                .map(|item| MortgageScenarioDto {
+                    kind: kind_key(item.kind).to_string(),
+                    payment: MoneyDto::from(&item.payment),
+                    months: item.months,
+                    interest_remaining: MoneyDto::from(&item.interest_remaining),
+                    total_due: MoneyDto::from(&item.total_due),
+                    saving: MoneyDto::from(&item.saving),
+                    months_saved: item.months_saved,
+                    breakeven_month: item.breakeven_month,
+                    payment_delta: MoneyDto::from(&item.payment_delta),
+                })
+                .collect(),
+            invest: comparison.invest.as_ref().map(|invest| MortgageInvestDto {
+                amount: MoneyDto::from(&invest.amount),
+                future_value: MoneyDto::from(&invest.future_value),
+                gain: MoneyDto::from(&invest.gain),
+                prepay_saving: MoneyDto::from(&invest.prepay_saving),
+                outcome: match invest.outcome {
+                    cifra_plan::InvestOutcome::Invest => "investire".into(),
+                    cifra_plan::InvestOutcome::Repay => "estinguere".into(),
+                    cifra_plan::InvestOutcome::Equal => "pari".into(),
+                },
+            }),
+            assumptions: MortgageAssumptionsDto {
+                prepay_amount: MoneyDto::from(&prepay_amount),
+                prepay_mode: match prepay_mode {
+                    cifra_plan::EarlyRepayment::ReducePayment => "payment".into(),
+                    cifra_plan::EarlyRepayment::ReduceDuration => "duration".into(),
+                },
+                subrogation_rate_percent: request.subrogation_rate_percent.clone(),
+                subrogation_months: request.subrogation_months,
+                subrogation_costs: MoneyDto::from(&subrogation_costs),
+                new_rate_percent: request.new_rate_percent.clone(),
+                expected_return_percent: request
+                    .expected_return_percent
+                    .clone()
+                    .unwrap_or_else(|| "4".into()),
+            },
+            schedule,
+            total_installments: plan.rows.len() as u32,
+            truncated: plan.rows.len() > SCHEDULE_LIMIT,
+            rule: cifra_plan::MORTGAGE_RULE.to_string(),
+            missing,
+            empty: comparison.empty,
         })
     }
 
@@ -23965,6 +24272,11 @@ mod rebalance_api_tests {
         Api::new(store, Currency::EUR)
     }
 
+    fn empty_api() -> Api {
+        let store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([96_u8; 32])).unwrap();
+        Api::new(store, Currency::EUR)
+    }
+
     fn date(year: i32, month: u32, day: u32) -> NaiveDate {
         NaiveDate::from_ymd_opt(year, month, day).unwrap()
     }
@@ -24490,5 +24802,139 @@ mod rebalance_api_tests {
         let mut request = decumulation_request_for_test();
         request.order = vec!["liquid".into(), "invested".into()];
         assert!(api.decumulation(&request).is_err());
+    }
+
+    fn mortgage_request_for_test() -> MortgageSimulatorRequest {
+        MortgageSimulatorRequest {
+            as_of: "2026-11-30".into(),
+            loan_id: None,
+            prepay_amount: Some("20000".into()),
+            prepay_mode: Some("duration".into()),
+            subrogation_rate_percent: Some("2,4".into()),
+            subrogation_months: Some(216),
+            subrogation_costs: Some("1500".into()),
+            new_rate_percent: None,
+            expected_return_percent: Some("4".into()),
+        }
+    }
+
+    /// PIA-7 — il golden A §3.1 (verificato in Python) passa dall'API sul
+    /// debito del demo; il piano residuo è quello di PAT-6.
+    #[test]
+    fn mortgage_simulator_matches_golden_a_via_api() {
+        let api = demo_api();
+        let report = api
+            .mortgage_simulator(&mortgage_request_for_test())
+            .unwrap();
+        assert!(!report.empty);
+        assert_eq!(report.loan_name.as_deref(), Some("Mutuo casa"));
+        assert_eq!(report.scenarios.len(), 4);
+        let by_kind = |kind: &str| {
+            report
+                .scenarios
+                .iter()
+                .find(|item| item.kind == kind)
+                .unwrap_or_else(|| panic!("scenario {kind} assente"))
+        };
+        let base = by_kind("base");
+        assert_eq!(base.payment.minor, 101_639);
+        assert_eq!(base.months, 216);
+        assert_eq!(base.interest_remaining.minor, 5_281_723);
+        assert_eq!(base.total_due.minor, 21_954_126);
+        let partial = by_kind("partial");
+        assert_eq!(partial.months, 183);
+        assert_eq!(partial.saving.minor, 1_403_432);
+        assert_eq!(partial.months_saved, 33);
+        let full = by_kind("full");
+        assert_eq!(full.saving.minor, 5_281_723);
+        assert_eq!(full.months, 0);
+        let sub = by_kind("subrogation");
+        assert_eq!(sub.payment.minor, 95_132);
+        assert_eq!(sub.saving.minor, 1_255_579);
+        assert_eq!(sub.breakeven_month, Some(24));
+        let invest = report.invest.as_ref().unwrap();
+        assert_eq!(invest.future_value.minor, 4_103_950);
+        assert_eq!(invest.gain.minor, 2_103_950);
+        assert_eq!(invest.outcome, "investire");
+        assert_eq!(report.schedule.len(), 240);
+        assert_eq!(report.total_installments, 240);
+        assert!(!report.truncated);
+        assert_eq!(report.schedule[23].balance.minor, 16_672_403);
+        assert!(report.schedule[23].paid);
+        assert!(!report.schedule[24].paid);
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Tasse e penali non calcolate")));
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("rendimento atteso è un'ipotesi")));
+        assert_eq!(report.assumptions.expected_return_percent, "4");
+    }
+
+    /// PIA-7 — senza importo da estinguere non ci sono scenari di
+    /// estinzione né confronto «investire»; senza TAN non ci sono
+    /// surroga né tasso variabile.
+    #[test]
+    fn mortgage_simulator_without_optional_scenarios() {
+        let api = demo_api();
+        let mut request = mortgage_request_for_test();
+        request.prepay_amount = None;
+        request.subrogation_rate_percent = None;
+        let report = api.mortgage_simulator(&request).unwrap();
+        assert_eq!(report.scenarios.len(), 1);
+        assert_eq!(report.scenarios[0].kind, "base");
+        assert!(report.invest.is_none());
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Surroga non simulata")));
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Tasso variabile non simulato")));
+    }
+
+    /// PIA-7 — archivio vuoto e debito estinto dichiarano il vuoto.
+    #[test]
+    fn mortgage_simulator_is_empty_without_loans() {
+        let api = empty_api();
+        let report = api
+            .mortgage_simulator(&mortgage_request_for_test())
+            .unwrap();
+        assert!(report.empty);
+        assert!(report.scenarios.is_empty());
+        assert!(report.invest.is_none());
+        assert!(report.schedule.is_empty());
+        assert!(report.loan_id.is_none());
+
+        let api = demo_api();
+        let mut request = mortgage_request_for_test();
+        request.as_of = "2044-12-01".into();
+        let closed = api.mortgage_simulator(&request).unwrap();
+        assert!(closed.empty);
+        assert!(closed.scenarios.is_empty());
+    }
+
+    /// PIA-7 — parametri impossibili sono errori della richiesta.
+    #[test]
+    fn mortgage_simulator_rejects_bad_parameters() {
+        let api = demo_api();
+        let mut request = mortgage_request_for_test();
+        request.prepay_amount = Some("166724,03".into());
+        assert!(api.mortgage_simulator(&request).is_err());
+        let mut request = mortgage_request_for_test();
+        request.subrogation_rate_percent = Some("0".into());
+        assert!(api.mortgage_simulator(&request).is_err());
+        let mut request = mortgage_request_for_test();
+        request.new_rate_percent = Some("150".into());
+        assert!(api.mortgage_simulator(&request).is_err());
+        let mut request = mortgage_request_for_test();
+        request.subrogation_months = Some(0);
+        assert!(api.mortgage_simulator(&request).is_err());
+        let mut request = mortgage_request_for_test();
+        request.loan_id = Some("debito-inesistente".into());
+        assert!(api.mortgage_simulator(&request).is_err());
     }
 }
