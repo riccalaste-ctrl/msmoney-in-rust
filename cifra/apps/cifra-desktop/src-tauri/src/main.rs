@@ -12,7 +12,7 @@ use cifra_api::{
     BenchmarkComparisonRequest, BenchmarkDto, BenchmarkImportRequest, BenchmarkYahooRequest,
     BondLadderConfigDto, BondLadderDto, BondLadderPlanDto, BondLadderPlanRequest,
     BondLadderRequest, CashflowDto, CashflowRequest, CategoryRuleDto, ConversionInputDto,
-    ConversionOutcomeDto, CostsDto, CostsRequest, CurrencyStateDto, DebtsDto, DebtsRequest,
+    ConversionOutcomeDto, CostsDto, CostsRequest, CreditsDto, CreditsRequest, CurrencyStateDto, DebtsDto, DebtsRequest,
     DemoBundle, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesDto, EnvelopesRequest,
     EvolutionDto, EvolutionRequest, ExportFileDto, FireMonteCarloDto, FireMonteCarloRequest,
     FxFetchResultDto, FxHistoryRequest,
@@ -876,6 +876,22 @@ fn pension(
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
     api.pension(&request).map_err(|error| error.to_string())
+}
+
+/// PAT-8 — Crediti e altri beni (variazione dei crediti da valutazioni
+/// datate; voci `Other` in PAT-4, nessuna stima di recuperabilità).
+#[tauri::command]
+#[specta::specta]
+fn credits(
+    request: CreditsRequest,
+    session: State<'_, Session>,
+) -> Result<CreditsDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.credits(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -2297,6 +2313,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             evolution,
             vehicles,
             pension,
+            credits,
             annual_tax,
             realized,
             sell_simulator,

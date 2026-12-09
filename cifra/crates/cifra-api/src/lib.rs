@@ -49,11 +49,11 @@ use cifra_invest::{
 use cifra_market as market;
 use cifra_money::{Currency, Money, MoneyError, RoundingPolicy};
 use cifra_plan::{
-    analyze_mifid, analyze_pension, analyze_properties, analyze_vehicles, assess_coherence,
-    mifid_input, profile_label, score_questionnaire, volatility_band, MifidAdequacy,
-    MifidInstrument, MifidKnowledge, MifidObjective, MifidProfileInput, PropertyHoldingInput,
-    PropertyPortfolioInput, PublicPensionEstimate, QuestionAnswer, PROFILE_DISCLAIMER,
-    PROFILE_RULE, QUESTIONNAIRE_VERSION, QUESTIONS,
+    analyze_credits, analyze_mifid, analyze_pension, analyze_properties, analyze_vehicles,
+    assess_coherence, mifid_input, profile_label, score_questionnaire, volatility_band,
+    MifidAdequacy, MifidInstrument, MifidKnowledge, MifidObjective, MifidProfileInput,
+    PropertyHoldingInput, PropertyPortfolioInput, PublicPensionEstimate, QuestionAnswer,
+    PROFILE_DISCLAIMER, PROFILE_RULE, QUESTIONNAIRE_VERSION, QUESTIONS,
 };
 use cifra_report::{Report, Section, Table};
 use cifra_store::{InvestorProfileResponse, Store, StoreError};
@@ -3884,6 +3884,77 @@ pub struct PensionDto {
     /// Stima di pensione pubblica inserita dall'utente; assente se non
     /// inserita.
     pub public_pension: Option<PublicPensionEstimateDto>,
+    pub rule: String,
+    pub missing: Vec<String>,
+    pub empty: bool,
+}
+
+/// PAT-8 — Richiesta di crediti e altri beni.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct CreditsRequest {
+    pub as_of: String,
+}
+
+/// PAT-8 — Un punto registrato della curva di variazione del credito.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct CreditCurvePointDto {
+    pub valued_on: String,
+    pub value: MoneyDto,
+    /// Variazione rispetto al punto precedente; assente sul primo punto.
+    pub change: Option<MoneyDto>,
+    /// Giorni dal punto precedente; assente sul primo punto.
+    pub days_since_previous: Option<i64>,
+}
+
+/// PAT-8 — Un credito con la sua curva di variazione.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct CreditDto {
+    pub label: String,
+    pub initial_on: String,
+    pub initial_value: MoneyDto,
+    pub current_on: String,
+    pub current_value: MoneyDto,
+    /// I soli punti registrati, in ordine di data.
+    pub points: Vec<CreditCurvePointDto>,
+    /// Attuale − iniziale (negativa se il credito si è ridotto, ad esempio
+    /// per rimborso).
+    pub change: MoneyDto,
+    /// Variazione in frazione del valore iniziale, come decimale grezzo
+    /// (negativa se il credito si è ridotto); assente se l'iniziale è zero.
+    pub change_percent: Option<String>,
+    /// Giorni fra prima e ultima valutazione.
+    pub days: i64,
+    /// Anni decimali fra prima e ultima valutazione (`giorni / 365,25`),
+    /// come decimale grezzo; assente se prima e ultima coincidono.
+    pub years: Option<String>,
+    /// Tasso lineare medio descrittivo (€/anno); mai una previsione.
+    /// Assente se gli anni sono zero.
+    pub average_linear_rate_per_year: Option<MoneyDto>,
+    /// Vero quando il credito ha una sola valutazione registrata.
+    pub single_valuation: bool,
+}
+
+/// PAT-8 — Totali di pagina: somma su tutti i crediti.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct CreditsTotalsDto {
+    pub initial: MoneyDto,
+    pub current: MoneyDto,
+    pub change: MoneyDto,
+    /// Variazione totale in frazione dell'iniziale totale, come decimale
+    /// grezzo; assente se l'iniziale totale è zero.
+    pub change_percent: Option<String>,
+}
+
+/// PAT-8 — Crediti e altri beni: variazione dei crediti da valutazioni
+/// datate, totali e regola. Le voci `Other` restano in PAT-4 e sono
+/// dichiarate in `missing` con il rinvio (E1); nessuna stima di
+/// recuperabilità (E3).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct CreditsDto {
+    pub as_of: String,
+    pub base: String,
+    pub credits: Vec<CreditDto>,
+    pub totals: CreditsTotalsDto,
     pub rule: String,
     pub missing: Vec<String>,
     pub empty: bool,
@@ -11113,6 +11184,61 @@ impl Api {
                     source: estimate.source().to_string(),
                 }
             }),
+            rule: report.rule.to_string(),
+            missing: report.missing.clone(),
+            empty: report.empty,
+        })
+    }
+
+    /// PAT-8 — Crediti e altri beni: variazione dei crediti da valutazioni
+    /// datate inserite dall'utente, con curva dei soli punti registrati e
+    /// totali di pagina. Le voci `Other` restano in PAT-4 (E1); nessuna
+    /// stima di recuperabilità, nessuna svalutazione calcolata, nessuna
+    /// scadenza (E3).
+    pub fn credits(&self, request: &CreditsRequest) -> Result<CreditsDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let valuations = self.store.valuations()?;
+        let report = analyze_credits(&valuations, as_of, self.base)?;
+        let decimal = |value: Option<Decimal>| value.map(|item| item.to_string());
+        Ok(CreditsDto {
+            as_of: format_date(report.as_of),
+            base: report.base.code().to_string(),
+            credits: report
+                .credits
+                .iter()
+                .map(|credit| CreditDto {
+                    label: credit.label.clone(),
+                    initial_on: format_date(credit.initial_on),
+                    initial_value: MoneyDto::from(&credit.initial_value),
+                    current_on: format_date(credit.current_on),
+                    current_value: MoneyDto::from(&credit.current_value),
+                    points: credit
+                        .points
+                        .iter()
+                        .map(|point| CreditCurvePointDto {
+                            valued_on: format_date(point.valued_on),
+                            value: MoneyDto::from(&point.value),
+                            change: point.change.as_ref().map(MoneyDto::from),
+                            days_since_previous: point.days_since_previous,
+                        })
+                        .collect(),
+                    change: MoneyDto::from(&credit.change),
+                    change_percent: decimal(credit.change_percent),
+                    days: credit.days,
+                    years: decimal(credit.years),
+                    average_linear_rate_per_year: credit
+                        .average_linear_rate_per_year
+                        .as_ref()
+                        .map(MoneyDto::from),
+                    single_valuation: credit.single_valuation,
+                })
+                .collect(),
+            totals: CreditsTotalsDto {
+                initial: MoneyDto::from(&report.totals.initial),
+                current: MoneyDto::from(&report.totals.current),
+                change: MoneyDto::from(&report.totals.change),
+                change_percent: decimal(report.totals.change_percent),
+            },
             rule: report.rule.to_string(),
             missing: report.missing.clone(),
             empty: report.empty,
@@ -23760,5 +23886,58 @@ mod rebalance_api_tests {
         assert_eq!(saved.lines[1].add.minor, 400_000);
         assert_eq!(saved.lines[0].buy_full.minor, 0);
         assert_eq!(saved.lines[0].sell_full.minor, 0);
+    }
+
+    /// PAT-8, E4 — coerenza con PAT-1: il valore attuale dei crediti a
+    /// `as_of` coincide con la parte di `other_assets` di PAT-1 relativa
+    /// ai `Receivable`. La verifica usa lo store in-memory: un credito con
+    /// due valutazioni (golden §3) e un bene `Other` (resta in PAT-4, E1)
+    /// con una sola valutazione; `other_assets` è la somma dei due valori
+    /// attuali.
+    #[test]
+    fn credits_current_matches_pat1_other_assets_receivable_part() {
+        let mut store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([83_u8; 32])).unwrap();
+        let date = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
+        for (label, on, minor) in [
+            ("Prestito a Marco", (2025, 1, 1), 500_000),
+            ("Prestito a Marco", (2026, 11, 30), 100_000),
+            ("Anticipo fornitore", (2025, 3, 1), 200_000),
+            ("Anticipo fornitore", (2026, 11, 30), 200_000),
+        ] {
+            store
+                .insert_valuation(&cifra_domain::AssetValuation::new(
+                    cifra_domain::ValuationKind::Receivable,
+                    label,
+                    NaiveDate::from_ymd_opt(on.0, on.1, on.2).unwrap(),
+                    Money::from_minor(minor, Currency::EUR),
+                ))
+                .unwrap();
+        }
+        store
+            .insert_valuation(&cifra_domain::AssetValuation::new(
+                cifra_domain::ValuationKind::Other,
+                "Orologio",
+                NaiveDate::from_ymd_opt(2025, 1, 1).unwrap(),
+                Money::from_minor(800_000, Currency::EUR),
+            ))
+            .unwrap();
+        let api = Api::new(store, Currency::EUR);
+        let credits = api
+            .credits(&CreditsRequest {
+                as_of: "2026-11-30".into(),
+            })
+            .unwrap();
+        assert!(!credits.empty);
+        assert_eq!(credits.totals.current.minor, 300_000);
+        assert_eq!(credits.totals.initial.minor, 700_000);
+        assert_eq!(credits.totals.change.minor, -400_000);
+        let wealth = api.wealth(date).unwrap();
+        // `other_assets` (PAT-1) = crediti attuali (300.000) + bene Other
+        // (800.000); la parte Receivable coincide con il totale PAT-8.
+        assert_eq!(wealth.net_worth.other_assets.minor, 1_100_000);
+        assert_eq!(
+            credits.totals.current.minor,
+            wealth.net_worth.other_assets.minor - 800_000
+        );
     }
 }

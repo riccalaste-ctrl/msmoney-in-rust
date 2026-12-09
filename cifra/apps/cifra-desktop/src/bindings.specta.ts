@@ -43,6 +43,9 @@ export const commands = {
 	// PAT-5 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
 	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
 	pension: (request: PensionRequest, options?: InvokeOptions) => __TAURI_INVOKE<PensionDto>("pension", { request }, options),
+	// PAT-8 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	credits: (request: CreditsRequest, options?: InvokeOptions) => __TAURI_INVOKE<CreditsDto>("credits", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -3302,6 +3305,68 @@ export type PensionDto = {
 	totals: PensionTotalsDto,
 	/**  Stima di pensione pubblica inserita dall'utente; assente se non inserita. */
 	public_pension: PublicPensionEstimateDto | null,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**
+ * PAT-8 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+ * crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+ * Tipi speculari a `CreditsRequest`/`CreditsDto` in cifra-api.
+ */
+export type CreditsRequest = {
+	as_of: string,
+};
+
+/**  PAT-8 — Un punto registrato della curva di variazione del credito. */
+export type CreditCurvePointDto = {
+	valued_on: string,
+	value: MoneyDto,
+	/**  Variazione rispetto al punto precedente; assente sul primo punto. */
+	change: MoneyDto | null,
+	/**  Giorni dal punto precedente; assente sul primo punto. */
+	days_since_previous: number | null,
+};
+
+/**  PAT-8 — Un credito con la sua curva di variazione. */
+export type CreditDto = {
+	label: string,
+	initial_on: string,
+	initial_value: MoneyDto,
+	current_on: string,
+	current_value: MoneyDto,
+	/**  I soli punti registrati, in ordine di data. */
+	points: CreditCurvePointDto[],
+	/**  Attuale − iniziale (negativa se il credito si è ridotto, ad esempio per rimborso). */
+	change: MoneyDto,
+	/**  Variazione in frazione del valore iniziale, come decimale grezzo (negativa se il credito si è ridotto); assente se l'iniziale è zero. */
+	change_percent: string | null,
+	/**  Giorni fra prima e ultima valutazione. */
+	days: number,
+	/**  Anni decimali fra prima e ultima valutazione (`giorni / 365,25`), come decimale grezzo; assente se prima e ultima coincidono. */
+	years: string | null,
+	/**  Tasso lineare medio descrittivo (€/anno); mai una previsione. Assente se gli anni sono zero. */
+	average_linear_rate_per_year: MoneyDto | null,
+	/**  Vero quando il credito ha una sola valutazione registrata. */
+	single_valuation: boolean,
+};
+
+/**  PAT-8 — Totali di pagina: somma su tutti i crediti. */
+export type CreditsTotalsDto = {
+	initial: MoneyDto,
+	current: MoneyDto,
+	change: MoneyDto,
+	/**  Variazione totale in frazione dell'iniziale totale, come decimale grezzo; assente se l'iniziale totale è zero. */
+	change_percent: string | null,
+};
+
+/**  PAT-8 — Crediti e altri beni: variazione dei crediti da valutazioni datate, totali e regola. Le voci `Other` restano in PAT-4 e sono dichiarate in `missing` con il rinvio (E1); nessuna stima di recuperabilità (E3). */
+export type CreditsDto = {
+	as_of: string,
+	base: string,
+	credits: CreditDto[],
+	totals: CreditsTotalsDto,
 	rule: string,
 	missing: string[],
 	empty: boolean,
