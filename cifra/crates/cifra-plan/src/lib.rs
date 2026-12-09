@@ -78,6 +78,13 @@ pub use decumulation::{
     DECUMULATION_SINGLE_RETURN,
 };
 
+mod mortgage;
+pub use mortgage::{
+    compare_mortgage, InvestComparison, InvestOutcome, MortgageCompareParams, MortgageComparison,
+    MortgageScenario, ScenarioKind, MORTGAGE_EMPTY, MORTGAGE_NO_RESET, MORTGAGE_NO_SUBROGATION,
+    MORTGAGE_NO_TAXES, MORTGAGE_RATE_DIFF_NOT_INVESTED, MORTGAGE_RETURN_ASSUMPTION, MORTGAGE_RULE,
+};
+
 use chrono::{Datelike, Months, NaiveDate};
 use cifra_money::{Money, MoneyError, RoundingPolicy};
 use rand_chacha::rand_core::SeedableRng;

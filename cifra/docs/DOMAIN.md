@@ -145,6 +145,19 @@ Per ogni anno `t = 1..N`, con `B_t` capitale a inizio anno (somma dei comparti l
 
 Esempio verificato (Python, Decimal): capitale 300.000 € (liquidità 30.000 / investimenti 240.000 / previdenza 30.000), spesa 24.000 €, rendimento 4 %, inflazione 2 %, pensione 1.500 €/mese da anno 6, orizzonte 30 anni, soglie 3 % / 6 %, taglio/aumento 10 %. Anno 1: tasso di prelievo 8,00 % (soglia alta), spesa effettiva **21.600,00 €**, capitale fine **290.400,00 €**. Anno 6: pensione **19.873,45 €** (18.000 · 1,02⁵), bisogno 3.974,70 €, capitale fine 249.180,03 €. Anno 30: capitale finale **445.163,88 €**, nessun esaurimento. Totali: spesa effettiva 876.270,49 €, pensione 636.552,70 €, prelievo 239.717,79 € (medio 7.990,59 €/anno). Con tasso di rendita fornito dall'utente 5 %: rendita annua fissa **15.000,00 €**, capitale convertito 0 €. Etichetta fissa: "Scenario simulato, non previsione".
 
+### Golden 10.3 — Mutui e debiti: simulatore (confronto fra scenari, PIA-7)
+
+Il simulatore confronta scenari sullo stesso debito e sulla stessa data, senza ricalcolare l'ammortamento: dispone gli esiti di §10.1 (`amortize`, `plan_with_fixed_payment`) e §18 (`debt_position`). Siano `R` il residuo a `as_of`, `M` le rate che restano, `p` la rata attuale, `I_rest` gli interessi che restano. Il totale ancora da pagare di uno scenario è `R + interessi residui + costi` (per l'estinzione totale: il solo `R`, da versare subito); il risparmio è `totale base − totale scenario` (negativo = più caro della base). Il confronto fra durate diverse si fa sui totali, mai sulla sola rata mensile.
+
+- **Base**: totale `= R + I_rest`; mesi `M`; rata `p`.
+- **Estinzione parziale** (`0 < X < R`): durata più corta = `plan_with_fixed_payment(R − X, stessa rata p)` → mesi nuovi `M'`, interessi dopo `I'`, risparmio `= I_rest − I'`, anni guadagnati `= (M − M') / 12`; rata più bassa = `amortize(R − X, stesso TAN, M)` → rata nuova `p'`, risparmio `= I_rest − I'`.
+- **Estinzione totale**: importo da versare `= R`; interessi dopo `= 0`; risparmio `= I_rest`; mesi azzerati `= M`.
+- **Surroga** (nuovo TAN, nuova durata `N_s`, costi `C` inseriti dall'utente): nuovo piano `= amortize(R, nuovo TAN, N_s)`; risparmio netto `= (I_rest − I_s) − C`; risparmio mensile `= p − p_s`; punto di pareggio = primo mese `m` tale che `m · (p − p_s) ≥ C` (divisione intera per eccesso, minimo 1); se `p_s ≥ p` non c'è pareggio.
+- **Tasso variabile**: nuovo piano `= amortize(R, nuovo TAN, M)`; delta interessi `= I_nuovi − I_rest` (positivo = più cari).
+- **Investire**: valore futuro `= X · (1 + r/12)^M` con `r` rendimento netto atteso annuo inserito dall'utente (default 4,00 %), capitalizzazione mensile, arrotondamento half-even solo sul valore finale; guadagno `= valore futuro − X`; conviene estinguere se `risparmio > guadagno`, conviene investire se `guadagno > risparmio`, a parità «pari». Tasse e penali fuori v1; la differenza di rata risparmiata non viene investita. Etichetta fissa: «Scenario simulato, non previsione».
+
+Esempio verificato (Python, Decimal): «Mutuo casa» 180.000,00 €, TAN 3,2 %, 240 mesi, prima rata 2024-12-01, posizione a 2026-11-30 (24 rate pagate): rata **1.016,39 €**, residuo **166.724,03 €**, interessi pagati 11.117,39 €, interessi che restano **52.817,23 €**. Estinzione parziale 20.000,00 €: durata più corta → **183 mesi**, interessi dopo 38.782,91 €, risparmio **14.034,32 €**, 33 mesi = 2,75 anni guadagnati, ultima rata 523,96 €; rata più bassa → **894,47 €**, risparmio **6.336,21 €**, delta rata −121,92 €. Estinzione totale → risparmio **52.817,23 €**. Surroga TAN 2,4 %, 216 mesi, costi 1.500,00 € → rata **951,32 €**, risparmio netto **12.555,79 €**, pareggio **mese 24**. Investire 20.000,00 € al 4,00 % per 216 mesi → valore futuro **41.039,50 €**, guadagno **21.039,50 €** → INVESTIRE in entrambi i confronti (ipotesi utente: 4 % costante per 18 anni, senza tasse e senza rischio). Reset a 4,5 % → rata 1.127,60 €, delta interessi +24.018,91 €; a 2,0 % → rata 919,76 €, delta interessi −20.872,73 €. Surroga TAN 2,4 % a 240 mesi, costi 1.500,00 € → rata 875,38 € ma risparmio netto solo 7.951,38 € (rata più bassa, totale più alto); stessi costi 30.000,00 € a 216 mesi → pareggio mese 462, oltre la durata residua, netto −15.944,21 €.
+
 ### Golden 10.1 — Mutuo a rata costante (ammortamento alla francese)
 `rata = P·i / (1 − (1+i)^−n)`. Con P = 100.000 €, TAN 3,6 % annuo (i = 0,003 mensile), n = 240:
 - **rata = 585,11 €**
@@ -248,7 +261,7 @@ Tasso variabile (reset), applicato alla rata successiva:
 - nuovo piano = `rate_reset` sul residuo per le rate che restavano, con la stessa data di prima rata;
 - differenza di rata = rata nuova − rata del piano; differenza di interessi = interessi nuovi − interessi che restavano (positiva = più cari).
 
-Fuori da questa voce: la surroga completa (cambio banca, spese, perizia), il confronto tra estinguere e investire (PIA-7), le commissioni e le spese di apertura, i piani a tasso misto o indicizzato. La pagina dichiara queste assenze fra i dati mancanti.
+Fuori da questa voce: le commissioni e le spese di apertura, i piani a tasso misto o indicizzato. La surroga completa e il confronto tra estinguere e investire sono coperti da PIA-7 (DOMAIN §10.3). La pagina dichiara queste assenze fra i dati mancanti.
 
 ### Golden 18.1 — stato e estinzione a tasso zero
 Prestito di 1.200 € in 12 rate mensili a TAN 0 %, prima rata 2026-01-01: rata 100,00 €, interessi totali 0,00 €. Data scelta 2026-04-30.
