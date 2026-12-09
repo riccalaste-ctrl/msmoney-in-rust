@@ -410,6 +410,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // La linea della vita legge l'archivio (eventi, obiettivi) e la configurazione FIRE salvata.
+      name: "lifeline",
+      testMatch: /lifeline\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       // I debiti leggono soltanto l'archivio.
       name: "debiti",
       testMatch: /debiti\.spec\.ts/,
