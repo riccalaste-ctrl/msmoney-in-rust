@@ -19,6 +19,7 @@ import { AllocationPreview } from "./Allocation";
 import { RiskPreview } from "./Risk";
 import { CostsPreview } from "./Costs";
 import { ProfilePreview } from "./Profile";
+import { RebalancePreview } from "./Rebalance";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
 import { AnnualTaxPreview } from "./AnnualTax";
 import { RealizedPreview } from "./Realized";
@@ -51,6 +52,7 @@ import type {
   CostsDto,
   ProfileDto,
   ProfileHistoryDto,
+  RebalanceDto,
   AnnualTaxDto,
   DeclarationDto,
   DeclarationRowDto,
@@ -120,6 +122,7 @@ export const Allocazione = screenStory("portfolio", "portfolio-allocation");
 export const Rischio = screenStory("portfolio", "portfolio-risk");
 export const Costi = screenStory("portfolio", "portfolio-costs");
 export const Profilo = screenStory("portfolio", "portfolio-profile");
+export const Ribilanciamento = screenStory("portfolio", "portfolio-rebalance");
 export const RedditoInvestimenti = screenStory("portfolio", "portfolio-income");
 export const Patrimonio = screenStory("wealth");
 export const Debiti = screenStory("debts");
@@ -3244,6 +3247,116 @@ const PROFILE_EMPTY: ProfileDto = {
 
 export const ProfiloPieno = () => <ProfilePreview data={PROFILE_REPORT} history={PROFILE_HISTORY} />;
 export const ProfiloVuoto = () => <ProfilePreview data={PROFILE_EMPTY} history={null} />;
+
+/**
+ * Ribilanciamento demo: valori letti dal vivo dal dev server (archivio demo,
+ * `as_of` 30/11/2026, target 60/40 salvati, versamento 10.000 €) e
+ * trascritti tali e quali — stessi numeri della verifica del verbale INV-10.
+ * Scostamenti di ±3,06 punti: nessuna riga oltre la soglia di 5 punti.
+ */
+const REBALANCE_REPORT: RebalanceDto = {
+  as_of: "30/11/2026",
+  base: "EUR",
+  total_value: PERFORMANCE_MONEY(2667600, "26.676,00 €"),
+  total_after: PERFORMANCE_MONEY(3667600, "36.676,00 €"),
+  contribution: PERFORMANCE_MONEY(1000000, "10.000,00 €"),
+  lines: [
+    {
+      label: "Azioni",
+      current: PERFORMANCE_MONEY(1682100, "16.821,00 €"),
+      current_weight: "0.6305668016194331983805668016",
+      target_weight: "0.6",
+      target_now: PERFORMANCE_MONEY(1600560, "16.005,60 €"),
+      drift: PERFORMANCE_MONEY(81540, "815,40 €"),
+      drift_points: "0.0305668016194331983805668016",
+      flagged: false,
+      add: PERFORMANCE_MONEY(518460, "5.184,60 €"),
+      weight_after: "0.60",
+      buy_full: PERFORMANCE_MONEY(0, "0,00 €"),
+      sell_full: PERFORMANCE_MONEY(81540, "815,40 €"),
+    },
+    {
+      label: "Obbligazioni",
+      current: PERFORMANCE_MONEY(985500, "9.855,00 €"),
+      current_weight: "0.3694331983805668016194331984",
+      target_weight: "0.4",
+      target_now: PERFORMANCE_MONEY(1067040, "10.670,40 €"),
+      drift: PERFORMANCE_MONEY(-81540, "-815,40 €"),
+      drift_points: "-0.0305668016194331983805668016",
+      flagged: false,
+      add: PERFORMANCE_MONEY(481540, "4.815,40 €"),
+      weight_after: "0.40",
+      buy_full: PERFORMANCE_MONEY(81540, "815,40 €"),
+      sell_full: PERFORMANCE_MONEY(0, "0,00 €"),
+    },
+  ],
+  targets: [
+    { label: "Azioni", weight: "0.6" },
+    { label: "Obbligazioni", weight: "0.4" },
+  ],
+  available_classes: ["Azioni", "Obbligazioni"],
+  empty: false,
+  targets_missing: false,
+  rule: "Valori attuali per classe dall'allocazione alla data (look-through dove dichiarato). Scostamento = valore attuale − target sul totale attuale, in euro e in punti percentuali. «Dove destinare i prossimi X €» riempie progressivamente i sottopesi con il solo versamento, senza vendere; il ribilanciamento completo mostra quanto comprare o vendere per tornare al target sul totale attuale. Le classi senza target hanno peso target zero; le classi con target ma senza posizioni compaiono con valore zero. Solo calcolo: non è un ordine di acquisto o vendita.",
+  missing: [],
+};
+
+/**
+ * Ribilanciamento vuoto: portafoglio vuoto con versamento 10.000 € e target
+ * 60/40 salvati — il versamento si alloca 6.000/4.000 verso i target, il
+ * ribilanciamento completo resta zero. Numeri del test del motore
+ * `empty_portfolio_allocates_only_the_contribution`, non un golden di
+ * dominio.
+ */
+const REBALANCE_EMPTY: RebalanceDto = {
+  as_of: "30/11/2026",
+  base: "EUR",
+  total_value: PERFORMANCE_MONEY(0, "0,00 €"),
+  total_after: PERFORMANCE_MONEY(1000000, "10.000,00 €"),
+  contribution: PERFORMANCE_MONEY(1000000, "10.000,00 €"),
+  lines: [
+    {
+      label: "Azioni",
+      current: PERFORMANCE_MONEY(0, "0,00 €"),
+      current_weight: "0",
+      target_weight: "0.6",
+      target_now: PERFORMANCE_MONEY(0, "0,00 €"),
+      drift: PERFORMANCE_MONEY(0, "0,00 €"),
+      drift_points: "-0.6",
+      flagged: true,
+      add: PERFORMANCE_MONEY(600000, "6.000,00 €"),
+      weight_after: "0.6",
+      buy_full: PERFORMANCE_MONEY(0, "0,00 €"),
+      sell_full: PERFORMANCE_MONEY(0, "0,00 €"),
+    },
+    {
+      label: "Obbligazioni",
+      current: PERFORMANCE_MONEY(0, "0,00 €"),
+      current_weight: "0",
+      target_weight: "0.4",
+      target_now: PERFORMANCE_MONEY(0, "0,00 €"),
+      drift: PERFORMANCE_MONEY(0, "0,00 €"),
+      drift_points: "-0.4",
+      flagged: true,
+      add: PERFORMANCE_MONEY(400000, "4.000,00 €"),
+      weight_after: "0.4",
+      buy_full: PERFORMANCE_MONEY(0, "0,00 €"),
+      sell_full: PERFORMANCE_MONEY(0, "0,00 €"),
+    },
+  ],
+  targets: [
+    { label: "Azioni", weight: "0.6" },
+    { label: "Obbligazioni", weight: "0.4" },
+  ],
+  available_classes: [],
+  empty: true,
+  targets_missing: false,
+  rule: "Valori attuali per classe dall'allocazione alla data (look-through dove dichiarato). Scostamento = valore attuale − target sul totale attuale, in euro e in punti percentuali. «Dove destinare i prossimi X €» riempie progressivamente i sottopesi con il solo versamento, senza vendere; il ribilanciamento completo mostra quanto comprare o vendere per tornare al target sul totale attuale. Le classi senza target hanno peso target zero; le classi con target ma senza posizioni compaiono con valore zero. Solo calcolo: non è un ordine di acquisto o vendita.",
+  missing: [],
+};
+
+export const RibilanciamentoPieno = () => <RebalancePreview data={REBALANCE_REPORT} />;
+export const RibilanciamentoVuoto = () => <RebalancePreview data={REBALANCE_EMPTY} />;
 
 const INCOME_REPORT: PassiveIncomeDto = {
   trailing: money(320_000, "3.200,00 €"),
