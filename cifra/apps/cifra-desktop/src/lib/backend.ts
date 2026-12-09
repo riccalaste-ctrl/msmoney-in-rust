@@ -131,6 +131,10 @@ import type {
   MifidLiveDto,
   MifidReportDto,
   MoneyDto,
+  ProfileDto,
+  ProfileHistoryDto,
+  ProfileHistoryRequest,
+  ProfileRequest,
 } from "../bindings.specta";
 import type { LedgerSelectionDto, LedgerSelectionRequest } from "../bindings.specta";
 import type { NewAccountDto } from "../bindings.specta";
@@ -415,6 +419,33 @@ export async function riskReport(request: RiskRequest): Promise<RiskDto> {
 export async function costsReport(request: CostsRequest): Promise<CostsDto> {
   if (isDesktop()) return desktop.costs(request);
   return post<CostsDto>("/api/costs", request);
+}
+
+/**
+ * INV-11 — Profilo investitore: questionario, punteggi per dimensione,
+ * livello descrittivo e coerenza con volatilità e allocazione effettive.
+ * Calcolo senza salvataggio.
+ */
+export async function profileReport(request: ProfileRequest): Promise<ProfileDto> {
+  if (isDesktop()) return desktop.profile(request);
+  return post<ProfileDto>("/api/profile", request);
+}
+
+/** INV-11 — Salva le risposte del questionario e restituisce il profilo calcolato. */
+export async function profileSave(request: ProfileRequest): Promise<ProfileDto> {
+  if (isDesktop()) return desktop.profileSave(request);
+  return post<ProfileDto>("/api/profile/save", request);
+}
+
+/**
+ * INV-11 — Storico delle compilazioni e promemoria di rivalutazione annuale.
+ * La rotta del dev server è POST (come le altre letture con corpo), non GET.
+ */
+export async function profileHistory(
+  request: ProfileHistoryRequest,
+): Promise<ProfileHistoryDto> {
+  if (isDesktop()) return desktop.profileHistory(request);
+  return post<ProfileHistoryDto>("/api/profile/history", request);
 }
 
 export async function riskPolicySave(request: PolicySaveRequest): Promise<RiskDto> {
