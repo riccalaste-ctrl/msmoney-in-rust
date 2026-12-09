@@ -631,6 +631,30 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
     japan.monthly = Money::from_minor(20000, Currency::EUR);
     store.insert_goal(&japan)?;
 
+    // PIA-8 — due eventi di esempio della linea della vita (solo dati
+    // dimostrativi fittizi): l'acquisto casa e la nascita di un figlio
+    // del golden A §3.1, senza pensionamento (il demo non ha `fire_config`).
+    let mut home = cifra_domain::LifeEvent::new(
+        "Acquisto casa",
+        cifra_domain::LifeEventKind::HomePurchase,
+        cifra_domain::LifeEventEffect::Capital,
+        cifra_domain::LifeEventRecurrence::Once,
+        Money::from_minor(-6_000_000, Currency::EUR),
+        NaiveDate::from_ymd_opt(2029, 1, 1).unwrap_or(today),
+    );
+    home.note = "Esempio: prezzo pattuito oggi per il 2029, in euro nominali.".to_string();
+    store.upsert_life_event(&home)?;
+    let mut child = cifra_domain::LifeEvent::new(
+        "Nascita figlio",
+        cifra_domain::LifeEventKind::Child,
+        cifra_domain::LifeEventEffect::Spending,
+        cifra_domain::LifeEventRecurrence::Recurring,
+        Money::from_minor(600_000, Currency::EUR),
+        NaiveDate::from_ymd_opt(2028, 1, 1).unwrap_or(today),
+    );
+    child.note = "Esempio: spesa annua in più, in euro di oggi.".to_string();
+    store.upsert_life_event(&child)?;
+
     let this_month = first_of_month(today)?;
     let last_month = this_month
         .checked_sub_months(Months::new(1))

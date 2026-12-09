@@ -31,6 +31,7 @@ mod importing;
 mod income;
 mod inflation;
 mod insurance;
+mod lifeline;
 pub mod migration;
 mod overview;
 mod planning;
@@ -1170,6 +1171,8 @@ mod tests {
                 .conn
                 .execute("DROP TABLE investor_profile_response", [])
                 .unwrap();
+            // v17: eventi della linea della vita (PIA-8).
+            store.conn.execute("DROP TABLE life_event", []).unwrap();
             for column in ["asset_class", "region", "sector", "issuer"] {
                 store
                     .conn

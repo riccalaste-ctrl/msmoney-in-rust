@@ -2818,6 +2818,10 @@ pub struct FireMonteCarloRequest {
     /// Zero genera un nuovo seed a ogni esecuzione; un valore positivo rende
     /// il risultato riproducibile.
     pub seed: u64,
+    /// Aggiustamenti annui della linea della vita (PIA-8, E6); vuoti =
+    /// nessun evento: comportamento storico, nessuna regressione.
+    #[serde(default)]
+    pub yearly_adjustments: Vec<YearAdjustmentRequest>,
 }
 
 /// Assunzioni effettivamente usate dal motore, restituite alla UI.
@@ -4186,6 +4190,234 @@ pub struct MortgageSimulatorDto {
     pub rule: String,
     pub missing: Vec<String>,
     pub empty: bool,
+}
+
+/// PIA-8 — Richiesta della linea della vita. Gli importi e le percentuali
+/// sono testi (come in `DebtsRequest`); le percentuali sono in punti
+/// («4» = 4 %). Capitale, reddito e spesa base assenti usano i default
+/// del vault (patrimonio netto; entrate e uscite degli ultimi 12 mesi che
+/// terminano nel mese di `as_of`); rendimento e inflazione assenti usano
+/// 4,00 % e 2,00 % (stessa convenzione di PIA-6/PIA-7); orizzonte assente
+/// = 20 anni. Gli eventi indicati qui sostituiscono quelli dell'archivio
+/// solo per questa simulazione («cosa succede se…»), senza salvarli.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct LifeLineRequest {
+    pub as_of: String,
+    #[serde(default)]
+    pub initial_capital: Option<String>,
+    #[serde(default)]
+    pub base_income: Option<String>,
+    #[serde(default)]
+    pub base_spending: Option<String>,
+    #[serde(default)]
+    pub net_return_percent: Option<String>,
+    #[serde(default)]
+    pub inflation_percent: Option<String>,
+    #[serde(default)]
+    pub horizon_years: Option<u32>,
+    #[serde(default)]
+    pub events: Vec<LifeEventInputDto>,
+}
+
+/// PIA-8 — Un evento della linea della vita, in lettura o in ingresso.
+/// L'importo è firmato nel verso dell'effetto («-30.000,00» = reddito in
+/// meno di 30.000 €/anno; «+6.000,00» = spesa in più di 6.000 €/anno).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct LifeEventDto {
+    pub id: String,
+    pub name: String,
+    /// "retirement" | "job-change" | "home-purchase" | "child" |
+    /// "one-off-expense" | "inheritance" | "other".
+    pub kind: String,
+    pub kind_label: String,
+    /// "income" | "spending" | "capital".
+    pub effect: String,
+    pub effect_label: String,
+    /// "once" | "recurring".
+    pub recurrence: String,
+    pub recurrence_label: String,
+    pub amount: MoneyDto,
+    pub starts_on: String,
+    pub ends_on: Option<String>,
+    pub goal_id: Option<String>,
+    pub goal_name: Option<String>,
+    pub note: String,
+}
+
+/// PIA-8 — Evento in ingresso (salvataggio o simulazione ad hoc): stessi
+/// campi di `LifeEventDto` in testo, `id` assente = nuovo evento.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct LifeEventInputDto {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub name: String,
+    pub kind: String,
+    pub effect: String,
+    pub recurrence: String,
+    pub amount: String,
+    pub starts_on: String,
+    #[serde(default)]
+    pub ends_on: Option<String>,
+    #[serde(default)]
+    pub goal_id: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// PIA-8 — Una riga della proiezione: un anno, con tutti i valori
+/// intermedi. `event_ids` elenca gli eventi attivi nell'anno (marcatore
+/// sulla curva della riga del tempo).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct LifeLineYearDto {
+    pub year: u32,
+    pub calendar_year: i32,
+    pub start: MoneyDto,
+    pub income: MoneyDto,
+    pub spending: MoneyDto,
+    pub total_return: MoneyDto,
+    pub capital_events: MoneyDto,
+    pub end: MoneyDto,
+    pub shortfall: MoneyDto,
+    pub event_ids: Vec<String>,
+}
+
+/// PIA-8 — Totali della proiezione e confronto con la baseline.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct LifeLineTotalsDto {
+    pub income_total: MoneyDto,
+    pub spending_total: MoneyDto,
+    pub return_total: MoneyDto,
+    pub capital_events_total: MoneyDto,
+    pub shortfall_total: MoneyDto,
+    pub final_capital: MoneyDto,
+    pub baseline_final: MoneyDto,
+    pub impact: MoneyDto,
+    pub first_below_baseline_year: Option<u32>,
+    pub depletion_year: Option<u32>,
+}
+
+/// PIA-8 — Aggiustamento annuo rispetto alla baseline (contratto fra
+/// PIA-8, Monte Carlo FIRE e PIA-9).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct YearAdjustmentDto {
+    pub year: u32,
+    pub income_delta: MoneyDto,
+    pub spending_delta: MoneyDto,
+    pub capital_delta: MoneyDto,
+}
+
+/// PIA-8 — Obiettivo collegato a un evento (sola lettura: l'evento non
+/// modifica `goal`). `monthly_needed` è il versamento mensile necessario
+/// per colmare il gap entro la data dell'evento; assente se il gap è zero
+/// o la data non è futura.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct LifeLineGoalDto {
+    pub event_id: String,
+    pub event_name: String,
+    pub goal_id: String,
+    pub goal_name: String,
+    pub target: MoneyDto,
+    pub allocated: MoneyDto,
+    pub gap: MoneyDto,
+    pub monthly_needed: Option<MoneyDto>,
+    pub target_on: String,
+    /// Vero quando l'anno dell'evento coincide con l'anno di `target_on`.
+    pub aligned: bool,
+}
+
+/// PIA-8 — Parametri effettivamente usati dal motore, restituiti alla UI
+/// così che la pagina mostri le ipotesi senza ricalcolarle.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct LifeLineAssumptionsDto {
+    pub initial_capital: MoneyDto,
+    /// Patrimonio netto alla data scelta (E1).
+    pub net_worth: MoneyDto,
+    /// Patrimonio netto meno i comparti prelevabili (immobili, veicoli,
+    /// crediti, altri beni, meno passività): parte del capitale iniziale
+    /// che non è prelevabile in v1, dichiarata non sottratta.
+    pub non_withdrawable: MoneyDto,
+    pub base_income: MoneyDto,
+    pub base_spending: MoneyDto,
+    /// Finestra dei flussi di default: ultimi 12 mesi che terminano nel
+    /// mese di `as_of` (stessa finestra di FLU-2/FLU-3).
+    pub income_window: String,
+    pub net_return_percent: String,
+    pub inflation_percent: String,
+    pub horizon_years: u32,
+}
+
+/// PIA-8 — Linea della vita: proiezione deterministica anno per anno con
+/// eventi pianificati, confronto con la baseline e vettore degli
+/// aggiustamenti annui. Etichetta fissa: «Scenario simulato, non
+/// previsione» (responsabilità della UI).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct LifeLineDto {
+    pub as_of: String,
+    pub base: String,
+    pub years: Vec<LifeLineYearDto>,
+    pub totals: LifeLineTotalsDto,
+    pub adjustments: Vec<YearAdjustmentDto>,
+    pub events: Vec<LifeEventDto>,
+    pub excluded: Vec<LifeEventDto>,
+    pub linked_goals: Vec<LifeLineGoalDto>,
+    /// Obiettivi dell'archivio (selettore del form di evento, E5).
+    pub goals: Vec<GoalDto>,
+    pub assumptions: LifeLineAssumptionsDto,
+    pub rule: String,
+    pub missing: Vec<String>,
+    pub empty: bool,
+}
+
+/// PIA-8 — Salvataggio di un evento (inserimento o modifica): i campi
+/// dell'evento più i parametri di lettura per restituire la linea della
+/// vita aggiornata.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct LifeEventSaveRequest {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub name: String,
+    pub kind: String,
+    pub effect: String,
+    pub recurrence: String,
+    pub amount: String,
+    pub starts_on: String,
+    #[serde(default)]
+    pub ends_on: Option<String>,
+    #[serde(default)]
+    pub goal_id: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+    pub as_of: String,
+    #[serde(default)]
+    pub net_return_percent: Option<String>,
+    #[serde(default)]
+    pub inflation_percent: Option<String>,
+    #[serde(default)]
+    pub horizon_years: Option<u32>,
+}
+
+/// PIA-8 — Cancellazione di un evento: gli stessi parametri di lettura
+/// per restituire la linea della vita aggiornata.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct LifeEventDeleteRequest {
+    pub id: String,
+    pub as_of: String,
+    #[serde(default)]
+    pub net_return_percent: Option<String>,
+    #[serde(default)]
+    pub inflation_percent: Option<String>,
+    #[serde(default)]
+    pub horizon_years: Option<u32>,
+}
+
+/// PIA-8 — Aggiustamento annuo in ingresso per il Monte Carlo FIRE
+/// (E6): importi firmati in testo, anno 1-based (1 = primo anno).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct YearAdjustmentRequest {
+    pub year: u32,
+    pub income_delta: String,
+    pub spending_delta: String,
+    pub capital_delta: String,
 }
 
 /// Rata del piano di ammortamento.
@@ -9477,6 +9709,30 @@ impl Api {
         let withdrawal = parse_decimal_text(&request.withdrawal_rate_percent, "tasso di prelievo")?
             / Decimal::from(100);
         let effective_seed = cifra_plan::resolve_fire_seed(request.seed)?;
+        let yearly_adjustments = request
+            .yearly_adjustments
+            .iter()
+            .map(|item| {
+                Ok::<cifra_plan::YearAdjustment, ApiError>(cifra_plan::YearAdjustment {
+                    year: item.year,
+                    income_delta: parse_signed_money(
+                        &item.income_delta,
+                        "delta di reddito",
+                        self.base,
+                    )?,
+                    spending_delta: parse_signed_money(
+                        &item.spending_delta,
+                        "delta di spesa",
+                        self.base,
+                    )?,
+                    capital_delta: parse_signed_money(
+                        &item.capital_delta,
+                        "delta di capitale",
+                        self.base,
+                    )?,
+                })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
         let mut params = cifra_plan::FireMonteCarloParams {
             current_age: request.current_age,
             independence_age: request.independence_age,
@@ -9501,6 +9757,7 @@ impl Api {
             withdrawal_rate: withdrawal.to_f64().unwrap_or(0.0),
             scenarios: request.scenarios,
             seed: effective_seed,
+            yearly_adjustments,
         };
         let result = cifra_plan::monte_carlo_fire(&params)?;
         let mut heatmap_cells = Vec::with_capacity(11);
@@ -11913,6 +12170,453 @@ impl Api {
             rule: cifra_plan::MORTGAGE_RULE.to_string(),
             missing,
             empty: comparison.empty,
+        })
+    }
+
+    /// Converte un evento in ingresso nel tipo di dominio, con le stesse
+    /// validazioni del motore (E4) e la verifica dell'obiettivo collegato.
+    fn parse_life_event(
+        &self,
+        input: &LifeEventInputDto,
+    ) -> Result<cifra_domain::LifeEvent, ApiError> {
+        let kind = cifra_domain::LifeEventKind::from_key(&input.kind)
+            .ok_or_else(|| ApiError::Invalid("tipo di evento non valido".into()))?;
+        let effect = cifra_domain::LifeEventEffect::from_key(&input.effect)
+            .ok_or_else(|| ApiError::Invalid("effetto dell'evento non valido".into()))?;
+        let recurrence = cifra_domain::LifeEventRecurrence::from_key(&input.recurrence)
+            .ok_or_else(|| ApiError::Invalid("ricorrenza dell'evento non valida".into()))?;
+        let name = input.name.trim();
+        if name.is_empty() {
+            return Err(ApiError::Invalid("manca il nome dell'evento".into()));
+        }
+        let amount = parse_signed_money(&input.amount, "importo dell'evento", self.base)?;
+        let starts_on = parse_date(&input.starts_on)?;
+        let ends_on = match input.ends_on.as_deref() {
+            Some(text) if !text.trim().is_empty() => {
+                Some(optional_date(text, "data di fine dell'evento")?.unwrap())
+            }
+            _ => None,
+        };
+        let goal_id = match input.goal_id.as_deref() {
+            Some(text) if !text.trim().is_empty() => {
+                let id = uuid::Uuid::parse_str(text.trim())
+                    .map_err(|_| ApiError::Invalid("obiettivo collegato non valido".into()))?;
+                if self.store.goals()?.iter().all(|goal| goal.id != id) {
+                    return Err(ApiError::Invalid("obiettivo collegato non trovato".into()));
+                }
+                Some(id)
+            }
+            _ => None,
+        };
+        let event = cifra_domain::LifeEvent {
+            id: input
+                .id
+                .as_deref()
+                .and_then(|text| uuid::Uuid::parse_str(text).ok())
+                .unwrap_or_else(uuid::Uuid::now_v7),
+            name: name.to_string(),
+            kind,
+            effect,
+            recurrence,
+            amount,
+            starts_on,
+            ends_on,
+            goal_id,
+            note: input.note.as_deref().unwrap_or("").trim().to_string(),
+        };
+        cifra_plan::validate_life_event(&event, self.base)
+            .map_err(|error| ApiError::Invalid(error.to_string()))?;
+        Ok(event)
+    }
+
+    fn life_event_dto(
+        event: &cifra_domain::LifeEvent,
+        goals: &[cifra_domain::Goal],
+    ) -> LifeEventDto {
+        LifeEventDto {
+            id: event.id.to_string(),
+            name: event.name.clone(),
+            kind: event.kind.key().to_string(),
+            kind_label: event.kind.label_it().to_string(),
+            effect: event.effect.key().to_string(),
+            effect_label: event.effect.label_it().to_string(),
+            recurrence: event.recurrence.key().to_string(),
+            recurrence_label: event.recurrence.label_it().to_string(),
+            amount: MoneyDto::from(&event.amount),
+            starts_on: format_date(event.starts_on),
+            ends_on: event.ends_on.map(format_date),
+            goal_id: event.goal_id.map(|id| id.to_string()),
+            goal_name: event.goal_id.and_then(|id| {
+                goals
+                    .iter()
+                    .find(|goal| goal.id == id)
+                    .map(|goal| goal.name.clone())
+            }),
+            note: event.note.clone(),
+        }
+    }
+
+    /// PIA-8 — Linea della vita: proiezione deterministica anno per anno
+    /// con gli eventi pianificati dell'archivio (o quelli indicati nella
+    /// richiesta, per la simulazione «cosa succede se…» senza salvare).
+    pub fn lifeline(&self, request: &LifeLineRequest) -> Result<LifeLineDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let net_worth = engine::net_worth(&self.store, as_of, self.base)?;
+        let valuations = self.store.valuations()?;
+        let config = self.fire_config()?;
+        let public_pension = self.public_pension_from_fire_config()?;
+        let pension_report = analyze_pension(&valuations, as_of, self.base, public_pension)?;
+        let income_overview = engine::income_overview(&self.store, as_of, 12, self.base)?;
+        let expenses_overview = engine::expenses_overview(&self.store, as_of, 12, self.base)?;
+        let optional_money =
+            |value: &Option<String>, label: &str| -> Result<Option<Money>, ApiError> {
+                match value {
+                    Some(text) if !text.trim().is_empty() => {
+                        Ok(Some(parse_money_text(text, label, self.base)?))
+                    }
+                    _ => Ok(None),
+                }
+            };
+        // E1: il capitale iniziale di default è il patrimonio netto.
+        let initial_capital =
+            optional_money(&request.initial_capital, "capitale iniziale")?.unwrap_or(net_worth.net);
+        let base_income = optional_money(&request.base_income, "reddito annuo base")?
+            .unwrap_or(income_overview.total);
+        let base_spending = optional_money(&request.base_spending, "spesa annua base")?
+            .unwrap_or(expenses_overview.total);
+        let percent =
+            |value: &Option<String>, label: &str, default: &str| -> Result<Decimal, ApiError> {
+                let text = value.as_deref().unwrap_or(default);
+                let parsed = parse_decimal_text(text, label)?;
+                if parsed <= Decimal::ZERO || parsed > Decimal::from(100) {
+                    return Err(ApiError::Invalid(format!(
+                        "{label} deve essere tra zero e 100 per cento"
+                    )));
+                }
+                Ok(parsed / Decimal::from(100))
+            };
+        let net_return = percent(&request.net_return_percent, "rendimento netto atteso", "4")?;
+        let inflation = percent(&request.inflation_percent, "inflazione attesa", "2")?;
+        let horizon_years = request.horizon_years.unwrap_or(20);
+        // Eventi: quelli indicati nella richiesta sostituiscono quelli
+        // dell'archivio solo per questa simulazione, senza salvarli.
+        let mut events: Vec<cifra_domain::LifeEvent> = if request.events.is_empty() {
+            self.store.life_events()?
+        } else {
+            request
+                .events
+                .iter()
+                .map(|input| self.parse_life_event(input))
+                .collect::<Result<Vec<_>, _>>()?
+        };
+        let goals = self.store.goals()?;
+        // E2: pensionamento proposto da `fire_config` (pensione mensile e
+        // anno di inizio dalle età), solo se nessun evento di
+        // pensionamento è già presente. L'importo è la variazione di
+        // reddito al pensionamento: pensione annua meno reddito base.
+        let mut retirement_proposed = false;
+        let has_retirement = events
+            .iter()
+            .any(|event| event.kind == cifra_domain::LifeEventKind::Retirement);
+        if !has_retirement {
+            if let Some(config) = config.as_ref() {
+                let pension_annual =
+                    parse_decimal_text(&config.pension_monthly, "pensione mensile")
+                        .ok()
+                        .and_then(|value| {
+                            Money::from_major(
+                                value * Decimal::from(12),
+                                self.base,
+                                RoundingPolicy::HalfEven,
+                            )
+                            .ok()
+                        })
+                        .unwrap_or_else(|| Money::zero(self.base));
+                if pension_annual.minor() > 0 {
+                    let start_year = config.pension_age.saturating_sub(config.current_age).max(1);
+                    let amount = pension_annual.checked_sub(base_income)?;
+                    if amount.minor() != 0 {
+                        let starts_on = NaiveDate::from_ymd_opt(
+                            as_of.year() + i32::try_from(start_year).unwrap_or(0),
+                            1,
+                            1,
+                        )
+                        .unwrap_or(as_of);
+                        events.push(cifra_domain::LifeEvent {
+                            id: uuid::Uuid::now_v7(),
+                            name: "Pensionamento (da simulazione FIRE)".to_string(),
+                            kind: cifra_domain::LifeEventKind::Retirement,
+                            effect: cifra_domain::LifeEventEffect::Income,
+                            recurrence: cifra_domain::LifeEventRecurrence::Recurring,
+                            amount,
+                            starts_on,
+                            ends_on: None,
+                            goal_id: None,
+                            note: "Proposto dalla simulazione FIRE: modificarlo o cancellarlo dalla lista eventi.".to_string(),
+                        });
+                        retirement_proposed = true;
+                    }
+                }
+            }
+        }
+        let params = cifra_plan::LifeLineParams {
+            as_of,
+            initial_capital,
+            base_income,
+            base_spending,
+            net_return,
+            inflation,
+            horizon_years,
+            events: events.clone(),
+            base: self.base,
+        };
+        let report = cifra_plan::project_lifeline(&params)?;
+        let mut missing = report.missing.clone();
+        // E1: la parte di patrimonio non prelevabile in v1, con l'importo.
+        let compartments_total = net_worth
+            .liquid
+            .checked_add(net_worth.invested)?
+            .checked_add(pension_report.totals.current)?;
+        let non_withdrawable = net_worth.net.checked_sub(compartments_total)?;
+        if non_withdrawable.minor() >= 0 {
+            missing.push(format!(
+                "Di cui non prelevabile in v1: {} (immobili, veicoli, crediti, altri beni, meno passività). La linea della vita parte dal patrimonio netto e non dal solo prelevabile.",
+                money_text(&non_withdrawable)
+            ));
+        } else {
+            let excess = compartments_total.checked_sub(net_worth.net)?;
+            missing.push(format!(
+                "I comparti indicati superano il patrimonio netto di {}: verificare gli importi inseriti.",
+                money_text(&excess)
+            ));
+        }
+        if retirement_proposed {
+            missing.push(
+                "Evento di pensionamento proposto dalla simulazione FIRE: modificarlo o cancellarlo dalla lista eventi.".to_string(),
+            );
+        } else if !has_retirement {
+            missing.push(cifra_plan::LIFELINE_NO_PENSION.to_string());
+        }
+        // E2: disallineamento fra anno del pensionamento e indipendenza FIRE.
+        if let Some(config) = config.as_ref() {
+            let independence_year = config.independence_age.saturating_sub(config.current_age);
+            if independence_year > 0 {
+                for event in &events {
+                    if event.kind == cifra_domain::LifeEventKind::Retirement {
+                        let event_year = event.year_index(as_of);
+                        if event_year != i64::from(independence_year) {
+                            missing.push(format!(
+                                "Il pensionamento è nell'anno {} del piano, l'indipendenza FIRE è nell'anno {}: l'evento non imposta l'età di indipendenza.",
+                                event_year, independence_year
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        // E5: obiettivi collegati (sola lettura): gap, versamento mensile
+        // necessario entro la data dell'evento e disallineamento con
+        // `target_on`.
+        let mut linked_goals: Vec<LifeLineGoalDto> = Vec::new();
+        for event in &events {
+            let Some(goal_id) = event.goal_id else {
+                continue;
+            };
+            let Some(goal) = goals.iter().find(|goal| goal.id == goal_id) else {
+                continue;
+            };
+            let gap = goal.gap().map_err(ApiError::from)?;
+            let months = (i64::from(event.starts_on.year()) - i64::from(as_of.year())) * 12
+                + i64::from(event.starts_on.month())
+                - i64::from(as_of.month());
+            let monthly_needed = if months > 0 && gap.minor() > 0 {
+                Some(
+                    Money::from_major(
+                        gap.to_decimal() / Decimal::from(months),
+                        self.base,
+                        RoundingPolicy::HalfEven,
+                    )
+                    .map_err(ApiError::from)?,
+                )
+            } else {
+                None
+            };
+            let aligned = event.starts_on.year() == goal.target_on.year();
+            if !aligned {
+                missing.push(format!(
+                    "L'evento «{}» è nel {}, l'obiettivo «{}» scade nel {}: le date non coincidono.",
+                    event.name,
+                    event.starts_on.year(),
+                    goal.name,
+                    goal.target_on.year()
+                ));
+            }
+            linked_goals.push(LifeLineGoalDto {
+                event_id: event.id.to_string(),
+                event_name: event.name.clone(),
+                goal_id: goal.id.to_string(),
+                goal_name: goal.name.clone(),
+                target: MoneyDto::from(&goal.target),
+                allocated: MoneyDto::from(&goal.allocated),
+                gap: MoneyDto::from(&gap),
+                monthly_needed: monthly_needed.as_ref().map(MoneyDto::from),
+                target_on: format_date(goal.target_on),
+                aligned,
+            });
+        }
+        let month_label = |date: NaiveDate| {
+            Period::month(date.year(), date.month())
+                .map(|period| period.label_it().to_string())
+                .unwrap_or_else(|_| format_date(date))
+        };
+        let first_month = income_overview.months.first().copied().unwrap_or(as_of);
+        let income_window = format!("{} – {}", month_label(first_month), month_label(as_of));
+        Ok(LifeLineDto {
+            as_of: format_date(as_of),
+            base: self.base.code().to_string(),
+            years: report
+                .years
+                .iter()
+                .map(|year| LifeLineYearDto {
+                    year: year.year,
+                    calendar_year: year.calendar_year,
+                    start: MoneyDto::from(&year.start),
+                    income: MoneyDto::from(&year.income),
+                    spending: MoneyDto::from(&year.spending),
+                    total_return: MoneyDto::from(&year.total_return),
+                    capital_events: MoneyDto::from(&year.capital_events),
+                    end: MoneyDto::from(&year.end),
+                    shortfall: MoneyDto::from(&year.shortfall),
+                    event_ids: year.event_ids.iter().map(|id| id.to_string()).collect(),
+                })
+                .collect(),
+            totals: LifeLineTotalsDto {
+                income_total: MoneyDto::from(&report.totals.income_total),
+                spending_total: MoneyDto::from(&report.totals.spending_total),
+                return_total: MoneyDto::from(&report.totals.return_total),
+                capital_events_total: MoneyDto::from(&report.totals.capital_events_total),
+                shortfall_total: MoneyDto::from(&report.totals.shortfall_total),
+                final_capital: MoneyDto::from(&report.totals.final_capital),
+                baseline_final: MoneyDto::from(&report.totals.baseline_final),
+                impact: MoneyDto::from(&report.totals.impact),
+                first_below_baseline_year: report.totals.first_below_baseline_year,
+                depletion_year: report.totals.depletion_year,
+            },
+            adjustments: report
+                .adjustments
+                .iter()
+                .map(|item| YearAdjustmentDto {
+                    year: item.year,
+                    income_delta: MoneyDto::from(&item.income_delta),
+                    spending_delta: MoneyDto::from(&item.spending_delta),
+                    capital_delta: MoneyDto::from(&item.capital_delta),
+                })
+                .collect(),
+            events: events
+                .iter()
+                .map(|event| Self::life_event_dto(event, &goals))
+                .collect(),
+            excluded: report
+                .excluded
+                .iter()
+                .map(|event| Self::life_event_dto(event, &goals))
+                .collect(),
+            linked_goals,
+            goals: goals.iter().map(|goal| goal_dto(goal, as_of)).collect::<Result<Vec<_>, _>>()?,
+            assumptions: LifeLineAssumptionsDto {
+                initial_capital: MoneyDto::from(&initial_capital),
+                net_worth: MoneyDto::from(&net_worth.net),
+                non_withdrawable: MoneyDto::from(&non_withdrawable),
+                base_income: MoneyDto::from(&base_income),
+                base_spending: MoneyDto::from(&base_spending),
+                income_window,
+                net_return_percent: request
+                    .net_return_percent
+                    .clone()
+                    .unwrap_or_else(|| "4".into()),
+                inflation_percent: request
+                    .inflation_percent
+                    .clone()
+                    .unwrap_or_else(|| "2".into()),
+                horizon_years,
+            },
+            rule: report.rule.to_string(),
+            missing,
+            empty: report.empty,
+        })
+    }
+
+    /// PIA-8 — Salva un evento della linea della vita (inserimento o
+    /// modifica) e restituisce la linea della vita aggiornata.
+    pub fn life_event_save(
+        &mut self,
+        request: &LifeEventSaveRequest,
+    ) -> Result<LifeLineDto, ApiError> {
+        self.snapshot_command(|api| api.life_event_save_inner(request))
+    }
+
+    fn life_event_save_inner(
+        &mut self,
+        request: &LifeEventSaveRequest,
+    ) -> Result<LifeLineDto, ApiError> {
+        let input = LifeEventInputDto {
+            id: request.id.clone(),
+            name: request.name.clone(),
+            kind: request.kind.clone(),
+            effect: request.effect.clone(),
+            recurrence: request.recurrence.clone(),
+            amount: request.amount.clone(),
+            starts_on: request.starts_on.clone(),
+            ends_on: request.ends_on.clone(),
+            goal_id: request.goal_id.clone(),
+            note: request.note.clone(),
+        };
+        let mut event = self.parse_life_event(&input)?;
+        if let Some(id) = request.id.as_deref() {
+            let existing = self
+                .store
+                .life_events()?
+                .into_iter()
+                .find(|item| item.id.to_string() == id)
+                .ok_or_else(|| ApiError::NotFound("evento".into()))?;
+            event.id = existing.id;
+        }
+        self.store.upsert_life_event(&event)?;
+        self.lifeline(&LifeLineRequest {
+            as_of: request.as_of.clone(),
+            initial_capital: None,
+            base_income: None,
+            base_spending: None,
+            net_return_percent: request.net_return_percent.clone(),
+            inflation_percent: request.inflation_percent.clone(),
+            horizon_years: request.horizon_years,
+            events: vec![],
+        })
+    }
+
+    /// PIA-8 — Cancella un evento della linea della vita e restituisce la
+    /// linea della vita aggiornata.
+    pub fn life_event_delete(
+        &mut self,
+        request: &LifeEventDeleteRequest,
+    ) -> Result<LifeLineDto, ApiError> {
+        self.snapshot_command(|api| api.life_event_delete_inner(request))
+    }
+
+    fn life_event_delete_inner(
+        &mut self,
+        request: &LifeEventDeleteRequest,
+    ) -> Result<LifeLineDto, ApiError> {
+        self.store.delete_life_event(&request.id)?;
+        self.lifeline(&LifeLineRequest {
+            as_of: request.as_of.clone(),
+            initial_capital: None,
+            base_income: None,
+            base_spending: None,
+            net_return_percent: request.net_return_percent.clone(),
+            inflation_percent: request.inflation_percent.clone(),
+            horizon_years: request.horizon_years,
+            events: vec![],
         })
     }
 
@@ -15019,6 +15723,27 @@ fn envelope_dto(item: &engine::Envelope) -> EnvelopeDto {
     }
 }
 
+/// Obiettivo in lettura: stessa forma usata dalla pagina Pianificazione.
+fn goal_dto(goal: &cifra_domain::Goal, as_of: NaiveDate) -> Result<GoalDto, ApiError> {
+    let gap = goal.gap()?;
+    let months_left = (goal.target_on - as_of).num_days() / 30;
+    Ok(GoalDto {
+        id: goal.id.to_string(),
+        name: goal.name.clone(),
+        target: MoneyDto::from(&goal.target),
+        allocated: MoneyDto::from(&goal.allocated),
+        gap: MoneyDto::from(&gap),
+        monthly: MoneyDto::from(&goal.monthly),
+        target_on: format_date(goal.target_on),
+        progress: if goal.target.is_zero() {
+            "0,0%".into()
+        } else {
+            percent(Decimal::from(goal.allocated.minor()) / Decimal::from(goal.target.minor()))
+        },
+        months_left: months_left.max(0),
+    })
+}
+
 fn envelopes_dto(
     store: &Store,
     as_of: NaiveDate,
@@ -15960,6 +16685,18 @@ fn parse_money_text(text: &str, label: &str, currency: Currency) -> Result<Money
     )?)
 }
 
+/// Importo firmato in testo (come `parse_money_text`, ma accetta i
+/// negativi): per gli eventi della linea della vita (PIA-8) e i delta del
+/// Monte Carlo, dove il segno è il verso dell'effetto.
+fn parse_signed_money(text: &str, label: &str, currency: Currency) -> Result<Money, ApiError> {
+    let value = parse_decimal_text(text, label)?;
+    Ok(Money::from_major(
+        value,
+        currency,
+        RoundingPolicy::HalfEven,
+    )?)
+}
+
 /// Importo scritto a mano nel form delle buste: accetta il punto delle
 /// migliaia e la virgola dei centesimi («12.000,00»). L'analisi resta in Rust.
 fn parse_envelope_money(text: &str, label: &str, currency: Currency) -> Result<Money, ApiError> {
@@ -16449,6 +17186,7 @@ mod tests {
             withdrawal_rate_percent: "4".into(),
             scenarios: 250,
             seed: 7,
+            yearly_adjustments: vec![],
         }
     }
 
@@ -24761,6 +25499,7 @@ mod rebalance_api_tests {
             withdrawal_rate_percent: "4".into(),
             scenarios: 250,
             seed: 7,
+            yearly_adjustments: vec![],
         }
     }
 
@@ -24936,5 +25675,351 @@ mod rebalance_api_tests {
         let mut request = mortgage_request_for_test();
         request.loan_id = Some("debito-inesistente".into());
         assert!(api.mortgage_simulator(&request).is_err());
+    }
+
+    fn lifeline_golden_a_events() -> Vec<LifeEventInputDto> {
+        let event = |name: &str,
+                     kind: &str,
+                     effect: &str,
+                     recurrence: &str,
+                     amount: &str,
+                     starts_on: &str| {
+            LifeEventInputDto {
+                id: None,
+                name: name.into(),
+                kind: kind.into(),
+                effect: effect.into(),
+                recurrence: recurrence.into(),
+                amount: amount.into(),
+                starts_on: starts_on.into(),
+                ends_on: None,
+                goal_id: None,
+                note: None,
+            }
+        };
+        vec![
+            event(
+                "Pensionamento",
+                "retirement",
+                "income",
+                "recurring",
+                "-30000",
+                "2037-01-01",
+            ),
+            event(
+                "Acquisto casa",
+                "home-purchase",
+                "capital",
+                "once",
+                "-60000",
+                "2029-01-01",
+            ),
+            event(
+                "Nascita figlio",
+                "child",
+                "spending",
+                "recurring",
+                "6000",
+                "2028-01-01",
+            ),
+            event(
+                "Eredità",
+                "inheritance",
+                "capital",
+                "once",
+                "40000",
+                "2034-01-01",
+            ),
+        ]
+    }
+
+    fn lifeline_request_for_test() -> LifeLineRequest {
+        LifeLineRequest {
+            as_of: "2026-11-30".into(),
+            initial_capital: Some("200000".into()),
+            base_income: Some("48000".into()),
+            base_spending: Some("36000".into()),
+            net_return_percent: Some("4".into()),
+            inflation_percent: Some("2".into()),
+            horizon_years: Some(15),
+            events: lifeline_golden_a_events(),
+        }
+    }
+
+    /// PIA-8 — il golden A §3.1 (verificato in Python) passa dall'API con
+    /// parametri espliciti ed eventi ad hoc (simulazione senza salvare).
+    #[test]
+    fn lifeline_matches_golden_a_via_api() {
+        let api = empty_api();
+        let report = api.lifeline(&lifeline_request_for_test()).unwrap();
+        assert!(!report.empty);
+        assert_eq!(report.years.len(), 15);
+        assert_eq!(report.years[0].end.minor, 22_000_000);
+        assert_eq!(report.years[1].spending.minor, 4_284_000);
+        assert_eq!(report.years[1].end.minor, 23_492_000);
+        assert_eq!(report.years[2].end.minor, 19_055_920);
+        assert_eq!(report.years[7].end.minor, 30_768_312);
+        assert_eq!(report.years[10].income.minor, 2_194_190);
+        assert_eq!(report.years[10].end.minor, 33_190_676);
+        assert_eq!(report.years[14].end.minor, 25_783_948);
+        assert_eq!(report.totals.income_total.minor, 63_977_314);
+        assert_eq!(report.totals.spending_total.minor, 72_032_352);
+        assert_eq!(report.totals.return_total.minor, 15_838_986);
+        assert_eq!(report.totals.capital_events_total.minor, -2_000_000);
+        assert_eq!(report.totals.shortfall_total.minor, 0);
+        assert_eq!(report.totals.baseline_final.minor, 63_323_379);
+        assert_eq!(report.totals.impact.minor, -37_539_431);
+        assert_eq!(report.totals.first_below_baseline_year, Some(2));
+        assert_eq!(report.totals.depletion_year, None);
+        // Aggiustamenti annui §3.5.
+        assert_eq!(report.adjustments.len(), 15);
+        assert_eq!(report.adjustments[1].spending_delta.minor, 612_000);
+        assert_eq!(report.adjustments[2].capital_delta.minor, -6_000_000);
+        assert_eq!(report.adjustments[10].income_delta.minor, -3_656_983);
+        assert_eq!(report.adjustments[14].income_delta.minor, -3_958_436);
+        // Gli eventi ad hoc non sono salvati: l'archivio resta vuoto.
+        assert_eq!(api.store().life_events().unwrap().len(), 0);
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Tasse su eredità, vendite e redditi non calcolate")));
+        assert!(report.rule.contains("rivalutati"));
+    }
+
+    /// PIA-8, E1 — con i parametri assenti, capitale iniziale dal
+    /// patrimonio netto del demo e reddito/spesa dagli ultimi 12 mesi; gli
+    /// eventi del seed sono letti dall'archivio.
+    #[test]
+    fn lifeline_defaults_come_from_vault() {
+        let api = demo_api();
+        let report = api
+            .lifeline(&LifeLineRequest {
+                as_of: "2026-11-30".into(),
+                initial_capital: None,
+                base_income: None,
+                base_spending: None,
+                net_return_percent: None,
+                inflation_percent: None,
+                horizon_years: Some(20),
+                events: vec![],
+            })
+            .unwrap();
+        assert!(!report.empty);
+        assert_eq!(report.events.len(), 2);
+        // I due obiettivi del demo, per il selettore del form (E5).
+        assert_eq!(report.goals.len(), 2);
+        // Patrimonio netto del demo (verificato live in PIA-6).
+        assert_eq!(report.assumptions.initial_capital.minor, 20_513_541);
+        assert_eq!(report.assumptions.net_worth.minor, 20_513_541);
+        assert!(report.assumptions.base_income.minor > 0);
+        assert!(report.assumptions.base_spending.minor > 0);
+        assert!(report.assumptions.income_window.contains("2025"));
+        assert!(report.assumptions.income_window.contains("2026"));
+        // Anno 2: nascita figlio; anno 3: nascita figlio (ricorrente) +
+        // acquisto casa.
+        assert_eq!(report.years[1].event_ids.len(), 1);
+        assert_eq!(report.years[2].event_ids.len(), 2);
+        assert_eq!(report.years[2].capital_events.minor, -6_000_000);
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("non prelevabile")));
+        // Senza `fire_config` la pensione è assente e lo si dichiara.
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Pensione pubblica stimata non inserita")));
+        assert_eq!(report.totals.depletion_year, None);
+    }
+
+    /// PIA-8 — salvataggio, modifica e cancellazione di un evento con
+    /// ritorno allo stato iniziale (via `snapshot_command`).
+    #[test]
+    fn lifeline_save_and_delete_round_trip() {
+        let mut api = empty_api();
+        let request = LifeEventSaveRequest {
+            id: None,
+            name: "Nascita figlio".into(),
+            kind: "child".into(),
+            effect: "spending".into(),
+            recurrence: "recurring".into(),
+            amount: "6000".into(),
+            starts_on: "2028-01-01".into(),
+            ends_on: None,
+            goal_id: None,
+            note: None,
+            as_of: "2026-11-30".into(),
+            net_return_percent: Some("4".into()),
+            inflation_percent: Some("2".into()),
+            horizon_years: Some(15),
+        };
+        let report = api.life_event_save(&request).unwrap();
+        assert_eq!(report.events.len(), 1);
+        assert!(!report.empty);
+        assert_eq!(report.events[0].amount.minor, 600_000);
+        assert_eq!(report.years[1].spending.minor, 612_000);
+        let id = report.events[0].id.clone();
+        let mut update = request.clone();
+        update.id = Some(id.clone());
+        update.amount = "7000".into();
+        let updated = api.life_event_save(&update).unwrap();
+        assert_eq!(updated.events.len(), 1);
+        assert_eq!(updated.events[0].id, id);
+        assert_eq!(updated.events[0].amount.minor, 700_000);
+        let deleted = api
+            .life_event_delete(&LifeEventDeleteRequest {
+                id,
+                as_of: "2026-11-30".into(),
+                net_return_percent: Some("4".into()),
+                inflation_percent: Some("2".into()),
+                horizon_years: Some(15),
+            })
+            .unwrap();
+        assert!(deleted.events.is_empty());
+        assert!(deleted.empty);
+        assert_eq!(api.store().life_events().unwrap().len(), 0);
+    }
+
+    /// PIA-8 — eventi non validi sono errori della richiesta.
+    #[test]
+    fn lifeline_rejects_invalid_event() {
+        let mut api = empty_api();
+        let mut request = LifeEventSaveRequest {
+            id: None,
+            name: "Evento".into(),
+            kind: "child".into(),
+            effect: "spending".into(),
+            recurrence: "recurring".into(),
+            amount: "6000".into(),
+            starts_on: "2028-01-01".into(),
+            ends_on: None,
+            goal_id: None,
+            note: None,
+            as_of: "2026-11-30".into(),
+            net_return_percent: Some("4".into()),
+            inflation_percent: Some("2".into()),
+            horizon_years: Some(15),
+        };
+        request.amount = "0".into();
+        assert!(api.life_event_save(&request).is_err());
+        let mut request = request.clone();
+        request.amount = "6000".into();
+        request.kind = "sconosciuto".into();
+        assert!(api.life_event_save(&request).is_err());
+        let mut request = request.clone();
+        request.kind = "child".into();
+        request.ends_on = Some("2027-01-01".into());
+        assert!(api.life_event_save(&request).is_err());
+        let mut request = request.clone();
+        request.ends_on = None;
+        request.goal_id = Some("obiettivo-inesistente".into());
+        assert!(api.life_event_save(&request).is_err());
+        // Cancellazione di un evento inesistente.
+        assert!(api
+            .life_event_delete(&LifeEventDeleteRequest {
+                id: "evento-inesistente".into(),
+                as_of: "2026-11-30".into(),
+                net_return_percent: None,
+                inflation_percent: None,
+                horizon_years: None,
+            })
+            .is_err());
+    }
+
+    /// PIA-8, E2 — con `fire_config`, il pensionamento è proposto dalla
+    /// pensione mensile e dall'anno di inizio (età pensione − età
+    /// corrente): 1.000 €/mese da 67 anni, età 40 → anno 27, importo =
+    /// pensione annua (12.000 €) meno reddito base (48.000 €).
+    #[test]
+    fn lifeline_retirement_prefill_from_fire_config() {
+        let mut api = empty_api();
+        api.set_fire_config(&fire_config_with_pension()).unwrap();
+        // Orizzonte 30 anni: il pensionamento (anno 27) resta dentro.
+        // Parametri espliciti senza eventi: il golden A ne contiene gia'
+        // uno e in quel caso il prefill non scatta.
+        let request = LifeLineRequest {
+            as_of: "2026-11-30".into(),
+            initial_capital: Some("200000".into()),
+            base_income: Some("48000".into()),
+            base_spending: Some("36000".into()),
+            net_return_percent: Some("4".into()),
+            inflation_percent: Some("2".into()),
+            horizon_years: Some(30),
+            events: vec![],
+        };
+        let report = api.lifeline(&request).unwrap();
+        assert_eq!(report.years.len(), 30);
+        assert_eq!(report.events.len(), 1);
+        let retirement = report
+            .events
+            .iter()
+            .find(|event| event.kind == "retirement")
+            .unwrap();
+        assert_eq!(retirement.amount.minor, -3_600_000);
+        assert_eq!(retirement.starts_on, "01/01/2053");
+        assert_eq!(retirement.recurrence, "recurring");
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("proposto dalla simulazione FIRE")));
+        // Disallineamento: pensionamento anno 27, indipendenza anno 20.
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("nell'anno 27 del piano") && line.contains("nell'anno 20")));
+    }
+
+    /// PIA-8, E6 — il Monte Carlo accetta gli aggiustamenti annui della
+    /// linea della vita: con gli aggiustamenti del golden A (volatilità
+    /// zero) il finale mediano nominale coincide col deterministico entro
+    /// 1,00 € (stesso ponte del test in `fire.rs`, via API).
+    #[test]
+    fn monte_carlo_accepts_lifeline_adjustments() {
+        let api = empty_api();
+        let lifeline = api.lifeline(&lifeline_request_for_test()).unwrap();
+        // Gli importi del DTO sono in unità minori: vanno convertiti in
+        // euro con i centesimi esatti (la divisione intera minor/100
+        // troncava i centesimi e lo scarto superava la tolleranza).
+        let euro = |minor: i64| {
+            let sign = if minor < 0 { "-" } else { "" };
+            let abs = minor.abs();
+            format!("{sign}{}.{:02}", abs / 100, abs % 100)
+        };
+        let adjustments: Vec<YearAdjustmentRequest> = lifeline
+            .adjustments
+            .iter()
+            .map(|item| YearAdjustmentRequest {
+                year: item.year,
+                income_delta: euro(item.income_delta.minor),
+                spending_delta: euro(item.spending_delta.minor),
+                capital_delta: euro(item.capital_delta.minor),
+            })
+            .collect();
+        let mut request = fire_config_with_pension();
+        request.current_age = 40;
+        request.independence_age = 54;
+        request.final_age = 55;
+        request.initial = "200000".into();
+        request.annual_contribution = "11764,71".into();
+        request.annual_expenses = "35294,12".into();
+        request.pension_monthly = "0".into();
+        request.buffer_years = 0;
+        request.equity_share_percent = "100".into();
+        request.cost_basis_percent = "100".into();
+        request.capital_gain_tax_percent = "0".into();
+        request.annual_wealth_tax_percent = "0".into();
+        request.withdrawal_fee_percent = "0".into();
+        request.pension_tax_percent = "0".into();
+        request.expected_equity_return_percent = "4".into();
+        request.equity_volatility_percent = "0".into();
+        request.expected_bond_return_percent = "4".into();
+        request.bond_volatility_percent = "0".into();
+        request.yearly_adjustments = adjustments;
+        let result = api.fire_monte_carlo(&request).unwrap();
+        let gap = (result.p50_final_nominal.minor - lifeline.totals.final_capital.minor).abs();
+        assert!(
+            gap <= 100,
+            "scarto Monte Carlo/deterministico via API: {gap} centesimi"
+        );
     }
 }

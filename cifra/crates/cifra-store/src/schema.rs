@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 16;
+pub const SCHEMA_VERSION: u32 = 17;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -25,6 +25,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (14, MIGRATION_14),
     (15, MIGRATION_15),
     (16, MIGRATION_16),
+    (17, MIGRATION_17),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -678,6 +679,28 @@ CREATE INDEX idx_cost_point_security ON cost_point (security_id, on_date);
 /// v12 — tag liberi sulle categorie (deducibile, casa, viaggio…).
 /// v13 — cadenza «una tantum» per scadenze e ricorrenze: il CHECK va ricreato.
 /// v14 — emittente dichiarato dello strumento, per la concentrazione.
+/// v17 — eventi pianificati della linea della vita (PIA-8).
+/// Una riga per evento: tipo ed effetto in elenco chiuso, ricorrenza,
+/// importo firmato in unità minori, inizio e fine facoltativa, obiettivo
+/// collegato facoltativo (sola lettura: l'evento non modifica `goal`).
+pub const MIGRATION_17: &str = r#"
+CREATE TABLE life_event (
+    id            TEXT PRIMARY KEY,
+    name          TEXT NOT NULL,
+    kind          TEXT NOT NULL CHECK (kind IN ('retirement', 'job-change', 'home-purchase', 'child', 'one-off-expense', 'inheritance', 'other')),
+    effect        TEXT NOT NULL CHECK (effect IN ('income', 'spending', 'capital')),
+    recurrence    TEXT NOT NULL CHECK (recurrence IN ('once', 'recurring')),
+    amount_minor  INTEGER NOT NULL,
+    currency      TEXT NOT NULL,
+    starts_on     TEXT NOT NULL,
+    ends_on       TEXT,
+    goal_id       TEXT REFERENCES goal(id) ON DELETE SET NULL,
+    note          TEXT NOT NULL DEFAULT '',
+    created_at    TEXT NOT NULL
+);
+CREATE INDEX idx_life_event_starts ON life_event (starts_on);
+"#;
+
 /// v16 — risposte al questionario del profilo investitore (INV-11).
 /// Una riga per compilazione: versione del questionario, data, risposte e
 /// livello calcolato alla data (istantanea storica, non ricalcolata).
