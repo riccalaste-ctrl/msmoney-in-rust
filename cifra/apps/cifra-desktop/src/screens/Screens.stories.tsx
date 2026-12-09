@@ -17,6 +17,7 @@ import { LotsPreview } from "./Lots";
 import { PerformancePreview } from "./Performance";
 import { AllocationPreview } from "./Allocation";
 import { RiskPreview } from "./Risk";
+import { CostsPreview } from "./Costs";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
 import { AnnualTaxPreview } from "./AnnualTax";
 import { RealizedPreview } from "./Realized";
@@ -46,6 +47,7 @@ import type {
   PerformanceReportDto,
   AllocationReportDto,
   RiskDto,
+  CostsDto,
   AnnualTaxDto,
   DeclarationDto,
   DeclarationRowDto,
@@ -113,6 +115,7 @@ export const Lotti = screenStory("portfolio", "portfolio-lots");
 export const Performance = screenStory("portfolio", "portfolio-performance");
 export const Allocazione = screenStory("portfolio", "portfolio-allocation");
 export const Rischio = screenStory("portfolio", "portfolio-risk");
+export const Costi = screenStory("portfolio", "portfolio-costs");
 export const RedditoInvestimenti = screenStory("portfolio", "portfolio-income");
 export const Patrimonio = screenStory("wealth");
 export const Debiti = screenStory("debts");
@@ -2745,6 +2748,95 @@ const RISK_EMPTY: RiskDto = {
 
 export const RischioPiena = () => <RiskPreview data={RISK_REPORT} />;
 export const RischioVuoto = () => <RiskPreview data={RISK_EMPTY} />;
+
+/** Costi demo: ETF con TER 0,20 % e obbligazione senza TER; bollo non disponibile. */
+const COSTS_REPORT: CostsDto = {
+  as_of: "30/11/2026",
+  base: "EUR",
+  total_value: PERFORMANCE_MONEY(2667600, "26.676,00 €"),
+  lines: [
+    {
+      name: "ETF globale azionario",
+      value: PERFORMANCE_MONEY(1682100, "16.821,00 €"),
+      ter: "0.0020",
+      annual_cost: PERFORMANCE_MONEY(3364, "33,64 €"),
+      covered: true,
+    },
+    {
+      name: "Obbligazione governativa",
+      value: PERFORMANCE_MONEY(985500, "9.855,00 €"),
+      ter: null,
+      annual_cost: null,
+      covered: false,
+    },
+  ],
+  ter_weighted: "0,2%",
+  ter_annual_cost: PERFORMANCE_MONEY(3364, "33,64 €"),
+  coverage: "63,0%",
+  uncovered_value: PERFORMANCE_MONEY(985500, "9.855,00 €"),
+  fees_annual: PERFORMANCE_MONEY(0, "0,00 €"),
+  fees_period_start: "01/12/2025",
+  fees_period_end: "30/11/2026",
+  fees_operations: 0,
+  stamp_duty_base: PERFORMANCE_MONEY(2667600, "26.676,00 €"),
+  stamp_duty: null,
+  stamp_duty_rate: null,
+  stamp_duty_status: "unverified",
+  total_annual_cost: PERFORMANCE_MONEY(3364, "33,64 €"),
+  total_is_partial: true,
+  annual_cost_rate: "0.0012610586294796821112610586",
+  impact: [
+    {
+      years: 10,
+      gross_final: PERFORMANCE_MONEY(4345239, "43.452,39 €"),
+      net_final: PERFORMANCE_MONEY(4293334, "42.933,34 €"),
+      drag: PERFORMANCE_MONEY(51905, "519,05 €"),
+      simple_cumulative_cost: PERFORMANCE_MONEY(33640, "336,40 €"),
+    },
+    {
+      years: 20,
+      gross_final: PERFORMANCE_MONEY(7077937, "70.779,37 €"),
+      net_final: PERFORMANCE_MONEY(6909850, "69.098,50 €"),
+      drag: PERFORMANCE_MONEY(168087, "1.680,87 €"),
+      simple_cumulative_cost: PERFORMANCE_MONEY(67280, "672,80 €"),
+    },
+    {
+      years: 30,
+      gross_final: PERFORMANCE_MONEY(11529213, "115.292,13 €"),
+      net_final: PERFORMANCE_MONEY(11120967, "111.209,67 €"),
+      drag: PERFORMANCE_MONEY(408246, "4.082,46 €"),
+      simple_cumulative_cost: PERFORMANCE_MONEY(100920, "1.009,20 €"),
+    },
+  ],
+  impact_absent_reason: null,
+  missing: [
+    "Obbligazione governativa · senza TER.",
+    "Bollo non disponibile: regola fiscale non verificata (ADR 0006).",
+  ],
+  empty: null,
+  rule: "Costo TER annuo = valore × TER per gli strumenti con TER; gli strumenti senza TER sono esclusi da media ponderata e totale e dichiarati. Commissioni annue = commissioni registrate negli ultimi 12 mesi che terminano alla data, una sola volta per scrittura. Bollo = valore dei prodotti finanziari × aliquota, solo con regola fiscale verificata (ADR 0006); senza regola il totale è parziale. Impatto composto = capitalizzazione annua con costi a fine anno: il costo annuo riduce il rendimento lordo (g − c). Scenario simulato, non previsione: nessuna inflazione, nessuna imposta sulle plusvalenze, TER costante nel tempo.",
+};
+
+const COSTS_EMPTY: CostsDto = {
+  ...COSTS_REPORT,
+  total_value: PERFORMANCE_MONEY(0, "0,00 €"),
+  lines: [],
+  ter_weighted: null,
+  ter_annual_cost: PERFORMANCE_MONEY(0, "0,00 €"),
+  coverage: "0,0%",
+  uncovered_value: PERFORMANCE_MONEY(0, "0,00 €"),
+  fees_annual: PERFORMANCE_MONEY(0, "0,00 €"),
+  stamp_duty_base: PERFORMANCE_MONEY(0, "0,00 €"),
+  total_annual_cost: PERFORMANCE_MONEY(0, "0,00 €"),
+  annual_cost_rate: null,
+  impact: [],
+  impact_absent_reason: "Nessuna posizione in portafoglio alla data.",
+  missing: ["Bollo non disponibile: regola fiscale non verificata (ADR 0006)."],
+  empty: "Nessuna posizione in portafoglio alla data.",
+};
+
+export const CostiPieno = () => <CostsPreview data={COSTS_REPORT} />;
+export const CostiVuoto = () => <CostsPreview data={COSTS_EMPTY} />;
 
 const INCOME_REPORT: PassiveIncomeDto = {
   trailing: money(320_000, "3.200,00 €"),
