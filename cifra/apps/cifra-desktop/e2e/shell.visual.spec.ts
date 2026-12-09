@@ -84,6 +84,17 @@ async function openStory(
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
+  // La shell parte dal demo statico e passa al motore quando `/api/bundle`
+  // risponde: senza questa attesa lo scatto catturava a volte il demo, con
+  // date e saldi diversi dall'archivio. Le storie con un bundle proprio
+  // (`initialBundle`) lo dichiarano con `data-bundle-fixed`; le storie senza
+  // shell (accesso a parte) si riconoscono dalla pagina fuori dal guscio.
+  if (!story.includes("accesso")) {
+    await page
+      .locator('[data-bundle="live"], [data-bundle-fixed="1"], .ed-page:not(.ed-page-embedded)')
+      .first()
+      .waitFor({ state: "visible" });
+  }
   // Le pagine che leggono il motore con una propria chiamata aspettano la
   // risposta: la matrice non deve fotografare lo stato vuoto iniziale.
   const ready = readySelectors[story];

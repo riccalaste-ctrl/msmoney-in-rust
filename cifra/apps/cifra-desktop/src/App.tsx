@@ -120,6 +120,10 @@ export function App({
 }: AppProps = {}) {
   const [unlocked, setUnlocked] = useState(initialUnlocked);
   const [bundle, setBundle] = useState<DemoBundle>(initialBundle ?? demo);
+  // Da dove viene il bundle: la shell parte dal demo statico e passa al motore
+  // quando `/api/bundle` risponde. `data-bundle` lo dichiara alla matrice visiva,
+  // che senza questa attesa fotografava a volte il demo invece dell'archivio.
+  const [bundleSource, setBundleSource] = useState<"demo" | "live">("demo");
   const [leafId, setLeafId] = useState(() => initialLeaf ?? defaultLeafFor(initialScreen));
   // null = periodo scelto non ancora dall'utente: si apre il più recente con dati.
   const [periodIndex, setPeriodIndex] = useState<number | null>(null);
@@ -160,7 +164,12 @@ export function App({
     // Le storie Ladle partono sbloccate: se il server di anteprima c'è,
     // allinea gli ID al motore Rust. Senza server resta il demo statico.
     if (!initialUnlocked || initialBundle || isDesktop()) return;
-    void loadBundle().then(setBundle).catch(() => undefined);
+    void loadBundle()
+      .then((next) => {
+        setBundle(next);
+        setBundleSource("live");
+      })
+      .catch(() => undefined);
   }, [initialUnlocked, initialBundle]);
 
   const applySecurity = useCallback((state: SecurityStateDto) => {
@@ -387,7 +396,11 @@ export function App({
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div
+      className="flex min-h-screen flex-col"
+      data-bundle={bundleSource}
+      data-bundle-fixed={initialBundle ? "1" : undefined}
+    >
       <header
         className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-panel/95 px-4 backdrop-blur"
         data-print="hide"
