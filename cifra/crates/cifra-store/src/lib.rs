@@ -36,6 +36,7 @@ pub mod migration;
 mod overview;
 mod planning;
 mod profile;
+mod scenario;
 mod schema;
 
 pub use accounts::AccountBalance;
@@ -1173,6 +1174,9 @@ mod tests {
                 .unwrap();
             // v17: eventi della linea della vita (PIA-8).
             store.conn.execute("DROP TABLE life_event", []).unwrap();
+            // v18: scenari «e se…» (PIA-9).
+            store.conn.execute("DROP TABLE scenario_shock", []).unwrap();
+            store.conn.execute("DROP TABLE scenario", []).unwrap();
             for column in ["asset_class", "region", "sector", "issuer"] {
                 store
                     .conn

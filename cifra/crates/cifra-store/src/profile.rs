@@ -157,7 +157,7 @@ mod tests {
 
     #[test]
     fn schema_corrente_contiene_la_tabella_del_profilo() {
-        assert_eq!(SCHEMA_VERSION, 17);
+        assert_eq!(SCHEMA_VERSION, 18);
         let store = Store::in_memory(SecretKey::from_bytes([91_u8; 32])).unwrap();
         assert!(store.profile_responses().unwrap().is_empty());
         assert!(store.latest_profile_response().unwrap().is_none());

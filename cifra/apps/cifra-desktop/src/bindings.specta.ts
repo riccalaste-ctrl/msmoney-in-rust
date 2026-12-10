@@ -57,6 +57,11 @@ export const commands = {
 	lifeline: (request: LifeLineRequest, options?: InvokeOptions) => __TAURI_INVOKE<LifeLineDto>("lifeline", { request }, options),
 	lifeEventSave: (request: LifeEventSaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<LifeLineDto>("life_event_save", { request }, options),
 	lifeEventDelete: (request: LifeEventDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<LifeLineDto>("life_event_delete", { request }, options),
+	// PIA-9 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	scenarioCompare: (request: ScenarioCompareRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScenarioCompareDto>("scenario_compare", { request }, options),
+	scenarioSave: (request: ScenarioSaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScenarioListDto>("scenario_save", { request }, options),
+	scenarioDelete: (request: ScenarioDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScenarioListDto>("scenario_delete", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -3726,6 +3731,188 @@ export type LifeEventDeleteRequest = {
 	net_return_percent: string | null,
 	inflation_percent: string | null,
 	horizon_years: number | null,
+};
+
+/** PIA-9 — Uno shock «e se…» salvato: importo firmato o percentuale in punti (`"20"` = 20 %). */
+export type ShockDto = {
+	id: string,
+	kind: string,
+	kind_label: string,
+	amount: MoneyDto | null,
+	pct: string | null,
+	start_year: number,
+	duration_years: number | null,
+	recovery_pct: string | null,
+	recovery_year: number | null,
+};
+
+/** PIA-9 — Shock in ingresso (salvataggio o simulazione ad hoc): stessi campi di `ShockDto` in testo, `id` assente = nuovo shock. */
+export type ShockInputDto = {
+	id: string | null,
+	kind: string,
+	amount: string | null,
+	pct: string | null,
+	start_year: number,
+	duration_years: number | null,
+	recovery_pct: string | null,
+	recovery_year: number | null,
+};
+
+/** PIA-9 — Uno scenario «e se…» salvato: nome, nota e shock. */
+export type ScenarioDto = {
+	id: string,
+	name: string,
+	note: string,
+	shocks: ShockDto[],
+};
+
+/** PIA-9 — Scenario in ingresso (salvataggio o simulazione ad hoc): stessi campi di `ScenarioDto` in testo, `id` assente = nuovo scenario. */
+export type ScenarioInputDto = {
+	id: string | null,
+	name: string,
+	note: string | null,
+	shocks: ShockInputDto[],
+};
+
+/** PIA-9 — Una riga del confronto: un anno dello scenario con il capitale fine anno del piano (colonna di confronto) e gli shock attivi nell'anno. */
+export type ScenarioYearDto = {
+	year: number,
+	calendar_year: number,
+	start: MoneyDto,
+	income: MoneyDto,
+	spending: MoneyDto,
+	total_return: MoneyDto,
+	capital_events: MoneyDto,
+	end: MoneyDto,
+	shortfall: MoneyDto,
+	plan_end: MoneyDto,
+	active_shocks: string[],
+};
+
+/** PIA-9 — Totali del confronto fra piano e scenario. */
+export type ScenarioTotalsDto = {
+	income_total: MoneyDto,
+	spending_total: MoneyDto,
+	return_total: MoneyDto,
+	capital_total: MoneyDto,
+	shortfall_total: MoneyDto,
+	final_capital: MoneyDto,
+	final_real: MoneyDto,
+	plan_final: MoneyDto,
+	plan_final_real: MoneyDto,
+	impact: MoneyDto,
+	plan_final_at_scenario_rates: MoneyDto,
+	impact_at_scenario_rates: MoneyDto,
+	first_below_plan_year: number | null,
+	depletion_year: number | null,
+};
+
+/** PIA-9 — Impatto di un singolo shock, da solo (decomposizione). */
+export type ShockDecompositionDto = {
+	shock_id: string,
+	label: string,
+	impact: MoneyDto,
+};
+
+/** PIA-9 — Una corsa del confronto: piano o scenario contro il piano. */
+export type ScenarioRunDto = {
+	label: string,
+	scenario: ScenarioDto | null,
+	years: ScenarioYearDto[],
+	totals: ScenarioTotalsDto,
+	adjustments: YearAdjustmentDto[],
+	plan_adjustments: YearAdjustmentDto[],
+	decomposition: ShockDecompositionDto[],
+	interaction: MoneyDto,
+	excluded: ShockDto[],
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/** PIA-9 — Una corsa Monte Carlo del confronto (stesso seme dell'altra). */
+export type ScenarioMonteCarloRunDto = {
+	success_probability: string,
+	success_probability_value: number,
+	success_rate_ci95_low: string,
+	success_rate_ci95_high: string,
+	p50_final: MoneyDto,
+	p50_final_nominal: MoneyDto,
+	median_depletion_age: number | null,
+	inflation_percent: string,
+};
+
+/** PIA-9 — Confronto Monte Carlo appaiato fra le due corse. */
+export type ScenarioMonteCarloCompareDto = {
+	run_a: ScenarioMonteCarloRunDto,
+	run_b: ScenarioMonteCarloRunDto,
+	delta_success_probability: number,
+	delta_p50_final_nominal: MoneyDto,
+	scenarios: number,
+	seed: number,
+	mc_years: number,
+	plan_horizon_years: number,
+};
+
+/** PIA-9 — Parametri Monte Carlo del confronto (tutti facoltativi: i default sono quelli della configurazione FIRE salvata). */
+export type ScenarioMonteCarloRequest = {
+	scenarios: number | null,
+	seed: number | null,
+	equity_share_percent: string | null,
+	equity_volatility_percent: string | null,
+	bond_volatility_percent: string | null,
+	expected_equity_return_percent: string | null,
+	expected_bond_return_percent: string | null,
+};
+
+/** PIA-9 — Confronto fra due corse (piano o scenario): gli stessi parametri di lettura della linea della vita, più i due termini del confronto (id di uno scenario salvato, scenario ad hoc, o assenti per «piano») e i parametri Monte Carlo facoltativi. */
+export type ScenarioCompareRequest = {
+	as_of: string,
+	initial_capital: string | null,
+	base_income: string | null,
+	base_spending: string | null,
+	net_return_percent: string | null,
+	inflation_percent: string | null,
+	horizon_years: number | null,
+	events: LifeEventInputDto[],
+	scenario_a_id: string | null,
+	scenario_b_id: string | null,
+	scenario_a: ScenarioInputDto | null,
+	scenario_b: ScenarioInputDto | null,
+	monte_carlo: ScenarioMonteCarloRequest | null,
+};
+
+/** PIA-9 — Confronto fra due corse con scenari salvati e modelli predefiniti (selettori A/B), ipotesi e `missing`. */
+export type ScenarioCompareDto = {
+	as_of: string,
+	base: string,
+	run_a: ScenarioRunDto,
+	run_b: ScenarioRunDto,
+	delta_final: MoneyDto,
+	monte_carlo: ScenarioMonteCarloCompareDto | null,
+	scenarios: ScenarioDto[],
+	presets: ScenarioDto[],
+	assumptions: LifeLineAssumptionsDto,
+	missing: string[],
+};
+
+/** PIA-9 — Salvataggio di uno scenario (inserimento o modifica). */
+export type ScenarioSaveRequest = {
+	id: string | null,
+	name: string,
+	note: string | null,
+	shocks: ShockInputDto[],
+};
+
+/** PIA-9 — Cancellazione di uno scenario. */
+export type ScenarioDeleteRequest = {
+	id: string,
+};
+
+/** PIA-9 — Scenari salvati e modelli predefiniti (selettori A/B). */
+export type ScenarioListDto = {
+	scenarios: ScenarioDto[],
+	presets: ScenarioDto[],
 };
 
 export type RebalanceTargetInput = {

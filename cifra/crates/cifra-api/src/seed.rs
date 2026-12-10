@@ -655,6 +655,29 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
     child.note = "Esempio: spesa annua in più, in euro di oggi.".to_string();
     store.upsert_life_event(&child)?;
 
+    // PIA-9 — due scenari di esempio (solo dati dimostrativi fittizi,
+    // coerenti con i golden B/C §3.2–3.3): il crollo dei mercati e la
+    // perdita del lavoro. Il golden A §3.1 resta coperto da test unitario
+    // e storia piena con fixture, non live.
+    let mut crash = cifra_domain::Scenario::new("Crollo dei mercati");
+    let mut shock = cifra_domain::Shock::new(cifra_domain::ShockKind::MarketCrash, 5);
+    shock.pct = Some(Decimal::new(30, 2));
+    shock.recovery_pct = Some(Decimal::new(40, 2));
+    shock.recovery_year = Some(7);
+    crash.shocks.push(shock);
+    crash.note =
+        "Esempio: crollo del 30 % nell'anno 5 con recupero del 40 % del crollo nell'anno 7."
+            .to_string();
+    store.upsert_scenario(&crash)?;
+    let mut job_loss = cifra_domain::Scenario::new("Perdita del lavoro");
+    let mut loss = cifra_domain::Shock::new(cifra_domain::ShockKind::IncomeLoss, 4);
+    loss.amount = Some(Money::from_minor(1_200_000, Currency::EUR));
+    loss.duration_years = Some(3);
+    job_loss.shocks.push(loss);
+    job_loss.note =
+        "Esempio: reddito in meno di 12.000 €/anno per 3 anni, dall'anno 4.".to_string();
+    store.upsert_scenario(&job_loss)?;
+
     let this_month = first_of_month(today)?;
     let last_month = this_month
         .checked_sub_months(Months::new(1))

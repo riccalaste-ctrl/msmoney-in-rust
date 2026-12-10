@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 17;
+pub const SCHEMA_VERSION: u32 = 18;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -26,6 +26,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (15, MIGRATION_15),
     (16, MIGRATION_16),
     (17, MIGRATION_17),
+    (18, MIGRATION_18),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -699,6 +700,35 @@ CREATE TABLE life_event (
     created_at    TEXT NOT NULL
 );
 CREATE INDEX idx_life_event_starts ON life_event (starts_on);
+"#;
+
+/// v18 — scenari «e se…» (PIA-9).
+/// Uno scenario salva solo gli shock: la base è sempre la linea della
+/// vita corrente al momento del confronto (E5). Nome univoco
+/// (case-insensitive); `pct` e `recovery_pct` come TEXT (Decimal esatto,
+/// mai REAL: mai `f64` per tassi applicati a importi).
+pub const MIGRATION_18: &str = r#"
+CREATE TABLE scenario (
+    id         TEXT PRIMARY KEY,
+    name       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    note       TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE scenario_shock (
+    id             TEXT PRIMARY KEY,
+    scenario_id    TEXT NOT NULL REFERENCES scenario(id) ON DELETE CASCADE,
+    kind           TEXT NOT NULL CHECK (kind IN ('income-loss', 'spending-rise', 'one-off', 'market-crash', 'inflation-rise', 'return-drop')),
+    amount_minor   INTEGER,
+    currency       TEXT NOT NULL,
+    pct            TEXT,
+    start_year     INTEGER NOT NULL CHECK (start_year >= 1),
+    duration_years INTEGER CHECK (duration_years IS NULL OR duration_years >= 1),
+    recovery_pct   TEXT,
+    recovery_year  INTEGER,
+    created_at     TEXT NOT NULL
+);
+CREATE INDEX idx_scenario_shock_scenario ON scenario_shock (scenario_id);
 "#;
 
 /// v16 — risposte al questionario del profilo investitore (INV-11).

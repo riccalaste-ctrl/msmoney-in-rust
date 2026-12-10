@@ -984,6 +984,61 @@ fn life_event_delete(
     Ok(report)
 }
 
+/// PIA-9 — Scenari «e se…»: confronto fra due corse (piano o scenario)
+/// sulla stessa base, con Monte Carlo appaiato facoltativo.
+#[tauri::command]
+#[specta::specta]
+fn scenario_compare(
+    request: ScenarioCompareRequest,
+    session: State<'_, Session>,
+) -> Result<ScenarioCompareDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.scenario_compare(&request)
+        .map_err(|error| error.to_string())
+}
+
+/// PIA-9 — Salva uno scenario «e se…» (inserimento o modifica).
+#[tauri::command]
+#[specta::specta]
+fn scenario_save(
+    request: ScenarioSaveRequest,
+    session: State<'_, Session>,
+) -> Result<ScenarioListDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .scenario_save(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
+}
+
+/// PIA-9 — Cancella uno scenario «e se…».
+#[tauri::command]
+#[specta::specta]
+fn scenario_delete(
+    request: ScenarioDeleteRequest,
+    session: State<'_, Session>,
+) -> Result<ScenarioListDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .scenario_delete(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
+}
+
 #[tauri::command]
 #[specta::specta]
 fn performance(
@@ -2409,6 +2464,9 @@ fn specta_builder() -> Builder<tauri::Wry> {
             lifeline,
             life_event_save,
             life_event_delete,
+            scenario_compare,
+            scenario_save,
+            scenario_delete,
             annual_tax,
             realized,
             sell_simulator,

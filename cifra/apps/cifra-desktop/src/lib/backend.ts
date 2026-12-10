@@ -52,6 +52,11 @@ import type {
   LifeLineRequest,
   LifeEventSaveRequest,
   LifeEventDeleteRequest,
+  ScenarioCompareDto,
+  ScenarioCompareRequest,
+  ScenarioDeleteRequest,
+  ScenarioListDto,
+  ScenarioSaveRequest,
   AnnualTaxDto,
   AnnualTaxRequest,
   DeclarationDto,
@@ -497,6 +502,28 @@ export async function deleteLifeEvent(
 ): Promise<LifeLineDto> {
   if (isDesktop()) return desktop.lifeEventDelete(request);
   return post<LifeLineDto>("/api/planning/life-events/delete", request);
+}
+
+/** PIA-9 — Scenari «e se…»: confronto fra due corse (piano o scenario) sulla stessa base, con Monte Carlo appaiato facoltativo. */
+export async function runScenarioCompare(
+  request: ScenarioCompareRequest,
+): Promise<ScenarioCompareDto> {
+  if (isDesktop()) return desktop.scenarioCompare(request);
+  return post<ScenarioCompareDto>("/api/planning/scenarios/compare", request);
+}
+
+/** PIA-9 — Salva uno scenario «e se…» (inserimento o modifica) e restituisce l'elenco aggiornato. */
+export async function saveScenario(request: ScenarioSaveRequest): Promise<ScenarioListDto> {
+  if (isDesktop()) return desktop.scenarioSave(request);
+  return post<ScenarioListDto>("/api/planning/scenarios", request);
+}
+
+/** PIA-9 — Cancella uno scenario «e se…» e restituisce l'elenco aggiornato. */
+export async function deleteScenario(
+  request: ScenarioDeleteRequest,
+): Promise<ScenarioListDto> {
+  if (isDesktop()) return desktop.scenarioDelete(request);
+  return post<ScenarioListDto>("/api/planning/scenarios/delete", request);
 }
 
 /**
