@@ -41,6 +41,7 @@ export type ScreenId =
   | "realized"
   | "sell"
   | "declaration"
+  | "tax-rules"
   | "analysis"
   | "planning"
   | "fire"
@@ -134,6 +135,7 @@ const DEFAULT_LEAF: Record<ScreenId, string> = {
   realized: "realized",
   sell: "sell",
   declaration: "declaration",
+  "tax-rules": "tax-rules",
   analysis: "analysis",
   planning: "planning",
   fire: "fire",
@@ -299,6 +301,7 @@ export function navigationModel(): NavigationModel {
     { id: "realized", label: it.nav.realized, screen: "realized", icon: "analysis" },
     { id: "sell", label: it.nav.sellToday, screen: "sell", icon: "analysis" },
     { id: "declaration", label: it.nav.declaration, screen: "declaration", icon: "analysis" },
+    { id: "tax-rules", label: it.nav.taxRules, screen: "tax-rules", icon: "analysis" },
     { id: "analysis", label: it.nav.analysis, screen: "analysis", icon: "analysis" },
     {
       id: "analysis-mifid",
@@ -395,6 +398,7 @@ export function navigationModel(): NavigationModel {
           "realized",
           "sell",
           "declaration",
+          "tax-rules",
           "analysis",
           "analysis-mifid",
           "planning",

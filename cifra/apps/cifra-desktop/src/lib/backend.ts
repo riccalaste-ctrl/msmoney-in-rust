@@ -57,6 +57,8 @@ import type {
   ChronologyRequest,
   SearchDto,
   SearchRequest,
+  TaxRulesDto,
+  TaxRulesRequest,
   ExportArchiveDto,
   TransferDto,
   TransferExportRequest,
@@ -1214,6 +1216,12 @@ export async function runVaultDelete(request: VaultDeleteRequest): Promise<Vault
 export async function runVaultDownload(request: VaultDownloadRequest): Promise<VaultFileDto> {
   if (isDesktop()) return desktop.vaultDownload(request);
   return post<VaultFileDto>("/api/archive/vault/download", request);
+}
+
+/** FIS-7 — Regole in vigore: catalogo con la fonte accanto a ogni numero. */
+export async function runTaxRules(request: TaxRulesRequest): Promise<TaxRulesDto> {
+  if (isDesktop()) return desktop.taxRules(request);
+  return post<TaxRulesDto>("/api/tax/rules", request);
 }
 
 /** GLO-8 — Ricerca globale in cinque gruppi. */

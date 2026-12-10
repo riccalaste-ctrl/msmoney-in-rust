@@ -31,9 +31,9 @@ use cifra_api::{
     ScenarioCompareRequest, ScenarioDeleteRequest, ScenarioSaveRequest, ScheduleDeleteRequest,
     ScheduleRequest, ScheduleSetRequest, SearchRequest, SecurityCardRequest,
     SecurityOperationInput, SecurityOperationsRequest, SecurityVault, SellSimulatorRequest,
-    TransferExportRequest, TransferFileRequest, TransferRequest, UpdateTransaction,
-    VaultDeleteRequest, VaultDownloadRequest, VaultRequest, VaultSaveRequest, VehiclesRequest,
-    VerifyPasswordRequest, YahooPriceImportRequest, YahooSeriesRequest,
+    TaxRulesRequest, TransferExportRequest, TransferFileRequest, TransferRequest,
+    UpdateTransaction, VaultDeleteRequest, VaultDownloadRequest, VaultRequest, VaultSaveRequest,
+    VehiclesRequest, VerifyPasswordRequest, YahooPriceImportRequest, YahooSeriesRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -2786,6 +2786,35 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                     }
                     respond_json(&mut stream, 200, &report)
                 }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/tax/rules") => {
+            let request: TaxRulesRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.tax_rules(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
                 Err(error) => respond_error(&mut stream, error),
             }
         }

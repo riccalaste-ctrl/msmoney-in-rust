@@ -32,7 +32,7 @@ use cifra_api::{
     ProfileRequest, RiskDto, RiskRequest, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
     VaultDeleteRequest, VaultDownloadRequest, VaultDto, VaultFileDto, VaultRequest, VaultSaveRequest,
     ChronologyDayDto, ChronologyDto, ChronologyEntityDto, ChronologyRequest, ChronologyRowDto,
-    SearchDto, SearchGroupDto, SearchHitDto, SearchRequest,
+    SearchDto, SearchGroupDto, SearchHitDto, SearchRequest, TaxRulesDto, TaxRulesRequest,
     ChronologyTotalsDto,
     ExportArchiveDto, ExportJobDto, TransferCountDto, TransferDto, TransferExportRequest,
     TransferFileRequest, TransferImportDto, TransferPreviewDto, TransferRequest, TransferSectionDto,
@@ -786,6 +786,17 @@ fn risk_policy_delete(
         .map_err(|error| error.to_string())?;
     api.save().map_err(|error| error.to_string())?;
     Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn tax_rules(request: TaxRulesRequest, session: State<'_, Session>) -> Result<TaxRulesDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.tax_rules(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -2744,6 +2755,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             vault,
             chronology,
             archive_search,
+            tax_rules,
             transfer,
             transfer_export,
             transfer_preview,

@@ -838,3 +838,38 @@ Con tre righe (scadenza, movimento, beneficiario): ordine dei gruppi **Movimenti
 ### 26.6 Verifica indipendente
 
 Goldens 26.1–26.3 dai 2 test di `cifra-api::search_tests`, dai 3 test di `cifra-plan::search` e dal test di `cifra-store::search`. Il giro reale è provato da `e2e/ricerca.spec.ts`: la pagina parte dall'invito a scrivere, poi il testo «Dividendo» porta gli stessi totali del motore (`POST /api/search`), il gruppo dei movimenti mostra le righe, un gruppo vuoto resta in tavola con lo zero, un testo senza riscontri mostra la frase dedicata e **Azzera** riporta all'invito.
+
+## 27. Regole in vigore (FIS-7)
+
+Catalogo chiuso delle regole fiscali che il motore conosce, con la fonte ufficiale accanto a ogni
+numero. Modulo: `cifra/crates/cifra-plan/src/tax_rules.rs` (`TAX_RULES`, `TAX_RULE_AREAS`,
+`tax_rules_report`). Nessuna tabella, nessuna migrazione: è una costante compilata.
+
+### 27.1 Formule
+
+- `Aree = [IRPEF, Plusvalenze, Detrazioni e deduzioni, Cripto-attività]` — sempre quattro, anche con zero righe.
+- `Righe(a) = { r ∈ TAX_RULES : area(r) = a }` — ordine di dichiarazione nel catalogo.
+- `T = |TAX_RULES|` = 10; `Anni = sort(unique(year(r)))`.
+- Ogni riga porta `source`, `source_url` (https) e `source_date`: una regola senza fonte non entra.
+- `imposte_calcolate = 0`: la pagina non calcola nulla, racconta.
+
+### 27.2 Golden 27.1 — quattro aree, una corta
+
+Con il catalogo corrente: `T = 10`, aree 4, righe per area `3, 2, 4, 1`, `Anni = [2025, 2026]`.
+L'area Cripto-attività ha una riga e resta in tavola. Test: `golden_catalogo_con_aree_a_forma_fissa_e_fonti`.
+
+### 27.3 Golden 27.2 — il numero 2026 è il 33%
+
+La regola «Secondo scaglione al 33% per il 2026» dice `33%` e `13.700 € + 43%`: il catalogo non
+ripete il 35% del 2025. Test: `golden_regola_e_lacune_sono_dichiarate`.
+
+### 27.4 Golden 27.3 — le lacune sono parole
+
+`missing` ha due righe: le regole non verificate restano fuori («non verificate») e il catalogo non
+dice quanto si paga («solo dove la regola è verificata»). Test: i 2 test di `cifra-api::tax_rules_tests`.
+
+### 27.5 Verifica indipendente
+
+Goldens 27.1–27.3 dalla libreria `cifra-plan::tax_rules` e da `cifra-api::tax_rules_tests`; il giro
+reale è provato da `e2e/regole-fiscali.spec.ts` (dieci regole, quattro aree, `33%`, fonte in pagina,
+lacune visibili) e dalla storia su fixture.

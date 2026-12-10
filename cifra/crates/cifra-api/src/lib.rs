@@ -2008,6 +2008,41 @@ pub struct ChronologyDto {
 }
 
 /// Quante righe del registro la pagina legge al massimo: le più recenti.
+/// FIS-7 — Regole in vigore: catalogo con la fonte accanto a ogni numero.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TaxRulesRequest {
+    pub as_of: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TaxRuleRowDto {
+    pub area: String,
+    pub area_label: String,
+    pub year: i32,
+    pub title: String,
+    pub detail: String,
+    pub source: String,
+    pub source_url: String,
+    pub source_date: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TaxRuleGroupDto {
+    pub area: String,
+    pub label: String,
+    pub rows: Vec<TaxRuleRowDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TaxRulesDto {
+    pub as_of: String,
+    pub groups: Vec<TaxRuleGroupDto>,
+    pub total: u32,
+    pub years: Vec<i32>,
+    pub rule: String,
+    pub missing: Vec<String>,
+}
+
 const CHRONOLOGY_SCAN_LIMIT: u32 = 5_000;
 
 /// GLO-8 — Ricerca globale: un testo, cinque gruppi.
@@ -10241,6 +10276,40 @@ impl Api {
 
     /// ARC-4 — Cronologia modifiche: legge il registro append-only
     /// dell'archivio. Nessuna scrittura.
+    pub fn tax_rules(&self, request: &TaxRulesRequest) -> Result<TaxRulesDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let report = cifra_plan::tax_rules_report();
+        Ok(TaxRulesDto {
+            as_of: as_of.format("%d/%m/%Y").to_string(),
+            groups: report
+                .groups
+                .into_iter()
+                .map(|group| TaxRuleGroupDto {
+                    area: group.area,
+                    label: group.label,
+                    rows: group
+                        .rows
+                        .into_iter()
+                        .map(|row| TaxRuleRowDto {
+                            area: row.area,
+                            area_label: row.area_label,
+                            year: row.year,
+                            title: row.title,
+                            detail: row.detail,
+                            source: row.source,
+                            source_url: row.source_url,
+                            source_date: row.source_date,
+                        })
+                        .collect(),
+                })
+                .collect(),
+            total: report.total,
+            years: report.years,
+            rule: report.rule,
+            missing: report.missing,
+        })
+    }
+
     pub fn search(&self, request: &SearchRequest) -> Result<SearchDto, ApiError> {
         let text = request.text.trim().to_string();
         let hits = if text.is_empty() {
@@ -20956,6 +21025,8 @@ pub fn bundle_for(api: &Api, as_of: NaiveDate) -> Result<DemoBundle, ApiError> {
 #[cfg(test)]
 #[cfg(test)]
 mod search_tests;
+#[cfg(test)]
+mod tax_rules_tests;
 
 #[cfg(test)]
 mod chronology_tests;

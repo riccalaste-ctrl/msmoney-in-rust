@@ -33,6 +33,7 @@ import { ArchiveReports } from "./screens/ArchiveReports";
 import { DocumentVault } from "./screens/DocumentVault";
 import { ArchiveTransfer } from "./screens/ArchiveTransfer";
 import { Chronology } from "./screens/Chronology";
+import { TaxRules } from "./screens/TaxRules";
 import { Search } from "./screens/Search";
 import { Overview } from "./screens/Overview";
 import { Agenda } from "./screens/Agenda";
@@ -674,6 +675,7 @@ export function App({
               screen !== "transfer" &&
               screen !== "chronology" &&
               screen !== "search" &&
+              screen !== "tax-rules" &&
               screen !== "reconciliation" &&
               (screen !== "portfolio" ||
                 (current.section !== "positions" &&
@@ -722,6 +724,7 @@ export function App({
               {screen === "transfer" && <ArchiveTransfer {...screenProps} />}
               {screen === "chronology" && <Chronology {...screenProps} />}
               {screen === "search" && <Search {...screenProps} />}
+              {screen === "tax-rules" && <TaxRules {...screenProps} />}
               {screen === "import" && <ImportScreen {...screenProps} />}
               {screen === "ledger" && (
                 <Ledger

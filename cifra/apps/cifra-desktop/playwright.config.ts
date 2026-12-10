@@ -356,6 +356,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // Le regole in vigore leggono soltanto il catalogo: nessuna dipendenza.
+      name: "tax-rules",
+      testMatch: /regole-fiscali\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       // La ricerca legge l'archivio seminato dalle mutazioni del registro.
       name: "search",
       testMatch: /ricerca\.spec\.ts/,

@@ -98,6 +98,7 @@ export const commands = {
 	vault: (request: VaultRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultDto>("vault", { request }, options),
 	chronology: (request: ChronologyRequest, options?: InvokeOptions) => __TAURI_INVOKE<ChronologyDto>("chronology", { request }, options),
 	archiveSearch: (request: SearchRequest, options?: InvokeOptions) => __TAURI_INVOKE<SearchDto>("archive_search", { request }, options),
+	taxRules: (request: TaxRulesRequest, options?: InvokeOptions) => __TAURI_INVOKE<TaxRulesDto>("tax_rules", { request }, options),
 	transfer: (request: TransferRequest, options?: InvokeOptions) => __TAURI_INVOKE<TransferDto>("transfer", { request }, options),
 	transferExport: (request: TransferExportRequest, options?: InvokeOptions) => __TAURI_INVOKE<ExportArchiveDto>("transfer_export", { request }, options),
 	transferPreview: (request: TransferFileRequest, options?: InvokeOptions) => __TAURI_INVOKE<TransferPreviewDto>("transfer_preview", { request }, options),
@@ -5362,6 +5363,12 @@ export type TagTotalDto = {
 	total: MoneyDto,
 };
 
+export type TaxRuleGroupDto = {
+	area: string,
+	label: string,
+	rows: TaxRuleRowDto[],
+};
+
 /**  Fonte e stato della regola fiscale dichiarata in pagina (§3.7, ADR 0006). */
 export type TaxRuleInfoDto = {
 	year: number,
@@ -5375,6 +5382,34 @@ export type TaxRuleInfoDto = {
 	capital_gains_rate: string | null,
 	stamp_duty_rate: string | null,
 	ivafe_rate: string | null,
+};
+
+export type TaxRuleRowDto = {
+	area: string,
+	area_label: string,
+	year: number,
+	title: string,
+	detail: string,
+	source: string,
+	source_url: string,
+	source_date: string,
+};
+
+export type TaxRulesDto = {
+	as_of: string,
+	groups: TaxRuleGroupDto[],
+	total: number,
+	years: number[],
+	rule: string,
+	missing: string[],
+};
+
+/**
+ *  Quante righe del registro la pagina legge al massimo: le più recenti.
+ *  FIS-7 — Regole in vigore: catalogo con la fonte accanto a ogni numero.
+ */
+export type TaxRulesRequest = {
+	as_of: string,
 };
 
 /**  Costo dei fondi: copertura esplicita, nessuna stima per i titoli senza TER. */

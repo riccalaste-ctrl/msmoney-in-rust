@@ -10,6 +10,7 @@ const itBase = {
     overview: "Il quadro",
     agenda: "L'Agenda",
     searchPage: "Ricerca",
+    taxRules: "Regole in vigore",
     accounts: "Conti",
     import: "Importa",
     ledger: "Registro",
@@ -2600,6 +2601,7 @@ const enBase = {
     overview: "The picture",
     agenda: "Agenda",
     searchPage: "Search",
+    taxRules: "Rules in force",
     accounts: "Accounts",
     import: "Import",
     ledger: "Ledger",
@@ -5234,6 +5236,22 @@ export function translate(locale: Locale, path: string): string {
 
 /** Catalogo delle frasi residue, indicizzato dal testo italiano. */
 const phrasesEn: Record<string, string> = {
+  // FIS-7 — Regole in vigore.
+  "Regole in vigore": "Rules in force",
+  "Su quali regole si basano questi numeri?": "Which rules do these figures rest on?",
+  "Cosa dice": "What it says",
+  "fonte consultata il {date}": "source consulted on {date}",
+  "Anni d'imposta: {years}": "Tax years: {years}",
+  "{n} regole in catalogo": "{n} rules in the catalogue",
+  "Verifica: 10/12/2026, sulle pagine degli enti.":
+    "Checked on 10/12/2026, on the authorities' own pages.",
+  "Nessuna regola verificata in quest'area: la pagina non la stima.":
+    "No verified rule in this area: the page does not estimate it.",
+  "Lettura del catalogo…": "Reading the catalogue…",
+  "Regole non disponibili: {message}": "Rules not available: {message}",
+  "Le fonti sono pagine istituzionali: Cifra le cita e non le scarica. Nessun dato esce dalla macchina.":
+    "The sources are institutional pages: Cifra cites them and does not download them. No data leaves the machine.",
+
   // GLO-8 — Ricerca globale.
   "Ricerca globale": "Global search",
   "Dove sta quella cosa?": "Where is that thing?",

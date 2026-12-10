@@ -53,6 +53,11 @@ pub use profile::{
 };
 
 mod chronology;
+mod tax_rules;
+pub use tax_rules::{
+    tax_rules_report, TaxRule, TaxRuleGroup, TaxRuleRow, TaxRulesReport, TAX_RULES, TAX_RULES_RULE,
+    TAX_RULE_AREAS,
+};
 mod search;
 pub use chronology::{
     chronology_report, ChronologyDay, ChronologyEntityTotal, ChronologyQuery, ChronologyRecord,
