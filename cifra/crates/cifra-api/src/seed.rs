@@ -751,6 +751,10 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
         ))?;
     }
 
+    // Anagrafica clienti: un cliente senza documenti (ATT-3, golden A) —
+    // è in griglia ma non cambia nessun totale di ATT-1/ATT-2.
+    store.ensure_customer("Studio Neri")?;
+
     let mut rent_due = cifra_domain::ScheduledItem::new(
         "Affitto",
         Money::from_minor(-95000, Currency::EUR),
