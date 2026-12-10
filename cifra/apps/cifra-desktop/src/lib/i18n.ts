@@ -52,6 +52,7 @@ const itBase = {
     archiveTransfer: "Esporta e importa",
     archiveChronology: "Cronologia modifiche",
     property: "Immobili",
+    security: "Sicurezza",
     currency: "Valute e cambi",
     appearance: "Aspetto",
     shortcuts: "Scorciatoie",
@@ -2651,6 +2652,7 @@ const enBase = {
     archiveTransfer: "Export and import",
     archiveChronology: "Change history",
     property: "Real estate",
+    security: "Security",
     currency: "Currencies and rates",
     appearance: "Appearance",
     shortcuts: "Shortcuts",
@@ -7201,6 +7203,27 @@ const phrasesEn: Record<string, string> = {
   "In lettere": "In words",  "build": "build",
   "runtime": "runtime",
 
+  // IMP-1 — Sicurezza (pagina dell'archivio).
+  "Blocco automatico impostato a {duration}.": "Auto-lock set to {duration}.",
+  "Nessuno sblocco registrato": "No unlock recorded",
+  "Chi può aprire questo archivio, e cosa resta aperto quando mi allontano?": "Who can open this archive, and what stays open when I step away?",
+  "Impostazioni dell'archivio": "Archive settings",
+  "Ultimo sblocco: {when}.": "Last unlock: {when}.",
+  "La chiave di recupero non si può rigenerare senza la password: se la perdi entrambe, l'archivio non si apre più.": "The recovery key cannot be regenerated without the password: if you lose both, the archive no longer opens.",
+  "Password e chiave stanno nel portachiavi accanto all'archivio; blocco automatico e Privacy Mode sono impostazioni dell'archivio.": "Password and key live in the keyring next to the archive; auto-lock and Privacy Mode are archive settings.",
+  "Stato dell'archivio": "Archive state",
+  "Quello che il motore riporta adesso, non una copia in pagina.": "What the engine reports now, not a copy kept by the page.",
+  "Sigillato con XChaCha20-Poly1305": "Sealed with XChaCha20-Poly1305",
+  "Archivio in chiaro, senza password": "Plain archive, without password",
+  "Password minima": "Minimum password",
+  "{n} caratteri": "{n} characters",
+  "Blocco automatico": "Auto-lock",
+  "Attiva: gli importi sono offuscati": "On: amounts are masked",
+  "Spenta": "Off",
+  "Ultimo sblocco": "Last unlock",
+  "Dopo quanto tempo di inattività la sessione si chiude, e se le cifre restano nascoste.": "How long before idle closes the session, and whether figures stay hidden.",
+  "La password attuale viene verificata dal motore; la nuova vale dal prossimo sblocco.": "The engine checks the current password; the new one applies from the next unlock.",
+  "Una nuova chiave sostituisce quella precedente, che smette subito di funzionare. Viene mostrata una sola volta.": "A new key replaces the previous one, which stops working at once. It is shown only once.",
 };
 
 function fill(text: string, values?: Record<string, string | number>): string {

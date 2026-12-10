@@ -5507,6 +5507,11 @@ export type SecurityStateDto = {
 	password_min_length: number,
 	/**  Falso quando l'archivio è in chiaro e si apre senza password. */
 	encrypted: boolean,
+	/**
+	 *  RFC 3339 in UTC dell'ultimo sblocco riuscito; `None` finché l'archivio
+	 *  non viene aperto dopo l'aggiornamento che ha introdotto il campo.
+	 */
+	last_unlock_at: string | null,
 };
 
 /**  Un lotto aperto nella simulazione. */

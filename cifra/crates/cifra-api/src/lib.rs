@@ -7300,6 +7300,9 @@ pub struct SecurityStateDto {
     pub password_min_length: u32,
     /// Falso quando l'archivio è in chiaro e si apre senza password.
     pub encrypted: bool,
+    /// RFC 3339 in UTC dell'ultimo sblocco riuscito; `None` finché l'archivio
+    /// non viene aperto dopo l'aggiornamento che ha introdotto il campo.
+    pub last_unlock_at: Option<String>,
 }
 
 /// Richiesta di export di un backup cifrato.
@@ -8244,7 +8247,18 @@ impl Api {
             privacy_mode,
             password_min_length: security::PASSWORD_MIN_LENGTH as u32,
             encrypted: self.store.is_encrypted(),
+            last_unlock_at: self.store.meta_get("last_unlock_at")?,
         })
+    }
+
+    /// Registra l'ora dell'ultimo sblocco riuscito.
+    ///
+    /// È un fatto di sicurezza, non una modifica dell'archivio finanziario:
+    /// non entra nello storico annullabile e non tocca i totali.
+    pub fn note_unlock(&mut self) -> Result<SecurityStateDto, ApiError> {
+        let now = chrono::Utc::now().to_rfc3339();
+        self.store.meta_set("last_unlock_at", &now)?;
+        self.security_state()
     }
 
     pub fn set_privacy_mode(&mut self, enabled: bool) -> Result<SecurityStateDto, ApiError> {
@@ -23514,6 +23528,7 @@ mod tests {
         assert_eq!(initial.auto_lock_minutes, 5);
         assert!(!initial.privacy_mode);
         assert_eq!(initial.password_min_length, 8);
+        assert_eq!(initial.last_unlock_at, None);
 
         assert!(api.set_auto_lock_minutes(0).is_err());
         assert!(api.set_auto_lock_minutes(121).is_err());
@@ -23524,6 +23539,12 @@ mod tests {
         );
         assert_eq!(api.set_auto_lock_minutes(1).unwrap().auto_lock_minutes, 1);
         assert!(api.set_privacy_mode(true).unwrap().privacy_mode);
+        let first_unlock = api
+            .note_unlock()
+            .unwrap()
+            .last_unlock_at
+            .expect("sblocco registrato");
+        assert!(first_unlock.contains('T'), "{first_unlock}");
         api.save().unwrap();
         drop(api);
 
@@ -23531,6 +23552,7 @@ mod tests {
         let state = reopened.security_state().unwrap();
         assert_eq!(state.auto_lock_minutes, 1);
         assert!(state.privacy_mode);
+        assert_eq!(state.last_unlock_at, Some(first_unlock));
 
         let mut reopened = reopened;
         assert!(!reopened.set_privacy_mode(false).unwrap().privacy_mode);

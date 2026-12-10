@@ -70,6 +70,7 @@ import { SearchPreview } from "./Search";
 import { BacktestPreview } from "./Backtest";
 import { CurrencyPreview } from "./Currency";
 import { NetworkPreview } from "./Network";
+import { Security } from "./Security";
 import { Appearance } from "./Appearance";
 import { Shortcuts } from "./Shortcuts";
 import { About } from "./About";
@@ -232,6 +233,7 @@ export const SpeseDetraibili = screenStory("deductible");
 export const ProvaSullaStoria = screenStory("backtest");
 export const Cambi = screenStory("currency");
 export const Rete = screenStory("network");
+export const Sicurezza = screenStory("security");
 export const Aspetto = screenStory("appearance");
 export const Scorciatoie = screenStory("shortcuts");
 export const Informazioni = screenStory("about");
@@ -3947,6 +3949,23 @@ export const CambiPieno = () => <CurrencyPreview data={CAMBI_PIENO} />;
 export const RetePiena = () => <NetworkPreview data={RETE_PIENA} />;
 
 /** Aspetto con scelte diverse dal predefinito: data ISO, numeri inglesi, testo grande. */
+/** Archivio in chiaro, Privacy Mode accesa: la pagina dichiara cosa resta spento. */
+export const SicurezzaInChiaro = () => (
+  <Security
+    security={{
+      auto_lock_minutes: 15,
+      privacy_mode: true,
+      password_min_length: 8,
+      encrypted: false,
+      last_unlock_at: "2026-12-03T09:41:00Z",
+    }}
+    onSecurity={() => {}}
+    privacy
+    onPrivacy={() => {}}
+    onLock={() => {}}
+  />
+);
+
 export const AspettoAnteprima = () => (
   <Appearance
     theme="dark"

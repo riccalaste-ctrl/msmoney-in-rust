@@ -158,7 +158,7 @@ Banner fisso: *non è uno strumento di fatturazione elettronica né di conservaz
 | IMP-7 ● | **Informazioni** | versione, licenze di terze parti, SBOM |
 | IMP-8 ● | **Famiglia (profili)** — più persone nello stesso archivio con viste "mio/nostro" | ◐ |
 
-Stato delle voci ● della sezione: **IMP-3 chiusa in M5-17**, **IMP-4 chiusa in M5-18**, **IMP-5 chiusa in M5-19** (Aspetto: tema, densità, dimensione del testo, formati di data e numero), **IMP-6 chiusa in M5-20** (Scorciatoie: tabella consultabile e modificabile che l'app rispetta), **IMP-7 chiusa in M5-21** (Informazioni: versione, licenze di terze parti e SBOM generati dai file del progetto). Restano da costruire **IMP-1** e **IMP-2**; **IMP-8** resta ◐ come nella §5.
+Stato delle voci ● della sezione: **IMP-1 chiusa in M5-22** (Sicurezza: stato dell'archivio, ultimo sblocco, blocco automatico, Privacy Mode, password, chiave di recupero), **IMP-3 chiusa in M5-17**, **IMP-4 chiusa in M5-18**, **IMP-5 chiusa in M5-19** (Aspetto: tema, densità, dimensione del testo, formati di data e numero), **IMP-6 chiusa in M5-20** (Scorciatoie: tabella consultabile e modificabile che l'app rispetta), **IMP-7 chiusa in M5-21** (Informazioni: versione, licenze di terze parti e SBOM generati dai file del progetto). Resta da costruire **IMP-2**; **IMP-8** resta ◐ come nella §5.
 
 ## 4. Profilo investitore (INV-11) — come costruirlo bene
 - È un **questionario di autovalutazione** ispirato alla struttura MiFID II (conoscenza ed esperienza, situazione finanziaria, obiettivi e orizzonte, tolleranza al rischio). **Non** è una valutazione di adeguatezza/appropriatezza svolta da un intermediario e va etichettato così.

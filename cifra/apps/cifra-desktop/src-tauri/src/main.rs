@@ -112,6 +112,7 @@ fn open_or_create(password: &str) -> Result<(Api, Option<String>), String> {
         let mut api =
             Api::open_plaintext(&vault_path, Currency::EUR).map_err(|error| error.to_string())?;
         api.set_yahoo_cache_dir(dir.join("yahoo-cache"));
+        api.note_unlock().map_err(|error| error.to_string())?;
         return Ok((api, None));
     }
 
@@ -129,6 +130,7 @@ fn open_or_create(password: &str) -> Result<(Api, Option<String>), String> {
         let mut api =
             Api::open(&vault_path, dek, Currency::EUR).map_err(|error| error.to_string())?;
         api.set_yahoo_cache_dir(dir.join("yahoo-cache"));
+        api.note_unlock().map_err(|error| error.to_string())?;
         Ok((api, None))
     } else {
         let (keyring, dek, recovery) = Keyring::create(password, &Utc::now().to_rfc3339(), params)
@@ -143,6 +145,7 @@ fn open_or_create(password: &str) -> Result<(Api, Option<String>), String> {
         seed_demo(api.store_mut()).map_err(|error| error.to_string())?;
         api.save().map_err(|error| error.to_string())?;
         api.set_yahoo_cache_dir(dir.join("yahoo-cache"));
+        api.note_unlock().map_err(|error| error.to_string())?;
         Ok((api, Some(recovery.to_human_string())))
     }
 }

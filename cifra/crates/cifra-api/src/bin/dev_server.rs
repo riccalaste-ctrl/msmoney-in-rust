@@ -184,6 +184,8 @@ fn open_api() -> Result<Api, String> {
         let mut api =
             Api::open(&vault_path, dek, Currency::EUR).map_err(|error| error.to_string())?;
         api.set_yahoo_cache_dir(dir.join("yahoo-cache"));
+        // Come il guscio: aprire l'archivio registra l'ora dell'ultimo sblocco.
+        api.note_unlock().map_err(|error| error.to_string())?;
         Ok(api)
     } else {
         if vault_path.exists() {
@@ -209,6 +211,7 @@ fn open_api() -> Result<Api, String> {
         )
         .map_err(|error| error.to_string())?;
         api.set_yahoo_cache_dir(dir.join("yahoo-cache"));
+        api.note_unlock().map_err(|error| error.to_string())?;
         Ok(api)
     }
 }

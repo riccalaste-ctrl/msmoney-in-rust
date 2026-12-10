@@ -61,6 +61,7 @@ export default defineConfig({
         /costi\.spec\.ts/,
         /prova-storia\.spec\.ts/,
         /cambi\.spec\.ts/,
+        /sicurezza\.spec\.ts/,
         /aspetto\.spec\.ts/,
         /scorciatoie\.spec\.ts/,
         /informazioni\.spec\.ts/,
@@ -377,6 +378,12 @@ export default defineConfig({
       // Le valute leggono soltanto il dataset incorporato: nessuna rete.
       name: "currency",
       testMatch: /cambi\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Sicurezza cambia impostazioni dell'archivio e le rimette com'erano.
+      name: "security",
+      testMatch: /sicurezza\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {

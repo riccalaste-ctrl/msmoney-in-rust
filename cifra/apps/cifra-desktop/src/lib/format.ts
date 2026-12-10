@@ -10,6 +10,7 @@ const NBSP = /\u00a0/g;
 const currencyDigitsCache = new Map<string, number>();
 const moneyFormatCache = new Map<string, Intl.NumberFormat>();
 const numberFormatCache = new Map<string, Intl.NumberFormat>();
+const dateTimeCache = new Map<string, Intl.DateTimeFormat>();
 const dateFormatCache = new Map<string, Intl.DateTimeFormat>();
 
 function normalized(text: string): string {
@@ -178,6 +179,29 @@ function utcDate(text: string): Date | null {
 /** Data secondo la preferenza scelta (IMP-5): gg/mm/aaaa, ISO o in lettere. */
 export function formatDate(text: string, locale: Locale = getLocale()): string {
   return formatDateWith(text, getDateStyle(), locale);
+}
+
+/**
+ * Data e ora da un istante RFC 3339: data secondo la preferenza, ora locale.
+ * Serve agli istanti del motore (per esempio l'ultimo sblocco).
+ */
+export function formatDateTime(text: string, locale: Locale = getLocale()): string {
+  const stamp = new Date(text);
+  if (Number.isNaN(stamp.getTime())) return text;
+  const year = stamp.getFullYear();
+  const month = String(stamp.getMonth() + 1).padStart(2, "0");
+  const day = String(stamp.getDate()).padStart(2, "0");
+  const date = formatDateWith(`${year}-${month}-${day}`, getDateStyle(), locale);
+  const key = `${localeTag(locale)}:time`;
+  let formatter = dateTimeCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(localeTag(locale), {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    dateTimeCache.set(key, formatter);
+  }
+  return `${date} · ${normalized(formatter.format(stamp))}`;
 }
 
 /** Come `formatDate`, con lo stile scelto dal chiamante (anteprime). */

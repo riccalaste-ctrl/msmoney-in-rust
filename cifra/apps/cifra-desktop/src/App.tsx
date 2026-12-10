@@ -36,6 +36,7 @@ import { Chronology } from "./screens/Chronology";
 import { Backtest } from "./screens/Backtest";
 import { Currency } from "./screens/Currency";
 import { Network } from "./screens/Network";
+import { Security } from "./screens/Security";
 import { Appearance } from "./screens/Appearance";
 import { Shortcuts } from "./screens/Shortcuts";
 import { About } from "./screens/About";
@@ -154,6 +155,7 @@ const defaultSecurity: SecurityStateDto = {
   privacy_mode: false,
   password_min_length: 8,
   encrypted: true,
+  last_unlock_at: null,
 };
 
 export function App({
@@ -258,6 +260,14 @@ export function App({
       // La modalità demo senza server mantiene i default locali.
     }
   }, [applySecurity]);
+
+  // Anche lo stato di sicurezza viene dal motore: senza questa lettura la
+  // pagina mostrerebbe i valori di partenza al posto di blocco automatico,
+  // Privacy Mode e ultimo sblocco veri.
+  useEffect(() => {
+    if (!initialUnlocked || initialBundle || isDesktop()) return;
+    void refreshSecurity();
+  }, [initialUnlocked, initialBundle, refreshSecurity]);
 
   const handlePrivacy = useCallback(
     (value: boolean) => {
@@ -753,6 +763,7 @@ export function App({
               screen !== "deductible" &&
               screen !== "backtest" &&
               screen !== "currency" &&
+              screen !== "security" &&
               screen !== "network" &&
               screen !== "appearance" &&
               screen !== "shortcuts" &&
@@ -865,6 +876,15 @@ export function App({
               {screen === "bond-ladder" && <BondLadder {...screenProps} />}
               {screen === "settings" && <Settings {...screenProps} />}
               {screen === "currency" && <Currency {...screenProps} />}
+              {screen === "security" && (
+                <Security
+                  security={security}
+                  onSecurity={setSecurity}
+                  privacy={privacy}
+                  onPrivacy={handlePrivacy}
+                  onLock={handleLock}
+                />
+              )}
               {screen === "network" && <Network {...screenProps} />}
               {screen === "appearance" && <Appearance {...screenProps} />}
               {screen === "shortcuts" && <Shortcuts {...screenProps} />}

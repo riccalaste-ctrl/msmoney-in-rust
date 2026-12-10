@@ -55,6 +55,7 @@ export type ScreenId =
   | "activity-summary"
   | "property"
   | "bond-ladder"
+  | "security"
   | "currency"
   | "network"
   | "appearance"
@@ -158,6 +159,7 @@ const DEFAULT_LEAF: Record<ScreenId, string> = {
   property: "property",
   "bond-ladder": "bond-ladder",
   settings: "settings",
+  security: "security",
   currency: "currency",
   network: "network",
   appearance: "appearance",
@@ -350,6 +352,7 @@ export function navigationModel(): NavigationModel {
       screen: "bond-ladder",
       icon: "analysis",
     },
+    { id: "security", label: it.nav.security, screen: "security", icon: "lock" },
     { id: "currency", label: it.nav.currency, screen: "currency", icon: "analysis" },
     { id: "network", label: it.nav.network, screen: "network", icon: "settings" },
     { id: "appearance", label: it.nav.appearance, screen: "appearance", icon: "settings" },
@@ -456,7 +459,7 @@ export function navigationModel(): NavigationModel {
       {
         id: "system",
         label: it.nav.groupSystem,
-        leaves: leavesOf(["currency", "network", "appearance", "shortcuts", "about", "settings"]),
+        leaves: leavesOf(["security", "currency", "network", "appearance", "shortcuts", "about", "settings"]),
       },
     ],
   };
