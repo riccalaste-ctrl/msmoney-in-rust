@@ -61,6 +61,7 @@ const readySelectors: Record<string, string> = {
   "schermate--linea-vita": '[data-lifeline-ready="1"]',
   "schermate--scenari": '[data-scenarios-ready="1"]',
   "schermate--attivita": '[data-activity-ready="1"]',
+  "schermate--documenti": '[data-documents-ready="1"]',
   "schermate--debiti": '[data-debts-ready="1"]',
 };
 
@@ -78,7 +79,7 @@ async function openStory(
     colorScheme: theme,
   });
   const page = await context.newPage();
-  // Le scadenze della Fatturazione usano il giorno corrente: la matrice
+  // Le scadenze dei Documenti usano il giorno corrente: la matrice
   // deve restare riproducibile anche domani e in CI.
   await page.clock.install({ time: new Date("2026-12-03T12:00:00Z") });
   // La matrice usa la preview dedicata del progetto `chromium` (baseURL), che

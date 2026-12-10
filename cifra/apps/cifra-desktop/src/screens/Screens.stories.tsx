@@ -55,7 +55,9 @@ import {
   ACTIVITY_IN_PERDITA,
   ACTIVITY_VUOTO,
 } from "./ActivitySummaryFixtures";
+import { DOCUMENTS_GOLDEN_A, DOCUMENTS_VUOTO } from "./DocumentsFixtures";
 import { ActivitySummaryPreview } from "./ActivitySummary";
+import { DocumentsPreview } from "./Documents";
 import { ProfilePreview } from "./Profile";
 import { RebalancePreview } from "./Rebalance";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
@@ -154,7 +156,6 @@ export const PrevisioneCassa = screenStory("cashflow");
 export const Insight = screenStory("insights");
 export const Salvadanai = screenStory("envelopes");
 export const Riconciliazione = screenStory("reconciliation");
-export const Fatturazione = screenStory("billing");
 export const Portafoglio = screenStory("portfolio");
 export const SchedaStrumento = screenStory("portfolio", "portfolio-card");
 export const Operazioni = screenStory("portfolio", "portfolio-operations");
@@ -180,6 +181,7 @@ export const SimulatoreMutui = screenStory("mortgage-simulator");
 export const LineaVita = screenStory("lifeline");
 export const Scenari = screenStory("scenarios");
 export const Attivita = screenStory("activity-summary");
+export const Documenti = screenStory("documents");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3818,6 +3820,16 @@ export const ScenariVuoti = () => <ScenariosPreview data={SCENARIO_VUOTO} />;
 export const AttivitaPiena = () => <ActivitySummaryPreview data={ACTIVITY_GOLDEN_A} />;
 export const AttivitaInPerdita = () => <ActivitySummaryPreview data={ACTIVITY_IN_PERDITA} />;
 export const AttivitaVuota = () => <ActivitySummaryPreview data={ACTIVITY_VUOTO} />;
+
+/**
+ * Registro documenti demo: golden A §15.2 (as_of 2026-11-30: emesso
+ * 9.190,00 €, incassato 3.900,00 €, residuo 5.290,00 €, scaduto 1.850,00 €,
+ * in scadenza 30 giorni 2.460,00 €, oltre 30 giorni 980,00 €; emesse in
+ * novembre 3.440,00 €, incassate in novembre 2.400,00 €); archivio vuoto
+ * (golden B: tutti 0).
+ */
+export const DocumentiPieni = () => <DocumentsPreview data={DOCUMENTS_GOLDEN_A} />;
+export const DocumentiVuoti = () => <DocumentsPreview data={DOCUMENTS_VUOTO} />;
 
 /**
  * Profilo demo: risposte del golden DOMAIN §21.1 sul portafoglio demo

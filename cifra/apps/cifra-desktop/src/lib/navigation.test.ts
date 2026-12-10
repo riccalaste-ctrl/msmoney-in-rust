@@ -74,7 +74,7 @@ describe("navigazione a due livelli", () => {
     ]);
     expect(
       divisions.find((division) => division.id === "activity")?.leaves.map((leaf) => leaf.label),
-    ).toEqual(["Riepilogo"]);
+    ).toEqual(["Riepilogo", "Documenti"]);
   });
 
   test("ogni schermata apre la sezione predefinita della propria divisione", () => {
@@ -135,6 +135,6 @@ describe("navigazione a due livelli", () => {
     ]);
     expect(
       divisions.find((division) => division.id === "activity")?.leaves.map((leaf) => leaf.label),
-    ).toEqual(["Summary"]);
+    ).toEqual(["Summary", "Documents"]);
   });
 });

@@ -26,7 +26,7 @@ import {
   type ScreenSection,
 } from "./lib/navigation";
 import { desktop, isDesktop } from "./lib/tauri";
-import { Billing } from "./screens/Billing";
+import { Documents } from "./screens/Documents";
 import { Overview } from "./screens/Overview";
 import { Agenda } from "./screens/Agenda";
 import { Accounts } from "./screens/Accounts";
@@ -659,6 +659,7 @@ export function App({
               screen !== "lifeline" &&
               screen !== "scenarios" &&
               screen !== "activity-summary" &&
+              screen !== "documents" &&
               screen !== "reconciliation" &&
               (screen !== "portfolio" ||
                 (current.section !== "positions" &&
@@ -699,7 +700,7 @@ export function App({
               {screen === "overview" && <Overview {...screenProps} />}
               {screen === "agenda" && <Agenda {...screenProps} />}
               {screen === "accounts" && <Accounts {...screenProps} />}
-              {screen === "billing" && <Billing {...screenProps} />}
+              {screen === "documents" && <Documents {...screenProps} />}
               {screen === "import" && <ImportScreen {...screenProps} />}
               {screen === "ledger" && (
                 <Ledger

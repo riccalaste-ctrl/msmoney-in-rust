@@ -95,7 +95,7 @@ describe("shell di navigazione", () => {
     const page = render("overview");
     const compact = between(page, 'aria-label="Navigazione rapida · Quotidiano"', "</nav>");
 
-    for (const leaf of ["Il quadro", "Importa", "Registro", "Fatturazione"]) {
+    for (const leaf of ["Il quadro", "Importa", "Registro"]) {
       expect(compact).toContain(leaf);
     }
     expect(compact).not.toContain("Portafoglio");

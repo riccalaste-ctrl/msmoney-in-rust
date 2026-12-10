@@ -21,7 +21,7 @@ export type ScreenId =
   | "insights"
   | "envelopes"
   | "reconciliation"
-  | "billing"
+  | "documents"
   | "portfolio"
   | "wealth"
   | "evolution"
@@ -107,7 +107,7 @@ const DEFAULT_LEAF: Record<ScreenId, string> = {
   insights: "insights",
   envelopes: "envelopes",
   reconciliation: "reconciliation",
-  billing: "billing",
+  documents: "documents",
   portfolio: "portfolio-positions",
   wealth: "wealth-summary",
   evolution: "wealth-evolution",
@@ -153,7 +153,6 @@ export function navigationModel(): NavigationModel {
       screen: "reconciliation",
       icon: "check",
     },
-    { id: "billing", label: it.nav.billing, screen: "billing", icon: "ledger" },
     {
       id: "portfolio-positions",
       label: it.nav.positions,
@@ -300,6 +299,7 @@ export function navigationModel(): NavigationModel {
     { id: "lifeline", label: it.nav.lifeLine, screen: "lifeline", icon: "planning" },
     { id: "scenarios", label: it.nav.scenarios, screen: "scenarios", icon: "planning" },
     { id: "activity-summary", label: it.nav.activitySummary, screen: "activity-summary", icon: "planning" },
+    { id: "documents", label: it.nav.documents, screen: "documents", icon: "ledger" },
     { id: "property", label: it.nav.property, screen: "property", icon: "wealth" },
     {
       id: "bond-ladder",
@@ -330,7 +330,6 @@ export function navigationModel(): NavigationModel {
           "import",
           "ledger",
           "reconciliation",
-          "billing",
         ]),
       },
       {
@@ -389,7 +388,7 @@ export function navigationModel(): NavigationModel {
       {
         id: "activity",
         label: it.nav.groupActivity,
-        leaves: leavesOf(["activity-summary"]),
+        leaves: leavesOf(["activity-summary", "documents"]),
       },
       {
         id: "system",

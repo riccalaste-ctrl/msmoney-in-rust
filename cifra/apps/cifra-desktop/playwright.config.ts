@@ -41,6 +41,7 @@ export default defineConfig({
         /previsione-cassa\.spec\.ts/,
         /insight\.spec\.ts/,
         /envelopes\.spec\.ts/,
+        /activity-documents\.spec\.ts/,
         /overview\.spec\.ts/,
         /agenda\.spec\.ts/,
         /portfolio\.spec\.ts/,
@@ -425,6 +426,13 @@ export default defineConfig({
       // Il riepilogo attività legge soltanto l'archivio (categorie, fatture, scadenze).
       name: "activity-summary",
       testMatch: /activity-summary\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // I documenti leggono l'archivio e scrivono fatture (emissione e incasso):
+      // un solo progetto, in serie, come le altre scritture.
+      name: "activity-documents",
+      testMatch: /activity-documents\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
