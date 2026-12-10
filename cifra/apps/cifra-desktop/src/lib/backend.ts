@@ -3,6 +3,7 @@
  * chiamano il server Rust di sviluppo su /api. Nessun calcolo in TypeScript.
  */
 import type { BackupExportDto } from "../bindings.specta";
+import type { ArchiveReportDto, ArchiveReportRequest } from "../bindings.specta";
 import type { AmountParseRequest } from "../bindings.specta";
 import type { BackupRestoreDto } from "../bindings.specta";
 import type { BackupRestoreRequest } from "../bindings.specta";
@@ -568,6 +569,14 @@ export async function createCustomer(
 ): Promise<CreateCustomerResponse> {
   if (isDesktop()) return desktop.activityCustomerCreate(request);
   return post<CreateCustomerResponse>("/api/activity/customers/create", request);
+}
+
+/** ARC-1 — Anteprima di un report dell'Archivio. */
+export async function runArchiveReport(
+  request: ArchiveReportRequest,
+): Promise<ArchiveReportDto> {
+  if (isDesktop()) return desktop.archiveReport(request);
+  return post<ArchiveReportDto>("/api/archive/report", request);
 }
 
 /** ATT-4 — Registro delle partite aperte: graduatoria, scadenzario, chiuse nel mese. */

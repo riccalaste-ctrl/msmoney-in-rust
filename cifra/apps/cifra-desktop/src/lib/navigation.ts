@@ -24,6 +24,7 @@ export type ScreenId =
   | "documents"
   | "counterparties"
   | "open-items"
+  | "archive-reports"
   | "portfolio"
   | "wealth"
   | "evolution"
@@ -79,7 +80,7 @@ export interface NavigationLeaf {
 
 /** Divisione principale mostrata nella barra superiore. */
 export interface Division {
-  id: "daily" | "portfolio" | "wealth" | "reports" | "activity" | "system";
+  id: "daily" | "portfolio" | "wealth" | "reports" | "activity" | "archive" | "system";
   label: string;
   leaves: NavigationLeaf[];
 }
@@ -112,6 +113,7 @@ const DEFAULT_LEAF: Record<ScreenId, string> = {
   documents: "documents",
   counterparties: "counterparties",
   "open-items": "open-items",
+  "archive-reports": "archive-reports",
   portfolio: "portfolio-positions",
   wealth: "wealth-summary",
   evolution: "wealth-evolution",
@@ -306,6 +308,7 @@ export function navigationModel(): NavigationModel {
     { id: "documents", label: it.nav.documents, screen: "documents", icon: "ledger" },
     { id: "counterparties", label: it.nav.counterparties, screen: "counterparties", icon: "ledger" },
     { id: "open-items", label: it.nav.openItems, screen: "open-items", icon: "ledger" },
+    { id: "archive-reports", label: it.nav.archiveReports, screen: "archive-reports", icon: "analysis" },
     { id: "property", label: it.nav.property, screen: "property", icon: "wealth" },
     {
       id: "bond-ladder",
@@ -395,6 +398,11 @@ export function navigationModel(): NavigationModel {
         id: "activity",
         label: it.nav.groupActivity,
         leaves: leavesOf(["activity-summary", "documents", "counterparties", "open-items"]),
+      },
+      {
+        id: "archive",
+        label: it.nav.groupArchive,
+        leaves: leavesOf(["archive-reports"]),
       },
       {
         id: "system",

@@ -44,6 +44,7 @@ export default defineConfig({
         /activity-documents\.spec\.ts/,
         /activity-counterparties\.spec\.ts/,
         /activity-open-items\.spec\.ts/,
+        /archive-reports\.spec\.ts/,
         /overview\.spec\.ts/,
         /agenda\.spec\.ts/,
         /portfolio\.spec\.ts/,
@@ -459,6 +460,15 @@ export default defineConfig({
       name: "activity-open-items",
       testMatch: /activity-open-items\.spec\.ts/,
       dependencies: ["activity-summary", "activity-counterparties", "activity-documents"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // I report leggono l'archivio; il giro di modifica scrive movimenti
+      // (aggiunta e cancellazione): un solo progetto, in serie, dopo le
+      // letture Attività. La cancellazione ripristina i totali iniziali.
+      name: "archive-reports",
+      testMatch: /archive-reports\.spec\.ts/,
+      dependencies: ["activity-summary", "activity-counterparties", "activity-documents", "activity-open-items"],
       use: { ...devices["Desktop Chrome"] },
     },
     {

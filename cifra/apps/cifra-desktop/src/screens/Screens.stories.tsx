@@ -65,6 +65,7 @@ import { ActivitySummaryPreview } from "./ActivitySummary";
 import { DocumentsPreview } from "./Documents";
 import { CounterpartiesPreview } from "./Counterparties";
 import { OpenItemsPreview } from "./OpenItems";
+import { ArchiveReportsPieno, ArchiveReportsVuoto } from "./ArchiveReports";
 import { ProfilePreview } from "./Profile";
 import { RebalancePreview } from "./Rebalance";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
@@ -191,6 +192,7 @@ export const Attivita = screenStory("activity-summary");
 export const Documenti = screenStory("documents");
 export const Controparti = screenStory("counterparties");
 export const IncassiPagamenti = screenStory("open-items");
+export const ArchivioReport = screenStory("archive-reports");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3869,6 +3871,16 @@ export const IncassiPagamentiPieni = () => (
 export const IncassiPagamentiVuoti = () => (
   <OpenItemsPreview data={OPEN_ITEMS_VUOTO} />
 );
+
+/**
+ * Report dell'Archivio demo: golden §22 — personalizzato 15/11–15/12/2026
+ * (entrate 2.900,00 €, uscite 1.234,56 €, saldo 1.665,44 €, tasso 57,4 %;
+ * patrimoniale 31/12/2026 netto 183.450,25 €, delta +14.330,25 € +8,47 %;
+ * commercialista 2026: RL 100,00 €, RM 0,00 €, RW 600,00 €, imposte stimate
+ * 27,20 € con regola non verificata); archivio vuoto (golden G6: tutti 0).
+ */
+export const ArchivioReportPieno = () => <ArchiveReportsPieno />;
+export const ArchivioReportVuoto = () => <ArchiveReportsVuoto />;
 
 /**
  * Profilo demo: risposte del golden DOMAIN §21.1 sul portafoglio demo

@@ -170,6 +170,7 @@ export const commands = {
 	backupRestore: (request: BackupRestoreRequest, options?: InvokeOptions) => __TAURI_INVOKE<BackupRestoreDto>("backup_restore", { request }, options),
 	exportCsv: (label: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("export_csv", { label }, options),
 	reportExport: (request: ReportExportRequest, options?: InvokeOptions) => __TAURI_INVOKE<ExportFileDto>("report_export", { request }, options),
+	archiveReport: (request: ArchiveReportRequest, options?: InvokeOptions) => __TAURI_INVOKE<ArchiveReportDto>("archive_report", { request }, options),
 };
 
 /* Types */
@@ -4389,6 +4390,54 @@ export type ReportExportRequest = {
 	period: string,
 	/**  `pdf` oppure `xlsx`. */
 	format: string,
+	/**  Tipo di report ARC-1: `flussi`, `trimestrale`, `annuale`, `patrimoniale`, `commercialista` oppure `personalizzato`. Assente: `flussi`. */
+	kind?: string | null,
+	/**  Data di riferimento del patrimoniale, `dd/mm/aaaa` o `aaaa-mm-gg`. */
+	as_of?: string | null,
+	/**  Sezioni del personalizzato. Assente: tutte quelle di flusso. */
+	sections?: string[] | null,
+};
+
+/**  Richiesta di anteprima di un report dell'Archivio (ARC-1). */
+export type ArchiveReportRequest = {
+	/**  `trimestrale`, `annuale`, `patrimoniale`, `commercialista` oppure `personalizzato`. */
+	kind: string,
+	/**  `2026-Q4`, `2026` oppure `aaaa-mm-gg..aaaa-mm-gg` (personalizzato). */
+	period: string,
+	/**  Data di riferimento del patrimoniale, `dd/mm/aaaa` o `aaaa-mm-gg`. */
+	as_of?: string | null,
+	/**  Sezioni del personalizzato. Assente: tutte quelle di flusso. */
+	sections?: string[] | null,
+};
+
+/**  Anteprima di un report dell'Archivio (ARC-1). */
+export type ArchiveReportDto = {
+	kind: string,
+	period_label: string,
+	start: string,
+	end: string,
+	statement: ReportDto | null,
+	net_worth: NetWorthReportDto | null,
+	declaration: DeclarationDto | null,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**  Stato patrimoniale su due date con quote e delta (ARC-1). */
+export type NetWorthReportDto = {
+	as_of: string,
+	current: NetWorthDto,
+	previous: NetWorthDto,
+	/**  Quota percentuale 0..100, assente se le attività sono zero. */
+	liquid_share: string | null,
+	/**  Quota percentuale 0..100, assente se le attività sono zero. */
+	invested_share: string | null,
+	/**  Quota percentuale 0..100, assente se le attività sono zero. */
+	other_share: string | null,
+	net_delta: MoneyDto,
+	/**  Variazione percentuale del netto, assente se il netto precedente è zero. */
+	net_delta_pct: string | null,
 };
 
 /**  Ripartizione per beneficiario. */

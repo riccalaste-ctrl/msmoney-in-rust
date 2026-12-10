@@ -66,6 +66,9 @@ const readySelectors: Record<string, string> = {
   "schermate--incassi-pagamenti": '[data-open-items-ready="1"]',
   "schermate--incassi-pagamenti-pieni": '[data-open-items-ready="1"]',
   "schermate--incassi-pagamenti-vuoti": '[data-open-items-ready="1"]',
+  "schermate--archivio-report": '[data-archive-ready="1"]',
+  "schermate--archivio-report-pieno": '[data-archive-ready="1"]',
+  "schermate--archivio-report-vuoto": '[data-archive-ready="1"]',
   "schermate--debiti": '[data-debts-ready="1"]',
 };
 
