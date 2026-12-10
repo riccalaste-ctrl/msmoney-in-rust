@@ -6,6 +6,7 @@ import type { BackupExportDto } from "../bindings.specta";
 import type { AmountParseRequest } from "../bindings.specta";
 import type { BackupRestoreDto } from "../bindings.specta";
 import type { BackupRestoreRequest } from "../bindings.specta";
+import type { ExchangeExportDto, ExchangeImportDto, ExchangeImportRequest } from "../bindings.specta";
 import type { ComparisonDto, ComparisonRequest } from "../bindings.specta";
 import type { SavingsDto, SavingsRequest } from "../bindings.specta";
 import type { CashflowDto, CashflowRequest } from "../bindings.specta";
@@ -949,6 +950,18 @@ export async function recoverWithRecoveryKey(
 export async function verifyPassword(password: string): Promise<void> {
   if (isDesktop()) return;
   await post<{ ok: boolean }>("/api/security/verify", { password });
+}
+
+export async function exportExchange(): Promise<ExchangeExportDto> {
+  if (isDesktop()) return desktop.exchangeExport();
+  return post<ExchangeExportDto>("/api/exchange/export", {});
+}
+
+export async function importExchange(
+  request: ExchangeImportRequest,
+): Promise<ExchangeImportDto> {
+  if (isDesktop()) return desktop.exchangeImport(request);
+  return post<ExchangeImportDto>("/api/exchange/import", request);
 }
 
 export async function exportBackup(password: string): Promise<BackupExportDto> {

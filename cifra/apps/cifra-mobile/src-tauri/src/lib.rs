@@ -11,6 +11,7 @@ use chrono::{NaiveDate, Utc};
 use cifra_api::{
     bundle_for, seed_demo, AmountParseRequest, Api, AutoLockRequest, BackupExportDto,
     BackupExportRequest, BackupRestoreDto, BackupRestoreRequest, BenchmarkComparisonDto,
+    ExchangeExportDto, ExchangeImportDto, ExchangeImportRequest,
     BenchmarkComparisonRequest, BenchmarkDto, BenchmarkImportRequest, BenchmarkYahooRequest,
     BondLadderConfigDto, BondLadderDto, BondLadderPlanDto, BondLadderPlanRequest,
     BondLadderRequest, CashflowDto, CashflowRequest, CategoryRuleDto, ConversionInputDto,
@@ -2125,6 +2126,32 @@ fn backup_restore(
         .map_err(|error| error.to_string())
 }
 
+#[tauri::command]
+#[specta::specta]
+fn exchange_export(session: State<'_, Session>) -> Result<ExchangeExportDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.export_exchange().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn exchange_import(
+    request: ExchangeImportRequest,
+    session: State<'_, Session>,
+) -> Result<ExchangeImportDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.import_exchange(&request)
+        .map_err(|error| error.to_string())
+}
+
 use cifra_api::{
     AgendaDto, AgendaRequest, AllocationReportDto, AllocationRequest, AnnualTaxDto,
     AnnualTaxRequest, BudgetDto, BudgetRequest, BudgetSetRequest, CategoriesOverviewDto,
@@ -2348,6 +2375,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             save,
             backup_export,
             backup_restore,
+            exchange_export,
+            exchange_import,
             export_csv,
             report_export
         ])

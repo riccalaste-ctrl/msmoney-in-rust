@@ -42,9 +42,17 @@ jobs:
       - name: Installa tauri-cli 2.13.0
         run: cargo install tauri-cli --version "=2.13.0" --locked
 
+      - name: Test del core Rust (API, archivio, crypto)
+        working-directory: cifra
+        run: cargo test -p cifra-api -p cifra-store -p cifra-crypto
+
       - name: Installa dipendenze front-end (desktop)
         working-directory: cifra/apps/cifra-desktop
         run: bun install --frozen-lockfile
+
+      - name: Test del front-end
+        working-directory: cifra/apps/cifra-desktop
+        run: bun test src
 
       - name: Compila il front-end in cifra-mobile/dist
         working-directory: cifra/apps/cifra-mobile

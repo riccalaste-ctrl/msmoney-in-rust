@@ -76,4 +76,8 @@ L'APK debug si trova in
   in basso (Quotidiano, Portafoglio, Patrimonio, Rendiconti), foglio
   "Sezioni" con le voci interne e il periodo, testata compatta, aree sicure
   e tabelle che scorrono dentro il pannello. Il desktop resta identico.
+- Scambio dati: Impostazioni → "Scambio dati" esporta un file `.cifra`
+  (database SQLite in chiaro) con tutto l'archivio e lo importa su un altro
+  dispositivo. Lo stesso file vale su PC, Android e iOS. Non è cifrato:
+  serve al trasferimento fisico e va cancellato dopo l'uso.
 - Niente notifiche push, niente widget in questa versione.

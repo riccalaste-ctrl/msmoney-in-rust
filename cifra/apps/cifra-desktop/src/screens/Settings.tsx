@@ -8,6 +8,7 @@ import type { FxRateInputDto } from "../bindings.specta";
 import type { NewAccountDto } from "../bindings.specta";
 import type { RuleInputDto } from "../bindings.specta";
 import { Card } from "../components/Card";
+import { ExchangePanel } from "../components/ExchangePanel";
 import { Icon } from "../components/Icons";
 import {
   convertCurrency,
@@ -795,6 +796,13 @@ export function Settings({
           <button
             type="button"
             className="btn text-[12px]"
+            onClick={() => document.getElementById("scambio-dati")?.scrollIntoView()}
+          >
+            <Icon name="upload" size={14} /> {tr("Scambio dati")}
+          </button>
+          <button
+            type="button"
+            className="btn text-[12px]"
             onClick={() => onNavigate("reports")}
           >
             <Icon name="download" size={14} /> {it.reports.exportTitle}
@@ -919,6 +927,10 @@ export function Settings({
             </section>
           </div>
         </Card>
+      </div>
+
+      <div id="scambio-dati" className="col-span-12">
+        <ExchangePanel onBundle={onBundle} />
       </div>
 
       <Card

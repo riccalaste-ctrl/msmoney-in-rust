@@ -87,6 +87,18 @@ le divisioni e sidebar visibili, nessuna barra a schede nel DOM).
 - **Anteprima:** `?shell=mobile` in un browser mostra lo stesso guscio senza
   telefono; `?shell=desktop` forza il guscio desktop.
 
+## Scambio dati (fisico, in chiaro)
+
+- Due comandi nel core, uguali su tutte le app: `exchange_export` e
+  `exchange_import` (`cifra-api`), esposti dai due gusci.
+- Il file `.cifra` è un database SQLite in chiaro con lo schema Cifra:
+  **stesso formato su PC, Android e iOS**, quindi interscambiabile.
+- Non è cifrato, come richiesto in questa fase. Chi lo trova può leggerlo.
+- Prima di sostituire l'archivio il core controlla header, tabelle e
+  versione dello schema; un errore lascia dati e file invariati. Uno schema
+  più vecchio viene migrato, uno più recente viene rifiutato.
+- Prossimo passo: protezione del file e trasmissione digitale cifrata.
+
 ## Limiti noti della prima versione
 
 1. **Contenuti densi.** Il guscio del telefono è pronto, ma alcune schermate

@@ -13,21 +13,21 @@ use cifra_api::{
     BondLadderRequest, BudgetRequest, BudgetSetRequest, CashflowRequest, CategoriesRequest,
     CategoryEssentialRequest, CategoryTagRequest, ComparisonRequest, ConversionInputDto,
     ConversionOutcomeDto, CostsRequest, DebtsRequest, DeclarationRequest, DemoBundle,
-    EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesRequest, ExpensesRequest,
-    FireMonteCarloRequest, FlowEntriesRequest, FlowsRequest, FxRateInputDto, HistoryActionDto,
-    ImportMappingDto, IncomeOverviewRequest, InsightSettingsDto, InsightSilenceRequest,
-    InsightsRequest, InvoicePayDto, LedgerSelectionRequest, LotsRequest, MifidAdequacyRequest,
-    MifidBankHistoryDto, MifidReportRequest, MonteCarloRequest, NewAccountDto, NewInvoiceDto,
-    NewTransaction, PassiveIncomeRequest, PasswordChangeRequest, PayeeMergeRequest, PayeesRequest,
-    PerformanceRequest, PolicyDeleteRequest, PolicySaveRequest, PortfolioRegisterRequest,
-    PriceImportRequest, PriceInputDto, PrivacyModeRequest, ProfileHistoryRequest, ProfileRequest,
-    PropertyAnalysisRequest, PropertyConfigDto, PropertyPortfolioRequest, RealizedRequest,
-    RebalanceRequest, RebalanceTargetsSetRequest, ReconciliationRequest,
-    ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest, RiskRequest,
-    RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest, ScheduleDeleteRequest,
-    ScheduleRequest, ScheduleSetRequest, SecurityCardRequest, SecurityOperationInput,
-    SecurityOperationsRequest, SecurityVault, SellSimulatorRequest, UpdateTransaction,
-    VerifyPasswordRequest, YahooPriceImportRequest, YahooSeriesRequest,
+    EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesRequest, ExchangeImportRequest,
+    ExpensesRequest, FireMonteCarloRequest, FlowEntriesRequest, FlowsRequest, FxRateInputDto,
+    HistoryActionDto, ImportMappingDto, IncomeOverviewRequest, InsightSettingsDto,
+    InsightSilenceRequest, InsightsRequest, InvoicePayDto, LedgerSelectionRequest, LotsRequest,
+    MifidAdequacyRequest, MifidBankHistoryDto, MifidReportRequest, MonteCarloRequest,
+    NewAccountDto, NewInvoiceDto, NewTransaction, PassiveIncomeRequest, PasswordChangeRequest,
+    PayeeMergeRequest, PayeesRequest, PerformanceRequest, PolicyDeleteRequest, PolicySaveRequest,
+    PortfolioRegisterRequest, PriceImportRequest, PriceInputDto, PrivacyModeRequest,
+    ProfileHistoryRequest, ProfileRequest, PropertyAnalysisRequest, PropertyConfigDto,
+    PropertyPortfolioRequest, RealizedRequest, RebalanceRequest, RebalanceTargetsSetRequest,
+    ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest,
+    RiskRequest, RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest,
+    ScheduleDeleteRequest, ScheduleRequest, ScheduleSetRequest, SecurityCardRequest,
+    SecurityOperationInput, SecurityOperationsRequest, SecurityVault, SellSimulatorRequest,
+    UpdateTransaction, VerifyPasswordRequest, YahooPriceImportRequest, YahooSeriesRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -1690,6 +1690,51 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
             };
             match guard.restore_backup(&request) {
                 Ok(restored) => respond_json(&mut stream, 200, &restored),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/exchange/export") => {
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.export_exchange() {
+                Ok(exchange) => respond_json(&mut stream, 200, &exchange),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/exchange/import") => {
+            let request: ExchangeImportRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.import_exchange(&request) {
+                Ok(imported) => respond_json(&mut stream, 200, &imported),
                 Err(error) => respond_error(&mut stream, error),
             }
         }

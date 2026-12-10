@@ -308,7 +308,7 @@ impl Store {
         self.device_id
     }
 
-    /// Immagine SQLite in chiaro. Solo per backup e test: non va mai scritta così.
+    /// Immagine SQLite in chiaro (backup cifrati, scambio dati e test).
     pub fn image(&self) -> Result<Vec<u8>, StoreError> {
         let data = self.conn.serialize(rusqlite::MAIN_DB)?;
         Ok(data.to_vec())
@@ -408,6 +408,55 @@ impl Store {
     pub fn restore_from_bytes(&mut self, sealed: &[u8], password: &str) -> Result<(), StoreError> {
         let image = cifra_crypto::open_backup(sealed, password)?;
         let mut staged = Self::from_image(self.dek.clone(), &image, self.encrypted)?;
+        staged.path = self.path.clone();
+        staged.hlc = self.hlc.clone();
+        if staged.path.is_some() {
+            staged.save()?;
+        }
+        *self = staged;
+        Ok(())
+    }
+
+    /// Valida un file di scambio (SQLite in chiaro, estensione `.cifra`) e
+    /// restituisce la versione di schema che contiene. Non tocca l'archivio.
+    pub fn validate_exchange_image(image: &[u8]) -> Result<u32, StoreError> {
+        if image.len() < 16 || &image[..16] != b"SQLite format 3\0" {
+            return Err(StoreError::InvalidFile(
+                "il file non è un archivio Cifra (.cifra)".into(),
+            ));
+        }
+        let invalid = || StoreError::InvalidFile("il file non è un database valido".into());
+        let mut conn = Connection::open_in_memory().map_err(|_| invalid())?;
+        conn.deserialize_read_exact(rusqlite::MAIN_DB, image, image.len(), false)
+            .map_err(|_| invalid())?;
+        let tables: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN \
+                 ('app_meta', 'account', 'journal_entry', 'posting', 'category', 'payee')",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|_| invalid())?;
+        if tables != 6 {
+            return Err(StoreError::InvalidFile(
+                "il file non contiene un archivio Cifra".into(),
+            ));
+        }
+        let version = conn
+            .query_row(
+                "SELECT COALESCE(MAX(version), 0) FROM schema_migration",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap_or(0);
+        Ok(version)
+    }
+
+    /// Sostituisce l'archivio con un file di scambio in chiaro, in modo atomico:
+    /// il file viene caricato in un archivio di appoggio prima di toccare quello
+    /// corrente, quindi un errore lascia dati e file esattamente com'erano.
+    pub fn restore_plain_image(&mut self, image: &[u8]) -> Result<(), StoreError> {
+        let mut staged = Self::from_image(self.dek.clone(), image, self.encrypted)?;
         staged.path = self.path.clone();
         staged.hlc = self.hlc.clone();
         if staged.path.is_some() {

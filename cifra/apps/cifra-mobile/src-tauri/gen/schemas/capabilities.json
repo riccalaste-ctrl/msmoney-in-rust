@@ -1,1 +1,0 @@
-{"default":{"identifier":"default","description":"Capability minime: nessun accesso a filesystem, shell o rete dal webview.","local":true,"windows":["main"],"permissions":["core:default"]}}

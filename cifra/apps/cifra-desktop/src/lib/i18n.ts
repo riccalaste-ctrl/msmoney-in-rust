@@ -3881,6 +3881,32 @@ const phrasesEn: Record<string, string> = {
   "Cifratura": "Encryption",
   "Rete": "Network",
   "Spenta · nessun provider attivo": "Off · no active provider",
+  "Scambio dati": "Data exchange",
+  "Un file .cifra identico su PC, Android e iOS": "One .cifra file, the same on PC, Android and iOS",
+  "Il file contiene tutto l'archivio ed è interscambiabile tra i dispositivi. Non è cifrato: chi lo trova può leggerlo. Trasferiscilo su un canale sicuro e cancellalo quando hai finito.":
+    "The file contains the whole archive and works across devices. It is not encrypted: anyone who finds it can read it. Move it on a safe channel and delete it when you are done.",
+  "Esporta i dati": "Export data",
+  "Crea un file .cifra con conti, scritture, categorie, budget e impostazioni dell'archivio.":
+    "Create a .cifra file with accounts, entries, categories, budgets and archive settings.",
+  "Esporta file .cifra": "Export .cifra file",
+  "Sul telefono si apre la condivisione (Files, e-mail, cloud). Sul PC il file viene scaricato.":
+    "On the phone the share sheet opens (Files, e-mail, cloud). On the PC the file is downloaded.",
+  "Importa i dati": "Import data",
+  "L'importazione sostituisce l'archivio attuale. Formato e schema vengono verificati prima di scrivere: un errore non tocca l'archivio.":
+    "The import replaces the current archive. Format and schema are checked before writing: an error leaves the archive untouched.",
+  "File di scambio": "Exchange file",
+  "Confermo che l'importazione sostituisce l'archivio attuale.":
+    "I confirm that the import replaces the current archive.",
+  "Importazione…": "Importing…",
+  "Importa file .cifra": "Import .cifra file",
+  "Scegli un file .cifra.": "Choose a .cifra file.",
+  "Condivisione annullata.": "Sharing cancelled.",
+  "Dati esportati: {name} ({size}) · {accounts} conti, {entries} scritture":
+    "Data exported: {name} ({size}) · {accounts} accounts, {entries} entries",
+  "Dati importati da {name}: {accounts} conti, {entries} scritture · SHA-256 {hash}…":
+    "Data imported from {name}: {accounts} accounts, {entries} entries · SHA-256 {hash}…",
+  "Esportazione non riuscita": "Export failed",
+  "Importazione non riuscita": "Import failed",
   "Backup cifrato": "Encrypted backup",
   "Disponibile nell'app desktop": "Available in the desktop app",
   "File .cifrabak autonomo, protetto dalla password scelta qui e non da quella di sblocco":

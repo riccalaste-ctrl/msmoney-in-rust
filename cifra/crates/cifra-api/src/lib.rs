@@ -4630,6 +4630,37 @@ pub struct BackupRestoreDto {
     pub sha256: String,
 }
 
+/// Archivio completo in chiaro, pronto per il trasferimento fisico tra PC,
+/// Android e iOS. Il contenuto è un database SQLite standard, non cifrato.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ExchangeExportDto {
+    pub file_name: String,
+    pub created_at: String,
+    pub content_base64: String,
+    pub size: u64,
+    pub sha256: String,
+    pub schema_version: u32,
+    pub base_currency: String,
+    pub accounts: u32,
+    pub entries: u64,
+}
+
+/// File di scambio scelto dall'utente.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ExchangeImportRequest {
+    pub file_name: String,
+    pub content_base64: String,
+}
+
+/// Esito dell'importazione: archivio sostituito e busta ricalcolata.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ExchangeImportDto {
+    pub bundle: DemoBundle,
+    pub size: u64,
+    pub sha256: String,
+    pub schema_version: u32,
+}
+
 /// Cambio password: la password attuale viene verificata contro il portachiavi.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct PasswordChangeRequest {
@@ -4821,6 +4852,9 @@ fn profile_signature(
 }
 
 const MAX_BACKUP_BYTES: usize = 16 * 1024 * 1024;
+
+/// Limite del file di scambio in chiaro (64 MiB).
+const MAX_EXCHANGE_BYTES: usize = 64 * 1024 * 1024;
 
 /// Errori del backup tradotti in messaggi azionabili per l'interfaccia.
 fn map_backup_error(error: StoreError) -> ApiError {
@@ -5353,6 +5387,71 @@ impl Api {
             content_base64: base64_encode(&bytes),
             size: bytes.len() as u64,
             sha256: hex_digest(&sha256(&bytes)),
+        })
+    }
+
+    /// Esporta l'archivio completo in un file di scambio in chiaro (`.cifra`).
+    /// Il file è un database SQLite standard: lo stesso formato vale su PC,
+    /// Android e iOS. Non è cifrato: va tenuto in un posto sicuro.
+    pub fn export_exchange(&self) -> Result<ExchangeExportDto, ApiError> {
+        let image = self.store.image()?;
+        let schema_version = Store::validate_exchange_image(&image)?;
+        let created_at = chrono::Utc::now();
+        let state = self.app_state()?;
+        Ok(ExchangeExportDto {
+            file_name: format!("cifra-dati-{}.cifra", created_at.format("%Y-%m-%d-%H%M%S")),
+            created_at: created_at.to_rfc3339(),
+            content_base64: base64_encode(&image),
+            size: image.len() as u64,
+            sha256: hex_digest(&sha256(&image)),
+            schema_version,
+            base_currency: state.base_currency.clone(),
+            accounts: state.accounts,
+            entries: state.entries,
+        })
+    }
+
+    /// Importa un file di scambio in chiaro e sostituisce l'archivio corrente.
+    /// Formato e schema vengono verificati prima di scrivere: un errore non
+    /// tocca dati e file esistenti. Lo schema letto viene migrato in avanti.
+    pub fn import_exchange(
+        &mut self,
+        request: &ExchangeImportRequest,
+    ) -> Result<ExchangeImportDto, ApiError> {
+        if request.file_name.trim().is_empty() {
+            return Err(ApiError::Invalid(
+                "nome del file di scambio mancante".into(),
+            ));
+        }
+        let image = base64_decode(&request.content_base64)?;
+        if image.len() > MAX_EXCHANGE_BYTES {
+            return Err(ApiError::Invalid(format!(
+                "file di scambio troppo grande: massimo {} MiB",
+                MAX_EXCHANGE_BYTES / (1024 * 1024)
+            )));
+        }
+        let schema_version = Store::validate_exchange_image(&image)?;
+        if schema_version > cifra_store::SCHEMA_VERSION {
+            return Err(ApiError::Invalid(format!(
+                "file creato con uno schema più recente ({schema_version}): aggiorna Cifra"
+            )));
+        }
+        self.store.restore_plain_image(&image)?;
+        self.base = self
+            .store
+            .meta_get("base_currency")
+            .ok()
+            .flatten()
+            .and_then(|code| Currency::from_code(&code).ok())
+            .unwrap_or(self.base);
+        self.undo.clear();
+        self.redo.clear();
+        let bundle = bundle_for(self, chrono::Utc::now().date_naive())?;
+        Ok(ExchangeImportDto {
+            bundle,
+            size: image.len() as u64,
+            sha256: hex_digest(&sha256(&image)),
+            schema_version,
         })
     }
 
@@ -15872,6 +15971,75 @@ mod tests {
             .is_err(),
             "il ripristino non deve cambiare la chiave dell'archivio di destinazione"
         );
+    }
+
+    #[test]
+    fn exchange_export_import_round_trip_and_failure_safe() {
+        let source_dir = tempfile::tempdir().unwrap();
+        let mut source = Api::create(
+            source_dir.path().join("source.vault"),
+            cifra_crypto::SecretKey::from_bytes([51_u8; 32]),
+            Currency::EUR,
+        )
+        .unwrap();
+        seed_demo(source.store_mut()).unwrap();
+        source.save().unwrap();
+        let source_state = source.app_state().unwrap();
+        let export = source.export_exchange().unwrap();
+        assert!(export.file_name.ends_with(".cifra"));
+        assert_eq!(export.sha256.len(), 64);
+        assert_eq!(export.schema_version, cifra_store::SCHEMA_VERSION);
+        assert_eq!(export.base_currency, source_state.base_currency);
+        let image = base64_decode(&export.content_base64).unwrap();
+        assert_eq!(&image[..16], b"SQLite format 3\0");
+        assert_eq!(image.len() as u64, export.size);
+
+        let target_dir = tempfile::tempdir().unwrap();
+        let target_path = target_dir.path().join("target.vault");
+        let key = cifra_crypto::SecretKey::from_bytes([61_u8; 32]);
+        let mut target = Api::create(&target_path, key.clone(), Currency::EUR).unwrap();
+        assert!(target.app_state().unwrap().entries < source_state.entries);
+        let before_hash = target.store().image_hash().unwrap();
+        let before_file = std::fs::read(&target_path).unwrap();
+
+        for (file_name, bytes, expected) in [
+            (
+                "finto.cifra",
+                b"non e un archivio".to_vec(),
+                "non è un archivio Cifra",
+            ),
+            ("troncato.cifra", image[..64].to_vec(), "database valido"),
+        ] {
+            let error = target
+                .import_exchange(&ExchangeImportRequest {
+                    file_name: file_name.into(),
+                    content_base64: base64_encode(&bytes),
+                })
+                .unwrap_err();
+            assert!(error.to_string().contains(expected), "{error}");
+            assert_eq!(target.store().image_hash().unwrap(), before_hash);
+            assert_eq!(std::fs::read(&target_path).unwrap(), before_file);
+        }
+
+        let imported = target
+            .import_exchange(&ExchangeImportRequest {
+                file_name: export.file_name.clone(),
+                content_base64: export.content_base64.clone(),
+            })
+            .unwrap();
+        assert_eq!(imported.bundle.state.accounts, source_state.accounts);
+        assert_eq!(imported.bundle.state.entries, source_state.entries);
+        assert_eq!(imported.size, export.size);
+        assert_eq!(imported.sha256, export.sha256);
+        assert_eq!(
+            target.store().image_hash().unwrap(),
+            source.store().image_hash().unwrap(),
+            "il round-trip deve conservare i dati identici"
+        );
+        drop(target);
+
+        let reopened = Api::open(&target_path, key, Currency::EUR).unwrap();
+        assert_eq!(reopened.app_state().unwrap().entries, source_state.entries);
     }
 
     #[test]
