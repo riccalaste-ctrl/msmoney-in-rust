@@ -1051,6 +1051,22 @@ fn activity_counterparties(
         .map_err(|error| error.to_string())
 }
 
+/// ATT-4 — Registro delle partite aperte (sola lettura aggregata).
+#[tauri::command]
+#[specta::specta]
+fn activity_open_items(
+    request: DocumentsRequest,
+    session: State<'_, Session>,
+) -> Result<OpenItemsOverviewDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.activity_open_items(&request)
+        .map_err(|error| error.to_string())
+}
+
 /// ATT-3 — Creazione di un cliente (nome-solo, v1).
 #[tauri::command]
 #[specta::specta]
@@ -2539,6 +2555,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             activity_summary,
             activity_documents,
             activity_counterparties,
+            activity_open_items,
             activity_customer_create,
             annual_tax,
             realized,

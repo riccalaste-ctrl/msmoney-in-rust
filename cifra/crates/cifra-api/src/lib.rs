@@ -4895,6 +4895,72 @@ pub struct CounterpartyRowDto {
     pub history: Vec<DocumentLineDto>,
 }
 
+/// ATT-4 — Una partita aperta (una riga per partita, non per controparte).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct OpenItemRowDto {
+    pub id: String,
+    pub number: String,
+    pub counterparty: String,
+    pub counterparty_id: String,
+    pub description: String,
+    pub issued_on: String,
+    pub due_on: String,
+    pub amount: MoneyDto,
+    pub paid_on: Option<String>,
+    /// «open» | «overdue» | «paid».
+    pub status: String,
+    pub overdue: bool,
+    pub days_overdue: i64,
+    /// Giorni alla scadenza (`due_on − as_of`): negativo se scaduta.
+    pub days_to_due: i64,
+    /// Incassato (v1: intero importo se pagata, altrimenti 0).
+    pub paid_amount: MoneyDto,
+    /// Residuo = importo − incassato.
+    pub residual: MoneyDto,
+    /// Quota del residuo totale del lato, stringa decimale a 2 cifre
+    /// («34.97»); assente se il residuo totale è zero.
+    pub share_outstanding: Option<String>,
+    pub category_id: String,
+    pub activity: bool,
+    pub entry_id: Option<String>,
+    pub account_id: Option<String>,
+}
+
+/// ATT-4 — Un giorno dello scadenzario: incassi e pagamenti attesi separati,
+/// mai un saldo netto per data.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScheduleDayDto {
+    pub date: String,
+    pub receivable: MoneyDto,
+    pub payable: MoneyDto,
+    pub count_receivable: u32,
+    pub count_payable: u32,
+    pub overdue: bool,
+    pub items: Vec<OpenItemRowDto>,
+}
+
+/// ATT-4 — Registro delle partite aperte: graduatoria, scadenzario, chiuse
+/// nel mese, regola e `missing`.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct OpenItemsOverviewDto {
+    pub as_of: String,
+    pub base: String,
+    pub receivable: DocumentTotalsDto,
+    pub activity_receivable: DocumentTotalsDto,
+    pub payable: DocumentTotalsDto,
+    pub ranking: Vec<OpenItemRowDto>,
+    pub payable_ranking: Vec<OpenItemRowDto>,
+    pub schedule: Vec<ScheduleDayDto>,
+    pub closed_month: Vec<OpenItemRowDto>,
+    pub month: DocumentMonthTotalsDto,
+    pub count_debtors: u32,
+    /// Residuo medio per partita aperta; assente senza partite aperte.
+    pub average_outstanding: Option<MoneyDto>,
+    pub rule: String,
+    pub missing: Vec<String>,
+    pub empty: bool,
+}
+
 /// ATT-3 — Richiesta di creazione di un cliente (nome-solo, v1).
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct CreateCustomerRequest {
@@ -13878,6 +13944,17 @@ impl Api {
         Ok(counterparties_overview_dto(&overview, as_of, self.base))
     }
 
+    /// ATT-4 — Registro delle partite aperte alla data di riferimento:
+    /// graduatoria globale, scadenzario e chiuse nel mese. Sola lettura.
+    pub fn activity_open_items(
+        &self,
+        request: &DocumentsRequest,
+    ) -> Result<OpenItemsOverviewDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let overview = engine::open_items_overview(&self.store, as_of, self.base)?;
+        Ok(open_items_overview_dto(&overview, as_of, self.base))
+    }
+
     /// ATT-3 — Creazione di un cliente (nome-solo, v1). Rifiuta i duplicati
     /// senza distinzione tra maiuscole e minuscole: `customer.name` è
     /// `UNIQUE` senza `COLLATE NOCASE` e `ensure_customer` confronta in
@@ -17822,6 +17899,89 @@ fn counterparties_overview_dto(
         count_with_documents: overview.count_with_documents,
         count_with_open: overview.count_with_open,
         count_overdue: overview.count_overdue,
+    }
+}
+
+fn open_item_row_dto(row: &engine::OpenItemRow) -> OpenItemRowDto {
+    OpenItemRowDto {
+        id: row.id.to_string(),
+        number: row.number.clone(),
+        counterparty: row.counterparty.clone(),
+        counterparty_id: row.counterparty_id.to_string(),
+        description: row.description.clone(),
+        issued_on: format_date(row.issued_on),
+        due_on: format_date(row.due_on),
+        amount: MoneyDto::from(&row.amount),
+        paid_on: row.paid_on.map(format_date),
+        status: match row.status {
+            engine::DocumentStatus::Open => "open",
+            engine::DocumentStatus::Overdue => "overdue",
+            engine::DocumentStatus::Paid => "paid",
+        }
+        .into(),
+        overdue: row.overdue,
+        days_overdue: row.days_overdue,
+        days_to_due: row.days_to_due,
+        paid_amount: MoneyDto::from(&row.paid_amount),
+        residual: MoneyDto::from(&row.residual),
+        // Quota con esattamente 2 decimali («0.00», non «0»):
+        // `Decimal::to_string` non garantisce la scala per lo zero.
+        share_outstanding: row.share_outstanding.map(|share| format!("{share:.2}")),
+        category_id: row.category_id.to_string(),
+        activity: row.activity,
+        entry_id: row.entry_id.map(|id| id.to_string()),
+        account_id: row.account_id.map(|id| id.to_string()),
+    }
+}
+
+fn open_items_overview_dto(
+    overview: &engine::OpenItemsOverview,
+    as_of: NaiveDate,
+    base: Currency,
+) -> OpenItemsOverviewDto {
+    let _ = base;
+    OpenItemsOverviewDto {
+        as_of: format_date(as_of),
+        base: base.code().to_string(),
+        receivable: document_totals_dto(&overview.receivable),
+        activity_receivable: document_totals_dto(&overview.activity_receivable),
+        payable: document_totals_dto(&overview.payable),
+        ranking: overview.ranking.iter().map(open_item_row_dto).collect(),
+        payable_ranking: overview
+            .payable_ranking
+            .iter()
+            .map(open_item_row_dto)
+            .collect(),
+        schedule: overview
+            .schedule
+            .iter()
+            .map(|day| ScheduleDayDto {
+                date: format_date(day.date),
+                receivable: MoneyDto::from(&day.receivable),
+                payable: MoneyDto::from(&day.payable),
+                count_receivable: day.count_receivable,
+                count_payable: day.count_payable,
+                overdue: day.overdue,
+                items: day.items.iter().map(open_item_row_dto).collect(),
+            })
+            .collect(),
+        closed_month: overview
+            .closed_month
+            .iter()
+            .map(open_item_row_dto)
+            .collect(),
+        month: DocumentMonthTotalsDto {
+            month: format_date(overview.month.month),
+            issued: MoneyDto::from(&overview.month.issued),
+            issued_count: overview.month.issued_count,
+            collected: MoneyDto::from(&overview.month.collected),
+            collected_count: overview.month.collected_count,
+        },
+        count_debtors: overview.count_debtors,
+        average_outstanding: overview.average_outstanding.as_ref().map(MoneyDto::from),
+        rule: overview.rule.to_string(),
+        missing: overview.missing.clone(),
+        empty: overview.empty,
     }
 }
 
@@ -28521,6 +28681,154 @@ mod rebalance_api_tests {
             .missing
             .iter()
             .any(|line| line.contains("Nessuna controparte in anagrafica")));
+    }
+
+    /// ATT-4 — Golden A §15.4 via API (stessa lista di `documents_api()`).
+    #[test]
+    fn open_items_overview_matches_golden_a_via_api() {
+        let api = documents_api();
+        let report = api
+            .activity_open_items(&DocumentsRequest {
+                as_of: "30/11/2026".into(),
+            })
+            .unwrap();
+        assert!(!report.empty);
+        assert_eq!(report.as_of, "30/11/2026");
+        assert_eq!(report.receivable.issued.minor, 919000);
+        assert_eq!(report.receivable.paid.minor, 390000);
+        assert_eq!(report.receivable.outstanding.minor, 529000);
+        assert_eq!(report.receivable.overdue.minor, 185000);
+        assert_eq!(report.receivable.due_30.minor, 246000);
+        assert_eq!(report.receivable.beyond_30.minor, 98000);
+        assert_eq!(report.receivable.count_total, 7);
+        assert_eq!(report.receivable.count_open, 5);
+        assert_eq!(report.activity_receivable.issued.minor, 869000);
+        assert_eq!(report.activity_receivable.outstanding.minor, 479000);
+        assert_eq!(report.activity_receivable.due_30.minor, 196000);
+        assert_eq!(report.payable.issued.minor, 0);
+        assert_eq!(report.payable.outstanding.minor, 0);
+        assert!(report.payable_ranking.is_empty());
+        assert_eq!(report.month.issued.minor, 344000);
+        assert_eq!(report.month.collected.minor, 240000);
+        assert_eq!(report.count_debtors, 5);
+        assert_eq!(
+            report.average_outstanding.as_ref().map(|money| money.minor),
+            Some(105800)
+        );
+        let numbers: Vec<&str> = report
+            .ranking
+            .iter()
+            .map(|row| row.number.as_str())
+            .collect();
+        assert_eq!(
+            numbers,
+            [
+                "2026-0011",
+                "2026-0013",
+                "2026-0014",
+                "2026-0012",
+                "2026-0015"
+            ]
+        );
+        let shares: Vec<Option<&str>> = report
+            .ranking
+            .iter()
+            .map(|row| row.share_outstanding.as_deref())
+            .collect();
+        assert_eq!(
+            shares,
+            [
+                Some("34.97"),
+                Some("23.44"),
+                Some("18.53"),
+                Some("13.61"),
+                Some("9.45")
+            ]
+        );
+        let first = &report.ranking[0];
+        assert_eq!(first.counterparty, "Rossi Costruzioni");
+        assert_eq!(first.status, "overdue");
+        assert!(first.overdue);
+        assert_eq!(first.days_overdue, 5);
+        assert_eq!(first.days_to_due, -5);
+        assert_eq!(first.residual.minor, 185000);
+        assert_eq!(first.entry_id, None);
+        assert_eq!(first.account_id, None);
+        assert!(first.activity);
+        let last = &report.ranking[4];
+        assert!(!last.activity);
+        assert_eq!(last.days_to_due, 10);
+        assert_eq!(report.schedule.len(), 5);
+        assert_eq!(report.schedule[0].date, "25/11/2026");
+        assert!(report.schedule[0].overdue);
+        assert_eq!(report.schedule[0].receivable.minor, 185000);
+        assert_eq!(report.schedule[0].payable.minor, 0);
+        assert_eq!(report.schedule[0].count_receivable, 1);
+        assert_eq!(report.schedule[0].count_payable, 0);
+        assert_eq!(report.schedule[4].date, "15/01/2027");
+        assert_eq!(report.schedule[4].receivable.minor, 98000);
+        assert_eq!(report.closed_month.len(), 1);
+        assert_eq!(report.closed_month[0].number, "2026-0009");
+        assert_eq!(report.closed_month[0].status, "paid");
+        assert_eq!(
+            report.closed_month[0].paid_on.as_deref(),
+            Some("03/11/2026")
+        );
+        assert_eq!(report.closed_month[0].entry_id, None);
+        assert_eq!(report.closed_month[0].account_id, None);
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessun fornitore registrato")));
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessuna fattura ricevuta")));
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("non documentale")));
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("voci programmate")));
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Niente IVA")));
+    }
+
+    #[test]
+    fn open_items_overview_empty_on_empty_archive() {
+        let api = empty_api();
+        let report = api
+            .activity_open_items(&DocumentsRequest {
+                as_of: "30/11/2026".into(),
+            })
+            .unwrap();
+        assert!(report.empty);
+        assert_eq!(report.receivable.issued.minor, 0);
+        assert_eq!(report.receivable.outstanding.minor, 0);
+        assert_eq!(report.payable.outstanding.minor, 0);
+        assert!(report.ranking.is_empty());
+        assert!(report.schedule.is_empty());
+        assert!(report.closed_month.is_empty());
+        assert_eq!(report.count_debtors, 0);
+        assert_eq!(report.average_outstanding, None);
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessuna partita aperta")));
+    }
+
+    #[test]
+    fn open_items_overview_rejects_invalid_date() {
+        let api = documents_api();
+        assert!(api
+            .activity_open_items(&DocumentsRequest {
+                as_of: "31/02/2026".into(),
+            })
+            .is_err());
     }
 
     #[test]
