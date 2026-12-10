@@ -356,6 +356,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // Le scadenze fiscali leggono soltanto il calendario: nessuna dipendenza.
+      name: "tax-deadlines",
+      testMatch: /scadenze-fiscali\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       // Le regole in vigore leggono soltanto il catalogo: nessuna dipendenza.
       name: "tax-rules",
       testMatch: /regole-fiscali\.spec\.ts/,

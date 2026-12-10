@@ -53,7 +53,12 @@ pub use profile::{
 };
 
 mod chronology;
+mod tax_calendar;
 mod tax_rules;
+pub use tax_calendar::{
+    tax_deadlines_report, TaxDeadline, TaxDeadlineRow, TaxDeadlinesReport, TAX_DEADLINES,
+    TAX_DEADLINES_RULE,
+};
 pub use tax_rules::{
     tax_rules_report, TaxRule, TaxRuleGroup, TaxRuleRow, TaxRulesReport, TAX_RULES, TAX_RULES_RULE,
     TAX_RULE_AREAS,

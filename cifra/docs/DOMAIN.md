@@ -873,3 +873,36 @@ dice quanto si paga («solo dove la regola è verificata»). Test: i 2 test di `
 Goldens 27.1–27.3 dalla libreria `cifra-plan::tax_rules` e da `cifra-api::tax_rules_tests`; il giro
 reale è provato da `e2e/regole-fiscali.spec.ts` (dieci regole, quattro aree, `33%`, fonte in pagina,
 lacune visibili) e dalla storia su fixture.
+
+## 28. Scadenze fiscali (FIS-6)
+
+Calendario chiuso delle scadenze fiscali 2026 con la fonte ufficiale accanto. Modulo:
+`cifra/crates/cifra-plan/src/tax_calendar.rs` (`TAX_DEADLINES`, `tax_deadlines_report`). Nessuna
+tabella, nessuna migrazione: è una costante compilata.
+
+### 28.1 Formule
+
+- `Righe = TAX_DEADLINES` ordinate per data reale (non per testo).
+- `days(r) = data(r) − as_of` in giorni; `state = future` se `days > 0`, `today` se `days = 0`, `past` se `days < 0`.
+- `next = prima riga con days ≥ 0`; `days_to_next = days(next)`; assente se tutte le date sono passate.
+- `future = |{r : days ≥ 0}|`, `past = |{r : days < 0}|`.
+- La pagina non calcola importi: `importo = 0` per costruzione.
+
+### 28.2 Golden 28.1 — ordine e prossima scadenza al 10/12/2026
+
+Sei righe in ordine `16/06, 30/06, 30/09, 02/11, 30/11, 16/12`; `next = imu-saldo` (16/12/2026),
+`days_to_next = 6`, `future = 1`, `past = 5`. Test: `golden_il_calendario_e_ordinato_e_la_prossima_e_quella_giusta`.
+
+### 28.3 Golden 28.2 — il giorno stesso e il dopo calendario
+
+Al 30/06/2026 la riga `saldo-e-acconto` ha `state = today`, `days_to_next = 0`, `future = 5`,
+`past = 1`. Al 31/01/2027 non c'è una prossima scadenza: `next_id = None`, `days_to_next = None`,
+`future = 0`. Test: `golden_ogni_giorno_ha_uno_stato_e_la_regola_dichiara_i_limiti` e
+`golden_il_giorno_della_scadenza_e_oggi_e_una_data_storta_e_un_errore`.
+
+### 28.4 Verifica indipendente
+
+I golden 28.1–28.3 vengono dai 2 test di `cifra-plan::tax_calendar` e dai 2 di
+`cifra-api::tax_deadlines_tests`. Il giro reale è provato da `e2e/scadenze-fiscali.spec.ts`: sei righe
+in ordine, la prima è l'acconto IMU, la fonte è in pagina, `past` e `future` coesistono con il conto
+dei giorni, e la storia su fixture dichiara la prossima scadenza con «tra 6 giorni».

@@ -2008,6 +2008,39 @@ pub struct ChronologyDto {
 }
 
 /// Quante righe del registro la pagina legge al massimo: le più recenti.
+/// FIS-6 — Scadenze fiscali: calendario 2026 con la fonte accanto a ogni data.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TaxDeadlinesRequest {
+    pub as_of: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TaxDeadlineRowDto {
+    pub id: String,
+    pub date: String,
+    pub weekday: String,
+    pub title: String,
+    pub detail: String,
+    pub source: String,
+    pub source_url: String,
+    pub days: i64,
+    pub state: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TaxDeadlinesDto {
+    pub as_of: String,
+    pub rows: Vec<TaxDeadlineRowDto>,
+    pub next_id: Option<String>,
+    pub next_title: Option<String>,
+    pub next_date: Option<String>,
+    pub days_to_next: Option<i64>,
+    pub future: u32,
+    pub past: u32,
+    pub rule: String,
+    pub missing: Vec<String>,
+}
+
 /// FIS-7 — Regole in vigore: catalogo con la fonte accanto a ogni numero.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct TaxRulesRequest {
@@ -10276,6 +10309,40 @@ impl Api {
 
     /// ARC-4 — Cronologia modifiche: legge il registro append-only
     /// dell'archivio. Nessuna scrittura.
+    pub fn tax_deadlines(
+        &self,
+        request: &TaxDeadlinesRequest,
+    ) -> Result<TaxDeadlinesDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let report = cifra_plan::tax_deadlines_report(as_of).map_err(ApiError::Invalid)?;
+        Ok(TaxDeadlinesDto {
+            as_of: as_of.format("%d/%m/%Y").to_string(),
+            rows: report
+                .rows
+                .into_iter()
+                .map(|row| TaxDeadlineRowDto {
+                    id: row.id,
+                    date: row.date,
+                    weekday: row.weekday,
+                    title: row.title,
+                    detail: row.detail,
+                    source: row.source,
+                    source_url: row.source_url,
+                    days: row.days,
+                    state: row.state,
+                })
+                .collect(),
+            next_id: report.next_id,
+            next_title: report.next_title,
+            next_date: report.next_date,
+            days_to_next: report.days_to_next,
+            future: report.future,
+            past: report.past,
+            rule: report.rule,
+            missing: report.missing,
+        })
+    }
+
     pub fn tax_rules(&self, request: &TaxRulesRequest) -> Result<TaxRulesDto, ApiError> {
         let as_of = parse_date(&request.as_of)?;
         let report = cifra_plan::tax_rules_report();
@@ -21025,6 +21092,8 @@ pub fn bundle_for(api: &Api, as_of: NaiveDate) -> Result<DemoBundle, ApiError> {
 #[cfg(test)]
 #[cfg(test)]
 mod search_tests;
+#[cfg(test)]
+mod tax_deadlines_tests;
 #[cfg(test)]
 mod tax_rules_tests;
 

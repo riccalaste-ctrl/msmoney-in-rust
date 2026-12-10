@@ -67,6 +67,8 @@ import { ArchiveTransferPreview } from "./ArchiveTransfer";
 import { ChronologyPreview } from "./Chronology";
 import { CRONOLOGIA_PIENA, CRONOLOGIA_VUOTA } from "./ChronologyFixtures";
 import { SearchPreview } from "./Search";
+import { TaxDeadlinesPreview } from "./TaxDeadlines";
+import { SCADENZE_FISCALI } from "./TaxDeadlinesFixtures";
 import { TaxRulesPreview } from "./TaxRules";
 import { REGOLE_IN_VIGORE } from "./TaxRulesFixtures";
 import { RICERCA_PIENA, RICERCA_SENZA_RISULTATI, RICERCA_VUOTA } from "./SearchFixtures";
@@ -213,6 +215,7 @@ export const ArchivioEsportaImporta = screenStory("transfer");
 export const ArchivioCronologia = screenStory("chronology");
 export const Ricerca = screenStory("search");
 export const RegoleInVigore = screenStory("tax-rules");
+export const ScadenzeFiscali = screenStory("tax-deadlines");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3913,6 +3916,8 @@ export const ArchivioCronologiaPiena = () => <ChronologyPreview data={CRONOLOGIA
 export const ArchivioCronologiaVuota = () => <ChronologyPreview data={CRONOLOGIA_VUOTA} />;
 
 export const RegoleInVigoreCatalogo = () => <TaxRulesPreview data={REGOLE_IN_VIGORE} />;
+
+export const ScadenzeFiscaliPiene = () => <TaxDeadlinesPreview data={SCADENZE_FISCALI} />;
 
 export const RicercaPiena = () => <SearchPreview data={RICERCA_PIENA} />;
 export const RicercaVuota = () => <SearchPreview data={RICERCA_VUOTA} />;

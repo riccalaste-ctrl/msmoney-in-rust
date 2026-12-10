@@ -139,6 +139,8 @@ La pagina **Ricerca globale** (GLO-8, divisione Quotidiano) legge le tabelle esi
 
 La pagina **Regole in vigore** (FIS-7, divisione Fisco) mostra il catalogo compilato in `cifra-plan::tax_rules`: dieci regole, quattro aree, fonte e data accanto a ogni numero. Non legge l'archivio e non calcola imposte: è una costante del motore esposta dall'API.
 
+La pagina **Scadenze fiscali** (FIS-6, divisione Fisco) mostra il calendario 2026 compilato in `cifra-plan::tax_calendar`: sei date con fonte, stato (`future`/`today`/`past`) e giorni mancanti rispetto alla data della pagina. Non legge l'archivio e non calcola importi.
+
 ## 11. Import
 Pipeline: file → **profilo banca** (mappatura colonne, formati data/importo, segni) → normalizzazione → **deduplica** (hash su data+importo+descrizione normalizzata+conto, finestra tollerante) → **proposte di categorizzazione** (regole utente, deterministiche, spiegabili) → anteprima → conferma → `import_batch` annullabile come blocco. Riconciliazione con estratto conto (stato `reconciled`).
 

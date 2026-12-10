@@ -98,6 +98,7 @@ export const commands = {
 	vault: (request: VaultRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultDto>("vault", { request }, options),
 	chronology: (request: ChronologyRequest, options?: InvokeOptions) => __TAURI_INVOKE<ChronologyDto>("chronology", { request }, options),
 	archiveSearch: (request: SearchRequest, options?: InvokeOptions) => __TAURI_INVOKE<SearchDto>("archive_search", { request }, options),
+	taxDeadlines: (request: TaxDeadlinesRequest, options?: InvokeOptions) => __TAURI_INVOKE<TaxDeadlinesDto>("tax_deadlines", { request }, options),
 	taxRules: (request: TaxRulesRequest, options?: InvokeOptions) => __TAURI_INVOKE<TaxRulesDto>("tax_rules", { request }, options),
 	transfer: (request: TransferRequest, options?: InvokeOptions) => __TAURI_INVOKE<TransferDto>("transfer", { request }, options),
 	transferExport: (request: TransferExportRequest, options?: InvokeOptions) => __TAURI_INVOKE<ExportArchiveDto>("transfer_export", { request }, options),
@@ -5363,6 +5364,39 @@ export type TagTotalDto = {
 	total: MoneyDto,
 };
 
+export type TaxDeadlineRowDto = {
+	id: string,
+	date: string,
+	weekday: string,
+	title: string,
+	detail: string,
+	source: string,
+	source_url: string,
+	days: number,
+	state: string,
+};
+
+export type TaxDeadlinesDto = {
+	as_of: string,
+	rows: TaxDeadlineRowDto[],
+	next_id: string | null,
+	next_title: string | null,
+	next_date: string | null,
+	days_to_next: number | null,
+	future: number,
+	past: number,
+	rule: string,
+	missing: string[],
+};
+
+/**
+ *  Quante righe del registro la pagina legge al massimo: le più recenti.
+ *  FIS-6 — Scadenze fiscali: calendario 2026 con la fonte accanto a ogni data.
+ */
+export type TaxDeadlinesRequest = {
+	as_of: string,
+};
+
 export type TaxRuleGroupDto = {
 	area: string,
 	label: string,
@@ -5404,10 +5438,7 @@ export type TaxRulesDto = {
 	missing: string[],
 };
 
-/**
- *  Quante righe del registro la pagina legge al massimo: le più recenti.
- *  FIS-7 — Regole in vigore: catalogo con la fonte accanto a ogni numero.
- */
+/**  FIS-7 — Regole in vigore: catalogo con la fonte accanto a ogni numero. */
 export type TaxRulesRequest = {
 	as_of: string,
 };

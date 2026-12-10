@@ -57,6 +57,8 @@ import type {
   ChronologyRequest,
   SearchDto,
   SearchRequest,
+  TaxDeadlinesDto,
+  TaxDeadlinesRequest,
   TaxRulesDto,
   TaxRulesRequest,
   ExportArchiveDto,
@@ -1216,6 +1218,14 @@ export async function runVaultDelete(request: VaultDeleteRequest): Promise<Vault
 export async function runVaultDownload(request: VaultDownloadRequest): Promise<VaultFileDto> {
   if (isDesktop()) return desktop.vaultDownload(request);
   return post<VaultFileDto>("/api/archive/vault/download", request);
+}
+
+/** FIS-6 — Scadenze fiscali: calendario con la fonte accanto a ogni data. */
+export async function runTaxDeadlines(
+  request: TaxDeadlinesRequest,
+): Promise<TaxDeadlinesDto> {
+  if (isDesktop()) return desktop.taxDeadlines(request);
+  return post<TaxDeadlinesDto>("/api/tax/deadlines", request);
 }
 
 /** FIS-7 — Regole in vigore: catalogo con la fonte accanto a ogni numero. */

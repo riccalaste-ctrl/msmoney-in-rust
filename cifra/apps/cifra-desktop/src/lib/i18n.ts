@@ -10,6 +10,7 @@ const itBase = {
     overview: "Il quadro",
     agenda: "L'Agenda",
     searchPage: "Ricerca",
+    taxDeadlines: "Scadenze fiscali",
     taxRules: "Regole in vigore",
     accounts: "Conti",
     import: "Importa",
@@ -2601,6 +2602,7 @@ const enBase = {
     overview: "The picture",
     agenda: "Agenda",
     searchPage: "Search",
+    taxDeadlines: "Tax deadlines",
     taxRules: "Rules in force",
     accounts: "Accounts",
     import: "Import",
@@ -5236,6 +5238,22 @@ export function translate(locale: Locale, path: string): string {
 
 /** Catalogo delle frasi residue, indicizzato dal testo italiano. */
 const phrasesEn: Record<string, string> = {
+  // FIS-6 — Scadenze fiscali.
+  "Scadenze fiscali": "Tax deadlines",
+  "Quando devo pagare o presentare?": "When must I pay or file?",
+  "Calendario 2026": "2026 calendar",
+  "Prossima scadenza": "Next deadline",
+  "Passate": "Past",
+  "Cosa": "What",
+  "passata da {n} giorni": "{n} days ago",
+  "{n} scadenze in arrivo": "{n} deadlines ahead",
+  "Nessuna scadenza futura in questo calendario: tutte le date sono passate.":
+    "No upcoming deadline in this calendar: every date has passed.",
+  "Calendario non disponibile: {message}": "Calendar not available: {message}",
+  "Lettura del calendario…": "Reading the calendar…",
+  "Cifra non versa nulla e non calcola l'importo: dice quando e cosa.":
+    "Cifra pays nothing and computes no amount: it says when and what.",
+
   // FIS-7 — Regole in vigore.
   "Regole in vigore": "Rules in force",
   "Su quali regole si basano questi numeri?": "Which rules do these figures rest on?",
