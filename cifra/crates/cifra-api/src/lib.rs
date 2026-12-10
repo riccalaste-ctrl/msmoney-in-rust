@@ -4410,6 +4410,252 @@ pub struct LifeEventDeleteRequest {
     pub horizon_years: Option<u32>,
 }
 
+/// PIA-9 — Uno shock di uno scenario «e se…», in lettura. `amount` è
+/// l'importo annuo in euro di oggi (perdita di reddito / spesa in più)
+/// o l'importo firmato una tantum; `pct` è la frazione (0,20 = 20 %)
+/// per crollo, inflazione e rendimento.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ShockDto {
+    pub id: String,
+    pub kind: String,
+    pub kind_label: String,
+    pub amount: Option<MoneyDto>,
+    pub pct: Option<String>,
+    pub start_year: u32,
+    pub duration_years: Option<u32>,
+    pub recovery_pct: Option<String>,
+    pub recovery_year: Option<u32>,
+}
+
+/// PIA-9 — Shock in ingresso (salvataggio o simulazione ad hoc): stessi
+/// campi di `ShockDto` in testo, `id` assente = nuovo shock. Le
+/// percentuali sono in punti (`"20"` = 20 %).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ShockInputDto {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub kind: String,
+    #[serde(default)]
+    pub amount: Option<String>,
+    #[serde(default)]
+    pub pct: Option<String>,
+    pub start_year: u32,
+    #[serde(default)]
+    pub duration_years: Option<u32>,
+    #[serde(default)]
+    pub recovery_pct: Option<String>,
+    #[serde(default)]
+    pub recovery_year: Option<u32>,
+}
+
+/// PIA-9 — Uno scenario «e se…» salvato: nome, nota e shock.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScenarioDto {
+    pub id: String,
+    pub name: String,
+    pub note: String,
+    pub shocks: Vec<ShockDto>,
+}
+
+/// PIA-9 — Scenario in ingresso (salvataggio o simulazione ad hoc):
+/// stessi campi di `ScenarioDto` in testo, `id` assente = nuovo scenario.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScenarioInputDto {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub name: String,
+    #[serde(default)]
+    pub note: Option<String>,
+    #[serde(default)]
+    pub shocks: Vec<ShockInputDto>,
+}
+
+/// PIA-9 — Una riga del confronto: un anno dello scenario con il
+/// capitale fine anno del piano (colonna di confronto) e gli shock
+/// attivi nell'anno.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScenarioYearDto {
+    pub year: u32,
+    pub calendar_year: i32,
+    pub start: MoneyDto,
+    pub income: MoneyDto,
+    pub spending: MoneyDto,
+    pub total_return: MoneyDto,
+    pub capital_events: MoneyDto,
+    pub end: MoneyDto,
+    pub shortfall: MoneyDto,
+    pub plan_end: MoneyDto,
+    pub active_shocks: Vec<String>,
+}
+
+/// PIA-9 — Totali del confronto fra piano e scenario.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScenarioTotalsDto {
+    pub income_total: MoneyDto,
+    pub spending_total: MoneyDto,
+    pub return_total: MoneyDto,
+    pub capital_total: MoneyDto,
+    pub shortfall_total: MoneyDto,
+    pub final_capital: MoneyDto,
+    pub final_real: MoneyDto,
+    pub plan_final: MoneyDto,
+    pub plan_final_real: MoneyDto,
+    pub impact: MoneyDto,
+    pub plan_final_at_scenario_rates: MoneyDto,
+    pub impact_at_scenario_rates: MoneyDto,
+    pub first_below_plan_year: Option<u32>,
+    pub depletion_year: Option<u32>,
+}
+
+/// PIA-9 — Impatto di un singolo shock, da solo (decomposizione).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ShockDecompositionDto {
+    pub shock_id: String,
+    pub label: String,
+    pub impact: MoneyDto,
+}
+
+/// PIA-9 — Una corsa del confronto: piano o scenario contro il piano.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScenarioRunDto {
+    /// Nome dello scenario, o «Piano» quando non c'è scenario.
+    pub label: String,
+    pub scenario: Option<ScenarioDto>,
+    pub years: Vec<ScenarioYearDto>,
+    pub totals: ScenarioTotalsDto,
+    pub adjustments: Vec<YearAdjustmentDto>,
+    pub plan_adjustments: Vec<YearAdjustmentDto>,
+    pub decomposition: Vec<ShockDecompositionDto>,
+    pub interaction: MoneyDto,
+    pub excluded: Vec<ShockDto>,
+    pub rule: String,
+    pub missing: Vec<String>,
+    pub empty: bool,
+}
+
+/// PIA-9 — Una corsa Monte Carlo del confronto (stesso seme dell'altra).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScenarioMonteCarloRunDto {
+    pub success_probability: String,
+    pub success_probability_value: f64,
+    pub success_rate_ci95_low: String,
+    pub success_rate_ci95_high: String,
+    pub p50_final: MoneyDto,
+    pub p50_final_nominal: MoneyDto,
+    pub median_depletion_age: Option<u32>,
+    /// Inflazione della corsa (base per A, di scenario per B).
+    pub inflation_percent: String,
+}
+
+/// PIA-9 — Confronto Monte Carlo appaiato fra le due corse.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScenarioMonteCarloCompareDto {
+    pub run_a: ScenarioMonteCarloRunDto,
+    pub run_b: ScenarioMonteCarloRunDto,
+    pub delta_success_probability: f64,
+    pub delta_p50_final_nominal: MoneyDto,
+    pub scenarios: u32,
+    pub seed: u64,
+    /// Anni coperti dal Monte Carlo (età finale − età corrente).
+    pub mc_years: u32,
+    /// Orizzonte del piano deterministico, per il confronto.
+    pub plan_horizon_years: u32,
+}
+
+/// PIA-9 — Parametri Monte Carlo del confronto (tutti facoltativi:
+/// i default sono quelli della configurazione FIRE salvata).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScenarioMonteCarloRequest {
+    #[serde(default)]
+    pub scenarios: Option<u32>,
+    #[serde(default)]
+    pub seed: Option<u64>,
+    #[serde(default)]
+    pub equity_share_percent: Option<String>,
+    #[serde(default)]
+    pub equity_volatility_percent: Option<String>,
+    #[serde(default)]
+    pub bond_volatility_percent: Option<String>,
+    #[serde(default)]
+    pub expected_equity_return_percent: Option<String>,
+    #[serde(default)]
+    pub expected_bond_return_percent: Option<String>,
+}
+
+/// PIA-9 — Confronto fra due corse (piano o scenario): gli stessi
+/// parametri di lettura della linea della vita, più i due termini del
+/// confronto (id di uno scenario salvato, scenario ad hoc, o assenti
+/// per «piano») e i parametri Monte Carlo facoltativi.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScenarioCompareRequest {
+    pub as_of: String,
+    #[serde(default)]
+    pub initial_capital: Option<String>,
+    #[serde(default)]
+    pub base_income: Option<String>,
+    #[serde(default)]
+    pub base_spending: Option<String>,
+    #[serde(default)]
+    pub net_return_percent: Option<String>,
+    #[serde(default)]
+    pub inflation_percent: Option<String>,
+    #[serde(default)]
+    pub horizon_years: Option<u32>,
+    #[serde(default)]
+    pub events: Vec<LifeEventInputDto>,
+    #[serde(default)]
+    pub scenario_a_id: Option<String>,
+    #[serde(default)]
+    pub scenario_b_id: Option<String>,
+    #[serde(default)]
+    pub scenario_a: Option<ScenarioInputDto>,
+    #[serde(default)]
+    pub scenario_b: Option<ScenarioInputDto>,
+    #[serde(default)]
+    pub monte_carlo: Option<ScenarioMonteCarloRequest>,
+}
+
+/// PIA-9 — Confronto fra due corse con scenari salvati e modelli
+/// predefiniti (selettori A/B), ipotesi e `missing`.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScenarioCompareDto {
+    pub as_of: String,
+    pub base: String,
+    pub run_a: ScenarioRunDto,
+    pub run_b: ScenarioRunDto,
+    pub delta_final: MoneyDto,
+    pub monte_carlo: Option<ScenarioMonteCarloCompareDto>,
+    pub scenarios: Vec<ScenarioDto>,
+    pub presets: Vec<ScenarioDto>,
+    pub assumptions: LifeLineAssumptionsDto,
+    pub missing: Vec<String>,
+}
+
+/// PIA-9 — Salvataggio di uno scenario (inserimento o modifica).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScenarioSaveRequest {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub name: String,
+    #[serde(default)]
+    pub note: Option<String>,
+    #[serde(default)]
+    pub shocks: Vec<ShockInputDto>,
+}
+
+/// PIA-9 — Cancellazione di uno scenario.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScenarioDeleteRequest {
+    pub id: String,
+}
+
+/// PIA-9 — Scenari salvati e modelli predefiniti (selettori A/B).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ScenarioListDto {
+    pub scenarios: Vec<ScenarioDto>,
+    pub presets: Vec<ScenarioDto>,
+}
+
 /// PIA-8 — Aggiustamento annuo in ingresso per il Monte Carlo FIRE
 /// (E6): importi firmati in testo, anno 1-based (1 = primo anno).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -12522,7 +12768,10 @@ impl Api {
                 .map(|event| Self::life_event_dto(event, &goals))
                 .collect(),
             linked_goals,
-            goals: goals.iter().map(|goal| goal_dto(goal, as_of)).collect::<Result<Vec<_>, _>>()?,
+            goals: goals
+                .iter()
+                .map(|goal| goal_dto(goal, as_of))
+                .collect::<Result<Vec<_>, _>>()?,
             assumptions: LifeLineAssumptionsDto {
                 initial_capital: MoneyDto::from(&initial_capital),
                 net_worth: MoneyDto::from(&net_worth.net),
@@ -12617,6 +12866,727 @@ impl Api {
             inflation_percent: request.inflation_percent.clone(),
             horizon_years: request.horizon_years,
             events: vec![],
+        })
+    }
+
+    /// PIA-9 — Confronta due corse (piano o scenario) sulla stessa base
+    /// (linea della vita corrente): deterministico anno per anno e, se
+    /// richiesto e configurato, Monte Carlo appaiato sullo stesso seme.
+    /// Gli scenari ad hoc non sono salvati; gli id devono esistere.
+    pub fn scenario_compare(
+        &self,
+        request: &ScenarioCompareRequest,
+    ) -> Result<ScenarioCompareDto, ApiError> {
+        // Base: stessa lettura della linea della vita (capitale =
+        // patrimonio netto, flussi ultimi 12 mesi, eventi salvati,
+        // pensionamento proposto da `fire_config`).
+        let line = self.lifeline(&LifeLineRequest {
+            as_of: request.as_of.clone(),
+            initial_capital: request.initial_capital.clone(),
+            base_income: request.base_income.clone(),
+            base_spending: request.base_spending.clone(),
+            net_return_percent: request.net_return_percent.clone(),
+            inflation_percent: request.inflation_percent.clone(),
+            horizon_years: request.horizon_years,
+            events: request.events.clone(),
+        })?;
+        let as_of = parse_date(&request.as_of)?;
+        let params = self.lifeline_params_from_dto(&line, as_of)?;
+        let saved = self.store.scenarios()?;
+        let resolve_side = |id: &Option<String>,
+                            ad_hoc: &Option<ScenarioInputDto>|
+         -> Result<Option<cifra_domain::Scenario>, ApiError> {
+            match (id, ad_hoc) {
+                (Some(_), Some(_)) => Err(ApiError::Invalid(
+                    "indicare uno scenario salvato oppure uno scenario ad hoc, non entrambi".into(),
+                )),
+                (Some(id), None) => saved
+                    .iter()
+                    .find(|item| item.id.to_string() == *id)
+                    .cloned()
+                    .map(Some)
+                    .ok_or_else(|| ApiError::NotFound("scenario".into())),
+                (None, Some(input)) => Ok(Some(self.parse_scenario(input)?)),
+                (None, None) => Ok(None),
+            }
+        };
+        let scenario_a = resolve_side(&request.scenario_a_id, &request.scenario_a)?;
+        let scenario_b = resolve_side(&request.scenario_b_id, &request.scenario_b)?;
+        let run_report =
+            |scenario: &Option<cifra_domain::Scenario>| -> Result<cifra_plan::ScenarioReport, ApiError> {
+                let scenario = scenario
+                    .clone()
+                    .unwrap_or_else(|| cifra_domain::Scenario::new("Piano"));
+                Ok(cifra_plan::project_scenario(&cifra_plan::ScenarioParams {
+                    base: params.clone(),
+                    scenario,
+                })?)
+            };
+        let report_a = run_report(&scenario_a)?;
+        let report_b = run_report(&scenario_b)?;
+        let run_a = Self::scenario_run_dto(
+            scenario_a
+                .as_ref()
+                .map_or("Piano", |item| item.name.as_str()),
+            &scenario_a,
+            &report_a,
+        );
+        let run_b = Self::scenario_run_dto(
+            scenario_b
+                .as_ref()
+                .map_or("Piano", |item| item.name.as_str()),
+            &scenario_b,
+            &report_b,
+        );
+        let delta_final = report_b
+            .totals
+            .final_capital
+            .checked_sub(report_a.totals.final_capital)?;
+        let mut missing: Vec<String> = Vec::new();
+        if request.scenario_a.is_some() || request.scenario_b.is_some() {
+            missing.push(
+                "Scenario ad hoc non salvato: il confronto non è conservato, salvarlo per ritrovarlo."
+                    .to_string(),
+            );
+        }
+        // Monte Carlo appaiato (§2.5): stesso seme risolto una sola volta,
+        // cambiano solo inflazione e aggiustamenti.
+        let monte_carlo = match &request.monte_carlo {
+            Some(mc_request) => {
+                let (compare, notes) = self.scenario_monte_carlo(
+                    mc_request,
+                    &params,
+                    &scenario_a,
+                    &report_a,
+                    &scenario_b,
+                    &report_b,
+                )?;
+                missing.extend(notes);
+                compare
+            }
+            None => None,
+        };
+        Ok(ScenarioCompareDto {
+            as_of: line.as_of.clone(),
+            base: self.base.code().to_string(),
+            run_a,
+            run_b,
+            delta_final: MoneyDto::from(&delta_final),
+            monte_carlo,
+            scenarios: saved.iter().map(Self::scenario_dto).collect(),
+            presets: cifra_plan::preset_scenarios(self.base)
+                .iter()
+                .map(Self::scenario_dto)
+                .collect(),
+            assumptions: line.assumptions.clone(),
+            missing,
+        })
+    }
+
+    /// Ricostruisce i parametri del piano dalla lettura della linea della
+    /// vita (stessi valori, senza ricalcolare nulla).
+    fn lifeline_params_from_dto(
+        &self,
+        line: &LifeLineDto,
+        as_of: NaiveDate,
+    ) -> Result<cifra_plan::LifeLineParams, ApiError> {
+        let money = |dto: &MoneyDto| Money::from_minor(dto.minor, self.base);
+        let events = line
+            .events
+            .iter()
+            .map(|dto| {
+                let kind = cifra_domain::LifeEventKind::from_key(&dto.kind)
+                    .ok_or_else(|| ApiError::Invalid("tipo di evento non valido".into()))?;
+                let effect = cifra_domain::LifeEventEffect::from_key(&dto.effect)
+                    .ok_or_else(|| ApiError::Invalid("effetto dell'evento non valido".into()))?;
+                let recurrence = cifra_domain::LifeEventRecurrence::from_key(&dto.recurrence)
+                    .ok_or_else(|| ApiError::Invalid("ricorrenza dell'evento non valida".into()))?;
+                let starts_on = parse_date(&dto.starts_on)?;
+                let ends_on = match dto.ends_on.as_deref() {
+                    Some(text) if !text.trim().is_empty() => Some(parse_date(text)?),
+                    _ => None,
+                };
+                let goal_id = match dto.goal_id.as_deref() {
+                    Some(text) if !text.trim().is_empty() => {
+                        Some(uuid::Uuid::parse_str(text.trim()).map_err(|_| {
+                            ApiError::Invalid("obiettivo collegato non valido".into())
+                        })?)
+                    }
+                    _ => None,
+                };
+                Ok::<cifra_domain::LifeEvent, ApiError>(cifra_domain::LifeEvent {
+                    id: uuid::Uuid::parse_str(&dto.id)
+                        .map_err(|_| ApiError::Invalid("evento non valido".into()))?,
+                    name: dto.name.clone(),
+                    kind,
+                    effect,
+                    recurrence,
+                    amount: money(&dto.amount),
+                    starts_on,
+                    ends_on,
+                    goal_id,
+                    note: dto.note.clone(),
+                })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(cifra_plan::LifeLineParams {
+            as_of,
+            initial_capital: money(&line.assumptions.initial_capital),
+            base_income: money(&line.assumptions.base_income),
+            base_spending: money(&line.assumptions.base_spending),
+            net_return: parse_decimal_text(
+                &line.assumptions.net_return_percent,
+                "rendimento netto atteso",
+            )? / Decimal::from(100),
+            inflation: parse_decimal_text(
+                &line.assumptions.inflation_percent,
+                "inflazione attesa",
+            )? / Decimal::from(100),
+            horizon_years: line.assumptions.horizon_years,
+            events,
+            base: self.base,
+        })
+    }
+
+    /// Ingressi Monte Carlo per una corsa: inflazione, rendimenti attesi e
+    /// aggiustamenti. Con uno scostamento parametrico parziale il Monte
+    /// Carlo usa inflazione e rendimenti base con i soli aggiustamenti di
+    /// flusso e di capitale (E6): gli aggiustamenti sono ricalcolati con
+    /// lo scenario depurato degli scostamenti parametrici, così restano
+    /// coerenti con l'inflazione della corsa.
+    fn side_mc_inputs(
+        &self,
+        params: &cifra_plan::LifeLineParams,
+        scenario: &Option<cifra_domain::Scenario>,
+        report: &cifra_plan::ScenarioReport,
+        base_equity_return: Decimal,
+        base_bond_return: Decimal,
+    ) -> Result<
+        (
+            Decimal,
+            Decimal,
+            Decimal,
+            Vec<cifra_plan::YearAdjustment>,
+            bool,
+        ),
+        ApiError,
+    > {
+        let Some(scenario) = scenario else {
+            return Ok((
+                params.inflation,
+                base_equity_return,
+                base_bond_return,
+                report.plan_adjustments.clone(),
+                false,
+            ));
+        };
+        let horizon = params.horizon_years;
+        let covers_all = |shock: &cifra_domain::Shock| -> bool {
+            shock.start_year == 1
+                && match shock.duration_years {
+                    Some(duration) => shock.start_year + duration > horizon,
+                    None => true,
+                }
+        };
+        let mut inflation_shift = Decimal::ZERO;
+        let mut return_shift = Decimal::ZERO;
+        let mut partial = false;
+        for shock in &scenario.shocks {
+            match shock.kind {
+                cifra_domain::ShockKind::InflationRise => {
+                    if covers_all(shock) {
+                        inflation_shift += shock.pct.unwrap_or_default();
+                    } else {
+                        partial = true;
+                    }
+                }
+                cifra_domain::ShockKind::ReturnDrop => {
+                    if covers_all(shock) {
+                        return_shift += shock.pct.unwrap_or_default();
+                    } else {
+                        partial = true;
+                    }
+                }
+                _ => {}
+            }
+        }
+        if partial {
+            let mut stripped = scenario.clone();
+            stripped.shocks.retain(|shock| {
+                !matches!(
+                    shock.kind,
+                    cifra_domain::ShockKind::InflationRise | cifra_domain::ShockKind::ReturnDrop
+                )
+            });
+            let stripped_report = cifra_plan::project_scenario(&cifra_plan::ScenarioParams {
+                base: params.clone(),
+                scenario: stripped,
+            })?;
+            return Ok((
+                params.inflation,
+                base_equity_return,
+                base_bond_return,
+                stripped_report.adjustments,
+                true,
+            ));
+        }
+        Ok((
+            params.inflation + inflation_shift,
+            base_equity_return - return_shift,
+            base_bond_return - return_shift,
+            report.adjustments.clone(),
+            false,
+        ))
+    }
+
+    /// Confronto Monte Carlo appaiato fra le due corse (E6). Senza
+    /// `fire_config` (età, pensione, parametri FIRE) il confronto non si
+    /// può costruire: si restituisce `None` con una nota, non un errore.
+    fn scenario_monte_carlo(
+        &self,
+        request: &ScenarioMonteCarloRequest,
+        params: &cifra_plan::LifeLineParams,
+        scenario_a: &Option<cifra_domain::Scenario>,
+        report_a: &cifra_plan::ScenarioReport,
+        scenario_b: &Option<cifra_domain::Scenario>,
+        report_b: &cifra_plan::ScenarioReport,
+    ) -> Result<(Option<ScenarioMonteCarloCompareDto>, Vec<String>), ApiError> {
+        let Some(config) = self.fire_config()? else {
+            return Ok((
+                None,
+                vec![
+                    "Il confronto Monte Carlo richiede la configurazione FIRE (età, pensione, rendimenti): configurarla nella pagina FIRE."
+                        .to_string(),
+                ],
+            ));
+        };
+        if config.current_age >= config.independence_age
+            || config.independence_age >= config.final_age
+            || config.final_age > 110
+        {
+            return Ok((
+                None,
+                vec![
+                    "Età della configurazione FIRE non valide per il confronto Monte Carlo: servono età corrente < indipendenza < finale (max 110)."
+                        .to_string(),
+                ],
+            ));
+        }
+        // Stesso seme risolto una sola volta, altrimenti il confronto non
+        // sarebbe appaiato.
+        let seed = cifra_plan::resolve_fire_seed(request.seed.unwrap_or(config.seed))?;
+        let scenarios = request.scenarios.unwrap_or(config.scenarios);
+        if !(2..=50_000).contains(&scenarios) {
+            return Err(ApiError::Invalid(
+                "le simulazioni devono essere comprese fra 2 e 50.000".into(),
+            ));
+        }
+        let decimal_percent =
+            |value: &Option<String>, fallback: &str, label: &str| -> Result<Decimal, ApiError> {
+                match value.as_deref() {
+                    Some(text) if !text.trim().is_empty() => {
+                        Ok(parse_decimal_text(text, label)? / Decimal::from(100))
+                    }
+                    _ => Ok(parse_decimal_text(fallback, label)? / Decimal::from(100)),
+                }
+            };
+        let equity_share = decimal_percent(
+            &request.equity_share_percent,
+            &config.equity_share_percent,
+            "quota azionaria",
+        )?;
+        let equity_volatility = decimal_percent(
+            &request.equity_volatility_percent,
+            &config.equity_volatility_percent,
+            "volatilità azioni",
+        )?;
+        let bond_volatility = decimal_percent(
+            &request.bond_volatility_percent,
+            &config.bond_volatility_percent,
+            "volatilità obbligazioni",
+        )?;
+        // Rendimenti attesi di base: il rendimento netto atteso del piano
+        // (non quello della pagina FIRE), altrimenti MC-A non riprodurrebbe
+        // il piano neanche a volatilità zero (ponte del golden E). Le
+        // richieste esplicite li sovrascrivono (scelta dichiarata nel DTO).
+        let base_equity_return = match request.expected_equity_return_percent.as_deref() {
+            Some(text) if !text.trim().is_empty() => {
+                parse_decimal_text(text, "rendimento azioni")? / Decimal::from(100)
+            }
+            _ => params.net_return,
+        };
+        let base_bond_return = match request.expected_bond_return_percent.as_deref() {
+            Some(text) if !text.trim().is_empty() => {
+                parse_decimal_text(text, "rendimento obbligazioni")? / Decimal::from(100)
+            }
+            _ => params.net_return,
+        };
+        let cost_basis =
+            parse_decimal_text(&config.cost_basis_percent, "costo di carico")? / Decimal::from(100);
+        let capital_gain_tax =
+            parse_decimal_text(&config.capital_gain_tax_percent, "imposta plusvalenze")?
+                / Decimal::from(100);
+        let annual_wealth_tax =
+            parse_decimal_text(&config.annual_wealth_tax_percent, "tassa patrimoniale")?
+                / Decimal::from(100);
+        let withdrawal_fee =
+            parse_decimal_text(&config.withdrawal_fee_percent, "commissione di prelievo")?
+                / Decimal::from(100);
+        let pension_tax = parse_decimal_text(&config.pension_tax_percent, "tassazione pensione")?
+            / Decimal::from(100);
+        let withdrawal_rate =
+            parse_decimal_text(&config.withdrawal_rate_percent, "tasso di prelievo")?
+                / Decimal::from(100);
+        let pension_monthly = Money::from_major(
+            parse_decimal_text(&config.pension_monthly, "pensione mensile")?,
+            self.base,
+            RoundingPolicy::HalfEven,
+        )?;
+        let run_mc = |side_inputs: (
+            Decimal,
+            Decimal,
+            Decimal,
+            Vec<cifra_plan::YearAdjustment>,
+            bool,
+        )|
+         -> Result<cifra_plan::FireMonteCarloResult, ApiError> {
+            let (inflation, equity_return, bond_return, adjustments, _) = side_inputs;
+            // Versamento = risparmio netto (reddito − spesa) e spese base,
+            // pre-deflazionati di un anno con l'inflazione della corsa
+            // (ponte PIA-8: il primo anno del Monte Carlo è già rivalutato
+            // di un anno, l'anno 1 del piano è in euro di oggi).
+            let factor = Decimal::ONE + inflation;
+            let saving = params.base_income.checked_sub(params.base_spending)?;
+            let contribution = Money::from_major(
+                saving.to_decimal() / factor,
+                self.base,
+                RoundingPolicy::HalfEven,
+            )?;
+            let expenses = Money::from_major(
+                params.base_spending.to_decimal() / factor,
+                self.base,
+                RoundingPolicy::HalfEven,
+            )?;
+            let mc_params = cifra_plan::FireMonteCarloParams {
+                current_age: config.current_age,
+                independence_age: config.independence_age,
+                final_age: config.final_age,
+                initial_capital: params.initial_capital,
+                annual_contribution: contribution,
+                annual_expenses: expenses,
+                pension_monthly,
+                pension_age: config.pension_age.max(config.independence_age),
+                buffer_years: f64::from(config.buffer_years),
+                equity_share: equity_share.to_f64().unwrap_or(0.0),
+                cost_basis_share: cost_basis.to_f64().unwrap_or(1.0),
+                capital_gain_tax: capital_gain_tax.to_f64().unwrap_or(0.0),
+                annual_wealth_tax: annual_wealth_tax.to_f64().unwrap_or(0.0),
+                withdrawal_fee: withdrawal_fee.to_f64().unwrap_or(0.0),
+                pension_tax: pension_tax.to_f64().unwrap_or(0.0),
+                inflation: inflation.to_f64().unwrap_or(0.0),
+                expected_equity_return: equity_return.to_f64().unwrap_or(0.0),
+                equity_volatility: equity_volatility.to_f64().unwrap_or(0.0),
+                expected_bond_return: bond_return.to_f64().unwrap_or(0.0),
+                bond_volatility: bond_volatility.to_f64().unwrap_or(0.0),
+                withdrawal_rate: withdrawal_rate.to_f64().unwrap_or(0.0),
+                scenarios,
+                seed,
+                yearly_adjustments: adjustments,
+            };
+            Ok(cifra_plan::monte_carlo_fire(&mc_params)?)
+        };
+        let inputs_a = self.side_mc_inputs(
+            params,
+            scenario_a,
+            report_a,
+            base_equity_return,
+            base_bond_return,
+        )?;
+        let inputs_b = self.side_mc_inputs(
+            params,
+            scenario_b,
+            report_b,
+            base_equity_return,
+            base_bond_return,
+        )?;
+        let inflation_a = inputs_a.0;
+        let inflation_b = inputs_b.0;
+        let partial = inputs_a.4 || inputs_b.4;
+        let result_a = run_mc(inputs_a)?;
+        let result_b = run_mc(inputs_b)?;
+        let mut notes: Vec<String> = Vec::new();
+        if partial {
+            notes.push(cifra_plan::SCENARIO_PARTIAL_PARAMETRIC_NOT_IN_MC.to_string());
+        }
+        let mc_years = config.final_age - config.current_age;
+        if mc_years != params.horizon_years {
+            notes.push(format!(
+                "Il confronto Monte Carlo copre {mc_years} anni (età finale − età corrente), il piano deterministico {} anni: gli aggiustamenti oltre l'orizzonte più corto non sono applicati.",
+                params.horizon_years
+            ));
+        }
+        let to_run = |result: &cifra_plan::FireMonteCarloResult, inflation: Decimal| {
+            ScenarioMonteCarloRunDto {
+                success_probability: percent(
+                    Decimal::from_f64_retain(result.success_probability).unwrap_or_default(),
+                ),
+                success_probability_value: result.success_probability,
+                success_rate_ci95_low: percent(
+                    Decimal::from_f64_retain(result.success_rate_ci95_low).unwrap_or_default(),
+                ),
+                success_rate_ci95_high: percent(
+                    Decimal::from_f64_retain(result.success_rate_ci95_high).unwrap_or_default(),
+                ),
+                p50_final: MoneyDto::from(&result.p50_final),
+                p50_final_nominal: MoneyDto::from(&result.p50_final_nominal),
+                median_depletion_age: result.median_depletion_age,
+                inflation_percent: percent(inflation * Decimal::from(100)),
+            }
+        };
+        let delta_p50 = result_b
+            .p50_final_nominal
+            .checked_sub(result_a.p50_final_nominal)?;
+        Ok((
+            Some(ScenarioMonteCarloCompareDto {
+                run_a: to_run(&result_a, inflation_a),
+                run_b: to_run(&result_b, inflation_b),
+                delta_success_probability: result_b.success_probability
+                    - result_a.success_probability,
+                delta_p50_final_nominal: MoneyDto::from(&delta_p50),
+                scenarios,
+                seed,
+                mc_years,
+                plan_horizon_years: params.horizon_years,
+            }),
+            notes,
+        ))
+    }
+
+    fn shock_dto(shock: &cifra_domain::Shock) -> ShockDto {
+        let percent =
+            |value: Option<Decimal>| value.map(|amount| (amount * Decimal::from(100)).to_string());
+        ShockDto {
+            id: shock.id.to_string(),
+            kind: shock.kind.key().to_string(),
+            kind_label: shock.kind.label_it().to_string(),
+            amount: shock.amount.as_ref().map(MoneyDto::from),
+            pct: percent(shock.pct),
+            start_year: shock.start_year,
+            duration_years: shock.duration_years,
+            recovery_pct: percent(shock.recovery_pct),
+            recovery_year: shock.recovery_year,
+        }
+    }
+
+    fn scenario_dto(scenario: &cifra_domain::Scenario) -> ScenarioDto {
+        ScenarioDto {
+            id: scenario.id.to_string(),
+            name: scenario.name.clone(),
+            note: scenario.note.clone(),
+            shocks: scenario.shocks.iter().map(Self::shock_dto).collect(),
+        }
+    }
+
+    fn scenario_run_dto(
+        label: &str,
+        scenario: &Option<cifra_domain::Scenario>,
+        report: &cifra_plan::ScenarioReport,
+    ) -> ScenarioRunDto {
+        let adjustment = |item: &cifra_plan::YearAdjustment| YearAdjustmentDto {
+            year: item.year,
+            income_delta: MoneyDto::from(&item.income_delta),
+            spending_delta: MoneyDto::from(&item.spending_delta),
+            capital_delta: MoneyDto::from(&item.capital_delta),
+        };
+        ScenarioRunDto {
+            label: label.to_string(),
+            scenario: scenario.as_ref().map(Self::scenario_dto),
+            years: report
+                .years
+                .iter()
+                .map(|year| ScenarioYearDto {
+                    year: year.year,
+                    calendar_year: year.calendar_year,
+                    start: MoneyDto::from(&year.start),
+                    income: MoneyDto::from(&year.income),
+                    spending: MoneyDto::from(&year.spending),
+                    total_return: MoneyDto::from(&year.total_return),
+                    capital_events: MoneyDto::from(&year.capital_events),
+                    end: MoneyDto::from(&year.end),
+                    shortfall: MoneyDto::from(&year.shortfall),
+                    plan_end: MoneyDto::from(&year.plan_end),
+                    active_shocks: year.active_shocks.iter().map(|id| id.to_string()).collect(),
+                })
+                .collect(),
+            totals: ScenarioTotalsDto {
+                income_total: MoneyDto::from(&report.totals.income_total),
+                spending_total: MoneyDto::from(&report.totals.spending_total),
+                return_total: MoneyDto::from(&report.totals.return_total),
+                capital_total: MoneyDto::from(&report.totals.capital_total),
+                shortfall_total: MoneyDto::from(&report.totals.shortfall_total),
+                final_capital: MoneyDto::from(&report.totals.final_capital),
+                final_real: MoneyDto::from(&report.totals.final_real),
+                plan_final: MoneyDto::from(&report.totals.plan_final),
+                plan_final_real: MoneyDto::from(&report.totals.plan_final_real),
+                impact: MoneyDto::from(&report.totals.impact),
+                plan_final_at_scenario_rates: MoneyDto::from(
+                    &report.totals.plan_final_at_scenario_rates,
+                ),
+                impact_at_scenario_rates: MoneyDto::from(&report.totals.impact_at_scenario_rates),
+                first_below_plan_year: report.totals.first_below_plan_year,
+                depletion_year: report.totals.depletion_year,
+            },
+            adjustments: report.adjustments.iter().map(adjustment).collect(),
+            plan_adjustments: report.plan_adjustments.iter().map(adjustment).collect(),
+            decomposition: report
+                .decomposition
+                .iter()
+                .map(|item| ShockDecompositionDto {
+                    shock_id: item.shock_id.to_string(),
+                    label: item.label.clone(),
+                    impact: MoneyDto::from(&item.impact),
+                })
+                .collect(),
+            interaction: MoneyDto::from(&report.interaction),
+            excluded: report.excluded.iter().map(Self::shock_dto).collect(),
+            rule: report.rule.to_string(),
+            missing: report.missing.clone(),
+            empty: report.empty,
+        }
+    }
+
+    fn parse_shock(&self, input: &ShockInputDto) -> Result<cifra_domain::Shock, ApiError> {
+        let kind = cifra_domain::ShockKind::from_key(&input.kind)
+            .ok_or_else(|| ApiError::Invalid("tipo di shock non valido".into()))?;
+        let amount = match input.amount.as_deref() {
+            Some(text) if !text.trim().is_empty() => {
+                Some(parse_signed_money(text, "importo dello shock", self.base)?)
+            }
+            _ => None,
+        };
+        let pct = |value: &Option<String>, label: &str| -> Result<Option<Decimal>, ApiError> {
+            match value.as_deref() {
+                Some(text) if !text.trim().is_empty() => {
+                    Ok(Some(parse_decimal_text(text, label)? / Decimal::from(100)))
+                }
+                _ => Ok(None),
+            }
+        };
+        let shock = cifra_domain::Shock {
+            id: input
+                .id
+                .as_deref()
+                .and_then(|text| uuid::Uuid::parse_str(text).ok())
+                .unwrap_or_else(uuid::Uuid::now_v7),
+            kind,
+            amount,
+            pct: pct(&input.pct, "percentuale dello shock")?,
+            start_year: input.start_year,
+            duration_years: input.duration_years,
+            recovery_pct: pct(&input.recovery_pct, "percentuale del recupero")?,
+            recovery_year: input.recovery_year,
+        };
+        cifra_plan::validate_shock(&shock, self.base)
+            .map_err(|error| ApiError::Invalid(error.to_string()))?;
+        Ok(shock)
+    }
+
+    fn parse_scenario(&self, input: &ScenarioInputDto) -> Result<cifra_domain::Scenario, ApiError> {
+        let name = input.name.trim();
+        if name.is_empty() {
+            return Err(ApiError::Invalid("manca il nome dello scenario".into()));
+        }
+        let shocks = input
+            .shocks
+            .iter()
+            .map(|item| self.parse_shock(item))
+            .collect::<Result<Vec<_>, _>>()?;
+        let scenario = cifra_domain::Scenario {
+            id: input
+                .id
+                .as_deref()
+                .and_then(|text| uuid::Uuid::parse_str(text).ok())
+                .unwrap_or_else(uuid::Uuid::now_v7),
+            name: name.to_string(),
+            note: input.note.as_deref().unwrap_or("").trim().to_string(),
+            shocks,
+        };
+        cifra_plan::validate_scenario(&scenario, self.base)
+            .map_err(|error| ApiError::Invalid(error.to_string()))?;
+        Ok(scenario)
+    }
+
+    /// PIA-9 — Salva uno scenario (inserimento o modifica) e restituisce
+    /// l'elenco aggiornato degli scenari salvati e dei modelli.
+    pub fn scenario_save(
+        &mut self,
+        request: &ScenarioSaveRequest,
+    ) -> Result<ScenarioListDto, ApiError> {
+        self.snapshot_command(|api| api.scenario_save_inner(request))
+    }
+
+    fn scenario_save_inner(
+        &mut self,
+        request: &ScenarioSaveRequest,
+    ) -> Result<ScenarioListDto, ApiError> {
+        let mut scenario = self.parse_scenario(&ScenarioInputDto {
+            id: request.id.clone(),
+            name: request.name.clone(),
+            note: request.note.clone(),
+            shocks: request.shocks.clone(),
+        })?;
+        let existing = self.store.scenarios()?;
+        if let Some(id) = request.id.as_deref() {
+            let found = existing
+                .iter()
+                .find(|item| item.id.to_string() == id)
+                .ok_or_else(|| ApiError::NotFound("scenario".into()))?;
+            scenario.id = found.id;
+        } else if existing.len() >= 20 {
+            return Err(ApiError::Invalid(
+                "massimo 20 scenari salvati: eliminarne uno prima di crearne un altro".into(),
+            ));
+        }
+        if existing
+            .iter()
+            .any(|item| item.id != scenario.id && item.name.eq_ignore_ascii_case(&scenario.name))
+        {
+            return Err(ApiError::Invalid(
+                "esiste già uno scenario con questo nome".into(),
+            ));
+        }
+        self.store.upsert_scenario(&scenario)?;
+        self.scenario_list()
+    }
+
+    /// PIA-9 — Cancella uno scenario e restituisce l'elenco aggiornato.
+    pub fn scenario_delete(
+        &mut self,
+        request: &ScenarioDeleteRequest,
+    ) -> Result<ScenarioListDto, ApiError> {
+        self.snapshot_command(|api| api.scenario_delete_inner(request))
+    }
+
+    fn scenario_delete_inner(
+        &mut self,
+        request: &ScenarioDeleteRequest,
+    ) -> Result<ScenarioListDto, ApiError> {
+        self.store.delete_scenario(&request.id)?;
+        self.scenario_list()
+    }
+
+    fn scenario_list(&self) -> Result<ScenarioListDto, ApiError> {
+        Ok(ScenarioListDto {
+            scenarios: self
+                .store
+                .scenarios()?
+                .iter()
+                .map(Self::scenario_dto)
+                .collect(),
+            presets: cifra_plan::preset_scenarios(self.base)
+                .iter()
+                .map(Self::scenario_dto)
+                .collect(),
         })
     }
 
@@ -26021,5 +26991,365 @@ mod rebalance_api_tests {
             gap <= 100,
             "scarto Monte Carlo/deterministico via API: {gap} centesimi"
         );
+    }
+
+    /// PIA-9 — scenario ad hoc del golden A §3.1: tre shock sul piano
+    /// del golden A PIA-8 (perdita di reddito, crollo con recupero,
+    /// inflazione +2 pp). Gli importi di perdita sono positivi: il verso
+    /// è dato dal tipo di shock.
+    fn scenario_golden_a_input() -> ScenarioInputDto {
+        let shock = |kind: &str,
+                     amount: Option<&str>,
+                     pct: Option<&str>,
+                     start_year: u32,
+                     duration_years: Option<u32>,
+                     recovery_pct: Option<&str>,
+                     recovery_year: Option<u32>| {
+            ShockInputDto {
+                id: None,
+                kind: kind.into(),
+                amount: amount.map(str::to_string),
+                pct: pct.map(str::to_string),
+                start_year,
+                duration_years,
+                recovery_pct: recovery_pct.map(str::to_string),
+                recovery_year,
+            }
+        };
+        ScenarioInputDto {
+            id: None,
+            name: "Tre shock".into(),
+            note: None,
+            shocks: vec![
+                shock("income-loss", Some("12000"), None, 5, Some(3), None, None),
+                shock(
+                    "market-crash",
+                    None,
+                    Some("20"),
+                    6,
+                    None,
+                    Some("50"),
+                    Some(8),
+                ),
+                shock("inflation-rise", None, Some("2"), 1, None, None, None),
+            ],
+        }
+    }
+
+    fn scenario_compare_request_for_test() -> ScenarioCompareRequest {
+        let base = lifeline_request_for_test();
+        ScenarioCompareRequest {
+            as_of: base.as_of,
+            initial_capital: base.initial_capital,
+            base_income: base.base_income,
+            base_spending: base.base_spending,
+            net_return_percent: base.net_return_percent,
+            inflation_percent: base.inflation_percent,
+            horizon_years: base.horizon_years,
+            events: base.events,
+            scenario_a_id: None,
+            scenario_b_id: None,
+            scenario_a: None,
+            scenario_b: Some(scenario_golden_a_input()),
+            monte_carlo: None,
+        }
+    }
+
+    /// PIA-9 — il golden A §3.1 passa dall'API con parametri espliciti
+    /// ed eventi ad hoc (simulazione senza salvare): piano contro
+    /// scenario con tre shock, con decomposizione e interazione.
+    #[test]
+    fn scenario_matches_golden_a_via_api() {
+        let api = empty_api();
+        let report = api
+            .scenario_compare(&scenario_compare_request_for_test())
+            .unwrap();
+        assert_eq!(report.run_a.label, "Piano");
+        assert_eq!(report.run_b.label, "Tre shock");
+        assert_eq!(report.run_a.totals.final_capital.minor, 25_783_948);
+        assert_eq!(report.run_b.totals.final_capital.minor, 12_715_389);
+        assert_eq!(report.delta_final.minor, -13_068_559);
+        assert_eq!(report.run_b.totals.impact.minor, -13_068_559);
+        assert_eq!(
+            report.run_b.totals.plan_final_at_scenario_rates.minor,
+            22_325_356
+        );
+        assert_eq!(
+            report.run_b.totals.impact_at_scenario_rates.minor,
+            -9_609_967
+        );
+        assert_eq!(report.run_b.totals.first_below_plan_year, Some(5));
+        assert_eq!(report.run_b.totals.depletion_year, None);
+        assert_eq!(report.run_b.years[0].end.minor, 22_000_000);
+        assert_eq!(report.run_b.years[4].income.minor, 4_211_491);
+        assert_eq!(report.run_b.years[4].end.minor, 20_651_120);
+        assert_eq!(report.run_b.years[5].end.minor, 16_336_184);
+        assert_eq!(report.run_b.years[6].end.minor, 16_230_440);
+        assert_eq!(report.run_b.years[7].capital_events.minor, 6_205_495);
+        assert_eq!(report.run_b.years[7].end.minor, 23_874_713);
+        assert_eq!(report.run_b.years[14].end.minor, 12_715_389);
+        // Aggiustamenti annui §3.5 (indice = anno − 1).
+        assert_eq!(report.run_b.adjustments.len(), 15);
+        assert_eq!(report.run_b.adjustments[4].income_delta.minor, -1_403_830);
+        assert_eq!(report.run_b.adjustments[5].income_delta.minor, -1_459_983);
+        assert_eq!(report.run_b.adjustments[5].capital_delta.minor, -4_410_990);
+        assert_eq!(report.run_b.adjustments[7].capital_delta.minor, 6_205_495);
+        assert_eq!(report.run_b.adjustments[10].income_delta.minor, -4_440_733);
+        assert_eq!(report.run_b.adjustments[10].spending_delta.minor, 888_147);
+        assert_eq!(report.run_b.adjustments[14].income_delta.minor, -5_195_029);
+        assert_eq!(report.run_b.adjustments[14].spending_delta.minor, 1_039_006);
+        // Decomposizione §3.5: i tre shock da soli e l'interazione.
+        assert_eq!(report.run_b.decomposition.len(), 3);
+        assert_eq!(report.run_b.decomposition[0].impact.minor, -6_234_035);
+        assert_eq!(report.run_b.decomposition[1].impact.minor, -3_375_934);
+        assert_eq!(report.run_b.decomposition[2].impact.minor, 0);
+        assert_eq!(report.run_b.interaction.minor, 2);
+        // Lo scenario ad hoc non è salvato; i modelli sono sempre presenti.
+        assert!(report.scenarios.is_empty());
+        assert_eq!(report.presets.len(), 3);
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("non salvato")));
+    }
+
+    /// PIA-9 — con i parametri assenti, base dal vault del demo e i due
+    /// scenari del seed nei selettori A/B.
+    #[test]
+    fn scenario_defaults_come_from_vault() {
+        let api = demo_api();
+        let scenarios = api.store().scenarios().unwrap();
+        assert_eq!(scenarios.len(), 2);
+        let crash = scenarios
+            .iter()
+            .find(|item| item.name == "Crollo dei mercati")
+            .unwrap();
+        assert_eq!(crash.shocks.len(), 1);
+        assert_eq!(crash.shocks[0].start_year, 5);
+        let job_loss = scenarios
+            .iter()
+            .find(|item| item.name == "Perdita del lavoro")
+            .unwrap();
+        assert_eq!(job_loss.shocks.len(), 1);
+        assert_eq!(job_loss.shocks[0].start_year, 4);
+        assert_eq!(job_loss.shocks[0].duration_years, Some(3));
+        let report = api
+            .scenario_compare(&ScenarioCompareRequest {
+                as_of: "2026-11-30".into(),
+                initial_capital: None,
+                base_income: None,
+                base_spending: None,
+                net_return_percent: None,
+                inflation_percent: None,
+                horizon_years: Some(20),
+                events: vec![],
+                scenario_a_id: None,
+                scenario_b_id: Some(crash.id.to_string()),
+                scenario_a: None,
+                scenario_b: None,
+                monte_carlo: None,
+            })
+            .unwrap();
+        assert_eq!(report.run_a.label, "Piano");
+        assert_eq!(report.run_b.label, "Crollo dei mercati");
+        assert_eq!(report.run_b.years.len(), 20);
+        assert_eq!(report.scenarios.len(), 2);
+        assert_eq!(report.presets.len(), 3);
+        assert!(report.run_b.totals.impact.minor < 0);
+        assert!(report.run_b.totals.final_capital.minor > 0);
+        assert_eq!(report.run_b.totals.depletion_year, None);
+    }
+
+    /// PIA-9 — salvataggio, modifica e cancellazione di uno scenario con
+    /// ritorno allo stato iniziale (via `snapshot_command`); il nome è
+    /// univoco senza distinguere maiuscole e minuscole.
+    #[test]
+    fn scenario_save_and_delete_round_trip() {
+        let mut api = empty_api();
+        let shock = ShockInputDto {
+            id: None,
+            kind: "income-loss".into(),
+            amount: Some("12000".into()),
+            pct: None,
+            start_year: 4,
+            duration_years: Some(3),
+            recovery_pct: None,
+            recovery_year: None,
+        };
+        let request = ScenarioSaveRequest {
+            id: None,
+            name: "Prova".into(),
+            note: Some("nota".into()),
+            shocks: vec![shock],
+        };
+        let list = api.scenario_save(&request).unwrap();
+        assert_eq!(list.scenarios.len(), 1);
+        assert_eq!(list.scenarios[0].name, "Prova");
+        assert_eq!(list.scenarios[0].shocks.len(), 1);
+        assert_eq!(
+            list.scenarios[0].shocks[0].amount.as_ref().unwrap().minor,
+            1_200_000
+        );
+        assert_eq!(list.presets.len(), 3);
+        let id = list.scenarios[0].id.clone();
+        let mut update = request.clone();
+        update.id = Some(id.clone());
+        update.name = "Prova due".into();
+        let updated = api.scenario_save(&update).unwrap();
+        assert_eq!(updated.scenarios.len(), 1);
+        assert_eq!(updated.scenarios[0].id, id);
+        assert_eq!(updated.scenarios[0].name, "Prova due");
+        // Nome duplicato (maiuscole/minuscole indifferenti) rifiutato.
+        let mut duplicate = request.clone();
+        duplicate.id = None;
+        duplicate.name = "PROVA DUE".into();
+        assert!(api.scenario_save(&duplicate).is_err());
+        // Nome vuoto e shock non valido rifiutati.
+        let mut invalid = request.clone();
+        invalid.name = "   ".into();
+        assert!(api.scenario_save(&invalid).is_err());
+        let mut invalid = request.clone();
+        invalid.name = "Altro".into();
+        invalid.shocks[0].amount = Some("0".into());
+        assert!(api.scenario_save(&invalid).is_err());
+        // Cancellazione con ritorno allo stato iniziale.
+        let deleted = api.scenario_delete(&ScenarioDeleteRequest { id }).unwrap();
+        assert!(deleted.scenarios.is_empty());
+        assert_eq!(api.store().scenarios().unwrap().len(), 0);
+        // Cancellazione di uno scenario inesistente.
+        assert!(api
+            .scenario_delete(&ScenarioDeleteRequest {
+                id: "scenario-inesistente".into(),
+            })
+            .is_err());
+    }
+
+    /// PIA-9 — al massimo 20 scenari salvati: il ventunesimo è rifiutato.
+    #[test]
+    fn scenario_save_rejects_twenty_first() {
+        let mut api = empty_api();
+        for index in 0..20 {
+            let list = api
+                .scenario_save(&ScenarioSaveRequest {
+                    id: None,
+                    name: format!("Scenario {index}"),
+                    note: None,
+                    shocks: vec![],
+                })
+                .unwrap();
+            assert_eq!(list.scenarios.len(), index + 1);
+        }
+        assert!(api
+            .scenario_save(&ScenarioSaveRequest {
+                id: None,
+                name: "Ventunesimo".into(),
+                note: None,
+                shocks: vec![],
+            })
+            .is_err());
+        assert_eq!(api.store().scenarios().unwrap().len(), 20);
+    }
+
+    /// PIA-9, E6 — configurazione FIRE per il confronto Monte Carlo
+    /// appaiato del golden E §3.5: età 40, indipendenza 54, finale 55,
+    /// 50 scenari, seme 7, quota azionaria 100 %, tasse e buffer zero.
+    fn scenario_mc_config() -> FireMonteCarloRequest {
+        let mut config = fire_config_with_pension();
+        config.current_age = 40;
+        config.independence_age = 54;
+        config.final_age = 55;
+        config.pension_monthly = "0".into();
+        config.buffer_years = 0;
+        config.equity_share_percent = "100".into();
+        config.cost_basis_percent = "100".into();
+        config.capital_gain_tax_percent = "0".into();
+        config.annual_wealth_tax_percent = "0".into();
+        config.withdrawal_fee_percent = "0".into();
+        config.pension_tax_percent = "0".into();
+        config.equity_volatility_percent = "0".into();
+        config.bond_volatility_percent = "0".into();
+        config.expected_equity_return_percent = "4".into();
+        config.expected_bond_return_percent = "4".into();
+        config.scenarios = 50;
+        config.seed = 7;
+        config
+    }
+
+    fn scenario_mc_request() -> ScenarioMonteCarloRequest {
+        ScenarioMonteCarloRequest {
+            scenarios: Some(50),
+            seed: Some(7),
+            equity_share_percent: Some("100".into()),
+            equity_volatility_percent: Some("0".into()),
+            bond_volatility_percent: Some("0".into()),
+            expected_equity_return_percent: None,
+            expected_bond_return_percent: None,
+        }
+    }
+
+    /// PIA-9 — il golden E §3.5 via API: con volatilità zero le due
+    /// mediane Monte Carlo coincidono con i finali deterministici entro
+    /// 1,00 € (stesso ponte del test in `fire.rs`, via API).
+    #[test]
+    fn scenario_monte_carlo_matches_golden_e_via_api() {
+        let mut api = empty_api();
+        api.set_fire_config(&scenario_mc_config()).unwrap();
+        let mut request = scenario_compare_request_for_test();
+        request.monte_carlo = Some(scenario_mc_request());
+        let report = api.scenario_compare(&request).unwrap();
+        let mc = report.monte_carlo.as_ref().unwrap();
+        assert_eq!(mc.scenarios, 50);
+        assert_eq!(mc.seed, 7);
+        assert_eq!(mc.mc_years, 15);
+        assert_eq!(mc.plan_horizon_years, 15);
+        let gap_a = (mc.run_a.p50_final_nominal.minor - 25_783_948).abs();
+        assert!(
+            gap_a <= 100,
+            "scarto MC-A/deterministico: {gap_a} centesimi"
+        );
+        let gap_b = (mc.run_b.p50_final_nominal.minor - 12_715_389).abs();
+        assert!(
+            gap_b <= 100,
+            "scarto MC-B/deterministico: {gap_b} centesimi"
+        );
+        assert_eq!(mc.run_a.success_probability_value, 1.0);
+        assert_eq!(mc.run_b.success_probability_value, 1.0);
+        let gap_delta = (mc.delta_p50_final_nominal.minor - (-13_068_559)).abs();
+        assert!(gap_delta <= 500, "scarto delta p50: {gap_delta} centesimi");
+    }
+
+    /// PIA-9, E6 — uno scostamento parametrico parziale (inflazione +3 pp
+    /// solo da t=5) è applicato al deterministico ma non al Monte Carlo,
+    /// e lo si dichiara in `missing`.
+    #[test]
+    fn scenario_partial_parametric_shift_is_declared_in_monte_carlo() {
+        let mut api = empty_api();
+        api.set_fire_config(&scenario_mc_config()).unwrap();
+        let mut request = scenario_compare_request_for_test();
+        request.scenario_b = Some(ScenarioInputDto {
+            id: None,
+            name: "Inflazione parziale".into(),
+            note: None,
+            shocks: vec![ShockInputDto {
+                id: None,
+                kind: "inflation-rise".into(),
+                amount: None,
+                pct: Some("3".into()),
+                start_year: 5,
+                duration_years: None,
+                recovery_pct: None,
+                recovery_year: None,
+            }],
+        });
+        request.monte_carlo = Some(scenario_mc_request());
+        let report = api.scenario_compare(&request).unwrap();
+        assert!(report.monte_carlo.is_some());
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("non copre tutto l'orizzonte")));
+        // Il deterministico applica lo scostamento: il finale di B è
+        // sotto il piano.
+        assert!(report.run_b.totals.final_capital.minor < report.run_a.totals.final_capital.minor);
     }
 }
