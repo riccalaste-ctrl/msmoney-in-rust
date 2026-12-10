@@ -54,6 +54,7 @@ import { Fire } from "./screens/Fire";
 import { Decumulation } from "./screens/Decumulation";
 import { MortgageSimulator } from "./screens/MortgageSimulator";
 import { LifeLine } from "./screens/LifeLine";
+import { Scenarios } from "./screens/Scenarios";
 import { AnnualTax } from "./screens/AnnualTax";
 import { Realized } from "./screens/Realized";
 import { Declaration } from "./screens/Declaration";
@@ -655,6 +656,7 @@ export function App({
               screen !== "debts" &&
               screen !== "mortgage-simulator" &&
               screen !== "lifeline" &&
+              screen !== "scenarios" &&
               screen !== "reconciliation" &&
               (screen !== "portfolio" ||
                 (current.section !== "positions" &&
@@ -742,6 +744,7 @@ export function App({
                 <MortgageSimulator {...screenProps} />
               )}
               {screen === "lifeline" && <LifeLine {...screenProps} />}
+              {screen === "scenarios" && <Scenarios {...screenProps} />}
               {screen === "tax" && <AnnualTax {...screenProps} />}
               {screen === "realized" && <Realized {...screenProps} />}
               {screen === "sell" && <SellSimulator {...screenProps} />}

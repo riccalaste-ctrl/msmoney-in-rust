@@ -40,6 +40,7 @@ export type ScreenId =
   | "decumulation"
   | "mortgage-simulator"
   | "lifeline"
+  | "scenarios"
   | "property"
   | "bond-ladder"
   | "settings";
@@ -124,6 +125,7 @@ const DEFAULT_LEAF: Record<ScreenId, string> = {
   decumulation: "decumulation",
   "mortgage-simulator": "mortgage-simulator",
   lifeline: "lifeline",
+  scenarios: "scenarios",
   property: "property",
   "bond-ladder": "bond-ladder",
   settings: "settings",
@@ -294,6 +296,7 @@ export function navigationModel(): NavigationModel {
     { id: "decumulation", label: it.nav.decumulation, screen: "decumulation", icon: "planning" },
     { id: "mortgage-simulator", label: it.nav.mortgageSimulator, screen: "mortgage-simulator", icon: "planning" },
     { id: "lifeline", label: it.nav.lifeLine, screen: "lifeline", icon: "planning" },
+    { id: "scenarios", label: it.nav.scenarios, screen: "scenarios", icon: "planning" },
     { id: "property", label: it.nav.property, screen: "property", icon: "wealth" },
     {
       id: "bond-ladder",
@@ -375,6 +378,7 @@ export function navigationModel(): NavigationModel {
           "decumulation",
           "mortgage-simulator",
           "lifeline",
+          "scenarios",
           "property",
           "bond-ladder",
         ]),

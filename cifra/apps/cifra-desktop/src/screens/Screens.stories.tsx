@@ -25,6 +25,7 @@ import { CreditsPreview } from "./Credits";
 import { DecumulationPreview } from "./Decumulation";
 import { MortgageSimulatorPreview } from "./MortgageSimulator";
 import { LifeLinePreview } from "./LifeLine";
+import { ScenariosPreview } from "./Scenarios";
 import {
   DECUMULATION_DEPLETION,
   DECUMULATION_EMPTY,
@@ -44,6 +45,11 @@ import {
   LIFELINE_GOLDEN_A,
   LIFELINE_VUOTO,
 } from "./LifeLineFixtures";
+import {
+  SCENARIO_CROLLO,
+  SCENARIO_GOLDEN_A,
+  SCENARIO_VUOTO,
+} from "./ScenariosFixtures";
 import { ProfilePreview } from "./Profile";
 import { RebalancePreview } from "./Rebalance";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
@@ -166,6 +172,7 @@ export const Pianificazione = screenStory("planning");
 export const Decumulo = screenStory("decumulation");
 export const SimulatoreMutui = screenStory("mortgage-simulator");
 export const LineaVita = screenStory("lifeline");
+export const Scenari = screenStory("scenarios");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3779,6 +3786,19 @@ export const LineaVitaAzzeramento = () => (
   <LifeLinePreview data={LIFELINE_AZZERAMENTO} />
 );
 export const LineaVitaVuota = () => <LifeLinePreview data={LIFELINE_VUOTO} />;
+
+/**
+ * Scenari «e se…» demo: golden A §3.1 della preparazione PIA-9 (tre shock
+ * sul piano del golden A PIA-8: perdita di reddito −12.000 €/anno da t=5
+ * per 3 anni, crollo −20 % a t=6 con recupero +50 % a t=8, inflazione +2 pp
+ * da t=1: finale 127.153,89 € contro piano 257.839,48 €, impatto
+ * −130.685,59 €, interazione +0,02 €); golden B (crollo −30 % a t=5 con
+ * recupero +40 % a t=7 su base senza eventi: finale 553.078,47 €, impatto
+ * −80.155,32 €); archivio vuoto (nessuno scenario salvato).
+ */
+export const ScenariPieni = () => <ScenariosPreview data={SCENARIO_GOLDEN_A} />;
+export const ScenariCrollo = () => <ScenariosPreview data={SCENARIO_CROLLO} />;
+export const ScenariVuoti = () => <ScenariosPreview data={SCENARIO_VUOTO} />;
 
 /**
  * Profilo demo: risposte del golden DOMAIN §21.1 sul portafoglio demo
