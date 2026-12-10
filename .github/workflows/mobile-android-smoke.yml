@@ -48,8 +48,17 @@ jobs:
       - name: Installa Bun
         uses: oven-sh/setup-bun@v2
 
+      - name: Cache di tauri-cli
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin
+          key: tauri-cli-2.13.0
+
       - name: Installa tauri-cli 2.13.0
-        run: cargo install tauri-cli --version "=2.13.0" --locked
+        run: |
+          if ! cargo tauri --version 2>/dev/null | grep -q "2.13.0"; then
+            cargo install tauri-cli --version "=2.13.0" --locked
+          fi
 
       - name: Dipendenze front-end (desktop)
         working-directory: cifra/apps/cifra-desktop
@@ -62,6 +71,16 @@ jobs:
       - name: Build APK debug x86_64
         working-directory: cifra/apps/cifra-mobile
         run: cargo tauri android build --apk --debug --target x86_64
+
+      - name: Libera spazio per l'immagine dell'emulatore
+        run: |
+          df -h /
+          # Dopo la build NDK, Gradle e target Rust non servono più: l'APK è già
+          # in gen/android/app/build. L'immagine Android 34 richiede ~2 GB.
+          rm -rf /usr/local/lib/android/sdk/ndk/27.0.12077973
+          rm -rf ~/.gradle/caches
+          rm -rf cifra/apps/cifra-mobile/src-tauri/target
+          df -h /
 
       - name: Abilita KVM
         run: |
@@ -82,17 +101,36 @@ jobs:
             echo "APK: $APK"
             test -n "$APK"
             adb install -r "$APK"
+            adb logcat -c
             adb shell monkey -p it.cifra.mobile -c android.intent.category.LAUNCHER 1
             sleep 25
             PID="$(adb shell pidof it.cifra.mobile | tr -d '\r')"
             echo "PID: $PID"
             test -n "$PID"
-            adb exec-out screencap -p > "$RUNNER_TEMP/cifra-android.png"
+            adb exec-out screencap -p > cifra-android-avvio.png
 
-      - name: Pubblica lo screenshot
+            # Round-trip reale dentro l'app: stessi comandi Tauri della schermata
+            # "Scambio dati", chiamati via Chrome DevTools Protocol.
+            SOCKET="$(adb shell cat /proc/net/unix | grep -o 'webview_devtools_remote_[0-9]*' | head -n 1 | tr -d '\r')"
+            echo "WebView: $SOCKET"
+            test -n "$SOCKET"
+            adb forward tcp:9222 localabstract:$SOCKET
+            bun run cifra/apps/cifra-mobile/scripts/android-roundtrip.mjs
+            adb exec-out screencap -p > cifra-android-dati.png
+
+            adb logcat -d > logcat.txt
+            if grep -E "FATAL EXCEPTION|AndroidRuntime: Process: it.cifra.mobile" logcat.txt; then
+              echo "Crash rilevato nel logcat"; exit 1
+            fi
+            echo "Logcat senza crash"
+
+      - name: Pubblica screenshot e logcat
         uses: actions/upload-artifact@v4
         with:
-          name: cifra-android-avvio
-          path: ${{ runner.temp }}/cifra-android.png
+          name: cifra-android-prova
+          path: |
+            cifra-android-avvio.png
+            cifra-android-dati.png
+            logcat.txt
           if-no-files-found: error
           retention-days: 7
