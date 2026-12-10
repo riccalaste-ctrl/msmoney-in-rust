@@ -1,4 +1,5 @@
 import { getLocale, localeTag, type Locale } from "./i18n";
+import { getDateStyle, getNumberStyle, numberLocale, type DateStyle, type NumberStyle } from "./preferences";
 
 const NBSP = /\u00a0/g;
 
@@ -34,12 +35,13 @@ function currencyDigits(currency: string, locale: Locale): number {
 /** Importo in minor unit formattato con Intl nella lingua attiva. */
 export function formatMoney(minor: number, currency: string, locale: Locale = getLocale()): string {
   try {
+    const tag = numberLocale(locale);
     const digits = currencyDigits(currency, locale);
     const amount = minor / 10 ** digits;
-    const key = `${locale}:${currency}:${digits}`;
+    const key = `${tag}:${currency}:${digits}`;
     let formatter = moneyFormatCache.get(key);
     if (!formatter) {
-      formatter = new Intl.NumberFormat(localeTag(locale), {
+      formatter = new Intl.NumberFormat(tag, {
         style: "currency",
         currency,
         minimumFractionDigits: digits,
@@ -57,15 +59,18 @@ export function formatMoney(minor: number, currency: string, locale: Locale = ge
 }
 
 /** Numero con separatori locali; `digits` limita i decimali. */
-export function formatNumber(
+/** Come `formatNumber`, con il formato scelto dal chiamante (anteprime). */
+export function formatNumberWith(
   value: number,
+  style: NumberStyle,
   locale: Locale = getLocale(),
   digits = 2,
 ): string {
-  const key = `${locale}:${digits}`;
+  const tag = numberLocale(locale, style);
+  const key = `${tag}:${digits}`;
   let formatter = numberFormatCache.get(key);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(localeTag(locale), {
+    formatter = new Intl.NumberFormat(tag, {
       minimumFractionDigits: 0,
       maximumFractionDigits: digits,
       useGrouping: true,
@@ -73,6 +78,14 @@ export function formatNumber(
     numberFormatCache.set(key, formatter);
   }
   return normalized(formatter.format(value));
+}
+
+export function formatNumber(
+  value: number,
+  locale: Locale = getLocale(),
+  digits = 2,
+): string {
+  return formatNumberWith(value, getNumberStyle(), locale, digits);
 }
 
 /** Interpreta un numero italiano o inglese senza perdere i decimali. */
@@ -109,7 +122,7 @@ export function formatCurrencyText(
   if (value === null) return text;
   try {
     return normalized(
-      new Intl.NumberFormat(localeTag(locale), {
+      new Intl.NumberFormat(numberLocale(locale), {
         style: "currency",
         currency,
         minimumFractionDigits: 2,
@@ -162,10 +175,32 @@ function utcDate(text: string): Date | null {
   return date;
 }
 
-/** Data gg/mm/aaaa (it) o MM/DD/YYYY (en), sempre con Intl. */
+/** Data secondo la preferenza scelta (IMP-5): gg/mm/aaaa, ISO o in lettere. */
 export function formatDate(text: string, locale: Locale = getLocale()): string {
+  return formatDateWith(text, getDateStyle(), locale);
+}
+
+/** Come `formatDate`, con lo stile scelto dal chiamante (anteprime). */
+export function formatDateWith(text: string, style: DateStyle, locale: Locale = getLocale()): string {
   const date = utcDate(text);
   if (!date) return text;
+  if (style === "iso") {
+    const iso = utcDate(text);
+    if (!iso) return text;
+    const month = String(iso.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(iso.getUTCDate()).padStart(2, "0");
+    return `${iso.getUTCFullYear()}-${month}-${day}`;
+  }
+  if (style === "long") {
+    return normalized(
+      new Intl.DateTimeFormat(localeTag(locale), {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(date),
+    );
+  }
   const key = `${locale}:date`;
   let formatter = dateFormatCache.get(key);
   if (!formatter) {

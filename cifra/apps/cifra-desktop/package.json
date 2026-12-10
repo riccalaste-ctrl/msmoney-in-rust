@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "sbom": "node scripts/generate-sbom.mjs",
     "build": "tsc -b && vite build",
     "test": "bun test src",
     "preview": "vite preview",

@@ -39,6 +39,7 @@ Regole: mai `#000000` né `#FFFFFF` come sfondo di pagina; positivo/negativo **s
 - Nota: Inter, Roboto, Plus Jakarta Sans e DM Sans sono scelte ormai onnipresenti nelle UI generate da IA: evitarle è parte dell'identità.
 - Scala (px, rapporto ~1.2): 11 · 12 · 13 · 14 (base) · 16 · 20 · 24 · 32 · 44. Interlinea 1.4 testo, 1.15 cifre-eroe. In CSS sono token: `--fs-11…--fs-44`, `--line-body`, `--line-figure`, `--measure-ch` (68 caratteri). Un componente non scrive dimensioni tipografiche in px.
 - Allineamento: importi sempre **a destra**, stessa lunghezza decimali per colonna, simbolo valuta in colonna dedicata o suffisso fisso.
+- **Dimensione del testo (IMP-5):** le pagine usano misure fisse in px, quindi la scala non passa dai token `--fs-*`: `html[data-text-size="large"] body { zoom: 1.08 }` e `html[data-text-size="xlarge"] body { zoom: 1.16 }` ingrandiscono tutta l'interfaccia senza lasciare aree fuori scala. `normal` non scrive l'attributo, quindi i riferimenti visivi non cambiano. La scelta vale subito, resta su questo dispositivo e non entra nell'archivio.
 
 ## 4. Token — spazio, forma, profondità, movimento
 - **Spaziatura:** base 4 px → `1:4 2:8 3:12 4:16 5:24 6:32 7:48`, come token `--space-1…--space-7`. Gap comoda 16 px / compatta 12 px. Anche margini, padding e gap usano questi token: restano in px solo i punti di rottura `@media`.
@@ -124,6 +125,9 @@ Griglia stile foglio di calcolo: celle modificabili in linea, **virtualizzata** 
 - **Command Palette** (`Ctrl+K`): registra un movimento, cerca beneficiario/titolo, salta a conto/pagina, esegui azioni. Navigabile solo da tastiera.
 - **Privacy Mode** (icona occhio, `Ctrl+Shift+P`): cifre offuscate; l'offuscamento è applicato ai dati della vista, non solo con blur CSS.
 - **Formati italiani:** `1.234,56 €`, date `gg/mm/aaaa`, percentuali `12,3 %`; tutti i testi in file di traduzione (`i18n`) dal giorno 1, mai stringhe nel JSX; formattazione tramite `Intl`.
+- **Formati scelti (IMP-5):** data `gg/mm/aaaa` · `aaaa-mm-gg` · in lettere, numeri `1.234,56` · `1,234.56`. Le preferenze vivono in `src/lib/preferences.ts` (chiavi `cifra.textSize`, `cifra.dateStyle`, `cifra.numberStyle`, come `cifra.theme` e `cifra.density`) e `formatDate`/`formatNumber` le leggono; le varianti pure `formatDateWith`/`formatNumberWith` servono all'anteprima della pagina Aspetto.
+- **Scorciatoie (IMP-6):** registro in `src/lib/shortcuts.ts` con le sole azioni che esistono (`Ctrl+K` palette, `Ctrl+Shift+P` Privacy Mode, `Ctrl+Shift+T` tema, `Ctrl+Shift+D` densità), tasti normalizzati `Ctrl+Shift+X`, cattura in fase di cattura con `stopPropagation` (mentre si registra non parte l'azione vecchia), conflitti rifiutati prima di salvare.
+- **Informazioni (IMP-7):** la cifra-eroe è la versione del manifest; licenze e distinta base vengono da `src/generated/sbom.json`, rigenerato da `Cargo.lock`, `package.json` e cache Cargo con `bun run sbom`. La pagina dichiara i componenti senza licenza nella cache invece di indovinarli.
 - **Stati vuoti, di caricamento, di errore:** progettati per ogni vista con testo utile e progresso reale dove disponibile; niente shimmer decorativo o spinner senza spiegazione.
 - **Tono dei testi:** asciutto, preciso, senza esclamazioni né gergo; ogni messaggio d'errore dice cosa è successo e cosa fare.
 

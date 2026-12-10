@@ -70,6 +70,10 @@ import { SearchPreview } from "./Search";
 import { BacktestPreview } from "./Backtest";
 import { CurrencyPreview } from "./Currency";
 import { NetworkPreview } from "./Network";
+import { Appearance } from "./Appearance";
+import { Shortcuts } from "./Shortcuts";
+import { About } from "./About";
+import { DEFAULT_SHORTCUTS } from "../lib/shortcuts";
 import { RETE_PIENA } from "./NetworkFixtures";
 import { CAMBI_PIENO } from "./CurrencyFixtures";
 import { PROVA_STORICA } from "./BacktestFixtures";
@@ -228,6 +232,9 @@ export const SpeseDetraibili = screenStory("deductible");
 export const ProvaSullaStoria = screenStory("backtest");
 export const Cambi = screenStory("currency");
 export const Rete = screenStory("network");
+export const Aspetto = screenStory("appearance");
+export const Scorciatoie = screenStory("shortcuts");
+export const Informazioni = screenStory("about");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3938,6 +3945,33 @@ export const ProvaSullaStoriaPiena = () => <BacktestPreview data={PROVA_STORICA}
 export const CambiPieno = () => <CurrencyPreview data={CAMBI_PIENO} />;
 
 export const RetePiena = () => <NetworkPreview data={RETE_PIENA} />;
+
+/** Aspetto con scelte diverse dal predefinito: data ISO, numeri inglesi, testo grande. */
+export const AspettoAnteprima = () => (
+  <Appearance
+    theme="dark"
+    onTheme={() => {}}
+    density="compact"
+    onDensity={() => {}}
+    textSize="large"
+    onTextSize={() => {}}
+    dateStyle="iso"
+    onDateStyle={() => {}}
+    numberStyle="en"
+    onNumberStyle={() => {}}
+    locale="it"
+  />
+);
+
+/** Scorciatoie con un tasto cambiato: il registro mostra la personalizzazione. */
+export const ScorciatoieModificate = () => (
+  <Shortcuts
+    shortcuts={{ ...DEFAULT_SHORTCUTS, theme: "Ctrl+Shift+Y" }}
+    onShortcuts={() => {}}
+  />
+);
+
+export const InformazioniScheda = () => <About />;
 
 export const SpeseDetraibiliVuote = () => <DeductiblePreview data={DEDUCIBILI_VUOTO} />;
 

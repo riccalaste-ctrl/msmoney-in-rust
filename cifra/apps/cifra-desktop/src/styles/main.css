@@ -136,6 +136,17 @@
   --row-h: 28px;
 }
 
+/* Dimensione del testo (IMP-5): le pagine usano misure fisse in px, quindi la
+   scala si applica al corpo con `zoom`. `normal` non scrive l'attributo e
+   resta esattamente com'era. */
+html[data-text-size="large"] body {
+  zoom: 1.08;
+}
+
+html[data-text-size="xlarge"] body {
+  zoom: 1.16;
+}
+
 * {
   box-sizing: border-box;
 }

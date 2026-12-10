@@ -151,5 +151,8 @@ La sezione **Rete e provider** (IMP-4, divisione Impostazioni) legge i consensi 
 ## 11. Import
 Pipeline: file → **profilo banca** (mappatura colonne, formati data/importo, segni) → normalizzazione → **deduplica** (hash su data+importo+descrizione normalizzata+conto, finestra tollerante) → **proposte di categorizzazione** (regole utente, deterministiche, spiegabili) → anteprima → conferma → `import_batch` annullabile come blocco. Riconciliazione con estratto conto (stato `reconciled`).
 
+## 11bis. Preferenze di lettura e distinta dei componenti
+Tema, densità, dimensione del testo, formato di date e numeri e tasti delle scorciatoie sono **preferenze del dispositivo**: stanno in `localStorage` con il prefisso `cifra.` (mai nell'archivio cifrato) e i moduli `src/lib/preferences.ts` e `src/lib/shortcuts.ts` sono l'unico punto che le legge, le valida e le salva. `formatDate`/`formatNumber` consultano la preferenza, quindi ogni pagina segue la scelta senza cablare formati. La distinta dei componenti (`src/generated/sbom.json`) si rigenera dai file del progetto con `bun run sbom` (`scripts/generate-sbom.mjs`: `Cargo.lock`, `package.json`, licenze dalla cache Cargo): nessun elenco scritto a mano, nessuna rete, e i componenti senza licenza nella cache sono dichiarati come tali.
+
 ## 12. Qualità e CI
 `fmt` · `clippy -D warnings` · `nextest` · `cargo deny` · `cargo audit` · controllo grafo dipendenze (no `legacy`) · binding TypeScript aggiornati · `vitest` · Playwright (visivo + a11y) · benchmark con soglie bloccanti (`benchmark-core`, `benchmark-ui`) · build installer firmato (a Gate L).

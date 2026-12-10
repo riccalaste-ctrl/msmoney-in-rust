@@ -75,6 +75,9 @@ export const screenStories = [
   "schermate--prova-sulla-storia",
   "schermate--cambi",
   "schermate--rete",
+  "schermate--aspetto",
+  "schermate--scorciatoie",
+  "schermate--informazioni",
   "schermate--impostazioni",
 ] as const;
 
@@ -192,6 +195,9 @@ export const allStories = [
   "schermate--spese-detraibili-vuote",
   "schermate--prova-sulla-storia-piena",
   "schermate--cambi-pieno",
+  "schermate--aspetto-anteprima",
+  "schermate--scorciatoie-modificate",
+  "schermate--informazioni-scheda",
   "schermate--profilo-pieno",
   "schermate--profilo-vuoto",
   "schermate--ribilanciamento-pieno",

@@ -36,6 +36,9 @@ import { Chronology } from "./screens/Chronology";
 import { Backtest } from "./screens/Backtest";
 import { Currency } from "./screens/Currency";
 import { Network } from "./screens/Network";
+import { Appearance } from "./screens/Appearance";
+import { Shortcuts } from "./screens/Shortcuts";
+import { About } from "./screens/About";
 import { Deductible } from "./screens/Deductible";
 import { TaxDeadlines } from "./screens/TaxDeadlines";
 import { TaxRules } from "./screens/TaxRules";
@@ -85,6 +88,27 @@ import { Settings } from "./screens/Settings";
 import { Import as ImportScreen } from "./screens/Import";
 
 export type { ScreenId, ScreenSection } from "./lib/navigation";
+import {
+  applyTextSize,
+  readDateStyle,
+  readDensity,
+  readNumberStyle,
+  readTextSize,
+  readTheme,
+  savePreference,
+  setDateStyle,
+  setNumberStyle,
+  type DateStyle,
+  type NumberStyle,
+  type TextSize,
+} from "./lib/preferences";
+import {
+  matchesCombo,
+  readShortcuts,
+  saveShortcuts,
+  type ShortcutMap,
+} from "./lib/shortcuts";
+
 export type Theme = "light" | "dark" | "system";
 export type Density = "comfortable" | "compact";
 
@@ -106,6 +130,14 @@ export interface ScreenProps {
   onLock: () => void;
   locale: Locale;
   onLocale: (locale: Locale) => void;
+  textSize: TextSize;
+  onTextSize: (size: TextSize) => void;
+  dateStyle: DateStyle;
+  onDateStyle: (style: DateStyle) => void;
+  numberStyle: NumberStyle;
+  onNumberStyle: (style: NumberStyle) => void;
+  shortcuts: ShortcutMap;
+  onShortcuts: (map: ShortcutMap) => void;
 }
 
 export interface AppProps {
@@ -123,15 +155,6 @@ const defaultSecurity: SecurityStateDto = {
   password_min_length: 8,
   encrypted: true,
 };
-
-function readTheme(): Theme {
-  const stored = localStorage.getItem("cifra.theme");
-  return stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
-}
-
-function readDensity(): Density {
-  return localStorage.getItem("cifra.density") === "compact" ? "compact" : "comfortable";
-}
 
 export function App({
   initialScreen = "overview",
@@ -163,6 +186,10 @@ export function App({
   const [theme, setTheme] = useState<Theme>(() => initialTheme ?? readTheme());
   const [density, setDensity] = useState<Density>(() => initialDensity ?? readDensity());
   const [locale, setLocaleState] = useState<Locale>(readLocale);
+  const [textSize, setTextSizeState] = useState<TextSize>(readTextSize);
+  const [dateStyle, setDateStyleState] = useState<DateStyle>(readDateStyle);
+  const [numberStyle, setNumberStyleState] = useState<NumberStyle>(readNumberStyle);
+  const [shortcuts, setShortcutsState] = useState<ShortcutMap>(readShortcuts);
   const { leaves, divisions } = useMemo(navigationModel, [locale]);
   const current: NavigationLeaf = leaves.find((entry) => entry.id === leafId) ?? leaves[0]!;
   const activeDivision: Division =
@@ -174,6 +201,11 @@ export function App({
   }, []);
   const openScreen = useCallback((next: ScreenId) => {
     setLeafId(defaultLeafFor(next));
+  }, []);
+
+  const handleShortcuts = useCallback((map: ShortcutMap) => {
+    saveShortcuts(map);
+    setShortcutsState(map);
   }, []);
 
   const handleLocale = useCallback((value: Locale) => {
@@ -275,7 +307,7 @@ export function App({
           : "light"
         : value;
     document.documentElement.dataset.theme = resolved;
-    localStorage.setItem("cifra.theme", value);
+    savePreference("theme", value);
   }, []);
 
   useEffect(() => {
@@ -288,23 +320,51 @@ export function App({
 
   useEffect(() => {
     document.documentElement.dataset.density = density;
-    localStorage.setItem("cifra.density", density);
+    savePreference("density", density);
   }, [density]);
 
   useEffect(() => {
+    applyTextSize(textSize);
+    savePreference("textSize", textSize);
+  }, [textSize]);
+
+  useEffect(() => {
+    setDateStyle(dateStyle);
+    savePreference("dateStyle", dateStyle);
+    // Il formato dei numeri e delle date cambia le cifre già in pagina: il
+    // cambio di stato forza il render della schermata attiva.
+  }, [dateStyle]);
+
+  useEffect(() => {
+    setNumberStyle(numberStyle);
+    savePreference("numberStyle", numberStyle);
+  }, [numberStyle]);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      if (matchesCombo(event, shortcuts.palette)) {
         event.preventDefault();
         setPaletteOpen((open) => !open);
+        return;
       }
-      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "p") {
+      if (matchesCombo(event, shortcuts.privacy)) {
         event.preventDefault();
         handlePrivacy(!privacy);
+        return;
+      }
+      if (matchesCombo(event, shortcuts.theme)) {
+        event.preventDefault();
+        setTheme(theme === "dark" ? "light" : "dark");
+        return;
+      }
+      if (matchesCombo(event, shortcuts.density)) {
+        event.preventDefault();
+        setDensity(density === "compact" ? "comfortable" : "compact");
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [handlePrivacy, privacy]);
+  }, [handlePrivacy, privacy, shortcuts, theme, density]);
 
   const periods = bundle.periods;
   const latestWithData = periods.findIndex((entry) => entry.ledger.length > 0);
@@ -450,6 +510,14 @@ export function App({
     onLock: () => void handleLock(),
     locale,
     onLocale: handleLocale,
+    textSize,
+    onTextSize: setTextSizeState,
+    dateStyle,
+    onDateStyle: setDateStyleState,
+    numberStyle,
+    onNumberStyle: setNumberStyleState,
+    shortcuts,
+    onShortcuts: handleShortcuts,
   };
 
   return (
@@ -686,6 +754,9 @@ export function App({
               screen !== "backtest" &&
               screen !== "currency" &&
               screen !== "network" &&
+              screen !== "appearance" &&
+              screen !== "shortcuts" &&
+              screen !== "about" &&
               screen !== "reconciliation" &&
               (screen !== "portfolio" ||
                 (current.section !== "positions" &&
@@ -795,6 +866,9 @@ export function App({
               {screen === "settings" && <Settings {...screenProps} />}
               {screen === "currency" && <Currency {...screenProps} />}
               {screen === "network" && <Network {...screenProps} />}
+              {screen === "appearance" && <Appearance {...screenProps} />}
+              {screen === "shortcuts" && <Shortcuts {...screenProps} />}
+              {screen === "about" && <About {...screenProps} />}
             </div>
           </div>
         </main>

@@ -61,6 +61,9 @@ export default defineConfig({
         /costi\.spec\.ts/,
         /prova-storia\.spec\.ts/,
         /cambi\.spec\.ts/,
+        /aspetto\.spec\.ts/,
+        /scorciatoie\.spec\.ts/,
+        /informazioni\.spec\.ts/,
         /profilo\.spec\.ts/,
         /ribilanciamento\.spec\.ts/,
         /patrimonio\.spec\.ts/,
@@ -374,6 +377,24 @@ export default defineConfig({
       // Le valute leggono soltanto il dataset incorporato: nessuna rete.
       name: "currency",
       testMatch: /cambi\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Aspetto legge e scrive solo preferenze locali: nessun archivio.
+      name: "appearance",
+      testMatch: /aspetto\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Le scorciatoie cambiano tema e densità: nessuna mutazione d'archivio.
+      name: "shortcuts",
+      testMatch: /scorciatoie\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Informazioni legge l'SBOM versionato: nessuna rete, nessun archivio.
+      name: "about",
+      testMatch: /informazioni\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {

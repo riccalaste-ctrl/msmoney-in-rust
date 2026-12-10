@@ -73,6 +73,9 @@ const readySelectors: Record<string, string> = {
   "schermate--prova-sulla-storia": '[data-backtest-ready="1"]',
   "schermate--cambi": '[data-currency-ready="1"]',
   "schermate--rete": '[data-network-ready="1"]',
+  "schermate--aspetto": '[data-appearance-ready="1"]',
+  "schermate--scorciatoie": '[data-shortcut-status="1"]',
+  "schermate--informazioni": '[data-about-version]',
 };
 
 async function openStory(
