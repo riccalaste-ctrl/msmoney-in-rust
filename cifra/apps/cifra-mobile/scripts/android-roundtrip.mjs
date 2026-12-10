@@ -71,42 +71,9 @@ async function evaluate(expression) {
 
 const roundTrip = await evaluate(`(async () => {
   const invoke = window.__TAURI_INTERNALS__.invoke;
+  // Primo avvio sull'emulatore: "unlock" crea l'archivio e i dati dimostrativi.
+  const bundle = await invoke("unlock", { password: "${PASSWORD}" });
   const folder = await invoke("default_data_dir");
-  let bundle = null;
-  try {
-    await invoke("first_run_start", { request: { folder, password: "${PASSWORD}" } });
-  } catch (error) {
-    // Archivio già creato in un avvio precedente: si procede con lo sblocco.
-  }
-  try {
-    bundle = await invoke("first_run_finish", {
-      request: { base_currency: "EUR", account_name: "Conto CI", account_kind: "asset" },
-    });
-  } catch (error) {
-    bundle = await invoke("unlock", { password: "${PASSWORD}" });
-  }
-  const account = bundle.accounts.find((item) => item.kind === "asset") ?? bundle.accounts[0];
-  const category = bundle.categories.find((item) => item.kind === "expense") ?? bundle.categories[0];
-  if (!account) throw new Error("nessun conto creato dal primo avvio");
-  if (!category) throw new Error("nessuna categoria disponibile");
-  const moves = [
-    { day: "2026-12-01", amount: 125000, memo: "Stipendio di prova" },
-    { day: "2026-12-02", amount: -3499, memo: "Spesa di prova" },
-    { day: "2026-12-03", amount: -720, memo: "Caffè di prova" },
-  ];
-  for (const move of moves) {
-    bundle = await invoke("add_transaction", {
-      input: {
-        date: move.day,
-        amount_minor: move.amount,
-        account_id: account.id,
-        category_id: category.id,
-        memo: move.memo,
-        payee: "CI",
-        splits: [],
-      },
-    });
-  }
   const before = { accounts: bundle.state.accounts, entries: bundle.state.entries };
   const exported = await invoke("exchange_export");
   const header = atob(exported.content_base64.slice(0, 32));
