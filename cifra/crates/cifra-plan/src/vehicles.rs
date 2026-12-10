@@ -615,8 +615,16 @@ mod tests {
                 let rebuilt = rate.to_decimal() * years;
                 let diff = (rebuilt - good.depreciation.to_decimal()).abs();
                 // Il tasso è arrotondato al centesimo: l'errore su
-                // tasso × anni è al massimo 0,005 € per anno.
-                let bound = years * Decimal::new(5, 3);
+                // tasso × anni è al massimo 0,005 € per anno. A un
+                // pareggio esatto di mezzo centesimo (tasso esatto
+                // 8632,075 €/anno, 705 giorni: il quoziente Decimal a
+                // 28 cifre è 8632,07499… → 8632,07) la differenza è
+                // uguale al limite in aritmetica esatta: Decimal può
+                // spostare l'ultima cifra e far fallire il confronto,
+                // quindi si aggiunge 1e-8 €, un milionesimo di
+                // centesimo, solo per il rumore di rappresentazione.
+                // Stesso limite già corretto in credits.rs (PAT-8).
+                let bound = years * Decimal::new(5, 3) + Decimal::new(1, 8);
                 prop_assert!(diff <= bound, "tasso × anni = {rebuilt}");
             }
             prop_assert_eq!(
