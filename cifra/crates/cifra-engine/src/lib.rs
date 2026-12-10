@@ -191,6 +191,66 @@ pub fn net_worth_history(
     Ok(points)
 }
 
+/// Stato patrimoniale a una data con confronto alla fine dell'anno precedente (ARC-1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NetWorthReport {
+    pub as_of: NaiveDate,
+    pub current: NetWorth,
+    pub previous: NetWorth,
+    /// Quote delle voci sull'attività corrente, in percentuale (0..100); assenti se l'attività è zero.
+    pub liquid_share: Option<Decimal>,
+    pub invested_share: Option<Decimal>,
+    pub other_share: Option<Decimal>,
+    pub net_delta: Money,
+    /// Variazione del patrimonio netto in percentuale; assente se il netto precedente è zero.
+    pub net_delta_pct: Option<Decimal>,
+}
+
+fn net_worth_share(part: Money, total: Money) -> Option<Decimal> {
+    if total.is_zero() {
+        None
+    } else {
+        Some(Decimal::from(part.minor()) * Decimal::from(100) / Decimal::from(total.minor()))
+    }
+}
+
+/// Stato patrimoniale a `as_of` confrontato con la fine dell'anno precedente.
+/// La variazione del netto non è mai eguagliata al saldo del periodo:
+/// comprende rivalutazioni, apporti e movimenti non economici; il report la
+/// mostra e la scompone, non la eguaglia al risparmio.
+pub fn net_worth_report(
+    store: &Store,
+    as_of: NaiveDate,
+    base: Currency,
+) -> Result<NetWorthReport, EngineError> {
+    let current = net_worth(store, as_of, base)?;
+    let previous_date = NaiveDate::from_ymd_opt(as_of.year() - 1, 12, 31)
+        .ok_or_else(|| EngineError::Invalid("fine anno precedente".into()))?;
+    let previous = net_worth(store, previous_date, base)?;
+    let net_delta = current.net.checked_sub(previous.net)?;
+    let net_delta_pct = if previous.net.is_zero() {
+        None
+    } else {
+        Some(
+            Decimal::from(net_delta.minor()) * Decimal::from(100)
+                / Decimal::from(previous.net.minor()),
+        )
+    };
+    let liquid_share = net_worth_share(current.liquid, current.assets);
+    let invested_share = net_worth_share(current.invested, current.assets);
+    let other_share = net_worth_share(current.other_assets, current.assets);
+    Ok(NetWorthReport {
+        as_of,
+        current,
+        previous,
+        liquid_share,
+        invested_share,
+        other_share,
+        net_delta,
+        net_delta_pct,
+    })
+}
+
 // ---------------------------------------------------------------------------
 // Rendiconti
 // ---------------------------------------------------------------------------
@@ -6113,6 +6173,56 @@ mod tests {
         let worth = net_worth(&f.store, date(2025, 12, 31), Currency::EUR).unwrap();
         assert_eq!(worth.net.minor(), 2040000);
         assert_eq!(worth.liquid.minor(), 2040000);
+    }
+
+    #[test]
+    fn net_worth_report_compares_with_previous_year_end() {
+        // Fixture: +1.700,00 € al mese per 12 mesi nel 2025, nessun
+        // movimento nel 2026: a metà 2026 il netto è lo stesso di fine 2025.
+        let f = fixture();
+        let report = net_worth_report(&f.store, date(2026, 6, 30), Currency::EUR).unwrap();
+        assert_eq!(report.previous.as_of, date(2025, 12, 31));
+        assert_eq!(report.current.liquid.minor(), 2040000);
+        assert_eq!(report.previous.liquid.minor(), 2040000);
+        assert_eq!(report.current.net.minor(), 2040000);
+        assert_eq!(report.net_delta.minor(), 0);
+        assert_eq!(report.net_delta_pct, Some(Decimal::ZERO));
+        assert_eq!(report.liquid_share, Some(Decimal::from(100)));
+        assert_eq!(report.invested_share, Some(Decimal::ZERO));
+        assert_eq!(report.other_share, Some(Decimal::ZERO));
+    }
+
+    #[test]
+    fn net_worth_report_delta_follows_new_movements() {
+        let mut f = fixture();
+        // Apporto di 5.000,00 € nel marzo 2026: cambia solo la data corrente.
+        let entry = JournalEntry::transfer(
+            date(2026, 3, 1),
+            f.bank,
+            f.salary,
+            Money::from_minor(500000, Currency::EUR),
+            "Apporto",
+        )
+        .unwrap();
+        f.store.insert_entry(&entry).unwrap();
+        let report = net_worth_report(&f.store, date(2026, 6, 30), Currency::EUR).unwrap();
+        assert_eq!(report.current.liquid.minor(), 2540000);
+        assert_eq!(report.previous.liquid.minor(), 2040000);
+        assert_eq!(report.net_delta.minor(), 500000);
+        assert_eq!(report.liquid_share, Some(Decimal::from(100)));
+    }
+
+    #[test]
+    fn net_worth_report_is_empty_without_accounts() {
+        let store = Store::in_memory(SecretKey::from_bytes([1_u8; 32])).unwrap();
+        let report = net_worth_report(&store, date(2026, 12, 31), Currency::EUR).unwrap();
+        assert_eq!(report.current.net.minor(), 0);
+        assert_eq!(report.previous.net.minor(), 0);
+        assert_eq!(report.liquid_share, None);
+        assert_eq!(report.invested_share, None);
+        assert_eq!(report.other_share, None);
+        assert_eq!(report.net_delta.minor(), 0);
+        assert_eq!(report.net_delta_pct, None);
     }
 
     #[test]

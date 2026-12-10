@@ -560,3 +560,76 @@ Risposte (indici opzione): q01=3, q02=3, q03=3, q04=2, q05=2, q06=2, q07=2, q08=
 | Esito complessivo | **scostamenti** |
 
 Verifica indipendente in Python (Decimal, precisione 28, + controllo float): stessi valori al centesimo e al punto. Passaggi volatilità: media mensile 1,9248 %; varianza campionaria con 9 gradi di libertà; sd 8,7733 %; × √12 = **30,3918 %**. Max drawdown della serie −12,73 %, peggior mese −10,00 % (coerenti col test di `risk.rs`).
+
+## 22. Report ARC-1
+
+La pagina «Report» (divisione Archivio) risponde a «Cosa posso stampare o inviare?» con cinque contenuti: trimestrale, annuale, patrimoniale, per il commercialista, personalizzato; PDF/Excel. Template T5 `Rendiconto`. La pagina è sola lettura: l'anteprima è tabellare, l'export scarica il file; nessun invio diretto, nessuna stampa diretta in v1.
+
+### Formule
+
+- **Conto economico del periodo** (`income_statement`, §7): `entrate = Σ importi (conto Income)` nel periodo; `uscite = Σ importi (conto Expense)`; `saldo = entrate − uscite`. I trasferimenti fra conti restano fuori (nessun posting Income/Expense). Gli storni conservano il segno: un rimborso riduce le uscite, uno storno di entrata riduce le entrate. `tasso_risparmio = saldo / entrate`, assente (non 0 %) se `entrate ≤ 0`. Intervallo inclusivo `[inizio, fine]` su `booked_on`; conversione in valuta base al giorno del movimento.
+- **Confronto col periodo precedente** (`comparison_period`): mese intero → mese di calendario precedente; trimestre intero → trimestre precedente (Q1 → Q4 dell'anno prima); anno intero → anno precedente; intervallo libero → stessa durata immediatamente prima. `delta = corrente − precedente`; `delta% = delta / |precedente|`, assente se `precedente = 0`. Per il tasso di risparmio solo delta in punti percentuali, calcolato sulle frazioni non arrotondate e poi arrotondato.
+- **Patrimoniale** (`net_worth_report`): `attività = liquidità + investito + altri_beni`; `patrimonio_netto = attività − passività` (passività esposte in positivo). `investito`: quantità lotti × ultimo prezzo noto alla data; senza prezzo si usa il costo unitario e la UI lo dichiara; lotti acquistati dopo `as_of` esclusi. `altri_beni`: valutazioni datate alla data. Confronto con la fine dell'anno precedente (`as_of` = 31/12 anno precedente); `delta` e `delta%` col criterio sopra. Quote: `quota_voce = voce / attività × 100`, assente se `attività = 0`. **La variazione del netto non è mai eguagliata al saldo del periodo**: comprende rivalutazioni, apporti e movimenti non economici; il report la mostra e la scompone, non la eguaglia al risparmio.
+- **Per il commercialista**: riuso di `declaration_support` (§17), che riusa `annual_tax_report` e `realized_report` e non ricalcola. Il documento rende le stesse righe di FIS-4 (RL/RM/RW/IM), gli stessi riporti e la stessa regola con fonte e stato di verifica. Con regola seed non verificata (ADR 0006), imposte, IVAFE e compensazione restano assenti. Banner fisso: «stima di supporto, non una dichiarazione: verificare col commercialista».
+- **Personalizzato**: intervallo libero `[inizio, fine]` con `inizio ≤ fine` (altrimenti rifiutato); sezioni selezionabili fra Riepilogo, Categorie, Beneficiari, Conti, Patrimoniale (alla fine dell'intervallo), Commercialista (solo se l'intervallo è un anno intero, altrimenti disabilitata con spiegazione). Almeno una sezione obbligatoria. Il confronto è la stessa durata immediatamente precedente.
+- **Privacy Mode**: con importi oscurati l'export è spento (come FIS-4). **Raccordi**: i totali ATT-1/2/3/4 e FIS-1/2/4 restano quelli delle loro pagine; ARC-1 li dichiara, non somma cifre già totalizzate altrove. Da incassare e da pagare non si compensano mai.
+
+### Golden 22.1 — trimestrale Q4 2026 vs Q3 2026
+
+Entrate per mese Q4: 2.822,00 € × 3. Uscite Q4: 1.585,50 + 1.585,25 + 1.585,50 €. Q3: entrate 2.817,00 + 2.817,50 + 2.817,50 €; uscite 1.620,00 € × 3. Categorie Q4: Casa 2.850,00 €; Spesa 1.321,25 €; Stipendio 8.400,00 €. Giroconto 500,00 € escluso (trasferimento).
+
+| Voce | Q4 2026 | Q3 2026 | Delta | Delta % |
+|---|---:|---:|---:|---:|
+| Entrate | **8.466,00 €** | 8.452,00 € | +14,00 € | +0,17 % |
+| Uscite | **4.756,25 €** | 4.860,00 € | −103,75 € | −2,13 % |
+| Saldo | **3.709,75 €** | 3.592,00 € | +117,75 € | +3,28 % |
+| Tasso di risparmio | **43,82 %** | 42,50 % | +1,32 pp | — |
+
+### Golden 22.2 — annuale 2026 vs 2025
+
+Entrate 2026 per trimestre: 8.466,00 + 8.400,00 + 8.400,00 + 8.402,00 €. Uscite 2026: 4.756,25 + 4.780,00 + 4.790,00 + 4.800,00 €. Ottobre+novembre+dicembre = Q4 (8.466,00 / 4.756,25 €).
+
+| Voce | 2026 | 2025 | Delta | Delta % |
+|---|---:|---:|---:|---:|
+| Entrate | **33.668,00 €** | 31.200,00 € | +2.468,00 € | +7,91 % |
+| Uscite | **19.126,25 €** | 18.400,00 € | +726,25 € | +3,95 % |
+| Saldo | **14.541,75 €** | 12.800,00 € | +1.741,75 € | +13,61 % |
+| Tasso di risparmio | **43,19 %** | 41,03 % | +2,17 pp | — |
+
+### Golden 22.3 — patrimoniale 31/12/2026 vs 31/12/2025
+
+| Voce | 31/12/2026 | Quota | 31/12/2025 |
+|---|---:|---:|---:|
+| Liquidità | 42.350,75 € | 13,00 % | — |
+| Investito | 98.400,00 € | 30,21 % | — |
+| Altri beni | 185.000,00 € | 56,79 % | — |
+| **Attività** | **325.750,75 €** | 100,00 % | 301.300,25 € |
+| Passività | 142.300,50 € | — | — |
+| **Patrimonio netto** | **183.450,25 €** | — | 169.120,00 € |
+
+Delta netto: **+14.330,25 € (+8,47 %)**. Le quote sommano 100,00 % per costruzione dei valori.
+
+### Golden 22.4 — personalizzato 15/11–15/12/2026 (31 giorni) vs 15/10–14/11/2026
+
+| Voce | 15/11–15/12/2026 | 15/10–14/11/2026 | Delta | Delta % |
+|---|---:|---:|---:|---:|
+| Entrate | **2.900,00 €** | 2.850,00 € | +50,00 € | +1,75 % |
+| Uscite | **1.234,56 €** | 1.100,00 € | +134,56 € | +12,23 % |
+| Saldo | **1.665,44 €** | 1.750,00 € | −84,56 € | −4,83 % |
+| Tasso di risparmio | **57,43 %** | — | — | — |
+
+Confini: 14/11/2026 dentro il precedente e fuori dal libero; 15/11 e 15/12 dentro il libero; 16/12 fuori da entrambi. Durate: febbraio 2026 = 28 giorni; Q1 2026 = 90 giorni; Q4 2026 = 92 giorni.
+
+### Golden 22.5 — caso vuoto
+
+Entrate/uscite/saldo 0,00 €; tasso di risparmio assente (non 0 %); delta % con base zero assente; quota con denominatore zero assente; patrimonio netto 0,00 €.
+
+### Golden 22.6 — per il commercialista
+
+Riuso del Golden 17.1 (§17): RL saldo 100,00 €; RM proventi 0,00 €; RW prodotti 600,00 € (estero 0,00 €; IVAFE 0,00 €); IM imposta 26,00 €; bollo 1,20 €; totale 27,20 €. Raccordo FIS-2: saldo realizzato = RL saldo = 100,00 €. Con regola non verificata: imposte assenti, restano saldo e prodotti.
+
+### Raccordi con ATT-1…ATT-4
+
+I valori sono quelli dei golden §15, senza duplicarli: ATT-1 margine 4.100,00 € (64,06 %), outstanding 3.810,00 € = 1.850,00 + 1.960,00 €; ATT-2 emesso 9.190,00 € = incassato 3.900,00 € + residuo 5.290,00 €; residuo 5.290,00 € = scaduto 1.850,00 € + in scadenza 2.460,00 € + oltre 980,00 €; ATT-3/ATT-4 Σ residui 5.290,00 €, residuo medio 1.058,00 €. Le quote del residuo sul seed live sommano 100,01 % per arrotondamento half-even per riga (48,56 + 32,55 + 18,90): dichiarato, non forzato.
+
+Verifica indipendente in Python (Decimal, half-even): `~/workspace/cifra-work/arc01_golden_verifica_coordinatore.py`, **86 controlli, 86 PASS** (ricalcolo da liste grezze di G1/G2/G3/G5/G6/G7/G8/G9/G4). Script del preparatore: `arc01_golden_verifica.py`, 116/116 PASS.
