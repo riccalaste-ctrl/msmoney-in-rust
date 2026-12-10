@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 21;
+pub const SCHEMA_VERSION: u32 = 22;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -30,6 +30,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (19, MIGRATION_19),
     (20, MIGRATION_20),
     (21, MIGRATION_21),
+    (22, MIGRATION_22),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -710,6 +711,20 @@ CREATE INDEX idx_life_event_starts ON life_event (starts_on);
 /// l'indice che il filtro di periodo e la cronologia leggono.
 pub const MIGRATION_21: &str = r#"
 CREATE INDEX idx_change_log_created ON change_log (created_at);
+"#;
+
+/// v22 — tag detraibile o deducibile su un movimento (FIS-5).
+/// Un movimento porta al massimo un tag: la chiave primaria è il movimento.
+/// Nessun importo qui: il prospetto lo deriva il motore dalle regole verificate.
+pub const MIGRATION_22: &str = r#"
+CREATE TABLE entry_deductible_tag (
+    entry_id    TEXT PRIMARY KEY REFERENCES journal_entry(id) ON DELETE CASCADE,
+    tag         TEXT NOT NULL CHECK (tag IN ('health', 'mortgage_interest', 'insurance', 'pension', 'other')),
+    note        TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL
+);
+CREATE INDEX idx_deductible_tag ON entry_deductible_tag (tag);
 "#;
 
 /// v20 — registro delle esportazioni (ARC-3).

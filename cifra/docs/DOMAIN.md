@@ -906,3 +906,49 @@ I golden 28.1–28.3 vengono dai 2 test di `cifra-plan::tax_calendar` e dai 2 di
 `cifra-api::tax_deadlines_tests`. Il giro reale è provato da `e2e/scadenze-fiscali.spec.ts`: sei righe
 in ordine, la prima è l'acconto IMU, la fonte è in pagina, `past` e `future` coesistono con il conto
 dei giorni, e la storia su fixture dichiara la prossima scadenza con «tra 6 giorni».
+
+## 29. Spese detraibili e deducibili (FIS-5)
+
+Un tag per movimento, salvato in `entry_deductible_tag` (schema v22), e un prospetto per anno
+d'imposta calcolato con le regole verificate di §27. Moduli: `cifra-store::deductible` (tag e lettura)
+e `cifra-plan::deductible` (prospetto puro).
+
+### 29.1 Formule
+
+- `spesa(r) = −Σ amount_minor` delle scritture di `r` sui conti di tipo `expense`. Un giro fra due
+  conti non ha importo economico e vale 0.
+- Catalogo dei tag (uno per tag): `health` 19% con franchigia 12.911 centesimi e nessun tetto;
+  `mortgage_interest` 19% con tetto 400.000; `insurance` 19% con tetto 53.000; `pension` deduzione
+  con tetto 516.457; `other` senza regola.
+- `ammesso = min(max(spesa − franchigia, 0), tetto)` per le detrazioni; `min(spesa, tetto)` per la deduzione.
+- `riconosciuto = round(ammesso × 19 / 100)` in centesimi per le detrazioni; `= ammesso` per la
+  deduzione; `= assente` per un tag senza regola (nessun numero inventato).
+- Totali solo sui movimenti con un tag che ha una regola. Il movimento senza tag resta in tavola e
+  fuori da ogni somma.
+- Un tag per movimento: `entry_id` è chiave primaria; riassegnare sostituisce, e ogni scrittura entra
+  nel registro (`entity = deductible_tag`).
+
+### 29.2 Golden 29.1 — sanitarie con franchigia e senza tetto
+
+Spesa 300,00 € con tag `health`: ammesso 170,89 €, riconosciuto **32,47 €**. Una spesa di 10.000 €
+non è tagliata: il tetto non esiste per questa voce. Test: `golden_sanitarie_franchigia_e_nessun_tetto`.
+
+### 29.3 Golden 29.2 — mutuo al tetto e premi sotto il tetto
+
+Interessi 5.000,00 €: ammesso 4.000,00 €, riconosciuto **760,00 €**, rigo `E7`. Premi 600,00 €:
+ammesso 530,00 €, riconosciuto **100,70 €**. Test: `golden_mutuo_col_tetto_e_premi_sotto_il_tetto`.
+
+### 29.4 Golden 29.3 — deduzione, regola assente e movimento senza tag
+
+Previdenza 6.000,00 €: riconosciuto **5.164,57 €** come onere deducibile, rigo `E27`. «Altro onere»
+120,00 €: speso in tavola, riconosciuto **assente**. Movimento senza tag: in tavola, fuori dai
+totali. Totali del caso: speso 6.120,00 €, riconosciuto 5.164,57 €. Test:
+`golden_previdenza_e_deduzione_altro_e_nessun_importo`.
+
+### 29.5 Verifica indipendente
+
+I golden 29.1–29.4 vengono dai 3 test di `cifra-plan::deductible`, dai 2 di `cifra-store::deductible`
+e dai 2 di `cifra-api::deductible_tests` (che confrontano il prospetto con i totali attesi su un
+archivio vero). Il giro reale è provato da `e2e/spese-detraibili.spec.ts`: la pagina legge gli stessi
+movimenti del motore, un tag scelto in pagina compare nell'API (`POST /api/tax/deductible`), il
+gruppo compare nel prospetto, e togliendo il tag l'archivio torna com'era.

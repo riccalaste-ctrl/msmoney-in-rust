@@ -10,6 +10,7 @@ const itBase = {
     overview: "Il quadro",
     agenda: "L'Agenda",
     searchPage: "Ricerca",
+    deductible: "Spese detraibili e deducibili",
     taxDeadlines: "Scadenze fiscali",
     taxRules: "Regole in vigore",
     accounts: "Conti",
@@ -2602,6 +2603,7 @@ const enBase = {
     overview: "The picture",
     agenda: "Agenda",
     searchPage: "Search",
+    deductible: "Deductible expenses",
     taxDeadlines: "Tax deadlines",
     taxRules: "Rules in force",
     accounts: "Accounts",
@@ -5238,6 +5240,41 @@ export function translate(locale: Locale, path: string): string {
 
 /** Catalogo delle frasi residue, indicizzato dal testo italiano. */
 const phrasesEn: Record<string, string> = {
+  // FIS-5 — Spese detraibili e deducibili.
+  "Spese detraibili e deducibili": "Deductible expenses",
+  "Sto tenendo traccia di ciò che posso detrarre?": "Am I tracking what I can deduct?",
+  "Anno d'imposta": "Tax year",
+  "{tagged} taggati · {untagged} senza tag": "{tagged} tagged · {untagged} untagged",
+  "Movimenti dell'anno": "Movements of the year",
+  "Tag": "Tag",
+  "Senza tag": "No tag",
+  "Tag di «{title}»": "Tag for «{title}»",
+  "Spese sanitarie": "Health expenses",
+  "Interessi mutuo prima casa": "First-home mortgage interest",
+  "Premi assicurativi": "Insurance premiums",
+  "Previdenza complementare": "Supplementary pension",
+  "Altro onere da verificare": "Other item to check",
+  "Prospetto per la dichiarazione": "Tax return worksheet",
+  "Voce": "Item",
+  "Speso": "Spent",
+  "Riconosciuto": "Recognised",
+  "Importo riconosciuto": "Recognised amount",
+  "non stimato": "not estimated",
+  "{n} movimenti": "{n} movements",
+  "rigo {rigo}": "line {rigo}",
+  "Speso con tag: {amount}": "Spent with a tag: {amount}",
+  "Riconosciuto dalle regole: {amount}": "Recognised by the rules: {amount}",
+  "Le deduzioni non sono detrazioni: il prospetto non calcola il risparmio.":
+    "Deductions are not credits: this worksheet does not compute the saving.",
+  "Nessun movimento registrato nel {year}: senza movimenti non c'è niente da taggare.":
+    "No movement recorded in {year}: without movements there is nothing to tag.",
+  "Nessun movimento ha un tag: scegline uno nella colonna «Tag».":
+    "No movement has a tag: choose one in the Tag column.",
+  "Prospetto non disponibile: {message}": "Worksheet not available: {message}",
+  "Lettura dei movimenti…": "Reading the movements…",
+  "Il tag resta nell'archivio locale e finisce nel registro delle modifiche: nessun dato esce dalla macchina.":
+    "The tag stays in the local archive and lands in the change log: no data leaves the machine.",
+
   // FIS-6 — Scadenze fiscali.
   "Scadenze fiscali": "Tax deadlines",
   "Quando devo pagare o presentare?": "When must I pay or file?",

@@ -71,6 +71,7 @@ export const screenStories = [
   "schermate--ricerca",
   "schermate--regole-in-vigore",
   "schermate--scadenze-fiscali",
+  "schermate--spese-detraibili",
   "schermate--impostazioni",
 ] as const;
 
@@ -184,6 +185,8 @@ export const allStories = [
   "schermate--ricerca-senza-risultati",
   "schermate--regole-in-vigore-catalogo",
   "schermate--scadenze-fiscali-piene",
+  "schermate--spese-detraibili-piene",
+  "schermate--spese-detraibili-vuote",
   "schermate--profilo-pieno",
   "schermate--profilo-vuoto",
   "schermate--ribilanciamento-pieno",

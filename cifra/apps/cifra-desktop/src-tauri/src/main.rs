@@ -32,8 +32,9 @@ use cifra_api::{
     ProfileRequest, RiskDto, RiskRequest, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
     VaultDeleteRequest, VaultDownloadRequest, VaultDto, VaultFileDto, VaultRequest, VaultSaveRequest,
     ChronologyDayDto, ChronologyDto, ChronologyEntityDto, ChronologyRequest, ChronologyRowDto,
-    SearchDto, SearchGroupDto, SearchHitDto, SearchRequest, TaxDeadlinesDto,
-    TaxDeadlinesRequest, TaxRulesDto, TaxRulesRequest,
+    ClearDeductibleTagRequest, DeductibleDto, DeductibleRequest, SearchDto, SearchGroupDto,
+    SearchHitDto, SearchRequest, SetDeductibleTagRequest, TaxDeadlinesDto, TaxDeadlinesRequest,
+    TaxRulesDto, TaxRulesRequest,
     ChronologyTotalsDto,
     ExportArchiveDto, ExportJobDto, TransferCountDto, TransferDto, TransferExportRequest,
     TransferFileRequest, TransferImportDto, TransferPreviewDto, TransferRequest, TransferSectionDto,
@@ -787,6 +788,47 @@ fn risk_policy_delete(
         .map_err(|error| error.to_string())?;
     api.save().map_err(|error| error.to_string())?;
     Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn deductible(request: DeductibleRequest, session: State<'_, Session>) -> Result<DeductibleDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.deductible(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn deductible_set(
+    request: SetDeductibleTagRequest,
+    session: State<'_, Session>,
+) -> Result<DeductibleDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.deductible_set(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn deductible_clear(
+    request: ClearDeductibleTagRequest,
+    session: State<'_, Session>,
+) -> Result<DeductibleDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    api.deductible_clear(&request)
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -2771,6 +2813,9 @@ fn specta_builder() -> Builder<tauri::Wry> {
             vault,
             chronology,
             archive_search,
+            deductible,
+            deductible_set,
+            deductible_clear,
             tax_deadlines,
             tax_rules,
             transfer,

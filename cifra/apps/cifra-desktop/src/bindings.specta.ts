@@ -98,6 +98,9 @@ export const commands = {
 	vault: (request: VaultRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultDto>("vault", { request }, options),
 	chronology: (request: ChronologyRequest, options?: InvokeOptions) => __TAURI_INVOKE<ChronologyDto>("chronology", { request }, options),
 	archiveSearch: (request: SearchRequest, options?: InvokeOptions) => __TAURI_INVOKE<SearchDto>("archive_search", { request }, options),
+	deductible: (request: DeductibleRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeductibleDto>("deductible", { request }, options),
+	deductibleSet: (request: SetDeductibleTagRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeductibleDto>("deductible_set", { request }, options),
+	deductibleClear: (request: ClearDeductibleTagRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeductibleDto>("deductible_clear", { request }, options),
 	taxDeadlines: (request: TaxDeadlinesRequest, options?: InvokeOptions) => __TAURI_INVOKE<TaxDeadlinesDto>("tax_deadlines", { request }, options),
 	taxRules: (request: TaxRulesRequest, options?: InvokeOptions) => __TAURI_INVOKE<TaxRulesDto>("tax_rules", { request }, options),
 	transfer: (request: TransferRequest, options?: InvokeOptions) => __TAURI_INVOKE<TransferDto>("transfer", { request }, options),
@@ -1169,6 +1172,12 @@ export type ChronologyTotalsDto = {
 	devices: number,
 };
 
+/**  Toglie il tag a un movimento e torna il prospetto dell'anno. */
+export type ClearDeductibleTagRequest = {
+	year: number,
+	entry_id: string,
+};
+
 /**  Confronto fra due periodi sull'intera base movimenti. */
 export type ComparisonDto = {
 	a: ComparisonPeriodDto,
@@ -1736,6 +1745,52 @@ export type DecumulationYearDto = {
 	end: MoneyDto,
 	end_by_bucket: DecumulationBucketsDto,
 	shortfall: MoneyDto,
+};
+
+export type DeductibleDto = {
+	year: number,
+	years: number[],
+	lines: DeductibleLineDto[],
+	groups: DeductibleGroupDto[],
+	spent_total_minor: number,
+	recognized_total_minor: number,
+	tagged_count: number,
+	untagged_count: number,
+	rule: string,
+	missing: string[],
+};
+
+export type DeductibleGroupDto = {
+	tag: string,
+	label: string,
+	kind: string,
+	count: number,
+	spent_minor: number,
+	allowed_minor: number,
+	recognized_minor: number | null,
+	rule_label: string,
+	rigo: string | null,
+	source: string,
+	source_url: string,
+};
+
+export type DeductibleLineDto = {
+	entry_id: string,
+	date: string,
+	title: string,
+	amount_minor: number,
+	tag: string | null,
+	tag_label: string,
+	note: string,
+	recognized_minor: number | null,
+};
+
+/**
+ *  Quante righe del registro la pagina legge al massimo: le più recenti.
+ *  FIS-5 — Spese detraibili e deducibili: prospetto dell'anno d'imposta.
+ */
+export type DeductibleRequest = {
+	year: number,
 };
 
 export type DeleteRuleRequest = {
@@ -5297,6 +5352,14 @@ export type SellSimulatorRequest = {
 	as_of: string,
 };
 
+/**  Assegna o sostituisce il tag di un movimento e torna il prospetto dell'anno. */
+export type SetDeductibleTagRequest = {
+	year: number,
+	entry_id: string,
+	tag: string,
+	note?: string,
+};
+
 /**  PIA-9 — Impatto di un singolo shock, da solo (decomposizione). */
 export type ShockDecompositionDto = {
 	shock_id: string,
@@ -5389,10 +5452,7 @@ export type TaxDeadlinesDto = {
 	missing: string[],
 };
 
-/**
- *  Quante righe del registro la pagina legge al massimo: le più recenti.
- *  FIS-6 — Scadenze fiscali: calendario 2026 con la fonte accanto a ogni data.
- */
+/**  FIS-6 — Scadenze fiscali: calendario 2026 con la fonte accanto a ogni data. */
 export type TaxDeadlinesRequest = {
 	as_of: string,
 };

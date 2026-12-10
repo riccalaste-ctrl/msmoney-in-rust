@@ -2008,6 +2008,70 @@ pub struct ChronologyDto {
 }
 
 /// Quante righe del registro la pagina legge al massimo: le più recenti.
+/// FIS-5 — Spese detraibili e deducibili: prospetto dell'anno d'imposta.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct DeductibleRequest {
+    pub year: i32,
+}
+
+/// Assegna o sostituisce il tag di un movimento e torna il prospetto dell'anno.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct SetDeductibleTagRequest {
+    pub year: i32,
+    pub entry_id: String,
+    pub tag: String,
+    #[serde(default)]
+    pub note: String,
+}
+
+/// Toglie il tag a un movimento e torna il prospetto dell'anno.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ClearDeductibleTagRequest {
+    pub year: i32,
+    pub entry_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct DeductibleLineDto {
+    pub entry_id: String,
+    pub date: String,
+    pub title: String,
+    pub amount_minor: i64,
+    pub tag: Option<String>,
+    pub tag_label: String,
+    pub note: String,
+    pub recognized_minor: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct DeductibleGroupDto {
+    pub tag: String,
+    pub label: String,
+    pub kind: String,
+    pub count: u32,
+    pub spent_minor: i64,
+    pub allowed_minor: i64,
+    pub recognized_minor: Option<i64>,
+    pub rule_label: String,
+    pub rigo: Option<String>,
+    pub source: String,
+    pub source_url: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct DeductibleDto {
+    pub year: i32,
+    pub years: Vec<i32>,
+    pub lines: Vec<DeductibleLineDto>,
+    pub groups: Vec<DeductibleGroupDto>,
+    pub spent_total_minor: i64,
+    pub recognized_total_minor: i64,
+    pub tagged_count: u32,
+    pub untagged_count: u32,
+    pub rule: String,
+    pub missing: Vec<String>,
+}
+
 /// FIS-6 — Scadenze fiscali: calendario 2026 con la fonte accanto a ogni data.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct TaxDeadlinesRequest {
@@ -10309,6 +10373,104 @@ impl Api {
 
     /// ARC-4 — Cronologia modifiche: legge il registro append-only
     /// dell'archivio. Nessuna scrittura.
+    /// FIS-5 — Prospetto dell'anno d'imposta: movimenti con tag e importi
+    /// riconosciuti dalle regole verificate.
+    pub fn deductible(&self, request: &DeductibleRequest) -> Result<DeductibleDto, ApiError> {
+        self.deductible_report(request.year)
+    }
+
+    /// Assegna o sostituisce il tag di un movimento (con annullamento).
+    pub fn deductible_set(
+        &mut self,
+        request: &SetDeductibleTagRequest,
+    ) -> Result<DeductibleDto, ApiError> {
+        self.snapshot_command(|api| api.deductible_set_inner(request))
+    }
+
+    fn deductible_set_inner(
+        &mut self,
+        request: &SetDeductibleTagRequest,
+    ) -> Result<DeductibleDto, ApiError> {
+        self.store
+            .set_deductible_tag(&request.entry_id, &request.tag, &request.note)?;
+        self.deductible_report(request.year)
+    }
+
+    /// Toglie il tag a un movimento (con annullamento).
+    pub fn deductible_clear(
+        &mut self,
+        request: &ClearDeductibleTagRequest,
+    ) -> Result<DeductibleDto, ApiError> {
+        self.snapshot_command(|api| api.deductible_clear_inner(request))
+    }
+
+    fn deductible_clear_inner(
+        &mut self,
+        request: &ClearDeductibleTagRequest,
+    ) -> Result<DeductibleDto, ApiError> {
+        self.store.clear_deductible_tag(&request.entry_id)?;
+        self.deductible_report(request.year)
+    }
+
+    fn deductible_report(&self, year: i32) -> Result<DeductibleDto, ApiError> {
+        let rows = self.store.deductible_entries(year)?;
+        let entries: Vec<cifra_plan::DeductibleEntryInput> = rows
+            .into_iter()
+            .map(|row| cifra_plan::DeductibleEntryInput {
+                entry_id: row.entry_id,
+                booked_on: row.booked_on,
+                title: row.title,
+                amount_minor: row.amount_minor,
+                tag: row.tag,
+                note: row.note,
+            })
+            .collect();
+        let report = cifra_plan::deductible_report(&entries, year);
+        Ok(DeductibleDto {
+            year: report.year,
+            years: self.store.deductible_years()?,
+            lines: report
+                .lines
+                .into_iter()
+                .map(|line| DeductibleLineDto {
+                    entry_id: line.entry_id,
+                    date: NaiveDate::parse_from_str(&line.date, "%Y-%m-%d")
+                        .map(format_date)
+                        .unwrap_or_else(|_| line.date.clone()),
+                    title: line.title,
+                    amount_minor: line.amount_minor,
+                    tag: line.tag,
+                    tag_label: line.tag_label,
+                    note: line.note,
+                    recognized_minor: line.recognized_minor,
+                })
+                .collect(),
+            groups: report
+                .groups
+                .into_iter()
+                .map(|group| DeductibleGroupDto {
+                    tag: group.tag,
+                    label: group.label,
+                    kind: group.kind,
+                    count: group.count,
+                    spent_minor: group.spent_minor,
+                    allowed_minor: group.allowed_minor,
+                    recognized_minor: group.recognized_minor,
+                    rule_label: group.rule_label,
+                    rigo: group.rigo,
+                    source: group.source,
+                    source_url: group.source_url,
+                })
+                .collect(),
+            spent_total_minor: report.spent_total_minor,
+            recognized_total_minor: report.recognized_total_minor,
+            tagged_count: report.tagged_count,
+            untagged_count: report.untagged_count,
+            rule: report.rule,
+            missing: report.missing,
+        })
+    }
+
     pub fn tax_deadlines(
         &self,
         request: &TaxDeadlinesRequest,
@@ -21089,6 +21251,8 @@ pub fn bundle_for(api: &Api, as_of: NaiveDate) -> Result<DemoBundle, ApiError> {
     })
 }
 
+#[cfg(test)]
+mod deductible_tests;
 #[cfg(test)]
 #[cfg(test)]
 mod search_tests;

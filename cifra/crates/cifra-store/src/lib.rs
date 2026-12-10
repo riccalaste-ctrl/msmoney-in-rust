@@ -27,6 +27,7 @@ mod assets;
 mod billing;
 mod catalog;
 mod chronology;
+mod deductible;
 mod entries;
 mod importing;
 mod income;
@@ -47,6 +48,7 @@ pub use accounts::AccountBalance;
 pub use assets::{Benchmark, BenchmarkPoint, SecurityMovement};
 pub use catalog::CategoryUsage;
 pub use chronology::{ChangeQuery, ChangeRow};
+pub use deductible::{TaggedEntry, DEDUCTIBLE_TAGS};
 pub use entries::{EntryFilter, PostingDetail};
 pub use migration::{
     dry_run as dry_run_legacy_migration, migrate as migrate_legacy, MigrationReport,
@@ -1193,6 +1195,11 @@ mod tests {
             store
                 .conn
                 .execute("DROP INDEX idx_change_log_created", [])
+                .unwrap();
+            // v22: tag detraibile o deducibile sui movimenti (FIS-5).
+            store
+                .conn
+                .execute("DROP TABLE entry_deductible_tag", [])
                 .unwrap();
             for column in ["asset_class", "region", "sector", "issuer"] {
                 store

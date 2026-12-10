@@ -57,6 +57,10 @@ import type {
   ChronologyRequest,
   SearchDto,
   SearchRequest,
+  ClearDeductibleTagRequest,
+  DeductibleDto,
+  DeductibleRequest,
+  SetDeductibleTagRequest,
   TaxDeadlinesDto,
   TaxDeadlinesRequest,
   TaxRulesDto,
@@ -1218,6 +1222,28 @@ export async function runVaultDelete(request: VaultDeleteRequest): Promise<Vault
 export async function runVaultDownload(request: VaultDownloadRequest): Promise<VaultFileDto> {
   if (isDesktop()) return desktop.vaultDownload(request);
   return post<VaultFileDto>("/api/archive/vault/download", request);
+}
+
+/** FIS-5 — Prospetto delle spese taggate per anno d'imposta. */
+export async function runDeductible(request: DeductibleRequest): Promise<DeductibleDto> {
+  if (isDesktop()) return desktop.deductible(request);
+  return post<DeductibleDto>("/api/tax/deductible", request);
+}
+
+/** FIS-5 — Assegna o sostituisce il tag di un movimento. */
+export async function runDeductibleSet(
+  request: SetDeductibleTagRequest,
+): Promise<DeductibleDto> {
+  if (isDesktop()) return desktop.deductibleSet(request);
+  return post<DeductibleDto>("/api/tax/deductible/set", request);
+}
+
+/** FIS-5 — Toglie il tag a un movimento. */
+export async function runDeductibleClear(
+  request: ClearDeductibleTagRequest,
+): Promise<DeductibleDto> {
+  if (isDesktop()) return desktop.deductibleClear(request);
+  return post<DeductibleDto>("/api/tax/deductible/clear", request);
 }
 
 /** FIS-6 — Scadenze fiscali: calendario con la fonte accanto a ogni data. */

@@ -53,7 +53,13 @@ pub use profile::{
 };
 
 mod chronology;
+mod deductible;
 mod tax_calendar;
+pub use deductible::{
+    deductible_report, rule_for, tax_rule_for, tax_year_of, DeductibleEntryInput, DeductibleGroup,
+    DeductibleKind, DeductibleLine, DeductibleReport, DeductibleTagRule, DEDUCTIBLE_CATALOG,
+    DEDUCTIBLE_RULE,
+};
 mod tax_rules;
 pub use tax_calendar::{
     tax_deadlines_report, TaxDeadline, TaxDeadlineRow, TaxDeadlinesReport, TAX_DEADLINES,

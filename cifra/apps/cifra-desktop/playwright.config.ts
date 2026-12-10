@@ -356,6 +356,13 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // La pagina dei detraibili scrive i tag su un archivio suo, creato dai
+      // test stessi: nessuna dipendenza dalle mutazioni del registro.
+      name: "deductible",
+      testMatch: /spese-detraibili\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       // Le scadenze fiscali leggono soltanto il calendario: nessuna dipendenza.
       name: "tax-deadlines",
       testMatch: /scadenze-fiscali\.spec\.ts/,
