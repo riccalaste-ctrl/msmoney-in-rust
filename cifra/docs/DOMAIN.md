@@ -998,5 +998,57 @@ I golden 30.1-30.3 vengono dai 3 test di `cifra-plan::backtest` e dai 2 di `cifr
 `e2e/prova-storia.spec.ts`: la pagina mostra gli stessi anni, lo stesso peggior anno e lo stesso calo
 massimo della risposta `POST /api/plan/backtest`, il 2008 stampa −40,33% per l'MSCI World, cambiare la
 quota azionaria cambia rendimento e calo, e la provenienza (Damodaran, Wikipedia/MSCI, CC BY-SA 4.0) è
-in pagina.
+in pagina.## 31. Valute e cambi (IMP-3)
+
+Le posizioni in valuta estera del portafoglio, convertite nella valuta base della famiglia, con
+l'effetto cambio separato dal rendimento dell'attività. Modulo: `cifra-plan::currency` (puro).
+I tassi sono **medie annuali incorporate** 2000-2025 dei tassi di riferimento della BCE, pubblicate da
+Eurostat nel dataset `ert_bil_eur_a` (`RATE_SOURCE`, `RATE_SOURCE_URL`, `RATE_LICENSE`): nessuna rete
+in pagina, nei test o nella build.
+
+### 31.1 Formule
+
+- Cambio unitario: `rate(base, X, a) = unità di X per 1 EUR nell'anno a / unità di base per 1 EUR
+  nell'anno a`. L'euro è il perno: `rate(EUR, EUR, a) = 1`.
+- Valore in valuta base: `v_base = round(v_nativa · rate(base, X, anno_tasso))`. Una valuta senza tasso
+  non ha `v_base`: la riga resta e la lacuna è dichiarata.
+- Anno del tasso: `anno_tasso = min(anno_della_pagina, 2025)`; se l'anno richiesto è più avanti,
+  la pagina lo dice.
+- Rendimento in valuta: `r_valuta = v_nativa / costo_nativo − 1`.
+- Rendimento in valuta base: `r_base = (v_nativa · rate_oggi) / (costo_nativo · rate_acquisizione) − 1`,
+  con l'anno di acquisizione pari alla media ponderata dei lotti aperti.
+- Effetto cambio (scomposto, non sottratto a mano): `r_cambio = (1 + r_base) / (1 + r_valuta) − 1`.
+- Esposizione per valuta e quota estera sul valore totale del portafoglio.
+- Copertura: quota delle posizioni estere per cui esiste un tasso dell'anno. Si conta sulle posizioni, non
+  sui valori: sommare valori in valute diverse senza cambio darebbe un numero inventato.
+- Andamento: cambio `base` per una unità di valuta estera, dal 2000 all'anno del tasso; variazione a
+  1 anno e a 5 anni.
+
+### 31.2 Golden 31.1 — dollari comprati nel 2015
+
+Titolo in USD: 100 quote a 11 dollari (1.100 USD) su un costo di 1.000 USD. Rendimento in valuta
+**+10,00%**; con il cambio 2015 (1,1095 USD per euro) e 2025 (1,13) il rendimento in euro è **+8,00%** e
+l'effetto cambio **−1,81%**. Valore in euro: **973,45 €**. Test:
+`golden_effetto_cambio_scomposto_dal_rendimento`.
+
+### 31.3 Golden 31.2 — franchi, esposizione e andamento
+
+Titolo in CHF: 2.000 franchi su un costo di 1.800. Rendimento in valuta **+11,11%**, in euro
+**+36,96%**, effetto cambio **+23,27%**. Il cambio 1 anno dell'USD è **−4,21%**, del CHF **+1,66%**; a
+5 anni **+1,08%** e **+14,25%**. Test: `golden_copertura_esposizione_e_andamento`.
+
+### 31.4 Una valuta senza tasso
+
+Un'obbligazione in yen resta in tavola senza valore in euro, senza rendimento e senza effetto cambio;
+la copertura scende a **3/4** e la lacuna è in pagina. Una valuta base fuori tabella non converte niente
+e lo dichiara. Test: `golden_una_valuta_senza_tasso_non_inventa_un_valore`.
+
+### 31.5 Verifica indipendente
+
+I golden 31.2-31.4 vengono dai 4 test di `cifra-plan::currency` e dai 3 di `cifra-api::currency_tests`
+(archivio vero: un ETF in USD con lotto del 2015, un conto in CHF con saldo vero, un archivio vuoto).
+Il giro reale è provato da `e2e/cambi.spec.ts`: la pagina mostra la valuta base, l'anno del tasso, il
+numero di righe e le quote della risposta `POST /api/settings/currency`, dichiara «tassi incorporati, non
+un download live», cita Eurostat, l'URL e la licenza CC BY 4.0, e la storia su fixture mostra effetto
+cambio, esposizione a 1 e 5 anni e il grafico.
 

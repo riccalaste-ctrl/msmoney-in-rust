@@ -60,6 +60,7 @@ export default defineConfig({
         /ricerca\.spec\.ts/,
         /costi\.spec\.ts/,
         /prova-storia\.spec\.ts/,
+        /cambi\.spec\.ts/,
         /profilo\.spec\.ts/,
         /ribilanciamento\.spec\.ts/,
         /patrimonio\.spec\.ts/,
@@ -360,6 +361,12 @@ export default defineConfig({
       // La prova sulla storia legge soltanto il dataset incorporato: nessuna rete.
       name: "backtest",
       testMatch: /prova-storia\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Le valute leggono soltanto il dataset incorporato: nessuna rete.
+      name: "currency",
+      testMatch: /cambi\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {

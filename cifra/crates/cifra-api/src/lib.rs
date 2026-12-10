@@ -2064,6 +2064,77 @@ pub struct BacktestDto {
     pub missing: Vec<String>,
 }
 
+/// IMP-3 — Valute e cambi: conversione del portafoglio e effetto cambio.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct CurrencyReportRequest {
+    pub as_of: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct CurrencyRowDto {
+    pub name: String,
+    pub kind: String,
+    pub currency: String,
+    pub foreign: bool,
+    pub native_value: MoneyDto,
+    pub base_value: Option<MoneyDto>,
+    pub weight: String,
+    pub acquired_year: Option<i32>,
+    pub priced: bool,
+    pub rate: Option<String>,
+    pub local_return: Option<String>,
+    pub base_return: Option<String>,
+    pub fx_effect: Option<String>,
+    pub fx_1y: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct CurrencyExposureDto {
+    pub code: String,
+    pub value: MoneyDto,
+    pub share: String,
+    pub rate: Option<String>,
+    pub fx_1y: Option<String>,
+    pub fx_5y: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct CurrencyRatePointDto {
+    pub year: i32,
+    pub rate: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct CurrencySeriesDto {
+    pub code: String,
+    pub points: Vec<CurrencyRatePointDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct CurrencyDto {
+    pub as_of: String,
+    pub base: String,
+    pub as_of_year: i32,
+    pub rate_year: i32,
+    pub first_year: i32,
+    pub last_year: i32,
+    pub rows: Vec<CurrencyRowDto>,
+    pub exposures: Vec<CurrencyExposureDto>,
+    pub series: Vec<CurrencySeriesDto>,
+    pub total_value: MoneyDto,
+    pub foreign_value: MoneyDto,
+    pub foreign_share: String,
+    pub covered_share: String,
+    pub weighted_fx_effect: Option<String>,
+    pub rule: String,
+    pub quote: String,
+    pub source: String,
+    pub source_url: String,
+    pub license: String,
+    pub missing: Vec<String>,
+}
+
+/// IMP-3 — Valute e cambi: conversione del portafoglio e effetto cambio.
 /// FIS-5 — Spese detraibili e deducibili: prospetto dell'anno d'imposta.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct DeductibleRequest {
@@ -10429,6 +10500,174 @@ impl Api {
 
     /// ARC-4 — Cronologia modifiche: legge il registro append-only
     /// dell'archivio. Nessuna scrittura.
+    /// IMP-3 — Valute e cambi: posizioni estere, conversione ed effetto cambio.
+    pub fn currency(&self, as_of: NaiveDate) -> Result<CurrencyDto, ApiError> {
+        let securities = self.store.securities()?;
+        let disposals = self.store.disposals()?;
+        let splits = self.store.lot_splits()?;
+        let transfers = self.store.lot_transfers()?;
+        // Quantità, costo e anno medio di acquisizione per strumento, senza
+        // passare dal portafoglio in valuta base: qui serve il valore nella
+        // valuta dello strumento, che non ha bisogno di un tasso salvato.
+        let mut by_security: BTreeMap<SecurityId, (Decimal, Decimal, f64, f64)> = BTreeMap::new();
+        for lot in self.store.lots(None)? {
+            if lot.acquired_on > as_of {
+                continue;
+            }
+            let quantity = lot.qty_open_at_with_events(as_of, &disposals, &splits, &transfers);
+            if quantity <= Decimal::ZERO {
+                continue;
+            }
+            let entry = by_security.entry(lot.security_id).or_insert((
+                Decimal::ZERO,
+                Decimal::ZERO,
+                0.0,
+                0.0,
+            ));
+            entry.0 += quantity;
+            entry.1 += quantity * lot.unit_cost_at(as_of, &splits);
+            entry.2 += quantity.to_f64().unwrap_or(0.0) * f64::from(lot.acquired_on.year());
+            entry.3 += quantity.to_f64().unwrap_or(0.0);
+        }
+        let base = self.base;
+        let mut positions = Vec::new();
+        for (security_id, (quantity, cost_decimal, year_weight, qty_weight)) in by_security {
+            let Some(security) = securities.iter().find(|item| item.id == security_id) else {
+                continue;
+            };
+            if quantity.is_zero() {
+                continue;
+            }
+            let price = self.store.price_at(security_id, as_of)?;
+            let cost_reference = self.store.cost_at(security_id, as_of)?;
+            let (native_value, cost_decimal) = match (&cost_reference, &price) {
+                (Some(reference), Some(point)) => {
+                    (quantity * point.value, quantity * reference.value)
+                }
+                (Some(reference), None) => {
+                    let value = quantity * reference.value;
+                    (value, value)
+                }
+                (None, Some(point)) => (quantity * point.value, cost_decimal),
+                (None, None) => (cost_decimal, cost_decimal),
+            };
+            let currency = security.currency;
+            let native = Money::from_major(native_value, currency, RoundingPolicy::HalfEven)
+                .map_err(|error| ApiError::Invalid(error.to_string()))?;
+            let cost = Money::from_major(cost_decimal, currency, RoundingPolicy::HalfEven)
+                .map_err(|error| ApiError::Invalid(error.to_string()))?;
+            let acquired_year = (qty_weight > 0.0)
+                .then(|| (year_weight / qty_weight).round() as i32)
+                .filter(|year| *year >= cifra_plan::RATE_FIRST_YEAR);
+            positions.push(cifra_plan::CurrencyPositionInput {
+                name: security.name.clone(),
+                kind: "titolo".into(),
+                currency: currency.code().to_string(),
+                native_value_minor: native.minor(),
+                native_cost_minor: (cost.minor() > 0).then(|| cost.minor()),
+                acquired_year,
+                priced: price.is_some(),
+            });
+        }
+        for balance in self.store.balances(as_of)? {
+            if balance.kind != AccountKind::Asset
+                || balance.currency == base
+                || balance.balance.minor() <= 0
+            {
+                continue;
+            }
+            positions.push(cifra_plan::CurrencyPositionInput {
+                name: balance.name.clone(),
+                kind: "liquidità".into(),
+                currency: balance.currency.code().to_string(),
+                native_value_minor: balance.balance.minor(),
+                native_cost_minor: None,
+                acquired_year: None,
+                priced: true,
+            });
+        }
+        let report = cifra_plan::currency_report(&cifra_plan::CurrencyInput {
+            base: base.code().to_string(),
+            as_of_year: as_of.year(),
+            positions,
+        });
+        Ok(CurrencyDto {
+            as_of: format_date(as_of),
+            base: report.base,
+            as_of_year: report.as_of_year,
+            rate_year: report.rate_year,
+            first_year: cifra_plan::RATE_FIRST_YEAR,
+            last_year: cifra_plan::RATE_LAST_YEAR,
+            rows: report
+                .rows
+                .into_iter()
+                .map(|row| {
+                    let currency = Currency::from_code(&row.currency).unwrap_or(base);
+                    CurrencyRowDto {
+                        native_value: MoneyDto::from(&Money::from_minor(
+                            row.native_value_minor,
+                            currency,
+                        )),
+                        base_value: row
+                            .base_value_minor
+                            .map(|minor| MoneyDto::from(&Money::from_minor(minor, base))),
+                        weight: fraction_text(row.weight),
+                        name: row.name,
+                        kind: row.kind,
+                        currency: row.currency,
+                        foreign: row.foreign,
+                        acquired_year: row.acquired_year,
+                        priced: row.priced,
+                        rate: row.rate.map(rate_text),
+                        local_return: row.local_return.and_then(fraction_text_opt),
+                        base_return: row.base_return.and_then(fraction_text_opt),
+                        fx_effect: row.fx_effect.and_then(fraction_text_opt),
+                        fx_1y: row.fx_1y.and_then(fraction_text_opt),
+                    }
+                })
+                .collect(),
+            exposures: report
+                .exposures
+                .into_iter()
+                .map(|exposure| CurrencyExposureDto {
+                    value: MoneyDto::from(&Money::from_minor(exposure.value_minor, base)),
+                    share: fraction_text(exposure.share),
+                    code: exposure.code,
+                    rate: exposure.rate.map(rate_text),
+                    fx_1y: exposure.fx_1y.and_then(fraction_text_opt),
+                    fx_5y: exposure.fx_5y.and_then(fraction_text_opt),
+                })
+                .collect(),
+            series: report
+                .series
+                .into_iter()
+                .map(|series| CurrencySeriesDto {
+                    code: series.code,
+                    points: series
+                        .points
+                        .into_iter()
+                        .map(|point| CurrencyRatePointDto {
+                            year: point.year,
+                            rate: rate_text(point.rate),
+                        })
+                        .collect(),
+                })
+                .collect(),
+            total_value: MoneyDto::from(&Money::from_minor(report.total_value_minor, base)),
+            foreign_value: MoneyDto::from(&Money::from_minor(report.foreign_value_minor, base)),
+            foreign_share: fraction_text(report.foreign_share),
+            covered_share: fraction_text(report.covered_share),
+            weighted_fx_effect: report.weighted_fx_effect.and_then(fraction_text_opt),
+            rule: report.rule,
+            quote: report.quote,
+            source: report.source,
+            source_url: report.source_url,
+            license: report.license,
+            missing: report.missing,
+        })
+    }
+
+    /// IMP-3 — Valute e cambi: posizioni estere, conversione ed effetto cambio.
     /// PIA-4a — Prova sulla storia: rendimenti veri dal 1990 al 2025.
     pub fn backtest(&self, request: &BacktestRequest) -> Result<BacktestDto, ApiError> {
         let as_of = parse_date(&request.as_of)?;
@@ -20767,12 +21006,26 @@ fn format_decimal(value: Decimal) -> String {
     rounded.to_string().replace('.', ",")
 }
 
+/// Percentuale pronta da leggere, con la virgola e il segno: «-1,81 %».
+fn fraction_text(value: f64) -> String {
+    format!("{:.2} %", value * 100.0).replace('.', ",")
+}
+
+fn fraction_text_opt(value: f64) -> Option<String> {
+    value.is_finite().then(|| fraction_text(value))
+}
+
+/// Cambio con quattro decimali, virgola italiana.
+fn rate_text(value: f64) -> String {
+    format!("{value:.4}").replace('.', ",")
+}
+
 /// Data italiana `gg/mm/aaaa`.
 pub fn format_date(date: NaiveDate) -> String {
     date.format("%d/%m/%Y").to_string()
 }
 
-fn parse_date(text: &str) -> Result<NaiveDate, ApiError> {
+pub fn parse_date(text: &str) -> Result<NaiveDate, ApiError> {
     NaiveDate::parse_from_str(text.trim(), "%d/%m/%Y")
         .or_else(|_| NaiveDate::parse_from_str(text.trim(), "%Y-%m-%d"))
         .map_err(|_| ApiError::Invalid(format!("data non valida: {text}")))
@@ -21362,6 +21615,8 @@ pub fn bundle_for(api: &Api, as_of: NaiveDate) -> Result<DemoBundle, ApiError> {
 
 #[cfg(test)]
 mod backtest_tests;
+#[cfg(test)]
+mod currency_tests;
 #[cfg(test)]
 mod deductible_tests;
 #[cfg(test)]

@@ -55,6 +55,7 @@ export type ScreenId =
   | "activity-summary"
   | "property"
   | "bond-ladder"
+  | "currency"
   | "settings";
 
 /** Sezione interna a una schermata che espone più viste. */
@@ -153,6 +154,7 @@ const DEFAULT_LEAF: Record<ScreenId, string> = {
   property: "property",
   "bond-ladder": "bond-ladder",
   settings: "settings",
+  currency: "currency",
 };
 
 /**
@@ -340,6 +342,7 @@ export function navigationModel(): NavigationModel {
       screen: "bond-ladder",
       icon: "analysis",
     },
+    { id: "currency", label: it.nav.currency, screen: "currency", icon: "analysis" },
     { id: "settings", label: it.nav.settings, screen: "settings", icon: "settings" },
   ];
 
@@ -441,7 +444,7 @@ export function navigationModel(): NavigationModel {
       {
         id: "system",
         label: it.nav.groupSystem,
-        leaves: leavesOf(["settings"]),
+        leaves: leavesOf(["currency", "settings"]),
       },
     ],
   };

@@ -54,11 +54,17 @@ pub use profile::{
 
 mod backtest;
 mod chronology;
+mod currency;
 mod deductible;
 pub use backtest::{
     backtest_report, BacktestReport, BacktestWindow, BacktestYear, BACKTEST_FIRST_YEAR,
     BACKTEST_LAST_YEAR, BACKTEST_RULE, BACKTEST_WINDOW_YEARS, MSCI_LICENSE, MSCI_SOURCE,
     MSCI_SOURCE_URL, MSCI_WORLD_ANNUAL_RETURNS,
+};
+pub use currency::{
+    currency_report, eur_rate, unit_rate, CurrencyExposure, CurrencyInput, CurrencyPositionInput,
+    CurrencyReport, CurrencyRow, CurrencySeries, RatePoint, CURRENCY_RULE, FX_TREND_YEARS,
+    RATE_CURRENCIES, RATE_FIRST_YEAR, RATE_LAST_YEAR, RATE_LICENSE, RATE_SOURCE, RATE_SOURCE_URL,
 };
 mod tax_calendar;
 pub use deductible::{

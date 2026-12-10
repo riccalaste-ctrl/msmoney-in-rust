@@ -145,6 +145,8 @@ La pagina **Spese detraibili e deducibili** (FIS-5, divisione Fisco) scrive un t
 
 La pagina **Prova sulla storia** (PIA-4a, divisione Pianificazione) non legge l'archivio: `cifra-plan::backtest` calcola il portafoglio dichiarato sui rendimenti annuali compilati (S&P 500 e Treasury da Damodaran, MSCI World in una costante con fonte e licenza) e l'API li espone con `POST /api/plan/backtest`. Nessuna richiesta di rete in pagina, nei test o nella build: il dataset è versionato nel repository.
 
+La sezione **Valute e cambi** (IMP-3, divisione Impostazioni) non legge `fx_rate`: converte le posizioni estere di titoli e conti con le medie annuali 2000-2025 compilate in `cifra-plan::currency` (Eurostat, dataset `ert_bil_eur_a`) e le espone con `POST /api/settings/currency`. L'effetto cambio è ricavato dal rapporto fra rendimento in valuta e rendimento in valuta base; i tassi manuali salvati restano ciò che usano le conversioni dell'app.
+
 ## 11. Import
 Pipeline: file → **profilo banca** (mappatura colonne, formati data/importo, segni) → normalizzazione → **deduplica** (hash su data+importo+descrizione normalizzata+conto, finestra tollerante) → **proposte di categorizzazione** (regole utente, deterministiche, spiegabili) → anteprima → conferma → `import_batch` annullabile come blocco. Riconciliazione con estratto conto (stato `reconciled`).
 

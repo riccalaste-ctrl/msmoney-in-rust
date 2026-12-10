@@ -99,6 +99,7 @@ export const commands = {
 	chronology: (request: ChronologyRequest, options?: InvokeOptions) => __TAURI_INVOKE<ChronologyDto>("chronology", { request }, options),
 	archiveSearch: (request: SearchRequest, options?: InvokeOptions) => __TAURI_INVOKE<SearchDto>("archive_search", { request }, options),
 	backtest: (request: BacktestRequest, options?: InvokeOptions) => __TAURI_INVOKE<BacktestDto>("backtest", { request }, options),
+	currency: (request: CurrencyReportRequest, options?: InvokeOptions) => __TAURI_INVOKE<CurrencyDto>("currency", { request }, options),
 	deductible: (request: DeductibleRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeductibleDto>("deductible", { request }, options),
 	deductibleSet: (request: SetDeductibleTagRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeductibleDto>("deductible_set", { request }, options),
 	deductibleClear: (request: ClearDeductibleTagRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeductibleDto>("deductible_clear", { request }, options),
@@ -1523,8 +1524,72 @@ export type CreditsTotalsDto = {
 	change_percent: string | null,
 };
 
+export type CurrencyDto = {
+	as_of: string,
+	base: string,
+	as_of_year: number,
+	rate_year: number,
+	first_year: number,
+	last_year: number,
+	rows: CurrencyRowDto[],
+	exposures: CurrencyExposureDto[],
+	series: CurrencySeriesDto[],
+	total_value: MoneyDto,
+	foreign_value: MoneyDto,
+	foreign_share: string,
+	covered_share: string,
+	weighted_fx_effect: string | null,
+	rule: string,
+	quote: string,
+	source: string,
+	source_url: string,
+	license: string,
+	missing: string[],
+};
+
+export type CurrencyExposureDto = {
+	code: string,
+	value: MoneyDto,
+	share: string,
+	rate: string | null,
+	fx_1y: string | null,
+	fx_5y: string | null,
+};
+
+export type CurrencyRatePointDto = {
+	year: number,
+	rate: string,
+};
+
+/**  IMP-3 — Valute e cambi: conversione del portafoglio e effetto cambio. */
+export type CurrencyReportRequest = {
+	as_of: string,
+};
+
 export type CurrencyRequest = {
 	currency: string,
+};
+
+export type CurrencyRowDto = {
+	name: string,
+	kind: string,
+	currency: string,
+	foreign: boolean,
+	native_value: MoneyDto,
+	base_value: MoneyDto | null,
+	weight: string,
+	acquired_year: number | null,
+	priced: boolean,
+	rate: string | null,
+	local_return: string | null,
+	base_return: string | null,
+	fx_effect: string | null,
+	fx_1y: string | null,
+};
+
+export type CurrencySeriesDto = {
+	code: string,
+	points: CurrencyRatePointDto[],
 };
 
 /**  Stato multi-valuta per la schermata Impostazioni. */
@@ -1840,7 +1905,10 @@ export type DeductibleLineDto = {
 	recognized_minor: number | null,
 };
 
-/**  FIS-5 — Spese detraibili e deducibili: prospetto dell'anno d'imposta. */
+/**
+ *  IMP-3 — Valute e cambi: conversione del portafoglio e effetto cambio.
+ *  FIS-5 — Spese detraibili e deducibili: prospetto dell'anno d'imposta.
+ */
 export type DeductibleRequest = {
 	year: number,
 };

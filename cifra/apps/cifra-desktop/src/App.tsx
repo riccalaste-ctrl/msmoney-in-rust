@@ -34,6 +34,7 @@ import { DocumentVault } from "./screens/DocumentVault";
 import { ArchiveTransfer } from "./screens/ArchiveTransfer";
 import { Chronology } from "./screens/Chronology";
 import { Backtest } from "./screens/Backtest";
+import { Currency } from "./screens/Currency";
 import { Deductible } from "./screens/Deductible";
 import { TaxDeadlines } from "./screens/TaxDeadlines";
 import { TaxRules } from "./screens/TaxRules";
@@ -682,6 +683,7 @@ export function App({
               screen !== "tax-deadlines" &&
               screen !== "deductible" &&
               screen !== "backtest" &&
+              screen !== "currency" &&
               screen !== "reconciliation" &&
               (screen !== "portfolio" ||
                 (current.section !== "positions" &&
@@ -789,6 +791,7 @@ export function App({
               {screen === "property" && <Property {...screenProps} />}
               {screen === "bond-ladder" && <BondLadder {...screenProps} />}
               {screen === "settings" && <Settings {...screenProps} />}
+              {screen === "currency" && <Currency {...screenProps} />}
             </div>
           </div>
         </main>

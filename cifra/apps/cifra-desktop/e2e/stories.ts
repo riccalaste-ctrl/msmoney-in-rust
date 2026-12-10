@@ -73,6 +73,7 @@ export const screenStories = [
   "schermate--scadenze-fiscali",
   "schermate--spese-detraibili",
   "schermate--prova-sulla-storia",
+  "schermate--cambi",
   "schermate--impostazioni",
 ] as const;
 
@@ -189,6 +190,7 @@ export const allStories = [
   "schermate--spese-detraibili-piene",
   "schermate--spese-detraibili-vuote",
   "schermate--prova-sulla-storia-piena",
+  "schermate--cambi-pieno",
   "schermate--profilo-pieno",
   "schermate--profilo-vuoto",
   "schermate--ribilanciamento-pieno",

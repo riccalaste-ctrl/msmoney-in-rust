@@ -32,8 +32,8 @@ use cifra_api::{
     ProfileRequest, RiskDto, RiskRequest, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
     VaultDeleteRequest, VaultDownloadRequest, VaultDto, VaultFileDto, VaultRequest, VaultSaveRequest,
     ChronologyDayDto, ChronologyDto, ChronologyEntityDto, ChronologyRequest, ChronologyRowDto,
-    BacktestDto, BacktestRequest, ClearDeductibleTagRequest, DeductibleDto, DeductibleRequest,
-    SearchDto, SearchGroupDto,
+    BacktestDto, BacktestRequest, ClearDeductibleTagRequest, CurrencyDto,
+    DeductibleDto, DeductibleRequest, SearchDto, SearchGroupDto,
     SearchHitDto, SearchRequest, SetDeductibleTagRequest, TaxDeadlinesDto, TaxDeadlinesRequest,
     TaxRulesDto, TaxRulesRequest,
     ChronologyTotalsDto,
@@ -789,6 +789,21 @@ fn risk_policy_delete(
         .map_err(|error| error.to_string())?;
     api.save().map_err(|error| error.to_string())?;
     Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn currency(
+    request: cifra_api::CurrencyReportRequest,
+    session: State<'_, Session>,
+) -> Result<CurrencyDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    let as_of = cifra_api::parse_date(&request.as_of).map_err(|error| error.to_string())?;
+    api.currency(as_of).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -2826,6 +2841,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             chronology,
             archive_search,
             backtest,
+            currency,
             deductible,
             deductible_set,
             deductible_clear,

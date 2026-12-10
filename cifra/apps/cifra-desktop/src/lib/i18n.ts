@@ -52,6 +52,7 @@ const itBase = {
     archiveTransfer: "Esporta e importa",
     archiveChronology: "Cronologia modifiche",
     property: "Immobili",
+    currency: "Valute e cambi",
     settings: "Impostazioni",
     positions: "Posizioni",
     allocation: "Allocazione",
@@ -2646,6 +2647,7 @@ const enBase = {
     archiveTransfer: "Export and import",
     archiveChronology: "Change history",
     property: "Real estate",
+    currency: "Currencies and rates",
     settings: "Settings",
     positions: "Positions",
     allocation: "Allocation",
@@ -5242,6 +5244,43 @@ export function translate(locale: Locale, path: string): string {
 
 /** Catalogo delle frasi residue, indicizzato dal testo italiano. */
 const phrasesEn: Record<string, string> = {
+  // IMP-3 — Valute e cambi.
+  "Valute e cambi": "Currencies and rates",
+  "Quanto del mio denaro dipende dal cambio?": "How much of my money depends on exchange rates?",
+  "Valuta base {code}": "Base currency {code}",
+  "Esposizione estera {value}": "Foreign exposure {value}",
+  "Copertura dei tassi {value}": "Rate coverage {value}",
+  "Copertura dei tassi non applicabile": "Rate coverage not applicable",
+  "Effetto cambio medio {value}": "Average FX effect {value}",
+  "Effetto cambio medio non calcolabile": "Average FX effect not available",
+  "Tasso dell'anno {year}": "Rate year {year}",
+  "Provenienza dei tassi": "Where the rates come from",
+  "Tassi incorporati nel programma (medie annuali Eurostat/BCE), non un download live: la pagina non usa la rete.":
+    "Rates built into the program (Eurostat/ECB annual averages), not a live download: the page uses no network.",
+  "Cambi non disponibili: {message}": "Rates not available: {message}",
+  "Lettura dei cambi…": "Reading the rates…",
+  "Nessuna posizione in valuta diversa dalla valuta base: non c'è cambio da misurare.":
+    "No position in a currency other than the base currency: there is no exchange rate to measure.",
+  "Posizioni e cambio": "Positions and exchange rate",
+  "Posizione": "Position",
+  "Valore in valuta": "Value in currency",
+  "Valore in {code}": "Value in {code}",
+  "Quota": "Share",
+  "Resa in valuta": "Return in currency",
+  "Resa in {code}": "Return in {code}",
+  "Effetto cambio": "FX effect",
+  "non calcolato": "not calculated",
+  "senza costo": "without cost",
+  "Esposizione per valuta": "Exposure by currency",
+  "1 anno": "1 year",
+  "5 anni": "5 years",
+  "assente": "missing",
+  "Andamento del cambio": "Exchange rate path",
+  "Andamento del cambio dal {from} al {to}, in {base} per una unità di valuta estera.":
+    "Exchange rate from {from} to {to}, in {base} per one unit of foreign currency.",
+  "Cambio in {base} per una unità: {codes}. La linea piena è {first}.":
+    "Rate in {base} per one unit: {codes}. The solid line is {first}.",
+
   // PIA-4a — Prova sulla storia.
   "Prova sulla storia": "Evidence from history",
   "E se tornassero i mercati del passato?": "What if past markets came back?",

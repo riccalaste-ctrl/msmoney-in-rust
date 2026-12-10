@@ -59,6 +59,8 @@ import type {
   SearchRequest,
   BacktestDto,
   BacktestRequest,
+  CurrencyDto,
+  CurrencyReportRequest,
   ClearDeductibleTagRequest,
   DeductibleDto,
   DeductibleRequest,
@@ -1224,6 +1226,12 @@ export async function runVaultDelete(request: VaultDeleteRequest): Promise<Vault
 export async function runVaultDownload(request: VaultDownloadRequest): Promise<VaultFileDto> {
   if (isDesktop()) return desktop.vaultDownload(request);
   return post<VaultFileDto>("/api/archive/vault/download", request);
+}
+
+/** IMP-3 — Valute e cambi: posizioni estere, conversione ed effetto cambio. */
+export async function runCurrency(request: CurrencyReportRequest): Promise<CurrencyDto> {
+  if (isDesktop()) return desktop.currency(request);
+  return post<CurrencyDto>("/api/settings/currency", request);
 }
 
 /** PIA-4a — Prova sulla storia: rendimenti veri dal 1990 al 2025. */
