@@ -12,28 +12,28 @@ use cifra_api::{
     BackupExportRequest, BackupRestoreRequest, BenchmarkComparisonRequest, BenchmarkImportRequest,
     BenchmarkYahooRequest, BondLadderConfigDto, BondLadderPlanRequest, BondLadderRequest,
     BudgetRequest, BudgetSetRequest, CashflowRequest, CategoriesRequest, CategoryEssentialRequest,
-    CategoryTagRequest, ComparisonRequest, ConversionInputDto, ConversionOutcomeDto, CostsRequest,
-    CreateCustomerRequest, CreditsRequest, DebtsRequest, DeclarationRequest, DecumulationRequest,
-    DemoBundle, DocumentsRequest, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesRequest,
-    EvolutionRequest, ExpensesRequest, FireMonteCarloRequest, FlowEntriesRequest, FlowsRequest,
-    FxRateInputDto, HistoryActionDto, ImportMappingDto, IncomeOverviewRequest, InsightSettingsDto,
-    InsightSilenceRequest, InsightsRequest, InvoicePayDto, LedgerSelectionRequest,
-    LifeEventDeleteRequest, LifeEventSaveRequest, LifeLineRequest, LotsRequest,
-    MifidAdequacyRequest, MifidBankHistoryDto, MifidReportRequest, MonteCarloRequest,
-    MortgageSimulatorRequest, NewAccountDto, NewInvoiceDto, NewTransaction, PassiveIncomeRequest,
-    PasswordChangeRequest, PayeeMergeRequest, PayeesRequest, PensionRequest, PerformanceRequest,
-    PolicyDeleteRequest, PolicySaveRequest, PortfolioRegisterRequest, PriceImportRequest,
-    PriceInputDto, PrivacyModeRequest, ProfileHistoryRequest, ProfileRequest,
-    PropertyAnalysisRequest, PropertyConfigDto, PropertyPortfolioRequest, RealizedRequest,
-    RebalanceRequest, RebalanceTargetsSetRequest, ReconciliationRequest,
-    ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest, RiskRequest,
-    RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest, ScenarioCompareRequest,
-    ScenarioDeleteRequest, ScenarioSaveRequest, ScheduleDeleteRequest, ScheduleRequest,
-    ScheduleSetRequest, SecurityCardRequest, SecurityOperationInput, SecurityOperationsRequest,
-    SecurityVault, SellSimulatorRequest, TransferExportRequest, TransferFileRequest,
-    TransferRequest, UpdateTransaction, VaultDeleteRequest, VaultDownloadRequest, VaultRequest,
-    VaultSaveRequest, VehiclesRequest, VerifyPasswordRequest, YahooPriceImportRequest,
-    YahooSeriesRequest,
+    CategoryTagRequest, ChronologyRequest, ComparisonRequest, ConversionInputDto,
+    ConversionOutcomeDto, CostsRequest, CreateCustomerRequest, CreditsRequest, DebtsRequest,
+    DeclarationRequest, DecumulationRequest, DemoBundle, DocumentsRequest, EnvelopeDeleteRequest,
+    EnvelopeSaveRequest, EnvelopesRequest, EvolutionRequest, ExpensesRequest,
+    FireMonteCarloRequest, FlowEntriesRequest, FlowsRequest, FxRateInputDto, HistoryActionDto,
+    ImportMappingDto, IncomeOverviewRequest, InsightSettingsDto, InsightSilenceRequest,
+    InsightsRequest, InvoicePayDto, LedgerSelectionRequest, LifeEventDeleteRequest,
+    LifeEventSaveRequest, LifeLineRequest, LotsRequest, MifidAdequacyRequest, MifidBankHistoryDto,
+    MifidReportRequest, MonteCarloRequest, MortgageSimulatorRequest, NewAccountDto, NewInvoiceDto,
+    NewTransaction, PassiveIncomeRequest, PasswordChangeRequest, PayeeMergeRequest, PayeesRequest,
+    PensionRequest, PerformanceRequest, PolicyDeleteRequest, PolicySaveRequest,
+    PortfolioRegisterRequest, PriceImportRequest, PriceInputDto, PrivacyModeRequest,
+    ProfileHistoryRequest, ProfileRequest, PropertyAnalysisRequest, PropertyConfigDto,
+    PropertyPortfolioRequest, RealizedRequest, RebalanceRequest, RebalanceTargetsSetRequest,
+    ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest,
+    RiskRequest, RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest,
+    ScenarioCompareRequest, ScenarioDeleteRequest, ScenarioSaveRequest, ScheduleDeleteRequest,
+    ScheduleRequest, ScheduleSetRequest, SecurityCardRequest, SecurityOperationInput,
+    SecurityOperationsRequest, SecurityVault, SellSimulatorRequest, TransferExportRequest,
+    TransferFileRequest, TransferRequest, UpdateTransaction, VaultDeleteRequest,
+    VaultDownloadRequest, VaultRequest, VaultSaveRequest, VehiclesRequest, VerifyPasswordRequest,
+    YahooPriceImportRequest, YahooSeriesRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -2786,6 +2786,35 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                     }
                     respond_json(&mut stream, 200, &report)
                 }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/archive/chronology") => {
+            let request: ChronologyRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.chronology(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
                 Err(error) => respond_error(&mut stream, error),
             }
         }

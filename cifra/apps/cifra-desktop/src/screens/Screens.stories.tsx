@@ -64,6 +64,8 @@ import { OPEN_ITEMS_GOLDEN_A, OPEN_ITEMS_VUOTO } from "./OpenItemsFixtures";
 import { VAULT_PIENA, VAULT_VUOTA } from "./DocumentVaultFixtures";
 import { DocumentVaultPreview } from "./DocumentVault";
 import { ArchiveTransferPreview } from "./ArchiveTransfer";
+import { ChronologyPreview } from "./Chronology";
+import { CRONOLOGIA_PIENA, CRONOLOGIA_VUOTA } from "./ChronologyFixtures";
 import {
   ATTEPRIMA_PIENA,
   ATTEPRIMA_VUOTA,
@@ -204,6 +206,7 @@ export const IncassiPagamenti = screenStory("open-items");
 export const ArchivioReport = screenStory("archive-reports");
 export const ArchivioCassaforte = screenStory("vault");
 export const ArchivioEsportaImporta = screenStory("transfer");
+export const ArchivioCronologia = screenStory("chronology");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3899,6 +3902,9 @@ export const ArchivioTrasferimentoPieno = () => (
 export const ArchivioTrasferimentoVuoto = () => (
   <ArchiveTransferPreview data={TRASFERIMENTO_VUOTO} preview={ATTEPRIMA_VUOTA} />
 );
+
+export const ArchivioCronologiaPiena = () => <ChronologyPreview data={CRONOLOGIA_PIENA} />;
+export const ArchivioCronologiaVuota = () => <ChronologyPreview data={CRONOLOGIA_VUOTA} />;
 
 export const ArchivioReportPieno = () => <ArchiveReportsPieno />;
 export const ArchivioReportVuoto = () => <ArchiveReportsVuoto />;

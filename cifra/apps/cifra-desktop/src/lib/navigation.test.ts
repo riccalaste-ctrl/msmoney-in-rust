@@ -77,7 +77,7 @@ describe("navigazione a due livelli", () => {
     ).toEqual(["Riepilogo", "Documenti", "Clienti e fornitori", "Incassi e pagamenti"]);
     expect(
       divisions.find((division) => division.id === "archive")?.leaves.map((leaf) => leaf.label),
-    ).toEqual(["Report", "Cassaforte documenti", "Esporta e importa"]);
+    ).toEqual(["Report", "Cassaforte documenti", "Esporta e importa", "Cronologia modifiche"]);
     expect(
       divisions.find((division) => division.id === "archive")?.label,
     ).toBe("Archivio");
@@ -144,7 +144,7 @@ describe("navigazione a due livelli", () => {
     ).toEqual(["Summary", "Documents", "Customers and suppliers", "Receipts and payments"]);
     expect(
       divisions.find((division) => division.id === "archive")?.leaves.map((leaf) => leaf.label),
-    ).toEqual(["Reports", "Document vault", "Export and import"]);
+    ).toEqual(["Reports", "Document vault", "Export and import", "Change history"]);
     expect(
       divisions.find((division) => division.id === "archive")?.label,
     ).toBe("Archive");

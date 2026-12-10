@@ -52,6 +52,13 @@ pub use profile::{
     QUESTIONNAIRE_VERSION, QUESTIONS,
 };
 
+mod chronology;
+pub use chronology::{
+    chronology_report, ChronologyDay, ChronologyEntityTotal, ChronologyQuery, ChronologyRecord,
+    ChronologyReport, ChronologyRow, ChronologyTotals, CHRONOLOGY_ENTITIES, CHRONOLOGY_PAGE_LIMIT,
+    CHRONOLOGY_RULE, CHRONOLOGY_WINDOWS,
+};
+
 mod transfer;
 pub use transfer::{
     plan_transfer, TransferEntity, TransferPlan, TransferSection, TransferSectionPlan,

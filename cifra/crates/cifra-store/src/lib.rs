@@ -26,6 +26,7 @@ mod accounts;
 mod assets;
 mod billing;
 mod catalog;
+mod chronology;
 mod entries;
 mod importing;
 mod income;
@@ -44,6 +45,7 @@ mod vault;
 pub use accounts::AccountBalance;
 pub use assets::{Benchmark, BenchmarkPoint, SecurityMovement};
 pub use catalog::CategoryUsage;
+pub use chronology::{ChangeQuery, ChangeRow};
 pub use entries::{EntryFilter, PostingDetail};
 pub use migration::{
     dry_run as dry_run_legacy_migration, migrate as migrate_legacy, MigrationReport,
@@ -1186,6 +1188,11 @@ mod tests {
             store.conn.execute("DROP TABLE vault_document", []).unwrap();
             // v20: registro delle esportazioni (ARC-3).
             store.conn.execute("DROP TABLE export_job", []).unwrap();
+            // v21: indice sulla data per il filtro di periodo della cronologia.
+            store
+                .conn
+                .execute("DROP INDEX idx_change_log_created", [])
+                .unwrap();
             for column in ["asset_class", "region", "sector", "issuer"] {
                 store
                     .conn

@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 20;
+pub const SCHEMA_VERSION: u32 = 21;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -29,6 +29,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (18, MIGRATION_18),
     (19, MIGRATION_19),
     (20, MIGRATION_20),
+    (21, MIGRATION_21),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -702,6 +703,13 @@ CREATE TABLE life_event (
     created_at    TEXT NOT NULL
 );
 CREATE INDEX idx_life_event_starts ON life_event (starts_on);
+"#;
+
+/// v21 — indice sulla data del registro delle modifiche (ARC-4).
+/// Il registro esiste dalla v1 e resta append-only; qui si aggiunge solo
+/// l'indice che il filtro di periodo e la cronologia leggono.
+pub const MIGRATION_21: &str = r#"
+CREATE INDEX idx_change_log_created ON change_log (created_at);
 "#;
 
 /// v20 — registro delle esportazioni (ARC-3).

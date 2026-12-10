@@ -56,6 +56,7 @@ export default defineConfig({
         /rischio\.spec\.ts/,
         /cassaforte\.spec\.ts/,
         /esporta-importa\.spec\.ts/,
+        /cronologia\.spec\.ts/,
         /costi\.spec\.ts/,
         /profilo\.spec\.ts/,
         /ribilanciamento\.spec\.ts/,
@@ -350,6 +351,14 @@ export default defineConfig({
       // conti seminati dalle mutazioni del registro.
       name: "transfer",
       testMatch: /esporta-importa\.spec\.ts/,
+      dependencies: ["mutations"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // La cronologia legge il registro, che i test riempiono con modifiche
+      // vere sul server del primo archivio: dopo le mutazioni del registro.
+      name: "chronology",
+      testMatch: /cronologia\.spec\.ts/,
       dependencies: ["mutations"],
       use: { ...devices["Desktop Chrome"] },
     },

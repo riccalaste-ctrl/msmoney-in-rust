@@ -748,3 +748,56 @@ Un pacchetto sigillato con `archive` si apre **solo** nell'archivio che l'ha pro
 ### 24.6 Verifica indipendente
 
 I golden 24.1–24.4 sono prodotti dai test `cargo test -p cifra-api --lib transfer_tests` (6 test: giro completo, conflitto di nome, chiave dell'archivio, errori dichiarati, annullamento in un passo, registro fuori dal pacchetto), dai 3 test di `cifra-plan::transfer` (nuovo/esistente/conflitto, tutto presente e vuoto, sezioni a zero) e dai 2 test di `cifra-store::transfer` (registro, sigillo con la DEK). Il giro reale è provato da `e2e/esporta-importa.spec.ts`: esportazione dalla pagina con download del file, lettura dell'intestazione in chiaro (marca, versione, modalità, conteggi), controllo che il corpo sigillato non contenga «Conto corrente», anteprima sul secondo archivio (8789, vuoto), importazione, confronto dei conteggi con l'archivio di partenza e **confronto dell'impronta** del riesportato, più la reimportazione dello stesso pacchetto che non aggiunge nulla.
+
+## 25. Cronologia modifiche (ARC-4)
+
+### 25.1 Modello e decisioni
+
+- **Fonte**: `change_log(seq, id, device_id, hlc, entity, entity_id, op, payload, schema_version, created_at)`, il registro che lo store scrive già dal v1 in sola aggiunta (trigger `BEFORE UPDATE`/`BEFORE DELETE` che rifiutano). ARC-4 **legge** questo registro: nessuna tabella nuova, nessun evento nuovo. La migrazione **v21** aggiunge solo `CREATE INDEX idx_change_log_created ON change_log (created_at)`, che serve al filtro di periodo; non cambia righe né colonne.
+- **Copertura reale**: scrivono una riga `journal_entry`, `account`, `lot`, `lot_transfer`, `lot_split`, `lot_disposal`, `investor_profile_response`. Categorie, beneficiari, valutazioni, polizze, scadenze e cassaforte **non** scrivono ancora righe: la pagina lo dichiara in `missing` invece di fingere una copertura che non ha.
+- **Chi**: `device_id`, l'identificativo del dispositivo che ha scritto la riga (uuid; in tavola primi 8 caratteri, per la larghezza della colonna).
+- **Cosa**: entità (`entity`, con etichetta italiana) + operazione (`insert`/`update`/`delete`) + `subject`. Il `subject` si estrae dal payload JSON nella prima chiave presente fra `memo`, `name`, `title`, `label`, `file_name`, `insurer`, `description`, al massimo 80 caratteri; se nessuna è presente si usa `entity_id` troncato a 8 caratteri. Il payload intero non compare mai in pagina.
+- **Quando**: `created_at` in RFC 3339 UTC, mostrato come data `gg/mm/aaaa` e ora `hh:mm` UTC.
+- **Lettera di lettura**: il motore ordina dal più recente (`seq DESC` nello store, `at` decrescente nel motore), limita la tavola a 200 righe e i totali a tutte le righe del periodo.
+
+**Decisioni (E)**:
+
+- **E1 — finestra dall'ultima modifica.** Il periodo scelto (7, 30, 90 giorni) si conta **dall'ultima modifica registrata**, non da «adesso». Una pagina che contasse da oggi sembrerebbe vuota su un archivio vecchio di un mese, pur avendo dati: quel risultato sarebbe vero solo di sfuggita e mai riproducibile nei test. Con E1 il risultato è deterministico.
+- **E2 — etichette e chiavi grezze.** Le entità note hanno etichette italiane (`Movimento`, `Conto`, `Lotto`, `Trasferimento di lotti`, `Divisione di lotti`, `Vendita di lotti`, `Profilo investitore`). Un'entità o un'operazione sconosciuta non viene nascosta: si mostra la chiave grezza, così una novità del registro è visibile invece di sparire.
+- **E3 — tavola di forma fissa.** Il riepilogo per entità elenca **tutte** le sette entità note, anche a zero; le entità sconosciute compaiono solo se hanno almeno una riga. La tavola non cambia forma quando l'archivio è vuoto.
+- **E4 — taglio dichiarato.** Le righe in tavola sono al massimo `CHRONOLOGY_PAGE_LIMIT = 200`: i totali, i giorni e le entità contano **tutte** le righe filtrate, e `truncated` dice che l'elenco mostrato è più corto del periodo. Nessun numero è inventato per far tornare la somma delle righe visibili.
+- **E5 — sola lettura.** La lettura non scrive nel registro (test `golden_la_lettura_non_scrive_nel_registro`). Un «ripristino di una versione» non è in questa pagina: l'annullamento resta quello della sessione corrente (Annulla), e la pagina lo dichiara.
+
+### 25.2 Formule
+
+Con `R` l'insieme delle righe del registro con `created_at` leggibile, `L = max(created_at)` su `R` (ultima modifica) e `g` la finestra in giorni:
+
+- soglia: `T = g = 0 ? nessuna : L − g giorni`;
+- filtro di periodo: si tiene `r ∈ R` con `r.created_at ≥ T`;
+- filtro di entità: `r.entity = «all»` oppure `r.entity = x`;
+- filtro di operazione: `r.op = «all»` oppure `r.op = o`;
+- ricerca: con `q` il testo in minuscolo senza spazi ai bordi, si tiene `r` se `q ⊆ lower(entity ‖ ' ' ‖ subject ‖ ' ' ‖ op ‖ ' ' ‖ device)`;
+- totali: `records = |F|`, `inserts = |{r ∈ F : op = insert}|`, `updates`, `deletes` in modo analogo, `days = |{g(mese/anno di r) : r ∈ F}|`, `devices = |{device(r) : r ∈ F}|`;
+- giornata: per ogni data presente, `total = inserts + updates + deletes` (le operazioni sconosciute contano nel totale ma non in nessuna delle tre);
+- entità: come la giornata, per entità, con le sette note a zero garantite (E3);
+- righe mostrate: le prime `min(|F|, 200)` righe in ordine decrescente di data, `truncated = |F| > 200`.
+
+### 25.3 Golden 25.1 — archivio con due conti e un movimento (as_of 10/12/2026)
+
+Archivio in memoria con due conti (`Conto corrente`, `Risparmio`) e un trasferimento di 500,00 € datato 09/12/2026 con descrizione «Spesa di prova». Il registro contiene **3 righe**, tutte `insert`: 1 `journal_entry`, 2 `account`. Totali: **modifiche 3**, inserimenti 3, modifiche 0, cancellazioni 0, **giorni 1**, dispositivi 1. La riga del movimento ha entità `Movimento`, operazione `Inserimento`, oggetto **«Spesa di prova»**; le righe dei conti hanno oggetto «Conto corrente» e «Risparmio». Filtro entità `journal_entry` → 1 riga; filtro operazione `delete` → 0 righe e `filtered_empty` con la frase «Nessuna modifica corrisponde ai filtri scelti.»; ricerca «spesa» → 1 riga, la stessa. La tavola per entità ha 7 righe: `Movimento` 1, `Conto` 2, le altre cinque a zero. Test: `chronology_tests::golden_la_cronologia_mostra_le_modifiche_vere`.
+
+### 25.4 Golden 25.2 — archivio vuoto
+
+Archivio senza scritture: `empty = true`, `filtered_empty = true`, totali tutti a zero, `first_day`/`last_day` assenti, 7 righe di entità tutte a zero, `missing` con la frase sulla copertura («categorie, beneficiari, valutazioni, polizze e documenti della cassaforte non scrivono ancora una riga») e quella sul ripristino. La pagina scrive «Il registro è vuoto: nessuna modifica è stata ancora scritta in questo archivio.» Test: `chronology_tests::golden_archivio_vuoto_e_ultima_modifica`.
+
+### 25.5 Golden 25.3 — finestra, filtri e taglio (motore puro)
+
+Con quattro righe a 40, 20, 5 e 1 giorno prima dell'ultima modifica: finestra `7` → 2 righe, `30` → 3 righe, `90` → 4, `0` → 4; la riga a 40 giorni resta fuori da 30 e 7. Con 205 righe nel periodo: totali 205, righe mostrate 200, `truncated = true`, e la somma per giorno resta 205 (E4). Le entità sconosciute con righe compaiono in coda in ordine alfabetico. Test: `golden_a_finestra_di_trenta_giorni`, `golden_b_tutto_e_filtri`, `golden_c_vuoto_e_filtro_senza_risultati`, `golden_d_elenco_tagliato` in `cifra-plan::chronology`.
+
+### 25.6 Golden 25.4 — lettura che non scrive
+
+Tre letture consecutive con filtri diversi non aggiungono righe: `recorded` prima e dopo è lo stesso numero. Test: `chronology_tests::golden_la_lettura_non_scrive_nel_registro`.
+
+### 25.7 Verifica indipendente
+
+I golden 25.1–25.4 sono prodotti dai 3 test di `cifra-api::chronology_tests`, dai 4 test di `cifra-plan::chronology` e dai 2 test di `cifra-store::chronology` (query con filtri, `change_span` su registro vuoto e pieno). Il giro reale è provato da `e2e/cronologia.spec.ts`: la pagina aperta sull'archivio e2e dichiara gli stessi totali del motore, poi il test aggiunge un movimento vero con `memo` «Prova ARC-4» via `POST /api/transactions/add`, ricarica e trova la riga nuova con entità `journal_entry` e oggetto «Prova ARC-4»; il filtro di ricerca portato a «Prova ARC-4» riduce la tavola a una riga passando dal motore; la cancellazione del movimento aggiunge una riga `delete` sul medesimo oggetto, e il registro **non perde** la riga di inserimento.

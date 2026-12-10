@@ -1929,6 +1929,120 @@ pub struct CostsDto {
     pub rule: String,
 }
 
+/// ARC-4 — Cronologia modifiche: domanda della pagina.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ChronologyRequest {
+    pub as_of: String,
+    /// Giorni indietro dall'ultima modifica; `0` = tutto.
+    pub days: u32,
+    /// `all` oppure la chiave dell'entità.
+    pub entity: String,
+    /// `all` oppure `insert`/`update`/`delete`.
+    pub op: String,
+    pub search: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ChronologyRowDto {
+    pub seq: i64,
+    pub at: String,
+    pub date: String,
+    pub time: String,
+    pub entity: String,
+    pub entity_label: String,
+    pub op: String,
+    pub op_label: String,
+    pub subject: String,
+    pub device: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ChronologyDayDto {
+    pub date: String,
+    pub inserts: u32,
+    pub updates: u32,
+    pub deletes: u32,
+    pub total: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ChronologyEntityDto {
+    pub entity: String,
+    pub label: String,
+    pub inserts: u32,
+    pub updates: u32,
+    pub deletes: u32,
+    pub total: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ChronologyTotalsDto {
+    pub records: u32,
+    pub inserts: u32,
+    pub updates: u32,
+    pub deletes: u32,
+    pub days: u32,
+    pub devices: u32,
+}
+
+/// Stato della pagina: righe del registro, riepiloghi, totali, lacune.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ChronologyDto {
+    pub as_of: String,
+    pub rows: Vec<ChronologyRowDto>,
+    pub days: Vec<ChronologyDayDto>,
+    pub entities: Vec<ChronologyEntityDto>,
+    pub totals: ChronologyTotalsDto,
+    pub empty: bool,
+    pub filtered_empty: bool,
+    pub truncated: bool,
+    pub first_day: Option<String>,
+    pub last_day: Option<String>,
+    pub first_at: Option<String>,
+    pub last_at: Option<String>,
+    pub missing: Vec<String>,
+    pub rule: String,
+    pub windows: Vec<u32>,
+    pub device: String,
+    pub recorded: u64,
+}
+
+/// Quante righe del registro la pagina legge al massimo: le più recenti.
+const CHRONOLOGY_SCAN_LIMIT: u32 = 5_000;
+
+/// Testo breve per la tavola: descrizione, nome o titolo dal payload; in
+/// mancanza, l'identificativo troncato. Il payload non viene mostrato intero.
+fn chronology_subject(payload: Option<&str>, entity_id: &str) -> String {
+    if let Some(payload) = payload {
+        if let Ok(value) = serde_json::from_str::<serde_json::Value>(payload) {
+            for key in [
+                "memo",
+                "name",
+                "title",
+                "label",
+                "file_name",
+                "insurer",
+                "description",
+                // Un movimento senza nota resta leggibile con i suoi dati:
+                // beneficiario, strumento o genere del movimento.
+                "payee_name",
+                "security_name",
+                "symbol",
+                "ticker",
+                "kind",
+            ] {
+                if let Some(text) = value.get(key).and_then(|field| field.as_str()) {
+                    let text = text.trim();
+                    if !text.is_empty() {
+                        return text.chars().take(80).collect();
+                    }
+                }
+            }
+        }
+    }
+    entity_id.chars().take(8).collect()
+}
+
 /// ARC-3 — Esporta e importa: registro e regola della pagina.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct TransferRequest {
@@ -10081,6 +10195,120 @@ impl Api {
             size_bytes: content.len() as i64,
             sha256: document.sha256,
             content_base64: base64::encode(&content),
+        })
+    }
+
+    /// ARC-4 — Cronologia modifiche: legge il registro append-only
+    /// dell'archivio. Nessuna scrittura.
+    pub fn chronology(&self, request: &ChronologyRequest) -> Result<ChronologyDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let records = self.store.changes(&cifra_store::ChangeQuery {
+            entity: None,
+            op: None,
+            from: None,
+            to: None,
+            search: None,
+            limit: CHRONOLOGY_SCAN_LIMIT,
+            offset: 0,
+        })?;
+        let device = self.store.device_id().to_string();
+        let prepared: Vec<cifra_plan::ChronologyRecord> = records
+            .iter()
+            .map(|record| cifra_plan::ChronologyRecord {
+                seq: record.seq,
+                at: record.created_at.clone(),
+                entity: record.entity.clone(),
+                op: record.op.clone(),
+                subject: chronology_subject(record.payload.as_deref(), &record.entity_id),
+                device: record.device_id.chars().take(8).collect(),
+            })
+            .collect();
+        let report = cifra_plan::chronology_report(
+            &prepared,
+            &cifra_plan::ChronologyQuery {
+                days: request.days,
+                entity: request.entity.trim().to_string(),
+                op: request.op.trim().to_string(),
+                search: request.search.clone(),
+            },
+        );
+        let (_, _, recorded) = self.store.change_span()?;
+        let mut missing = report.missing;
+        missing.push(
+            "Il registro copre movimenti, conti, lotti e profilo investitore: categorie, beneficiari, valutazioni, polizze e documenti della cassaforte non scrivono ancora una riga."
+                .to_string(),
+        );
+        missing.push(
+            "Il ripristino di una versione non è in questa pagina: l'annullamento resta quello della sessione corrente, con Annulla."
+                .to_string(),
+        );
+        if recorded > u64::from(CHRONOLOGY_SCAN_LIMIT) {
+            missing.push(format!(
+                "{} modifiche superano le {CHRONOLOGY_SCAN_LIMIT} righe lette: la cronologia mostra le più recenti.",
+                recorded - u64::from(CHRONOLOGY_SCAN_LIMIT)
+            ));
+        }
+        Ok(ChronologyDto {
+            as_of: format_date(as_of),
+            rows: report
+                .rows
+                .into_iter()
+                .map(|row| ChronologyRowDto {
+                    seq: row.seq,
+                    at: row.at,
+                    date: row.date,
+                    time: row.time,
+                    entity: row.entity,
+                    entity_label: row.entity_label,
+                    op: row.op,
+                    op_label: row.op_label,
+                    subject: row.subject,
+                    device: row.device,
+                })
+                .collect(),
+            days: report
+                .days
+                .into_iter()
+                .map(|day| ChronologyDayDto {
+                    date: day.date,
+                    inserts: day.inserts,
+                    updates: day.updates,
+                    deletes: day.deletes,
+                    total: day.total,
+                })
+                .collect(),
+            entities: report
+                .entities
+                .into_iter()
+                .map(|entity| ChronologyEntityDto {
+                    entity: entity.entity,
+                    label: entity.label,
+                    inserts: entity.inserts,
+                    updates: entity.updates,
+                    deletes: entity.deletes,
+                    total: entity.total,
+                })
+                .collect(),
+            totals: ChronologyTotalsDto {
+                records: report.totals.records,
+                inserts: report.totals.inserts,
+                updates: report.totals.updates,
+                deletes: report.totals.deletes,
+                days: report.totals.days,
+                devices: report.totals.devices,
+            },
+            empty: report.empty,
+            filtered_empty: report.filtered_empty,
+            truncated: report.truncated,
+            first_day: report.first_day,
+            last_day: report.last_day,
+            first_at: report.first_at,
+            last_at: report.last_at,
+            missing,
+            rule: report.rule,
+            windows: cifra_plan::CHRONOLOGY_WINDOWS.to_vec(),
+            device,
+            recorded,
         })
     }
 
@@ -20626,6 +20854,9 @@ pub fn bundle_for(api: &Api, as_of: NaiveDate) -> Result<DemoBundle, ApiError> {
 }
 
 #[cfg(test)]
+#[cfg(test)]
+mod chronology_tests;
+
 #[cfg(test)]
 mod transfer_tests;
 

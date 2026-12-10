@@ -32,6 +32,7 @@ import { OpenItems } from "./screens/OpenItems";
 import { ArchiveReports } from "./screens/ArchiveReports";
 import { DocumentVault } from "./screens/DocumentVault";
 import { ArchiveTransfer } from "./screens/ArchiveTransfer";
+import { Chronology } from "./screens/Chronology";
 import { Overview } from "./screens/Overview";
 import { Agenda } from "./screens/Agenda";
 import { Accounts } from "./screens/Accounts";
@@ -670,6 +671,7 @@ export function App({
               screen !== "archive-reports" &&
               screen !== "vault" &&
               screen !== "transfer" &&
+              screen !== "chronology" &&
               screen !== "reconciliation" &&
               (screen !== "portfolio" ||
                 (current.section !== "positions" &&
@@ -716,6 +718,7 @@ export function App({
               {screen === "archive-reports" && <ArchiveReports {...screenProps} />}
               {screen === "vault" && <DocumentVault {...screenProps} />}
               {screen === "transfer" && <ArchiveTransfer {...screenProps} />}
+              {screen === "chronology" && <Chronology {...screenProps} />}
               {screen === "import" && <ImportScreen {...screenProps} />}
               {screen === "ledger" && (
                 <Ledger

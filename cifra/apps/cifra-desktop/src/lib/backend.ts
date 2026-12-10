@@ -53,6 +53,8 @@ import type {
   VaultFileDto,
   VaultRequest,
   VaultSaveRequest,
+  ChronologyDto,
+  ChronologyRequest,
   ExportArchiveDto,
   TransferDto,
   TransferExportRequest,
@@ -1210,6 +1212,12 @@ export async function runVaultDelete(request: VaultDeleteRequest): Promise<Vault
 export async function runVaultDownload(request: VaultDownloadRequest): Promise<VaultFileDto> {
   if (isDesktop()) return desktop.vaultDownload(request);
   return post<VaultFileDto>("/api/archive/vault/download", request);
+}
+
+/** ARC-4 — Cronologia delle modifiche: sola lettura del registro. */
+export async function runChronology(request: ChronologyRequest): Promise<ChronologyDto> {
+  if (isDesktop()) return desktop.chronology(request);
+  return post<ChronologyDto>("/api/archive/chronology", request);
 }
 
 /** ARC-3 — Stato della pagina: conteggi dell'archivio e registro export. */

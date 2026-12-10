@@ -96,6 +96,7 @@ export const commands = {
 	riskPolicySave: (request: PolicySaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk_policy_save", { request }, options),
 	riskPolicyDelete: (request: PolicyDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk_policy_delete", { request }, options),
 	vault: (request: VaultRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultDto>("vault", { request }, options),
+	chronology: (request: ChronologyRequest, options?: InvokeOptions) => __TAURI_INVOKE<ChronologyDto>("chronology", { request }, options),
 	transfer: (request: TransferRequest, options?: InvokeOptions) => __TAURI_INVOKE<TransferDto>("transfer", { request }, options),
 	transferExport: (request: TransferExportRequest, options?: InvokeOptions) => __TAURI_INVOKE<ExportArchiveDto>("transfer_export", { request }, options),
 	transferPreview: (request: TransferFileRequest, options?: InvokeOptions) => __TAURI_INVOKE<TransferPreviewDto>("transfer_preview", { request }, options),
@@ -1091,6 +1092,78 @@ export type CategoryTagRequest = {
 	assigned: boolean,
 	start: string,
 	end: string,
+};
+
+export type ChronologyDayDto = {
+	date: string,
+	inserts: number,
+	updates: number,
+	deletes: number,
+	total: number,
+};
+
+/**  Stato della pagina: righe del registro, riepiloghi, totali, lacune. */
+export type ChronologyDto = {
+	as_of: string,
+	rows: ChronologyRowDto[],
+	days: ChronologyDayDto[],
+	entities: ChronologyEntityDto[],
+	totals: ChronologyTotalsDto,
+	empty: boolean,
+	filtered_empty: boolean,
+	truncated: boolean,
+	first_day: string | null,
+	last_day: string | null,
+	first_at: string | null,
+	last_at: string | null,
+	missing: string[],
+	rule: string,
+	windows: number[],
+	device: string,
+	recorded: number,
+};
+
+export type ChronologyEntityDto = {
+	entity: string,
+	label: string,
+	inserts: number,
+	updates: number,
+	deletes: number,
+	total: number,
+};
+
+/**  ARC-4 — Cronologia modifiche: domanda della pagina. */
+export type ChronologyRequest = {
+	as_of: string,
+	/**  Giorni indietro dall'ultima modifica; `0` = tutto. */
+	days: number,
+	/**  `all` oppure la chiave dell'entità. */
+	entity: string,
+	/**  `all` oppure `insert`/`update`/`delete`. */
+	op: string,
+	search: string,
+};
+
+export type ChronologyRowDto = {
+	seq: number,
+	at: string,
+	date: string,
+	time: string,
+	entity: string,
+	entity_label: string,
+	op: string,
+	op_label: string,
+	subject: string,
+	device: string,
+};
+
+export type ChronologyTotalsDto = {
+	records: number,
+	inserts: number,
+	updates: number,
+	deletes: number,
+	days: number,
+	devices: number,
 };
 
 /**  Confronto fra due periodi sull'intera base movimenti. */
