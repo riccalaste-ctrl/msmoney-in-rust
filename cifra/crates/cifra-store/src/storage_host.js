@@ -19,9 +19,14 @@ export function cifraStorageRead(key) {
 }
 
 export function cifraStorageWrite(key, bytes) {
-  const storage = host();
-  if (storage) storage.write(key, bytes);
-  else fallback.set(key, bytes);
+  try {
+    const storage = host();
+    if (storage) storage.write(key, bytes);
+    else fallback.set(key, bytes);
+  } catch (error) {
+    return String(error?.message ?? error);
+  }
+  return undefined;
 }
 
 export function cifraStorageExists(key) {
@@ -31,19 +36,29 @@ export function cifraStorageExists(key) {
 }
 
 export function cifraStorageRemove(key) {
-  const storage = host();
-  if (storage) storage.remove(key);
-  else fallback.delete(key);
+  try {
+    const storage = host();
+    if (storage) storage.remove(key);
+    else fallback.delete(key);
+  } catch (error) {
+    return String(error?.message ?? error);
+  }
+  return undefined;
 }
 
 export function cifraStorageRename(from, to) {
-  const storage = host();
-  if (storage) {
-    storage.rename(from, to);
-    return;
+  try {
+    const storage = host();
+    if (storage) {
+      storage.rename(from, to);
+      return;
+    }
+    const bytes = fallback.get(from);
+    if (bytes === undefined) throw new Error(`chiave assente: ${from}`);
+    fallback.delete(from);
+    fallback.set(to, bytes);
+  } catch (error) {
+    return String(error?.message ?? error);
   }
-  const bytes = fallback.get(from);
-  if (bytes === undefined) throw new Error(`chiave assente: ${from}`);
-  fallback.delete(from);
-  fallback.set(to, bytes);
+  return undefined;
 }

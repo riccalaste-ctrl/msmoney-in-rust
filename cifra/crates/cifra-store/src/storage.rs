@@ -42,22 +42,29 @@ mod backend {
 mod backend {
     use super::*;
     use wasm_bindgen::prelude::*;
+    #[allow(unused_imports)]
+    use wasm_bindgen::JsValue;
 
+    // Gli import non possono restituire `Result`: il lato JS restituisce la
+    // descrizione dell'errore, oppure `undefined` quando l'operazione riesce.
     #[wasm_bindgen(module = "/src/storage_host.js")]
     extern "C" {
         fn cifraStorageRead(key: &str) -> Option<Vec<u8>>;
-        fn cifraStorageWrite(key: &str, bytes: &[u8]) -> Result<(), JsValue>;
+        fn cifraStorageWrite(key: &str, bytes: &[u8]) -> Option<String>;
         fn cifraStorageExists(key: &str) -> bool;
-        fn cifraStorageRemove(key: &str) -> Result<(), JsValue>;
-        fn cifraStorageRename(from: &str, to: &str) -> Result<(), JsValue>;
+        fn cifraStorageRemove(key: &str) -> Option<String>;
+        fn cifraStorageRename(from: &str, to: &str) -> Option<String>;
     }
 
     fn key(path: &Path) -> String {
         path.to_string_lossy().into_owned()
     }
 
-    fn js_error(error: JsValue) -> io::Error {
-        io::Error::new(io::ErrorKind::Other, format!("{error:?}"))
+    fn js_error(error: Option<String>) -> io::Result<()> {
+        match error {
+            None => Ok(()),
+            Some(message) => Err(io::Error::new(io::ErrorKind::Other, message)),
+        }
     }
 
     // Le funzioni importate da JavaScript sono `unsafe` per contratto; qui
@@ -68,7 +75,7 @@ mod backend {
     }
 
     pub fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
-        unsafe { cifraStorageWrite(&key(path), bytes) }.map_err(js_error)
+        js_error(unsafe { cifraStorageWrite(&key(path), bytes) })
     }
 
     pub fn exists(path: &Path) -> bool {
@@ -76,11 +83,11 @@ mod backend {
     }
 
     pub fn remove(path: &Path) -> io::Result<()> {
-        unsafe { cifraStorageRemove(&key(path)) }.map_err(js_error)
+        js_error(unsafe { cifraStorageRemove(&key(path)) })
     }
 
     pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
-        unsafe { cifraStorageRename(&key(from), &key(to)) }.map_err(js_error)
+        js_error(unsafe { cifraStorageRename(&key(from), &key(to)) })
     }
 }
 
