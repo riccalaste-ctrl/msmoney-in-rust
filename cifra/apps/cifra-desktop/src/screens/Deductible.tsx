@@ -185,8 +185,9 @@ export function DeductibleView({
                             {money(line.amount_minor)}
                           </td>
                           <td className="py-2 pr-3 align-top">
+                            <div className="w-[190px]">
                             <select
-                              className="field h-7 w-[180px] text-[11px]"
+                              className="field h-7 text-[11px]"
                               value={line.tag ?? ""}
                               aria-label={tr("Tag di «{title}»", { title: line.title })}
                               data-deductible-select={line.entry_id}
@@ -203,6 +204,7 @@ export function DeductibleView({
                                 </option>
                               ))}
                             </select>
+                            </div>
                           </td>
                           <td className="tnum py-2 pl-3 text-right align-top">
                             {recognized(line)}

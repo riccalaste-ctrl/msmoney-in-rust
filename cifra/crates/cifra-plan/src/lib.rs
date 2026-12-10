@@ -52,8 +52,14 @@ pub use profile::{
     QUESTIONNAIRE_VERSION, QUESTIONS,
 };
 
+mod backtest;
 mod chronology;
 mod deductible;
+pub use backtest::{
+    backtest_report, BacktestReport, BacktestWindow, BacktestYear, BACKTEST_FIRST_YEAR,
+    BACKTEST_LAST_YEAR, BACKTEST_RULE, BACKTEST_WINDOW_YEARS, MSCI_LICENSE, MSCI_SOURCE,
+    MSCI_SOURCE_URL, MSCI_WORLD_ANNUAL_RETURNS,
+};
 mod tax_calendar;
 pub use deductible::{
     deductible_report, rule_for, tax_rule_for, tax_year_of, DeductibleEntryInput, DeductibleGroup,

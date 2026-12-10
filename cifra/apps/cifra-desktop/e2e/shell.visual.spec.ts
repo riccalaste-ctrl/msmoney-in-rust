@@ -70,6 +70,7 @@ const readySelectors: Record<string, string> = {
   "schermate--archivio-report-pieno": '[data-archive-ready="1"]',
   "schermate--archivio-report-vuoto": '[data-archive-ready="1"]',
   "schermate--debiti": '[data-debts-ready="1"]',
+  "schermate--prova-sulla-storia": '[data-backtest-ready="1"]',
 };
 
 async function openStory(

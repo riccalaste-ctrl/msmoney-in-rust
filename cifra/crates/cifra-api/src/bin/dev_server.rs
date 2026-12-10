@@ -9,18 +9,18 @@
 use cifra_api::{
     bundle_for, seed_demo, ActivitySummaryRequest, AgendaRequest, AllocationRequest,
     AmountParseRequest, AnnualTaxRequest, Api, ArchiveReportRequest, AutoLockRequest,
-    BackupExportRequest, BackupRestoreRequest, BenchmarkComparisonRequest, BenchmarkImportRequest,
-    BenchmarkYahooRequest, BondLadderConfigDto, BondLadderPlanRequest, BondLadderRequest,
-    BudgetRequest, BudgetSetRequest, CashflowRequest, CategoriesRequest, CategoryEssentialRequest,
-    CategoryTagRequest, ChronologyRequest, ClearDeductibleTagRequest, ComparisonRequest,
-    ConversionInputDto, ConversionOutcomeDto, CostsRequest, CreateCustomerRequest, CreditsRequest,
-    DebtsRequest, DeclarationRequest, DecumulationRequest, DeductibleRequest, DemoBundle,
-    DocumentsRequest, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesRequest,
-    EvolutionRequest, ExpensesRequest, FireMonteCarloRequest, FlowEntriesRequest, FlowsRequest,
-    FxRateInputDto, HistoryActionDto, ImportMappingDto, IncomeOverviewRequest, InsightSettingsDto,
-    InsightSilenceRequest, InsightsRequest, InvoicePayDto, LedgerSelectionRequest,
-    LifeEventDeleteRequest, LifeEventSaveRequest, LifeLineRequest, LotsRequest,
-    MifidAdequacyRequest, MifidBankHistoryDto, MifidReportRequest, MonteCarloRequest,
+    BacktestRequest, BackupExportRequest, BackupRestoreRequest, BenchmarkComparisonRequest,
+    BenchmarkImportRequest, BenchmarkYahooRequest, BondLadderConfigDto, BondLadderPlanRequest,
+    BondLadderRequest, BudgetRequest, BudgetSetRequest, CashflowRequest, CategoriesRequest,
+    CategoryEssentialRequest, CategoryTagRequest, ChronologyRequest, ClearDeductibleTagRequest,
+    ComparisonRequest, ConversionInputDto, ConversionOutcomeDto, CostsRequest,
+    CreateCustomerRequest, CreditsRequest, DebtsRequest, DeclarationRequest, DecumulationRequest,
+    DeductibleRequest, DemoBundle, DocumentsRequest, EnvelopeDeleteRequest, EnvelopeSaveRequest,
+    EnvelopesRequest, EvolutionRequest, ExpensesRequest, FireMonteCarloRequest, FlowEntriesRequest,
+    FlowsRequest, FxRateInputDto, HistoryActionDto, ImportMappingDto, IncomeOverviewRequest,
+    InsightSettingsDto, InsightSilenceRequest, InsightsRequest, InvoicePayDto,
+    LedgerSelectionRequest, LifeEventDeleteRequest, LifeEventSaveRequest, LifeLineRequest,
+    LotsRequest, MifidAdequacyRequest, MifidBankHistoryDto, MifidReportRequest, MonteCarloRequest,
     MortgageSimulatorRequest, NewAccountDto, NewInvoiceDto, NewTransaction, PassiveIncomeRequest,
     PasswordChangeRequest, PayeeMergeRequest, PayeesRequest, PensionRequest, PerformanceRequest,
     PolicyDeleteRequest, PolicySaveRequest, PortfolioRegisterRequest, PriceImportRequest,
@@ -2788,6 +2788,35 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                     }
                     respond_json(&mut stream, 200, &report)
                 }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/plan/backtest") => {
+            let request: BacktestRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.backtest(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
                 Err(error) => respond_error(&mut stream, error),
             }
         }

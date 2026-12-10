@@ -143,6 +143,8 @@ La pagina **Scadenze fiscali** (FIS-6, divisione Fisco) mostra il calendario 202
 
 La pagina **Spese detraibili e deducibili** (FIS-5, divisione Fisco) scrive un tag per movimento nella tabella `entry_deductible_tag` (schema v22, scritture nel `change_log`) e legge il prospetto dell'anno da `cifra-plan::deductible`, che applica solo le regole verificate di `cifra-plan::tax_rules`. L'importo economico di un movimento è la somma delle scritture sui conti di spesa.
 
+La pagina **Prova sulla storia** (PIA-4a, divisione Pianificazione) non legge l'archivio: `cifra-plan::backtest` calcola il portafoglio dichiarato sui rendimenti annuali compilati (S&P 500 e Treasury da Damodaran, MSCI World in una costante con fonte e licenza) e l'API li espone con `POST /api/plan/backtest`. Nessuna richiesta di rete in pagina, nei test o nella build: il dataset è versionato nel repository.
+
 ## 11. Import
 Pipeline: file → **profilo banca** (mappatura colonne, formati data/importo, segni) → normalizzazione → **deduplica** (hash su data+importo+descrizione normalizzata+conto, finestra tollerante) → **proposte di categorizzazione** (regole utente, deterministiche, spiegabili) → anteprima → conferma → `import_batch` annullabile come blocco. Riconciliazione con estratto conto (stato `reconciled`).
 

@@ -32,7 +32,8 @@ use cifra_api::{
     ProfileRequest, RiskDto, RiskRequest, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
     VaultDeleteRequest, VaultDownloadRequest, VaultDto, VaultFileDto, VaultRequest, VaultSaveRequest,
     ChronologyDayDto, ChronologyDto, ChronologyEntityDto, ChronologyRequest, ChronologyRowDto,
-    ClearDeductibleTagRequest, DeductibleDto, DeductibleRequest, SearchDto, SearchGroupDto,
+    BacktestDto, BacktestRequest, ClearDeductibleTagRequest, DeductibleDto, DeductibleRequest,
+    SearchDto, SearchGroupDto,
     SearchHitDto, SearchRequest, SetDeductibleTagRequest, TaxDeadlinesDto, TaxDeadlinesRequest,
     TaxRulesDto, TaxRulesRequest,
     ChronologyTotalsDto,
@@ -788,6 +789,17 @@ fn risk_policy_delete(
         .map_err(|error| error.to_string())?;
     api.save().map_err(|error| error.to_string())?;
     Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn backtest(request: BacktestRequest, session: State<'_, Session>) -> Result<BacktestDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.backtest(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -2813,6 +2825,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             vault,
             chronology,
             archive_search,
+            backtest,
             deductible,
             deductible_set,
             deductible_clear,

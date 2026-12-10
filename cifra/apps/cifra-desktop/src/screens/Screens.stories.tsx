@@ -67,6 +67,8 @@ import { ArchiveTransferPreview } from "./ArchiveTransfer";
 import { ChronologyPreview } from "./Chronology";
 import { CRONOLOGIA_PIENA, CRONOLOGIA_VUOTA } from "./ChronologyFixtures";
 import { SearchPreview } from "./Search";
+import { BacktestPreview } from "./Backtest";
+import { PROVA_STORICA } from "./BacktestFixtures";
 import { DeductiblePreview } from "./Deductible";
 import { DEDUCIBILI_PIENO, DEDUCIBILI_VUOTO } from "./DeductibleFixtures";
 import { TaxDeadlinesPreview } from "./TaxDeadlines";
@@ -219,6 +221,7 @@ export const Ricerca = screenStory("search");
 export const RegoleInVigore = screenStory("tax-rules");
 export const ScadenzeFiscali = screenStory("tax-deadlines");
 export const SpeseDetraibili = screenStory("deductible");
+export const ProvaSullaStoria = screenStory("backtest");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3923,6 +3926,8 @@ export const RegoleInVigoreCatalogo = () => <TaxRulesPreview data={REGOLE_IN_VIG
 export const ScadenzeFiscaliPiene = () => <TaxDeadlinesPreview data={SCADENZE_FISCALI} />;
 
 export const SpeseDetraibiliPiene = () => <DeductiblePreview data={DEDUCIBILI_PIENO} />;
+
+export const ProvaSullaStoriaPiena = () => <BacktestPreview data={PROVA_STORICA} />;
 
 export const SpeseDetraibiliVuote = () => <DeductiblePreview data={DEDUCIBILI_VUOTO} />;
 

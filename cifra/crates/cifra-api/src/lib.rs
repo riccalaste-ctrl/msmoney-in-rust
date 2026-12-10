@@ -2008,6 +2008,62 @@ pub struct ChronologyDto {
 }
 
 /// Quante righe del registro la pagina legge al massimo: le più recenti.
+/// PIA-4a — Prova sulla storia: il portafoglio attraverso gli anni veri.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct BacktestRequest {
+    pub as_of: String,
+    /// Quota azionaria in punti base (6000 = 60%).
+    #[serde(default)]
+    pub equity_share_bp: Option<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct BacktestYearDto {
+    pub year: i32,
+    pub portfolio: f64,
+    pub sp500: f64,
+    pub msci_world: f64,
+    pub index: f64,
+    pub drawdown: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct BacktestWindowDto {
+    pub start_year: i32,
+    pub end_year: i32,
+    pub portfolio_cagr: f64,
+    pub sp500_cagr: f64,
+    pub msci_cagr: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct BacktestDto {
+    pub as_of: String,
+    pub equity_share_bp: u32,
+    pub window_years: u32,
+    pub first_year: i32,
+    pub last_year: i32,
+    pub years: Vec<BacktestYearDto>,
+    pub final_index: f64,
+    pub portfolio_cagr: f64,
+    pub sp500_cagr: f64,
+    pub msci_cagr: f64,
+    pub best_year: i32,
+    pub best_year_return: f64,
+    pub worst_year: i32,
+    pub worst_year_return: f64,
+    pub max_drawdown: f64,
+    pub max_drawdown_year: i32,
+    pub worst_window: BacktestWindowDto,
+    pub best_window: BacktestWindowDto,
+    pub median_window_cagr: f64,
+    pub rule: String,
+    pub quote: String,
+    pub sources: Vec<String>,
+    pub source_urls: Vec<String>,
+    pub missing: Vec<String>,
+}
+
 /// FIS-5 — Spese detraibili e deducibili: prospetto dell'anno d'imposta.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct DeductibleRequest {
@@ -10373,6 +10429,59 @@ impl Api {
 
     /// ARC-4 — Cronologia modifiche: legge il registro append-only
     /// dell'archivio. Nessuna scrittura.
+    /// PIA-4a — Prova sulla storia: rendimenti veri dal 1990 al 2025.
+    pub fn backtest(&self, request: &BacktestRequest) -> Result<BacktestDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let report = cifra_plan::backtest_report(request.equity_share_bp.unwrap_or(6_000));
+        let window = |value: &cifra_plan::BacktestWindow| BacktestWindowDto {
+            start_year: value.start_year,
+            end_year: value.end_year,
+            portfolio_cagr: value.portfolio_cagr,
+            sp500_cagr: value.sp500_cagr,
+            msci_cagr: value.msci_cagr,
+        };
+        Ok(BacktestDto {
+            as_of: format_date(as_of),
+            equity_share_bp: report.equity_share_bp,
+            window_years: report.window_years,
+            first_year: report.first_year,
+            last_year: report.last_year,
+            years: report
+                .years
+                .into_iter()
+                .map(|year| BacktestYearDto {
+                    year: year.year,
+                    portfolio: year.portfolio,
+                    sp500: year.sp500,
+                    msci_world: year.msci_world,
+                    index: year.index,
+                    drawdown: year.drawdown,
+                })
+                .collect(),
+            final_index: report.final_index,
+            portfolio_cagr: report.portfolio_cagr,
+            sp500_cagr: report.sp500_cagr,
+            msci_cagr: report.msci_cagr,
+            best_year: report.best_year.0,
+            best_year_return: report.best_year.1,
+            worst_year: report.worst_year.0,
+            worst_year_return: report.worst_year.1,
+            max_drawdown: report.max_drawdown,
+            max_drawdown_year: report.max_drawdown_year,
+            worst_window: window(&report.worst_window),
+            best_window: window(&report.best_window),
+            median_window_cagr: report.median_window_cagr,
+            rule: report.rule,
+            quote: report.quote,
+            sources: report.sources,
+            source_urls: vec![
+                cifra_plan::FIRE_HISTORICAL_SOURCE_URL.to_string(),
+                cifra_plan::MSCI_SOURCE_URL.to_string(),
+            ],
+            missing: report.missing,
+        })
+    }
+
     /// FIS-5 — Prospetto dell'anno d'imposta: movimenti con tag e importi
     /// riconosciuti dalle regole verificate.
     pub fn deductible(&self, request: &DeductibleRequest) -> Result<DeductibleDto, ApiError> {
@@ -21251,6 +21360,8 @@ pub fn bundle_for(api: &Api, as_of: NaiveDate) -> Result<DemoBundle, ApiError> {
     })
 }
 
+#[cfg(test)]
+mod backtest_tests;
 #[cfg(test)]
 mod deductible_tests;
 #[cfg(test)]

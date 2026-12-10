@@ -11,6 +11,7 @@ const itBase = {
     agenda: "L'Agenda",
     searchPage: "Ricerca",
     deductible: "Spese detraibili e deducibili",
+    backtest: "Prova sulla storia",
     taxDeadlines: "Scadenze fiscali",
     taxRules: "Regole in vigore",
     accounts: "Conti",
@@ -2604,6 +2605,7 @@ const enBase = {
     agenda: "Agenda",
     searchPage: "Search",
     deductible: "Deductible expenses",
+    backtest: "Evidence from history",
     taxDeadlines: "Tax deadlines",
     taxRules: "Rules in force",
     accounts: "Accounts",
@@ -5240,6 +5242,37 @@ export function translate(locale: Locale, path: string): string {
 
 /** Catalogo delle frasi residue, indicizzato dal testo italiano. */
 const phrasesEn: Record<string, string> = {
+  // PIA-4a — Prova sulla storia.
+  "Prova sulla storia": "Evidence from history",
+  "E se tornassero i mercati del passato?": "What if past markets came back?",
+  "Quota azionaria": "Equity share",
+  "Quota azionaria del portafoglio": "Portfolio equity share",
+  "Quota azionaria sul S&P 500, il resto su Treasury a 10 anni, ribilanciato ogni anno.":
+    "Equity share on the S&P 500, the rest on 10-year Treasuries, rebalanced every year.",
+  "Portafoglio {share}": "Portfolio {share}",
+  "{value} all'anno dal {from} al {to}": "{value} a year from {from} to {to}",
+  "100 € diventano {value}": "100 € become {value}",
+  "Calo massimo {value} nel {year}": "Largest fall {value} in {year}",
+  "Peggior anno {year}: {value}": "Worst year {year}: {value}",
+  "Miglior anno {year}: {value}": "Best year {year}: {value}",
+  "Peggior partenza: {from}-{to}, {value} all'anno": "Worst start: {from}-{to}, {value} a year",
+  "Finestra tipica di {years} anni: {value} all'anno": "Typical {years}-year window: {value} a year",
+  "Provenienza dei dati": "Where the data comes from",
+  "Dati storici incorporati nel programma, non un download: la pagina non usa la rete. Non è una previsione.":
+    "Historical data built into the program, not a download: the page uses no network. It is not a forecast.",
+  "Andamento del portafoglio": "Portfolio path",
+  "Indice del portafoglio, dell'S&P 500 e dell'MSCI World dal {from} al {to}, con 100 all'inizio.":
+    "Index of the portfolio, the S&P 500 and the MSCI World from {from} to {to}, at 100 at the start.",
+  "La linea piena è il portafoglio: 100 all'inizio del {from}, {value} alla fine del {to}. Le due linee chiare sono l'S&P 500 e l'MSCI World, dallo stesso 100.":
+    "The solid line is the portfolio: 100 at the start of {from}, {value} at the end of {to}. The two light lines are the S&P 500 and the MSCI World, from the same 100.",
+  "Anno per anno": "Year by year",
+  "Portafoglio": "Portfolio",
+  "MSCI World": "MSCI World",
+  "Indice": "Index",
+  "Calo": "Fall",
+  "Prova non disponibile: {message}": "Evidence not available: {message}",
+  "Lettura della storia…": "Reading the history…",
+
   // FIS-5 — Spese detraibili e deducibili.
   "Spese detraibili e deducibili": "Deductible expenses",
   "Sto tenendo traccia di ciò che posso detrarre?": "Am I tracking what I can deduct?",

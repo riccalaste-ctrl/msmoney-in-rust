@@ -952,3 +952,51 @@ e dai 2 di `cifra-api::deductible_tests` (che confrontano il prospetto con i tot
 archivio vero). Il giro reale è provato da `e2e/spese-detraibili.spec.ts`: la pagina legge gli stessi
 movimenti del motore, un tag scelto in pagina compare nell'API (`POST /api/tax/deductible`), il
 gruppo compare nel prospetto, e togliendo il tag l'archivio torna com'era.
+
+## 30. Prova sulla storia (PIA-4a)
+
+Il portafoglio dichiarato attraverso gli anni veri, dal 1990 al 2025, con due benchmark. Modulo:
+`cifra-plan::backtest` (puro, nessun accesso all'archivio e **nessuna rete**). Il dataset è compilato
+nel programma: S&P 500 e Treasury 10 anni da `cifra-plan::historical` (Damodaran, NYU Stern, 1928-2025),
+MSCI World gross total return in USD 1990-2025 nella costante `MSCI_WORLD_ANNUAL_RETURNS`, con fonte
+(`MSCI_SOURCE`, `MSCI_SOURCE_URL`) e licenza (`MSCI_LICENSE`) accanto alla serie. La pagina dice che
+sono **dati storici incorporati, non un download**.
+
+### 30.1 Formule
+
+- Portafoglio dell'anno `t`: `r_p = q · r_sp500 + (1 − q) · r_10y`, con `q` la quota azionaria in punti
+  base (6000 = 60%) e ribilanciamento ogni anno. Niente costi, imposte o inflazione: deviazione
+  dichiarata in pagina e nel verbale.
+- Indice: `I_1990 = 100` e `I_t = I_{t−1} · (1 + r_p,t)`.
+- Calo dal massimo: `dd_t = I_t / max(I_1990..I_t) − 1`, zero quando l'indice è al massimo.
+- CAGR: `(I_fine / I_inizio)^(1 / anni) − 1`.
+- Finestre scorrevoli di `BACKTEST_WINDOW_YEARS = 30` anni: `36 − 30 + 1 = 7` partenze (1990-1996).
+  Peggiore, migliore e mediana per CAGR del portafoglio; il confronto con le due serie usa la stessa
+  finestra.
+- Peggior e miglior anno: minimo e massimo di `r_p` fra il 1990 e il 2025.
+- La quota è fermata a 0-100%: oltre 100% non esiste leva in questa pagina.
+
+### 30.2 Golden 30.1 — portafoglio 60/40, 1990-2025
+
+100 € diventano **2.112,12 €**, cioè **8,84% all'anno**. Peggior anno **2022 (−17,96%)**, miglior anno
+**1995 (+31,71%)**, calo massimo **−17,96% nel 2022**. Il 2008 vale **−13,89%** (S&P 500 −36,55%,
+MSCI World −40,33%). Il 2022 batte il 2008 perché quell'anno caddero anche le obbligazioni. Test:
+`golden_portafoglio_60_40_dal_1990_al_2025`.
+
+### 30.3 Golden 30.2 — finestre di 30 anni ed estremi di quota
+
+Peggior partenza **1993-2022**: 8,07% all'anno (S&P 500 9,55%, MSCI World 8,07%); miglior partenza
+**1991-2020**: 9,34%; finestra mediana **8,81%**. Tutto azioni: CAGR 10,70%, calo massimo −37,43%,
+indice finale 3.883,19. Tutto obbligazioni: CAGR 4,79%, indice finale 539,80, calo massimo **−21,46%**,
+più profondo del 60/40: le obbligazioni non sono una rete gratis. Test:
+`golden_la_peggior_partenza_e_una_finestra_di_30_anni`.
+
+### 30.4 Verifica indipendente
+
+I golden 30.1-30.3 vengono dai 3 test di `cifra-plan::backtest` e dai 2 di `cifra-api::backtest_tests`
+(che confrontano il DTO con la serie e con le fonti su un archivio vero). Il giro reale è provato da
+`e2e/prova-storia.spec.ts`: la pagina mostra gli stessi anni, lo stesso peggior anno e lo stesso calo
+massimo della risposta `POST /api/plan/backtest`, il 2008 stampa −40,33% per l'MSCI World, cambiare la
+quota azionaria cambia rendimento e calo, e la provenienza (Damodaran, Wikipedia/MSCI, CC BY-SA 4.0) è
+in pagina.
+

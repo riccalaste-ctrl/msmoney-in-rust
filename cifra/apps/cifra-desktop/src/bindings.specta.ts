@@ -98,6 +98,7 @@ export const commands = {
 	vault: (request: VaultRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultDto>("vault", { request }, options),
 	chronology: (request: ChronologyRequest, options?: InvokeOptions) => __TAURI_INVOKE<ChronologyDto>("chronology", { request }, options),
 	archiveSearch: (request: SearchRequest, options?: InvokeOptions) => __TAURI_INVOKE<SearchDto>("archive_search", { request }, options),
+	backtest: (request: BacktestRequest, options?: InvokeOptions) => __TAURI_INVOKE<BacktestDto>("backtest", { request }, options),
 	deductible: (request: DeductibleRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeductibleDto>("deductible", { request }, options),
 	deductibleSet: (request: SetDeductibleTagRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeductibleDto>("deductible_set", { request }, options),
 	deductibleClear: (request: ClearDeductibleTagRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeductibleDto>("deductible_clear", { request }, options),
@@ -577,6 +578,60 @@ export type AssetDto = {
 /**  Intervallo di blocco automatico, in minuti. */
 export type AutoLockRequest = {
 	minutes: number,
+};
+
+export type BacktestDto = {
+	as_of: string,
+	equity_share_bp: number,
+	window_years: number,
+	first_year: number,
+	last_year: number,
+	years: BacktestYearDto[],
+	final_index: number | null,
+	portfolio_cagr: number | null,
+	sp500_cagr: number | null,
+	msci_cagr: number | null,
+	best_year: number,
+	best_year_return: number | null,
+	worst_year: number,
+	worst_year_return: number | null,
+	max_drawdown: number | null,
+	max_drawdown_year: number,
+	worst_window: BacktestWindowDto,
+	best_window: BacktestWindowDto,
+	median_window_cagr: number | null,
+	rule: string,
+	quote: string,
+	sources: string[],
+	source_urls: string[],
+	missing: string[],
+};
+
+/**
+ *  Quante righe del registro la pagina legge al massimo: le più recenti.
+ *  PIA-4a — Prova sulla storia: il portafoglio attraverso gli anni veri.
+ */
+export type BacktestRequest = {
+	as_of: string,
+	/**  Quota azionaria in punti base (6000 = 60%). */
+	equity_share_bp?: number | null,
+};
+
+export type BacktestWindowDto = {
+	start_year: number,
+	end_year: number,
+	portfolio_cagr: number | null,
+	sp500_cagr: number | null,
+	msci_cagr: number | null,
+};
+
+export type BacktestYearDto = {
+	year: number,
+	portfolio: number | null,
+	sp500: number | null,
+	msci_world: number | null,
+	index: number | null,
+	drawdown: number | null,
 };
 
 /**  Backup cifrato pronto per il download o il salvataggio scelto dall'utente. */
@@ -1785,10 +1840,7 @@ export type DeductibleLineDto = {
 	recognized_minor: number | null,
 };
 
-/**
- *  Quante righe del registro la pagina legge al massimo: le più recenti.
- *  FIS-5 — Spese detraibili e deducibili: prospetto dell'anno d'imposta.
- */
+/**  FIS-5 — Spese detraibili e deducibili: prospetto dell'anno d'imposta. */
 export type DeductibleRequest = {
 	year: number,
 };

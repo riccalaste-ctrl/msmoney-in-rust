@@ -57,6 +57,8 @@ import type {
   ChronologyRequest,
   SearchDto,
   SearchRequest,
+  BacktestDto,
+  BacktestRequest,
   ClearDeductibleTagRequest,
   DeductibleDto,
   DeductibleRequest,
@@ -1222,6 +1224,12 @@ export async function runVaultDelete(request: VaultDeleteRequest): Promise<Vault
 export async function runVaultDownload(request: VaultDownloadRequest): Promise<VaultFileDto> {
   if (isDesktop()) return desktop.vaultDownload(request);
   return post<VaultFileDto>("/api/archive/vault/download", request);
+}
+
+/** PIA-4a — Prova sulla storia: rendimenti veri dal 1990 al 2025. */
+export async function runBacktest(request: BacktestRequest): Promise<BacktestDto> {
+  if (isDesktop()) return desktop.backtest(request);
+  return post<BacktestDto>("/api/plan/backtest", request);
 }
 
 /** FIS-5 — Prospetto delle spese taggate per anno d'imposta. */

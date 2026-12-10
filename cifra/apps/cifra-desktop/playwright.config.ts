@@ -59,6 +59,7 @@ export default defineConfig({
         /cronologia\.spec\.ts/,
         /ricerca\.spec\.ts/,
         /costi\.spec\.ts/,
+        /prova-storia\.spec\.ts/,
         /profilo\.spec\.ts/,
         /ribilanciamento\.spec\.ts/,
         /patrimonio\.spec\.ts/,
@@ -353,6 +354,12 @@ export default defineConfig({
       name: "transfer",
       testMatch: /esporta-importa\.spec\.ts/,
       dependencies: ["mutations"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // La prova sulla storia legge soltanto il dataset incorporato: nessuna rete.
+      name: "backtest",
+      testMatch: /prova-storia\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
