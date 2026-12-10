@@ -266,19 +266,39 @@ fn event_end_year(event: &LifeEvent, as_of: NaiveDate) -> Option<i64> {
         .map(|ends_on| i64::from(ends_on.year()) - i64::from(as_of.year()))
 }
 
+/// Aggiustamenti annui a zero, uno per anno di orizzonte (nessuno shock).
+pub(crate) fn zero_adjustments(params: &LifeLineParams) -> Vec<YearAdjustment> {
+    let zero = Money::zero(params.base);
+    (1..=params.horizon_years)
+        .map(|year| YearAdjustment {
+            year,
+            income_delta: zero,
+            spending_delta: zero,
+            capital_delta: zero,
+        })
+        .collect()
+}
+
 /// Proiezione di un anno con un insieme di eventi già filtrato (quelli
-/// inclusi nell'orizzonte). Restituisce anni e totali parziali.
-fn run_years(
+/// inclusi nell'orizzonte). `yearly_return` e `yearly_inflation` sono i
+/// tassi per anno (uno per anno di orizzonte, costanti per la linea della
+/// vita, scostati dagli shock parametrici per gli scenari PIA-9);
+/// `extra` sono aggiustamenti annui già nominali (shock di flusso e di
+/// capitale di PIA-9), sommati a reddito, spesa e capitale dell'anno.
+/// Restituisce anni e totali parziali.
+pub(crate) fn run_years(
     params: &LifeLineParams,
     included: &[&LifeEvent],
+    yearly_return: &[Decimal],
+    yearly_inflation: &[Decimal],
+    extra: &[YearAdjustment],
 ) -> Result<(Vec<LifeLineYear>, LifeLineTotals), PlanError> {
     let base = params.base;
     let zero = Money::zero(base);
-    // Fattore di inflazione cumulato `(1+i)^(t−1)`, aggiornato anno per
-    // anno senza arrotondamenti intermedi (i Decimal non sono arrotondati:
-    // si arrotonda solo l'importo prodotto, half-even al centesimo).
+    // Fattore di inflazione cumulato, aggiornato anno per anno con
+    // l'inflazione dell'anno (i Decimal non sono arrotondati: si
+    // arrotonda solo l'importo prodotto, half-even al centesimo).
     let mut inflation_factor = Decimal::ONE;
-    let one_plus_inflation = Decimal::ONE + params.inflation;
     let mut capital = params.initial_capital;
     let mut years: Vec<LifeLineYear> = Vec::with_capacity(params.horizon_years as usize);
     let mut income_total = zero;
@@ -289,6 +309,7 @@ fn run_years(
     let mut depletion_year: Option<u32> = None;
 
     for year in 1..=params.horizon_years {
+        let index = (year - 1) as usize;
         let start = capital;
         let income_base = money_from(params.base_income.to_decimal() * inflation_factor, base)?;
         let spending_base = money_from(params.base_spending.to_decimal() * inflation_factor, base)?;
@@ -338,7 +359,14 @@ fn run_years(
                 }
             }
         }
-        let total_return = money_from(start.to_decimal() * params.net_return, base)?;
+        // Aggiustamenti annui già nominali (shock di PIA-9): sommati a
+        // reddito, spesa e capitale dell'anno, prima del rendimento (che
+        // matura solo sul capitale di inizio anno e non ne dipende).
+        let adjustment = &extra[index];
+        income = income.checked_add(adjustment.income_delta)?;
+        spending = spending.checked_add(adjustment.spending_delta)?;
+        capital_events = capital_events.checked_add(adjustment.capital_delta)?;
+        let total_return = money_from(start.to_decimal() * yearly_return[index], base)?;
         let mut end = start
             .checked_add(total_return)?
             .checked_add(income)?
@@ -370,7 +398,7 @@ fn run_years(
             event_ids,
         });
         capital = end;
-        inflation_factor *= one_plus_inflation;
+        inflation_factor *= Decimal::ONE + yearly_inflation[index];
     }
     let final_capital = years.last().map_or(zero, |year| year.end);
     Ok((
@@ -429,8 +457,20 @@ pub fn project_lifeline(params: &LifeLineParams) -> Result<LifeLineReport, PlanE
             excluded.len()
         ));
     }
-    let (years, mut totals) = run_years(params, &included)?;
-    let (baseline_years, baseline_totals) = run_years(params, &[])?;
+    let (years, mut totals) = run_years(
+        params,
+        &included,
+        &vec![params.net_return; params.horizon_years as usize],
+        &vec![params.inflation; params.horizon_years as usize],
+        &zero_adjustments(params),
+    )?;
+    let (baseline_years, baseline_totals) = run_years(
+        params,
+        &[],
+        &vec![params.net_return; params.horizon_years as usize],
+        &vec![params.inflation; params.horizon_years as usize],
+        &zero_adjustments(params),
+    )?;
     totals.baseline_final = baseline_totals.final_capital;
     totals.impact = totals
         .final_capital

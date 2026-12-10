@@ -92,6 +92,14 @@ pub use lifeline::{
     LIFELINE_RULE, LIFELINE_SINGLE_RETURN,
 };
 
+mod scenario;
+pub use scenario::{
+    preset_scenarios, project_scenario, validate_scenario, validate_shock, ScenarioParams,
+    ScenarioReport, ScenarioTotals, ScenarioYear, ShockDecomposition, SCENARIO_EMPTY,
+    SCENARIO_NO_MORTGAGE_RATE, SCENARIO_NO_TAXES, SCENARIO_PARTIAL_PARAMETRIC_NOT_IN_MC,
+    SCENARIO_RULE, SCENARIO_SINGLE_RETURN,
+};
+
 use chrono::{Datelike, Months, NaiveDate};
 use cifra_money::{Money, MoneyError, RoundingPolicy};
 use rand_chacha::rand_core::SeedableRng;

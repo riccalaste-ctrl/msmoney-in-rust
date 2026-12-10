@@ -839,6 +839,141 @@ mod tests {
     }
 
     #[test]
+    fn monte_carlo_con_scenario_riproduce_il_deterministico() {
+        // Ponte PIA-9 (golden E, preparazione §3.5): con volatilità zero,
+        // MC-A (soli eventi, inflazione base 2 %) riproduce il finale del
+        // piano e MC-B (eventi + shock del golden A, inflazione 4 %)
+        // quello dello scenario, entro 1,00 €. Il confronto è appaiato
+        // sullo stesso seme (7): il delta fra le due corse è ben definito
+        // e riproducibile, non rumore di campionamento. Versamento e spese
+        // base sono pre-deflazionati di un anno con l'inflazione della
+        // corsa (12.000/1,02 = 11.764,71 €; 12.000/1,04 = 11.538,46 €),
+        // come nel ponte PIA-8.
+        use crate::lifeline::LifeLineParams;
+        use crate::scenario::{project_scenario, ScenarioParams};
+        use chrono::NaiveDate;
+        use cifra_domain::{LifeEvent, LifeEventEffect, LifeEventKind, LifeEventRecurrence};
+        use cifra_domain::{Scenario, Shock, ShockKind};
+        use rust_decimal::Decimal;
+
+        let date = |year: i32| NaiveDate::from_ymd_opt(year, 1, 1).unwrap();
+        let base = LifeLineParams {
+            as_of: NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
+            initial_capital: Money::from_minor(20_000_000, Currency::EUR),
+            base_income: Money::from_minor(4_800_000, Currency::EUR),
+            base_spending: Money::from_minor(3_600_000, Currency::EUR),
+            net_return: Decimal::new(4, 2),
+            inflation: Decimal::new(2, 2),
+            horizon_years: 15,
+            events: vec![
+                LifeEvent::new(
+                    "Pensionamento",
+                    LifeEventKind::Retirement,
+                    LifeEventEffect::Income,
+                    LifeEventRecurrence::Recurring,
+                    Money::from_minor(-3_000_000, Currency::EUR),
+                    date(2037),
+                ),
+                LifeEvent::new(
+                    "Acquisto casa",
+                    LifeEventKind::HomePurchase,
+                    LifeEventEffect::Capital,
+                    LifeEventRecurrence::Once,
+                    Money::from_minor(-6_000_000, Currency::EUR),
+                    date(2029),
+                ),
+                LifeEvent::new(
+                    "Nascita figlio",
+                    LifeEventKind::Child,
+                    LifeEventEffect::Spending,
+                    LifeEventRecurrence::Recurring,
+                    Money::from_minor(600_000, Currency::EUR),
+                    date(2028),
+                ),
+                LifeEvent::new(
+                    "Eredità",
+                    LifeEventKind::Inheritance,
+                    LifeEventEffect::Capital,
+                    LifeEventRecurrence::Once,
+                    Money::from_minor(4_000_000, Currency::EUR),
+                    date(2034),
+                ),
+            ],
+            base: Currency::EUR,
+        };
+        let mut scenario = Scenario::new("Crisi combinata");
+        let mut loss = Shock::new(ShockKind::IncomeLoss, 5);
+        loss.amount = Some(Money::from_minor(1_200_000, Currency::EUR));
+        loss.duration_years = Some(3);
+        scenario.shocks.push(loss);
+        let mut crash = Shock::new(ShockKind::MarketCrash, 6);
+        crash.pct = Some(Decimal::new(20, 2));
+        crash.recovery_pct = Some(Decimal::new(50, 2));
+        crash.recovery_year = Some(8);
+        scenario.shocks.push(crash);
+        let mut inflation = Shock::new(ShockKind::InflationRise, 1);
+        inflation.pct = Some(Decimal::new(2, 2));
+        scenario.shocks.push(inflation);
+        let report = project_scenario(&ScenarioParams { base, scenario }).unwrap();
+        assert_eq!(report.totals.final_capital.minor(), 12_715_389);
+        assert_eq!(report.totals.plan_final.minor(), 25_783_948);
+
+        let mut mc_a = params();
+        mc_a.current_age = 40;
+        mc_a.independence_age = 54;
+        mc_a.final_age = 55;
+        mc_a.initial_capital = Money::from_minor(20_000_000, Currency::EUR);
+        mc_a.annual_contribution = Money::from_minor(1_176_471, Currency::EUR);
+        mc_a.annual_expenses = Money::from_minor(3_529_412, Currency::EUR);
+        mc_a.pension_monthly = Money::zero(Currency::EUR);
+        mc_a.pension_age = 67;
+        mc_a.buffer_years = 0.0;
+        mc_a.equity_share = 1.0;
+        mc_a.cost_basis_share = 1.0;
+        mc_a.capital_gain_tax = 0.0;
+        mc_a.annual_wealth_tax = 0.0;
+        mc_a.withdrawal_fee = 0.0;
+        mc_a.pension_tax = 0.0;
+        mc_a.inflation = 0.02;
+        mc_a.expected_equity_return = 0.04;
+        mc_a.equity_volatility = 0.0;
+        mc_a.expected_bond_return = 0.04;
+        mc_a.bond_volatility = 0.0;
+        mc_a.withdrawal_rate = 0.04;
+        mc_a.scenarios = 50;
+        mc_a.seed = 7;
+        mc_a.yearly_adjustments = report.plan_adjustments.clone();
+        let result_a = monte_carlo_fire(&mc_a).unwrap();
+        let gap_a = (result_a.p50_final_nominal.minor() - report.totals.plan_final.minor()).abs();
+        assert!(
+            gap_a <= 100,
+            "scarto MC-A/piano: {gap_a} centesimi (atteso al massimo 100)"
+        );
+        assert_eq!(result_a.success_probability, 1.0);
+
+        let mut mc_b = mc_a.clone();
+        mc_b.inflation = 0.04;
+        mc_b.annual_contribution = Money::from_minor(1_153_846, Currency::EUR);
+        mc_b.annual_expenses = Money::from_minor(3_461_538, Currency::EUR);
+        mc_b.yearly_adjustments = report.adjustments.clone();
+        let result_b = monte_carlo_fire(&mc_b).unwrap();
+        let gap_b =
+            (result_b.p50_final_nominal.minor() - report.totals.final_capital.minor()).abs();
+        assert!(
+            gap_b <= 100,
+            "scarto MC-B/scenario: {gap_b} centesimi (atteso al massimo 100)"
+        );
+        assert_eq!(result_b.success_probability, 1.0);
+        // Il delta appaiato è entro pochi euro dal deterministico
+        // (−130.685,59 €; lo scarto residuo è l'arrotondamento `f64`).
+        let delta = result_b.p50_final_nominal.minor() - result_a.p50_final_nominal.minor();
+        assert!(
+            (delta - (-13_068_559)).abs() <= 500,
+            "delta p50 appaiato: {delta} centesimi (atteso circa −13.068.559)"
+        );
+    }
+
+    #[test]
     fn aggiustamenti_fuori_orizzonte_sono_ignorati() {
         let base = monte_carlo_fire(&params()).unwrap();
         let mut out = params();

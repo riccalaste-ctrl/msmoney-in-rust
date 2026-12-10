@@ -760,6 +760,118 @@ impl LifeEvent {
     }
 }
 
+/// Tipo di shock di uno scenario «e se…» (PIA-9). Elenco chiuso (E3):
+/// un tipo libero in testo comprometterebbe i raggruppamenti e la
+/// decomposizione per shock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShockKind {
+    IncomeLoss,
+    SpendingRise,
+    OneOff,
+    MarketCrash,
+    InflationRise,
+    ReturnDrop,
+}
+
+impl ShockKind {
+    /// Chiave stabile usata da archivio, API e interfaccia.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::IncomeLoss => "income-loss",
+            Self::SpendingRise => "spending-rise",
+            Self::OneOff => "one-off",
+            Self::MarketCrash => "market-crash",
+            Self::InflationRise => "inflation-rise",
+            Self::ReturnDrop => "return-drop",
+        }
+    }
+
+    pub fn from_key(text: &str) -> Option<Self> {
+        match text {
+            "income-loss" => Some(Self::IncomeLoss),
+            "spending-rise" => Some(Self::SpendingRise),
+            "one-off" => Some(Self::OneOff),
+            "market-crash" => Some(Self::MarketCrash),
+            "inflation-rise" => Some(Self::InflationRise),
+            "return-drop" => Some(Self::ReturnDrop),
+            _ => None,
+        }
+    }
+
+    pub fn label_it(self) -> &'static str {
+        match self {
+            Self::IncomeLoss => "Perdita di reddito",
+            Self::SpendingRise => "Spesa in più",
+            Self::OneOff => "Imprevisto una tantum",
+            Self::MarketCrash => "Crollo dei mercati",
+            Self::InflationRise => "Inflazione alta",
+            Self::ReturnDrop => "Rendimento ridotto",
+        }
+    }
+}
+
+/// Uno shock di uno scenario «e se…» (PIA-9). I campi sono tutti
+/// facoltativi tranne tipo e anno di inizio perché ogni tipo ne usa un
+/// sottoinsieme: `amount` è la grandezza annua in euro di oggi (positiva)
+/// per `IncomeLoss`/`SpendingRise` e l'importo firmato una tantum per
+/// `OneOff`; `pct` è la frazione (0..1) per `MarketCrash` e lo scostamento
+/// in punti percentuali (frazione) per `InflationRise`/`ReturnDrop`;
+/// `duration_years` assente = fino a fine orizzonte (solo ricorrenti e
+/// scostamenti parametrici); `recovery_pct`/`recovery_year` solo per
+/// `MarketCrash`. La validazione dei sottoinsiemi spetta al motore
+/// (`cifra-plan/src/scenario.rs`, E1–E4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Shock {
+    pub id: Uuid,
+    pub kind: ShockKind,
+    pub amount: Option<Money>,
+    pub pct: Option<Decimal>,
+    /// Anno del piano in cui lo shock inizia (1 = primo anno).
+    pub start_year: u32,
+    pub duration_years: Option<u32>,
+    pub recovery_pct: Option<Decimal>,
+    pub recovery_year: Option<u32>,
+}
+
+impl Shock {
+    pub fn new(kind: ShockKind, start_year: u32) -> Self {
+        Self {
+            id: Uuid::now_v7(),
+            kind,
+            amount: None,
+            pct: None,
+            start_year,
+            duration_years: None,
+            recovery_pct: None,
+            recovery_year: None,
+        }
+    }
+}
+
+/// Uno scenario «e se…» (PIA-9): un insieme nominato e salvato di shock
+/// applicati al piano (linea della vita corrente). Lo scenario salva
+/// solo gli shock: la base è sempre la linea della vita corrente al
+/// momento del confronto (E5), così due scenari salvati sono sempre
+/// confrontabili (stessi assi, stesse date) per costruzione.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Scenario {
+    pub id: Uuid,
+    pub name: String,
+    pub note: String,
+    pub shocks: Vec<Shock>,
+}
+
+impl Scenario {
+    pub fn new(name: impl Into<String>) -> Self {
+        Self {
+            id: Uuid::now_v7(),
+            name: name.into(),
+            note: String::new(),
+            shocks: Vec::new(),
+        }
+    }
+}
+
 /// Peso target per il ribilanciamento (calcolo, non raccomandazione).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AllocationTarget {
