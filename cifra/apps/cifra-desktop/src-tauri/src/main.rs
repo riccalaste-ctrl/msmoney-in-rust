@@ -14,7 +14,7 @@ use cifra_api::{
     BondLadderRequest, CashflowDto, CashflowRequest, CategoryRuleDto, ConversionInputDto,
     ConversionOutcomeDto, CostsDto, CostsRequest, CreditsDto, CreditsRequest, CurrencyStateDto, DebtsDto, DebtsRequest,
     DecumulationDto, DecumulationRequest,
-    DemoBundle, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesDto, EnvelopesRequest,
+    DemoBundle, DocumentOverviewDto, DocumentsRequest, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesDto, EnvelopesRequest,
     EvolutionDto, EvolutionRequest, ExportFileDto, FireMonteCarloDto, FireMonteCarloRequest,
     FxFetchResultDto, FxHistoryRequest,
     FxHistoryResultDto, FxRateInputDto, HistoryActionDto, ImportBatchDto, ImportMappingDto,
@@ -1014,6 +1014,22 @@ fn activity_summary(
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
     api.activity_summary(&request)
+        .map_err(|error| error.to_string())
+}
+
+/// ATT-2 — Registro dei documenti emessi (sola lettura aggregata).
+#[tauri::command]
+#[specta::specta]
+fn activity_documents(
+    request: DocumentsRequest,
+    session: State<'_, Session>,
+) -> Result<DocumentOverviewDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.activity_documents(&request)
         .map_err(|error| error.to_string())
 }
 
@@ -2484,6 +2500,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             scenario_save,
             scenario_delete,
             activity_summary,
+            activity_documents,
             annual_tax,
             realized,
             sell_simulator,

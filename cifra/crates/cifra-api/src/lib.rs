@@ -4779,6 +4779,77 @@ pub struct ActivitySummaryDto {
     pub empty: bool,
 }
 
+/// ATT-2 — Richiesta del registro documenti: solo la data di riferimento.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct DocumentsRequest {
+    pub as_of: String,
+}
+
+/// ATT-2 — Una riga del registro documenti.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct DocumentLineDto {
+    pub id: String,
+    pub number: String,
+    pub customer: String,
+    pub description: String,
+    pub issued_on: String,
+    pub due_on: String,
+    pub amount: MoneyDto,
+    pub paid_on: Option<String>,
+    /// «open» | «overdue» | «paid».
+    pub status: String,
+    pub overdue: bool,
+    pub days_overdue: i64,
+    /// Incassato (v1: intero importo se pagata, altrimenti 0).
+    pub paid_amount: MoneyDto,
+    /// Residuo = importo − incassato.
+    pub residual: MoneyDto,
+    pub category_id: String,
+    pub activity: bool,
+    pub entry_id: Option<String>,
+}
+
+/// ATT-2 — Totali dello snapshot del registro documenti.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct DocumentTotalsDto {
+    pub issued: MoneyDto,
+    pub paid: MoneyDto,
+    pub outstanding: MoneyDto,
+    pub overdue: MoneyDto,
+    pub due_30: MoneyDto,
+    pub beyond_30: MoneyDto,
+    pub count_total: u32,
+    pub count_open: u32,
+    pub count_overdue: u32,
+    pub count_paid: u32,
+    pub count_due_30: u32,
+    pub count_beyond_30: u32,
+}
+
+/// ATT-2 — Flussi del mese di calendario della data di riferimento.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct DocumentMonthTotalsDto {
+    pub month: String,
+    pub issued: MoneyDto,
+    pub issued_count: u32,
+    pub collected: MoneyDto,
+    pub collected_count: u32,
+}
+
+/// ATT-2 — Registro dei documenti emessi: totali, righe, mese, regola e `missing`.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct DocumentOverviewDto {
+    pub as_of: String,
+    pub base: String,
+    pub totals: DocumentTotalsDto,
+    pub activity_totals: DocumentTotalsDto,
+    pub lines: Vec<DocumentLineDto>,
+    pub month: DocumentMonthTotalsDto,
+    pub rule: String,
+    pub missing: Vec<String>,
+    pub empty: bool,
+}
+
 /// PIA-8 — Aggiustamento annuo in ingresso per il Monte Carlo FIRE
 /// (E6): importi firmati in testo, anno 1-based (1 = primo anno).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -13729,6 +13800,16 @@ impl Api {
         ))
     }
 
+    /// ATT-2 — Registro dei documenti emessi alla data di riferimento.
+    pub fn activity_documents(
+        &self,
+        request: &DocumentsRequest,
+    ) -> Result<DocumentOverviewDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let overview = engine::documents_overview(&self.store, as_of, self.base)?;
+        Ok(documents_overview_dto(&overview, as_of, self.base))
+    }
+
     pub fn analysis(&self, period: Period) -> Result<AnalysisDto, ApiError> {
         let statement = engine::income_statement(&self.store, period, self.base)?;
         let monthly = engine::monthly_flows(&self.store, period.end, 12, self.base)?;
@@ -17506,6 +17587,74 @@ fn activity_summary_dto(
         rule: summary.rule.to_string(),
         missing: summary.missing.clone(),
         empty: summary.empty,
+    }
+}
+
+fn document_totals_dto(totals: &engine::DocumentTotals) -> DocumentTotalsDto {
+    DocumentTotalsDto {
+        issued: MoneyDto::from(&totals.issued),
+        paid: MoneyDto::from(&totals.paid),
+        outstanding: MoneyDto::from(&totals.outstanding),
+        overdue: MoneyDto::from(&totals.overdue),
+        due_30: MoneyDto::from(&totals.due_30),
+        beyond_30: MoneyDto::from(&totals.beyond_30),
+        count_total: totals.count_total,
+        count_open: totals.count_open,
+        count_overdue: totals.count_overdue,
+        count_paid: totals.count_paid,
+        count_due_30: totals.count_due_30,
+        count_beyond_30: totals.count_beyond_30,
+    }
+}
+
+fn documents_overview_dto(
+    overview: &engine::DocumentOverview,
+    as_of: NaiveDate,
+    base: Currency,
+) -> DocumentOverviewDto {
+    let _ = base;
+    DocumentOverviewDto {
+        as_of: format_date(as_of),
+        base: base.code().to_string(),
+        totals: document_totals_dto(&overview.totals),
+        activity_totals: document_totals_dto(&overview.activity_totals),
+        lines: overview
+            .lines
+            .iter()
+            .map(|line| DocumentLineDto {
+                id: line.id.to_string(),
+                number: line.number.clone(),
+                customer: line.customer.clone(),
+                description: line.description.clone(),
+                issued_on: format_date(line.issued_on),
+                due_on: format_date(line.due_on),
+                amount: MoneyDto::from(&line.amount),
+                paid_on: line.paid_on.map(format_date),
+                status: match line.status {
+                    engine::DocumentStatus::Open => "open",
+                    engine::DocumentStatus::Overdue => "overdue",
+                    engine::DocumentStatus::Paid => "paid",
+                }
+                .into(),
+                overdue: line.overdue,
+                days_overdue: line.days_overdue,
+                paid_amount: MoneyDto::from(&line.paid_amount),
+                residual: MoneyDto::from(&line.residual),
+                category_id: line.category_id.to_string(),
+                activity: line.activity,
+                entry_id: line.entry_id.map(|id| id.to_string()),
+            })
+            .collect(),
+        month: DocumentMonthTotalsDto {
+            month: format_date(overview.month.month),
+            issued: MoneyDto::from(&overview.month.issued),
+            issued_count: overview.month.issued_count,
+            collected: MoneyDto::from(&overview.month.collected),
+            collected_count: overview.month.collected_count,
+        },
+        rule: overview.rule.to_string(),
+        missing: overview.missing.clone(),
+        empty: overview.empty,
     }
 }
 
@@ -27911,5 +28060,241 @@ mod rebalance_api_tests {
         assert_eq!(report.totals.margin_pct, None);
         assert_eq!(report.revenue_delta.delta_pct, None);
         assert_eq!(report.margin_delta_pp, None);
+    }
+
+    /// ATT-2 — Golden A §15.2 con l'esclusa X1 (emessa dopo `as_of`).
+    fn documents_api() -> Api {
+        let mut store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([89_u8; 32])).unwrap();
+        let fatturato = Category::new(CategoryKind::Income, "Fatturato");
+        let casa = Category::new(CategoryKind::Expense, "Casa");
+        store.insert_category(&fatturato).unwrap();
+        store.insert_category(&casa).unwrap();
+        let tag_id = store.ensure_tag("attività").unwrap();
+        store.assign_tag(fatturato.id, &tag_id).unwrap();
+        let customer = store.ensure_customer("Rossi Costruzioni").unwrap();
+        let customer_b = store.ensure_customer("Studio Bianchi").unwrap();
+        let customer_c = store.ensure_customer("Verdi Impianti").unwrap();
+        let customer_d = store.ensure_customer("Ditta Azzurra").unwrap();
+        let customer_e = store.ensure_customer("Vendita usato").unwrap();
+        for (customer_id, number, issued, due, amount, paid_on, category) in [
+            (
+                customer,
+                "2026-0008",
+                date(2026, 9, 20),
+                date(2026, 10, 10),
+                150000,
+                Some(date(2026, 10, 15)),
+                fatturato.id,
+            ),
+            (
+                customer,
+                "2026-0009",
+                date(2026, 10, 1),
+                date(2026, 10, 31),
+                240000,
+                Some(date(2026, 11, 3)),
+                fatturato.id,
+            ),
+            (
+                customer,
+                "2026-0011",
+                date(2026, 10, 20),
+                date(2026, 11, 25),
+                185000,
+                None,
+                fatturato.id,
+            ),
+            (
+                customer_b,
+                "2026-0012",
+                date(2026, 11, 10),
+                date(2026, 12, 6),
+                72000,
+                None,
+                fatturato.id,
+            ),
+            (
+                customer_c,
+                "2026-0013",
+                date(2026, 11, 18),
+                date(2026, 12, 20),
+                124000,
+                None,
+                fatturato.id,
+            ),
+            (
+                customer_d,
+                "2026-0014",
+                date(2026, 11, 20),
+                date(2027, 1, 15),
+                98000,
+                None,
+                fatturato.id,
+            ),
+            (
+                customer_e,
+                "2026-0015",
+                date(2026, 11, 5),
+                date(2026, 12, 10),
+                50000,
+                None,
+                casa.id,
+            ),
+            (
+                customer,
+                "2026-0016",
+                date(2026, 12, 5),
+                date(2026, 12, 20),
+                99900,
+                None,
+                fatturato.id,
+            ),
+        ] {
+            let mut invoice = cifra_domain::Invoice::new(
+                customer_id,
+                number,
+                "Lavori",
+                issued,
+                due,
+                Money::from_minor(amount, Currency::EUR),
+                category,
+            );
+            if let Some(paid_on) = paid_on {
+                invoice.status = cifra_domain::InvoiceStatus::Paid;
+                invoice.paid_on = Some(paid_on);
+            }
+            store.insert_invoice(&invoice).unwrap();
+        }
+        Api::new(store, Currency::EUR)
+    }
+
+    #[test]
+    fn documents_overview_matches_golden_a_via_api() {
+        let api = documents_api();
+        let report = api
+            .activity_documents(&DocumentsRequest {
+                as_of: "30/11/2026".into(),
+            })
+            .unwrap();
+        assert!(!report.empty);
+        assert_eq!(report.as_of, "30/11/2026");
+        assert_eq!(report.totals.issued.minor, 919000);
+        assert_eq!(report.totals.paid.minor, 390000);
+        assert_eq!(report.totals.outstanding.minor, 529000);
+        assert_eq!(report.totals.overdue.minor, 185000);
+        assert_eq!(report.totals.due_30.minor, 246000);
+        assert_eq!(report.totals.beyond_30.minor, 98000);
+        assert_eq!(report.totals.count_total, 7);
+        assert_eq!(report.totals.count_open, 5);
+        assert_eq!(report.totals.count_overdue, 1);
+        assert_eq!(report.totals.count_paid, 2);
+        assert_eq!(report.totals.count_due_30, 3);
+        assert_eq!(report.totals.count_beyond_30, 1);
+        assert_eq!(report.activity_totals.issued.minor, 869000);
+        assert_eq!(report.activity_totals.outstanding.minor, 479000);
+        assert_eq!(report.activity_totals.due_30.minor, 196000);
+        assert_eq!(report.month.issued.minor, 344000);
+        assert_eq!(report.month.issued_count, 4);
+        assert_eq!(report.month.collected.minor, 240000);
+        assert_eq!(report.month.collected_count, 1);
+        assert_eq!(report.lines.len(), 7);
+        assert!(!report.lines.iter().any(|line| line.number == "2026-0016"));
+        let overdue = report
+            .lines
+            .iter()
+            .find(|line| line.number == "2026-0011")
+            .expect("fattura scaduta");
+        assert_eq!(overdue.status, "overdue");
+        assert!(overdue.overdue);
+        assert_eq!(overdue.days_overdue, 5);
+        assert!(overdue.activity);
+        assert_eq!(overdue.paid_amount.minor, 0);
+        assert_eq!(overdue.residual.minor, 185000);
+        let paid = report
+            .lines
+            .iter()
+            .find(|line| line.number == "2026-0009")
+            .expect("fattura pagata");
+        assert_eq!(paid.status, "paid");
+        assert_eq!(paid.paid_amount.minor, 240000);
+        assert_eq!(paid.residual.minor, 0);
+        let personal = report
+            .lines
+            .iter()
+            .find(|line| line.number == "2026-0015")
+            .expect("documento personale");
+        assert!(!personal.activity);
+        assert_eq!(personal.status, "open");
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessuna fattura ricevuta")));
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessun preventivo")));
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Niente IVA")));
+    }
+
+    #[test]
+    fn documents_overview_empty_on_empty_archive() {
+        let api = empty_api();
+        let report = api
+            .activity_documents(&DocumentsRequest {
+                as_of: "30/11/2026".into(),
+            })
+            .unwrap();
+        assert!(report.empty);
+        assert_eq!(report.totals.issued.minor, 0);
+        assert_eq!(report.totals.outstanding.minor, 0);
+        assert_eq!(report.lines.len(), 0);
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessun documento emesso")));
+    }
+
+    #[test]
+    fn documents_overview_reads_seed_invoices_with_no_activity_subtotals() {
+        let api = demo_api();
+        // Data di riferimento = ultima emissione del seed: tutte e tre le
+        // fatture sono nello snapshot, con scadenze relative a oggi
+        // (scaduta 5 giorni fa, +6 e +20 giorni) indipendenti dalla data
+        // assoluta del seed.
+        let as_of = api
+            .store
+            .invoices()
+            .unwrap()
+            .iter()
+            .map(|invoice| invoice.issued_on)
+            .max()
+            .expect("fatture del seed");
+        let report = api
+            .activity_documents(&DocumentsRequest {
+                as_of: format_date(as_of),
+            })
+            .unwrap();
+        assert!(!report.empty);
+        assert_eq!(report.totals.issued.minor, 381000);
+        assert_eq!(report.totals.outstanding.minor, 381000);
+        assert_eq!(report.totals.overdue.minor, 185000);
+        assert_eq!(report.totals.due_30.minor, 196000);
+        assert_eq!(report.totals.beyond_30.minor, 0);
+        assert_eq!(report.totals.count_total, 3);
+        assert_eq!(report.activity_totals.issued.minor, 0);
+        assert_eq!(report.activity_totals.outstanding.minor, 0);
+    }
+
+    #[test]
+    fn documents_overview_rejects_an_invalid_date() {
+        let api = documents_api();
+        assert!(api
+            .activity_documents(&DocumentsRequest {
+                as_of: "non-una-data".into(),
+            })
+            .is_err());
     }
 }

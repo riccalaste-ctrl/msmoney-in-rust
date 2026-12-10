@@ -14,6 +14,10 @@ import type {
   ActivitySummaryRequest,
 } from "../bindings.specta";
 import type {
+  DocumentOverviewDto,
+  DocumentsRequest,
+} from "../bindings.specta";
+import type {
   BenchmarkComparisonDto,
   BenchmarkComparisonRequest,
   BenchmarkDto,
@@ -536,6 +540,14 @@ export async function runActivitySummary(
 ): Promise<ActivitySummaryDto> {
   if (isDesktop()) return desktop.activitySummary(request);
   return post<ActivitySummaryDto>("/api/activity/summary", request);
+}
+
+/** ATT-2 — Registro dei documenti emessi: totali, righe, mese, regola e `missing`. */
+export async function runDocumentsOverview(
+  request: DocumentsRequest,
+): Promise<DocumentOverviewDto> {
+  if (isDesktop()) return desktop.activityDocuments(request);
+  return post<DocumentOverviewDto>("/api/activity/documents", request);
 }
 
 /**

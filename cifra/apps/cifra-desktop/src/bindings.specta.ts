@@ -65,6 +65,9 @@ export const commands = {
 	// ATT-1 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
 	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
 	activitySummary: (request: ActivitySummaryRequest, options?: InvokeOptions) => __TAURI_INVOKE<ActivitySummaryDto>("activity_summary", { request }, options),
+	// ATT-2 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	activityDocuments: (request: DocumentsRequest, options?: InvokeOptions) => __TAURI_INVOKE<DocumentOverviewDto>("activity_documents", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -4021,6 +4024,72 @@ export type ActivitySummaryDto = {
 	trend_totals: ActivityPeriodTotalsDto,
 	average_monthly_margin: MoneyDto,
 	activity_categories: string[],
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/** ATT-2 — Richiesta del registro documenti: solo la data di riferimento. */
+export type DocumentsRequest = {
+	as_of: string,
+};
+
+/** ATT-2 — Una riga del registro documenti. */
+export type DocumentLineDto = {
+	id: string,
+	number: string,
+	customer: string,
+	description: string,
+	issued_on: string,
+	due_on: string,
+	amount: MoneyDto,
+	paid_on: string | null,
+	/** «open» | «overdue» | «paid». */
+	status: string,
+	overdue: boolean,
+	days_overdue: number,
+	/** Incassato (v1: intero importo se pagata, altrimenti 0). */
+	paid_amount: MoneyDto,
+	/** Residuo = importo − incassato. */
+	residual: MoneyDto,
+	category_id: string,
+	activity: boolean,
+	entry_id: string | null,
+};
+
+/** ATT-2 — Totali dello snapshot del registro documenti. */
+export type DocumentTotalsDto = {
+	issued: MoneyDto,
+	paid: MoneyDto,
+	outstanding: MoneyDto,
+	overdue: MoneyDto,
+	due_30: MoneyDto,
+	beyond_30: MoneyDto,
+	count_total: number,
+	count_open: number,
+	count_overdue: number,
+	count_paid: number,
+	count_due_30: number,
+	count_beyond_30: number,
+};
+
+/** ATT-2 — Flussi del mese di calendario della data di riferimento. */
+export type DocumentMonthTotalsDto = {
+	month: string,
+	issued: MoneyDto,
+	issued_count: number,
+	collected: MoneyDto,
+	collected_count: number,
+};
+
+/** ATT-2 — Registro dei documenti emessi: totali, righe, mese, regola e `missing`. */
+export type DocumentOverviewDto = {
+	as_of: string,
+	base: string,
+	totals: DocumentTotalsDto,
+	activity_totals: DocumentTotalsDto,
+	lines: DocumentLineDto[],
+	month: DocumentMonthTotalsDto,
 	rule: string,
 	missing: string[],
 	empty: boolean,

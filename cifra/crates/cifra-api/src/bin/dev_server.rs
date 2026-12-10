@@ -14,9 +14,9 @@ use cifra_api::{
     BudgetRequest, BudgetSetRequest, CashflowRequest, CategoriesRequest, CategoryEssentialRequest,
     CategoryTagRequest, ComparisonRequest, ConversionInputDto, ConversionOutcomeDto, CostsRequest,
     CreditsRequest, DebtsRequest, DeclarationRequest, DecumulationRequest, DemoBundle,
-    EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesRequest, EvolutionRequest,
-    ExpensesRequest, FireMonteCarloRequest, FlowEntriesRequest, FlowsRequest, FxRateInputDto,
-    HistoryActionDto, ImportMappingDto, IncomeOverviewRequest, InsightSettingsDto,
+    DocumentsRequest, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesRequest,
+    EvolutionRequest, ExpensesRequest, FireMonteCarloRequest, FlowEntriesRequest, FlowsRequest,
+    FxRateInputDto, HistoryActionDto, ImportMappingDto, IncomeOverviewRequest, InsightSettingsDto,
     InsightSilenceRequest, InsightsRequest, InvoicePayDto, LedgerSelectionRequest,
     LifeEventDeleteRequest, LifeEventSaveRequest, LifeLineRequest, LotsRequest,
     MifidAdequacyRequest, MifidBankHistoryDto, MifidReportRequest, MonteCarloRequest,
@@ -3214,6 +3214,35 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 }
             };
             match guard.activity_summary(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/activity/documents") => {
+            let request: DocumentsRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.activity_documents(&request) {
                 Ok(report) => respond_json(&mut stream, 200, &report),
                 Err(error) => respond_error(&mut stream, error),
             }
