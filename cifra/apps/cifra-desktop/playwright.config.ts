@@ -416,6 +416,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // Gli scenari leggono l'archivio (eventi, scenari) e la configurazione FIRE salvata.
+      name: "scenarios",
+      testMatch: /scenarios\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       // I debiti leggono soltanto l'archivio.
       name: "debiti",
       testMatch: /debiti\.spec\.ts/,

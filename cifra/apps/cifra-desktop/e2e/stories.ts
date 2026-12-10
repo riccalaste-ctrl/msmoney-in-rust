@@ -60,6 +60,7 @@ export const screenStories = [
   "schermate--decumulo",
   "schermate--simulatore-mutui",
   "schermate--linea-vita",
+  "schermate--scenari",
   "schermate--impostazioni",
 ] as const;
 
@@ -148,6 +149,9 @@ export const allStories = [
   "schermate--linea-vita-piena",
   "schermate--linea-vita-azzeramento",
   "schermate--linea-vita-vuota",
+  "schermate--scenari-pieni",
+  "schermate--scenari-crollo",
+  "schermate--scenari-vuoti",
   "schermate--profilo-pieno",
   "schermate--profilo-vuoto",
   "schermate--ribilanciamento-pieno",
