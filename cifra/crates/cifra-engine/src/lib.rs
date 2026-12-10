@@ -8,7 +8,8 @@
 
 use chrono::{Datelike, Months, NaiveDate};
 use cifra_domain::{
-    AccountKind, Budget, CategoryId, CategoryKind, CustomerId, InvoiceId, InvoiceStatus, Period,
+    AccountKind, Budget, CategoryId, CategoryKind, CustomerId, Invoice, InvoiceId, InvoiceStatus,
+    Period,
 };
 use cifra_money::{Currency, Money, RoundingPolicy};
 use cifra_store::{OverviewFact, Store, StoreError};
@@ -2870,6 +2871,78 @@ pub const DOCUMENTS_NO_QUOTES: &str = "Nessun preventivo registrato in questa ve
 /// Riga di `missing`: niente fiscale (E7).
 pub const DOCUMENTS_NO_TAXES: &str = "Niente IVA e niente imponibile in questa pagina.";
 
+/// Regola della pagina Clienti e fornitori, esposta in chiaro nell'interfaccia.
+pub const COUNTERPARTIES_RULE: &str = "Il registro mostra tutte le controparti registrate, con e senza documenti, alla data di riferimento: una controparte senza documenti ha tutti i totali a zero. Il residuo di una controparte è la somma dei residui delle sue fatture aperte; una fattura è scaduta quando la scadenza è precedente alla data di riferimento e il residuo è maggiore di zero. Le fatture emesse dopo la data di riferimento non sono in questo registro. Da incassare (clienti) e da pagare (fornitori) sono due totali separati e non si compensano. Lo storico di una controparte elenca i suoi documenti e i pagamenti collegati, non i movimenti generici. Non è uno strumento di fatturazione elettronica né di conservazione a norma; niente IVA e niente imponibile in questa pagina.";
+/// Riga di `missing`: nessun fornitore in v1 (E2).
+pub const COUNTERPARTIES_NO_SUPPLIERS: &str =
+    "Nessun fornitore registrato: in questa versione il prodotto registra solo clienti.";
+/// Riga di `missing`: niente campi fiscali o di contatto in v1 (E7).
+pub const COUNTERPARTIES_NO_CONTACTS: &str =
+    "Anagrafica nome-solo in questa versione: niente partita IVA né contatti.";
+
+/// Lato del registro: in v1 esistono solo clienti (`Supplier` è il lato
+/// futuro di E2/E3, qui solo come tipo).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CounterpartyKind {
+    Customer,
+    Supplier,
+}
+
+/// Una riga del registro controparti: totali della controparte e storico dei
+/// suoi documenti. Importi in valuta base; `share_outstanding` è la quota
+/// del residuo totale del lato, half-even a 2 decimali, assente se il totale
+/// è zero (mai 0 % fittizio).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CounterpartyRow {
+    pub id: CustomerId,
+    pub kind: CounterpartyKind,
+    pub name: String,
+    pub count: u32,
+    pub count_paid: u32,
+    pub count_open: u32,
+    pub count_overdue: u32,
+    pub issued: Money,
+    pub paid: Money,
+    pub outstanding: Money,
+    pub overdue: Money,
+    pub due_30: Money,
+    pub beyond_30: Money,
+    pub share_outstanding: Option<Decimal>,
+    pub last_issued: Option<NaiveDate>,
+    pub max_days_overdue: i64,
+    pub activity: bool,
+    /// Storico: i documenti della controparte, stessi valori di
+    /// `DocumentLine` (incluso `entry_id` del pagamento quando esiste).
+    pub history: Vec<DocumentLine>,
+}
+
+/// Riepilogo clienti e fornitori: i totali del lato clienti riusano
+/// `DocumentTotals` (stesse partizioni di ATT-2), così i raccordi con
+/// `documents_overview` sono identità fra tipi identici.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CounterpartiesOverview {
+    pub as_of: NaiveDate,
+    pub base: Currency,
+    /// Totali del lato clienti (tutti i clienti, personali e di attività).
+    pub totals: DocumentTotals,
+    /// Subtotali di attività del lato clienti.
+    pub activity_totals: DocumentTotals,
+    /// Totali del lato fornitori: tutti zero in v1 (nessun fornitore).
+    pub suppliers: DocumentTotals,
+    /// Una riga per cliente in anagrafica, ordinate per nome.
+    pub rows: Vec<CounterpartyRow>,
+    /// Flussi del mese di calendario di `as_of` (lato clienti).
+    pub month: DocumentMonthTotals,
+    pub rule: &'static str,
+    pub missing: Vec<String>,
+    /// `true` solo se l'anagrafica è vuota (nessun cliente).
+    pub empty: bool,
+    pub count_customers: u32,
+    pub count_with_documents: u32,
+    pub count_with_open: u32,
+    pub count_overdue: u32,
+}
+
 /// Stato di un documento alla data di riferimento (`Overdue` è derivato,
 /// non persistito: una fattura pagata non è mai scaduta).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -3002,12 +3075,7 @@ pub fn documents_overview(
         }
         let amount = to_base(store, invoice.amount, base, invoice.issued_on)?;
         let is_activity = activity.contains(&invoice.category_id);
-        let is_overdue = invoice.is_overdue(as_of);
-        let status = match invoice.status {
-            InvoiceStatus::Paid => DocumentStatus::Paid,
-            InvoiceStatus::Open if is_overdue => DocumentStatus::Overdue,
-            InvoiceStatus::Open => DocumentStatus::Open,
-        };
+        let (_, is_overdue) = derive_document_status(&invoice, as_of);
         let add = |totals: &mut DocumentTotals| -> Result<(), EngineError> {
             totals.issued = totals.issued.checked_add(amount)?;
             totals.count_total += 1;
@@ -3047,35 +3115,16 @@ pub fn documents_overview(
                 month_collected_count += 1;
             }
         }
-        lines.push(DocumentLine {
-            id: invoice.id,
-            number: invoice.number.clone(),
-            customer: customers
+        lines.push(document_line(
+            &invoice,
+            customers
                 .get(&invoice.customer_id)
                 .cloned()
                 .unwrap_or_default(),
-            description: invoice.description.clone(),
-            issued_on: invoice.issued_on,
-            due_on: invoice.due_on,
             amount,
-            paid_on: invoice.paid_on,
-            status,
-            overdue: is_overdue,
-            days_overdue: invoice.days_overdue(as_of),
-            paid_amount: if invoice.status == InvoiceStatus::Paid {
-                amount
-            } else {
-                Money::zero(base)
-            },
-            residual: if invoice.status == InvoiceStatus::Paid {
-                Money::zero(base)
-            } else {
-                amount
-            },
-            category_id: invoice.category_id,
-            activity: is_activity,
-            entry_id: invoice.entry_id,
-        });
+            is_activity,
+            as_of,
+        ));
     }
     // Aperte per scadenza, poi pagate per data di pagamento (stesso ordine
     // di `store.invoices()` + `billing()`).
@@ -3119,6 +3168,279 @@ pub fn documents_overview(
         rule: DOCUMENTS_RULE,
         missing,
         empty,
+    })
+}
+
+/// Stato derivato e flag di scadenza di una fattura a una data: una fattura
+/// pagata non è mai scaduta; una fattura aperta è scaduta se `due_on < as_of`
+/// (stessa regola di `Invoice::is_overdue`, con `due_on = as_of` non scaduta).
+fn derive_document_status(invoice: &Invoice, as_of: NaiveDate) -> (DocumentStatus, bool) {
+    let overdue = invoice.is_overdue(as_of);
+    let status = match invoice.status {
+        InvoiceStatus::Paid => DocumentStatus::Paid,
+        InvoiceStatus::Open if overdue => DocumentStatus::Overdue,
+        InvoiceStatus::Open => DocumentStatus::Open,
+    };
+    (status, overdue)
+}
+
+/// Una riga del registro documenti da una fattura già convertita in valuta
+/// base. Nel dominio attuale l'incassato è l'intero importo se pagata,
+/// altrimenti 0 (`pay_invoice` chiude solo per intero); il residuo è
+/// `importo − incassato` (mai negativo in v1).
+fn document_line(
+    invoice: &Invoice,
+    customer: String,
+    amount: Money,
+    activity: bool,
+    as_of: NaiveDate,
+) -> DocumentLine {
+    let (status, overdue) = derive_document_status(invoice, as_of);
+    let base = amount.currency();
+    DocumentLine {
+        id: invoice.id,
+        number: invoice.number.clone(),
+        customer,
+        description: invoice.description.clone(),
+        issued_on: invoice.issued_on,
+        due_on: invoice.due_on,
+        amount,
+        paid_on: invoice.paid_on,
+        status,
+        overdue,
+        days_overdue: invoice.days_overdue(as_of),
+        paid_amount: if invoice.status == InvoiceStatus::Paid {
+            amount
+        } else {
+            Money::zero(base)
+        },
+        residual: if invoice.status == InvoiceStatus::Paid {
+            Money::zero(base)
+        } else {
+            amount
+        },
+        category_id: invoice.category_id,
+        activity,
+        entry_id: invoice.entry_id,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Clienti e fornitori (ATT-3)
+// ---------------------------------------------------------------------------
+
+/// Registro delle controparti allo snapshot, con subtotali di attività.
+///
+/// Una riga per cliente in anagrafica (ordinati per nome, come
+/// `store.customers()`), con e senza documenti: una controparte senza
+/// documenti ha tutti i totali a zero e non cambia nessun totale. I totali
+/// del lato clienti sono gli stessi di `documents_overview` allo stesso
+/// `as_of` (stesse partizioni, stesse regole): la somma delle righe è il
+/// totale, e il residuo totale è l'outstanding di ATT-2. In v1 esistono solo
+/// clienti: il lato fornitori è tutto zero e dichiarato in `missing` (E2/E3).
+pub fn counterparties_overview(
+    store: &Store,
+    as_of: NaiveDate,
+    base: Currency,
+) -> Result<CounterpartiesOverview, EngineError> {
+    let (activity, activity_names) = activity_categories(store)?;
+    let customers = store.customers()?;
+    let window_end = as_of
+        .checked_add_days(chrono::Days::new(DOCUMENTS_DUE_DAYS as u64))
+        .unwrap_or(as_of);
+    let month_start = NaiveDate::from_ymd_opt(as_of.year(), as_of.month(), 1)
+        .ok_or_else(|| EngineError::Invalid("primo giorno del mese di riferimento".to_string()))?;
+    let month = Period::month(as_of.year(), as_of.month())?;
+
+    let mut totals = DocumentTotals::zero(base);
+    let mut activity_totals = DocumentTotals::zero(base);
+    let mut month_issued = Money::zero(base);
+    let mut month_issued_count = 0;
+    let mut month_collected = Money::zero(base);
+    let mut month_collected_count = 0;
+    // Accumulo per cliente, nell'ordine dell'anagrafica (per nome).
+    let mut rows: Vec<CounterpartyRow> = customers
+        .iter()
+        .map(|customer| CounterpartyRow {
+            id: customer.id,
+            kind: CounterpartyKind::Customer,
+            name: customer.name.clone(),
+            count: 0,
+            count_paid: 0,
+            count_open: 0,
+            count_overdue: 0,
+            issued: Money::zero(base),
+            paid: Money::zero(base),
+            outstanding: Money::zero(base),
+            overdue: Money::zero(base),
+            due_30: Money::zero(base),
+            beyond_30: Money::zero(base),
+            share_outstanding: None,
+            last_issued: None,
+            max_days_overdue: 0,
+            activity: false,
+            history: Vec::new(),
+        })
+        .collect();
+    let mut by_id: HashMap<CustomerId, usize> = HashMap::new();
+    for (index, row) in rows.iter().enumerate() {
+        by_id.insert(row.id, index);
+    }
+    for invoice in store.invoices()? {
+        if invoice.issued_on > as_of {
+            continue;
+        }
+        let amount = to_base(store, invoice.amount, base, invoice.issued_on)?;
+        let is_activity = activity.contains(&invoice.category_id);
+        let (_, is_overdue) = derive_document_status(&invoice, as_of);
+        let add = |totals: &mut DocumentTotals| -> Result<(), EngineError> {
+            totals.issued = totals.issued.checked_add(amount)?;
+            totals.count_total += 1;
+            match invoice.status {
+                InvoiceStatus::Paid => {
+                    totals.paid = totals.paid.checked_add(amount)?;
+                    totals.count_paid += 1;
+                }
+                InvoiceStatus::Open => {
+                    totals.outstanding = totals.outstanding.checked_add(amount)?;
+                    totals.count_open += 1;
+                    if is_overdue {
+                        totals.overdue = totals.overdue.checked_add(amount)?;
+                        totals.count_overdue += 1;
+                    } else if invoice.due_on <= window_end {
+                        totals.due_30 = totals.due_30.checked_add(amount)?;
+                        totals.count_due_30 += 1;
+                    } else {
+                        totals.beyond_30 = totals.beyond_30.checked_add(amount)?;
+                        totals.count_beyond_30 += 1;
+                    }
+                }
+            }
+            Ok(())
+        };
+        add(&mut totals)?;
+        if is_activity {
+            add(&mut activity_totals)?;
+        }
+        if invoice.issued_on >= month.start && invoice.issued_on <= month.end {
+            month_issued = month_issued.checked_add(amount)?;
+            month_issued_count += 1;
+        }
+        if let (InvoiceStatus::Paid, Some(paid_on)) = (invoice.status, invoice.paid_on) {
+            if paid_on >= month.start && paid_on <= month.end {
+                month_collected = month_collected.checked_add(amount)?;
+                month_collected_count += 1;
+            }
+        }
+        let Some(&index) = by_id.get(&invoice.customer_id) else {
+            // Anagrafica e fatture non possono disallinearsi (`customer_id`
+            // è chiave esterna): se succede, il registro lo segnala invece
+            // di perdere un documento.
+            return Err(EngineError::Invalid(format!(
+                "fattura {} senza cliente in anagrafica",
+                invoice.number
+            )));
+        };
+        let row = &mut rows[index];
+        let customer_name = row.name.clone();
+        let line = document_line(&invoice, customer_name, amount, is_activity, as_of);
+        row.count += 1;
+        row.issued = row.issued.checked_add(amount)?;
+        if is_activity {
+            row.activity = true;
+        }
+        match invoice.status {
+            InvoiceStatus::Paid => {
+                row.paid = row.paid.checked_add(amount)?;
+                row.count_paid += 1;
+            }
+            InvoiceStatus::Open => {
+                row.outstanding = row.outstanding.checked_add(amount)?;
+                row.count_open += 1;
+                if is_overdue {
+                    row.overdue = row.overdue.checked_add(amount)?;
+                    row.count_overdue += 1;
+                    row.max_days_overdue = row.max_days_overdue.max(line.days_overdue);
+                } else if invoice.due_on <= window_end {
+                    row.due_30 = row.due_30.checked_add(amount)?;
+                } else {
+                    row.beyond_30 = row.beyond_30.checked_add(amount)?;
+                }
+            }
+        }
+        row.last_issued = Some(match row.last_issued {
+            Some(previous) => previous.max(invoice.issued_on),
+            None => invoice.issued_on,
+        });
+        row.history.push(line);
+    }
+    // Stesso ordine dello storico di `documents_overview`: aperte per
+    // scadenza, poi pagate per data di pagamento.
+    for row in rows.iter_mut() {
+        row.history
+            .sort_by_key(|line| (line.paid_on.is_some(), line.due_on));
+    }
+    // Quote del residuo, half-even a 2 decimali, solo sul valore esposto;
+    // assenti se il residuo totale è zero (mai 0 % fittizio).
+    if totals.outstanding.minor() != 0 {
+        let denominator = Decimal::from(totals.outstanding.minor());
+        for row in rows.iter_mut() {
+            let share = Decimal::from(row.outstanding.minor()) * Decimal::from(100) / denominator;
+            row.share_outstanding = Some(
+                share
+                    .round_dp_with_strategy(2, rust_decimal::RoundingStrategy::MidpointNearestEven),
+            );
+        }
+    }
+    let count_customers = u32::try_from(rows.len()).unwrap_or(u32::MAX);
+    let count_with_documents = rows.iter().filter(|row| row.count > 0).count();
+    let count_with_open = rows.iter().filter(|row| row.count_open > 0).count();
+    let count_overdue = rows.iter().filter(|row| row.count_overdue > 0).count();
+
+    let mut missing: Vec<String> = Vec::new();
+    if activity_names.is_empty() {
+        missing.push(
+            "Nessuna categoria taggata `attività`: i subtotali di attività sono vuoti.".to_string(),
+        );
+    } else {
+        missing.push(format!(
+            "Categorie taggate `attività`: {}.",
+            activity_names.join(", ")
+        ));
+    }
+    missing.push(COUNTERPARTIES_NO_SUPPLIERS.to_string());
+    missing.push(DOCUMENTS_NO_RECEIVED.to_string());
+    missing.push(DOCUMENTS_NO_TAXES.to_string());
+    missing.push(COUNTERPARTIES_NO_CONTACTS.to_string());
+    if rows.is_empty() {
+        missing.push(format!(
+            "Nessuna controparte in anagrafica fino al {}.",
+            as_of.format("%d/%m/%Y")
+        ));
+    }
+
+    let empty = rows.is_empty();
+    Ok(CounterpartiesOverview {
+        as_of,
+        base,
+        totals,
+        activity_totals,
+        suppliers: DocumentTotals::zero(base),
+        rows,
+        month: DocumentMonthTotals {
+            month: month_start,
+            issued: month_issued,
+            issued_count: month_issued_count,
+            collected: month_collected,
+            collected_count: month_collected_count,
+        },
+        rule: COUNTERPARTIES_RULE,
+        missing,
+        empty,
+        count_customers,
+        count_with_documents: u32::try_from(count_with_documents).unwrap_or(u32::MAX),
+        count_with_open: u32::try_from(count_with_open).unwrap_or(u32::MAX),
+        count_overdue: u32::try_from(count_overdue).unwrap_or(u32::MAX),
     })
 }
 
@@ -6235,6 +6557,319 @@ mod tests {
             .missing
             .iter()
             .any(|line| line.contains("Nessun documento emesso")));
+    }
+
+    #[test]
+    fn counterparties_overview_matches_golden_a() {
+        let mut f = documents_golden_a_fixture();
+        // Cliente in anagrafica senza documenti (E1): è in griglia ma non
+        // cambia nessun totale.
+        f.store.ensure_customer("Studio Neri").unwrap();
+        let overview =
+            counterparties_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert!(!overview.empty);
+        assert_eq!(overview.count_customers, 6);
+        assert_eq!(overview.count_with_documents, 5);
+        assert_eq!(overview.count_with_open, 5);
+        assert_eq!(overview.count_overdue, 1);
+        // Totali del lato clienti: stessi valori di ATT-2 (raccordo E5).
+        assert_eq!(overview.totals.issued.minor(), 919000);
+        assert_eq!(overview.totals.paid.minor(), 390000);
+        assert_eq!(overview.totals.outstanding.minor(), 529000);
+        assert_eq!(overview.totals.overdue.minor(), 185000);
+        assert_eq!(overview.totals.due_30.minor(), 246000);
+        assert_eq!(overview.totals.beyond_30.minor(), 98000);
+        assert_eq!(overview.totals.count_total, 7);
+        assert_eq!(overview.totals.count_open, 5);
+        assert_eq!(overview.totals.count_overdue, 1);
+        assert_eq!(overview.totals.count_paid, 2);
+        assert_eq!(overview.totals.count_due_30, 3);
+        assert_eq!(overview.totals.count_beyond_30, 1);
+        assert_eq!(overview.activity_totals.issued.minor(), 869000);
+        assert_eq!(overview.activity_totals.outstanding.minor(), 479000);
+        assert_eq!(overview.activity_totals.due_30.minor(), 196000);
+        assert_eq!(overview.month.issued.minor(), 344000);
+        assert_eq!(overview.month.issued_count, 4);
+        assert_eq!(overview.month.collected.minor(), 240000);
+        assert_eq!(overview.month.collected_count, 1);
+        // Lato fornitori: tutto zero in v1, dichiarato in `missing`.
+        assert_eq!(overview.suppliers.issued.minor(), 0);
+        assert_eq!(overview.suppliers.outstanding.minor(), 0);
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessun fornitore registrato")));
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessuna fattura ricevuta registrata")));
+        // Righe ordinate per nome (ordine di `store.customers()`).
+        let names: Vec<&str> = overview.rows.iter().map(|row| row.name.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                "Ditta Azzurra",
+                "Rossi Costruzioni",
+                "Studio Bianchi",
+                "Studio Neri",
+                "Vendita usato",
+                "Verdi Impianti",
+            ]
+        );
+        // Raccordo E5: la somma delle righe è il totale del lato.
+        assert_eq!(
+            overview
+                .rows
+                .iter()
+                .map(|row| row.issued.minor())
+                .sum::<i64>(),
+            overview.totals.issued.minor()
+        );
+        assert_eq!(
+            overview
+                .rows
+                .iter()
+                .map(|row| row.outstanding.minor())
+                .sum::<i64>(),
+            overview.totals.outstanding.minor()
+        );
+        assert_eq!(
+            overview
+                .rows
+                .iter()
+                .map(|row| row.overdue.minor())
+                .sum::<i64>(),
+            overview.totals.overdue.minor()
+        );
+        let rossi = overview
+            .rows
+            .iter()
+            .find(|row| row.name == "Rossi Costruzioni")
+            .unwrap();
+        assert_eq!(rossi.count, 3);
+        assert_eq!(rossi.count_paid, 2);
+        assert_eq!(rossi.count_open, 1);
+        assert_eq!(rossi.count_overdue, 1);
+        assert_eq!(rossi.issued.minor(), 575000);
+        assert_eq!(rossi.paid.minor(), 390000);
+        assert_eq!(rossi.outstanding.minor(), 185000);
+        assert_eq!(rossi.overdue.minor(), 185000);
+        assert_eq!(rossi.due_30.minor(), 0);
+        assert_eq!(rossi.beyond_30.minor(), 0);
+        assert_eq!(rossi.share_outstanding, Some(Decimal::new(3497, 2)));
+        assert_eq!(rossi.last_issued, Some(date(2026, 10, 20)));
+        assert_eq!(rossi.max_days_overdue, 5);
+        assert!(rossi.activity);
+        assert_eq!(rossi.history.len(), 3);
+        // Lo storico è lo stesso di `DocumentLine`: la pagata 2026-0009 ha
+        // `entry_id` assente in fixture (nessuna scrittura collegata), la
+        // scaduta 2026-0011 è aperta con residuo intero.
+        let scaduta = rossi
+            .history
+            .iter()
+            .find(|line| line.number == "2026-0011")
+            .unwrap();
+        assert_eq!(scaduta.status, DocumentStatus::Overdue);
+        assert_eq!(scaduta.residual.minor(), 185000);
+        let bianchi = overview
+            .rows
+            .iter()
+            .find(|row| row.name == "Studio Bianchi")
+            .unwrap();
+        assert_eq!(bianchi.outstanding.minor(), 72000);
+        assert_eq!(bianchi.due_30.minor(), 72000);
+        assert_eq!(bianchi.share_outstanding, Some(Decimal::new(1361, 2)));
+        assert_eq!(bianchi.last_issued, Some(date(2026, 11, 10)));
+        assert_eq!(bianchi.max_days_overdue, 0);
+        let verdi = overview
+            .rows
+            .iter()
+            .find(|row| row.name == "Verdi Impianti")
+            .unwrap();
+        assert_eq!(verdi.outstanding.minor(), 124000);
+        assert_eq!(verdi.share_outstanding, Some(Decimal::new(2344, 2)));
+        let azzurra = overview
+            .rows
+            .iter()
+            .find(|row| row.name == "Ditta Azzurra")
+            .unwrap();
+        assert_eq!(azzurra.beyond_30.minor(), 98000);
+        assert_eq!(azzurra.share_outstanding, Some(Decimal::new(1853, 2)));
+        let privato = overview
+            .rows
+            .iter()
+            .find(|row| row.name == "Vendita usato")
+            .unwrap();
+        assert_eq!(privato.outstanding.minor(), 50000);
+        assert!(!privato.activity);
+        assert_eq!(privato.share_outstanding, Some(Decimal::new(945, 2)));
+        let neri = overview
+            .rows
+            .iter()
+            .find(|row| row.name == "Studio Neri")
+            .unwrap();
+        assert_eq!(neri.count, 0);
+        assert_eq!(neri.issued.minor(), 0);
+        assert_eq!(neri.outstanding.minor(), 0);
+        // Riga a zero con totale > 0: quota 0,00 %, non assente.
+        assert_eq!(neri.share_outstanding, Some(Decimal::new(0, 2)));
+        assert_eq!(neri.last_issued, None);
+        assert!(neri.history.is_empty());
+        // Le quote sommano al 100,00 %.
+        let shares: Decimal = overview
+            .rows
+            .iter()
+            .filter_map(|row| row.share_outstanding)
+            .sum();
+        assert_eq!(shares, Decimal::new(10000, 2));
+    }
+
+    #[test]
+    fn counterparties_overview_empty_when_no_customers() {
+        let f = activity_fixture();
+        let overview =
+            counterparties_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert!(overview.empty);
+        assert_eq!(overview.rows.len(), 0);
+        assert_eq!(overview.count_customers, 0);
+        assert_eq!(overview.totals.issued.minor(), 0);
+        assert_eq!(overview.totals.outstanding.minor(), 0);
+        assert_eq!(overview.month.issued.minor(), 0);
+        assert_eq!(overview.month.collected.minor(), 0);
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessuna controparte in anagrafica")));
+    }
+
+    #[test]
+    fn counterparties_overview_zero_document_customer_does_not_change_totals() {
+        let mut f = activity_fixture();
+        f.store.ensure_customer("Studio Neri").unwrap();
+        let overview =
+            counterparties_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        // Anagrafica non vuota, ma nessun documento: `empty = false`.
+        assert!(!overview.empty);
+        assert_eq!(overview.rows.len(), 1);
+        assert_eq!(overview.totals.issued.minor(), 0);
+        assert_eq!(overview.totals.outstanding.minor(), 0);
+        // Residuo totale zero: quota assente, non 0 %.
+        assert_eq!(overview.rows[0].share_outstanding, None);
+    }
+
+    #[test]
+    fn counterparties_overview_excludes_invoice_issued_after_as_of() {
+        let mut f = documents_golden_a_fixture();
+        let rossi = f.store.ensure_customer("Rossi Costruzioni").unwrap();
+        f.store
+            .insert_invoice(&cifra_domain::Invoice::new(
+                rossi,
+                "2026-0016",
+                "Lavori",
+                date(2026, 12, 5),
+                date(2027, 1, 4),
+                Money::from_minor(99900, Currency::EUR),
+                f.fatturato,
+            ))
+            .unwrap();
+        let overview =
+            counterparties_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(overview.totals.issued.minor(), 919000);
+        assert_eq!(overview.totals.outstanding.minor(), 529000);
+        assert_eq!(overview.totals.due_30.minor(), 246000);
+        let rossi = overview
+            .rows
+            .iter()
+            .find(|row| row.name == "Rossi Costruzioni")
+            .unwrap();
+        assert_eq!(rossi.issued.minor(), 575000);
+        assert_eq!(rossi.count, 3);
+    }
+
+    #[test]
+    fn counterparties_overview_boundary_due_on_as_of_is_due_within_30_days() {
+        let mut f = activity_fixture();
+        let customer = f.store.ensure_customer("Rossi Costruzioni").unwrap();
+        // Scadenza ad `as_of`: non scaduta, in finestra chiusa.
+        // Scadenza ad `as_of + 30`: in finestra. `as_of + 31`: oltre.
+        for (number, due, amount) in [
+            ("2026-0100", date(2026, 11, 30), 10000),
+            ("2026-0101", date(2026, 12, 30), 20000),
+            ("2026-0102", date(2026, 12, 31), 30000),
+        ] {
+            f.store
+                .insert_invoice(&cifra_domain::Invoice::new(
+                    customer,
+                    number,
+                    "Lavori",
+                    date(2026, 11, 1),
+                    due,
+                    Money::from_minor(amount, Currency::EUR),
+                    f.fatturato,
+                ))
+                .unwrap();
+        }
+        let overview =
+            counterparties_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(overview.totals.overdue.minor(), 0);
+        assert_eq!(overview.totals.due_30.minor(), 30000);
+        assert_eq!(overview.totals.beyond_30.minor(), 30000);
+        assert_eq!(overview.totals.outstanding.minor(), 60000);
+        let row = &overview.rows[0];
+        assert_eq!(row.overdue.minor(), 0);
+        assert_eq!(row.due_30.minor(), 30000);
+        assert_eq!(row.beyond_30.minor(), 30000);
+        assert_eq!(row.max_days_overdue, 0);
+    }
+
+    #[test]
+    fn counterparties_overview_multicurrency_converts_at_issue_date() {
+        // Golden D1 (modello proposto, qui verificato sul dominio attuale):
+        // 1.000,00 USD a tasso fisso di fixture 0,92 = 920,00 €.
+        let mut f = activity_fixture();
+        let customer = f.store.ensure_customer("Global Parts LLC").unwrap();
+        f.store
+            .upsert_fx(&cifra_domain::FxPoint {
+                on: date(2026, 11, 12),
+                base: Currency::USD,
+                quote: Currency::EUR,
+                value: Decimal::new(92, 2),
+                source: "fixture".into(),
+            })
+            .unwrap();
+        f.store
+            .insert_invoice(&cifra_domain::Invoice::new(
+                customer,
+                "2026-0200",
+                "Componenti",
+                date(2026, 11, 12),
+                date(2026, 12, 10),
+                Money::from_minor(100000, Currency::USD),
+                f.fatturato,
+            ))
+            .unwrap();
+        f.store
+            .insert_invoice(&cifra_domain::Invoice::new(
+                customer,
+                "2026-0201",
+                "Componenti",
+                date(2026, 11, 15),
+                date(2027, 1, 20),
+                Money::from_minor(50000, Currency::EUR),
+                f.fatturato,
+            ))
+            .unwrap();
+        let overview =
+            counterparties_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(overview.totals.issued.minor(), 142000);
+        assert_eq!(overview.totals.outstanding.minor(), 142000);
+        assert_eq!(overview.totals.due_30.minor(), 92000);
+        assert_eq!(overview.totals.beyond_30.minor(), 50000);
+        let row = &overview.rows[0];
+        assert_eq!(row.issued.minor(), 142000);
+        assert_eq!(row.due_30.minor(), 92000);
+        assert_eq!(row.beyond_30.minor(), 50000);
+        assert_eq!(row.share_outstanding, Some(Decimal::new(10000, 2)));
     }
 
     #[test]
