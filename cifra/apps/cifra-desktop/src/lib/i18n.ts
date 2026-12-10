@@ -4909,6 +4909,8 @@ const phrasesEn: Record<string, string> = {
   "Strumenti finanziari": "Financial instruments",
   "Debiti": "Debts",
   "Sezioni": "Sections",
+  "Navigazione principale": "Main navigation",
+  "Chiudi": "Close",
   "Seme: {seed} · Data: {date} · Regole: {rules}": "Seed: {seed} · Date: {date} · Rules: {rules}",
   // INV-6 Rischio.
   "Quanto è concentrato il portafoglio e quali rischi restano scoperti?":

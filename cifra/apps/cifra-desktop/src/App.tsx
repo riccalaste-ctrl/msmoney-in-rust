@@ -4,6 +4,7 @@ import type { PeriodBundle } from "./bindings.specta";
 import type { SecurityStateDto } from "./bindings.specta";
 import { CommandPalette, type Command } from "./components/CommandPalette";
 import { Icon } from "./components/Icons";
+import { MobileNav } from "./components/MobileNav";
 import { Unlock } from "./components/Unlock";
 import { demo } from "./lib/demo";
 import {
@@ -25,6 +26,7 @@ import {
   type ScreenId,
   type ScreenSection,
 } from "./lib/navigation";
+import { isMobileApp } from "./lib/platform";
 import { desktop, isDesktop } from "./lib/tauri";
 import { Billing } from "./screens/Billing";
 import { Overview } from "./screens/Overview";
@@ -142,6 +144,17 @@ export function App({
   const [density, setDensity] = useState<Density>(() => initialDensity ?? readDensity());
   const [locale, setLocaleState] = useState<Locale>(readLocale);
   const { leaves, divisions } = useMemo(navigationModel, [locale]);
+  // Sul telefono la shell cambia guscio, non schermate: barra a schede in
+  // basso e foglio delle sezioni. Il desktop resta com'è.
+  const mobile = isMobileApp();
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+
+  // Sul telefono ogni schermata parte dall'alto: la WebView conserva la
+  // posizione della schermata precedente (o del pulsante premuto).
+  useEffect(() => {
+    if (!mobile) return;
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [mobile, leafId, unlocked]);
   const current: NavigationLeaf = leaves.find((entry) => entry.id === leafId) ?? leaves[0]!;
   const activeDivision: Division =
     divisions.find((division) => division.leaves.some((leaf) => leaf.id === current.id)) ??
@@ -288,6 +301,17 @@ export function App({
   const latestWithData = periods.findIndex((entry) => entry.ledger.length > 0);
   const activePeriod = periodIndex ?? (latestWithData > 0 ? latestWithData : 0);
   const period = periods[Math.min(activePeriod, Math.max(0, periods.length - 1))];
+  // Le stesse voci servono alla testata desktop e al foglio delle sezioni del
+  // telefono: un'unica lista evita etichette diverse tra i due gusci.
+  const periodOptions = periods.map((entry, index) => ({
+    value: index,
+    label:
+      entry.label === "Ultimi 12 mesi" ||
+      entry.label === "Storico precedente" ||
+      entry.label.startsWith("Anno ")
+        ? tr(entry.label)
+        : formatMonthYear(entry.start),
+  }));
 
   const commands = useMemo<Command[]>(() => {
     const items: Command[] = leaves.map((entry) => ({
@@ -372,6 +396,7 @@ export function App({
       return (
         <FirstRun
           defaultFolder={defaultFolder}
+          mobile={mobile}
           onStart={handleFirstRunStart}
           onFinish={handleFirstRunFinish}
         />
@@ -433,11 +458,13 @@ export function App({
   return (
     <div
       className="flex min-h-screen flex-col"
+      data-shell={mobile ? "mobile" : "desktop"}
       data-bundle={bundleSource}
       data-bundle-fixed={initialBundle ? "1" : undefined}
     >
       <header
         className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-panel/95 px-4 backdrop-blur"
+        data-app-header
         data-print="hide"
       >
         <button
@@ -470,7 +497,7 @@ export function App({
           ))}
         </nav>
 
-        <div className="flex min-w-0 items-center xl:hidden">
+        <div className="flex min-w-0 items-center xl:hidden" data-desktop-only>
           <label className="sr-only" htmlFor="division">
             {tr("Divisione")}
           </label>
@@ -493,7 +520,7 @@ export function App({
 
         <div className="flex-1" />
 
-        <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+        <div className="hidden shrink-0 items-center gap-1.5 sm:flex" data-desktop-only>
           <label className="sr-only" htmlFor="period">
             {tr("Periodo")}
           </label>
@@ -503,13 +530,9 @@ export function App({
             value={activePeriod}
             onChange={(event) => setPeriodIndex(Number(event.target.value))}
           >
-            {periods.map((entry, index) => (
-              <option key={entry.start} value={index}>
-                {entry.label === "Ultimi 12 mesi" ||
-                entry.label === "Storico precedente" ||
-                entry.label.startsWith("Anno ")
-                  ? tr(entry.label)
-                  : formatMonthYear(entry.start)}
+            {periodOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
               </option>
             ))}
           </select>
@@ -538,6 +561,7 @@ export function App({
           className="btn btn-ghost h-8 px-2"
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
           aria-label={it.actions.theme}
+          data-desktop-only
         >
           <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
         </button>
@@ -554,6 +578,7 @@ export function App({
       <nav
         aria-label={`${tr("Navigazione rapida")} · ${activeDivision.label}`}
         className="flex gap-1 overflow-x-auto border-b border-line bg-panel px-4 py-2 lg:hidden"
+        data-desktop-only
         data-print="hide"
       >
         {activeDivision.leaves.map((leaf) => (
@@ -734,6 +759,7 @@ export function App({
 
       <footer
         className="sticky bottom-0 z-20 flex h-8 items-center gap-4 border-t border-line bg-panel px-4 text-[11px] text-muted"
+        data-desktop-only
         data-print="hide"
       >
         <span className="flex items-center gap-1.5">
@@ -744,6 +770,23 @@ export function App({
         <span className="hidden md:inline">{tr("Prezzi locali · nessuna rete")}</span>
         <span className="ml-auto">Cifra 0.1.0</span>
       </footer>
+
+      {mobile && (
+        <MobileNav
+          divisions={divisions}
+          activeDivisionId={activeDivision.id}
+          onDivision={openDivision}
+          leaves={activeDivision.leaves}
+          activeLeafId={leafId}
+          onLeaf={setLeafId}
+          settingsLeaf={leaves.find((leaf) => leaf.id === "settings")}
+          periodOptions={periodOptions}
+          periodIndex={activePeriod}
+          onPeriod={setPeriodIndex}
+          open={sectionsOpen}
+          onOpenChange={setSectionsOpen}
+        />
+      )}
 
       <CommandPalette open={paletteOpen} commands={commands} onClose={() => setPaletteOpen(false)} />
 

@@ -6,9 +6,11 @@ stesso core Rust, stessa interfaccia del desktop, contenitore nativo
 
 ## Stato
 
-Prima versione installabile (2026-12-09). Vedi `ARCHITETTURA.md` per la
-scelta tecnica e i limiti noti, `DISTRIBUZIONE.md` per i canali gratuiti di
-condivisione.
+Prima versione installabile (2026-12-09), guscio del telefono completato
+(2026-12-10): barra a schede in basso, foglio delle sezioni con il periodo,
+primo avvio senza scelta della cartella, aree sicure e comandi da dito.
+Vedi `ARCHITETTURA.md` per la scelta tecnica e i limiti noti,
+`DISTRIBUZIONE.md` per i canali gratuiti di condivisione.
 
 > **Gate M5-06 non completato: nessuna distribuzione, pubblicazione o
 > vendita.** Gli artefatti prodotti qui servono solo a provare che le app si
@@ -68,7 +70,10 @@ L'APK debug si trova in
 ## Note
 
 - Su mobile la cartella dati è fissa: la cartella privata dell'app di
-  sistema. Il passo "scegli cartella" del primo avvio non ha effetto.
-- L'interfaccia è quella desktop (layout pensato per finestre larghe):
-  prima versione installabile, non un ridisegno per telefono.
+  sistema. Il passo "scegli cartella" non compare: il primo avvio parte
+  dalla password e crea l'archivio lì.
+- L'interfaccia è una sola, ma il telefono ha il suo guscio: barra a schede
+  in basso (Quotidiano, Portafoglio, Patrimonio, Rendiconti), foglio
+  "Sezioni" con le voci interne e il periodo, testata compatta, aree sicure
+  e tabelle che scorrono dentro il pannello. Il desktop resta identico.
 - Niente notifiche push, niente widget in questa versione.

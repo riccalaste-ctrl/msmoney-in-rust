@@ -31,6 +31,11 @@ export interface FirstRunFinishInput {
 export interface FirstRunProps {
   /** Cartella proposta dal sistema (in anteprima web è solo un esempio). */
   defaultFolder: string;
+  /**
+   * Sul telefono la cartella è fissa (cartella privata dell'app): il passo
+   * "Cartella dati" non compare e la chiave si crea direttamente lì.
+   */
+  mobile?: boolean;
   /** Valute offerte dal motore; senza elenco resta l'euro. */
   currencies?: string[];
   onStart: (input: FirstRunStartInput) => Promise<FirstRunStartResult>;
@@ -50,20 +55,26 @@ const ACCOUNT_KINDS = [
 
 export function FirstRun({
   defaultFolder,
+  mobile = false,
   currencies,
   onStart,
   onFinish,
   initialStep = 0,
   initialRecoveryKey = "",
 }: FirstRunProps) {
-  const steps = [
-    tr("Cartella dati"),
-    tr("Password"),
-    tr("Chiave di recupero"),
-    tr("Valuta base"),
-    tr("Primo conto"),
-  ];
-  const [step, setStep] = useState(initialStep);
+  const steps = mobile
+    ? [tr("Password"), tr("Chiave di recupero"), tr("Valuta base"), tr("Primo conto")]
+    : [
+        tr("Cartella dati"),
+        tr("Password"),
+        tr("Chiave di recupero"),
+        tr("Valuta base"),
+        tr("Primo conto"),
+      ];
+  // I numeri interni restano 0-4 (0 = cartella); sul telefono il primo passo
+  // utile è la password (1) e l'indice mostrato è step - 1.
+  const firstStep = mobile ? 1 : 0;
+  const [step, setStep] = useState(Math.max(initialStep, firstStep));
   // La cartella consigliata è il default; chi vuole altro scrive il percorso.
   const [location, setLocation] = useState<"suggested" | "custom">("suggested");
   const [folder, setFolder] = useState(defaultFolder);
@@ -165,10 +176,10 @@ export function FirstRun({
       title={tr("Primo avvio")}
       question={tr("Da dove parto?")}
       steps={steps}
-      current={step}
+      current={mobile ? step - 1 : step}
       onBack={() => {
         setError(null);
-        setStep((value) => Math.max(0, value - 1));
+        setStep((value) => Math.max(firstStep, value - 1));
       }}
       onContinue={advance}
     >
@@ -288,9 +299,11 @@ export function FirstRun({
             <p id="first-run-password-hint" className="text-[12px] text-muted">
               {tr("Almeno 8 caratteri. La password non viene salvata da nessuna parte.")}
             </p>
-            <p className="text-[12px] text-muted">
-              {tr("Cartella scelta")}: <span className="font-mono">{folder}</span>
-            </p>
+            {!mobile && (
+              <p className="text-[12px] text-muted">
+                {tr("Cartella scelta")}: <span className="font-mono">{folder}</span>
+              </p>
+            )}
           </div>
         )}
 

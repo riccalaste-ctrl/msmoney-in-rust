@@ -1,0 +1,236 @@
+/* Guscio del telefono: stesse schermate, impaginazione da telefono.
+   Si attiva solo con data-shell="mobile" (app iOS/Android, oppure
+   ?shell=mobile in un browser). Il desktop resta identico. */
+
+[data-shell="mobile"] {
+  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+}
+
+[data-shell="mobile"] [data-desktop-only] {
+  display: none !important;
+}
+
+[data-shell="mobile"] > header {
+  height: calc(3.5rem + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: 12px;
+  padding-right: 8px;
+  gap: 2px;
+}
+
+[data-shell="mobile"] > header button {
+  min-width: 40px;
+  min-height: 44px;
+}
+
+[data-shell="mobile"] main {
+  padding: 14px 12px 20px;
+}
+
+[data-shell="mobile"] main h1 {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+[data-shell="mobile"] main h2 {
+  font-size: 17px;
+}
+
+/* Niente zoom involontario quando si tocca un campo (iOS). */
+[data-shell="mobile"] input,
+[data-shell="mobile"] select,
+[data-shell="mobile"] textarea {
+  font-size: 16px;
+}
+
+/* Un tocco comodo per i comandi principali. */
+[data-shell="mobile"] .btn {
+  min-height: 40px;
+}
+
+/* Le tabelle larghe scorrono dentro il pannello, non allargano la pagina. */
+[data-shell="mobile"] .panel {
+  overflow-x: auto;
+}
+
+[data-shell="mobile"] table.grid {
+  min-width: 560px;
+}
+
+/* Le colonne di griglia partono da min-content: senza questo limite una
+   tabella larga allarga tutta la pagina e il telefono la rimpicciolisce. */
+[data-shell="mobile"] main .grid > *,
+[data-shell="mobile"] main section {
+  min-width: 0;
+  max-width: 100%;
+}
+
+[data-shell="mobile"] .overflow-auto {
+  max-width: 100%;
+}
+
+/* I modali restano dentro lo schermo. */
+[data-shell="mobile"] [role="dialog"] > .panel {
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+/* Pagine editoriali: margini da telefono. */
+[data-shell="mobile"] .ed-page {
+  padding: 0;
+}
+
+[data-shell="mobile"] .ed-hero {
+  font-size: 32px;
+}
+
+/* Barra a schede in basso (solo guscio mobile). */
+.mobile-tabs {
+  display: none;
+}
+
+[data-shell="mobile"] .mobile-tabs {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border-subtle);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.mobile-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 56px;
+  padding: 6px 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+
+.mobile-tabs button[aria-current="page"],
+.mobile-tabs button[aria-expanded="true"] {
+  color: var(--brand-600);
+}
+
+.mobile-tabs button span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Foglio delle sezioni interne. */
+.mobile-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+}
+
+.mobile-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(20, 25, 26, 0.42);
+}
+
+.mobile-sheet-panel {
+  position: relative;
+  width: 100%;
+  max-height: 82vh;
+  overflow-y: auto;
+  background: var(--bg-raised);
+  border-top: 1px solid var(--border-subtle);
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+  box-shadow: var(--shadow-e3);
+  padding: 8px 8px calc(16px + env(safe-area-inset-bottom, 0px));
+  animation: mobile-sheet-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.mobile-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 6px;
+}
+
+.mobile-sheet-title {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.mobile-sheet-period {
+  display: grid;
+  gap: 6px;
+  padding: 0 10px 10px;
+}
+
+.mobile-sheet-period select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  font-size: 16px;
+}
+
+.mobile-sheet-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mobile-sheet-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-sheet-list button[aria-current="page"] {
+  background: var(--brand-100);
+  color: var(--brand-700);
+  font-weight: 600;
+}
+
+.mobile-sheet-settings {
+  border-top: 1px solid var(--border-subtle);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+@keyframes mobile-sheet-in {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

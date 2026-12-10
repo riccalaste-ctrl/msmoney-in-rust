@@ -1,10 +1,11 @@
 # Cifra Mobile — scelta tecnica
 
-Data: 2026-12-09. Stato: APK Android x86_64 release costruito e verificato
-strutturalmente in locale (2026-12-09 ore 21:03, vedi sotto); verifica di
-avvio in corso su emulatore ARM64 (l'emulatore x86_64 non si avvia senza
-KVM in questa VM); build iOS da verificare in CI su runner macOS (il
-workflow è pronto, non ancora eseguito).
+Data: 2026-12-09, aggiornata il 2026-12-10. Stato: guscio del telefono
+completato (barra a schede, foglio delle sezioni, primo avvio senza cartella);
+APK Android x86_64 release costruito e verificato strutturalmente in locale
+(2026-12-09 ore 21:03, vedi sotto); build iOS verificata in CI su runner
+macOS (IPA non firmato, run 48412741554). La verifica di avvio su emulatore
+resta bloccata da KVM in questa VM.
 
 ## Decisione
 
@@ -62,16 +63,39 @@ workflow è pronto, non ancora eseguito).
   l'app finita; il lavoro prosegue dopo le 10:00 fino a una soluzione
   solida.
 
+## Guscio del telefono (2026-12-10)
+
+L'interfaccia resta una sola (`cifra-desktop/src`), ma sul telefono cambia il
+guscio. `src/lib/platform.ts` riconosce la WebView Tauri su Android/iOS
+(`isMobileApp`) e `src/main.tsx` scrive `data-platform` su `<html>` prima del
+primo disegno. `App` aggiunge `data-shell="mobile"` alla radice e monta
+`components/MobileNav.tsx`; `styles/mobile.css` contiene solo regole con
+`[data-shell="mobile"]`, quindi il desktop non cambia (verificato: testata con
+le divisioni e sidebar visibili, nessuna barra a schede nel DOM).
+
+- **Barra a schede in basso:** Quotidiano, Portafoglio, Patrimonio,
+  Rendiconti e Sezioni, con aree sicure iOS (`env(safe-area-inset-*)`).
+- **Foglio "Sezioni":** elenca le voci interne della divisione attiva,
+  Impostazioni e il selettore del periodo (sul desktop resta nella testata).
+- **Primo avvio:** sul telefono non compare il passo "Cartella dati"; il
+  primo passo è la password e l'archivio nasce in `app_data_dir`.
+- **Testata compatta:** logo, ricerca, privacy e blocco. Tema e periodi
+  restano raggiungibili (Impostazioni, foglio Sezioni).
+- **Contenuti:** margini da telefono, titoli ridotti, campi a 16 px (niente
+  zoom iOS), comandi alti almeno 40 px, tabelle larghe che scorrono dentro il
+  pannello invece di allargare la pagina.
+- **Anteprima:** `?shell=mobile` in un browser mostra lo stesso guscio senza
+  telefono; `?shell=desktop` forza il guscio desktop.
+
 ## Limiti noti della prima versione
 
-1. **Interfaccia desktop in un telefono.** Il layout è quello desktop
-   (pensato per finestre di almeno 1100 px): su telefono si vede la stessa
-   interfaccia, da scorrere/zoomare. Un layout ridisegnato per telefono è un
-   lavoro successivo, da decidere (vedi sotto).
-2. **Cartella dati fissa.** Su mobile non c'è scelta della cartella al primo
-   avvio: l'archivio vive nella cartella dati privata dell'app di sistema
-   (`app_data_dir`). Il passo "scegli cartella" del primo avvio va nascosto o
-   adattato in un secondo momento.
+1. **Contenuti densi.** Il guscio del telefono è pronto, ma alcune schermate
+   (registro, rendiconti) restano pensate per il desktop: le tabelle larghe
+   scorrono in orizzontale dentro il pannello. Un ridisegno scheda-per-scheda
+   dei contenuti è un lavoro successivo, da decidere.
+2. **Cartella dati fissa (gestita).** Su mobile l'archivio vive nella
+   cartella privata dell'app (`app_data_dir`); il passo "scegli cartella" non
+   compare e l'interfaccia non lo chiede più.
 3. **Niente notifiche push, niente widget** in questa versione.
 4. **iOS: firma gratuita con limiti Apple** (7 giorni, 3 app, circa 10 App ID
    a settimana): vedi `DISTRIBUZIONE.md`.
