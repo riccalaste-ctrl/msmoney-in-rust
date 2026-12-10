@@ -801,3 +801,40 @@ Tre letture consecutive con filtri diversi non aggiungono righe: `recorded` prim
 ### 25.7 Verifica indipendente
 
 I golden 25.1–25.4 sono prodotti dai 3 test di `cifra-api::chronology_tests`, dai 4 test di `cifra-plan::chronology` e dai 2 test di `cifra-store::chronology` (query con filtri, `change_span` su registro vuoto e pieno). Il giro reale è provato da `e2e/cronologia.spec.ts`: la pagina aperta sull'archivio e2e dichiara gli stessi totali del motore, poi il test aggiunge un movimento vero con `memo` «Prova ARC-4» via `POST /api/transactions/add`, ricarica e trova la riga nuova con entità `journal_entry` e oggetto «Prova ARC-4»; il filtro di ricerca portato a «Prova ARC-4» riduce la tavola a una riga passando dal motore; la cancellazione del movimento aggiunge una riga `delete` sul medesimo oggetto, e il registro **non perde** la riga di inserimento.
+## 26. Ricerca globale (GLO-8)
+
+### 26.1 Modello e decisioni
+
+- **Un testo, cinque gruppi**: movimenti (`journal_entry`, cercati su nota, beneficiario e nome della categoria), beneficiari (`payee`), titoli (`security`, su nome, ticker e ISIN), documenti della cassaforte (`vault_document`, su titolo, nome del file e nota), scadenze (`scheduled_item`, sul nome).
+- **Nessuna tabella nuova**: la ricerca legge le tabelle esistenti. Nessuna migrazione di schema.
+- **Importo di un movimento**: somma delle scritture con categoria (la parte economica). La somma di tutte le scritture di un movimento è zero per costruzione, quindi non si usa.
+- **E1 — il testo vuoto non è una ricerca**: la pagina invita a scrivere e mostra i cinque gruppi a zero. Cercare «tutto» non ha senso e non è offerto.
+- **E2 — gruppi a forma fissa**: i cinque gruppi restano in tavola anche a zero, così la pagina non cambia forma.
+- **E3 — totale vero, righe limitate**: ogni gruppo dichiara il totale reale (query di conteggio separata) e mostra al massimo 20 righe; quando il totale supera le righe la pagina lo scrive.
+- **E4 — nessun jolly**: `%` e `_` scritti dall'utente sono testo, non caratteri jolly (escape esplicito nella query). Il confronto ignora maiuscole e spazi ai bordi.
+- **E5 — sola lettura**: la ricerca non scrive nel registro delle modifiche e non esce dalla macchina.
+
+### 26.2 Formule
+
+Con `q` il testo normalizzato (minuscolo, senza spazi ai bordi, con `\`, `%` e `_` protetti) e `n = 20`:
+
+- corrispondenza di un campo: `lower(campo) LIKE '%q%' ESCAPE ''`;
+- gruppo `g`: `T_g = |{righe di g che corrispondono}|` (conteggio vero), `R_g = min(T_g, n)` righe mostrate;
+- totale: `T = Σ T_g`; tagliato: `∃ g : T_g > R_g`;
+- movimento: titolo = `memo` non vuota, altrimenti nome del beneficiario, altrimenti nome della categoria, altrimenti l'identificativo; sottotitolo = categoria e beneficiario; importo = `Σ amount_minor` delle scritture con categoria.
+
+### 26.3 Golden 26.1 — un movimento trovato, gli altri gruppi a zero (as_of 10/12/2026)
+
+Archivio in memoria con due conti e un trasferimento di 500,00 € con nota «Bolletta luce». Ricerca «bolletta»: totale **1**, primo gruppo `Movimenti` con una riga, titolo **«Bolletta luce»**, nessun sottotitolo (niente categoria, niente beneficiario); gli altri quattro gruppi a **0**. Ricerca «  BOLLETTA » → stesso risultato (E4). Ricerca di soli spazi → `empty = true`, totale 0. Ricerca «zzz» → `no_results = true`. Test: `search_tests::golden_la_ricerca_trova_il_movimento_e_dichiara_i_gruppi_vuoti`.
+
+### 26.4 Golden 26.2 — i caratteri speciali restano testo
+
+Ricerca «%» e «_» → **0 risultati** (nessun jolly). Ricerca «conto» → 0 risultati: i nomi dei conti non sono un gruppo di ricerca, e questo è dichiarato. Test: `search_tests::golden_i_wildcard_scritti_dall_utente_non_sono_jolly`.
+
+### 26.5 Golden 26.3 — gruppi, ordine e taglio (motore puro)
+
+Con tre righe (scadenza, movimento, beneficiario): ordine dei gruppi **Movimenti, Beneficiari, Titoli, Documenti, Scadenze**; il gruppo vuoto resta con totale 0 e nessuna riga. Con 20 righe mostrate e 25 trovate: `truncated = true`, `T_g = 25`, righe mostrate 20, e la pagina scrive «Mostrate 20 righe su 25». Test: i tre golden in `cifra-plan::search`.
+
+### 26.6 Verifica indipendente
+
+Goldens 26.1–26.3 dai 2 test di `cifra-api::search_tests`, dai 3 test di `cifra-plan::search` e dal test di `cifra-store::search`. Il giro reale è provato da `e2e/ricerca.spec.ts`: la pagina parte dall'invito a scrivere, poi il testo «Dividendo» porta gli stessi totali del motore (`POST /api/search`), il gruppo dei movimenti mostra le righe, un gruppo vuoto resta in tavola con lo zero, un testo senza riscontri mostra la frase dedicata e **Azzera** riporta all'invito.

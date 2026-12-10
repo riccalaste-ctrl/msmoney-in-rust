@@ -53,10 +53,15 @@ pub use profile::{
 };
 
 mod chronology;
+mod search;
 pub use chronology::{
     chronology_report, ChronologyDay, ChronologyEntityTotal, ChronologyQuery, ChronologyRecord,
     ChronologyReport, ChronologyRow, ChronologyTotals, CHRONOLOGY_ENTITIES, CHRONOLOGY_PAGE_LIMIT,
     CHRONOLOGY_RULE, CHRONOLOGY_WINDOWS,
+};
+pub use search::{
+    search_report, SearchGroup, SearchRecord, SearchReport, SEARCH_GROUPS, SEARCH_GROUP_LIMIT,
+    SEARCH_RULE,
 };
 
 mod transfer;

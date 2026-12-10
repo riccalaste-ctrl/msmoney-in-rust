@@ -32,6 +32,7 @@ use cifra_api::{
     ProfileRequest, RiskDto, RiskRequest, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
     VaultDeleteRequest, VaultDownloadRequest, VaultDto, VaultFileDto, VaultRequest, VaultSaveRequest,
     ChronologyDayDto, ChronologyDto, ChronologyEntityDto, ChronologyRequest, ChronologyRowDto,
+    SearchDto, SearchGroupDto, SearchHitDto, SearchRequest,
     ChronologyTotalsDto,
     ExportArchiveDto, ExportJobDto, TransferCountDto, TransferDto, TransferExportRequest,
     TransferFileRequest, TransferImportDto, TransferPreviewDto, TransferRequest, TransferSectionDto,
@@ -785,6 +786,20 @@ fn risk_policy_delete(
         .map_err(|error| error.to_string())?;
     api.save().map_err(|error| error.to_string())?;
     Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn archive_search(
+    request: SearchRequest,
+    session: State<'_, Session>,
+) -> Result<SearchDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.search(&request).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -2728,6 +2743,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             risk_policy_delete,
             vault,
             chronology,
+            archive_search,
             transfer,
             transfer_export,
             transfer_preview,

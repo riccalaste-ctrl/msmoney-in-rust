@@ -57,6 +57,7 @@ export default defineConfig({
         /cassaforte\.spec\.ts/,
         /esporta-importa\.spec\.ts/,
         /cronologia\.spec\.ts/,
+        /ricerca\.spec\.ts/,
         /costi\.spec\.ts/,
         /profilo\.spec\.ts/,
         /ribilanciamento\.spec\.ts/,
@@ -351,6 +352,13 @@ export default defineConfig({
       // conti seminati dalle mutazioni del registro.
       name: "transfer",
       testMatch: /esporta-importa\.spec\.ts/,
+      dependencies: ["mutations"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // La ricerca legge l'archivio seminato dalle mutazioni del registro.
+      name: "search",
+      testMatch: /ricerca\.spec\.ts/,
       dependencies: ["mutations"],
       use: { ...devices["Desktop Chrome"] },
     },

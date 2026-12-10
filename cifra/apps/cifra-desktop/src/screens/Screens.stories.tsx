@@ -66,6 +66,8 @@ import { DocumentVaultPreview } from "./DocumentVault";
 import { ArchiveTransferPreview } from "./ArchiveTransfer";
 import { ChronologyPreview } from "./Chronology";
 import { CRONOLOGIA_PIENA, CRONOLOGIA_VUOTA } from "./ChronologyFixtures";
+import { SearchPreview } from "./Search";
+import { RICERCA_PIENA, RICERCA_SENZA_RISULTATI, RICERCA_VUOTA } from "./SearchFixtures";
 import {
   ATTEPRIMA_PIENA,
   ATTEPRIMA_VUOTA,
@@ -207,6 +209,7 @@ export const ArchivioReport = screenStory("archive-reports");
 export const ArchivioCassaforte = screenStory("vault");
 export const ArchivioEsportaImporta = screenStory("transfer");
 export const ArchivioCronologia = screenStory("chronology");
+export const Ricerca = screenStory("search");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3905,6 +3908,10 @@ export const ArchivioTrasferimentoVuoto = () => (
 
 export const ArchivioCronologiaPiena = () => <ChronologyPreview data={CRONOLOGIA_PIENA} />;
 export const ArchivioCronologiaVuota = () => <ChronologyPreview data={CRONOLOGIA_VUOTA} />;
+
+export const RicercaPiena = () => <SearchPreview data={RICERCA_PIENA} />;
+export const RicercaVuota = () => <SearchPreview data={RICERCA_VUOTA} />;
+export const RicercaSenzaRisultati = () => <SearchPreview data={RICERCA_SENZA_RISULTATI} />;
 
 export const ArchivioReportPieno = () => <ArchiveReportsPieno />;
 export const ArchivioReportVuoto = () => <ArchiveReportsVuoto />;

@@ -28,6 +28,7 @@ export type ScreenId =
   | "vault"
   | "transfer"
   | "chronology"
+  | "search"
   | "portfolio"
   | "wealth"
   | "evolution"
@@ -120,6 +121,7 @@ const DEFAULT_LEAF: Record<ScreenId, string> = {
   vault: "archive-vault",
   transfer: "archive-transfer",
   chronology: "archive-chronology",
+  search: "search",
   portfolio: "portfolio-positions",
   wealth: "wealth-summary",
   evolution: "wealth-evolution",
@@ -153,6 +155,7 @@ export function navigationModel(): NavigationModel {
   const leaves: NavigationLeaf[] = [
     { id: "overview", label: it.nav.overview, screen: "overview", icon: "overview" },
     { id: "agenda", label: it.nav.agenda, screen: "agenda", icon: "check" },
+    { id: "search", label: it.nav.searchPage, screen: "search", icon: "search" },
     { id: "accounts", label: it.nav.accounts, screen: "accounts", icon: "wealth" },
     { id: "import", label: it.nav.import, screen: "import", icon: "upload" },
     { id: "ledger", label: it.nav.ledger, screen: "ledger", icon: "ledger" },
@@ -344,6 +347,7 @@ export function navigationModel(): NavigationModel {
         leaves: leavesOf([
           "overview",
           "agenda",
+          "search",
           "accounts",
           "import",
           "ledger",

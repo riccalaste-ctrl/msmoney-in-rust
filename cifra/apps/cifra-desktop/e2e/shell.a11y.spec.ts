@@ -20,9 +20,10 @@ test("la copertura axe elenca tutte le storie Ladle", async ({ request }) => {
 
 for (const story of allStories) {
   test(`${story} non ha violazioni axe serie o critiche`, async ({ page }) => {
-    // La Panoramica è la storia più pesante: due scansioni axe complete
-    // possono superare i 30 s quando la matrice visiva occupa la CPU.
-    test.setTimeout(60_000);
+    // Le storie che leggono il motore (Panoramica, Cronologia, Ricerca) sono le
+    // più pesanti: due scansioni axe complete possono superare i 60 s quando la
+    // matrice visiva occupa la CPU.
+    test.setTimeout(120_000);
     await page.clock.install({ time: new Date("2026-12-03T12:00:00Z") });
     for (const theme of themes) {
       await page.goto(`/?story=${story}&theme=${theme}&mode=preview`);

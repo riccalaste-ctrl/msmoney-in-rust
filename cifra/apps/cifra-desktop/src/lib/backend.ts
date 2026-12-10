@@ -55,6 +55,8 @@ import type {
   VaultSaveRequest,
   ChronologyDto,
   ChronologyRequest,
+  SearchDto,
+  SearchRequest,
   ExportArchiveDto,
   TransferDto,
   TransferExportRequest,
@@ -1212,6 +1214,12 @@ export async function runVaultDelete(request: VaultDeleteRequest): Promise<Vault
 export async function runVaultDownload(request: VaultDownloadRequest): Promise<VaultFileDto> {
   if (isDesktop()) return desktop.vaultDownload(request);
   return post<VaultFileDto>("/api/archive/vault/download", request);
+}
+
+/** GLO-8 — Ricerca globale in cinque gruppi. */
+export async function runArchiveSearch(request: SearchRequest): Promise<SearchDto> {
+  if (isDesktop()) return desktop.archiveSearch(request);
+  return post<SearchDto>("/api/search", request);
 }
 
 /** ARC-4 — Cronologia delle modifiche: sola lettura del registro. */

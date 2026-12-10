@@ -9,6 +9,7 @@ const itBase = {
   nav: {
     overview: "Il quadro",
     agenda: "L'Agenda",
+    searchPage: "Ricerca",
     accounts: "Conti",
     import: "Importa",
     ledger: "Registro",
@@ -2598,6 +2599,7 @@ const enBase = {
   nav: {
     overview: "The picture",
     agenda: "Agenda",
+    searchPage: "Search",
     accounts: "Accounts",
     import: "Import",
     ledger: "Ledger",
@@ -5232,6 +5234,32 @@ export function translate(locale: Locale, path: string): string {
 
 /** Catalogo delle frasi residue, indicizzato dal testo italiano. */
 const phrasesEn: Record<string, string> = {
+  // GLO-8 — Ricerca globale.
+  "Ricerca globale": "Global search",
+  "Dove sta quella cosa?": "Where is that thing?",
+  "Cerca movimenti, beneficiari, titoli, documenti, scadenze":
+    "Search movements, payees, securities, documents, due dates",
+  "Testo da cercare nell'archivio": "Text to search in the archive",
+  Azzera: "Reset",
+  "Ricerca non disponibile: {message}": "Search unavailable: {message}",
+  "Ricerca in corso…": "Searching…",
+  "Scrivi un testo per cercare nell'archivio: la ricerca guarda cinque gruppi.":
+    "Type some text to search the archive: the search looks in five groups.",
+  "Nessuna riga contiene «{text}».": "No row contains «{text}».",
+  "{n} risultati per «{text}»": "{n} results for «{text}»",
+  "Nessuna riga in questo gruppo.": "No row in this group.",
+  Riga: "Row",
+  "Mostrate {shown} righe su {total}: restringi il testo per vederle tutte.":
+    "Showing {shown} rows of {total}: narrow the text to see them all.",
+  "La ricerca legge solo l'archivio locale, non esce dalla macchina e non scrive righe nel registro.":
+    "The search reads only the local archive: it does not leave the machine and writes no row in the log.",
+  "Massimo {n} righe per gruppo": "At most {n} rows per group",
+  "Il testo va al motore: la pagina non filtra da sola.":
+    "The text goes to the engine: the page does not filter by itself.",
+  Movimenti: "Movements",
+  Beneficiari: "Payees",
+  Titoli: "Securities",
+  Scadenze: "Due dates",
   // ARC-4 — Cronologia modifiche.
   Registro: "Log",
   Operazione: "Operation",

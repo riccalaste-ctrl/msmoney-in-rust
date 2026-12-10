@@ -97,6 +97,7 @@ export const commands = {
 	riskPolicyDelete: (request: PolicyDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk_policy_delete", { request }, options),
 	vault: (request: VaultRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultDto>("vault", { request }, options),
 	chronology: (request: ChronologyRequest, options?: InvokeOptions) => __TAURI_INVOKE<ChronologyDto>("chronology", { request }, options),
+	archiveSearch: (request: SearchRequest, options?: InvokeOptions) => __TAURI_INVOKE<SearchDto>("archive_search", { request }, options),
 	transfer: (request: TransferRequest, options?: InvokeOptions) => __TAURI_INVOKE<TransferDto>("transfer", { request }, options),
 	transferExport: (request: TransferExportRequest, options?: InvokeOptions) => __TAURI_INVOKE<ExportArchiveDto>("transfer_export", { request }, options),
 	transferPreview: (request: TransferFileRequest, options?: InvokeOptions) => __TAURI_INVOKE<TransferPreviewDto>("transfer_preview", { request }, options),
@@ -4994,6 +4995,43 @@ export type ScheduleSetRequest = {
 	/**  Periodo da restituire dopo la modifica. */
 	from: string,
 	months: number,
+};
+
+/**  Esito della ricerca, pronto per la pagina. */
+export type SearchDto = {
+	text: string,
+	groups: SearchGroupDto[],
+	total: number,
+	empty: boolean,
+	no_results: boolean,
+	truncated: boolean,
+	rule: string,
+	missing: string[],
+	limit: number,
+};
+
+/**  Un gruppo di risultati con il suo totale vero. */
+export type SearchGroupDto = {
+	kind: string,
+	label: string,
+	total: number,
+	hits: SearchHitDto[],
+};
+
+/**  Una riga trovata. */
+export type SearchHitDto = {
+	kind: string,
+	id: string,
+	title: string,
+	subtitle: string,
+	date: string | null,
+	amount_minor: number | null,
+	currency: string | null,
+};
+
+/**  GLO-8 — Ricerca globale: un testo, cinque gruppi. */
+export type SearchRequest = {
+	text: string,
 };
 
 /**  Contributi: latente, realizzato per lotto e proventi incassati. */

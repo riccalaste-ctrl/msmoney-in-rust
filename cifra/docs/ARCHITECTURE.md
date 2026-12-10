@@ -135,6 +135,8 @@ Indici e aggregati materializzati (saldi giornalieri per conto) nello schema v2;
 Undo/redo globale per sessione basato su operazioni inverse nel `change_log`; audit trail consultabile per ogni movimento ("chi/quando/cosa/da dove": manuale, import, regola).
 La pagina **Cronologia modifiche** (ARC-4, divisione Archivio) legge direttamente `change_log` e non ha tabelle proprie: entità, operazione, oggetto, data e `device_id` vengono dal registro, la migrazione v21 aggiunge solo l'indice `idx_change_log_created` usato dal filtro di periodo. Il `payload` non viene mai mostrato per intero: la pagina ne estrae solo una descrizione breve (`memo`, `name`, `title`, `label`, `file_name`, `insurer`, `description`) o l'`entity_id` troncato.
 
+La pagina **Ricerca globale** (GLO-8, divisione Quotidiano) legge le tabelle esistenti con un solo testo: movimenti (nota, beneficiario, categoria), beneficiari, titoli (nome, ticker, ISIN), documenti della cassaforte e scadenze. Nessuna tabella nuova: `%` e `_` sono protetti, ogni gruppo mostra al massimo 20 righe e dichiara il totale vero.
+
 ## 11. Import
 Pipeline: file → **profilo banca** (mappatura colonne, formati data/importo, segni) → normalizzazione → **deduplica** (hash su data+importo+descrizione normalizzata+conto, finestra tollerante) → **proposte di categorizzazione** (regole utente, deterministiche, spiegabili) → anteprima → conferma → `import_batch` annullabile come blocco. Riconciliazione con estratto conto (stato `reconciled`).
 

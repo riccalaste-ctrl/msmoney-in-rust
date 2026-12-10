@@ -39,6 +39,7 @@ mod planning;
 mod profile;
 mod scenario;
 mod schema;
+mod search;
 mod transfer;
 mod vault;
 

@@ -2010,6 +2010,47 @@ pub struct ChronologyDto {
 /// Quante righe del registro la pagina legge al massimo: le più recenti.
 const CHRONOLOGY_SCAN_LIMIT: u32 = 5_000;
 
+/// GLO-8 — Ricerca globale: un testo, cinque gruppi.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct SearchRequest {
+    pub text: String,
+}
+
+/// Una riga trovata.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct SearchHitDto {
+    pub kind: String,
+    pub id: String,
+    pub title: String,
+    pub subtitle: String,
+    pub date: Option<String>,
+    pub amount_minor: Option<i64>,
+    pub currency: Option<String>,
+}
+
+/// Un gruppo di risultati con il suo totale vero.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct SearchGroupDto {
+    pub kind: String,
+    pub label: String,
+    pub total: u32,
+    pub hits: Vec<SearchHitDto>,
+}
+
+/// Esito della ricerca, pronto per la pagina.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct SearchDto {
+    pub text: String,
+    pub groups: Vec<SearchGroupDto>,
+    pub total: u32,
+    pub empty: bool,
+    pub no_results: bool,
+    pub truncated: bool,
+    pub rule: String,
+    pub missing: Vec<String>,
+    pub limit: u32,
+}
+
 /// Testo breve per la tavola: descrizione, nome o titolo dal payload; in
 /// mancanza, l'identificativo troncato. Il payload non viene mostrato intero.
 fn chronology_subject(payload: Option<&str>, entity_id: &str) -> String {
@@ -10200,6 +10241,65 @@ impl Api {
 
     /// ARC-4 — Cronologia modifiche: legge il registro append-only
     /// dell'archivio. Nessuna scrittura.
+    pub fn search(&self, request: &SearchRequest) -> Result<SearchDto, ApiError> {
+        let text = request.text.trim().to_string();
+        let hits = if text.is_empty() {
+            Vec::new()
+        } else {
+            self.store.search(&text, cifra_plan::SEARCH_GROUP_LIMIT)?
+        };
+        let counts = if text.is_empty() {
+            Vec::new()
+        } else {
+            self.store.search_counts(&text)?
+        };
+        let records: Vec<cifra_plan::SearchRecord> = hits
+            .into_iter()
+            .map(|hit| cifra_plan::SearchRecord {
+                kind: hit.kind,
+                id: hit.id,
+                title: hit.title,
+                subtitle: hit.subtitle,
+                date: hit.date,
+                amount_minor: hit.amount_minor,
+                currency: hit.currency,
+            })
+            .collect();
+        let report = cifra_plan::search_report(&records, &counts, &text);
+        Ok(SearchDto {
+            text: report.text,
+            groups: report
+                .groups
+                .into_iter()
+                .map(|group| SearchGroupDto {
+                    kind: group.kind,
+                    label: group.label,
+                    total: group.total,
+                    hits: group
+                        .hits
+                        .into_iter()
+                        .map(|hit| SearchHitDto {
+                            kind: hit.kind,
+                            id: hit.id,
+                            title: hit.title,
+                            subtitle: hit.subtitle,
+                            date: hit.date,
+                            amount_minor: hit.amount_minor,
+                            currency: hit.currency,
+                        })
+                        .collect(),
+                })
+                .collect(),
+            total: report.total,
+            empty: report.empty,
+            no_results: report.no_results,
+            truncated: report.truncated,
+            rule: report.rule,
+            missing: report.missing,
+            limit: cifra_plan::SEARCH_GROUP_LIMIT,
+        })
+    }
+
     pub fn chronology(&self, request: &ChronologyRequest) -> Result<ChronologyDto, ApiError> {
         let as_of = parse_date(&request.as_of)?;
         let records = self.store.changes(&cifra_store::ChangeQuery {
@@ -20854,6 +20954,9 @@ pub fn bundle_for(api: &Api, as_of: NaiveDate) -> Result<DemoBundle, ApiError> {
 }
 
 #[cfg(test)]
+#[cfg(test)]
+mod search_tests;
+
 #[cfg(test)]
 mod chronology_tests;
 
