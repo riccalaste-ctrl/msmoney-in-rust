@@ -41,6 +41,7 @@ export type ScreenId =
   | "mortgage-simulator"
   | "lifeline"
   | "scenarios"
+  | "activity-summary"
   | "property"
   | "bond-ladder"
   | "settings";
@@ -76,7 +77,7 @@ export interface NavigationLeaf {
 
 /** Divisione principale mostrata nella barra superiore. */
 export interface Division {
-  id: "daily" | "portfolio" | "wealth" | "reports" | "system";
+  id: "daily" | "portfolio" | "wealth" | "reports" | "activity" | "system";
   label: string;
   leaves: NavigationLeaf[];
 }
@@ -126,6 +127,7 @@ const DEFAULT_LEAF: Record<ScreenId, string> = {
   "mortgage-simulator": "mortgage-simulator",
   lifeline: "lifeline",
   scenarios: "scenarios",
+  "activity-summary": "activity-summary",
   property: "property",
   "bond-ladder": "bond-ladder",
   settings: "settings",
@@ -297,6 +299,7 @@ export function navigationModel(): NavigationModel {
     { id: "mortgage-simulator", label: it.nav.mortgageSimulator, screen: "mortgage-simulator", icon: "planning" },
     { id: "lifeline", label: it.nav.lifeLine, screen: "lifeline", icon: "planning" },
     { id: "scenarios", label: it.nav.scenarios, screen: "scenarios", icon: "planning" },
+    { id: "activity-summary", label: it.nav.activitySummary, screen: "activity-summary", icon: "planning" },
     { id: "property", label: it.nav.property, screen: "property", icon: "wealth" },
     {
       id: "bond-ladder",
@@ -382,6 +385,11 @@ export function navigationModel(): NavigationModel {
           "property",
           "bond-ladder",
         ]),
+      },
+      {
+        id: "activity",
+        label: it.nav.groupActivity,
+        leaves: leavesOf(["activity-summary"]),
       },
       {
         id: "system",

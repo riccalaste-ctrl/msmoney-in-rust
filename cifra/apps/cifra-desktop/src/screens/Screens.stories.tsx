@@ -50,6 +50,12 @@ import {
   SCENARIO_GOLDEN_A,
   SCENARIO_VUOTO,
 } from "./ScenariosFixtures";
+import {
+  ACTIVITY_GOLDEN_A,
+  ACTIVITY_IN_PERDITA,
+  ACTIVITY_VUOTO,
+} from "./ActivitySummaryFixtures";
+import { ActivitySummaryPreview } from "./ActivitySummary";
 import { ProfilePreview } from "./Profile";
 import { RebalancePreview } from "./Rebalance";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
@@ -173,6 +179,7 @@ export const Decumulo = screenStory("decumulation");
 export const SimulatoreMutui = screenStory("mortgage-simulator");
 export const LineaVita = screenStory("lifeline");
 export const Scenari = screenStory("scenarios");
+export const Attivita = screenStory("activity-summary");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3799,6 +3806,18 @@ export const LineaVitaVuota = () => <LifeLinePreview data={LIFELINE_VUOTO} />;
 export const ScenariPieni = () => <ScenariosPreview data={SCENARIO_GOLDEN_A} />;
 export const ScenariCrollo = () => <ScenariosPreview data={SCENARIO_CROLLO} />;
 export const ScenariVuoti = () => <ScenariosPreview data={SCENARIO_VUOTO} />;
+
+/**
+ * Riepilogo attività demo: golden A §15.1 (novembre 2026: ricavi 6.400,00 €,
+ * costi 2.300,00 €, margine 4.100,00 €, margine % 64,06 %; incassi attesi
+ * 3.810,00 € di cui 1.850,00 € scaduti; scadenze in arrivo saldo +1.190,00 €;
+ * andamento 6 mesi totale margine 21.500,00 €); mese in perdita (golden D:
+ * gennaio 2027, margine −650,00 €, margine % −54,17 %); archivio vuoto
+ * (golden B: nessuna categoria taggata).
+ */
+export const AttivitaPiena = () => <ActivitySummaryPreview data={ACTIVITY_GOLDEN_A} />;
+export const AttivitaInPerdita = () => <ActivitySummaryPreview data={ACTIVITY_IN_PERDITA} />;
+export const AttivitaVuota = () => <ActivitySummaryPreview data={ACTIVITY_VUOTO} />;
 
 /**
  * Profilo demo: risposte del golden DOMAIN §21.1 sul portafoglio demo

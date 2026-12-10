@@ -72,6 +72,9 @@ describe("navigazione a due livelli", () => {
       "Immobili",
       "Bond ladder",
     ]);
+    expect(
+      divisions.find((division) => division.id === "activity")?.leaves.map((leaf) => leaf.label),
+    ).toEqual(["Riepilogo"]);
   });
 
   test("ogni schermata apre la sezione predefinita della propria divisione", () => {
@@ -130,5 +133,8 @@ describe("navigazione a due livelli", () => {
       "Real estate",
       "Bond ladder",
     ]);
+    expect(
+      divisions.find((division) => division.id === "activity")?.leaves.map((leaf) => leaf.label),
+    ).toEqual(["Summary"]);
   });
 });
