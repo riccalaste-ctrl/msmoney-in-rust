@@ -43,6 +43,7 @@ export default defineConfig({
         /envelopes\.spec\.ts/,
         /activity-documents\.spec\.ts/,
         /activity-counterparties\.spec\.ts/,
+        /activity-open-items\.spec\.ts/,
         /overview\.spec\.ts/,
         /agenda\.spec\.ts/,
         /portfolio\.spec\.ts/,
@@ -431,16 +432,33 @@ export default defineConfig({
     },
     {
       // I documenti leggono l'archivio e scrivono fatture (emissione e incasso):
-      // un solo progetto, in serie, come le altre scritture.
+      // un solo progetto, in serie, come le altre scritture. Dopo le
+      // controparti: l'emissione di una fattura cambierebbe i totali emessi
+      // che i test di lettura delle controparti asseriscono in assoluto.
       name: "activity-documents",
       testMatch: /activity-documents\.spec\.ts/,
+      dependencies: ["activity-summary", "activity-counterparties"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       // Le controparti leggono l'archivio e scrivono clienti (creazione):
-      // un solo progetto, in serie, come le altre scritture.
+      // un solo progetto, in serie, come le altre scritture. Dopo il
+      // riepilogo, che legge soltanto: la creazione di un cliente non tocca
+      // i totali del riepilogo, ma l'ordine rende la sequenza esplicita.
       name: "activity-counterparties",
       testMatch: /activity-counterparties\.spec\.ts/,
+      dependencies: ["activity-summary"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Le partite aperte leggono l'archivio; il giro di incasso scrive in
+      // ATT-2 (creazione e incasso di una fattura nuova): un solo progetto,
+      // in serie, come le altre scritture. Ultimo della sequenza Attività:
+      // la creazione di una fattura cambierebbe i totali emessi che i test
+      // di lettura di Documenti e Controparti asseriscono in assoluto.
+      name: "activity-open-items",
+      testMatch: /activity-open-items\.spec\.ts/,
+      dependencies: ["activity-summary", "activity-counterparties", "activity-documents"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
