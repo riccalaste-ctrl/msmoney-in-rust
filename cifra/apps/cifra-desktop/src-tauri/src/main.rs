@@ -2472,6 +2472,21 @@ fn report_export(
         .map_err(|error| error.to_string())
 }
 
+#[tauri::command]
+#[specta::specta]
+fn archive_report(
+    request: ArchiveReportRequest,
+    session: State<'_, Session>,
+) -> Result<ArchiveReportDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.archive_report(&request)
+        .map_err(|error| error.to_string())
+}
+
 fn parse_month_label(label: &str) -> Option<(i32, u32, u32)> {
     const MONTHS: [&str; 12] = [
         "gennaio",
@@ -2651,7 +2666,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             backup_export,
             backup_restore,
             export_csv,
-            report_export
+            report_export,
+            archive_report
         ])
 }
 

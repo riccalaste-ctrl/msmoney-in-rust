@@ -296,10 +296,68 @@ pub struct ReportDto {
 /// Richiesta di export di un report per mese, trimestre o anno.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct ReportExportRequest {
-    /// `2026-11`, `2026-Q4` oppure `2026`.
+    /// `2026-11`, `2026-Q4` oppure `2026`; per `kind = personalizzato` anche `YYYY-MM-DD..YYYY-MM-DD`.
     pub period: String,
     /// `pdf` oppure `xlsx`.
     pub format: String,
+    /// `flussi` (default), `patrimoniale`, `commercialista` oppure `personalizzato`.
+    #[serde(default)]
+    pub kind: Option<String>,
+    /// Data di riferimento del patrimoniale (`YYYY-MM-DD`); default: fine del periodo.
+    #[serde(default)]
+    pub as_of: Option<String>,
+    /// Sezioni del personalizzato (`riepilogo`, `categorie`, `beneficiari`, `conti`, `patrimoniale`, `commercialista`); default: tutte.
+    #[serde(default)]
+    pub sections: Option<Vec<String>>,
+}
+
+/// Stato patrimoniale a una data con confronto alla fine dell'anno precedente (ARC-1).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct NetWorthReportDto {
+    pub as_of: String,
+    pub current: NetWorthDto,
+    pub previous: NetWorthDto,
+    /// Quote delle voci sull'attività corrente, in percentuale a due decimali (es. «13.00»); assenti se l'attività è zero.
+    pub liquid_share: Option<String>,
+    pub invested_share: Option<String>,
+    pub other_share: Option<String>,
+    pub net_delta: MoneyDto,
+    /// Variazione del patrimonio netto in percentuale a due decimali; assente se il netto precedente è zero.
+    pub net_delta_pct: Option<String>,
+}
+
+/// Richiesta di anteprima di un report dell'Archivio (ARC-1).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ArchiveReportRequest {
+    /// `trimestrale`, `annuale`, `patrimoniale`, `commercialista` oppure `personalizzato`.
+    pub kind: String,
+    /// `2026-Q4`, `2026` oppure `YYYY-MM-DD..YYYY-MM-DD` (personalizzato).
+    pub period: String,
+    /// Data di riferimento del patrimoniale (`YYYY-MM-DD`); default: 31/12 dell'anno del periodo.
+    #[serde(default)]
+    pub as_of: Option<String>,
+    /// Sezioni del personalizzato; default: tutte.
+    #[serde(default)]
+    pub sections: Option<Vec<String>>,
+}
+
+/// Anteprima di un report dell'Archivio: un solo tipo alla volta (ARC-1).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct ArchiveReportDto {
+    pub kind: String,
+    pub period_label: String,
+    pub start: String,
+    pub end: String,
+    /// Conto economico e confronto (trimestrale, annuale, personalizzato).
+    pub statement: Option<ReportDto>,
+    /// Stato patrimoniale su due date (patrimoniale, e personalizzato se richiesto).
+    pub net_worth: Option<NetWorthReportDto>,
+    /// Prospetto di supporto alla dichiarazione (commercialista, e personalizzato se richiesto).
+    pub declaration: Option<DeclarationDto>,
+    /// Regola applicata, con fonte e stato di verifica.
+    pub rule: String,
+    pub missing: Vec<String>,
+    pub empty: bool,
 }
 
 /// File esportato, già codificato per il download nel webview.
@@ -16284,11 +16342,67 @@ impl Api {
     }
 
     /// Report gestionale in PDF o XLSX per mese, trimestre o anno.
+    /// `kind` sceglie il documento (ARC-1): `flussi` (default, compatibile
+    /// con M5-01), `patrimoniale`, `commercialista`, `personalizzato`.
     pub fn export_report(&self, request: &ReportExportRequest) -> Result<ExportFileDto, ApiError> {
-        let period = parse_report_period(&request.period)?;
-        let report = self.report(period)?;
-        let document = report_document(&report);
+        let kind = export_kind(request.kind.as_deref())?;
         let format = request.format.trim().to_ascii_lowercase();
+        let (document, start, end) = match kind {
+            "patrimoniale" => {
+                let as_of = archive_as_of(request.as_of.as_deref(), &request.period)?;
+                let report = engine::net_worth_report(&self.store, as_of, self.base)?;
+                (net_worth_document(&report), as_of, as_of)
+            }
+            "commercialista" => {
+                let year = parse_report_year(&request.period)?;
+                let declaration = self.declaration(&DeclarationRequest {
+                    as_of: format!("{year}-12-31"),
+                })?;
+                let period = Period::year(year).map_err(|_| {
+                    ApiError::Invalid(format!("anno report non valido: {}", request.period))
+                })?;
+                (declaration_document(&declaration), period.start, period.end)
+            }
+            "personalizzato" => {
+                let period = parse_report_period(&request.period)?;
+                if !request.period.contains("..") {
+                    return Err(ApiError::Invalid(
+                        "il report personalizzato richiede un intervallo libero (YYYY-MM-DD..YYYY-MM-DD)".into(),
+                    ));
+                }
+                let sections = archive_sections(request.sections.as_deref())?;
+                if sections.contains(&"commercialista")
+                    && !(period.start.month() == 1
+                        && period.start.day() == 1
+                        && period.end.month() == 12
+                        && period.end.day() == 31
+                        && period.start.year() == period.end.year())
+                {
+                    return Err(ApiError::Invalid(
+                        "la sezione per il commercialista richiede un anno intero".into(),
+                    ));
+                }
+                let report = self.report(period)?;
+                let mut document = report_document(&report);
+                if sections.contains(&"patrimoniale") {
+                    let worth = engine::net_worth_report(&self.store, period.end, self.base)?;
+                    document = document.section(net_worth_section(&worth));
+                }
+                if sections.contains(&"commercialista") {
+                    let declaration = self.declaration(&DeclarationRequest {
+                        as_of: format!("{}-12-31", period.end.year()),
+                    })?;
+                    document = document.section(declaration_section(&declaration));
+                }
+                document = filter_report_sections(document, &sections);
+                (document, period.start, period.end)
+            }
+            _ => {
+                let period = parse_report_period(&request.period)?;
+                let report = self.report(period)?;
+                (report_document(&report), period.start, period.end)
+            }
+        };
         let bytes = match format.as_str() {
             "pdf" => cifra_report::render_pdf(&document)?,
             "xlsx" => cifra_report::render_xlsx(&document)?,
@@ -16298,21 +16412,392 @@ impl Api {
                 )))
             }
         };
-        let file_name = format!(
-            "cifra-report-{}-{}.{format}",
-            period.start.format("%Y-%m-%d"),
-            period.end.format("%Y-%m-%d")
-        );
+        let file_name = if kind == "flussi" {
+            format!(
+                "cifra-report-{}-{}.{format}",
+                start.format("%Y-%m-%d"),
+                end.format("%Y-%m-%d")
+            )
+        } else {
+            format!(
+                "cifra-report-{kind}-{}-{}.{format}",
+                start.format("%Y-%m-%d"),
+                end.format("%Y-%m-%d")
+            )
+        };
         Ok(ExportFileDto {
             file_name,
             content_base64: base64_encode(&bytes),
             size: bytes.len() as u64,
         })
     }
+
+    /// Anteprima di un report dell'Archivio (ARC-1): un solo tipo alla volta.
+    pub fn archive_report(
+        &self,
+        request: &ArchiveReportRequest,
+    ) -> Result<ArchiveReportDto, ApiError> {
+        let kind = request.kind.trim().to_ascii_lowercase();
+        match kind.as_str() {
+            "trimestrale" | "annuale" => {
+                let period = parse_report_period(&request.period)?;
+                let report = self.report(period)?;
+                let empty = report.statement.total_income.minor == 0
+                    && report.statement.total_expenses.minor == 0;
+                Ok(ArchiveReportDto {
+                    kind,
+                    period_label: report.period_label.clone(),
+                    start: report.start.clone(),
+                    end: report.end.clone(),
+                    statement: Some(report),
+                    net_worth: None,
+                    declaration: None,
+                    rule: "Conto economico del periodo con confronto al periodo precedente di pari durata.".into(),
+                    missing: vec![],
+                    empty,
+                })
+            }
+            "patrimoniale" => {
+                let as_of = archive_as_of(request.as_of.as_deref(), &request.period)?;
+                let report = engine::net_worth_report(&self.store, as_of, self.base)?;
+                let empty =
+                    report.current.assets.minor() == 0 && report.current.liabilities.minor() == 0;
+                Ok(ArchiveReportDto {
+                    kind,
+                    period_label: format!("al {}", format_date(as_of)),
+                    start: format_date(report.previous.as_of),
+                    end: format_date(as_of),
+                    statement: None,
+                    net_worth: Some(net_worth_report_dto(&report)),
+                    declaration: None,
+                    rule: "Stato patrimoniale a una data con confronto alla fine dell'anno precedente; la variazione del netto non è il saldo del periodo.".into(),
+                    missing: vec![
+                        "L'investito senza prezzo noto è valutato al costo unitario.".into(),
+                    ],
+                    empty,
+                })
+            }
+            "commercialista" => {
+                let year = parse_report_year(&request.period)?;
+                let declaration = self.declaration(&DeclarationRequest {
+                    as_of: format!("{year}-12-31"),
+                })?;
+                let period = Period::year(year).map_err(|_| {
+                    ApiError::Invalid(format!("anno report non valido: {}", request.period))
+                })?;
+                Ok(ArchiveReportDto {
+                    kind,
+                    period_label: format!("anno {year}"),
+                    start: format_date(period.start),
+                    end: format_date(period.end),
+                    statement: None,
+                    net_worth: None,
+                    declaration: Some(declaration.clone()),
+                    rule: declaration.rule.clone(),
+                    missing: declaration.missing.clone(),
+                    empty: declaration.empty,
+                })
+            }
+            "personalizzato" => {
+                let period = parse_report_period(&request.period)?;
+                if !request.period.contains("..") {
+                    return Err(ApiError::Invalid(
+                        "il report personalizzato richiede un intervallo libero (YYYY-MM-DD..YYYY-MM-DD)".into(),
+                    ));
+                }
+                let sections = archive_sections(request.sections.as_deref())?;
+                if sections.contains(&"commercialista")
+                    && !(period.start.month() == 1
+                        && period.start.day() == 1
+                        && period.end.month() == 12
+                        && period.end.day() == 31
+                        && period.start.year() == period.end.year())
+                {
+                    return Err(ApiError::Invalid(
+                        "la sezione per il commercialista richiede un anno intero".into(),
+                    ));
+                }
+                let report = self.report(period)?;
+                let empty = report.statement.total_income.minor == 0
+                    && report.statement.total_expenses.minor == 0;
+                let net_worth = if sections.contains(&"patrimoniale") {
+                    Some(net_worth_report_dto(&engine::net_worth_report(
+                        &self.store,
+                        period.end,
+                        self.base,
+                    )?))
+                } else {
+                    None
+                };
+                let declaration = if sections.contains(&"commercialista") {
+                    Some(self.declaration(&DeclarationRequest {
+                        as_of: format!("{}-12-31", period.end.year()),
+                    })?)
+                } else {
+                    None
+                };
+                Ok(ArchiveReportDto {
+                    kind,
+                    period_label: format!(
+                        "dal {} al {}",
+                        format_date(period.start),
+                        format_date(period.end)
+                    ),
+                    start: format_date(period.start),
+                    end: format_date(period.end),
+                    statement: Some(report),
+                    net_worth,
+                    declaration,
+                    rule: "Conto economico dell'intervallo con confronto alla stessa durata immediatamente precedente.".into(),
+                    missing: vec![],
+                    empty,
+                })
+            }
+            other => Err(ApiError::Invalid(format!(
+                "tipo di report non supportato: {other}"
+            ))),
+        }
+    }
+}
+
+/// Tipo di documento di export (ARC-1); `None` o stringa vuota = `flussi`.
+fn export_kind(kind: Option<&str>) -> Result<&'static str, ApiError> {
+    let value = kind.map(str::trim).unwrap_or("").to_ascii_lowercase();
+    match value.as_str() {
+        "" | "flussi" | "trimestrale" | "annuale" => Ok("flussi"),
+        "patrimoniale" => Ok("patrimoniale"),
+        "commercialista" => Ok("commercialista"),
+        "personalizzato" => Ok("personalizzato"),
+        other => Err(ApiError::Invalid(format!(
+            "tipo di report non supportato: {other}"
+        ))),
+    }
+}
+
+/// Anno intero da `YYYY` (commercialista ARC-1).
+fn parse_report_year(text: &str) -> Result<i32, ApiError> {
+    text.trim()
+        .parse::<i32>()
+        .map_err(|_| ApiError::Invalid(format!("anno report non valido: {text}")))
+}
+
+/// Data di riferimento del patrimoniale: `as_of` esplicita, altrimenti 31/12
+/// dell'anno del periodo (il periodo può essere anno, trimestre o mese).
+fn archive_as_of(as_of: Option<&str>, period: &str) -> Result<NaiveDate, ApiError> {
+    if let Some(date) = as_of.map(str::trim).filter(|date| !date.is_empty()) {
+        return parse_date(date);
+    }
+    let parsed = parse_report_period(period)?;
+    NaiveDate::from_ymd_opt(parsed.end.year(), 12, 31)
+        .ok_or_else(|| ApiError::Invalid(format!("anno report non valido: {period}")))
+}
+
+/// Sezioni del personalizzato, normalizzate; `None` = tutte.
+fn archive_sections(sections: Option<&[String]>) -> Result<Vec<&str>, ApiError> {
+    const KNOWN: [&str; 6] = [
+        "riepilogo",
+        "categorie",
+        "beneficiari",
+        "conti",
+        "patrimoniale",
+        "commercialista",
+    ];
+    let Some(list) = sections else {
+        // Senza sezioni esplicite: solo quelle di flusso. Patrimoniale e
+        // commercialista si aggiungono solo se richieste: la commercialista
+        // richiede un anno intero e il patrimoniale una data di riferimento.
+        return Ok(vec!["riepilogo", "categorie", "beneficiari", "conti"]);
+    };
+    if list.is_empty() {
+        return Err(ApiError::Invalid(
+            "il report personalizzato richiede almeno una sezione".into(),
+        ));
+    }
+    let mut out: Vec<&str> = Vec::new();
+    for section in list {
+        let name = section.trim().to_ascii_lowercase();
+        let found = KNOWN
+            .iter()
+            .copied()
+            .find(|known| *known == name)
+            .ok_or_else(|| {
+                ApiError::Invalid(format!("sezione di report non supportata: {section}"))
+            })?;
+        if !out.contains(&found) {
+            out.push(found);
+        }
+    }
+    Ok(out)
+}
+
+/// DTO dello stato patrimoniale su due date (ARC-1).
+fn net_worth_report_dto(report: &engine::NetWorthReport) -> NetWorthReportDto {
+    NetWorthReportDto {
+        as_of: format_date(report.as_of),
+        current: net_worth_dto(&report.current),
+        previous: net_worth_dto(&report.previous),
+        liquid_share: report.liquid_share.map(|share| format!("{share:.2}")),
+        invested_share: report.invested_share.map(|share| format!("{share:.2}")),
+        other_share: report.other_share.map(|share| format!("{share:.2}")),
+        net_delta: MoneyDto::from(&report.net_delta),
+        net_delta_pct: report.net_delta_pct.map(|pct| format!("{pct:.2}")),
+    }
+}
+
+/// Percentuale a due decimali in formato italiano (es. «13,00 %»).
+fn percent_it(value: Decimal) -> String {
+    format!("{value:.2} %").replace('.', ",")
+}
+
+/// Sezione patrimoniale per i documenti PDF/XLSX (ARC-1).
+fn net_worth_section(report: &engine::NetWorthReport) -> cifra_report::Section {
+    let mut table =
+        cifra_report::Table::new(&["Voce", "Importo", "Quota", "Precedente", "Variazione"])
+            .right(&[1, 2, 3, 4]);
+    let share = |value: Option<Decimal>| value.map(percent_it).unwrap_or_else(|| "—".into());
+    let money = |value: &Money| MoneyDto::from(value).text;
+    let current = &report.current;
+    let previous = &report.previous;
+    let assets_share = if current.assets.is_zero() {
+        "—".to_string()
+    } else {
+        percent_it(Decimal::from(100))
+    };
+    table.push(&[
+        "Liquidità",
+        &money(&current.liquid),
+        &share(report.liquid_share),
+        &money(&previous.liquid),
+        "",
+    ]);
+    table.push(&[
+        "Investito",
+        &money(&current.invested),
+        &share(report.invested_share),
+        &money(&previous.invested),
+        "",
+    ]);
+    table.push(&[
+        "Altri beni",
+        &money(&current.other_assets),
+        &share(report.other_share),
+        &money(&previous.other_assets),
+        "",
+    ]);
+    table.push(&[
+        "Attività",
+        &money(&current.assets),
+        &assets_share,
+        &money(&previous.assets),
+        "",
+    ]);
+    table.push(&[
+        "Passività",
+        &money(&current.liabilities),
+        "",
+        &money(&previous.liabilities),
+        "",
+    ]);
+    table.push(&[
+        "Patrimonio netto",
+        &money(&current.net),
+        "",
+        &money(&previous.net),
+        &money(&report.net_delta),
+    ]);
+    cifra_report::Section::new("Patrimoniale")
+        .paragraph(format!(
+            "Stato patrimoniale al {}. Confronto con il {}.",
+            format_date(report.as_of),
+            format_date(previous.as_of)
+        ))
+        .table(table)
+        .note("La variazione del patrimonio netto non è il saldo del periodo: comprende rivalutazioni, apporti e movimenti non economici.")
+}
+
+/// Documento patrimoniale completo (ARC-1).
+fn net_worth_document(report: &engine::NetWorthReport) -> cifra_report::Report {
+    cifra_report::Report::new(format!(
+        "Cifra — Report patrimoniale · al {}",
+        format_date(report.as_of)
+    ))
+    .section(net_worth_section(report))
+}
+
+/// Sezione del prospetto per il commercialista (ARC-1).
+fn declaration_section(declaration: &DeclarationDto) -> cifra_report::Section {
+    let mut table = cifra_report::Table::new(&["Quadro", "Voce", "Importo", "Nota"]).right(&[2]);
+    for row in &declaration.rows {
+        table.push(&[
+            &row.quadro,
+            &row.label,
+            &row.amount
+                .as_ref()
+                .map(|amount| amount.text.clone())
+                .unwrap_or_else(|| "—".into()),
+            &row.note.clone().unwrap_or_default(),
+        ]);
+    }
+    let mut section = cifra_report::Section::new("Commercialista")
+        .paragraph(format!(
+            "Prospetto di supporto alla dichiarazione, anno {}.",
+            declaration.year
+        ))
+        .table(table)
+        .note(cifra_report::TAX_DISCLAIMER);
+    if !declaration.carry.is_empty() {
+        let carry = declaration
+            .carry
+            .iter()
+            .map(|item| {
+                let expiry = item
+                    .expiry_year
+                    .map(|year| year.to_string())
+                    .unwrap_or_else(|| "senza scadenza".into());
+                format!(
+                    "Riporto anno {}: {} (scadenza {}).",
+                    item.year, item.amount.text, expiry
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        section = section.paragraph(carry);
+    }
+    section
+}
+
+/// Documento del prospetto per il commercialista (ARC-1).
+fn declaration_document(declaration: &DeclarationDto) -> cifra_report::Report {
+    cifra_report::Report::new(format!(
+        "Cifra — Prospetto per il commercialista · anno {}",
+        declaration.year
+    ))
+    .section(declaration_section(declaration))
+}
+
+/// Tiene solo le sezioni richieste del personalizzato (ARC-1).
+fn filter_report_sections(
+    mut document: cifra_report::Report,
+    sections: &[&str],
+) -> cifra_report::Report {
+    document.sections.retain(|section| {
+        let heading = section.heading.to_ascii_lowercase();
+        sections.contains(&heading.as_str())
+    });
+    document
 }
 
 fn parse_report_period(text: &str) -> Result<Period, ApiError> {
     let value = text.trim();
+    // Intervallo libero `YYYY-MM-DD..YYYY-MM-DD` (report personalizzato ARC-1).
+    if let Some((start, end)) = value.split_once("..") {
+        let start = parse_date(start.trim())
+            .map_err(|_| ApiError::Invalid(format!("data iniziale non valida: {text}")))?;
+        let end = parse_date(end.trim())
+            .map_err(|_| ApiError::Invalid(format!("data finale non valida: {text}")))?;
+        return Period::new(start, end)
+            .map_err(|_| ApiError::Invalid(format!("intervallo invertito: {text}")));
+    }
     let upper = value.to_ascii_uppercase();
     if let Some((year, quarter)) = upper.split_once("-Q") {
         let year = year
@@ -22225,6 +22710,9 @@ mod tests {
                 .export_report(&ReportExportRequest {
                     period: period.into(),
                     format: "pdf".into(),
+                    kind: None,
+                    as_of: None,
+                    sections: None,
                 })
                 .unwrap();
             let pdf_bytes = base64_decode(&pdf.content_base64).unwrap();
@@ -22238,6 +22726,9 @@ mod tests {
                 .export_report(&ReportExportRequest {
                     period: period.into(),
                     format: "xlsx".into(),
+                    kind: None,
+                    as_of: None,
+                    sections: None,
                 })
                 .unwrap();
             let xlsx_bytes = base64_decode(&xlsx.content_base64).unwrap();
@@ -22252,12 +22743,193 @@ mod tests {
             .export_report(&ReportExportRequest {
                 period: "2026-Q5".into(),
                 format: "pdf".into(),
+                kind: None,
+                as_of: None,
+                sections: None,
             })
             .is_err());
         assert!(api
             .export_report(&ReportExportRequest {
                 period: "2026-11".into(),
                 format: "csv".into(),
+                kind: None,
+                as_of: None,
+                sections: None,
+            })
+            .is_err());
+    }
+
+    #[test]
+    fn archive_report_exports_cover_new_kinds_in_pdf_and_xlsx() {
+        let api = demo_api();
+        let worth = api
+            .export_report(&ReportExportRequest {
+                period: "2026".into(),
+                format: "pdf".into(),
+                kind: Some("patrimoniale".into()),
+                as_of: Some("2026-12-31".into()),
+                sections: None,
+            })
+            .unwrap();
+        assert!(worth.file_name.starts_with("cifra-report-patrimoniale-"));
+        assert!(worth.file_name.ends_with(".pdf"));
+        let worth_bytes = base64_decode(&worth.content_base64).unwrap();
+        assert!(worth_bytes.starts_with(b"%PDF-1.4"));
+        assert!(String::from_utf8_lossy(&worth_bytes).contains("Patrimonio netto"));
+
+        let worth_xlsx = api
+            .export_report(&ReportExportRequest {
+                period: "2026".into(),
+                format: "xlsx".into(),
+                kind: Some("patrimoniale".into()),
+                as_of: None,
+                sections: None,
+            })
+            .unwrap();
+        let worth_xlsx_bytes = base64_decode(&worth_xlsx.content_base64).unwrap();
+        assert!(worth_xlsx_bytes.starts_with(b"PK\x03\x04"));
+        assert!(String::from_utf8_lossy(&worth_xlsx_bytes).contains("Patrimonio netto"));
+
+        let fiscal = api
+            .export_report(&ReportExportRequest {
+                period: "2026".into(),
+                format: "pdf".into(),
+                kind: Some("commercialista".into()),
+                as_of: None,
+                sections: None,
+            })
+            .unwrap();
+        assert!(fiscal.file_name.starts_with("cifra-report-commercialista-"));
+        let fiscal_bytes = base64_decode(&fiscal.content_base64).unwrap();
+        assert!(fiscal_bytes.starts_with(b"%PDF-1.4"));
+        assert!(String::from_utf8_lossy(&fiscal_bytes).contains("commercialista"));
+
+        let custom = api
+            .export_report(&ReportExportRequest {
+                period: "2026-11-15..2026-12-15".into(),
+                format: "pdf".into(),
+                kind: Some("personalizzato".into()),
+                as_of: None,
+                sections: Some(vec!["riepilogo".into(), "categorie".into()]),
+            })
+            .unwrap();
+        assert!(custom.file_name.starts_with("cifra-report-personalizzato-"));
+        let custom_bytes = base64_decode(&custom.content_base64).unwrap();
+        let custom_text = String::from_utf8_lossy(&custom_bytes);
+        assert!(custom_text.contains("Riepilogo"));
+        assert!(custom_text.contains("Categorie"));
+        assert!(!custom_text.contains("Beneficiari"));
+        assert!(!custom_text.contains("Patrimoniale"));
+    }
+
+    #[test]
+    fn archive_report_rejects_invalid_kinds_periods_and_sections() {
+        let api = demo_api();
+        let base =
+            |kind: Option<&str>, period: &str, sections: Option<Vec<String>>| ReportExportRequest {
+                period: period.into(),
+                format: "pdf".into(),
+                kind: kind.map(str::to_string),
+                as_of: None,
+                sections,
+            };
+        assert!(api
+            .export_report(&base(Some("sconosciuto"), "2026", None))
+            .is_err());
+        assert!(api
+            .export_report(&base(Some("personalizzato"), "2026-11", None))
+            .is_err());
+        assert!(api
+            .export_report(&base(
+                Some("personalizzato"),
+                "2026-12-15..2026-11-15",
+                None
+            ))
+            .is_err());
+        assert!(api
+            .export_report(&base(
+                Some("personalizzato"),
+                "2026-11-15..2026-12-15",
+                Some(vec!["commercialista".into()])
+            ))
+            .is_err());
+        assert!(api
+            .export_report(&base(
+                Some("personalizzato"),
+                "2026-11-15..2026-12-15",
+                Some(vec![])
+            ))
+            .is_err());
+        assert!(api
+            .export_report(&base(
+                Some("personalizzato"),
+                "2026-11-15..2026-12-15",
+                Some(vec!["sconosciuta".into()])
+            ))
+            .is_err());
+        assert!(api
+            .export_report(&base(Some("commercialista"), "2026-Q4", None))
+            .is_err());
+    }
+
+    #[test]
+    fn archive_report_preview_covers_all_kinds() {
+        let api = demo_api();
+        let quarter = api
+            .archive_report(&ArchiveReportRequest {
+                kind: "trimestrale".into(),
+                period: "2026-Q4".into(),
+                as_of: None,
+                sections: None,
+            })
+            .unwrap();
+        assert_eq!(quarter.kind, "trimestrale");
+        assert!(quarter.statement.is_some());
+        assert!(quarter.net_worth.is_none());
+        assert!(quarter.declaration.is_none());
+
+        let worth = api
+            .archive_report(&ArchiveReportRequest {
+                kind: "patrimoniale".into(),
+                period: "2026".into(),
+                as_of: None,
+                sections: None,
+            })
+            .unwrap();
+        assert_eq!(worth.kind, "patrimoniale");
+        assert_eq!(worth.net_worth.as_ref().unwrap().as_of, "31/12/2026");
+        assert!(worth.statement.is_none());
+
+        let fiscal = api
+            .archive_report(&ArchiveReportRequest {
+                kind: "commercialista".into(),
+                period: "2026".into(),
+                as_of: None,
+                sections: None,
+            })
+            .unwrap();
+        assert_eq!(fiscal.kind, "commercialista");
+        assert_eq!(fiscal.declaration.as_ref().unwrap().year, 2026);
+
+        let custom = api
+            .archive_report(&ArchiveReportRequest {
+                kind: "personalizzato".into(),
+                period: "2026-11-15..2026-12-15".into(),
+                as_of: None,
+                sections: Some(vec!["riepilogo".into(), "patrimoniale".into()]),
+            })
+            .unwrap();
+        assert_eq!(custom.kind, "personalizzato");
+        assert!(custom.statement.is_some());
+        assert!(custom.net_worth.is_some());
+        assert!(custom.declaration.is_none());
+
+        assert!(api
+            .archive_report(&ArchiveReportRequest {
+                kind: "sconosciuto".into(),
+                period: "2026".into(),
+                as_of: None,
+                sections: None,
             })
             .is_err());
     }
