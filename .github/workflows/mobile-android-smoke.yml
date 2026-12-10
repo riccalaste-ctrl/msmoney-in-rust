@@ -63,7 +63,7 @@ jobs:
 
       - name: Build APK debug x86_64
         working-directory: cifra/apps/cifra-mobile
-        run: cargo tauri android build --apk --debug --target x86_64
+        run: tauri android build --apk --debug --target x86_64
 
       - name: Libera spazio per l'immagine dell'emulatore
         run: |
