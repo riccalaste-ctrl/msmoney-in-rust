@@ -8,8 +8,8 @@
 
 use chrono::{Datelike, Months, NaiveDate};
 use cifra_domain::{
-    AccountKind, Budget, CategoryId, CategoryKind, CustomerId, Invoice, InvoiceId, InvoiceStatus,
-    Period,
+    AccountId, AccountKind, Budget, CategoryId, CategoryKind, CustomerId, Invoice, InvoiceId,
+    InvoiceStatus, Period,
 };
 use cifra_money::{Currency, Money, RoundingPolicy};
 use cifra_store::{OverviewFact, Store, StoreError};
@@ -3445,6 +3445,402 @@ pub fn counterparties_overview(
 }
 
 // ---------------------------------------------------------------------------
+// Incassi e pagamenti (ATT-4)
+// ---------------------------------------------------------------------------
+
+/// Regola della pagina, esposta in chiaro nell'interfaccia.
+pub const OPEN_ITEMS_RULE: &str = "La graduatoria elenca le partite aperte alla data di riferimento, dalla più grande alla più piccola: una partita è aperta finché non è incassata o pagata per intero; il residuo è l'importo meno i versamenti registrati. Una partita è scaduta quando la scadenza è precedente alla data di riferimento e il residuo è maggiore di zero. Le fatture emesse dopo la data di riferimento non sono in questa pagina. Lo scadenzario raggruppa le stesse partite per data di scadenza: la sua somma è il residuo del lato. Da incassare e da pagare sono due totali separati e non si compensano. Una partita chiusa mostra il movimento che l'ha chiusa; una partita aperta non ha ancora movimenti collegati. Le voci programmate non sono partite aperte: sono in Attività e in Agenda. Non è uno strumento di fatturazione elettronica né di conservazione a norma; niente IVA e niente imponibile in questa pagina.";
+/// Riga di `missing`: nessuna partita aperta non documentale in v1 (E3).
+pub const OPEN_ITEMS_NO_NON_DOCUMENTARY: &str =
+    "Nessuna partita aperta non documentale in questa versione: solo le fatture emesse sono partite aperte.";
+/// Riga di `missing`: pagamenti parziali e annullate fuori v1 (E4 di ATT-2).
+pub const OPEN_ITEMS_NO_PARTIAL: &str =
+    "I pagamenti parziali e le fatture annullate non sono registrati in questa versione: i residui sono interi o zero.";
+/// Riga di `missing`: voci programmate escluse dallo scadenzario (E5).
+pub const OPEN_ITEMS_NO_SCHEDULED: &str =
+    "Le voci programmate non sono partite aperte: sono in Attività e in Agenda.";
+/// Riga di `missing`: collegamento controparte↔beneficiario per nome (E7).
+pub const OPEN_ITEMS_PAYEE_BY_NAME: &str =
+    "Il beneficiario della scrittura di incasso è creato dal nome del cliente: due omonimi condividono lo stesso beneficiario nei movimenti.";
+
+/// Una partita aperta (in v1 solo fatture emesse) o chiusa nel mese.
+/// Una riga per partita, non per controparte: uno stesso cliente con due
+/// fatture aperte compare due volte (ATT-3 raggruppa per controparte, qui no).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenItemRow {
+    pub id: InvoiceId,
+    pub number: String,
+    pub counterparty: String,
+    pub counterparty_id: CustomerId,
+    pub description: String,
+    pub issued_on: NaiveDate,
+    pub due_on: NaiveDate,
+    pub amount: Money,
+    /// Incassato (v1: intero importo se pagata, altrimenti 0).
+    pub paid_amount: Money,
+    /// Residuo = importo − incassato (mai negativo in v1).
+    pub residual: Money,
+    pub status: DocumentStatus,
+    /// Vero se la partita è scaduta (aperta e `due_on < as_of`).
+    pub overdue: bool,
+    pub days_overdue: i64,
+    /// Giorni alla scadenza (`due_on − as_of`): negativo se scaduta, 0 se
+    /// scade oggi.
+    pub days_to_due: i64,
+    /// Quota del residuo totale del lato, half-even a 2 decimali; assente
+    /// se il residuo totale è zero (mai 0 % fittizio) e per le chiuse
+    /// (residuo zero).
+    pub share_outstanding: Option<Decimal>,
+    pub category_id: CategoryId,
+    pub activity: bool,
+    /// Scrittura che ha chiuso la partita (`None` per le aperte).
+    pub entry_id: Option<cifra_domain::EntryId>,
+    pub paid_on: Option<NaiveDate>,
+    /// Conto di incasso/pagamento: prima riga della scrittura collegata
+    /// (il conto patrimoniale del transfer di `pay_invoice_inner`);
+    /// `None` per le aperte e se la scrittura non esiste più.
+    pub account_id: Option<AccountId>,
+}
+
+/// Un giorno dello scadenzario: le partite aperte che scadono quel giorno.
+/// Incassi attesi e pagamenti attesi restano due colonne separate: nessun
+/// saldo netto per data (E10).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScheduleDay {
+    pub date: NaiveDate,
+    pub receivable: Money,
+    pub payable: Money,
+    pub count_receivable: u32,
+    pub count_payable: u32,
+    /// Vero se la data è precedente ad `as_of` (scadute).
+    pub overdue: bool,
+    /// Le partite di quel giorno, per residuo decrescente.
+    pub items: Vec<OpenItemRow>,
+}
+
+/// Registro delle partite aperte: graduatoria globale, scadenzario e
+/// partite chiuse nel mese. I totali del lato «da incassare» riusano
+/// `DocumentTotals` (stesse partizioni di ATT-2/ATT-3): i raccordi con
+/// `documents_overview` e `counterparties_overview` sono identità fra tipi
+/// identici.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenItemsOverview {
+    pub as_of: NaiveDate,
+    pub base: Currency,
+    /// Totali del lato «da incassare».
+    pub receivable: DocumentTotals,
+    /// Subtotali di attività del lato «da incassare».
+    pub activity_receivable: DocumentTotals,
+    /// Totali del lato «da pagare»: tutti zero in v1 (nessun fornitore, E2).
+    pub payable: DocumentTotals,
+    /// Graduatoria debitori: una riga per partita aperta, per residuo
+    /// decrescente (a pari residuo: scadenza più vicina, poi numero).
+    pub ranking: Vec<OpenItemRow>,
+    /// Graduatoria creditori: vuota in v1 (E2).
+    pub payable_ranking: Vec<OpenItemRow>,
+    /// Scadenzario: una riga per data di scadenza delle partite aperte.
+    pub schedule: Vec<ScheduleDay>,
+    /// Partite chiuse con `paid_on` nel mese di calendario di `as_of`.
+    pub closed_month: Vec<OpenItemRow>,
+    /// Flussi del mese di calendario di `as_of` (lato clienti).
+    pub month: DocumentMonthTotals,
+    /// Controparti distinte con partite aperte.
+    pub count_debtors: u32,
+    /// Residuo medio per partita aperta (residuo / partite aperte,
+    /// arrotondato half-even al centesimo); assente senza partite aperte.
+    pub average_outstanding: Option<Money>,
+    pub rule: &'static str,
+    pub missing: Vec<String>,
+    /// `true` solo se non c'è nessuna partita aperta né alcuna chiusa nel mese.
+    pub empty: bool,
+}
+
+/// Media in centesimi interi, arrotondata half-even (i totali sono >= 0):
+/// `5 / 2 = 2` (2,5 → 2, pari), `7 / 2 = 4` (3,5 → 4, pari).
+fn average_minor(total_minor: i64, count: u32) -> i64 {
+    let count = i64::from(count);
+    let (quotient, remainder) = (total_minor / count, total_minor % count);
+    let twice = remainder * 2;
+    if twice > count || (twice == count && quotient % 2 != 0) {
+        quotient + 1
+    } else {
+        quotient
+    }
+}
+
+/// Registro delle partite aperte allo snapshot, con graduatoria globale e
+/// scadenzario.
+///
+/// Una fattura emessa dopo `as_of` non esiste allo snapshot. Nel dominio
+/// attuale l'incassato è l'intero importo se `status = Paid`, altrimenti 0
+/// (`pay_invoice` chiude solo per intero); il residuo è `importo − incassato`.
+/// In v1 esistono solo partite documentali emesse: il lato «da pagare» è
+/// tutto zero e dichiarato in `missing` (E2), le partite non documentali
+/// non esistono (E3). Da incassare e da pagare non si compensano mai (E10).
+pub fn open_items_overview(
+    store: &Store,
+    as_of: NaiveDate,
+    base: Currency,
+) -> Result<OpenItemsOverview, EngineError> {
+    let (activity, activity_names) = activity_categories(store)?;
+    let customers: HashMap<CustomerId, String> = store
+        .customers()?
+        .into_iter()
+        .map(|customer| (customer.id, customer.name))
+        .collect();
+    let window_end = as_of
+        .checked_add_days(chrono::Days::new(DOCUMENTS_DUE_DAYS as u64))
+        .unwrap_or(as_of);
+    let month_start = NaiveDate::from_ymd_opt(as_of.year(), as_of.month(), 1)
+        .ok_or_else(|| EngineError::Invalid("primo giorno del mese di riferimento".to_string()))?;
+    let month = Period::month(as_of.year(), as_of.month())?;
+
+    let mut receivable = DocumentTotals::zero(base);
+    let mut activity_receivable = DocumentTotals::zero(base);
+    let mut month_issued = Money::zero(base);
+    let mut month_issued_count = 0;
+    let mut month_collected = Money::zero(base);
+    let mut month_collected_count = 0;
+    let mut ranking: Vec<OpenItemRow> = Vec::new();
+    let mut closed_month: Vec<OpenItemRow> = Vec::new();
+    for invoice in store.invoices()? {
+        if invoice.issued_on > as_of {
+            continue;
+        }
+        let amount = to_base(store, invoice.amount, base, invoice.issued_on)?;
+        let is_activity = activity.contains(&invoice.category_id);
+        let (_, is_overdue) = derive_document_status(&invoice, as_of);
+        let add = |totals: &mut DocumentTotals| -> Result<(), EngineError> {
+            totals.issued = totals.issued.checked_add(amount)?;
+            totals.count_total += 1;
+            match invoice.status {
+                InvoiceStatus::Paid => {
+                    totals.paid = totals.paid.checked_add(amount)?;
+                    totals.count_paid += 1;
+                }
+                InvoiceStatus::Open => {
+                    totals.outstanding = totals.outstanding.checked_add(amount)?;
+                    totals.count_open += 1;
+                    if is_overdue {
+                        totals.overdue = totals.overdue.checked_add(amount)?;
+                        totals.count_overdue += 1;
+                    } else if invoice.due_on <= window_end {
+                        totals.due_30 = totals.due_30.checked_add(amount)?;
+                        totals.count_due_30 += 1;
+                    } else {
+                        totals.beyond_30 = totals.beyond_30.checked_add(amount)?;
+                        totals.count_beyond_30 += 1;
+                    }
+                }
+            }
+            Ok(())
+        };
+        add(&mut receivable)?;
+        if is_activity {
+            add(&mut activity_receivable)?;
+        }
+        if invoice.issued_on >= month.start && invoice.issued_on <= month.end {
+            month_issued = month_issued.checked_add(amount)?;
+            month_issued_count += 1;
+        }
+        if let (InvoiceStatus::Paid, Some(paid_on)) = (invoice.status, invoice.paid_on) {
+            if paid_on >= month.start && paid_on <= month.end {
+                month_collected = month_collected.checked_add(amount)?;
+                month_collected_count += 1;
+            }
+        }
+        // Conto di incasso: prima riga della scrittura collegata (il conto
+        // patrimoniale del transfer di `pay_invoice_inner`); assente per le
+        // aperte e se la scrittura è stata cancellata.
+        let account_id = match invoice.entry_id {
+            Some(entry_id) => match store.entry(entry_id)? {
+                Some(entry) => entry.postings.first().map(|posting| posting.account_id),
+                None => None,
+            },
+            None => None,
+        };
+        let row = open_item_row(
+            &invoice,
+            customers
+                .get(&invoice.customer_id)
+                .cloned()
+                .unwrap_or_default(),
+            amount,
+            is_activity,
+            account_id,
+            as_of,
+        );
+        match invoice.status {
+            InvoiceStatus::Open => ranking.push(row),
+            InvoiceStatus::Paid => {
+                if let Some(paid_on) = invoice.paid_on {
+                    if paid_on >= month.start && paid_on <= month.end {
+                        closed_month.push(row);
+                    }
+                }
+            }
+        }
+    }
+    // Graduatoria: residuo decrescente; a pari residuo la scadenza più
+    // vicina, poi il numero di documento (ordine totale, deterministico).
+    ranking.sort_by(|a, b| {
+        b.residual
+            .minor()
+            .cmp(&a.residual.minor())
+            .then(a.due_on.cmp(&b.due_on))
+            .then(a.number.cmp(&b.number))
+    });
+    // Quote del residuo, half-even a 2 decimali, solo sul valore esposto;
+    // assenti se il residuo totale è zero (mai 0 % fittizio).
+    if receivable.outstanding.minor() != 0 {
+        let denominator = Decimal::from(receivable.outstanding.minor());
+        for row in ranking.iter_mut() {
+            let share = Decimal::from(row.residual.minor()) * Decimal::from(100) / denominator;
+            row.share_outstanding = Some(
+                share
+                    .round_dp_with_strategy(2, rust_decimal::RoundingStrategy::MidpointNearestEven),
+            );
+        }
+    }
+    // Partite chiuse nel mese: pagamento più recente prima, poi numero.
+    closed_month.sort_by(|a, b| b.paid_on.cmp(&a.paid_on).then(a.number.cmp(&b.number)));
+    // Scadenzario: le partite aperte raggruppate per data di scadenza, in
+    // ordine di data; in ogni giorno l'ordine della graduatoria (residuo
+    // decrescente) è conservato.
+    let mut by_date: BTreeMap<NaiveDate, Vec<OpenItemRow>> = BTreeMap::new();
+    for row in &ranking {
+        by_date.entry(row.due_on).or_default().push(row.clone());
+    }
+    let mut schedule: Vec<ScheduleDay> = Vec::new();
+    for (date, items) in by_date {
+        let mut day_receivable = Money::zero(base);
+        for item in &items {
+            day_receivable = day_receivable.checked_add(item.residual)?;
+        }
+        schedule.push(ScheduleDay {
+            overdue: date < as_of,
+            receivable: day_receivable,
+            payable: Money::zero(base),
+            count_receivable: u32::try_from(items.len()).unwrap_or(u32::MAX),
+            count_payable: 0,
+            date,
+            items,
+        });
+    }
+    let count_debtors = {
+        let mut debtors: HashSet<CustomerId> = HashSet::new();
+        for row in &ranking {
+            debtors.insert(row.counterparty_id);
+        }
+        u32::try_from(debtors.len()).unwrap_or(u32::MAX)
+    };
+    let average_outstanding = if receivable.count_open > 0 {
+        Some(Money::from_minor(
+            average_minor(receivable.outstanding.minor(), receivable.count_open),
+            base,
+        ))
+    } else {
+        None
+    };
+
+    let mut missing: Vec<String> = Vec::new();
+    if activity_names.is_empty() {
+        missing.push(
+            "Nessuna categoria taggata `attività`: i subtotali di attività sono vuoti.".to_string(),
+        );
+    } else {
+        missing.push(format!(
+            "Categorie taggate `attività`: {}.",
+            activity_names.join(", ")
+        ));
+    }
+    missing.push(COUNTERPARTIES_NO_SUPPLIERS.to_string());
+    missing.push(DOCUMENTS_NO_RECEIVED.to_string());
+    missing.push(OPEN_ITEMS_NO_NON_DOCUMENTARY.to_string());
+    missing.push(OPEN_ITEMS_NO_PARTIAL.to_string());
+    missing.push(OPEN_ITEMS_NO_SCHEDULED.to_string());
+    missing.push(DOCUMENTS_NO_TAXES.to_string());
+    missing.push(OPEN_ITEMS_PAYEE_BY_NAME.to_string());
+    if ranking.is_empty() && closed_month.is_empty() {
+        missing.push(format!(
+            "Nessuna partita aperta fino al {}.",
+            as_of.format("%d/%m/%Y")
+        ));
+    }
+
+    let empty = ranking.is_empty() && closed_month.is_empty();
+    Ok(OpenItemsOverview {
+        as_of,
+        base,
+        receivable,
+        activity_receivable,
+        payable: DocumentTotals::zero(base),
+        ranking,
+        payable_ranking: Vec::new(),
+        schedule,
+        closed_month,
+        month: DocumentMonthTotals {
+            month: month_start,
+            issued: month_issued,
+            issued_count: month_issued_count,
+            collected: month_collected,
+            collected_count: month_collected_count,
+        },
+        count_debtors,
+        average_outstanding,
+        rule: OPEN_ITEMS_RULE,
+        missing,
+        empty,
+    })
+}
+
+/// Una riga del registro partite da una fattura già convertita in valuta
+/// base. Nel dominio attuale l'incassato è l'intero importo se pagata,
+/// altrimenti 0 (`pay_invoice` chiude solo per intero); il residuo è
+/// `importo − incassato` (mai negativo in v1).
+fn open_item_row(
+    invoice: &Invoice,
+    counterparty: String,
+    amount: Money,
+    activity: bool,
+    account_id: Option<AccountId>,
+    as_of: NaiveDate,
+) -> OpenItemRow {
+    let (status, overdue) = derive_document_status(invoice, as_of);
+    let base = amount.currency();
+    OpenItemRow {
+        id: invoice.id,
+        number: invoice.number.clone(),
+        counterparty,
+        counterparty_id: invoice.customer_id,
+        description: invoice.description.clone(),
+        issued_on: invoice.issued_on,
+        due_on: invoice.due_on,
+        amount,
+        paid_on: invoice.paid_on,
+        status,
+        overdue,
+        days_overdue: invoice.days_overdue(as_of),
+        days_to_due: (invoice.due_on - as_of).num_days(),
+        paid_amount: if invoice.status == InvoiceStatus::Paid {
+            amount
+        } else {
+            Money::zero(base)
+        },
+        residual: if invoice.status == InvoiceStatus::Paid {
+            Money::zero(base)
+        } else {
+            amount
+        },
+        share_outstanding: None,
+        category_id: invoice.category_id,
+        activity,
+        entry_id: invoice.entry_id,
+        account_id,
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Budget
 // ---------------------------------------------------------------------------
 
@@ -6870,6 +7266,493 @@ mod tests {
         assert_eq!(row.due_30.minor(), 92000);
         assert_eq!(row.beyond_30.minor(), 50000);
         assert_eq!(row.share_outstanding, Some(Decimal::new(10000, 2)));
+    }
+
+    #[test]
+    fn open_items_overview_matches_golden_a() {
+        let f = documents_golden_a_fixture();
+        let overview = open_items_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert!(!overview.empty);
+        assert_eq!(overview.receivable.issued.minor(), 919000);
+        assert_eq!(overview.receivable.paid.minor(), 390000);
+        assert_eq!(overview.receivable.outstanding.minor(), 529000);
+        assert_eq!(overview.receivable.overdue.minor(), 185000);
+        assert_eq!(overview.receivable.due_30.minor(), 246000);
+        assert_eq!(overview.receivable.beyond_30.minor(), 98000);
+        assert_eq!(overview.receivable.count_total, 7);
+        assert_eq!(overview.receivable.count_open, 5);
+        assert_eq!(overview.receivable.count_overdue, 1);
+        assert_eq!(overview.receivable.count_paid, 2);
+        assert_eq!(overview.receivable.count_due_30, 3);
+        assert_eq!(overview.receivable.count_beyond_30, 1);
+        // Identità: emesso = incassato + aperto; aperto = scaduto + in30 + oltre.
+        assert_eq!(
+            overview.receivable.issued.minor(),
+            overview.receivable.paid.minor() + overview.receivable.outstanding.minor()
+        );
+        assert_eq!(
+            overview.receivable.outstanding.minor(),
+            overview.receivable.overdue.minor()
+                + overview.receivable.due_30.minor()
+                + overview.receivable.beyond_30.minor()
+        );
+        // Subtotali di attività (E1): il documento personale è nel registro
+        // ma fuori dai subtotali.
+        assert_eq!(overview.activity_receivable.issued.minor(), 869000);
+        assert_eq!(overview.activity_receivable.paid.minor(), 390000);
+        assert_eq!(overview.activity_receivable.outstanding.minor(), 479000);
+        assert_eq!(overview.activity_receivable.overdue.minor(), 185000);
+        assert_eq!(overview.activity_receivable.due_30.minor(), 196000);
+        assert_eq!(overview.activity_receivable.beyond_30.minor(), 98000);
+        // Lato «da pagare»: tutto zero in v1 (E2).
+        assert_eq!(overview.payable.issued.minor(), 0);
+        assert_eq!(overview.payable.outstanding.minor(), 0);
+        assert!(overview.payable_ranking.is_empty());
+        // Mese di novembre: 4 emesse, 1 incassata.
+        assert_eq!(overview.month.issued.minor(), 344000);
+        assert_eq!(overview.month.issued_count, 4);
+        assert_eq!(overview.month.collected.minor(), 240000);
+        assert_eq!(overview.month.collected_count, 1);
+        // Graduatoria: residuo decrescente, una riga per partita.
+        assert_eq!(overview.ranking.len(), 5);
+        let numbers: Vec<&str> = overview
+            .ranking
+            .iter()
+            .map(|row| row.number.as_str())
+            .collect();
+        assert_eq!(
+            numbers,
+            [
+                "2026-0011",
+                "2026-0013",
+                "2026-0014",
+                "2026-0012",
+                "2026-0015"
+            ]
+        );
+        let shares: Vec<Option<Decimal>> = overview
+            .ranking
+            .iter()
+            .map(|row| row.share_outstanding)
+            .collect();
+        assert_eq!(
+            shares,
+            [
+                Some(Decimal::new(3497, 2)),
+                Some(Decimal::new(2344, 2)),
+                Some(Decimal::new(1853, 2)),
+                Some(Decimal::new(1361, 2)),
+                Some(Decimal::new(945, 2)),
+            ]
+        );
+        let first = &overview.ranking[0];
+        assert_eq!(first.counterparty, "Rossi Costruzioni");
+        assert_eq!(first.status, DocumentStatus::Overdue);
+        assert!(first.overdue);
+        assert_eq!(first.days_overdue, 5);
+        assert_eq!(first.days_to_due, -5);
+        assert_eq!(first.residual.minor(), 185000);
+        assert_eq!(first.paid_amount.minor(), 0);
+        assert_eq!(first.entry_id, None);
+        assert_eq!(first.account_id, None);
+        assert!(first.activity);
+        let second = &overview.ranking[1];
+        assert_eq!(second.status, DocumentStatus::Open);
+        assert_eq!(second.days_to_due, 20);
+        assert!(!second.overdue);
+        let last = &overview.ranking[4];
+        assert!(!last.activity);
+        assert_eq!(last.days_to_due, 10);
+        // Scadenzario: una riga per data, somma = residuo del lato.
+        assert_eq!(overview.schedule.len(), 5);
+        let dates: Vec<NaiveDate> = overview.schedule.iter().map(|day| day.date).collect();
+        assert_eq!(
+            dates,
+            [
+                date(2026, 11, 25),
+                date(2026, 12, 6),
+                date(2026, 12, 10),
+                date(2026, 12, 20),
+                date(2027, 1, 15),
+            ]
+        );
+        assert!(overview.schedule[0].overdue);
+        assert!(!overview.schedule[1].overdue);
+        let schedule_sum: i64 = overview
+            .schedule
+            .iter()
+            .map(|day| day.receivable.minor())
+            .sum();
+        assert_eq!(schedule_sum, 529000);
+        for day in &overview.schedule {
+            assert_eq!(day.payable.minor(), 0);
+            assert_eq!(day.count_payable, 0);
+            assert_eq!(day.count_receivable, 1);
+        }
+        assert_eq!(overview.schedule[0].receivable.minor(), 185000);
+        assert_eq!(overview.schedule[4].receivable.minor(), 98000);
+        // Partite chiuse nel mese: solo la 2026-0009 (pagata il 03/11; la
+        // 2026-0008 è stata pagata in ottobre).
+        assert_eq!(overview.closed_month.len(), 1);
+        let closed = &overview.closed_month[0];
+        assert_eq!(closed.number, "2026-0009");
+        assert_eq!(closed.status, DocumentStatus::Paid);
+        assert_eq!(closed.paid_on, Some(date(2026, 11, 3)));
+        assert_eq!(closed.amount.minor(), 240000);
+        assert_eq!(closed.residual.minor(), 0);
+        assert_eq!(closed.share_outstanding, None);
+        assert_eq!(closed.entry_id, None);
+        assert_eq!(closed.account_id, None);
+        // Debitori e residuo medio per partita aperta.
+        assert_eq!(overview.count_debtors, 5);
+        assert_eq!(
+            overview.average_outstanding.map(|money| money.minor()),
+            Some(105800)
+        );
+        assert_eq!(overview.rule, OPEN_ITEMS_RULE);
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessun fornitore")));
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessuna fattura ricevuta")));
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("non documentale")));
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("pagamenti parziali")));
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("voci programmate")));
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("Niente IVA")));
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("beneficiario")));
+    }
+
+    #[test]
+    fn open_items_overview_empty_on_store_without_invoices() {
+        let f = activity_fixture();
+        let overview = open_items_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert!(overview.empty);
+        assert_eq!(overview.receivable.issued.minor(), 0);
+        assert_eq!(overview.receivable.outstanding.minor(), 0);
+        assert_eq!(overview.payable.outstanding.minor(), 0);
+        assert!(overview.ranking.is_empty());
+        assert!(overview.schedule.is_empty());
+        assert!(overview.closed_month.is_empty());
+        assert_eq!(overview.count_debtors, 0);
+        assert_eq!(overview.average_outstanding, None);
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessuna partita aperta")));
+    }
+
+    #[test]
+    fn open_items_overview_excludes_invoice_issued_after_as_of() {
+        let mut f = documents_golden_a_fixture();
+        let customer = f.store.ensure_customer("Cliente Futuro").unwrap();
+        let invoice = cifra_domain::Invoice::new(
+            customer,
+            "2026-0016",
+            "Lavori futuri",
+            date(2026, 12, 5),
+            date(2026, 12, 20),
+            Money::from_minor(99900, Currency::EUR),
+            f.fatturato,
+        );
+        f.store.insert_invoice(&invoice).unwrap();
+        let overview = open_items_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(overview.receivable.issued.minor(), 919000);
+        assert_eq!(overview.receivable.outstanding.minor(), 529000);
+        assert_eq!(overview.receivable.due_30.minor(), 246000);
+        assert_eq!(overview.month.issued.minor(), 344000);
+        assert_eq!(overview.ranking.len(), 5);
+        assert_eq!(overview.schedule.len(), 5);
+        assert!(!overview.ranking.iter().any(|row| row.number == "2026-0016"));
+    }
+
+    #[test]
+    fn open_items_overview_boundary_due_on_as_of_is_due_within_30_days() {
+        let mut f = activity_fixture();
+        let customer = f.store.ensure_customer("Cliente").unwrap();
+        let invoice = cifra_domain::Invoice::new(
+            customer,
+            "2026-0030",
+            "Lavori",
+            date(2026, 11, 10),
+            date(2026, 11, 30),
+            Money::from_minor(100000, Currency::EUR),
+            f.fatturato,
+        );
+        f.store.insert_invoice(&invoice).unwrap();
+        let overview = open_items_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(overview.receivable.overdue.minor(), 0);
+        assert_eq!(overview.receivable.due_30.minor(), 100000);
+        assert_eq!(overview.receivable.beyond_30.minor(), 0);
+        assert_eq!(overview.ranking.len(), 1);
+        assert_eq!(overview.ranking[0].status, DocumentStatus::Open);
+        assert!(!overview.ranking[0].overdue);
+        assert_eq!(overview.ranking[0].days_to_due, 0);
+        assert_eq!(overview.schedule.len(), 1);
+        assert!(!overview.schedule[0].overdue);
+    }
+
+    #[test]
+    fn open_items_overview_boundary_due_on_as_of_plus_31_is_beyond() {
+        let mut f = activity_fixture();
+        let customer = f.store.ensure_customer("Cliente").unwrap();
+        let invoice = cifra_domain::Invoice::new(
+            customer,
+            "2026-0031",
+            "Lavori",
+            date(2026, 11, 10),
+            date(2026, 12, 31),
+            Money::from_minor(100000, Currency::EUR),
+            f.fatturato,
+        );
+        f.store.insert_invoice(&invoice).unwrap();
+        let overview = open_items_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(overview.receivable.overdue.minor(), 0);
+        assert_eq!(overview.receivable.due_30.minor(), 0);
+        assert_eq!(overview.receivable.beyond_30.minor(), 100000);
+        assert_eq!(overview.ranking[0].days_to_due, 31);
+    }
+
+    #[test]
+    fn open_items_overview_ranking_tie_breaks_by_due_date_then_number() {
+        let mut f = activity_fixture();
+        let customer = f.store.ensure_customer("Cliente").unwrap();
+        for (number, due) in [
+            ("2026-0002", date(2026, 12, 10)),
+            ("2026-0001", date(2026, 12, 6)),
+            ("2026-0003", date(2026, 12, 6)),
+        ] {
+            f.store
+                .insert_invoice(&cifra_domain::Invoice::new(
+                    customer,
+                    number,
+                    "Lavori",
+                    date(2026, 11, 1),
+                    due,
+                    Money::from_minor(100000, Currency::EUR),
+                    f.fatturato,
+                ))
+                .unwrap();
+        }
+        let overview = open_items_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        let numbers: Vec<&str> = overview
+            .ranking
+            .iter()
+            .map(|row| row.number.as_str())
+            .collect();
+        // Stesso residuo: prima la scadenza più vicina, poi il numero.
+        assert_eq!(numbers, ["2026-0001", "2026-0003", "2026-0002"]);
+        assert_eq!(overview.receivable.outstanding.minor(), 300000);
+        // L'ordinamento non cambia i totali.
+        assert_eq!(
+            overview
+                .schedule
+                .iter()
+                .map(|day| day.receivable.minor())
+                .sum::<i64>(),
+            300000
+        );
+    }
+
+    #[test]
+    fn open_items_overview_counterparty_without_documents_is_absent() {
+        let mut f = documents_golden_a_fixture();
+        f.store.ensure_customer("Studio Neri").unwrap();
+        let overview = open_items_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(overview.ranking.len(), 5);
+        assert_eq!(overview.count_debtors, 5);
+        assert!(!overview
+            .ranking
+            .iter()
+            .any(|row| row.counterparty == "Studio Neri"));
+        assert_eq!(overview.receivable.outstanding.minor(), 529000);
+    }
+
+    #[test]
+    fn open_items_overview_closed_month_links_entry_and_account() {
+        let mut f = activity_fixture();
+        let customer = f.store.ensure_customer("Rossi Costruzioni").unwrap();
+        let entry = JournalEntry::transfer(
+            date(2026, 11, 3),
+            f.bank,
+            f.income_account,
+            Money::from_minor(240000, Currency::EUR),
+            "Incasso fattura 2026-0009",
+        )
+        .unwrap();
+        f.store.insert_entry(&entry).unwrap();
+        let mut paid = cifra_domain::Invoice::new(
+            customer,
+            "2026-0009",
+            "Consulenza",
+            date(2026, 10, 1),
+            date(2026, 10, 31),
+            Money::from_minor(240000, Currency::EUR),
+            f.fatturato,
+        );
+        paid.status = InvoiceStatus::Paid;
+        paid.paid_on = Some(date(2026, 11, 3));
+        paid.entry_id = Some(entry.id);
+        f.store.insert_invoice(&paid).unwrap();
+        let open = cifra_domain::Invoice::new(
+            customer,
+            "2026-0011",
+            "Lavori",
+            date(2026, 10, 20),
+            date(2026, 11, 25),
+            Money::from_minor(185000, Currency::EUR),
+            f.fatturato,
+        );
+        f.store.insert_invoice(&open).unwrap();
+        let overview = open_items_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(overview.closed_month.len(), 1);
+        assert_eq!(overview.closed_month[0].entry_id, Some(entry.id));
+        assert_eq!(overview.closed_month[0].account_id, Some(f.bank));
+        assert_eq!(overview.ranking.len(), 1);
+        assert_eq!(overview.ranking[0].entry_id, None);
+        assert_eq!(overview.ranking[0].account_id, None);
+    }
+
+    #[test]
+    fn open_items_overview_average_outstanding_rounds_half_even() {
+        // 7 centesimi su 2 partite: 3,5 → 4 (pari).
+        let mut f = activity_fixture();
+        let customer = f.store.ensure_customer("Cliente").unwrap();
+        for (number, amount) in [("2026-0001", 3), ("2026-0002", 4)] {
+            f.store
+                .insert_invoice(&cifra_domain::Invoice::new(
+                    customer,
+                    number,
+                    "Lavori",
+                    date(2026, 11, 1),
+                    date(2026, 12, 10),
+                    Money::from_minor(amount, Currency::EUR),
+                    f.fatturato,
+                ))
+                .unwrap();
+        }
+        let overview = open_items_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(
+            overview.average_outstanding.map(|money| money.minor()),
+            Some(4)
+        );
+        // 5 centesimi su 2 partite: 2,5 → 2 (pari).
+        let mut g = activity_fixture();
+        let customer = g.store.ensure_customer("Cliente").unwrap();
+        for (number, amount) in [("2026-0001", 2), ("2026-0002", 3)] {
+            g.store
+                .insert_invoice(&cifra_domain::Invoice::new(
+                    customer,
+                    number,
+                    "Lavori",
+                    date(2026, 11, 1),
+                    date(2026, 12, 10),
+                    Money::from_minor(amount, Currency::EUR),
+                    g.fatturato,
+                ))
+                .unwrap();
+        }
+        let overview = open_items_overview(&g.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(
+            overview.average_outstanding.map(|money| money.minor()),
+            Some(2)
+        );
+    }
+
+    #[test]
+    fn open_items_overview_matches_documents_and_counterparties_totals() {
+        // Raccordo E12: gli stessi totali di ATT-2 e di ATT-3, una sola fonte.
+        let f = documents_golden_a_fixture();
+        let as_of = date(2026, 11, 30);
+        let open = open_items_overview(&f.store, as_of, Currency::EUR).unwrap();
+        let docs = documents_overview(&f.store, as_of, Currency::EUR).unwrap();
+        let parties = counterparties_overview(&f.store, as_of, Currency::EUR).unwrap();
+        assert_eq!(open.receivable, docs.totals);
+        assert_eq!(open.receivable, parties.totals);
+        assert_eq!(open.activity_receivable, docs.activity_totals);
+        assert_eq!(open.month, docs.month);
+        assert_eq!(open.month, parties.month);
+        let ranking_sum: i64 = open.ranking.iter().map(|row| row.residual.minor()).sum();
+        assert_eq!(ranking_sum, open.receivable.outstanding.minor());
+        let schedule_sum: i64 = open.schedule.iter().map(|day| day.receivable.minor()).sum();
+        assert_eq!(schedule_sum, open.receivable.outstanding.minor());
+        let parties_sum: i64 = parties.rows.iter().map(|row| row.outstanding.minor()).sum();
+        assert_eq!(parties_sum, open.receivable.outstanding.minor());
+    }
+
+    #[test]
+    fn open_items_overview_multicurrency_converts_at_issue_date() {
+        // Golden D, parte multivaluta (verificabile sul dominio attuale):
+        // 1.000,00 USD a tasso fisso di fixture 0,92 = 920,00 €.
+        let mut f = activity_fixture();
+        let customer = f.store.ensure_customer("Global Parts LLC").unwrap();
+        f.store
+            .upsert_fx(&cifra_domain::FxPoint {
+                on: date(2026, 11, 12),
+                base: Currency::USD,
+                quote: Currency::EUR,
+                value: Decimal::new(92, 2),
+                source: "fixture".into(),
+            })
+            .unwrap();
+        f.store
+            .insert_invoice(&cifra_domain::Invoice::new(
+                customer,
+                "2026-0200",
+                "Componenti",
+                date(2026, 11, 12),
+                date(2026, 12, 10),
+                Money::from_minor(100000, Currency::USD),
+                f.fatturato,
+            ))
+            .unwrap();
+        f.store
+            .insert_invoice(&cifra_domain::Invoice::new(
+                customer,
+                "2026-0201",
+                "Componenti",
+                date(2026, 11, 15),
+                date(2027, 1, 20),
+                Money::from_minor(50000, Currency::EUR),
+                f.fatturato,
+            ))
+            .unwrap();
+        let overview = open_items_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(overview.receivable.issued.minor(), 142000);
+        assert_eq!(overview.receivable.outstanding.minor(), 142000);
+        assert_eq!(overview.receivable.due_30.minor(), 92000);
+        assert_eq!(overview.receivable.beyond_30.minor(), 50000);
+        assert_eq!(overview.ranking.len(), 2);
+        assert_eq!(overview.ranking[0].number, "2026-0200");
+        assert_eq!(overview.ranking[0].residual.minor(), 92000);
+        assert_eq!(
+            overview.ranking[0].share_outstanding,
+            Some(Decimal::new(6479, 2))
+        );
+        assert_eq!(
+            overview.ranking[1].share_outstanding,
+            Some(Decimal::new(3521, 2))
+        );
+        assert_eq!(overview.schedule.len(), 2);
+        assert_eq!(overview.schedule[0].receivable.minor(), 92000);
+        assert_eq!(overview.schedule[1].receivable.minor(), 50000);
     }
 
     #[test]
