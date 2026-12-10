@@ -422,6 +422,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // Il riepilogo attività legge soltanto l'archivio (categorie, fatture, scadenze).
+      name: "activity-summary",
+      testMatch: /activity-summary\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       // I debiti leggono soltanto l'archivio.
       name: "debiti",
       testMatch: /debiti\.spec\.ts/,
