@@ -62,6 +62,9 @@ export const commands = {
 	scenarioCompare: (request: ScenarioCompareRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScenarioCompareDto>("scenario_compare", { request }, options),
 	scenarioSave: (request: ScenarioSaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScenarioListDto>("scenario_save", { request }, options),
 	scenarioDelete: (request: ScenarioDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScenarioListDto>("scenario_delete", { request }, options),
+	// ATT-1 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	activitySummary: (request: ActivitySummaryRequest, options?: InvokeOptions) => __TAURI_INVOKE<ActivitySummaryDto>("activity_summary", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -3913,6 +3916,114 @@ export type ScenarioDeleteRequest = {
 export type ScenarioListDto = {
 	scenarios: ScenarioDto[],
 	presets: ScenarioDto[],
+};
+
+/** ATT-1 — Richiesta del riepilogo attività: periodo dal selettore globale (GLO-2) e `as_of` = fine periodo. */
+export type ActivitySummaryRequest = {
+	from: string,
+	to: string,
+	as_of: string,
+};
+
+/** ATT-1 — Totale di una categoria di attività con la quota sulla sezione. */
+export type ActivityCategoryTotalDto = {
+	name: string,
+	total: MoneyDto,
+	/** Quota in punti percentuali con due decimali half-even, o `null` quando il totale della sezione è zero (mai 0 % fittizio). */
+	share: string | null,
+};
+
+/** ATT-1 — Totali di un periodo (corrente o precedente). */
+export type ActivityPeriodTotalsDto = {
+	revenue: MoneyDto,
+	costs: MoneyDto,
+	margin: MoneyDto,
+	/** Margine % sui ricavi, o `null` quando i ricavi sono zero. */
+	margin_pct: string | null,
+};
+
+/** ATT-1 — Delta assoluto e percentuale fra due periodi. */
+export type ActivityDeltaDto = {
+	delta: MoneyDto,
+	/** Delta % sul valore assoluto del precedente (FLU-6), o `null` quando il precedente è zero. */
+	delta_pct: string | null,
+};
+
+/** ATT-1 — Una fattura aperta di attività. */
+export type ActivityInvoiceLineDto = {
+	number: string,
+	customer: string,
+	due_on: string,
+	amount: MoneyDto,
+	overdue: boolean,
+	days_overdue: number,
+};
+
+/** ATT-1 — Incassi attesi dalle fatture di attività. */
+export type ActivityReceivablesDto = {
+	outstanding: MoneyDto,
+	overdue: MoneyDto,
+	/** Incassato nel periodo: è già compreso nei ricavi, non si somma. */
+	paid_in_period: MoneyDto,
+	open_count: number,
+	overdue_count: number,
+	paid_count: number,
+	excluded_count: number,
+	lines: ActivityInvoiceLineDto[],
+};
+
+/** ATT-1 — Una scadenza in arrivo (fattura o voce programmata). */
+export type ActivityUpcomingEntryDto = {
+	date: string,
+	name: string,
+	/** «fattura» | «scadenza programmata». */
+	source: string,
+	amount: MoneyDto,
+};
+
+/** ATT-1 — Scadenze in arrivo nei 30 giorni dopo `as_of`. */
+export type ActivityUpcomingDto = {
+	expected_in: MoneyDto,
+	expected_out: MoneyDto,
+	balance: MoneyDto,
+	entries: ActivityUpcomingEntryDto[],
+	beyond_count: number,
+};
+
+/** ATT-1 — Un mese dell'andamento (6 mesi di calendario). */
+export type ActivityMonthDto = {
+	label: string,
+	revenue: MoneyDto,
+	costs: MoneyDto,
+	margin: MoneyDto,
+};
+
+/** ATT-1 — Riepilogo dell'attività: ricavi, costi, incassi attesi, scadenze in arrivo e andamento. Sola lettura aggregata. */
+export type ActivitySummaryDto = {
+	from: string,
+	to: string,
+	previous_from: string,
+	previous_to: string,
+	as_of: string,
+	base: string,
+	totals: ActivityPeriodTotalsDto,
+	previous: ActivityPeriodTotalsDto,
+	revenue_delta: ActivityDeltaDto,
+	costs_delta: ActivityDeltaDto,
+	margin_delta: ActivityDeltaDto,
+	/** Delta del margine % in punti percentuali (frazioni non arrotondate), o `null` quando un margine % è assente. */
+	margin_delta_pp: string | null,
+	revenue_by_category: ActivityCategoryTotalDto[],
+	costs_by_category: ActivityCategoryTotalDto[],
+	receivables: ActivityReceivablesDto,
+	upcoming: ActivityUpcomingDto,
+	trend: ActivityMonthDto[],
+	trend_totals: ActivityPeriodTotalsDto,
+	average_monthly_margin: MoneyDto,
+	activity_categories: string[],
+	rule: string,
+	missing: string[],
+	empty: boolean,
 };
 
 export type RebalanceTargetInput = {

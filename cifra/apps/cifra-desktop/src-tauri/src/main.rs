@@ -7,7 +7,7 @@
 
 use chrono::{NaiveDate, Utc};
 use cifra_api::{
-    bundle_for, seed_demo, AmountParseRequest, Api, AutoLockRequest, BackupExportDto,
+    bundle_for, seed_demo, ActivitySummaryDto, ActivitySummaryRequest, AmountParseRequest, Api, AutoLockRequest, BackupExportDto,
     BackupExportRequest, BackupRestoreDto, BackupRestoreRequest, BenchmarkComparisonDto,
     BenchmarkComparisonRequest, BenchmarkDto, BenchmarkImportRequest, BenchmarkYahooRequest,
     BondLadderConfigDto, BondLadderDto, BondLadderPlanDto, BondLadderPlanRequest,
@@ -998,6 +998,22 @@ fn scenario_compare(
         .map_err(|_| "sessione non sbloccata".to_string())?;
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
     api.scenario_compare(&request)
+        .map_err(|error| error.to_string())
+}
+
+/// ATT-1 — Riepilogo dell'attività (sola lettura aggregata).
+#[tauri::command]
+#[specta::specta]
+fn activity_summary(
+    request: ActivitySummaryRequest,
+    session: State<'_, Session>,
+) -> Result<ActivitySummaryDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.activity_summary(&request)
         .map_err(|error| error.to_string())
 }
 
@@ -2467,6 +2483,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             scenario_compare,
             scenario_save,
             scenario_delete,
+            activity_summary,
             annual_tax,
             realized,
             sell_simulator,

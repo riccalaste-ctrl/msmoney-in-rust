@@ -10,6 +10,10 @@ import type { ComparisonDto, ComparisonRequest } from "../bindings.specta";
 import type { SavingsDto, SavingsRequest } from "../bindings.specta";
 import type { CashflowDto, CashflowRequest } from "../bindings.specta";
 import type {
+  ActivitySummaryDto,
+  ActivitySummaryRequest,
+} from "../bindings.specta";
+import type {
   BenchmarkComparisonDto,
   BenchmarkComparisonRequest,
   BenchmarkDto,
@@ -524,6 +528,14 @@ export async function deleteScenario(
 ): Promise<ScenarioListDto> {
   if (isDesktop()) return desktop.scenarioDelete(request);
   return post<ScenarioListDto>("/api/planning/scenarios/delete", request);
+}
+
+/** ATT-1 — Riepilogo dell'attività: ricavi, costi, incassi attesi, scadenze in arrivo e andamento. */
+export async function runActivitySummary(
+  request: ActivitySummaryRequest,
+): Promise<ActivitySummaryDto> {
+  if (isDesktop()) return desktop.activitySummary(request);
+  return post<ActivitySummaryDto>("/api/activity/summary", request);
 }
 
 /**
