@@ -68,6 +68,10 @@ export const commands = {
 	// ATT-2 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
 	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
 	activityDocuments: (request: DocumentsRequest, options?: InvokeOptions) => __TAURI_INVOKE<DocumentOverviewDto>("activity_documents", { request }, options),
+	// ATT-3 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	activityCounterparties: (request: DocumentsRequest, options?: InvokeOptions) => __TAURI_INVOKE<CounterpartiesOverviewDto>("activity_counterparties", { request }, options),
+	activityCustomerCreate: (request: CreateCustomerRequest, options?: InvokeOptions) => __TAURI_INVOKE<CreateCustomerResponse>("activity_customer_create", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -4093,6 +4097,59 @@ export type DocumentOverviewDto = {
 	rule: string,
 	missing: string[],
 	empty: boolean,
+};
+
+/** ATT-3 — Registro clienti e fornitori: totali, righe, mese, regola e `missing`. */
+export type CounterpartiesOverviewDto = {
+	as_of: string,
+	base: string,
+	totals: DocumentTotalsDto,
+	activity_totals: DocumentTotalsDto,
+	suppliers: DocumentTotalsDto,
+	rows: CounterpartyRowDto[],
+	month: DocumentMonthTotalsDto,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+	count_customers: number,
+	count_with_documents: number,
+	count_with_open: number,
+	count_overdue: number,
+};
+
+/** ATT-3 — Una riga del registro controparti (cliente in anagrafica). */
+export type CounterpartyRowDto = {
+	id: string,
+	/** «customer» | «supplier» (in v1 solo «customer»). */
+	kind: string,
+	name: string,
+	count: number,
+	count_paid: number,
+	count_open: number,
+	count_overdue: number,
+	issued: MoneyDto,
+	paid: MoneyDto,
+	outstanding: MoneyDto,
+	overdue: MoneyDto,
+	due_30: MoneyDto,
+	beyond_30: MoneyDto,
+	/** Quota del residuo totale del lato, stringa decimale a 2 cifre («34.97»); assente se il residuo totale è zero. */
+	share_outstanding: string | null,
+	last_issued: string | null,
+	max_days_overdue: number,
+	activity: boolean,
+	history: DocumentLineDto[],
+};
+
+/** ATT-3 — Richiesta di creazione di un cliente (nome-solo, v1). */
+export type CreateCustomerRequest = {
+	name: string,
+};
+
+/** ATT-3 — Risposta alla creazione di un cliente: l'id assegnato. */
+export type CreateCustomerResponse = {
+	id: string,
+	name: string,
 };
 
 export type RebalanceTargetInput = {

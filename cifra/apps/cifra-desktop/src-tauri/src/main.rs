@@ -12,7 +12,9 @@ use cifra_api::{
     BenchmarkComparisonRequest, BenchmarkDto, BenchmarkImportRequest, BenchmarkYahooRequest,
     BondLadderConfigDto, BondLadderDto, BondLadderPlanDto, BondLadderPlanRequest,
     BondLadderRequest, CashflowDto, CashflowRequest, CategoryRuleDto, ConversionInputDto,
-    ConversionOutcomeDto, CostsDto, CostsRequest, CreditsDto, CreditsRequest, CurrencyStateDto, DebtsDto, DebtsRequest,
+    ConversionOutcomeDto, CounterpartiesOverviewDto, CostsDto, CostsRequest,
+    CreateCustomerRequest, CreateCustomerResponse, CreditsDto, CreditsRequest,
+    CurrencyStateDto, DebtsDto, DebtsRequest,
     DecumulationDto, DecumulationRequest,
     DemoBundle, DocumentOverviewDto, DocumentsRequest, EnvelopeDeleteRequest, EnvelopeSaveRequest, EnvelopesDto, EnvelopesRequest,
     EvolutionDto, EvolutionRequest, ExportFileDto, FireMonteCarloDto, FireMonteCarloRequest,
@@ -1031,6 +1033,41 @@ fn activity_documents(
     let api = guard.as_ref().ok_or("sessione non sbloccata")?;
     api.activity_documents(&request)
         .map_err(|error| error.to_string())
+}
+
+/// ATT-3 — Registro delle controparti (sola lettura aggregata).
+#[tauri::command]
+#[specta::specta]
+fn activity_counterparties(
+    request: DocumentsRequest,
+    session: State<'_, Session>,
+) -> Result<CounterpartiesOverviewDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.activity_counterparties(&request)
+        .map_err(|error| error.to_string())
+}
+
+/// ATT-3 — Creazione di un cliente (nome-solo, v1).
+#[tauri::command]
+#[specta::specta]
+fn activity_customer_create(
+    request: CreateCustomerRequest,
+    session: State<'_, Session>,
+) -> Result<CreateCustomerResponse, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let created = api
+        .create_customer(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(created)
 }
 
 /// PIA-9 — Salva uno scenario «e se…» (inserimento o modifica).
@@ -2501,6 +2538,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             scenario_delete,
             activity_summary,
             activity_documents,
+            activity_counterparties,
+            activity_customer_create,
             annual_tax,
             realized,
             sell_simulator,

@@ -4850,6 +4850,64 @@ pub struct DocumentOverviewDto {
     pub empty: bool,
 }
 
+/// ATT-3 — Registro clienti e fornitori: totali, righe, mese, regola e `missing`.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct CounterpartiesOverviewDto {
+    pub as_of: String,
+    pub base: String,
+    pub totals: DocumentTotalsDto,
+    pub activity_totals: DocumentTotalsDto,
+    pub suppliers: DocumentTotalsDto,
+    pub rows: Vec<CounterpartyRowDto>,
+    pub month: DocumentMonthTotalsDto,
+    pub rule: String,
+    pub missing: Vec<String>,
+    pub empty: bool,
+    pub count_customers: u32,
+    pub count_with_documents: u32,
+    pub count_with_open: u32,
+    pub count_overdue: u32,
+}
+
+/// ATT-3 — Una riga del registro controparti (cliente in anagrafica).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct CounterpartyRowDto {
+    pub id: String,
+    /// «customer» | «supplier» (in v1 solo «customer»).
+    pub kind: String,
+    pub name: String,
+    pub count: u32,
+    pub count_paid: u32,
+    pub count_open: u32,
+    pub count_overdue: u32,
+    pub issued: MoneyDto,
+    pub paid: MoneyDto,
+    pub outstanding: MoneyDto,
+    pub overdue: MoneyDto,
+    pub due_30: MoneyDto,
+    pub beyond_30: MoneyDto,
+    /// Quota del residuo totale del lato, stringa decimale a 2 cifre
+    /// («34.97»); assente se il residuo totale è zero.
+    pub share_outstanding: Option<String>,
+    pub last_issued: Option<String>,
+    pub max_days_overdue: i64,
+    pub activity: bool,
+    pub history: Vec<DocumentLineDto>,
+}
+
+/// ATT-3 — Richiesta di creazione di un cliente (nome-solo, v1).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct CreateCustomerRequest {
+    pub name: String,
+}
+
+/// ATT-3 — Risposta alla creazione di un cliente: l'id assegnato.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct CreateCustomerResponse {
+    pub id: String,
+    pub name: String,
+}
+
 /// PIA-8 — Aggiustamento annuo in ingresso per il Monte Carlo FIRE
 /// (E6): importi firmati in testo, anno 1-based (1 = primo anno).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -13810,6 +13868,56 @@ impl Api {
         Ok(documents_overview_dto(&overview, as_of, self.base))
     }
 
+    /// ATT-3 — Registro delle controparti alla data di riferimento.
+    pub fn activity_counterparties(
+        &self,
+        request: &DocumentsRequest,
+    ) -> Result<CounterpartiesOverviewDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let overview = engine::counterparties_overview(&self.store, as_of, self.base)?;
+        Ok(counterparties_overview_dto(&overview, as_of, self.base))
+    }
+
+    /// ATT-3 — Creazione di un cliente (nome-solo, v1). Rifiuta i duplicati
+    /// senza distinzione tra maiuscole e minuscole: `customer.name` è
+    /// `UNIQUE` senza `COLLATE NOCASE` e `ensure_customer` confronta in
+    /// BINARY, quindi il controllo vive qui finché Riccardo non approva la
+    /// sanatoria con ricreazione della tabella (E6).
+    pub fn create_customer(
+        &mut self,
+        request: &CreateCustomerRequest,
+    ) -> Result<CreateCustomerResponse, ApiError> {
+        self.snapshot_command(|api| api.create_customer_inner(request))
+    }
+
+    fn create_customer_inner(
+        &mut self,
+        request: &CreateCustomerRequest,
+    ) -> Result<CreateCustomerResponse, ApiError> {
+        let name = request.name.trim();
+        if name.is_empty() {
+            return Err(ApiError::Invalid(
+                "il nome del cliente è obbligatorio".into(),
+            ));
+        }
+        let lowered = name.to_lowercase();
+        if self
+            .store
+            .customers()?
+            .iter()
+            .any(|customer| customer.name.to_lowercase() == lowered)
+        {
+            return Err(ApiError::Conflict(format!(
+                "esiste già un cliente «{name}»"
+            )));
+        }
+        let id = self.store.ensure_customer(name)?;
+        Ok(CreateCustomerResponse {
+            id: id.to_string(),
+            name: name.to_string(),
+        })
+    }
+
     pub fn analysis(&self, period: Period) -> Result<AnalysisDto, ApiError> {
         let statement = engine::income_statement(&self.store, period, self.base)?;
         let monthly = engine::monthly_flows(&self.store, period.end, 12, self.base)?;
@@ -17607,6 +17715,32 @@ fn document_totals_dto(totals: &engine::DocumentTotals) -> DocumentTotalsDto {
     }
 }
 
+fn document_line_dto(line: &engine::DocumentLine) -> DocumentLineDto {
+    DocumentLineDto {
+        id: line.id.to_string(),
+        number: line.number.clone(),
+        customer: line.customer.clone(),
+        description: line.description.clone(),
+        issued_on: format_date(line.issued_on),
+        due_on: format_date(line.due_on),
+        amount: MoneyDto::from(&line.amount),
+        paid_on: line.paid_on.map(format_date),
+        status: match line.status {
+            engine::DocumentStatus::Open => "open",
+            engine::DocumentStatus::Overdue => "overdue",
+            engine::DocumentStatus::Paid => "paid",
+        }
+        .into(),
+        overdue: line.overdue,
+        days_overdue: line.days_overdue,
+        paid_amount: MoneyDto::from(&line.paid_amount),
+        residual: MoneyDto::from(&line.residual),
+        category_id: line.category_id.to_string(),
+        activity: line.activity,
+        entry_id: line.entry_id.map(|id| id.to_string()),
+    }
+}
+
 fn documents_overview_dto(
     overview: &engine::DocumentOverview,
     as_of: NaiveDate,
@@ -17618,31 +17752,60 @@ fn documents_overview_dto(
         base: base.code().to_string(),
         totals: document_totals_dto(&overview.totals),
         activity_totals: document_totals_dto(&overview.activity_totals),
-        lines: overview
-            .lines
+        lines: overview.lines.iter().map(document_line_dto).collect(),
+        month: DocumentMonthTotalsDto {
+            month: format_date(overview.month.month),
+            issued: MoneyDto::from(&overview.month.issued),
+            issued_count: overview.month.issued_count,
+            collected: MoneyDto::from(&overview.month.collected),
+            collected_count: overview.month.collected_count,
+        },
+        rule: overview.rule.to_string(),
+        missing: overview.missing.clone(),
+        empty: overview.empty,
+    }
+}
+
+fn counterparties_overview_dto(
+    overview: &engine::CounterpartiesOverview,
+    as_of: NaiveDate,
+    base: Currency,
+) -> CounterpartiesOverviewDto {
+    let _ = base;
+    CounterpartiesOverviewDto {
+        as_of: format_date(as_of),
+        base: base.code().to_string(),
+        totals: document_totals_dto(&overview.totals),
+        activity_totals: document_totals_dto(&overview.activity_totals),
+        suppliers: document_totals_dto(&overview.suppliers),
+        rows: overview
+            .rows
             .iter()
-            .map(|line| DocumentLineDto {
-                id: line.id.to_string(),
-                number: line.number.clone(),
-                customer: line.customer.clone(),
-                description: line.description.clone(),
-                issued_on: format_date(line.issued_on),
-                due_on: format_date(line.due_on),
-                amount: MoneyDto::from(&line.amount),
-                paid_on: line.paid_on.map(format_date),
-                status: match line.status {
-                    engine::DocumentStatus::Open => "open",
-                    engine::DocumentStatus::Overdue => "overdue",
-                    engine::DocumentStatus::Paid => "paid",
+            .map(|row| CounterpartyRowDto {
+                id: row.id.to_string(),
+                kind: match row.kind {
+                    engine::CounterpartyKind::Customer => "customer",
+                    engine::CounterpartyKind::Supplier => "supplier",
                 }
                 .into(),
-                overdue: line.overdue,
-                days_overdue: line.days_overdue,
-                paid_amount: MoneyDto::from(&line.paid_amount),
-                residual: MoneyDto::from(&line.residual),
-                category_id: line.category_id.to_string(),
-                activity: line.activity,
-                entry_id: line.entry_id.map(|id| id.to_string()),
+                name: row.name.clone(),
+                count: row.count,
+                count_paid: row.count_paid,
+                count_open: row.count_open,
+                count_overdue: row.count_overdue,
+                issued: MoneyDto::from(&row.issued),
+                paid: MoneyDto::from(&row.paid),
+                outstanding: MoneyDto::from(&row.outstanding),
+                overdue: MoneyDto::from(&row.overdue),
+                due_30: MoneyDto::from(&row.due_30),
+                beyond_30: MoneyDto::from(&row.beyond_30),
+                // Quota con esattamente 2 decimali («0.00», non «0»):
+                // `Decimal::to_string` non garantisce la scala per lo zero.
+                share_outstanding: row.share_outstanding.map(|share| format!("{share:.2}")),
+                last_issued: row.last_issued.map(format_date),
+                max_days_overdue: row.max_days_overdue,
+                activity: row.activity,
+                history: row.history.iter().map(document_line_dto).collect(),
             })
             .collect(),
         month: DocumentMonthTotalsDto {
@@ -17655,6 +17818,10 @@ fn documents_overview_dto(
         rule: overview.rule.to_string(),
         missing: overview.missing.clone(),
         empty: overview.empty,
+        count_customers: overview.count_customers,
+        count_with_documents: overview.count_with_documents,
+        count_with_open: overview.count_with_open,
+        count_overdue: overview.count_overdue,
     }
 }
 
@@ -28255,6 +28422,145 @@ mod rebalance_api_tests {
             .missing
             .iter()
             .any(|line| line.contains("Nessun documento emesso")));
+    }
+
+    /// ATT-3 — Golden A §15.3 via API (stessa lista di `documents_api()`,
+    /// più il cliente senza documenti «Studio Neri» creato via API).
+    #[test]
+    fn counterparties_overview_matches_golden_a_via_api() {
+        let mut api = documents_api();
+        let neri = api
+            .create_customer(&CreateCustomerRequest {
+                name: "Studio Neri".into(),
+            })
+            .unwrap();
+        assert_eq!(neri.name, "Studio Neri");
+        let report = api
+            .activity_counterparties(&DocumentsRequest {
+                as_of: "30/11/2026".into(),
+            })
+            .unwrap();
+        assert!(!report.empty);
+        assert_eq!(report.as_of, "30/11/2026");
+        assert_eq!(report.count_customers, 6);
+        assert_eq!(report.count_with_documents, 5);
+        assert_eq!(report.count_with_open, 5);
+        assert_eq!(report.count_overdue, 1);
+        assert_eq!(report.totals.issued.minor, 919000);
+        assert_eq!(report.totals.paid.minor, 390000);
+        assert_eq!(report.totals.outstanding.minor, 529000);
+        assert_eq!(report.totals.overdue.minor, 185000);
+        assert_eq!(report.totals.due_30.minor, 246000);
+        assert_eq!(report.totals.beyond_30.minor, 98000);
+        assert_eq!(report.activity_totals.issued.minor, 869000);
+        assert_eq!(report.activity_totals.outstanding.minor, 479000);
+        assert_eq!(report.activity_totals.due_30.minor, 196000);
+        assert_eq!(report.month.issued.minor, 344000);
+        assert_eq!(report.month.collected.minor, 240000);
+        assert_eq!(report.suppliers.issued.minor, 0);
+        assert_eq!(report.suppliers.outstanding.minor, 0);
+        assert_eq!(report.rows.len(), 6);
+        let rossi = report
+            .rows
+            .iter()
+            .find(|row| row.name == "Rossi Costruzioni")
+            .expect("riga Rossi");
+        assert_eq!(rossi.kind, "customer");
+        assert_eq!(rossi.count, 3);
+        assert_eq!(rossi.count_paid, 2);
+        assert_eq!(rossi.count_open, 1);
+        assert_eq!(rossi.count_overdue, 1);
+        assert_eq!(rossi.issued.minor, 575000);
+        assert_eq!(rossi.paid.minor, 390000);
+        assert_eq!(rossi.outstanding.minor, 185000);
+        assert_eq!(rossi.overdue.minor, 185000);
+        assert_eq!(rossi.share_outstanding.as_deref(), Some("34.97"));
+        assert_eq!(rossi.last_issued.as_deref(), Some("20/10/2026"));
+        assert_eq!(rossi.max_days_overdue, 5);
+        assert!(rossi.activity);
+        assert_eq!(rossi.history.len(), 3);
+        let neri_row = report
+            .rows
+            .iter()
+            .find(|row| row.id == neri.id)
+            .expect("riga Neri");
+        assert_eq!(neri_row.name, "Studio Neri");
+        assert_eq!(neri_row.count, 0);
+        assert_eq!(neri_row.outstanding.minor, 0);
+        assert_eq!(neri_row.share_outstanding.as_deref(), Some("0.00"));
+        assert_eq!(neri_row.last_issued, None);
+        assert!(neri_row.history.is_empty());
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessun fornitore registrato")));
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessuna fattura ricevuta")));
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Niente IVA")));
+    }
+
+    #[test]
+    fn counterparties_overview_empty_on_empty_archive() {
+        let api = empty_api();
+        let report = api
+            .activity_counterparties(&DocumentsRequest {
+                as_of: "30/11/2026".into(),
+            })
+            .unwrap();
+        assert!(report.empty);
+        assert_eq!(report.rows.len(), 0);
+        assert_eq!(report.count_customers, 0);
+        assert_eq!(report.totals.issued.minor, 0);
+        assert_eq!(report.totals.outstanding.minor, 0);
+        assert!(report
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessuna controparte in anagrafica")));
+    }
+
+    #[test]
+    fn create_customer_rejects_empty_name_and_nocase_duplicates() {
+        let mut api = empty_api();
+        assert!(api
+            .create_customer(&CreateCustomerRequest { name: "   ".into() })
+            .is_err());
+        let first = api
+            .create_customer(&CreateCustomerRequest {
+                name: "Rossi Costruzioni".into(),
+            })
+            .unwrap();
+        assert_eq!(first.name, "Rossi Costruzioni");
+        // Duplicato senza distinzione tra maiuscole e minuscole (E6).
+        assert!(api
+            .create_customer(&CreateCustomerRequest {
+                name: "rossi costruzioni".into(),
+            })
+            .is_err());
+        assert!(api
+            .create_customer(&CreateCustomerRequest {
+                name: "  Rossi Costruzioni  ".into(),
+            })
+            .is_err());
+        // Nome con spazi rifilato.
+        let second = api
+            .create_customer(&CreateCustomerRequest {
+                name: "  Studio Neri ".into(),
+            })
+            .unwrap();
+        assert_eq!(second.name, "Studio Neri");
+        assert_ne!(first.id, second.id);
+        let report = api
+            .activity_counterparties(&DocumentsRequest {
+                as_of: "30/11/2026".into(),
+            })
+            .unwrap();
+        assert_eq!(report.count_customers, 2);
+        assert_eq!(report.rows.len(), 2);
     }
 
     #[test]

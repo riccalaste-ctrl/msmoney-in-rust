@@ -14,6 +14,9 @@ import type {
   ActivitySummaryRequest,
 } from "../bindings.specta";
 import type {
+  CounterpartiesOverviewDto,
+  CreateCustomerRequest,
+  CreateCustomerResponse,
   DocumentOverviewDto,
   DocumentsRequest,
 } from "../bindings.specta";
@@ -548,6 +551,22 @@ export async function runDocumentsOverview(
 ): Promise<DocumentOverviewDto> {
   if (isDesktop()) return desktop.activityDocuments(request);
   return post<DocumentOverviewDto>("/api/activity/documents", request);
+}
+
+/** ATT-3 — Registro delle controparti: totali, righe, mese, regola e `missing`. */
+export async function runCounterpartiesOverview(
+  request: DocumentsRequest,
+): Promise<CounterpartiesOverviewDto> {
+  if (isDesktop()) return desktop.activityCounterparties(request);
+  return post<CounterpartiesOverviewDto>("/api/activity/counterparties", request);
+}
+
+/** ATT-3 — Creazione di un cliente (nome-solo, v1). */
+export async function createCustomer(
+  request: CreateCustomerRequest,
+): Promise<CreateCustomerResponse> {
+  if (isDesktop()) return desktop.activityCustomerCreate(request);
+  return post<CreateCustomerResponse>("/api/activity/customers/create", request);
 }
 
 /**
