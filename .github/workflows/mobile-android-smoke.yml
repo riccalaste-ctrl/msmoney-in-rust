@@ -1,0 +1,98 @@
+# Cifra Mobile — prova di avvio su emulatore Android
+#
+# Costruisce l'APK debug x86_64, lo installa su un emulatore Android 34 del
+# runner GitHub, lo avvia e verifica che il processo resti vivo. Salva uno
+# screenshot come artefatto. Non pubblica nulla: Gate M5-06 resta aperto.
+name: Cifra Mobile — prova su emulatore Android
+
+on:
+  push:
+    branches: [mobile]
+  workflow_dispatch:
+
+concurrency:
+  group: android-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  emulator:
+    name: Installa e avvia l'APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch mobile
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK e NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "platforms;android-34" "build-tools;34.0.0" \
+            "ndk;27.0.12077973"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - name: Rust con il target x86_64 Android
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+
+      - name: Installa Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installa tauri-cli 2.13.0
+        run: cargo install tauri-cli --version "=2.13.0" --locked
+
+      - name: Dipendenze front-end (desktop)
+        working-directory: cifra/apps/cifra-desktop
+        run: bun install --frozen-lockfile
+
+      - name: Compila il front-end in cifra-mobile/dist
+        working-directory: cifra/apps/cifra-mobile
+        run: bun run build
+
+      - name: Build APK debug x86_64
+        working-directory: cifra/apps/cifra-mobile
+        run: cargo tauri android build --apk --debug --target x86_64
+
+      - name: Abilita KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Installa, avvia e controlla l'app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            APK="$(find cifra/apps/cifra-mobile/src-tauri/gen/android -type f -name '*.apk' | head -n 1)"
+            echo "APK: $APK"
+            test -n "$APK"
+            adb install -r "$APK"
+            adb shell monkey -p it.cifra.mobile -c android.intent.category.LAUNCHER 1
+            sleep 25
+            PID="$(adb shell pidof it.cifra.mobile | tr -d '\r')"
+            echo "PID: $PID"
+            test -n "$PID"
+            adb exec-out screencap -p > "$RUNNER_TEMP/cifra-android.png"
+
+      - name: Pubblica lo screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: cifra-android-avvio
+          path: ${{ runner.temp }}/cifra-android.png
+          if-no-files-found: error
+          retention-days: 7
