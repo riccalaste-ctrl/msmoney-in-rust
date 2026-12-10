@@ -74,6 +74,7 @@ export const screenStories = [
   "schermate--spese-detraibili",
   "schermate--prova-sulla-storia",
   "schermate--cambi",
+  "schermate--rete",
   "schermate--impostazioni",
 ] as const;
 

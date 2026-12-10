@@ -21,21 +21,22 @@ use cifra_api::{
     ImportMappingDto, IncomeOverviewRequest, InsightSettingsDto, InsightSilenceRequest,
     InsightsRequest, InvoicePayDto, LedgerSelectionRequest, LifeEventDeleteRequest,
     LifeEventSaveRequest, LifeLineRequest, LotsRequest, MifidAdequacyRequest, MifidBankHistoryDto,
-    MifidReportRequest, MonteCarloRequest, MortgageSimulatorRequest, NewAccountDto, NewInvoiceDto,
-    NewTransaction, PassiveIncomeRequest, PasswordChangeRequest, PayeeMergeRequest, PayeesRequest,
-    PensionRequest, PerformanceRequest, PolicyDeleteRequest, PolicySaveRequest,
-    PortfolioRegisterRequest, PriceImportRequest, PriceInputDto, PrivacyModeRequest,
-    ProfileHistoryRequest, ProfileRequest, PropertyAnalysisRequest, PropertyConfigDto,
-    PropertyPortfolioRequest, RealizedRequest, RebalanceRequest, RebalanceTargetsSetRequest,
-    ReconciliationRequest, ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest,
-    RiskRequest, RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest,
-    ScenarioCompareRequest, ScenarioDeleteRequest, ScenarioSaveRequest, ScheduleDeleteRequest,
-    ScheduleRequest, ScheduleSetRequest, SearchRequest, SecurityCardRequest,
-    SecurityOperationInput, SecurityOperationsRequest, SecurityVault, SellSimulatorRequest,
-    SetDeductibleTagRequest, TaxDeadlinesRequest, TaxRulesRequest, TransferExportRequest,
-    TransferFileRequest, TransferRequest, UpdateTransaction, VaultDeleteRequest,
-    VaultDownloadRequest, VaultRequest, VaultSaveRequest, VehiclesRequest, VerifyPasswordRequest,
-    YahooPriceImportRequest, YahooSeriesRequest,
+    MifidReportRequest, MonteCarloRequest, MortgageSimulatorRequest, NetworkConsentRequest,
+    NetworkRequest, NewAccountDto, NewInvoiceDto, NewTransaction, PassiveIncomeRequest,
+    PasswordChangeRequest, PayeeMergeRequest, PayeesRequest, PensionRequest, PerformanceRequest,
+    PolicyDeleteRequest, PolicySaveRequest, PortfolioRegisterRequest, PriceImportRequest,
+    PriceInputDto, PrivacyModeRequest, ProfileHistoryRequest, ProfileRequest,
+    PropertyAnalysisRequest, PropertyConfigDto, PropertyPortfolioRequest, RealizedRequest,
+    RebalanceRequest, RebalanceTargetsSetRequest, ReconciliationRequest,
+    ReconciliationUpdateRequest, RecoveryUnlockRequest, ReportExportRequest, RiskRequest,
+    RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest, ScenarioCompareRequest,
+    ScenarioDeleteRequest, ScenarioSaveRequest, ScheduleDeleteRequest, ScheduleRequest,
+    ScheduleSetRequest, SearchRequest, SecurityCardRequest, SecurityOperationInput,
+    SecurityOperationsRequest, SecurityVault, SellSimulatorRequest, SetDeductibleTagRequest,
+    TaxDeadlinesRequest, TaxRulesRequest, TransferExportRequest, TransferFileRequest,
+    TransferRequest, UpdateTransaction, VaultDeleteRequest, VaultDownloadRequest, VaultRequest,
+    VaultSaveRequest, VehiclesRequest, VerifyPasswordRequest, YahooPriceImportRequest,
+    YahooSeriesRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -2788,6 +2789,64 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                     }
                     respond_json(&mut stream, 200, &report)
                 }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/settings/network") => {
+            let request: NetworkRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.network(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/settings/network/consent") => {
+            let request: NetworkConsentRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.set_network_consent(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
                 Err(error) => respond_error(&mut stream, error),
             }
         }

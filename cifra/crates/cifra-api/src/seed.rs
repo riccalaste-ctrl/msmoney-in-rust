@@ -33,6 +33,14 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
         Currency::EUR,
         opening,
     );
+    // Un conto titoli in dollari: la posizione estera ha il suo conto, con la
+    // sua valuta, come vuole la regola delle operazioni.
+    let broker_usa = Account::new(
+        AccountKind::SecurityHolding,
+        "Conto titoli USA",
+        Currency::USD,
+        opening,
+    );
     let mortgage = Account::new(AccountKind::Liability, "Mutuo casa", Currency::EUR, opening);
     let equity = Account::new(
         AccountKind::Equity,
@@ -43,7 +51,15 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
     let expenses = Account::new(AccountKind::Expense, "Spese", Currency::EUR, opening);
     let income = Account::new(AccountKind::Income, "Entrate", Currency::EUR, opening);
     for account in [
-        &checking, &savings, &cash, &broker, &mortgage, &equity, &expenses, &income,
+        &checking,
+        &savings,
+        &cash,
+        &broker,
+        &broker_usa,
+        &mortgage,
+        &equity,
+        &expenses,
+        &income,
     ] {
         store.insert_account(account)?;
     }
@@ -312,8 +328,40 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
     bond.region = Some("Italia".into());
     bond.sector = Some("Governativo".into());
     bond.issuer = Some("Repubblica Italiana".into());
+    // Una posizione in dollari, comprata prima dell'anno del tasso: serve a
+    // mostrare l'effetto cambio vero e una copertura calcolata, non zeri.
+    let mut usa = Security::new("ETF globale USA", SecurityKind::Etf, Currency::USD);
+    usa.ticker = Some("USDEMO".into());
+    usa.asset_class = Some("Azioni".into());
+    usa.region = Some("Nord America".into());
+    usa.issuer = Some("Società USA dimostrativa".into());
+    usa.ter = Some(Decimal::new(7, 4));
     store.insert_security(&etf)?;
     store.insert_security(&bond)?;
+    store.insert_security(&usa)?;
+    store.replace_security_exposures(
+        usa.id,
+        &[
+            (
+                ExposureDimension::Region,
+                "Nord America",
+                Decimal::new(100, 2),
+            ),
+            (
+                ExposureDimension::Sector,
+                "Tecnologia",
+                Decimal::new(100, 2),
+            ),
+        ]
+        .into_iter()
+        .map(|(dimension, label, weight)| SecurityExposure {
+            security_id: usa.id,
+            dimension,
+            label: label.into(),
+            weight,
+        })
+        .collect::<Vec<_>>(),
+    )?;
     store.replace_security_exposures(
         etf.id,
         &[
@@ -355,6 +403,14 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
     );
     first_lot.fees = Money::from_minor(190, Currency::EUR);
     store.insert_lot(&first_lot)?;
+    store.insert_lot(&cifra_domain::Lot::new(
+        usa.id,
+        broker_usa.id,
+        Decimal::from(40),
+        Decimal::new(9250, 2),
+        Currency::USD,
+        opening,
+    ))?;
     store.insert_lot(&cifra_domain::Lot::new(
         etf.id,
         broker.id,
@@ -425,6 +481,14 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
             on,
             value: Decimal::new(9810 + i64::from(month % 4) * 15, 2),
             currency: Currency::EUR,
+            source: "demo".into(),
+            fetched_at: None,
+        })?;
+        store.upsert_price(&cifra_domain::PricePoint {
+            security_id: usa.id,
+            on,
+            value: Decimal::new(9450 + i64::from(month) * 40, 2),
+            currency: Currency::USD,
             source: "demo".into(),
             fetched_at: None,
         })?;
@@ -799,6 +863,54 @@ pub fn seed_demo(store: &mut Store) -> Result<(), ApiError> {
             quote: Currency::USD,
             value: Decimal::new(10850, 4),
             source: "demo".into(),
+        })?;
+    }
+
+    // Registro delle chiamate: storia dimostrativa, marcata «Dimostrativa» in
+    // pagina. Nessuna richiesta parte da qui: sono righe scritte nello store.
+    for (at, provider, purpose, symbols, outcome, detail) in [
+        (
+            "2026-11-28T07:40:00+00:00",
+            "Yahoo Finance",
+            "fx",
+            "EURUSD=X",
+            "denied",
+            "consenso di rete assente: nessuna richiesta effettuata",
+        ),
+        (
+            "2026-11-27T18:05:00+00:00",
+            "Yahoo Finance",
+            "quotes",
+            "WORLD, USDEMO",
+            "cached",
+            "prezzi dimostrativi già in archivio, nessuna chiamata nuova",
+        ),
+        (
+            "2026-11-20T09:12:00+00:00",
+            "Yahoo Finance",
+            "benchmark",
+            "S&P 500",
+            "ok",
+            "serie giornaliera di 10 anni, 2.518 barre",
+        ),
+        (
+            "2026-11-18T16:30:00+00:00",
+            "MEF, Yahoo Finance, Borsa Italiana",
+            "ladder",
+            "BTP",
+            "error",
+            "provider non raggiungibile: nessun prezzo importato",
+        ),
+    ] {
+        store.insert_network_call(&cifra_store::NetworkCallRow {
+            id: uuid::Uuid::now_v7().to_string(),
+            at: at.into(),
+            provider: provider.into(),
+            purpose: purpose.into(),
+            symbols: symbols.into(),
+            outcome: outcome.into(),
+            detail: detail.into(),
+            origin: "demo".into(),
         })?;
     }
 

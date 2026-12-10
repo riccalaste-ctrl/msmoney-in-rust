@@ -35,6 +35,7 @@ mod inflation;
 mod insurance;
 mod lifeline;
 pub mod migration;
+mod network;
 mod overview;
 mod planning;
 mod profile;
@@ -53,6 +54,7 @@ pub use entries::{EntryFilter, PostingDetail};
 pub use migration::{
     dry_run as dry_run_legacy_migration, migrate as migrate_legacy, MigrationReport,
 };
+pub use network::NetworkCallRow;
 pub use overview::OverviewFact;
 pub use profile::InvestorProfileResponse;
 pub use schema::SCHEMA_VERSION;
@@ -1201,6 +1203,8 @@ mod tests {
                 .conn
                 .execute("DROP TABLE entry_deductible_tag", [])
                 .unwrap();
+            // v23: registro delle chiamate di rete (IMP-4).
+            store.conn.execute("DROP TABLE network_call", []).unwrap();
             for column in ["asset_class", "region", "sector", "issuer"] {
                 store
                     .conn

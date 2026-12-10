@@ -8364,6 +8364,15 @@ impl Api {
         to: &str,
         base_url: &str,
     ) -> Result<FxHistoryResultDto, ApiError> {
+        if !consent {
+            self.record_network_call(
+                "Yahoo Finance",
+                "fx",
+                "cambio storico",
+                "denied",
+                "consenso di rete assente: nessuna richiesta effettuata",
+            );
+        }
         self.snapshot_command(|api| api.fetch_yahoo_rates_from_inner(consent, from, to, base_url))
     }
 
@@ -8407,6 +8416,7 @@ impl Api {
             ));
         }
         let provider = self.yahoo_provider(base_url);
+        let mut requested: Vec<String> = Vec::new();
         let mut points = Vec::new();
         let mut cache_status = "hit";
         let mut cache_age_seconds = None;
@@ -8414,6 +8424,7 @@ impl Api {
         let mut fetched_at = chrono::Utc::now().to_rfc3339();
         for quote in currencies {
             let symbol = market::yahoo_fx_symbol(self.base, quote);
+            requested.push(symbol.clone());
             let series = provider
                 .series_between(&symbol, from, to, "1d")
                 .map_err(|error| map_yahoo_error(error, &symbol))?;
@@ -8443,6 +8454,21 @@ impl Api {
         }
         let count = self.store.upsert_fx_many(&points)? as u32;
         self.store.meta_set("last_fx_fetch", &fetched_at)?;
+        self.record_network_call(
+            "Yahoo Finance",
+            "fx",
+            &requested.join(", "),
+            if cache_status == "hit" {
+                "cached"
+            } else {
+                "ok"
+            },
+            &format!(
+                "storico cambi dal {} al {}, {count} punti",
+                format_date(from),
+                format_date(to)
+            ),
+        );
         Ok(FxHistoryResultDto {
             source: market::YAHOO_SERIES_SOURCE.into(),
             from: format_date(from),
@@ -8468,6 +8494,13 @@ impl Api {
         base_url: &str,
     ) -> Result<YahooSeriesDto, ApiError> {
         if !request.consent {
+            self.record_network_call(
+                "Yahoo Finance",
+                "quotes",
+                &request.symbol,
+                "denied",
+                "consenso di rete assente: nessuna richiesta effettuata",
+            );
             return Err(ApiError::Conflict(
                 "consenso di rete assente: nessuna richiesta effettuata".into(),
             ));
@@ -13270,6 +13303,13 @@ impl Api {
         request: &BondLadderPlanRequest,
     ) -> Result<BondLadderPlanDto, ApiError> {
         if !request.consent {
+            self.record_network_call(
+                "MEF, Yahoo Finance, Borsa Italiana",
+                "ladder",
+                "BTP",
+                "denied",
+                "serve il consenso esplicito per contattare i provider",
+            );
             return Err(ApiError::Conflict(
                 "serve il consenso esplicito per contattare MEF, Yahoo Finance e Borsa Italiana"
                     .into(),
@@ -13599,6 +13639,13 @@ impl Api {
         base_url: &str,
     ) -> Result<BenchmarkDto, ApiError> {
         if !request.consent {
+            self.record_network_call(
+                "Yahoo Finance",
+                "benchmark",
+                &request.symbol,
+                "denied",
+                "consenso di rete assente: nessuna richiesta effettuata",
+            );
             return Err(ApiError::Conflict(
                 "consenso di rete assente: nessuna richiesta effettuata".into(),
             ));
@@ -13614,6 +13661,13 @@ impl Api {
         let series = provider
             .series(symbol, "10y", "1d")
             .map_err(|error| map_yahoo_error(error, symbol))?;
+        self.record_network_call(
+            "Yahoo Finance",
+            "benchmark",
+            symbol,
+            "ok",
+            &format!("serie giornaliera di 10 anni, {} barre", series.bars.len()),
+        );
         let Some(currency_code) = series.currency.as_deref() else {
             return Err(ApiError::Invalid(
                 "Yahoo non ha dichiarato la valuta: benchmark non importato".into(),
@@ -21615,10 +21669,407 @@ pub fn bundle_for(api: &Api, as_of: NaiveDate) -> Result<DemoBundle, ApiError> {
 
 #[cfg(test)]
 mod backtest_tests;
+// ─── IMP-4 «Rete e provider» ───────────────────────────────────────────────
+
+/// Quante righe di registro l'API legge prima di passarle al motore.
+const NETWORK_SCAN_LIMIT: u32 = 500;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct NetworkRequest {
+    pub as_of: String,
+    /// Giorni indietro dall'ultima chiamata; `0` = tutto.
+    pub days: u32,
+    /// `all` oppure `ok`/`cached`/`denied`/`error`.
+    pub outcome: String,
+    pub search: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct NetworkConsentRequest {
+    pub as_of: String,
+    /// `quotes`, `fx`, `benchmark`, `ladder`.
+    pub purpose: String,
+    pub allowed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct NetworkConsentDto {
+    pub purpose: String,
+    pub label: String,
+    pub allowed: bool,
+    pub effect: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct NetworkSymbolDto {
+    pub symbol: String,
+    pub provider: String,
+    pub purpose: String,
+    pub purpose_label: String,
+    pub reason: String,
+    pub state: String,
+    pub state_label: String,
+    pub covered: bool,
+    pub blocked: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct NetworkCallDto {
+    pub date: String,
+    pub time: String,
+    pub provider: String,
+    pub purpose: String,
+    pub purpose_label: String,
+    pub symbols: String,
+    pub outcome: String,
+    pub outcome_label: String,
+    pub detail: String,
+    pub origin: String,
+    pub origin_label: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct NetworkTotalsDto {
+    pub calls: u32,
+    pub ok: u32,
+    pub cached: u32,
+    pub denied: u32,
+    pub errors: u32,
+    pub days: u32,
+    pub symbols: u32,
+    pub available: u32,
+    pub blocked: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct NetworkDto {
+    pub base: String,
+    pub consents: Vec<NetworkConsentDto>,
+    pub symbols: Vec<NetworkSymbolDto>,
+    pub calls: Vec<NetworkCallDto>,
+    pub totals: NetworkTotalsDto,
+    pub empty: bool,
+    pub filtered_empty: bool,
+    pub truncated: bool,
+    pub first_day: Option<String>,
+    pub last_day: Option<String>,
+    pub missing: Vec<String>,
+    pub rule: String,
+    pub policy: String,
+}
+
+/// Aggiunge un simbolo se lo scopo non lo ha già in elenco (N2).
+fn push_symbol(
+    symbols: &mut Vec<cifra_plan::SymbolInput>,
+    symbol: String,
+    purpose: &str,
+    reason: String,
+    covered: bool,
+) {
+    if symbols
+        .iter()
+        .any(|row| row.symbol == symbol && row.purpose == purpose)
+    {
+        return;
+    }
+    symbols.push(cifra_plan::SymbolInput {
+        symbol,
+        provider: "Yahoo Finance".to_string(),
+        purpose: purpose.to_string(),
+        reason,
+        covered,
+    });
+}
+
+impl Api {
+    /// Consenso salvato per uno scopo. Default: negato (N1).
+    fn network_consent_allowed(&self, purpose: &str) -> bool {
+        self.store
+            .meta_get(&format!("network_consent_{purpose}"))
+            .ok()
+            .flatten()
+            .map(|value| value == "true")
+            .unwrap_or(false)
+    }
+
+    /// Scrive una riga nel registro. Il registro non blocca mai l'azione: se
+    /// la scrittura fallisce, la chiamata va avanti e la pagina lo dirà.
+    fn record_network_call(
+        &self,
+        provider: &str,
+        purpose: &str,
+        symbols: &str,
+        outcome: &str,
+        detail: &str,
+    ) {
+        let call = cifra_store::NetworkCallRow {
+            id: uuid::Uuid::now_v7().to_string(),
+            at: chrono::Utc::now().to_rfc3339(),
+            provider: provider.to_string(),
+            purpose: purpose.to_string(),
+            symbols: symbols.to_string(),
+            outcome: outcome.to_string(),
+            detail: detail.to_string(),
+            origin: "live".to_string(),
+        };
+        let _ = self.store.insert_network_call(&call);
+    }
+
+    /// Simboli che una richiesta chiederebbe, dedotti dai dati locali (N2).
+    fn network_symbols(&self, as_of: NaiveDate) -> Result<Vec<cifra_plan::SymbolInput>, ApiError> {
+        let mut symbols: Vec<cifra_plan::SymbolInput> = Vec::new();
+        let fx = self.store.fx_rates(2_000)?;
+        let fx_recent = |base: Currency, quote: Currency| -> bool {
+            fx.iter().any(|point| {
+                point.base == base
+                    && point.quote == quote
+                    && (0..=7).contains(&(as_of - point.on).num_days())
+            })
+        };
+
+        // Solo gli strumenti ancora aperti: un titolo venduto per intero non ha
+        // un prezzo da chiedere, e chiederlo sarebbe una richiesta inutile.
+        let disposals = self.store.disposals()?;
+        let splits = self.store.lot_splits()?;
+        let transfers = self.store.lot_transfers()?;
+        let mut held: std::collections::BTreeSet<cifra_domain::SecurityId> =
+            std::collections::BTreeSet::new();
+        for lot in self.store.lots(None)? {
+            if lot.acquired_on > as_of {
+                continue;
+            }
+            if lot.qty_open_at_with_events(as_of, &disposals, &splits, &transfers)
+                > rust_decimal::Decimal::ZERO
+            {
+                held.insert(lot.security_id);
+            }
+        }
+
+        let securities = self.store.securities()?;
+        for security in &securities {
+            if !held.contains(&security.id) {
+                continue;
+            }
+            if let Some(ticker) = security
+                .ticker
+                .as_deref()
+                .map(str::trim)
+                .filter(|ticker| !ticker.is_empty())
+            {
+                let covered = self
+                    .store
+                    .latest_price(security.id)?
+                    .map(|point| (0..=7).contains(&(as_of - point.on).num_days()))
+                    .unwrap_or(false);
+                push_symbol(
+                    &mut symbols,
+                    ticker.to_string(),
+                    "quotes",
+                    format!("Prezzo di chiusura di «{}».", security.name),
+                    covered,
+                );
+            }
+            if security.currency != self.base {
+                let symbol = market::yahoo_fx_symbol(self.base, security.currency);
+                push_symbol(
+                    &mut symbols,
+                    symbol,
+                    "fx",
+                    format!(
+                        "Cambio {}→{} per valorizzare «{}».",
+                        self.base.code(),
+                        security.currency.code(),
+                        security.name
+                    ),
+                    fx_recent(self.base, security.currency),
+                );
+            }
+            if security.kind == SecurityKind::Bond {
+                if let Some(isin) = security
+                    .isin
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|isin| !isin.is_empty())
+                {
+                    push_symbol(
+                        &mut symbols,
+                        isin.to_string(),
+                        "ladder",
+                        format!("Prezzo e rendimento a scadenza di «{}».", security.name),
+                        false,
+                    );
+                }
+            }
+        }
+        for account in self.store.accounts()? {
+            if account.currency != self.base {
+                let symbol = market::yahoo_fx_symbol(self.base, account.currency);
+                push_symbol(
+                    &mut symbols,
+                    symbol,
+                    "fx",
+                    format!(
+                        "Cambio {}→{} per il conto «{}».",
+                        self.base.code(),
+                        account.currency.code(),
+                        account.name
+                    ),
+                    fx_recent(self.base, account.currency),
+                );
+            }
+        }
+        for benchmark in self.store.benchmarks()? {
+            let covered = !self.store.benchmark_points(benchmark.id)?.is_empty();
+            push_symbol(
+                &mut symbols,
+                benchmark.name.clone(),
+                "benchmark",
+                "Serie giornaliera dell'indice di confronto.".to_string(),
+                covered,
+            );
+        }
+        Ok(symbols)
+    }
+
+    /// Rete e provider: consensi, simboli che verrebbero richiesti, registro.
+    pub fn network(&self, request: &NetworkRequest) -> Result<NetworkDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let consents: Vec<cifra_plan::ConsentInput> = cifra_plan::NETWORK_PURPOSES
+            .iter()
+            .map(|(purpose, _)| cifra_plan::ConsentInput {
+                purpose: (*purpose).to_string(),
+                allowed: self.network_consent_allowed(purpose),
+            })
+            .collect();
+        let symbols = self.network_symbols(as_of)?;
+        let calls: Vec<cifra_plan::CallInput> = self
+            .store
+            .network_calls(NETWORK_SCAN_LIMIT)?
+            .into_iter()
+            .map(|call| cifra_plan::CallInput {
+                at: call.at,
+                provider: call.provider,
+                purpose: call.purpose,
+                symbols: call.symbols,
+                outcome: call.outcome,
+                detail: call.detail,
+                origin: call.origin,
+            })
+            .collect();
+        let report = cifra_plan::network_report(
+            &symbols,
+            &consents,
+            &calls,
+            &cifra_plan::NetworkQuery {
+                days: request.days,
+                outcome: request.outcome.trim().to_string(),
+                search: request.search.clone(),
+            },
+        );
+        Ok(self.network_dto(report))
+    }
+
+    fn network_dto(&self, report: cifra_plan::NetworkReport) -> NetworkDto {
+        NetworkDto {
+            base: self.base.code().to_string(),
+            consents: report
+                .consents
+                .into_iter()
+                .map(|consent| NetworkConsentDto {
+                    purpose: consent.purpose,
+                    label: consent.label,
+                    allowed: consent.allowed,
+                    effect: consent.effect,
+                })
+                .collect(),
+            symbols: report
+                .symbols
+                .into_iter()
+                .map(|symbol| NetworkSymbolDto {
+                    symbol: symbol.symbol,
+                    provider: symbol.provider,
+                    purpose: symbol.purpose,
+                    purpose_label: symbol.purpose_label,
+                    reason: symbol.reason,
+                    state: symbol.state,
+                    state_label: symbol.state_label,
+                    covered: symbol.covered,
+                    blocked: symbol.blocked,
+                })
+                .collect(),
+            calls: report
+                .calls
+                .into_iter()
+                .map(|call| NetworkCallDto {
+                    date: call.date,
+                    time: call.time,
+                    provider: call.provider,
+                    purpose: call.purpose,
+                    purpose_label: call.purpose_label,
+                    symbols: call.symbols,
+                    outcome: call.outcome,
+                    outcome_label: call.outcome_label,
+                    detail: call.detail,
+                    origin: call.origin,
+                    origin_label: call.origin_label,
+                })
+                .collect(),
+            totals: NetworkTotalsDto {
+                calls: report.totals.calls,
+                ok: report.totals.ok,
+                cached: report.totals.cached,
+                denied: report.totals.denied,
+                errors: report.totals.errors,
+                days: report.totals.days,
+                symbols: report.totals.symbols,
+                available: report.totals.available,
+                blocked: report.totals.blocked,
+            },
+            empty: report.empty,
+            filtered_empty: report.filtered_empty,
+            truncated: report.truncated,
+            first_day: report.first_day,
+            last_day: report.last_day,
+            missing: report.missing,
+            rule: report.rule,
+            policy: report.policy,
+        }
+    }
+
+    /// Cambia il consenso di uno scopo. Il consenso non fa partire niente da
+    /// solo: abilita soltanto quello che un comando chiederebbe.
+    pub fn set_network_consent(
+        &self,
+        request: &NetworkConsentRequest,
+    ) -> Result<NetworkDto, ApiError> {
+        let purpose = request.purpose.trim();
+        if !cifra_plan::NETWORK_PURPOSES
+            .iter()
+            .any(|(key, _)| *key == purpose)
+        {
+            return Err(ApiError::Invalid(format!(
+                "scopo di rete sconosciuto: {purpose}"
+            )));
+        }
+        self.store.meta_set(
+            &format!("network_consent_{purpose}"),
+            if request.allowed { "true" } else { "false" },
+        )?;
+        self.network(&NetworkRequest {
+            as_of: request.as_of.clone(),
+            days: 30,
+            outcome: "all".into(),
+            search: String::new(),
+        })
+    }
+}
+
 #[cfg(test)]
 mod currency_tests;
 #[cfg(test)]
 mod deductible_tests;
+#[cfg(test)]
+mod network_tests;
 #[cfg(test)]
 #[cfg(test)]
 mod search_tests;
@@ -22068,7 +22519,7 @@ mod tests {
         assert_eq!(report.portfolio_class, Some(4));
         assert_eq!(report.adequacy, "adequate_with_warnings");
         assert_eq!(report.as_of, "05/12/2026");
-        assert_eq!(report.instruments.len(), 2);
+        assert_eq!(report.instruments.len(), 3);
         assert!(report
             .instruments
             .iter()
@@ -22078,7 +22529,7 @@ mod tests {
             .target_allocation
             .iter()
             .any(|row| row.label == "Azioni" && row.target_weight == "50,0%"));
-        assert_eq!(report.max_theoretical_loss.as_ref().unwrap().minor, 806_220);
+        assert_eq!(report.max_theoretical_loss.as_ref().unwrap().minor, 978_257);
         assert_eq!(report.loss_capacity.minor, 1_908_615);
         assert!(report
             .reasons
@@ -23582,7 +24033,7 @@ mod tests {
         let api = demo_api();
         let as_of = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
         let portfolio = api.portfolio(as_of).unwrap();
-        assert_eq!(portfolio.positions.len(), 2);
+        assert_eq!(portfolio.positions.len(), 3);
         let sum: i64 = portfolio
             .positions
             .iter()
@@ -23697,7 +24148,7 @@ mod tests {
         let securities = api.store().securities().unwrap();
         let etf = securities
             .iter()
-            .find(|security| security.kind == SecurityKind::Etf)
+            .find(|security| security.name == "ETF globale azionario")
             .unwrap();
         let bond = securities
             .iter()
@@ -23708,7 +24159,7 @@ mod tests {
             .accounts_of_kind(AccountKind::SecurityHolding)
             .unwrap()
             .into_iter()
-            .next()
+            .find(|account| account.currency == Currency::EUR)
             .unwrap();
         let checking = api
             .store()
@@ -24754,8 +25205,8 @@ mod tests {
         assert_eq!(passive.trailing.minor, 320_000);
         assert_eq!(passive.forecast_12m.minor, 320_000);
         assert_eq!(passive.forecast_basis, "history");
-        assert_eq!(passive.yield_on_cost.as_deref(), Some("12,9%"));
-        assert_eq!(passive.current_yield.as_deref(), Some("11,9%"));
+        assert_eq!(passive.yield_on_cost.as_deref(), Some("11,3%"));
+        assert_eq!(passive.current_yield.as_deref(), Some("10,4%"));
         assert!(passive.missing_fx.is_empty());
 
         let etf = passive
@@ -24994,7 +25445,7 @@ mod tests {
             .iter()
             .any(|slice| slice.label == "Governativo"));
 
-        assert_eq!(portfolio.concentration.positions, 2);
+        assert_eq!(portfolio.concentration.positions, 3);
         let hhi = portfolio
             .concentration
             .hhi
@@ -25062,7 +25513,9 @@ mod tests {
             .iter()
             .find(|group| group.dimension == "region")
             .unwrap();
-        assert_eq!(region.method, "diretto");
+        // Il titolo in dollari conserva la sua esposizione: la ripartizione è
+        // look-through, con la parte rimasta senza area in «Non classificato».
+        assert_eq!(region.method, "look-through");
         assert!(region
             .slices
             .iter()
@@ -29064,10 +29517,10 @@ mod allocation_api_tests {
 
         assert_eq!(report.as_of, "30/11/2026");
         assert_eq!(report.base, "EUR");
-        assert_eq!(report.total_value.minor, 2_667_600);
+        assert_eq!(report.total_value.minor, 3_049_904);
         assert_eq!(report.dimensions.len(), 5);
         assert!(!report.empty);
-        assert_eq!(report.concentration.positions, 2);
+        assert_eq!(report.concentration.positions, 3);
         assert!(report.issuer_note.contains("società di gestione"));
         assert!(report.rule.contains("look-through"));
 
@@ -29240,18 +29693,18 @@ mod lots_api_tests {
 
         assert_eq!(register.as_of, "2026-11-30");
         assert_eq!(register.base, "EUR");
-        assert_eq!(register.rows.len(), 4);
+        assert_eq!(register.rows.len(), 5);
         assert_eq!(register.matching as usize, register.rows.len());
-        assert_eq!(register.open_count, 3);
+        assert_eq!(register.open_count, 4);
         assert_eq!(register.closed_count, 1);
         assert!(!register.truncated);
         assert!(register.empty.is_none());
-        assert_eq!(register.open_cost.minor, 2_470_200);
-        assert_eq!(register.open_value.minor, 2_667_600);
-        assert_eq!(register.unrealized_gain.minor, 197_400);
+        assert_eq!(register.open_cost.minor, 2_811_214);
+        assert_eq!(register.open_value.minor, 3_049_904);
+        assert_eq!(register.unrealized_gain.minor, 238_690);
         assert_eq!(register.realized_gain.minor, 10_000);
         assert!(!register.accounts.is_empty());
-        assert_eq!(register.securities.len(), 3);
+        assert_eq!(register.securities.len(), 4);
         assert_eq!(register.rule, cifra_invest::LOTS_RULE);
 
         let closed = register
@@ -30754,8 +31207,8 @@ mod rebalance_api_tests {
         // I due obiettivi del demo, per il selettore del form (E5).
         assert_eq!(report.goals.len(), 2);
         // Patrimonio netto del demo (verificato live in PIA-6).
-        assert_eq!(report.assumptions.initial_capital.minor, 20_513_541);
-        assert_eq!(report.assumptions.net_worth.minor, 20_513_541);
+        assert_eq!(report.assumptions.initial_capital.minor, 20_895_845);
+        assert_eq!(report.assumptions.net_worth.minor, 20_895_845);
         assert!(report.assumptions.base_income.minor > 0);
         assert!(report.assumptions.base_spending.minor > 0);
         assert!(report.assumptions.income_window.contains("2025"));

@@ -364,6 +364,13 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // La rete e i provider: la pagina legge consensi, simboli e registro
+      // dall'archivio dimostrativo, senza mai chiamare un provider.
+      name: "network",
+      testMatch: /rete-provider\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       // Le valute leggono soltanto il dataset incorporato: nessuna rete.
       name: "currency",
       testMatch: /cambi\.spec\.ts/,

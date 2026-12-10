@@ -1051,4 +1051,73 @@ Il giro reale è provato da `e2e/cambi.spec.ts`: la pagina mostra la valuta base
 numero di righe e le quote della risposta `POST /api/settings/currency`, dichiara «tassi incorporati, non
 un download live», cita Eurostat, l'URL e la licenza CC BY 4.0, e la storia su fixture mostra effetto
 cambio, esposizione a 1 e 5 anni e il grafico.
+## 32. Rete e provider (IMP-4)
 
+I consensi per scopo, l'elenco dei simboli che una richiesta chiederebbe e il registro delle
+chiamate. Modulo: `cifra-plan::network` (puro). La rete resta spenta: la pagina legge lo store e non
+contatta nessun provider.
+
+### 32.1 Regole
+
+- Quattro scopi separati: `quotes` (quotazioni), `fx` (cambi), `benchmark` (indici), `ladder`
+  (obbligazioni). Il consenso di uno scopo non vale per gli altri (N1).
+- Il consenso vive in `app_meta` (`network_consent_<scopo>`) e il default è **negato**. Concederlo non
+  fa partire niente: abilita solo quello che un comando chiederebbe.
+- **Elenco dei simboli** (N2): si deduce dall'archivio — ticker dei titoli ancora aperti, coppie di
+  cambio per le valute estere dei conti e dei titoli, indici di confronto, ISIN delle obbligazioni.
+  Ogni riga dice perché servirebbe e in che stato è:
+  - `coperto`: i dati locali bastano (prezzo o cambio degli ultimi 7 giorni), nessuna richiesta;
+  - `bloccato`: manca il dato e il consenso dello scopo è spento;
+  - `richiedibile`: manca il dato e il consenso è concesso.
+- Un titolo venduto per intero non entra in elenco: non ha un prezzo da chiedere.
+- **Registro** (`network_call`, schema **v23**, in sola aggiunta con trigger che rifiutano UPDATE e
+  DELETE): una riga per tentativo con data, provider, scopo, simboli, esito, dettaglio e provenienza
+  (`live` o `demo`). Le chiamate **negate** vengono scritte prima dello snapshot che annulla l'errore,
+  quindi restano: il registro dice anche quello che l'app ha rifiutato di fare.
+- Finestre di periodo (30, 90, tutto) contate dall'ultima chiamata registrata, non da oggi (N3).
+- Esiti: `ok`, `cached` (dalla cache), `denied` (negata dal consenso), `error`.
+
+### 32.2 Golden 32.1 — archivio dimostrativo
+
+Consensi tutti spenti; simboli: `EURUSD=X` (coperto dal cambio dimostrativo), `USDEMO` e `WORLD`
+(bloccati, prezzo mensile più vecchio di una settimana), `IT0001234567` (bloccato); quattro chiamate
+dimostrative, una per esito (`ok`, `cached`, `denied`, `error`), tutte con origine «Dimostrativa».
+Test: `cifra-plan::network::golden_a_consensi_spenti_bloccano_i_simboli`,
+`cifra-api::network_tests::golden_consensi_spenti_simboli_e_registro`.
+
+### 32.3 Golden 32.2 — consenso per scopo
+
+Con `quotes` concesso, i simboli di quotazione passano a «Richiedibile» e `fx` resta bloccato;
+togliendo il consenso tutto torna «Bloccato». Test:
+`golden_consenso_per_scopo_sblocca_solo_quello`.
+
+### 32.4 Golden 32.3 — tentativo negato
+
+`fetch_yahoo_rates` senza consenso restituisce `Conflict` e scrive una riga `denied` nel registro
+(«consenso di rete assente: nessuna richiesta effettuata»); uno scopo sconosciuto viene rifiutato con
+`Invalid`. Test: `golden_un_tentativo_negato_finisce_nel_registro`.
+
+### 32.5 Golden 32.4 — filtri
+
+Filtro per esito (`denied` → una riga, simbolo `EURUSD=X`), ricerca nel provider e nel dettaglio
+(«borsa» → la riga d'errore della scaletta) e finestra di 7 giorni dall'ultima chiamata (2 righe su 4).
+Test: `golden_filtri_del_registro`.
+
+### 32.6 Verifica indipendente
+
+I 4 test di `cifra-plan::network` e i 4 di `cifra-api::network_tests` girano su archivi veri (demo e
+vuoto). Il giro reale è provato da `e2e/rete-provider.spec.ts`: la pagina confronta consensi, simboli
+e totali con `POST /api/settings/network`, concede e toglie il consenso su uno scopo solo controllando
+la risposta dell'API, e la storia su fixture mostra il registro con la chiamata negata.
+
+## 33. Archivio dimostrativo: la posizione in dollari
+
+L'archivio dimostrativo conteneva solo euro: la pagina «Valute e cambi» mostrava zeri e la copertura
+«non applicabile». Ora include «ETF globale USA» (`USDEMO`, USD) nel conto «Conto titoli USA»: 40
+quote comprate a 92,50 USD il 1° dicembre 2024, prezzo mensile da 94,50 a 103,70 USD. Con i tassi
+incorporati 2024-2025 la posizione vale 4.148,00 USD = 3.670,80 EUR, resa in valuta **+12,11 %**, in
+euro **+7,39 %** ed effetto cambio **−4,21 %**; l'esposizione estera è **12,10 %** del portafoglio e la
+copertura dei tassi **100,00 %**. Il titolo ha TER, area e settore, quindi le altre pagine restano
+complete; il totale del portafoglio passa a **30.499,04 EUR** e il patrimonio netto a **20.895,84 EUR**.
+Nessun tasso nuovo: la posizione usa il dataset Eurostat già presente e il cambio dimostrativo
+EUR/USD 1,085 per le conversioni dell'app.

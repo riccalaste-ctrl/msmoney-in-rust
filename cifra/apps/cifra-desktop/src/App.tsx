@@ -35,6 +35,7 @@ import { ArchiveTransfer } from "./screens/ArchiveTransfer";
 import { Chronology } from "./screens/Chronology";
 import { Backtest } from "./screens/Backtest";
 import { Currency } from "./screens/Currency";
+import { Network } from "./screens/Network";
 import { Deductible } from "./screens/Deductible";
 import { TaxDeadlines } from "./screens/TaxDeadlines";
 import { TaxRules } from "./screens/TaxRules";
@@ -684,6 +685,7 @@ export function App({
               screen !== "deductible" &&
               screen !== "backtest" &&
               screen !== "currency" &&
+              screen !== "network" &&
               screen !== "reconciliation" &&
               (screen !== "portfolio" ||
                 (current.section !== "positions" &&
@@ -792,6 +794,7 @@ export function App({
               {screen === "bond-ladder" && <BondLadder {...screenProps} />}
               {screen === "settings" && <Settings {...screenProps} />}
               {screen === "currency" && <Currency {...screenProps} />}
+              {screen === "network" && <Network {...screenProps} />}
             </div>
           </div>
         </main>

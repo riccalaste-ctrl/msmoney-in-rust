@@ -100,6 +100,8 @@ export const commands = {
 	archiveSearch: (request: SearchRequest, options?: InvokeOptions) => __TAURI_INVOKE<SearchDto>("archive_search", { request }, options),
 	backtest: (request: BacktestRequest, options?: InvokeOptions) => __TAURI_INVOKE<BacktestDto>("backtest", { request }, options),
 	currency: (request: CurrencyReportRequest, options?: InvokeOptions) => __TAURI_INVOKE<CurrencyDto>("currency", { request }, options),
+	network: (request: NetworkRequest, options?: InvokeOptions) => __TAURI_INVOKE<NetworkDto>("network", { request }, options),
+	networkConsent: (request: NetworkConsentRequest, options?: InvokeOptions) => __TAURI_INVOKE<NetworkDto>("network_consent", { request }, options),
 	deductible: (request: DeductibleRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeductibleDto>("deductible", { request }, options),
 	deductibleSet: (request: SetDeductibleTagRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeductibleDto>("deductible_set", { request }, options),
 	deductibleClear: (request: ClearDeductibleTagRequest, options?: InvokeOptions) => __TAURI_INVOKE<DeductibleDto>("deductible_clear", { request }, options),
@@ -3476,6 +3478,83 @@ export type NetWorthReportDto = {
 	net_delta: MoneyDto,
 	/**  Variazione del patrimonio netto in percentuale a due decimali; assente se il netto precedente è zero. */
 	net_delta_pct: string | null,
+};
+
+export type NetworkCallDto = {
+	date: string,
+	time: string,
+	provider: string,
+	purpose: string,
+	purpose_label: string,
+	symbols: string,
+	outcome: string,
+	outcome_label: string,
+	detail: string,
+	origin: string,
+	origin_label: string,
+};
+
+export type NetworkConsentDto = {
+	purpose: string,
+	label: string,
+	allowed: boolean,
+	effect: string,
+};
+
+export type NetworkConsentRequest = {
+	as_of: string,
+	/**  `quotes`, `fx`, `benchmark`, `ladder`. */
+	purpose: string,
+	allowed: boolean,
+};
+
+export type NetworkDto = {
+	base: string,
+	consents: NetworkConsentDto[],
+	symbols: NetworkSymbolDto[],
+	calls: NetworkCallDto[],
+	totals: NetworkTotalsDto,
+	empty: boolean,
+	filtered_empty: boolean,
+	truncated: boolean,
+	first_day: string | null,
+	last_day: string | null,
+	missing: string[],
+	rule: string,
+	policy: string,
+};
+
+export type NetworkRequest = {
+	as_of: string,
+	/**  Giorni indietro dall'ultima chiamata; `0` = tutto. */
+	days: number,
+	/**  `all` oppure `ok`/`cached`/`denied`/`error`. */
+	outcome: string,
+	search: string,
+};
+
+export type NetworkSymbolDto = {
+	symbol: string,
+	provider: string,
+	purpose: string,
+	purpose_label: string,
+	reason: string,
+	state: string,
+	state_label: string,
+	covered: boolean,
+	blocked: boolean,
+};
+
+export type NetworkTotalsDto = {
+	calls: number,
+	ok: number,
+	cached: number,
+	denied: number,
+	errors: number,
+	days: number,
+	symbols: number,
+	available: number,
+	blocked: number,
 };
 
 /**  Nuovo conto patrimoniale, con la sua valuta. */

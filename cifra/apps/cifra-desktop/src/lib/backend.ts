@@ -61,6 +61,9 @@ import type {
   BacktestRequest,
   CurrencyDto,
   CurrencyReportRequest,
+  NetworkConsentRequest,
+  NetworkDto,
+  NetworkRequest,
   ClearDeductibleTagRequest,
   DeductibleDto,
   DeductibleRequest,
@@ -1232,6 +1235,20 @@ export async function runVaultDownload(request: VaultDownloadRequest): Promise<V
 export async function runCurrency(request: CurrencyReportRequest): Promise<CurrencyDto> {
   if (isDesktop()) return desktop.currency(request);
   return post<CurrencyDto>("/api/settings/currency", request);
+}
+
+/** IMP-4 — Rete e provider: consensi, simboli, registro delle chiamate. */
+export async function runNetwork(request: NetworkRequest): Promise<NetworkDto> {
+  if (isDesktop()) return desktop.network(request);
+  return post<NetworkDto>("/api/settings/network", request);
+}
+
+/** Cambia il consenso di uno scopo: non fa partire nessuna richiesta. */
+export async function setNetworkConsent(
+  request: NetworkConsentRequest,
+): Promise<NetworkDto> {
+  if (isDesktop()) return desktop.networkConsent(request);
+  return post<NetworkDto>("/api/settings/network/consent", request);
 }
 
 /** PIA-4a — Prova sulla storia: rendimenti veri dal 1990 al 2025. */

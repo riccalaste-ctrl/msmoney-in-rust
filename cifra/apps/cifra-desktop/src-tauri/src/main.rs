@@ -33,6 +33,7 @@ use cifra_api::{
     VaultDeleteRequest, VaultDownloadRequest, VaultDto, VaultFileDto, VaultRequest, VaultSaveRequest,
     ChronologyDayDto, ChronologyDto, ChronologyEntityDto, ChronologyRequest, ChronologyRowDto,
     BacktestDto, BacktestRequest, ClearDeductibleTagRequest, CurrencyDto,
+    NetworkConsentRequest, NetworkDto, NetworkRequest,
     DeductibleDto, DeductibleRequest, SearchDto, SearchGroupDto,
     SearchHitDto, SearchRequest, SetDeductibleTagRequest, TaxDeadlinesDto, TaxDeadlinesRequest,
     TaxRulesDto, TaxRulesRequest,
@@ -789,6 +790,32 @@ fn risk_policy_delete(
         .map_err(|error| error.to_string())?;
     api.save().map_err(|error| error.to_string())?;
     Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn network(request: NetworkRequest, session: State<'_, Session>) -> Result<NetworkDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.network(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn network_consent(
+    request: NetworkConsentRequest,
+    session: State<'_, Session>,
+) -> Result<NetworkDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.set_network_consent(&request)
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -2842,6 +2869,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             archive_search,
             backtest,
             currency,
+            network,
+            network_consent,
             deductible,
             deductible_set,
             deductible_clear,

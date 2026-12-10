@@ -72,6 +72,7 @@ const readySelectors: Record<string, string> = {
   "schermate--debiti": '[data-debts-ready="1"]',
   "schermate--prova-sulla-storia": '[data-backtest-ready="1"]',
   "schermate--cambi": '[data-currency-ready="1"]',
+  "schermate--rete": '[data-network-ready="1"]',
 };
 
 async function openStory(

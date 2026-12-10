@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 22;
+pub const SCHEMA_VERSION: u32 = 23;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -31,6 +31,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (20, MIGRATION_20),
     (21, MIGRATION_21),
     (22, MIGRATION_22),
+    (23, MIGRATION_23),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -867,4 +868,32 @@ CREATE TABLE category_tag (
     PRIMARY KEY (category_id, tag_id)
 );
 CREATE INDEX idx_category_tag_tag ON category_tag (tag_id);
+"#;
+
+/// v23 — registro delle chiamate di rete (IMP-4). Una riga per tentativo, in
+/// sola aggiunta: provider, scopo, simboli, esito, dettaglio e provenienza.
+pub const MIGRATION_23: &str = r#"
+CREATE TABLE network_call (
+    id       TEXT PRIMARY KEY,
+    at       TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    purpose  TEXT NOT NULL CHECK (purpose IN ('quotes', 'fx', 'benchmark', 'ladder')),
+    symbols  TEXT NOT NULL,
+    outcome  TEXT NOT NULL CHECK (outcome IN ('ok', 'cached', 'denied', 'error')),
+    detail   TEXT NOT NULL,
+    origin   TEXT NOT NULL
+);
+CREATE INDEX idx_network_call_at ON network_call (at);
+
+CREATE TRIGGER trg_network_call_no_update
+BEFORE UPDATE ON network_call
+BEGIN
+    SELECT RAISE(ABORT, 'registro delle chiamate in sola aggiunta');
+END;
+
+CREATE TRIGGER trg_network_call_no_delete
+BEFORE DELETE ON network_call
+BEGIN
+    SELECT RAISE(ABORT, 'registro delle chiamate in sola aggiunta');
+END;
 "#;
