@@ -24,16 +24,20 @@ use cifra_api::{
     InsightSilenceRequest, InsightsDto, InsightsRequest, InvoicePayDto, LifeEventDeleteRequest,
     LifeEventSaveRequest, LifeLineDto, LifeLineRequest, MifidAdequacyDto,
     MifidAdequacyRequest, MifidBankHistoryDto, MifidHistoryDto, MifidLiveDto, MifidReportDto,
-    MnyPreviewDto, MoneyDto, MonteCarloDto, MonteCarloRequest, NewAccountDto, NewInvoiceDto,
+    MnyPreviewDto, MoneyDto, MonteCarloDto, MonteCarloRequest, MortgageSimulatorDto,
+    MortgageSimulatorRequest, NewAccountDto, NewInvoiceDto, OpenItemsOverviewDto,
     NewTransaction,     PasswordChangeRequest, PensionDto, PensionRequest,
     PolicyDeleteRequest, PolicySaveRequest, PriceImportOutcomeDto,
     PriceImportRequest, PriceInputDto, ProfileDto, ProfileHistoryDto, ProfileHistoryRequest,
     ProfileRequest, RiskDto, RiskRequest, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
+    VaultDeleteRequest, VaultDownloadRequest, VaultDto, VaultFileDto, VaultRequest, VaultSaveRequest,
     PropertyConfigDto, PropertyPortfolioDto, PropertyPortfolioRequest, RebalanceDto,
     RebalanceRequest, RebalanceTargetsSetRequest, ReconciliationDto,
     ReconciliationRequest, ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto,
     RecoveryUnlockRequest, RendicontiPreviewDto, ReportExportRequest, RuleInputDto,
     SavedLedgerFilterDto, SavedLedgerFilterInput, SavingsDto, SavingsRequest,
+    ScenarioCompareDto, ScenarioCompareRequest, ScenarioDeleteRequest, ScenarioListDto,
+    ScenarioSaveRequest, ArchiveReportDto, ArchiveReportRequest,
     SecurityOperationInput, SecurityStateDto, SecurityVault, UpdateTransaction, VehiclesDto,
     VehiclesRequest, YahooPriceImportDto, YahooPriceImportRequest, YahooSeriesDto,
     YahooSeriesRequest,
@@ -777,6 +781,68 @@ fn risk_policy_delete(
         .map_err(|error| error.to_string())?;
     api.save().map_err(|error| error.to_string())?;
     Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn vault(request: VaultRequest, session: State<'_, Session>) -> Result<VaultDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.vault(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn vault_save(
+    request: VaultSaveRequest,
+    session: State<'_, Session>,
+) -> Result<VaultDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .vault_save(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn vault_delete(
+    request: VaultDeleteRequest,
+    session: State<'_, Session>,
+) -> Result<VaultDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .vault_delete(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn vault_download(
+    request: VaultDownloadRequest,
+    session: State<'_, Session>,
+) -> Result<VaultFileDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.vault_download(&request)
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -2580,6 +2646,10 @@ fn specta_builder() -> Builder<tauri::Wry> {
             risk,
             risk_policy_save,
             risk_policy_delete,
+            vault,
+            vault_save,
+            vault_delete,
+            vault_download,
             costs,
             investment_income,
             schedule,

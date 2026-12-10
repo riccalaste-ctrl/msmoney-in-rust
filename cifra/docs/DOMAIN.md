@@ -633,3 +633,54 @@ Riuso del Golden 17.1 (§17): RL saldo 100,00 €; RM proventi 0,00 €; RW prod
 I valori sono quelli dei golden §15, senza duplicarli: ATT-1 margine 4.100,00 € (64,06 %), outstanding 3.810,00 € = 1.850,00 + 1.960,00 €; ATT-2 emesso 9.190,00 € = incassato 3.900,00 € + residuo 5.290,00 €; residuo 5.290,00 € = scaduto 1.850,00 € + in scadenza 2.460,00 € + oltre 980,00 €; ATT-3/ATT-4 Σ residui 5.290,00 €, residuo medio 1.058,00 €. Le quote del residuo sul seed live sommano 100,01 % per arrotondamento half-even per riga (48,56 + 32,55 + 18,90): dichiarato, non forzato.
 
 Verifica indipendente in Python (Decimal, half-even): `~/workspace/cifra-work/arc01_golden_verifica_coordinatore.py`, **86 controlli, 86 PASS** (ricalcolo da liste grezze di G1/G2/G3/G5/G6/G7/G8/G9/G4). Script del preparatore: `arc01_golden_verifica.py`, 116/116 PASS.
+
+## 23. Cassaforte documenti (ARC-2)
+
+La cassaforte conserva i file che non sono movimenti: contratti, polizze, rogiti, certificati, documenti fiscali. Ogni documento ha metadati dichiarati dall'utente (titolo, tipo, collegamento, data, scadenza, nota) e **un contenuto obbligatorio**. Il contenuto non viene mai mostrato nella pagina: si scarica su richiesta.
+
+### 23.1 Modello e decisioni
+
+- **Tipi** (elenco chiuso): `contract`, `policy`, `deed`, `certificate`, `tax`, `other`. I conteggi per tipo esistono anche a zero, così la tavola non cambia forma (E3).
+- **Collegamento**: `none`, `account` (identificativo del conto), `property` (descrizione con cui l'immobile compare in archivio fra le valutazioni `Property`), `policy` (identificativo della polizza). Il collegamento è un riferimento reale, non testo libero (E1).
+- **Date**: `issued_on` e `expires_on` sono facoltative; se entrambe presenti, la scadenza non può precedere la data del documento (E2).
+- **Cifratura**: il contenuto è sigillato con la DEK dell'archivio, XChaCha20-Poly1305, nonce casuale di 24 byte. AAD = `cifra-vault-v1:<id>:<sha256>`: uno scambio di allegati fra due documenti viene rifiutato in apertura (E4).
+- **Dimensione e impronta**: `size_bytes` e `sha256` sono calcolati sui byte reali dallo store, mai dichiarati (E5). Limite per file: **5 MiB** (`5.242.880` byte); un file vuoto è rifiutato.
+- **Cancellazione**: metadati e contenuto spariscono insieme (`vault_blob` con `ON DELETE CASCADE`) (E6).
+
+Formule:
+
+```
+giorni_alla_scadenza = expires_on − as_of                (assente senza scadenza)
+stato = "expired"  se expires_on < as_of
+      = "expiring" se 0 ≤ giorni_alla_scadenza ≤ 60
+      = "current"  se giorni_alla_scadenza > 60
+      = "undated"  se expires_on assente
+ordine = stato (expired, expiring, current, undated)
+       → giorni_alla_scadenza crescenti (i senza data in fondo)
+       → titolo in minuscolo
+```
+
+Totali: numero di documenti, scaduti, in scadenza, correnti, senza data, senza collegamento, collegamenti non trovati, somma di `size_bytes`. Un documento con scadenza al giorno `as_of` è **in scadenza**, non scaduto.
+
+### 23.2 Golden 23.1 — quattro documenti, quattro stati (as_of 10/12/2026)
+
+| Documento | Tipo | Collegamento | Scadenza | Giorni | Stato | Byte |
+|---|---|---|---|---:|---|---:|
+| Contratto luce | contract | Conto `IT00-0000` | 30/11/2026 | −10 | scaduto | 3.000 |
+| Certificato energia | certificate | nessuno | 15/01/2027 | +36 | in scadenza | 4.000 |
+| Polizza vita | policy | Polizza `1111…1111` | 30/06/2027 | +202 | corrente | 2.000 |
+| Rogito casa | deed | Immobile «Casa di Via Roma» | — | — | senza data | 1.000 |
+
+Totali: **4 documenti**, 1 scaduto, 1 in scadenza, 1 corrente, 1 senza data, **1 senza collegamento**, 0 collegamenti mancanti, **10.000 byte**. L'ordine delle righe è quello della tabella; le righe per tipo sommano 4 documenti e 10.000 byte. Il collegamento all'immobile si risolve ignorando maiuscole e spazi («casa di via roma» → «Casa di Via Roma»).
+
+### 23.3 Golden 23.2 — cassaforte vuota
+
+`count` 0, tutti i totali 0, sei righe per tipo a zero, `empty` vero, `missing` = «La cassaforte è vuota: nessun contratto, polizza o rogito è stato allegato.» La pagina non mostra una tavola vuota ma la frase di vuoto con l'invito ad allegare.
+
+### 23.4 Golden 23.3 — collegamento che non esiste più
+
+Un documento collegato al conto `IT99-9999` (assente) resta in elenco: `link_missing` vero, `link_label` assente, `dangling` = 1, `missing` contiene «Collegamenti non trovati nell'archivio: 1 documenti restano senza nome.» Il documento non viene mai cancellato dal motore.
+
+### 23.5 Verifica indipendente
+
+I valori dei golden 23.1–23.3 sono ricalcolati a mano dai giorni di calendario (2026-12-10 → 2027-06-30 = 21 + 31 + 28 + 31 + 30 + 31 + 30 = **202 giorni**) e confermati dai test `cargo test -p cifra-plan --lib vault` (5 test), `-p cifra-store --lib vault` (6 test), `-p cifra-api --lib vault` (2 test) e dai 4 test del codec base64. La fixture della pagina (`DocumentVaultFixtures.ts`) usa cinque documenti con gli stessi stati, per coprire anche un tipo a zero.

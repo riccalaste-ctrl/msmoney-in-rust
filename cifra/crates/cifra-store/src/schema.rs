@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 18;
+pub const SCHEMA_VERSION: u32 = 19;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -27,6 +27,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (16, MIGRATION_16),
     (17, MIGRATION_17),
     (18, MIGRATION_18),
+    (19, MIGRATION_19),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -700,6 +701,33 @@ CREATE TABLE life_event (
     created_at    TEXT NOT NULL
 );
 CREATE INDEX idx_life_event_starts ON life_event (starts_on);
+"#;
+
+/// v19 — cassaforte documenti (ARC-2): metadati e contenuto cifrato per file.
+/// Il contenuto sta in una tabella separata, sigillato con la DEK: nessun
+/// allegato in chiaro nel database. `sha256` e `size_bytes` sono calcolati sui
+/// byte reali dallo store.
+pub const MIGRATION_19: &str = r#"
+CREATE TABLE vault_document (
+    id         TEXT PRIMARY KEY,
+    title      TEXT NOT NULL,
+    kind       TEXT NOT NULL CHECK (kind IN ('contract', 'policy', 'deed', 'certificate', 'tax', 'other')),
+    link_kind  TEXT NOT NULL CHECK (link_kind IN ('none', 'account', 'property', 'policy')),
+    link_ref   TEXT NOT NULL DEFAULT '',
+    issued_on  TEXT,
+    expires_on TEXT,
+    note       TEXT NOT NULL DEFAULT '',
+    file_name  TEXT NOT NULL,
+    mime       TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL CHECK (size_bytes >= 0),
+    sha256     TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX idx_vault_document_expires ON vault_document (expires_on);
+CREATE TABLE vault_blob (
+    document_id TEXT PRIMARY KEY REFERENCES vault_document(id) ON DELETE CASCADE,
+    sealed      BLOB NOT NULL
+);
 "#;
 
 /// v18 — scenari «e se…» (PIA-9).

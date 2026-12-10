@@ -38,6 +38,7 @@ mod planning;
 mod profile;
 mod scenario;
 mod schema;
+mod vault;
 
 pub use accounts::AccountBalance;
 pub use assets::{Benchmark, BenchmarkPoint, SecurityMovement};
@@ -1177,6 +1178,10 @@ mod tests {
             // v18: scenari «e se…» (PIA-9).
             store.conn.execute("DROP TABLE scenario_shock", []).unwrap();
             store.conn.execute("DROP TABLE scenario", []).unwrap();
+            // v19: cassaforte documenti (ARC-2): prima il contenuto, poi i
+            // metadati, perché il contenuto li referenzia.
+            store.conn.execute("DROP TABLE vault_blob", []).unwrap();
+            store.conn.execute("DROP TABLE vault_document", []).unwrap();
             for column in ["asset_class", "region", "sector", "issuer"] {
                 store
                     .conn

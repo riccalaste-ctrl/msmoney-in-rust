@@ -52,6 +52,12 @@ pub use profile::{
     QUESTIONNAIRE_VERSION, QUESTIONS,
 };
 
+mod vault;
+pub use vault::{
+    vault_report, vault_status, VaultEntry, VaultKindTotal, VaultLink, VaultReport, VaultStatus,
+    VaultTotals, VAULT_EMPTY, VAULT_EXPIRY_WARN_DAYS, VAULT_RULE,
+};
+
 mod vehicles;
 pub use vehicles::{
     analyze_vehicles, DurableGood, DurableSection, VehicleCurvePoint, VehiclesReport,

@@ -13,9 +13,11 @@
 
 pub mod billing;
 pub mod finance;
+pub mod vault;
 
 pub use billing::*;
 pub use finance::*;
+pub use vault::*;
 
 use chrono::{Datelike, NaiveDate};
 use cifra_money::{Currency, Money, MoneyError, RoundingPolicy};

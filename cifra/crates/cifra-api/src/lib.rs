@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+mod base64;
 mod seed;
 pub use seed::seed_demo;
 mod evolution;
@@ -1926,6 +1927,221 @@ pub struct CostsDto {
     pub missing: Vec<String>,
     pub empty: Option<String>,
     pub rule: String,
+}
+
+/// ARC-2 — Cassaforte documenti: documenti, scadenze e collegamenti.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct VaultRequest {
+    pub as_of: String,
+}
+
+/// Salvataggio di un documento: il contenuto viaggia in base64 perché il
+/// trasporto è JSON. Il limite è `VAULT_MAX_BYTES`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct VaultSaveRequest {
+    pub id: Option<String>,
+    pub title: String,
+    pub kind: String,
+    pub link_kind: String,
+    pub link_ref: String,
+    pub issued_on: String,
+    pub expires_on: String,
+    pub note: String,
+    pub file_name: String,
+    pub mime: String,
+    pub content_base64: String,
+    pub as_of: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct VaultDeleteRequest {
+    pub id: String,
+    pub as_of: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct VaultDownloadRequest {
+    pub id: String,
+}
+
+/// Contenuto in chiaro di un documento, pronto per il salvataggio su disco.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct VaultFileDto {
+    pub id: String,
+    pub file_name: String,
+    pub mime: String,
+    pub size_bytes: i64,
+    pub sha256: String,
+    pub content_base64: String,
+}
+
+/// Una riga della cassaforte. `days_to_expiry` è negativo se scaduto.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct VaultDocDto {
+    pub id: String,
+    pub title: String,
+    pub kind: String,
+    pub kind_label: String,
+    pub link_kind: String,
+    pub link_kind_label: String,
+    pub link_ref: String,
+    pub link_label: Option<String>,
+    pub link_missing: bool,
+    pub issued_on: Option<String>,
+    pub expires_on: Option<String>,
+    pub days_to_expiry: Option<i64>,
+    pub status: String,
+    pub file_name: String,
+    pub mime: String,
+    pub size_bytes: i64,
+    pub sha256: String,
+    pub note: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct VaultKindTotalDto {
+    pub kind: String,
+    pub label: String,
+    pub count: u32,
+    pub size_bytes: i64,
+}
+
+/// Collegamento scelto dal selettore del modulo.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct VaultLinkDto {
+    pub kind: String,
+    pub reference: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct VaultTotalsDto {
+    pub count: u32,
+    pub expired: u32,
+    pub expiring: u32,
+    pub current: u32,
+    pub undated: u32,
+    pub unlinked: u32,
+    pub dangling: u32,
+    pub total_bytes: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct VaultDto {
+    pub as_of: String,
+    pub docs: Vec<VaultDocDto>,
+    pub totals: VaultTotalsDto,
+    pub by_kind: Vec<VaultKindTotalDto>,
+    pub links: Vec<VaultLinkDto>,
+    pub missing: Vec<String>,
+    pub empty: bool,
+    pub rule: String,
+    pub max_bytes: i64,
+}
+
+/// Limite del singolo allegato: 5 MiB. Il contenuto sta in memoria e in
+/// un'unica riga sigillata, quindi un tetto esplicito evita di bloccare l'app.
+const VAULT_MAX_BYTES: usize = 5 * 1024 * 1024;
+
+/// Collegamenti possibili: conti, immobili (per descrizione) e polizze.
+fn vault_links(store: &Store) -> Result<Vec<cifra_plan::VaultLink>, ApiError> {
+    let mut links = Vec::new();
+    for account in store.accounts()? {
+        links.push(cifra_plan::VaultLink {
+            kind: cifra_domain::VaultLinkKind::Account,
+            reference: account.id.to_string(),
+            label: account.name,
+        });
+    }
+    let mut properties: BTreeSet<String> = BTreeSet::new();
+    for valuation in store.valuations()? {
+        if valuation.kind == cifra_domain::ValuationKind::Property {
+            properties.insert(valuation.label.trim().to_string());
+        }
+    }
+    for label in properties {
+        links.push(cifra_plan::VaultLink {
+            kind: cifra_domain::VaultLinkKind::Property,
+            reference: label.clone(),
+            label,
+        });
+    }
+    for policy in store.policies()? {
+        links.push(cifra_plan::VaultLink {
+            kind: cifra_domain::VaultLinkKind::Policy,
+            reference: policy.id.to_string(),
+            label: format!("{} — {}", policy.kind.label_it(), policy.insurer),
+        });
+    }
+    Ok(links)
+}
+
+/// Costruisce il report della cassaforte dai metadati in archivio.
+fn vault_dto(store: &Store, as_of: NaiveDate) -> Result<VaultDto, ApiError> {
+    let links = vault_links(store)?;
+    let documents = store.vault_documents()?;
+    let report = cifra_plan::vault_report(as_of, &documents, &links);
+    Ok(VaultDto {
+        as_of: format_date(report.as_of),
+        docs: report
+            .entries
+            .into_iter()
+            .map(|entry| VaultDocDto {
+                id: entry.document.id.to_string(),
+                title: entry.document.title,
+                kind: entry.document.kind.key().to_string(),
+                kind_label: entry.document.kind.label_it().to_string(),
+                link_kind: entry.document.link_kind.key().to_string(),
+                link_kind_label: entry.document.link_kind.label_it().to_string(),
+                link_ref: entry.document.link_ref,
+                link_label: entry.link_label,
+                link_missing: entry.link_missing,
+                issued_on: entry.document.issued_on.map(format_date),
+                expires_on: entry.document.expires_on.map(format_date),
+                days_to_expiry: entry.days_to_expiry,
+                status: entry.status.key().to_string(),
+                file_name: entry.document.file_name,
+                mime: entry.document.mime,
+                size_bytes: entry.document.size_bytes as i64,
+                sha256: entry.document.sha256,
+                note: entry.document.note,
+                created_at: format_date(entry.document.created_at),
+            })
+            .collect(),
+        totals: VaultTotalsDto {
+            count: report.totals.count,
+            expired: report.totals.expired,
+            expiring: report.totals.expiring,
+            current: report.totals.current,
+            undated: report.totals.undated,
+            unlinked: report.totals.unlinked,
+            dangling: report.totals.dangling,
+            total_bytes: report.totals.total_bytes as i64,
+        },
+        by_kind: report
+            .by_kind
+            .into_iter()
+            .map(|total| VaultKindTotalDto {
+                kind: total.kind.key().to_string(),
+                label: total.kind.label_it().to_string(),
+                count: total.count,
+                size_bytes: total.size_bytes as i64,
+            })
+            .collect(),
+        links: links
+            .into_iter()
+            .map(|link| VaultLinkDto {
+                kind: link.kind.key().to_string(),
+                reference: link.reference,
+                label: link.label,
+            })
+            .collect(),
+        missing: report.missing,
+        empty: report.empty,
+        rule: cifra_plan::VAULT_RULE.to_string(),
+        max_bytes: VAULT_MAX_BYTES as i64,
+    })
 }
 
 /// Costruisce il report di ribilanciamento (INV-10) dal motore.
@@ -9061,6 +9277,134 @@ impl Api {
         let as_of = parse_date(&request.as_of)?;
         self.store.delete_policy(&request.id)?;
         risk_dto(&self.store, as_of, self.base)
+    }
+
+    /// ARC-2 — Cassaforte documenti: righe, scadenze, collegamenti e totali.
+    pub fn vault(&self, request: &VaultRequest) -> Result<VaultDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        vault_dto(&self.store, as_of)
+    }
+
+    /// ARC-2 — Salva un documento con il suo contenuto. La scrittura passa
+    /// dalla foto dell'archivio: in caso di errore non resta nulla.
+    pub fn vault_save(&mut self, request: &VaultSaveRequest) -> Result<VaultDto, ApiError> {
+        self.snapshot_command(|api| api.vault_save_inner(request))
+    }
+
+    fn vault_save_inner(&mut self, request: &VaultSaveRequest) -> Result<VaultDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let kind = cifra_domain::VaultKind::from_key(&request.kind)
+            .ok_or_else(|| ApiError::Invalid("tipo di documento non valido".into()))?;
+        let link_kind = cifra_domain::VaultLinkKind::from_key(&request.link_kind)
+            .ok_or_else(|| ApiError::Invalid("collegamento non valido".into()))?;
+        let title = request.title.trim();
+        if title.is_empty() {
+            return Err(ApiError::Invalid("manca il titolo del documento".into()));
+        }
+        let file_name = request.file_name.trim();
+        if file_name.is_empty() {
+            return Err(ApiError::Invalid("manca il nome del file".into()));
+        }
+        let link_ref = request.link_ref.trim();
+        if link_kind != cifra_domain::VaultLinkKind::None && link_ref.is_empty() {
+            return Err(ApiError::Invalid(
+                "scegli il conto, l'immobile o la polizza da collegare".into(),
+            ));
+        }
+        let content = base64::decode(&request.content_base64)
+            .map_err(|error| ApiError::Invalid(format!("contenuto non valido: {error}")))?;
+        if content.is_empty() {
+            return Err(ApiError::Invalid("il file allegato è vuoto".into()));
+        }
+        if content.len() > VAULT_MAX_BYTES {
+            return Err(ApiError::Invalid(format!(
+                "il file supera il limite di {} MiB",
+                VAULT_MAX_BYTES / (1024 * 1024)
+            )));
+        }
+        let mime = match request.mime.trim() {
+            "" => "application/octet-stream".to_string(),
+            other => other.to_string(),
+        };
+        let issued_on = optional_date(&request.issued_on, "data del documento")?;
+        let expires_on = optional_date(&request.expires_on, "scadenza")?;
+        if let (Some(issued), Some(expires)) = (issued_on, expires_on) {
+            if expires < issued {
+                return Err(ApiError::Invalid(
+                    "la scadenza non può precedere la data del documento".into(),
+                ));
+            }
+        }
+        let existing = match request.id.as_deref() {
+            Some(id) => Some(
+                self.store
+                    .vault_documents()?
+                    .into_iter()
+                    .find(|document| document.id.to_string() == id)
+                    .ok_or_else(|| ApiError::NotFound("documento".into()))?,
+            ),
+            None => None,
+        };
+        let document = cifra_domain::VaultDocument {
+            id: existing
+                .as_ref()
+                .map(|document| document.id)
+                .unwrap_or_else(uuid::Uuid::now_v7),
+            title: title.to_string(),
+            kind,
+            link_kind,
+            link_ref: if link_kind == cifra_domain::VaultLinkKind::None {
+                String::new()
+            } else {
+                link_ref.to_string()
+            },
+            issued_on,
+            expires_on,
+            note: request.note.trim().to_string(),
+            file_name: file_name.to_string(),
+            mime,
+            size_bytes: content.len() as u64,
+            sha256: String::new(),
+            created_at: existing
+                .map(|document| document.created_at)
+                .unwrap_or(as_of),
+        }
+        .trimmed();
+        self.store.save_vault_document(&document, &content)?;
+        vault_dto(&self.store, as_of)
+    }
+
+    /// ARC-2 — Cancella un documento e il suo contenuto.
+    pub fn vault_delete(&mut self, request: &VaultDeleteRequest) -> Result<VaultDto, ApiError> {
+        self.snapshot_command(|api| api.vault_delete_inner(request))
+    }
+
+    fn vault_delete_inner(&mut self, request: &VaultDeleteRequest) -> Result<VaultDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        self.store.delete_vault_document(&request.id)?;
+        vault_dto(&self.store, as_of)
+    }
+
+    /// ARC-2 — Contenuto in chiaro di un documento, per salvarlo su disco.
+    pub fn vault_download(&self, request: &VaultDownloadRequest) -> Result<VaultFileDto, ApiError> {
+        let document = self
+            .store
+            .vault_documents()?
+            .into_iter()
+            .find(|document| document.id.to_string() == request.id)
+            .ok_or_else(|| ApiError::NotFound("documento".into()))?;
+        let content = self
+            .store
+            .vault_content(&request.id)?
+            .ok_or_else(|| ApiError::NotFound("contenuto del documento".into()))?;
+        Ok(VaultFileDto {
+            id: request.id.clone(),
+            file_name: document.file_name,
+            mime: document.mime,
+            size_bytes: content.len() as i64,
+            sha256: document.sha256,
+            content_base64: base64::encode(&content),
+        })
     }
 
     /// FIS-1 — Quadro fiscale dell'anno: basi dichiarate e imposte soltanto se
@@ -19348,6 +19692,137 @@ mod tests {
         assert_eq!(history.years[0].year, 2025);
         assert_eq!(history.years[0].gross, "4,21");
         assert_eq!(history.years[0].average, "13.274,82");
+    }
+
+    fn vault_store() -> Store {
+        Store::in_memory(cifra_crypto::SecretKey::from_bytes([97_u8; 32])).unwrap()
+    }
+
+    fn vault_save_request(content: &[u8], expires_on: &str) -> VaultSaveRequest {
+        VaultSaveRequest {
+            id: None,
+            title: "Contratto di locazione".into(),
+            kind: "contract".into(),
+            link_kind: "none".into(),
+            link_ref: String::new(),
+            issued_on: "2026-03-01".into(),
+            expires_on: expires_on.into(),
+            note: "canone annuo".into(),
+            file_name: "locazione.pdf".into(),
+            mime: "application/pdf".into(),
+            content_base64: base64::encode(content),
+            as_of: "2026-12-10".into(),
+        }
+    }
+
+    /// ARC-2: salvataggio, stato della scadenza, scaricamento identico e
+    /// cancellazione. Il contenuto letto deve essere lo stesso inviato.
+    #[test]
+    fn vault_roundtrip_status_and_download() {
+        let mut api = Api::new(vault_store(), Currency::EUR);
+        let empty = api
+            .vault(&VaultRequest {
+                as_of: "2026-12-10".into(),
+            })
+            .unwrap();
+        assert!(empty.empty);
+        assert_eq!(empty.totals.count, 0);
+        assert_eq!(empty.docs.len(), 0);
+        assert_eq!(empty.max_bytes, 5 * 1024 * 1024);
+        assert_eq!(empty.rule, cifra_plan::VAULT_RULE);
+
+        let content = b"contratto di prova";
+        let saved = api
+            .vault_save(&vault_save_request(content, "2027-12-31"))
+            .unwrap();
+        assert_eq!(saved.totals.count, 1);
+        assert_eq!(saved.totals.current, 1);
+        let doc = saved.docs[0].clone();
+        assert_eq!(doc.status, "current");
+        assert_eq!(doc.kind_label, "Contratto");
+        assert_eq!(doc.size_bytes, content.len() as i64);
+        assert_eq!(doc.sha256.len(), 64);
+        assert_eq!(doc.days_to_expiry, Some(386));
+        assert!(!doc.link_missing);
+
+        let file = api
+            .vault_download(&VaultDownloadRequest { id: doc.id.clone() })
+            .unwrap();
+        assert_eq!(base64::decode(&file.content_base64).unwrap(), content);
+        assert_eq!(file.mime, "application/pdf");
+        assert_eq!(file.sha256, doc.sha256);
+
+        // Una scadenza già passata diventa «expired» e il documento resta.
+        let mut second = vault_save_request(b"secondo file", "2026-11-30");
+        second.title = "Polizza casa".into();
+        second.kind = "policy".into();
+        let saved = api.vault_save(&second).unwrap();
+        assert_eq!(saved.totals.expired, 1);
+        assert_eq!(saved.docs[0].status, "expired");
+        assert!(saved.docs[0].days_to_expiry.unwrap() < 0);
+
+        let after = api
+            .vault_delete(&VaultDeleteRequest {
+                id: doc.id.clone(),
+                as_of: "2026-12-10".into(),
+            })
+            .unwrap();
+        assert_eq!(after.totals.count, 1);
+        assert!(api
+            .vault_download(&VaultDownloadRequest { id: doc.id })
+            .is_err());
+    }
+
+    #[test]
+    fn vault_rejects_invalid_input_and_oversized_files() {
+        let mut api = Api::new(vault_store(), Currency::EUR);
+
+        let mut vuoto = vault_save_request(b"", "");
+        vuoto.content_base64 = String::new();
+        assert!(matches!(api.vault_save(&vuoto), Err(ApiError::Invalid(_))));
+
+        let mut senza_titolo = vault_save_request(b"x", "");
+        senza_titolo.title = "   ".into();
+        assert!(matches!(
+            api.vault_save(&senza_titolo),
+            Err(ApiError::Invalid(_))
+        ));
+
+        let mut tipo_errato = vault_save_request(b"x", "");
+        tipo_errato.kind = "fattura".into();
+        assert!(matches!(
+            api.vault_save(&tipo_errato),
+            Err(ApiError::Invalid(_))
+        ));
+
+        let mut collegamento_vuoto = vault_save_request(b"x", "");
+        collegamento_vuoto.link_kind = "account".into();
+        collegamento_vuoto.link_ref = String::new();
+        assert!(matches!(
+            api.vault_save(&collegamento_vuoto),
+            Err(ApiError::Invalid(_))
+        ));
+
+        let mut ordine_invertito = vault_save_request(b"x", "2026-01-01");
+        ordine_invertito.issued_on = "2026-06-01".into();
+        assert!(matches!(
+            api.vault_save(&ordine_invertito),
+            Err(ApiError::Invalid(_))
+        ));
+
+        let mut troppo_grande = vault_save_request(&vec![7_u8; 5 * 1024 * 1024 + 1], "");
+        troppo_grande.content_base64 = base64::encode(&vec![7_u8; 5 * 1024 * 1024 + 1]);
+        assert!(matches!(
+            api.vault_save(&troppo_grande),
+            Err(ApiError::Invalid(_))
+        ));
+        assert!(
+            api.vault(&VaultRequest {
+                as_of: "2026-12-10".into()
+            })
+            .unwrap()
+            .empty
+        );
     }
 
     fn fire_request_for_test() -> FireMonteCarloRequest {

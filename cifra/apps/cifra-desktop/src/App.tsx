@@ -30,6 +30,7 @@ import { Documents } from "./screens/Documents";
 import { Counterparties } from "./screens/Counterparties";
 import { OpenItems } from "./screens/OpenItems";
 import { ArchiveReports } from "./screens/ArchiveReports";
+import { DocumentVault } from "./screens/DocumentVault";
 import { Overview } from "./screens/Overview";
 import { Agenda } from "./screens/Agenda";
 import { Accounts } from "./screens/Accounts";
@@ -666,6 +667,7 @@ export function App({
               screen !== "counterparties" &&
               screen !== "open-items" &&
               screen !== "archive-reports" &&
+              screen !== "vault" &&
               screen !== "reconciliation" &&
               (screen !== "portfolio" ||
                 (current.section !== "positions" &&
@@ -710,6 +712,7 @@ export function App({
               {screen === "counterparties" && <Counterparties {...screenProps} />}
               {screen === "open-items" && <OpenItems {...screenProps} />}
               {screen === "archive-reports" && <ArchiveReports {...screenProps} />}
+              {screen === "vault" && <DocumentVault {...screenProps} />}
               {screen === "import" && <ImportScreen {...screenProps} />}
               {screen === "ledger" && (
                 <Ledger

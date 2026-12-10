@@ -47,6 +47,12 @@ import type {
   PolicySaveRequest,
   RiskDto,
   RiskRequest,
+  VaultDeleteRequest,
+  VaultDownloadRequest,
+  VaultDto,
+  VaultFileDto,
+  VaultRequest,
+  VaultSaveRequest,
   CostsDto,
   CostsRequest,
   EvolutionDto,
@@ -1173,6 +1179,30 @@ export async function createInvoice(request: NewInvoiceDto): Promise<DemoBundle>
 export async function payInvoice(request: InvoicePayDto): Promise<DemoBundle> {
   if (isDesktop()) return desktop.invoicePay(request);
   return post<DemoBundle>("/api/billing/pay", request);
+}
+
+/** ARC-2 — Cassaforte documenti: righe, scadenze e collegamenti. */
+export async function runVault(request: VaultRequest): Promise<VaultDto> {
+  if (isDesktop()) return desktop.vault(request);
+  return post<VaultDto>("/api/archive/vault", request);
+}
+
+/** ARC-2 — Salva un documento con il suo contenuto in base64. */
+export async function runVaultSave(request: VaultSaveRequest): Promise<VaultDto> {
+  if (isDesktop()) return desktop.vaultSave(request);
+  return post<VaultDto>("/api/archive/vault/save", request);
+}
+
+/** ARC-2 — Cancella un documento e il suo contenuto. */
+export async function runVaultDelete(request: VaultDeleteRequest): Promise<VaultDto> {
+  if (isDesktop()) return desktop.vaultDelete(request);
+  return post<VaultDto>("/api/archive/vault/delete", request);
+}
+
+/** ARC-2 — Contenuto in chiaro di un documento, per il salvataggio su disco. */
+export async function runVaultDownload(request: VaultDownloadRequest): Promise<VaultFileDto> {
+  if (isDesktop()) return desktop.vaultDownload(request);
+  return post<VaultFileDto>("/api/archive/vault/download", request);
 }
 
 export async function lockSession(): Promise<void> {

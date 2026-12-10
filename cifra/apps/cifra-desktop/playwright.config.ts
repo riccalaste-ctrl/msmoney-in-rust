@@ -54,6 +54,7 @@ export default defineConfig({
         /performance\.spec\.ts/,
         /allocation\.spec\.ts/,
         /rischio\.spec\.ts/,
+        /cassaforte\.spec\.ts/,
         /costi\.spec\.ts/,
         /profilo\.spec\.ts/,
         /ribilanciamento\.spec\.ts/,
@@ -332,6 +333,14 @@ export default defineConfig({
       // I costi leggono soltanto: nessuna dipendenza dalle mutazioni.
       name: "costs",
       testMatch: /costi\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // La cassaforte scrive sull'archivio del dev server: serve la sessione
+      // sbloccata e i conti seminati dalle mutazioni.
+      name: "vault",
+      testMatch: /cassaforte\.spec\.ts/,
+      dependencies: ["mutations"],
       use: { ...devices["Desktop Chrome"] },
     },
     {

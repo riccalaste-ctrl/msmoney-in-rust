@@ -61,6 +61,8 @@ import {
   COUNTERPARTIES_VUOTO,
 } from "./CounterpartiesFixtures";
 import { OPEN_ITEMS_GOLDEN_A, OPEN_ITEMS_VUOTO } from "./OpenItemsFixtures";
+import { VAULT_PIENA, VAULT_VUOTA } from "./DocumentVaultFixtures";
+import { DocumentVaultPreview } from "./DocumentVault";
 import { ActivitySummaryPreview } from "./ActivitySummary";
 import { DocumentsPreview } from "./Documents";
 import { CounterpartiesPreview } from "./Counterparties";
@@ -193,6 +195,7 @@ export const Documenti = screenStory("documents");
 export const Controparti = screenStory("counterparties");
 export const IncassiPagamenti = screenStory("open-items");
 export const ArchivioReport = screenStory("archive-reports");
+export const ArchivioCassaforte = screenStory("vault");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3879,6 +3882,9 @@ export const IncassiPagamentiVuoti = () => (
  * commercialista 2026: RL 100,00 €, RM 0,00 €, RW 600,00 €, imposte stimate
  * 27,20 € con regola non verificata); archivio vuoto (golden G6: tutti 0).
  */
+export const ArchivioCassafortePiena = () => <DocumentVaultPreview data={VAULT_PIENA} />;
+export const ArchivioCassaforteVuota = () => <DocumentVaultPreview data={VAULT_VUOTA} />;
+
 export const ArchivioReportPieno = () => <ArchiveReportsPieno />;
 export const ArchivioReportVuoto = () => <ArchiveReportsVuoto />;
 

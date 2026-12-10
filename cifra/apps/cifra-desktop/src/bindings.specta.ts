@@ -34,47 +34,59 @@ export const commands = {
 	allocation: (request: AllocationRequest, options?: InvokeOptions) => __TAURI_INVOKE<AllocationReportDto>("allocation", { request }, options),
 	rebalance: (request: RebalanceRequest, options?: InvokeOptions) => __TAURI_INVOKE<RebalanceDto>("rebalance", { request }, options),
 	rebalanceTargetsSet: (request: RebalanceTargetsSetRequest, options?: InvokeOptions) => __TAURI_INVOKE<RebalanceDto>("rebalance_targets_set", { request }, options),
-	// PAT-2 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
-	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	/**  PAT-2 — Evoluzione del patrimonio netto (serie mensile scomposta). */
 	evolution: (request: EvolutionRequest, options?: InvokeOptions) => __TAURI_INVOKE<EvolutionDto>("evolution", { request }, options),
-	// PAT-4 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
-	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	/**  PAT-4 — Veicoli e beni durevoli (deprezzamento da valutazioni datate). */
 	vehicles: (request: VehiclesRequest, options?: InvokeOptions) => __TAURI_INVOKE<VehiclesDto>("vehicles", { request }, options),
-	// PAT-5 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
-	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	/**
+	 *  PAT-5 — Previdenza e TFR (crescita da valutazioni datate inserite
+	 *  dall'utente; pensione pubblica stimata solo in lettura da `fire_config`).
+	 */
 	pension: (request: PensionRequest, options?: InvokeOptions) => __TAURI_INVOKE<PensionDto>("pension", { request }, options),
-	// PAT-8 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
-	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	/**
+	 *  PAT-8 — Crediti e altri beni (variazione dei crediti da valutazioni
+	 *  datate; voci `Other` in PAT-4, nessuna stima di recuperabilità).
+	 */
 	credits: (request: CreditsRequest, options?: InvokeOptions) => __TAURI_INVOKE<CreditsDto>("credits", { request }, options),
-	// PIA-6 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
-	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	/**
+	 *  PIA-6 — Decumulo e pensione (piano di prelievo deterministico anno
+	 *  per anno con soglie di guardia, ordine di prelievo e confronto
+	 *  rendita vs capitale).
+	 */
 	decumulation: (request: DecumulationRequest, options?: InvokeOptions) => __TAURI_INVOKE<DecumulationDto>("decumulation", { request }, options),
-	// PIA-7 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
-	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	/**
+	 *  PIA-7 — Mutui e debiti: simulatore (confronto fra scenari sullo
+	 *  stesso debito e sulla stessa data).
+	 */
 	mortgageSimulator: (request: MortgageSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<MortgageSimulatorDto>("mortgage_simulator", { request }, options),
-	// PIA-8 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
-	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	/**
+	 *  PIA-8 — Linea della vita: proiezione deterministica anno per anno con
+	 *  gli eventi salvati e gli aggiustamenti per gli altri piani.
+	 */
 	lifeline: (request: LifeLineRequest, options?: InvokeOptions) => __TAURI_INVOKE<LifeLineDto>("lifeline", { request }, options),
+	/**  PIA-8 — Salva un evento della linea della vita (inserimento o modifica). */
 	lifeEventSave: (request: LifeEventSaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<LifeLineDto>("life_event_save", { request }, options),
+	/**  PIA-8 — Cancella un evento della linea della vita. */
 	lifeEventDelete: (request: LifeEventDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<LifeLineDto>("life_event_delete", { request }, options),
-	// PIA-9 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
-	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	/**
+	 *  PIA-9 — Scenari «e se…»: confronto fra due corse (piano o scenario)
+	 *  sulla stessa base, con Monte Carlo appaiato facoltativo.
+	 */
 	scenarioCompare: (request: ScenarioCompareRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScenarioCompareDto>("scenario_compare", { request }, options),
+	/**  PIA-9 — Salva uno scenario «e se…» (inserimento o modifica). */
 	scenarioSave: (request: ScenarioSaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScenarioListDto>("scenario_save", { request }, options),
+	/**  PIA-9 — Cancella uno scenario «e se…». */
 	scenarioDelete: (request: ScenarioDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScenarioListDto>("scenario_delete", { request }, options),
-	// ATT-1 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
-	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	/**  ATT-1 — Riepilogo dell'attività (sola lettura aggregata). */
 	activitySummary: (request: ActivitySummaryRequest, options?: InvokeOptions) => __TAURI_INVOKE<ActivitySummaryDto>("activity_summary", { request }, options),
-	// ATT-2 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
-	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	/**  ATT-2 — Registro dei documenti emessi (sola lettura aggregata). */
 	activityDocuments: (request: DocumentsRequest, options?: InvokeOptions) => __TAURI_INVOKE<DocumentOverviewDto>("activity_documents", { request }, options),
-	// ATT-3 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
-	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	/**  ATT-3 — Registro delle controparti (sola lettura aggregata). */
 	activityCounterparties: (request: DocumentsRequest, options?: InvokeOptions) => __TAURI_INVOKE<CounterpartiesOverviewDto>("activity_counterparties", { request }, options),
-	activityCustomerCreate: (request: CreateCustomerRequest, options?: InvokeOptions) => __TAURI_INVOKE<CreateCustomerResponse>("activity_customer_create", { request }, options),
-	// ATT-4 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
-	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	/**  ATT-4 — Registro delle partite aperte (sola lettura aggregata). */
 	activityOpenItems: (request: DocumentsRequest, options?: InvokeOptions) => __TAURI_INVOKE<OpenItemsOverviewDto>("activity_open_items", { request }, options),
+	/**  ATT-3 — Creazione di un cliente (nome-solo, v1). */
+	activityCustomerCreate: (request: CreateCustomerRequest, options?: InvokeOptions) => __TAURI_INVOKE<CreateCustomerResponse>("activity_customer_create", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -83,6 +95,10 @@ export const commands = {
 	risk: (request: RiskRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk", { request }, options),
 	riskPolicySave: (request: PolicySaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk_policy_save", { request }, options),
 	riskPolicyDelete: (request: PolicyDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk_policy_delete", { request }, options),
+	vault: (request: VaultRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultDto>("vault", { request }, options),
+	vaultSave: (request: VaultSaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultDto>("vault_save", { request }, options),
+	vaultDelete: (request: VaultDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultDto>("vault_delete", { request }, options),
+	vaultDownload: (request: VaultDownloadRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultFileDto>("vault_download", { request }, options),
 	costs: (request: CostsRequest, options?: InvokeOptions) => __TAURI_INVOKE<CostsDto>("costs", { request }, options),
 	investmentIncome: (request: PassiveIncomeRequest, options?: InvokeOptions) => __TAURI_INVOKE<PassiveIncomeDto>("investment_income", { request }, options),
 	schedule: (request: ScheduleRequest, options?: InvokeOptions) => __TAURI_INVOKE<ScheduleDto>("schedule", { request }, options),
@@ -184,6 +200,129 @@ export type AccountDto = {
 	currency: string,
 	converted_balance: MoneyDto | null,
 	in_overview: boolean,
+};
+
+/**  ATT-1 — Totale di una categoria di attività con la quota sulla sezione. */
+export type ActivityCategoryTotalDto = {
+	name: string,
+	total: MoneyDto,
+	/**
+	 *  Quota in punti percentuali con due decimali half-even, o `null`
+	 *  quando il totale della sezione è zero (mai 0 % fittizio).
+	 */
+	share: string | null,
+};
+
+/**  ATT-1 — Delta assoluto e percentuale fra due periodi. */
+export type ActivityDeltaDto = {
+	delta: MoneyDto,
+	/**
+	 *  Delta % sul valore assoluto del precedente (FLU-6), o `null`
+	 *  quando il precedente è zero.
+	 */
+	delta_pct: string | null,
+};
+
+/**  ATT-1 — Una fattura aperta di attività. */
+export type ActivityInvoiceLineDto = {
+	number: string,
+	customer: string,
+	due_on: string,
+	amount: MoneyDto,
+	overdue: boolean,
+	days_overdue: number,
+};
+
+/**  ATT-1 — Un mese dell'andamento (6 mesi di calendario). */
+export type ActivityMonthDto = {
+	label: string,
+	revenue: MoneyDto,
+	costs: MoneyDto,
+	margin: MoneyDto,
+};
+
+/**  ATT-1 — Totali di un periodo (corrente o precedente). */
+export type ActivityPeriodTotalsDto = {
+	revenue: MoneyDto,
+	costs: MoneyDto,
+	margin: MoneyDto,
+	/**  Margine % sui ricavi, o `null` quando i ricavi sono zero. */
+	margin_pct: string | null,
+};
+
+/**  ATT-1 — Incassi attesi dalle fatture di attività. */
+export type ActivityReceivablesDto = {
+	outstanding: MoneyDto,
+	overdue: MoneyDto,
+	/**  Incassato nel periodo: è già compreso nei ricavi, non si somma. */
+	paid_in_period: MoneyDto,
+	open_count: number,
+	overdue_count: number,
+	paid_count: number,
+	excluded_count: number,
+	lines: ActivityInvoiceLineDto[],
+};
+
+/**
+ *  ATT-1 — Riepilogo dell'attività: ricavi, costi, incassi attesi,
+ *  scadenze in arrivo e andamento. Sola lettura aggregata.
+ */
+export type ActivitySummaryDto = {
+	from: string,
+	to: string,
+	previous_from: string,
+	previous_to: string,
+	as_of: string,
+	base: string,
+	totals: ActivityPeriodTotalsDto,
+	previous: ActivityPeriodTotalsDto,
+	revenue_delta: ActivityDeltaDto,
+	costs_delta: ActivityDeltaDto,
+	margin_delta: ActivityDeltaDto,
+	/**
+	 *  Delta del margine % in punti percentuali (frazioni non
+	 *  arrotondate), o `null` quando un margine % è assente.
+	 */
+	margin_delta_pp: string | null,
+	revenue_by_category: ActivityCategoryTotalDto[],
+	costs_by_category: ActivityCategoryTotalDto[],
+	receivables: ActivityReceivablesDto,
+	upcoming: ActivityUpcomingDto,
+	trend: ActivityMonthDto[],
+	trend_totals: ActivityPeriodTotalsDto,
+	average_monthly_margin: MoneyDto,
+	activity_categories: string[],
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**
+ *  ATT-1 — Richiesta del riepilogo attività: periodo dal selettore
+ *  globale (GLO-2) e `as_of` = fine periodo.
+ */
+export type ActivitySummaryRequest = {
+	from: string,
+	to: string,
+	as_of: string,
+};
+
+/**  ATT-1 — Scadenze in arrivo nei 30 giorni dopo `as_of`. */
+export type ActivityUpcomingDto = {
+	expected_in: MoneyDto,
+	expected_out: MoneyDto,
+	balance: MoneyDto,
+	entries: ActivityUpcomingEntryDto[],
+	beyond_count: number,
+};
+
+/**  ATT-1 — Una scadenza in arrivo (fattura o voce programmata). */
+export type ActivityUpcomingEntryDto = {
+	date: string,
+	name: string,
+	/**  «fattura» | «scadenza programmata». */
+	source: string,
+	amount: MoneyDto,
 };
 
 /**  Conto con movimenti non riconciliati. */
@@ -382,6 +521,36 @@ export type AppStateDto = {
 	can_redo: boolean,
 	undo_depth: number,
 	redo_depth: number,
+};
+
+/**  Anteprima di un report dell'Archivio: un solo tipo alla volta (ARC-1). */
+export type ArchiveReportDto = {
+	kind: string,
+	period_label: string,
+	start: string,
+	end: string,
+	/**  Conto economico e confronto (trimestrale, annuale, personalizzato). */
+	statement: ReportDto | null,
+	/**  Stato patrimoniale su due date (patrimoniale, e personalizzato se richiesto). */
+	net_worth: NetWorthReportDto | null,
+	/**  Prospetto di supporto alla dichiarazione (commercialista, e personalizzato se richiesto). */
+	declaration: DeclarationDto | null,
+	/**  Regola applicata, con fonte e stato di verifica. */
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**  Richiesta di anteprima di un report dell'Archivio (ARC-1). */
+export type ArchiveReportRequest = {
+	/**  `trimestrale`, `annuale`, `patrimoniale`, `commercialista` oppure `personalizzato`. */
+	kind: string,
+	/**  `2026-Q4`, `2026` oppure `YYYY-MM-DD..YYYY-MM-DD` (personalizzato). */
+	period: string,
+	/**  Data di riferimento del patrimoniale (`YYYY-MM-DD`); default: 31/12 dell'anno del periodo. */
+	as_of?: string | null,
+	/**  Sezioni del personalizzato; default: tutte. */
+	sections?: string[] | null,
 };
 
 /**  Voce patrimoniale. */
@@ -969,6 +1138,18 @@ export type ComparisonRowDto = {
 	state_label: string,
 };
 
+/**
+ *  Impatto composto su un orizzonte: finali lordo e netto, drag e costo
+ *  semplice cumulato.
+ */
+export type CompoundImpactDto = {
+	years: number,
+	gross_final: MoneyDto,
+	net_final: MoneyDto,
+	drag: MoneyDto,
+	simple_cumulative_cost: MoneyDto,
+};
+
 /**  Concentrazione sulle posizioni, non sulle classi. */
 export type ConcentrationDto = {
 	/**  HHI = Σ w_i², formattato con la virgola italiana. */
@@ -1003,15 +1184,6 @@ export type ConversionResultDto = {
 	from_amount: MoneyDto,
 	to_amount: MoneyDto,
 	rate: string,
-};
-
-/**  Impatto composto su un orizzonte: finali lordo e netto, drag e costo semplice cumulato. */
-export type CompoundImpactDto = {
-	years: number,
-	gross_final: MoneyDto,
-	net_final: MoneyDto,
-	drag: MoneyDto,
-	simple_cumulative_cost: MoneyDto,
 };
 
 /**  Una riga della tavola dei costi: strumento, valore, TER e costo annuo. */
@@ -1071,6 +1243,140 @@ export type CostsRequest = {
 	as_of: string,
 	gross_return: string,
 	annual_contribution: string,
+};
+
+/**  ATT-3 — Registro clienti e fornitori: totali, righe, mese, regola e `missing`. */
+export type CounterpartiesOverviewDto = {
+	as_of: string,
+	base: string,
+	totals: DocumentTotalsDto,
+	activity_totals: DocumentTotalsDto,
+	suppliers: DocumentTotalsDto,
+	rows: CounterpartyRowDto[],
+	month: DocumentMonthTotalsDto,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+	count_customers: number,
+	count_with_documents: number,
+	count_with_open: number,
+	count_overdue: number,
+};
+
+/**  ATT-3 — Una riga del registro controparti (cliente in anagrafica). */
+export type CounterpartyRowDto = {
+	id: string,
+	/**  «customer» | «supplier» (in v1 solo «customer»). */
+	kind: string,
+	name: string,
+	count: number,
+	count_paid: number,
+	count_open: number,
+	count_overdue: number,
+	issued: MoneyDto,
+	paid: MoneyDto,
+	outstanding: MoneyDto,
+	overdue: MoneyDto,
+	due_30: MoneyDto,
+	beyond_30: MoneyDto,
+	/**
+	 *  Quota del residuo totale del lato, stringa decimale a 2 cifre
+	 *  («34.97»); assente se il residuo totale è zero.
+	 */
+	share_outstanding: string | null,
+	last_issued: string | null,
+	max_days_overdue: number,
+	activity: boolean,
+	history: DocumentLineDto[],
+};
+
+/**  ATT-3 — Richiesta di creazione di un cliente (nome-solo, v1). */
+export type CreateCustomerRequest = {
+	name: string,
+};
+
+/**  ATT-3 — Risposta alla creazione di un cliente: l'id assegnato. */
+export type CreateCustomerResponse = {
+	id: string,
+	name: string,
+};
+
+/**  PAT-8 — Un punto registrato della curva di variazione del credito. */
+export type CreditCurvePointDto = {
+	valued_on: string,
+	value: MoneyDto,
+	/**  Variazione rispetto al punto precedente; assente sul primo punto. */
+	change: MoneyDto | null,
+	/**  Giorni dal punto precedente; assente sul primo punto. */
+	days_since_previous: number | null,
+};
+
+/**  PAT-8 — Un credito con la sua curva di variazione. */
+export type CreditDto = {
+	label: string,
+	initial_on: string,
+	initial_value: MoneyDto,
+	current_on: string,
+	current_value: MoneyDto,
+	/**  I soli punti registrati, in ordine di data. */
+	points: CreditCurvePointDto[],
+	/**
+	 *  Attuale − iniziale (negativa se il credito si è ridotto, ad esempio
+	 *  per rimborso).
+	 */
+	change: MoneyDto,
+	/**
+	 *  Variazione in frazione del valore iniziale, come decimale grezzo
+	 *  (negativa se il credito si è ridotto); assente se l'iniziale è zero.
+	 */
+	change_percent: string | null,
+	/**  Giorni fra prima e ultima valutazione. */
+	days: number,
+	/**
+	 *  Anni decimali fra prima e ultima valutazione (`giorni / 365,25`),
+	 *  come decimale grezzo; assente se prima e ultima coincidono.
+	 */
+	years: string | null,
+	/**
+	 *  Tasso lineare medio descrittivo (€/anno); mai una previsione.
+	 *  Assente se gli anni sono zero.
+	 */
+	average_linear_rate_per_year: MoneyDto | null,
+	/**  Vero quando il credito ha una sola valutazione registrata. */
+	single_valuation: boolean,
+};
+
+/**
+ *  PAT-8 — Crediti e altri beni: variazione dei crediti da valutazioni
+ *  datate, totali e regola. Le voci `Other` restano in PAT-4 e sono
+ *  dichiarate in `missing` con il rinvio (E1); nessuna stima di
+ *  recuperabilità (E3).
+ */
+export type CreditsDto = {
+	as_of: string,
+	base: string,
+	credits: CreditDto[],
+	totals: CreditsTotalsDto,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**  PAT-8 — Richiesta di crediti e altri beni. */
+export type CreditsRequest = {
+	as_of: string,
+};
+
+/**  PAT-8 — Totali di pagina: somma su tutti i crediti. */
+export type CreditsTotalsDto = {
+	initial: MoneyDto,
+	current: MoneyDto,
+	change: MoneyDto,
+	/**
+	 *  Variazione totale in frazione dell'iniziale totale, come decimale
+	 *  grezzo; assente se l'iniziale totale è zero.
+	 */
+	change_percent: string | null,
 };
 
 export type CurrencyRequest = {
@@ -1216,6 +1522,142 @@ export type DeclarationRowDto = {
 	note: string | null,
 };
 
+/**  PIA-6 — Confronto rendita vs capitale sullo stesso orizzonte. */
+export type DecumulationAnnuityDto = {
+	/**  Tasso di rendita fornito dall'utente, come decimale grezzo. */
+	rate: string,
+	annual_annuity: MoneyDto,
+	average_withdrawal: MoneyDto,
+	average_effective_spending: MoneyDto,
+	final_capital: MoneyDto,
+	years_covered: number,
+};
+
+/**
+ *  PIA-6 — Parametri effettivamente usati dal motore, restituiti alla UI
+ *  così che la pagina mostri le ipotesi senza ricalcolarle.
+ */
+export type DecumulationAssumptionsDto = {
+	liquid: MoneyDto,
+	invested: MoneyDto,
+	pension: MoneyDto,
+	/**  Patrimonio netto alla data scelta. */
+	net_worth: MoneyDto,
+	/**
+	 *  Patrimonio netto meno i comparti prelevabili (immobili, veicoli,
+	 *  crediti, altri beni, meno passività): escluso dal piano in v1.
+	 */
+	non_withdrawable: MoneyDto,
+	annual_expenses: MoneyDto,
+	pension_monthly: MoneyDto,
+	pension_start_year: number | null,
+	net_return_percent: string,
+	inflation_percent: string,
+	horizon_years: number,
+	guard_high_percent: string,
+	guard_low_percent: string,
+	cut_percent: string,
+	boost_percent: string,
+	order: string[],
+	annuity_rate_percent: string | null,
+	current_age: number | null,
+};
+
+/**  PIA-6 — Importi per comparto (liquidità, investimenti, previdenza). */
+export type DecumulationBucketsDto = {
+	liquid: MoneyDto,
+	invested: MoneyDto,
+	pension: MoneyDto,
+};
+
+/**
+ *  PIA-6 — Decumulo e pensione: piano di prelievo deterministico anno
+ *  per anno con soglie di guardia, ordine di prelievo e confronto
+ *  rendita vs capitale. Etichetta fissa: "Scenario simulato, non
+ *  previsione" (responsabilità della UI).
+ */
+export type DecumulationDto = {
+	as_of: string,
+	base: string,
+	years: DecumulationYearDto[],
+	totals: DecumulationTotalsDto,
+	annuity: DecumulationAnnuityDto | null,
+	assumptions: DecumulationAssumptionsDto,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**
+ *  PIA-6 — Richiesta del piano di decumulo. Gli importi e le percentuali
+ *  sono testi (come in `FireMonteCarloRequest`); le percentuali sono in
+ *  punti ("4" = 4 %). I comparti, la pensione e l'età assenti (`None` o
+ *  testo vuoto) sono precompilati dall'archivio: liquidità e investimenti
+ *  dal patrimonio netto, previdenza dai totali di PAT-5, pensione ed età
+ *  da `fire_config`.
+ */
+export type DecumulationRequest = {
+	as_of: string,
+	liquid: string | null,
+	invested: string | null,
+	pension: string | null,
+	annual_expenses: string,
+	pension_monthly: string | null,
+	pension_start_year: number | null,
+	net_return_percent: string,
+	inflation_percent: string,
+	horizon_years: number,
+	guard_high_percent: string,
+	guard_low_percent: string,
+	cut_percent: string,
+	boost_percent: string,
+	/**
+	 *  Ordine di prelievo fra i comparti ("liquid", "invested",
+	 *  "pension"); vuoto = ordine di default.
+	 */
+	order: string[],
+	annuity_rate_percent: string | null,
+	current_age: number | null,
+};
+
+/**  PIA-6 — Totali del piano di decumulo. */
+export type DecumulationTotalsDto = {
+	effective_spending_total: MoneyDto,
+	pension_total: MoneyDto,
+	withdrawal_total: MoneyDto,
+	return_total: MoneyDto,
+	final_capital: MoneyDto,
+	average_withdrawal: MoneyDto,
+	average_effective_spending: MoneyDto,
+	depletion_year: number | null,
+	guard_high_years: number,
+	guard_low_years: number,
+};
+
+/**
+ *  PIA-6 — Una riga del piano di decumulo: un anno, con tutti i valori
+ *  intermedi. Il tasso di prelievo è un decimale grezzo; assente se il
+ *  capitale di inizio anno è zero.
+ */
+export type DecumulationYearDto = {
+	year: number,
+	age: number | null,
+	start: MoneyDto,
+	target_spending: MoneyDto,
+	withdrawal_rate: string | null,
+	/**  "alto", "basso" o "nessuno". */
+	guardrail: string,
+	effective_spending: MoneyDto,
+	pension: MoneyDto,
+	need: MoneyDto,
+	total_return: MoneyDto,
+	withdrawal: MoneyDto,
+	withdrawal_by_bucket: DecumulationBucketsDto,
+	end: MoneyDto,
+	end_by_bucket: DecumulationBucketsDto,
+	shortfall: MoneyDto,
+};
+
 export type DeleteRuleRequest = {
 	id: string,
 };
@@ -1232,6 +1674,110 @@ export type DemoBundle = {
 	accounts: AccountDto[],
 	categories: CategoryDto[],
 	generated_on: string,
+};
+
+/**  ATT-2 — Una riga del registro documenti. */
+export type DocumentLineDto = {
+	id: string,
+	number: string,
+	customer: string,
+	description: string,
+	issued_on: string,
+	due_on: string,
+	amount: MoneyDto,
+	paid_on: string | null,
+	/**  «open» | «overdue» | «paid». */
+	status: string,
+	overdue: boolean,
+	days_overdue: number,
+	/**  Incassato (v1: intero importo se pagata, altrimenti 0). */
+	paid_amount: MoneyDto,
+	/**  Residuo = importo − incassato. */
+	residual: MoneyDto,
+	category_id: string,
+	activity: boolean,
+	entry_id: string | null,
+};
+
+/**  ATT-2 — Flussi del mese di calendario della data di riferimento. */
+export type DocumentMonthTotalsDto = {
+	month: string,
+	issued: MoneyDto,
+	issued_count: number,
+	collected: MoneyDto,
+	collected_count: number,
+};
+
+/**  ATT-2 — Registro dei documenti emessi: totali, righe, mese, regola e `missing`. */
+export type DocumentOverviewDto = {
+	as_of: string,
+	base: string,
+	totals: DocumentTotalsDto,
+	activity_totals: DocumentTotalsDto,
+	lines: DocumentLineDto[],
+	month: DocumentMonthTotalsDto,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**  ATT-2 — Totali dello snapshot del registro documenti. */
+export type DocumentTotalsDto = {
+	issued: MoneyDto,
+	paid: MoneyDto,
+	outstanding: MoneyDto,
+	overdue: MoneyDto,
+	due_30: MoneyDto,
+	beyond_30: MoneyDto,
+	count_total: number,
+	count_open: number,
+	count_overdue: number,
+	count_paid: number,
+	count_due_30: number,
+	count_beyond_30: number,
+};
+
+/**  ATT-2 — Richiesta del registro documenti: solo la data di riferimento. */
+export type DocumentsRequest = {
+	as_of: string,
+};
+
+/**  PAT-4 — Un bene durevole con la sua curva di deprezzamento. */
+export type DurableGoodDto = {
+	label: string,
+	/**  `"veicolo"` oppure `"altro"`. */
+	section: string,
+	purchase_on: string,
+	purchase_value: MoneyDto,
+	current_on: string,
+	current_value: MoneyDto,
+	/**  I soli punti registrati, in ordine di data. */
+	points: VehicleCurvePointDto[],
+	/**  Acquisto − attuale (può essere negativo se il bene si è rivalutato). */
+	depreciation: MoneyDto,
+	/**
+	 *  Variazione percentuale del valore, da −1 a 1 come decimale grezzo
+	 *  (negativa in caso di deprezzamento); assente se l'acquisto è zero.
+	 */
+	depreciation_percent: string | null,
+	/**  Giorni fra prima e ultima valutazione. */
+	days: number,
+	/**
+	 *  Anni decimali fra prima e ultima valutazione (`giorni / 365,25`),
+	 *  come decimale grezzo; assente se prima e ultima coincidono.
+	 */
+	years: string | null,
+	/**
+	 *  Tasso lineare medio descrittivo (€/anno); mai una previsione.
+	 *  Assente se gli anni sono zero.
+	 */
+	average_linear_rate_per_year: MoneyDto | null,
+	/**  Vendita attesa: ultimo valore registrato, non una stima di mercato. */
+	expected_sale: MoneyDto,
+	/**  Costo di possesso v1: solo deprezzamento. */
+	ownership_cost: MoneyDto,
+	/**  Vero quando il bene ha una sola valutazione registrata. */
+	single_valuation: boolean,
 };
 
 export type EnvelopeDeleteRequest = {
@@ -1300,6 +1846,79 @@ export type EnvelopesDto = {
 
 export type EnvelopesRequest = {
 	as_of: string,
+};
+
+/**
+ *  PAT-2 — Evoluzione del patrimonio netto: serie mensile scomposta,
+ *  totali e pietre miliari.
+ */
+export type EvolutionDto = {
+	as_of: string,
+	base: string,
+	starting_net: MoneyDto,
+	ending_net: MoneyDto,
+	total_change: MoneyDto,
+	/**  Variazione totale in frazione del netto iniziale; assente se zero. */
+	total_change_percent: string | null,
+	months: EvolutionMonthDto[],
+	totals: EvolutionTotalsDto,
+	milestones: EvolutionMilestoneDto[],
+	max_net: MoneyDto,
+	max_on: string,
+	window_months: number,
+	window_shortened: boolean,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**  PAT-2 — Primo superamento di una soglia tonda dentro la finestra. */
+export type EvolutionMilestoneDto = {
+	threshold: MoneyDto,
+	/**  Mese del superamento in forma `2026-12`. */
+	month: string,
+	reached_on: string,
+	net: MoneyDto,
+};
+
+/**  PAT-2 — Un mese dell'evoluzione, con la scomposizione della variazione. */
+export type EvolutionMonthDto = {
+	/**  Mese in forma `2026-10`. */
+	month: string,
+	label: string,
+	end: string,
+	savings: MoneyDto,
+	market: MoneyDto,
+	fx: MoneyDto,
+	revaluations: MoneyDto,
+	delta_net: MoneyDto,
+	/**  Differenza fra variazione effettiva e componenti: mai nascosto. */
+	residual: MoneyDto,
+	net_end: MoneyDto,
+	/**  Quote di `Δnet`, da 0 a 1 come decimale grezzo; assenti se `Δnet = 0`. */
+	savings_share: string | null,
+	market_share: string | null,
+	fx_share: string | null,
+	revaluations_share: string | null,
+};
+
+/**  PAT-2 — Richiesta dell'evoluzione del patrimonio netto. */
+export type EvolutionRequest = {
+	as_of: string,
+};
+
+/**  PAT-2 — Totali sul periodo: somma delle componenti mensili. */
+export type EvolutionTotalsDto = {
+	savings: MoneyDto,
+	market: MoneyDto,
+	fx: MoneyDto,
+	revaluations: MoneyDto,
+	delta_net: MoneyDto,
+	residual: MoneyDto,
+	savings_share: string | null,
+	market_share: string | null,
+	fx_share: string | null,
+	revaluations_share: string | null,
 };
 
 /**  Una categoria di spesa con comportamento e peso nel periodo. */
@@ -1487,6 +2106,11 @@ export type FireMonteCarloRequest = {
 	 *  il risultato riproducibile.
 	 */
 	seed: number,
+	/**
+	 *  Aggiustamenti annui della linea della vita (PIA-8, E6); vuoti =
+	 *  nessun evento: comportamento storico, nessuna regressione.
+	 */
+	yearly_adjustments?: YearAdjustmentRequest[],
 };
 
 /**  Punto della traiettoria FIRE. */
@@ -1961,6 +2585,207 @@ export type LedgerSplitDto = {
 	amount: MoneyDto,
 };
 
+/**
+ *  PIA-8 — Cancellazione di un evento: gli stessi parametri di lettura
+ *  per restituire la linea della vita aggiornata.
+ */
+export type LifeEventDeleteRequest = {
+	id: string,
+	as_of: string,
+	net_return_percent?: string | null,
+	inflation_percent?: string | null,
+	horizon_years?: number | null,
+};
+
+/**
+ *  PIA-8 — Un evento della linea della vita, in lettura o in ingresso.
+ *  L'importo è firmato nel verso dell'effetto («-30.000,00» = reddito in
+ *  meno di 30.000 €/anno; «+6.000,00» = spesa in più di 6.000 €/anno).
+ */
+export type LifeEventDto = {
+	id: string,
+	name: string,
+	/**
+	 *  "retirement" | "job-change" | "home-purchase" | "child" |
+	 *  "one-off-expense" | "inheritance" | "other".
+	 */
+	kind: string,
+	kind_label: string,
+	/**  "income" | "spending" | "capital". */
+	effect: string,
+	effect_label: string,
+	/**  "once" | "recurring". */
+	recurrence: string,
+	recurrence_label: string,
+	amount: MoneyDto,
+	starts_on: string,
+	ends_on: string | null,
+	goal_id: string | null,
+	goal_name: string | null,
+	note: string,
+};
+
+/**
+ *  PIA-8 — Evento in ingresso (salvataggio o simulazione ad hoc): stessi
+ *  campi di `LifeEventDto` in testo, `id` assente = nuovo evento.
+ */
+export type LifeEventInputDto = {
+	id?: string | null,
+	name: string,
+	kind: string,
+	effect: string,
+	recurrence: string,
+	amount: string,
+	starts_on: string,
+	ends_on?: string | null,
+	goal_id?: string | null,
+	note?: string | null,
+};
+
+/**
+ *  PIA-8 — Salvataggio di un evento (inserimento o modifica): i campi
+ *  dell'evento più i parametri di lettura per restituire la linea della
+ *  vita aggiornata.
+ */
+export type LifeEventSaveRequest = {
+	id?: string | null,
+	name: string,
+	kind: string,
+	effect: string,
+	recurrence: string,
+	amount: string,
+	starts_on: string,
+	ends_on?: string | null,
+	goal_id?: string | null,
+	note?: string | null,
+	as_of: string,
+	net_return_percent?: string | null,
+	inflation_percent?: string | null,
+	horizon_years?: number | null,
+};
+
+/**
+ *  PIA-8 — Parametri effettivamente usati dal motore, restituiti alla UI
+ *  così che la pagina mostri le ipotesi senza ricalcolarle.
+ */
+export type LifeLineAssumptionsDto = {
+	initial_capital: MoneyDto,
+	/**  Patrimonio netto alla data scelta (E1). */
+	net_worth: MoneyDto,
+	/**
+	 *  Patrimonio netto meno i comparti prelevabili (immobili, veicoli,
+	 *  crediti, altri beni, meno passività): parte del capitale iniziale
+	 *  che non è prelevabile in v1, dichiarata non sottratta.
+	 */
+	non_withdrawable: MoneyDto,
+	base_income: MoneyDto,
+	base_spending: MoneyDto,
+	/**
+	 *  Finestra dei flussi di default: ultimi 12 mesi che terminano nel
+	 *  mese di `as_of` (stessa finestra di FLU-2/FLU-3).
+	 */
+	income_window: string,
+	net_return_percent: string,
+	inflation_percent: string,
+	horizon_years: number,
+};
+
+/**
+ *  PIA-8 — Linea della vita: proiezione deterministica anno per anno con
+ *  eventi pianificati, confronto con la baseline e vettore degli
+ *  aggiustamenti annui. Etichetta fissa: «Scenario simulato, non
+ *  previsione» (responsabilità della UI).
+ */
+export type LifeLineDto = {
+	as_of: string,
+	base: string,
+	years: LifeLineYearDto[],
+	totals: LifeLineTotalsDto,
+	adjustments: YearAdjustmentDto[],
+	events: LifeEventDto[],
+	excluded: LifeEventDto[],
+	linked_goals: LifeLineGoalDto[],
+	/**  Obiettivi dell'archivio (selettore del form di evento, E5). */
+	goals: GoalDto[],
+	assumptions: LifeLineAssumptionsDto,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**
+ *  PIA-8 — Obiettivo collegato a un evento (sola lettura: l'evento non
+ *  modifica `goal`). `monthly_needed` è il versamento mensile necessario
+ *  per colmare il gap entro la data dell'evento; assente se il gap è zero
+ *  o la data non è futura.
+ */
+export type LifeLineGoalDto = {
+	event_id: string,
+	event_name: string,
+	goal_id: string,
+	goal_name: string,
+	target: MoneyDto,
+	allocated: MoneyDto,
+	gap: MoneyDto,
+	monthly_needed: MoneyDto | null,
+	target_on: string,
+	/**  Vero quando l'anno dell'evento coincide con l'anno di `target_on`. */
+	aligned: boolean,
+};
+
+/**
+ *  PIA-8 — Richiesta della linea della vita. Gli importi e le percentuali
+ *  sono testi (come in `DebtsRequest`); le percentuali sono in punti
+ *  («4» = 4 %). Capitale, reddito e spesa base assenti usano i default
+ *  del vault (patrimonio netto; entrate e uscite degli ultimi 12 mesi che
+ *  terminano nel mese di `as_of`); rendimento e inflazione assenti usano
+ *  4,00 % e 2,00 % (stessa convenzione di PIA-6/PIA-7); orizzonte assente
+ *  = 20 anni. Gli eventi indicati qui sostituiscono quelli dell'archivio
+ *  solo per questa simulazione («cosa succede se…»), senza salvarli.
+ */
+export type LifeLineRequest = {
+	as_of: string,
+	initial_capital?: string | null,
+	base_income?: string | null,
+	base_spending?: string | null,
+	net_return_percent?: string | null,
+	inflation_percent?: string | null,
+	horizon_years?: number | null,
+	events?: LifeEventInputDto[],
+};
+
+/**  PIA-8 — Totali della proiezione e confronto con la baseline. */
+export type LifeLineTotalsDto = {
+	income_total: MoneyDto,
+	spending_total: MoneyDto,
+	return_total: MoneyDto,
+	capital_events_total: MoneyDto,
+	shortfall_total: MoneyDto,
+	final_capital: MoneyDto,
+	baseline_final: MoneyDto,
+	impact: MoneyDto,
+	first_below_baseline_year: number | null,
+	depletion_year: number | null,
+};
+
+/**
+ *  PIA-8 — Una riga della proiezione: un anno, con tutti i valori
+ *  intermedi. `event_ids` elenca gli eventi attivi nell'anno (marcatore
+ *  sulla curva della riga del tempo).
+ */
+export type LifeLineYearDto = {
+	year: number,
+	calendar_year: number,
+	start: MoneyDto,
+	income: MoneyDto,
+	spending: MoneyDto,
+	total_return: MoneyDto,
+	capital_events: MoneyDto,
+	end: MoneyDto,
+	shortfall: MoneyDto,
+	event_ids: string[],
+};
+
 /**  Prestito con piano calcolato. */
 export type LoanDto = {
 	id: string,
@@ -2069,133 +2894,6 @@ export type MifidAdequacyRequest = {
 	knowledge_bonds: number,
 	knowledge_funds: number,
 	knowledge_complex: number,
-};
-
-/**  INV-11 — Una risposta al questionario: id della domanda e indice dell'opzione scelta (0–3). */
-export type ProfileAnswerDto = {
-	question_id: string,
-	option_index: number,
-};
-
-/**
- *  INV-11 — Richiesta di profilo. Gli importi sono testi con virgola o
- *  punto decimale; le risposte sono le 12 del questionario nella versione indicata.
- */
-export type ProfileRequest = {
-	as_of: string,
-	questionnaire_version: number,
-	net_worth: string,
-	annual_income: string,
-	annual_expenses: string,
-	liquidity_reserve: string,
-	answers: ProfileAnswerDto[],
-};
-
-/**  INV-11 — Richiesta dello storico: la data serve al promemoria di rivalutazione annuale. */
-export type ProfileHistoryRequest = {
-	as_of: string,
-};
-
-/**  INV-11 — Un'opzione di una domanda del questionario. */
-export type ProfileQuestionOptionDto = {
-	text: string,
-	points: number,
-};
-
-/**  INV-11 — Una domanda del questionario, con testi dal motore: l'interfaccia rende i passi da qui, senza hard-codare domande né opzioni. */
-export type ProfileQuestionDto = {
-	id: string,
-	dimension: string,
-	dimension_label: string,
-	text: string,
-	options: ProfileQuestionOptionDto[],
-};
-
-/**  INV-11 — Punteggio di una dimensione (1–7) con i punti che lo compongono. */
-export type ProfileDimensionDto = {
-	key: string,
-	label: string,
-	points: number,
-	max_points: number,
-	score: number,
-};
-
-/**
- *  INV-11 — Coerenza fra profilo e portafoglio reale. Descrive, non giudica:
- *  nessuno stato è un «adatto/non adatto» e non ci sono indicazioni di
- *  acquisto o vendita.
- */
-export type ProfileCoherenceDto = {
-	/**  Volatilità annua effettiva, percentuale formattata; assente sotto 6 mesi di rendimenti. */
-	volatility: string | null,
-	/**  Fascia di volatilità compatibile col livello, percentuale formattata. */
-	volatility_band: string,
-	/**  `in_fascia`, `sopra_fascia`, `sotto_fascia` o `non_calcolabile`. */
-	volatility_state: string,
-	volatility_text: string,
-	/**  Peso azionario effettivo (INV-5), percentuale formattata; assente senza fetta `Azioni`. */
-	equity_weight: string | null,
-	/**  Peso azionario target del livello, percentuale formattata. */
-	equity_target: string,
-	/**  Scostamento effettivo − target, punti percentuali; assente senza peso. */
-	equity_drift: string | null,
-	/**  `in_linea`, `sopra`, `sotto`, `molto_sopra`, `molto_sotto` o `non_calcolabile`. */
-	allocation_state: string,
-	/**  `coerente`, `scostamenti` o `non_verificabile`. */
-	outcome: string,
-	text: string,
-};
-
-/**
- *  INV-11 — Profilo investitore: questionario, punteggi per dimensione,
- *  livello descrittivo, coerenza con volatilità e allocazione effettive.
- *  Non contiene il giudizio di adeguatezza di `MifidAdequacyDto`: il profilo
- *  descrive, non consiglia.
- */
-export type ProfileDto = {
-	as_of: string,
-	questionnaire_version: number,
-	questions: ProfileQuestionDto[],
-	dimensions: ProfileDimensionDto[],
-	objective_label: string,
-	objective_cap: number,
-	knowledge_level: number,
-	profile_level: number,
-	profile_label: string,
-	/**  Fascia di volatilità compatibile col livello, percentuale formattata. */
-	volatility_band: string,
-	coherence: ProfileCoherenceDto,
-	client_score_raw: string,
-	client_components: MifidScoreComponentDto[],
-	target_allocation: MifidAllocationDto[],
-	max_theoretical_loss: MoneyDto | null,
-	max_loss_ratio: string | null,
-	loss_capacity: MoneyDto,
-	liquidity_months: string | null,
-	assumptions: string[],
-	missing: string[],
-	rule: string,
-	disclaimer: string,
-};
-
-/**  INV-11 — Una compilazione salvata: istantanea storica, non ricalcolata. */
-export type ProfileResponseDto = {
-	id: string,
-	questionnaire_version: number,
-	completed_on: string,
-	answers: ProfileAnswerDto[],
-	profile_level: number,
-	profile_label: string,
-};
-
-/**  INV-11 — Storico delle compilazioni e promemoria di rivalutazione annuale. */
-export type ProfileHistoryDto = {
-	latest: ProfileResponseDto | null,
-	responses: ProfileResponseDto[],
-	/**  Ultima compilazione + 12 mesi; assente senza compilazioni. */
-	next_review_on: string | null,
-	/**  Vero quando `as_of` raggiunge la prossima revisione. */
-	review_due: boolean,
 };
 
 /**  Riga di allocazione attuale/target. */
@@ -2388,6 +3086,98 @@ export type MonthlyFlowDto = {
 	net: MoneyDto,
 };
 
+/**
+ *  PIA-7 — Parametri effettivamente usati dal motore, restituiti alla UI
+ *  così che la pagina mostri le ipotesi senza ricalcolarle.
+ */
+export type MortgageAssumptionsDto = {
+	prepay_amount: MoneyDto,
+	/**  "duration" | "payment". */
+	prepay_mode: string,
+	subrogation_rate_percent: string | null,
+	subrogation_months: number | null,
+	subrogation_costs: MoneyDto,
+	new_rate_percent: string | null,
+	expected_return_percent: string,
+};
+
+/**  PIA-7 — Confronto «estinguere vs investire» sull'importo unico. */
+export type MortgageInvestDto = {
+	amount: MoneyDto,
+	future_value: MoneyDto,
+	gain: MoneyDto,
+	prepay_saving: MoneyDto,
+	/**  "investire" | "estinguere" | "pari". */
+	outcome: string,
+};
+
+/**
+ *  PIA-7 — Uno scenario del confronto: rata, mesi, interessi residui,
+ *  totale ancora da pagare, risparmio rispetto alla base.
+ */
+export type MortgageScenarioDto = {
+	/**  "base" | "partial" | "full" | "subrogation" | "rate-reset". */
+	kind: string,
+	payment: MoneyDto,
+	months: number,
+	interest_remaining: MoneyDto,
+	total_due: MoneyDto,
+	saving: MoneyDto,
+	months_saved: number,
+	breakeven_month: number | null,
+	payment_delta: MoneyDto,
+};
+
+/**
+ *  PIA-7 — Mutui e debiti: simulatore. Confronto deterministico fra
+ *  scenari sullo stesso debito e sulla stessa data, con piano residuo
+ *  del debito scelto (riuso della vista di PAT-6). Etichetta fissa:
+ *  "Scenario simulato, non previsione" (responsabilità della UI).
+ */
+export type MortgageSimulatorDto = {
+	as_of: string,
+	base: string,
+	loan_id: string | null,
+	loan_name: string | null,
+	scenarios: MortgageScenarioDto[],
+	invest: MortgageInvestDto | null,
+	assumptions: MortgageAssumptionsDto,
+	schedule: DebtInstallmentDto[],
+	total_installments: number,
+	truncated: boolean,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**
+ *  PIA-7 — Richiesta del simulatore mutui e debiti. Gli importi e le
+ *  percentuali sono testi (come in `DebtsRequest`); le percentuali sono in
+ *  punti ("2,4" = 2,4 %). L'importo da estinguere assente o vuoto
+ *  disattiva gli scenari di estinzione e il confronto «investire»; i TAN
+ *  assenti disattivano surroga e tasso variabile; il rendimento atteso
+ *  assente usa il default 4,00 % (stessa convenzione di PIA-6).
+ */
+export type MortgageSimulatorRequest = {
+	as_of: string,
+	/**  Debito scelto: senza id la pagina parte dal primo dell'archivio. */
+	loan_id?: string | null,
+	/**  Importo da estinguere scritto a mano («20.000,00»). */
+	prepay_amount?: string | null,
+	/**  `duration` = durata più corta; `payment` = rata più bassa. */
+	prepay_mode?: string | null,
+	/**  Nuovo TAN di surroga scritto a mano («2,4»), in punti percentuali. */
+	subrogation_rate_percent?: string | null,
+	/**  Nuova durata di surroga in mesi; vuota = stessa durata residua. */
+	subrogation_months?: number | null,
+	/**  Costi di surroga scritti a mano; vuoti = 0,00 €. */
+	subrogation_costs?: string | null,
+	/**  Nuovo TAN per lo scenario tasso variabile («4,5»), in punti. */
+	new_rate_percent?: string | null,
+	/**  Rendimento netto atteso annuo («4» = 4 %); assente = 4,00 %. */
+	expected_return_percent?: string | null,
+};
+
 /**  Patrimonio della data. */
 export type NetWorthDto = {
 	as_of: string,
@@ -2397,6 +3187,20 @@ export type NetWorthDto = {
 	assets: MoneyDto,
 	liabilities: MoneyDto,
 	net: MoneyDto,
+};
+
+/**  Stato patrimoniale a una data con confronto alla fine dell'anno precedente (ARC-1). */
+export type NetWorthReportDto = {
+	as_of: string,
+	current: NetWorthDto,
+	previous: NetWorthDto,
+	/**  Quote delle voci sull'attività corrente, in percentuale a due decimali (es. «13.00»); assenti se l'attività è zero. */
+	liquid_share: string | null,
+	invested_share: string | null,
+	other_share: string | null,
+	net_delta: MoneyDto,
+	/**  Variazione del patrimonio netto in percentuale a due decimali; assente se il netto precedente è zero. */
+	net_delta_pct: string | null,
 };
 
 /**  Nuovo conto patrimoniale, con la sua valuta. */
@@ -2428,6 +3232,61 @@ export type NewTransaction = {
 	payee: string,
 	/**  Vuoto per un movimento semplice; due o più quote per uno split. */
 	splits?: TransactionSplitInput[],
+};
+
+/**  ATT-4 — Una partita aperta (una riga per partita, non per controparte). */
+export type OpenItemRowDto = {
+	id: string,
+	number: string,
+	counterparty: string,
+	counterparty_id: string,
+	description: string,
+	issued_on: string,
+	due_on: string,
+	amount: MoneyDto,
+	paid_on: string | null,
+	/**  «open» | «overdue» | «paid». */
+	status: string,
+	overdue: boolean,
+	days_overdue: number,
+	/**  Giorni alla scadenza (`due_on − as_of`): negativo se scaduta. */
+	days_to_due: number,
+	/**  Incassato (v1: intero importo se pagata, altrimenti 0). */
+	paid_amount: MoneyDto,
+	/**  Residuo = importo − incassato. */
+	residual: MoneyDto,
+	/**
+	 *  Quota del residuo totale del lato, stringa decimale a 2 cifre
+	 *  («34.97»); assente se il residuo totale è zero.
+	 */
+	share_outstanding: string | null,
+	category_id: string,
+	activity: boolean,
+	entry_id: string | null,
+	account_id: string | null,
+};
+
+/**
+ *  ATT-4 — Registro delle partite aperte: graduatoria, scadenzario, chiuse
+ *  nel mese, regola e `missing`.
+ */
+export type OpenItemsOverviewDto = {
+	as_of: string,
+	base: string,
+	receivable: DocumentTotalsDto,
+	activity_receivable: DocumentTotalsDto,
+	payable: DocumentTotalsDto,
+	ranking: OpenItemRowDto[],
+	payable_ranking: OpenItemRowDto[],
+	schedule: ScheduleDayDto[],
+	closed_month: OpenItemRowDto[],
+	month: DocumentMonthTotalsDto,
+	count_debtors: number,
+	/**  Residuo medio per partita aperta; assente senza partite aperte. */
+	average_outstanding: MoneyDto | null,
+	rule: string,
+	missing: string[],
+	empty: boolean,
 };
 
 /**  Tutto ciò che serve alla Panoramica, in una sola risposta. */
@@ -2556,6 +3415,53 @@ export type PayeesDto = {
 export type PayeesRequest = {
 	start: string,
 	end: string,
+};
+
+/**  PAT-5 — Un punto registrato della curva di crescita. */
+export type PensionCurvePointDto = {
+	valued_on: string,
+	value: MoneyDto,
+	/**  Variazione rispetto al punto precedente; assente sul primo punto. */
+	change: MoneyDto | null,
+	/**  Giorni dal punto precedente; assente sul primo punto. */
+	days_since_previous: number | null,
+};
+
+/**
+ *  PAT-5 — Previdenza e TFR: crescita da valutazioni datate, totali,
+ *  pensione pubblica stimata inserita dall'utente e regola.
+ */
+export type PensionDto = {
+	as_of: string,
+	base: string,
+	tfr: RetirementHoldingDto[],
+	pension_funds: RetirementHoldingDto[],
+	totals: PensionTotalsDto,
+	/**
+	 *  Stima di pensione pubblica inserita dall'utente; assente se non
+	 *  inserita.
+	 */
+	public_pension: PublicPensionEstimateDto | null,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**  PAT-5 — Richiesta di previdenza e TFR. */
+export type PensionRequest = {
+	as_of: string,
+};
+
+/**  PAT-5 — Totali di pagina: somma su tutti i beni di entrambe le sezioni. */
+export type PensionTotalsDto = {
+	initial: MoneyDto,
+	current: MoneyDto,
+	growth: MoneyDto,
+	/**
+	 *  Crescita totale in frazione dell'iniziale totale, come decimale
+	 *  grezzo; assente se l'iniziale totale è zero.
+	 */
+	growth_percent: string | null,
 };
 
 export type PerformanceAttributionDto = {
@@ -2840,6 +3746,151 @@ export type PrivacyModeRequest = {
 	enabled: boolean,
 };
 
+/**
+ *  INV-11 — Una risposta al questionario: id della domanda e indice
+ *  dell'opzione scelta (0–3).
+ */
+export type ProfileAnswerDto = {
+	question_id: string,
+	option_index: number,
+};
+
+/**
+ *  INV-11 — Coerenza fra profilo e portafoglio reale. Descrive, non giudica:
+ *  nessuno stato è un «adatto/non adatto» e non ci sono indicazioni di
+ *  acquisto o vendita.
+ */
+export type ProfileCoherenceDto = {
+	/**
+	 *  Volatilità annua effettiva, percentuale formattata; assente sotto 6
+	 *  mesi di rendimenti.
+	 */
+	volatility: string | null,
+	/**  Fascia di volatilità compatibile col livello, percentuale formattata. */
+	volatility_band: string,
+	/**  `in_fascia`, `sopra_fascia`, `sotto_fascia` o `non_calcolabile`. */
+	volatility_state: string,
+	volatility_text: string,
+	/**
+	 *  Peso azionario effettivo (INV-5), percentuale formattata; assente
+	 *  senza fetta `Azioni`.
+	 */
+	equity_weight: string | null,
+	/**  Peso azionario target del livello, percentuale formattata. */
+	equity_target: string,
+	/**  Scostamento effettivo − target, punti percentuali; assente senza peso. */
+	equity_drift: string | null,
+	/**
+	 *  `in_linea`, `sopra`, `sotto`, `molto_sopra`, `molto_sotto` o
+	 *  `non_calcolabile`.
+	 */
+	allocation_state: string,
+	/**  `coerente`, `scostamenti` o `non_verificabile`. */
+	outcome: string,
+	text: string,
+};
+
+/**  INV-11 — Punteggio di una dimensione (1–7) con i punti che lo compongono. */
+export type ProfileDimensionDto = {
+	key: string,
+	label: string,
+	points: number,
+	max_points: number,
+	score: number,
+};
+
+/**
+ *  INV-11 — Profilo investitore: questionario, punteggi per dimensione,
+ *  livello descrittivo, coerenza con volatilità e allocazione effettive.
+ *  Non contiene il giudizio di adeguatezza di `MifidAdequacyDto`: il profilo
+ *  descrive, non consiglia.
+ */
+export type ProfileDto = {
+	as_of: string,
+	questionnaire_version: number,
+	questions: ProfileQuestionDto[],
+	dimensions: ProfileDimensionDto[],
+	objective_label: string,
+	objective_cap: number,
+	knowledge_level: number,
+	profile_level: number,
+	profile_label: string,
+	/**  Fascia di volatilità compatibile col livello, percentuale formattata. */
+	volatility_band: string,
+	coherence: ProfileCoherenceDto,
+	client_score_raw: string,
+	client_components: MifidScoreComponentDto[],
+	target_allocation: MifidAllocationDto[],
+	max_theoretical_loss: MoneyDto | null,
+	max_loss_ratio: string | null,
+	loss_capacity: MoneyDto,
+	liquidity_months: string | null,
+	assumptions: string[],
+	missing: string[],
+	rule: string,
+	disclaimer: string,
+};
+
+/**  INV-11 — Storico delle compilazioni e promemoria di rivalutazione annuale. */
+export type ProfileHistoryDto = {
+	latest: ProfileResponseDto | null,
+	responses: ProfileResponseDto[],
+	/**  Ultima compilazione + 12 mesi; assente senza compilazioni. */
+	next_review_on: string | null,
+	/**  Vero quando `as_of` raggiunge la prossima revisione. */
+	review_due: boolean,
+};
+
+/**
+ *  INV-11 — Richiesta dello storico: la data serve al promemoria di
+ *  rivalutazione annuale.
+ */
+export type ProfileHistoryRequest = {
+	as_of: string,
+};
+
+/**
+ *  INV-11 — Una domanda del questionario, con testi dal motore: l'interfaccia
+ *  rende i passi da qui, senza hard-codare domande né opzioni.
+ */
+export type ProfileQuestionDto = {
+	id: string,
+	dimension: string,
+	dimension_label: string,
+	text: string,
+	options: ProfileQuestionOptionDto[],
+};
+
+/**  INV-11 — Un'opzione di una domanda del questionario. */
+export type ProfileQuestionOptionDto = {
+	text: string,
+	points: number,
+};
+
+/**
+ *  INV-11 — Richiesta di profilo. Gli importi sono testi con virgola o punto
+ *  decimale; le risposte sono le 12 del questionario nella versione indicata.
+ */
+export type ProfileRequest = {
+	as_of: string,
+	questionnaire_version: number,
+	net_worth: string,
+	annual_income: string,
+	annual_expenses: string,
+	liquidity_reserve: string,
+	answers: ProfileAnswerDto[],
+};
+
+/**  INV-11 — Una compilazione salvata: istantanea storica, non ricalcolata. */
+export type ProfileResponseDto = {
+	id: string,
+	questionnaire_version: number,
+	completed_on: string,
+	answers: ProfileAnswerDto[],
+	profile_level: number,
+	profile_label: string,
+};
+
 /**  Analisi immobiliare statica e proiettata, al lordo delle imposte. */
 export type PropertyAnalysisDto = {
 	label: string,
@@ -3026,6 +4077,19 @@ export type PropertyRenovationDto = {
 	reasons: string[],
 };
 
+/**
+ *  PAT-5 — Stima di pensione pubblica inserita dall'utente (D4): valore
+ *  letto da `fire_config`, mai calcolato.
+ */
+export type PublicPensionEstimateDto = {
+	/**  Importo mensile stimato inserito dall'utente. */
+	monthly: MoneyDto,
+	/**  Età da cui decorre la stima, inserita dall'utente. */
+	from_age: number,
+	/**  Fonte dichiarata della stima. */
+	source: string,
+};
+
 /**  FIS-2 — Plus e minusvalenze: righe dell'anno, latenti e riportabili. */
 export type RealizedDto = {
 	year: number,
@@ -3066,6 +4130,22 @@ export type RealizedRequest = {
 	as_of: string,
 };
 
+/**  INV-10 — Ribilanciamento: scostamenti, versamento e completo. */
+export type RebalanceDto = {
+	as_of: string,
+	base: string,
+	total_value: MoneyDto,
+	total_after: MoneyDto,
+	contribution: MoneyDto,
+	lines: RebalanceLineDto[],
+	targets: RebalanceTargetDto[],
+	available_classes: string[],
+	empty: boolean,
+	targets_missing: boolean,
+	rule: string,
+	missing: string[],
+};
+
 /**  INV-10 — Ribilanciamento: una riga per classe. */
 export type RebalanceLineDto = {
 	label: string,
@@ -3091,1129 +4171,17 @@ export type RebalanceLineDto = {
 	sell_full: MoneyDto,
 };
 
-/**  INV-10 — Peso target salvato per classe. */
-export type RebalanceTargetDto = {
-	label: string,
-	/**  Peso da 0 a 1, come decimale grezzo. */
-	weight: string,
-};
-
-/**  INV-10 — Ribilanciamento: scostamenti, versamento e completo. */
-export type RebalanceDto = {
-	as_of: string,
-	base: string,
-	total_value: MoneyDto,
-	total_after: MoneyDto,
-	contribution: MoneyDto,
-	lines: RebalanceLineDto[],
-	targets: RebalanceTargetDto[],
-	available_classes: string[],
-	empty: boolean,
-	targets_missing: boolean,
-	rule: string,
-	missing: string[],
-};
-
 export type RebalanceRequest = {
 	as_of: string,
 	/**  Versamento in euro, vuoto = zero; mai negativo. */
 	contribution: string,
 };
 
-/**
- * PAT-2 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
- * crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
- * Tipi speculari a `EvolutionRequest`/`EvolutionDto` in cifra-api.
- */
-export type EvolutionRequest = {
-	as_of: string,
-};
-
-/**  PAT-2 — Un mese dell'evoluzione, con la scomposizione della variazione. */
-export type EvolutionMonthDto = {
-	/**  Mese in forma `2026-10`. */
-	month: string,
+/**  INV-10 — Peso target salvato per classe. */
+export type RebalanceTargetDto = {
 	label: string,
-	end: string,
-	savings: MoneyDto,
-	market: MoneyDto,
-	fx: MoneyDto,
-	revaluations: MoneyDto,
-	delta_net: MoneyDto,
-	/**  Differenza fra variazione effettiva e componenti: mai nascosto. */
-	residual: MoneyDto,
-	net_end: MoneyDto,
-	/**  Quote di `Δnet`, da 0 a 1 come decimale grezzo; assenti se `Δnet = 0`. */
-	savings_share: string | null,
-	market_share: string | null,
-	fx_share: string | null,
-	revaluations_share: string | null,
-};
-
-/**  PAT-2 — Totali sul periodo: somma delle componenti mensili. */
-export type EvolutionTotalsDto = {
-	savings: MoneyDto,
-	market: MoneyDto,
-	fx: MoneyDto,
-	revaluations: MoneyDto,
-	delta_net: MoneyDto,
-	residual: MoneyDto,
-	savings_share: string | null,
-	market_share: string | null,
-	fx_share: string | null,
-	revaluations_share: string | null,
-};
-
-/**  PAT-2 — Primo superamento di una soglia tonda dentro la finestra. */
-export type EvolutionMilestoneDto = {
-	threshold: MoneyDto,
-	/**  Mese del superamento in forma `2026-12`. */
-	month: string,
-	reached_on: string,
-	net: MoneyDto,
-};
-
-/**  PAT-2 — Evoluzione del patrimonio netto: serie mensile scomposta, totali e pietre miliari. */
-export type EvolutionDto = {
-	as_of: string,
-	base: string,
-	starting_net: MoneyDto,
-	ending_net: MoneyDto,
-	total_change: MoneyDto,
-	/**  Variazione totale in frazione del netto iniziale; assente se zero. */
-	total_change_percent: string | null,
-	months: EvolutionMonthDto[],
-	totals: EvolutionTotalsDto,
-	milestones: EvolutionMilestoneDto[],
-	max_net: MoneyDto,
-	max_on: string,
-	window_months: number,
-	window_shortened: boolean,
-	rule: string,
-	missing: string[],
-	empty: boolean,
-};
-
-/**
- * PAT-4 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
- * crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
- * Tipi speculari a `VehiclesRequest`/`VehiclesDto` in cifra-api.
- */
-export type VehiclesRequest = {
-	as_of: string,
-};
-
-/**  PAT-4 — Un punto registrato della curva di deprezzamento. */
-export type VehicleCurvePointDto = {
-	valued_on: string,
-	value: MoneyDto,
-	/**  Variazione rispetto al punto precedente; assente sul primo punto. */
-	change: MoneyDto | null,
-	/**  Giorni dal punto precedente; assente sul primo punto. */
-	days_since_previous: number | null,
-};
-
-/**  PAT-4 — Un bene durevole con la sua curva di deprezzamento. */
-export type DurableGoodDto = {
-	label: string,
-	/**  `"veicolo"` oppure `"altro"`. */
-	section: string,
-	purchase_on: string,
-	purchase_value: MoneyDto,
-	current_on: string,
-	current_value: MoneyDto,
-	/**  I soli punti registrati, in ordine di data. */
-	points: VehicleCurvePointDto[],
-	/**  Acquisto − attuale (può essere negativo se il bene si è rivalutato). */
-	depreciation: MoneyDto,
-	/**  Variazione percentuale del valore, da −1 a 1 come decimale grezzo (negativa in caso di deprezzamento); assente se l'acquisto è zero. */
-	depreciation_percent: string | null,
-	/**  Giorni fra prima e ultima valutazione. */
-	days: number,
-	/**  Anni decimali fra prima e ultima valutazione (`giorni / 365,25`), come decimale grezzo; assente se prima e ultima coincidono. */
-	years: string | null,
-	/**  Tasso lineare medio descrittivo (€/anno); mai una previsione. Assente se gli anni sono zero. */
-	average_linear_rate_per_year: MoneyDto | null,
-	/**  Vendita attesa: ultimo valore registrato, non una stima di mercato. */
-	expected_sale: MoneyDto,
-	/**  Costo di possesso v1: solo deprezzamento. */
-	ownership_cost: MoneyDto,
-	/**  Vero quando il bene ha una sola valutazione registrata. */
-	single_valuation: boolean,
-};
-
-/**  PAT-4 — Totali di pagina: somma su tutti i beni. */
-export type VehiclesTotalsDto = {
-	purchase: MoneyDto,
-	current: MoneyDto,
-	depreciation: MoneyDto,
-	/**  Variazione percentuale totale del valore, come decimale grezzo; assente se l'acquisto totale è zero. */
-	depreciation_percent: string | null,
-};
-
-/**  PAT-4 — Veicoli e beni durevoli: curve di deprezzamento per bene, totali, vendita attesa e regola. */
-export type VehiclesDto = {
-	as_of: string,
-	base: string,
-	vehicles: DurableGoodDto[],
-	other_goods: DurableGoodDto[],
-	totals: VehiclesTotalsDto,
-	rule: string,
-	missing: string[],
-	empty: boolean,
-};
-
-/**
- * PAT-5 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
- * crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
- * Tipi speculari a `PensionRequest`/`PensionDto` in cifra-api.
- */
-export type PensionRequest = {
-	as_of: string,
-};
-
-/**  PAT-5 — Un punto registrato della curva di crescita. */
-export type PensionCurvePointDto = {
-	valued_on: string,
-	value: MoneyDto,
-	/**  Variazione rispetto al punto precedente; assente sul primo punto. */
-	change: MoneyDto | null,
-	/**  Giorni dal punto precedente; assente sul primo punto. */
-	days_since_previous: number | null,
-};
-
-/**  PAT-5 — Un bene previdenziale (TFR o fondo pensione) con la sua curva di crescita. */
-export type RetirementHoldingDto = {
-	label: string,
-	/**  `"tfr"` oppure `"fondo_pensione"`. */
-	section: string,
-	initial_on: string,
-	initial_value: MoneyDto,
-	current_on: string,
-	current_value: MoneyDto,
-	/**  I soli punti registrati, in ordine di data. */
-	points: PensionCurvePointDto[],
-	/**  Attuale − iniziale (positiva se cresce: convenzione opposta a PAT-4). */
-	growth: MoneyDto,
-	/**  Crescita in frazione del valore iniziale, come decimale grezzo (positiva se cresce); assente se l'iniziale è zero. */
-	growth_percent: string | null,
-	/**  Giorni fra prima e ultima valutazione. */
-	days: number,
-	/**  Anni decimali fra prima e ultima valutazione (`giorni / 365,25`), come decimale grezzo; assente se prima e ultima coincidono. */
-	years: string | null,
-	/**  Tasso lineare medio descrittivo (€/anno); mai una previsione. Assente se gli anni sono zero. */
-	average_linear_rate_per_year: MoneyDto | null,
-	/**  Vero quando il bene ha una sola valutazione registrata. */
-	single_valuation: boolean,
-};
-
-/**  PAT-5 — Totali di pagina: somma su tutti i beni di entrambe le sezioni. */
-export type PensionTotalsDto = {
-	initial: MoneyDto,
-	current: MoneyDto,
-	growth: MoneyDto,
-	/**  Crescita totale in frazione dell'iniziale totale, come decimale grezzo; assente se l'iniziale totale è zero. */
-	growth_percent: string | null,
-};
-
-/**  PAT-5 — Stima di pensione pubblica inserita dall'utente: valore letto da `fire_config`, mai calcolato. */
-export type PublicPensionEstimateDto = {
-	/**  Importo mensile stimato inserito dall'utente. */
-	monthly: MoneyDto,
-	/**  Età da cui decorre la stima, inserita dall'utente. */
-	from_age: number,
-	/**  Fonte dichiarata della stima. */
-	source: string,
-};
-
-/**  PAT-5 — Previdenza e TFR: crescita da valutazioni datate, totali, pensione pubblica stimata inserita dall'utente e regola. */
-export type PensionDto = {
-	as_of: string,
-	base: string,
-	tfr: RetirementHoldingDto[],
-	pension_funds: RetirementHoldingDto[],
-	totals: PensionTotalsDto,
-	/**  Stima di pensione pubblica inserita dall'utente; assente se non inserita. */
-	public_pension: PublicPensionEstimateDto | null,
-	rule: string,
-	missing: string[],
-	empty: boolean,
-};
-
-/**
- * PAT-8 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
- * crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
- * Tipi speculari a `CreditsRequest`/`CreditsDto` in cifra-api.
- */
-export type CreditsRequest = {
-	as_of: string,
-};
-
-/**  PAT-8 — Un punto registrato della curva di variazione del credito. */
-export type CreditCurvePointDto = {
-	valued_on: string,
-	value: MoneyDto,
-	/**  Variazione rispetto al punto precedente; assente sul primo punto. */
-	change: MoneyDto | null,
-	/**  Giorni dal punto precedente; assente sul primo punto. */
-	days_since_previous: number | null,
-};
-
-/**  PAT-8 — Un credito con la sua curva di variazione. */
-export type CreditDto = {
-	label: string,
-	initial_on: string,
-	initial_value: MoneyDto,
-	current_on: string,
-	current_value: MoneyDto,
-	/**  I soli punti registrati, in ordine di data. */
-	points: CreditCurvePointDto[],
-	/**  Attuale − iniziale (negativa se il credito si è ridotto, ad esempio per rimborso). */
-	change: MoneyDto,
-	/**  Variazione in frazione del valore iniziale, come decimale grezzo (negativa se il credito si è ridotto); assente se l'iniziale è zero. */
-	change_percent: string | null,
-	/**  Giorni fra prima e ultima valutazione. */
-	days: number,
-	/**  Anni decimali fra prima e ultima valutazione (`giorni / 365,25`), come decimale grezzo; assente se prima e ultima coincidono. */
-	years: string | null,
-	/**  Tasso lineare medio descrittivo (€/anno); mai una previsione. Assente se gli anni sono zero. */
-	average_linear_rate_per_year: MoneyDto | null,
-	/**  Vero quando il credito ha una sola valutazione registrata. */
-	single_valuation: boolean,
-};
-
-/**  PAT-8 — Totali di pagina: somma su tutti i crediti. */
-export type CreditsTotalsDto = {
-	initial: MoneyDto,
-	current: MoneyDto,
-	change: MoneyDto,
-	/**  Variazione totale in frazione dell'iniziale totale, come decimale grezzo; assente se l'iniziale totale è zero. */
-	change_percent: string | null,
-};
-
-/**  PAT-8 — Crediti e altri beni: variazione dei crediti da valutazioni datate, totali e regola. Le voci `Other` restano in PAT-4 e sono dichiarate in `missing` con il rinvio (E1); nessuna stima di recuperabilità (E3). */
-export type CreditsDto = {
-	as_of: string,
-	base: string,
-	credits: CreditDto[],
-	totals: CreditsTotalsDto,
-	rule: string,
-	missing: string[],
-	empty: boolean,
-};
-
-/**
- * PIA-6 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
- * crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
- * Tipi speculari a `DecumulationRequest`/`DecumulationDto` in cifra-api.
- */
-export type DecumulationRequest = {
-	as_of: string,
-	liquid: string | null,
-	invested: string | null,
-	pension: string | null,
-	annual_expenses: string,
-	pension_monthly: string | null,
-	pension_start_year: number | null,
-	net_return_percent: string,
-	inflation_percent: string,
-	horizon_years: number,
-	guard_high_percent: string,
-	guard_low_percent: string,
-	cut_percent: string,
-	boost_percent: string,
-	/** Ordine di prelievo fra i comparti ("liquid", "invested", "pension"); vuoto = ordine di default. */
-	order: string[],
-	annuity_rate_percent: string | null,
-	current_age: number | null,
-};
-
-/** PIA-6 — Importi per comparto (liquidità, investimenti, previdenza). */
-export type DecumulationBucketsDto = {
-	liquid: MoneyDto,
-	invested: MoneyDto,
-	pension: MoneyDto,
-};
-
-/** PIA-6 — Una riga del piano di decumulo: un anno, con tutti i valori intermedi. */
-export type DecumulationYearDto = {
-	year: number,
-	age: number | null,
-	start: MoneyDto,
-	target_spending: MoneyDto,
-	/** Tasso di prelievo obiettivo, come decimale grezzo; assente se il capitale di inizio anno è zero. */
-	withdrawal_rate: string | null,
-	/** "alto", "basso" o "nessuno". */
-	guardrail: string,
-	effective_spending: MoneyDto,
-	pension: MoneyDto,
-	need: MoneyDto,
-	total_return: MoneyDto,
-	withdrawal: MoneyDto,
-	withdrawal_by_bucket: DecumulationBucketsDto,
-	end: MoneyDto,
-	end_by_bucket: DecumulationBucketsDto,
-	shortfall: MoneyDto,
-};
-
-/** PIA-6 — Totali del piano di decumulo. */
-export type DecumulationTotalsDto = {
-	effective_spending_total: MoneyDto,
-	pension_total: MoneyDto,
-	withdrawal_total: MoneyDto,
-	return_total: MoneyDto,
-	final_capital: MoneyDto,
-	average_withdrawal: MoneyDto,
-	average_effective_spending: MoneyDto,
-	depletion_year: number | null,
-	guard_high_years: number,
-	guard_low_years: number,
-};
-
-/** PIA-6 — Confronto rendita vs capitale sullo stesso orizzonte. */
-export type DecumulationAnnuityDto = {
-	/** Tasso di rendita fornito dall'utente, come decimale grezzo. */
-	rate: string,
-	annual_annuity: MoneyDto,
-	average_withdrawal: MoneyDto,
-	average_effective_spending: MoneyDto,
-	final_capital: MoneyDto,
-	years_covered: number,
-};
-
-/** PIA-6 — Parametri effettivamente usati dal motore, restituiti alla UI. */
-export type DecumulationAssumptionsDto = {
-	liquid: MoneyDto,
-	invested: MoneyDto,
-	pension: MoneyDto,
-	/** Patrimonio netto alla data scelta. */
-	net_worth: MoneyDto,
-	/** Patrimonio netto meno i comparti prelevabili: escluso dal piano in v1. */
-	non_withdrawable: MoneyDto,
-	annual_expenses: MoneyDto,
-	pension_monthly: MoneyDto,
-	pension_start_year: number | null,
-	net_return_percent: string,
-	inflation_percent: string,
-	horizon_years: number,
-	guard_high_percent: string,
-	guard_low_percent: string,
-	cut_percent: string,
-	boost_percent: string,
-	order: string[],
-	annuity_rate_percent: string | null,
-	current_age: number | null,
-};
-
-/** PIA-6 — Decumulo e pensione: piano di prelievo deterministico anno per anno con soglie di guardia, ordine di prelievo e confronto rendita vs capitale. */
-export type DecumulationDto = {
-	as_of: string,
-	base: string,
-	years: DecumulationYearDto[],
-	totals: DecumulationTotalsDto,
-	annuity: DecumulationAnnuityDto | null,
-	assumptions: DecumulationAssumptionsDto,
-	rule: string,
-	missing: string[],
-	empty: boolean,
-};
-
-/**
- * PIA-7 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
- * crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
- * Tipi speculari a `MortgageSimulatorRequest`/`MortgageSimulatorDto` in cifra-api.
- */
-export type MortgageSimulatorRequest = {
-	as_of: string,
-	loan_id: string | null,
-	prepay_amount: string | null,
-	prepay_mode: string | null,
-	subrogation_rate_percent: string | null,
-	subrogation_months: number | null,
-	subrogation_costs: string | null,
-	new_rate_percent: string | null,
-	expected_return_percent: string | null,
-};
-
-/** PIA-7 — Uno scenario del confronto: rata, mesi, interessi residui, totale ancora da pagare, risparmio rispetto alla base. */
-export type MortgageScenarioDto = {
-	/** "base" | "partial" | "full" | "subrogation" | "rate-reset". */
-	kind: string,
-	payment: MoneyDto,
-	months: number,
-	interest_remaining: MoneyDto,
-	total_due: MoneyDto,
-	saving: MoneyDto,
-	months_saved: number,
-	breakeven_month: number | null,
-	payment_delta: MoneyDto,
-};
-
-/** PIA-7 — Confronto «estinguere vs investire» sull'importo unico. */
-export type MortgageInvestDto = {
-	amount: MoneyDto,
-	future_value: MoneyDto,
-	gain: MoneyDto,
-	prepay_saving: MoneyDto,
-	/** "investire" | "estinguere" | "pari". */
-	outcome: string,
-};
-
-/** PIA-7 — Parametri effettivamente usati dal motore, restituiti alla UI. */
-export type MortgageAssumptionsDto = {
-	prepay_amount: MoneyDto,
-	/** "duration" | "payment". */
-	prepay_mode: string,
-	subrogation_rate_percent: string | null,
-	subrogation_months: number | null,
-	subrogation_costs: MoneyDto,
-	new_rate_percent: string | null,
-	expected_return_percent: string,
-};
-
-/** PIA-7 — Mutui e debiti: simulatore. Confronto deterministico fra scenari sullo stesso debito e sulla stessa data, con piano residuo del debito scelto. */
-export type MortgageSimulatorDto = {
-	as_of: string,
-	base: string,
-	loan_id: string | null,
-	loan_name: string | null,
-	scenarios: MortgageScenarioDto[],
-	invest: MortgageInvestDto | null,
-	assumptions: MortgageAssumptionsDto,
-	schedule: DebtInstallmentDto[],
-	total_installments: number,
-	truncated: boolean,
-	rule: string,
-	missing: string[],
-	empty: boolean,
-};
-
-/** PIA-8 — Richiesta della linea della vita. Parametri assenti = default dal vault (E1); `events` sostituisce quelli salvati solo per la simulazione ad hoc, senza salvare. */
-export type LifeLineRequest = {
-	as_of: string,
-	initial_capital: string | null,
-	base_income: string | null,
-	base_spending: string | null,
-	net_return_percent: string | null,
-	inflation_percent: string | null,
-	horizon_years: number | null,
-	events: LifeEventInputDto[],
-};
-
-/** PIA-8 — Un evento della linea della vita, in lettura o in ingresso. L'importo è firmato nel verso dell'effetto. */
-export type LifeEventDto = {
-	id: string,
-	name: string,
-	/** "retirement" | "job-change" | "home-purchase" | "child" | "one-off-expense" | "inheritance" | "other". */
-	kind: string,
-	kind_label: string,
-	/** "income" | "spending" | "capital". */
-	effect: string,
-	effect_label: string,
-	/** "once" | "recurring". */
-	recurrence: string,
-	recurrence_label: string,
-	amount: MoneyDto,
-	starts_on: string,
-	ends_on: string | null,
-	goal_id: string | null,
-	goal_name: string | null,
-	note: string,
-};
-
-/** PIA-8 — Evento in ingresso (salvataggio o simulazione ad hoc): stessi campi di `LifeEventDto` in testo, `id` assente = nuovo evento. */
-export type LifeEventInputDto = {
-	id: string | null,
-	name: string,
-	kind: string,
-	effect: string,
-	recurrence: string,
-	amount: string,
-	starts_on: string,
-	ends_on: string | null,
-	goal_id: string | null,
-	note: string | null,
-};
-
-/** PIA-8 — Una riga della proiezione: un anno, con tutti i valori intermedi. `event_ids` elenca gli eventi attivi nell'anno. */
-export type LifeLineYearDto = {
-	year: number,
-	calendar_year: number,
-	start: MoneyDto,
-	income: MoneyDto,
-	spending: MoneyDto,
-	total_return: MoneyDto,
-	capital_events: MoneyDto,
-	end: MoneyDto,
-	shortfall: MoneyDto,
-	event_ids: string[],
-};
-
-/** PIA-8 — Totali della proiezione e confronto con la baseline. */
-export type LifeLineTotalsDto = {
-	income_total: MoneyDto,
-	spending_total: MoneyDto,
-	return_total: MoneyDto,
-	capital_events_total: MoneyDto,
-	shortfall_total: MoneyDto,
-	final_capital: MoneyDto,
-	baseline_final: MoneyDto,
-	impact: MoneyDto,
-	first_below_baseline_year: number | null,
-	depletion_year: number | null,
-};
-
-/** PIA-8 — Aggiustamento annuo rispetto alla baseline (contratto fra PIA-8, Monte Carlo FIRE e PIA-9). */
-export type YearAdjustmentDto = {
-	year: number,
-	income_delta: MoneyDto,
-	spending_delta: MoneyDto,
-	capital_delta: MoneyDto,
-};
-
-/** PIA-8 — Obiettivo collegato a un evento (sola lettura: l'evento non modifica `goal`). */
-export type LifeLineGoalDto = {
-	event_id: string,
-	event_name: string,
-	goal_id: string,
-	goal_name: string,
-	target: MoneyDto,
-	allocated: MoneyDto,
-	gap: MoneyDto,
-	monthly_needed: MoneyDto | null,
-	target_on: string,
-	/** Vero quando l'anno dell'evento coincide con l'anno di `target_on`. */
-	aligned: boolean,
-};
-
-/** PIA-8 — Parametri effettivamente usati dal motore, restituiti alla UI. */
-export type LifeLineAssumptionsDto = {
-	initial_capital: MoneyDto,
-	/** Patrimonio netto alla data scelta (E1). */
-	net_worth: MoneyDto,
-	/** Parte del capitale iniziale che non è prelevabile in v1, dichiarata non sottratta. */
-	non_withdrawable: MoneyDto,
-	base_income: MoneyDto,
-	base_spending: MoneyDto,
-	/** Finestra dei flussi di default: ultimi 12 mesi che terminano nel mese di `as_of`. */
-	income_window: string,
-	net_return_percent: string,
-	inflation_percent: string,
-	horizon_years: number,
-};
-
-/** PIA-8 — Linea della vita: proiezione deterministica anno per anno con eventi pianificati, confronto con la baseline e vettore degli aggiustamenti annui. */
-export type LifeLineDto = {
-	as_of: string,
-	base: string,
-	years: LifeLineYearDto[],
-	totals: LifeLineTotalsDto,
-	adjustments: YearAdjustmentDto[],
-	events: LifeEventDto[],
-	excluded: LifeEventDto[],
-	linked_goals: LifeLineGoalDto[],
-	/** Obiettivi dell'archivio (selettore del form di evento, E5). */
-	goals: GoalDto[],
-	assumptions: LifeLineAssumptionsDto,
-	rule: string,
-	missing: string[],
-	empty: boolean,
-};
-
-/** PIA-8 — Salvataggio di un evento (inserimento o modifica): i campi dell'evento più i parametri di lettura per restituire la linea della vita aggiornata. */
-export type LifeEventSaveRequest = {
-	id: string | null,
-	name: string,
-	kind: string,
-	effect: string,
-	recurrence: string,
-	amount: string,
-	starts_on: string,
-	ends_on: string | null,
-	goal_id: string | null,
-	note: string | null,
-	as_of: string,
-	net_return_percent: string | null,
-	inflation_percent: string | null,
-	horizon_years: number | null,
-};
-
-/** PIA-8 — Cancellazione di un evento: gli stessi parametri di lettura per restituire la linea della vita aggiornata. */
-export type LifeEventDeleteRequest = {
-	id: string,
-	as_of: string,
-	net_return_percent: string | null,
-	inflation_percent: string | null,
-	horizon_years: number | null,
-};
-
-/** PIA-9 — Uno shock «e se…» salvato: importo firmato o percentuale in punti (`"20"` = 20 %). */
-export type ShockDto = {
-	id: string,
-	kind: string,
-	kind_label: string,
-	amount: MoneyDto | null,
-	pct: string | null,
-	start_year: number,
-	duration_years: number | null,
-	recovery_pct: string | null,
-	recovery_year: number | null,
-};
-
-/** PIA-9 — Shock in ingresso (salvataggio o simulazione ad hoc): stessi campi di `ShockDto` in testo, `id` assente = nuovo shock. */
-export type ShockInputDto = {
-	id: string | null,
-	kind: string,
-	amount: string | null,
-	pct: string | null,
-	start_year: number,
-	duration_years: number | null,
-	recovery_pct: string | null,
-	recovery_year: number | null,
-};
-
-/** PIA-9 — Uno scenario «e se…» salvato: nome, nota e shock. */
-export type ScenarioDto = {
-	id: string,
-	name: string,
-	note: string,
-	shocks: ShockDto[],
-};
-
-/** PIA-9 — Scenario in ingresso (salvataggio o simulazione ad hoc): stessi campi di `ScenarioDto` in testo, `id` assente = nuovo scenario. */
-export type ScenarioInputDto = {
-	id: string | null,
-	name: string,
-	note: string | null,
-	shocks: ShockInputDto[],
-};
-
-/** PIA-9 — Una riga del confronto: un anno dello scenario con il capitale fine anno del piano (colonna di confronto) e gli shock attivi nell'anno. */
-export type ScenarioYearDto = {
-	year: number,
-	calendar_year: number,
-	start: MoneyDto,
-	income: MoneyDto,
-	spending: MoneyDto,
-	total_return: MoneyDto,
-	capital_events: MoneyDto,
-	end: MoneyDto,
-	shortfall: MoneyDto,
-	plan_end: MoneyDto,
-	active_shocks: string[],
-};
-
-/** PIA-9 — Totali del confronto fra piano e scenario. */
-export type ScenarioTotalsDto = {
-	income_total: MoneyDto,
-	spending_total: MoneyDto,
-	return_total: MoneyDto,
-	capital_total: MoneyDto,
-	shortfall_total: MoneyDto,
-	final_capital: MoneyDto,
-	final_real: MoneyDto,
-	plan_final: MoneyDto,
-	plan_final_real: MoneyDto,
-	impact: MoneyDto,
-	plan_final_at_scenario_rates: MoneyDto,
-	impact_at_scenario_rates: MoneyDto,
-	first_below_plan_year: number | null,
-	depletion_year: number | null,
-};
-
-/** PIA-9 — Impatto di un singolo shock, da solo (decomposizione). */
-export type ShockDecompositionDto = {
-	shock_id: string,
-	label: string,
-	impact: MoneyDto,
-};
-
-/** PIA-9 — Una corsa del confronto: piano o scenario contro il piano. */
-export type ScenarioRunDto = {
-	label: string,
-	scenario: ScenarioDto | null,
-	years: ScenarioYearDto[],
-	totals: ScenarioTotalsDto,
-	adjustments: YearAdjustmentDto[],
-	plan_adjustments: YearAdjustmentDto[],
-	decomposition: ShockDecompositionDto[],
-	interaction: MoneyDto,
-	excluded: ShockDto[],
-	rule: string,
-	missing: string[],
-	empty: boolean,
-};
-
-/** PIA-9 — Una corsa Monte Carlo del confronto (stesso seme dell'altra). */
-export type ScenarioMonteCarloRunDto = {
-	success_probability: string,
-	success_probability_value: number,
-	success_rate_ci95_low: string,
-	success_rate_ci95_high: string,
-	p50_final: MoneyDto,
-	p50_final_nominal: MoneyDto,
-	median_depletion_age: number | null,
-	inflation_percent: string,
-};
-
-/** PIA-9 — Confronto Monte Carlo appaiato fra le due corse. */
-export type ScenarioMonteCarloCompareDto = {
-	run_a: ScenarioMonteCarloRunDto,
-	run_b: ScenarioMonteCarloRunDto,
-	delta_success_probability: number,
-	delta_p50_final_nominal: MoneyDto,
-	scenarios: number,
-	seed: number,
-	mc_years: number,
-	plan_horizon_years: number,
-};
-
-/** PIA-9 — Parametri Monte Carlo del confronto (tutti facoltativi: i default sono quelli della configurazione FIRE salvata). */
-export type ScenarioMonteCarloRequest = {
-	scenarios: number | null,
-	seed: number | null,
-	equity_share_percent: string | null,
-	equity_volatility_percent: string | null,
-	bond_volatility_percent: string | null,
-	expected_equity_return_percent: string | null,
-	expected_bond_return_percent: string | null,
-};
-
-/** PIA-9 — Confronto fra due corse (piano o scenario): gli stessi parametri di lettura della linea della vita, più i due termini del confronto (id di uno scenario salvato, scenario ad hoc, o assenti per «piano») e i parametri Monte Carlo facoltativi. */
-export type ScenarioCompareRequest = {
-	as_of: string,
-	initial_capital: string | null,
-	base_income: string | null,
-	base_spending: string | null,
-	net_return_percent: string | null,
-	inflation_percent: string | null,
-	horizon_years: number | null,
-	events: LifeEventInputDto[],
-	scenario_a_id: string | null,
-	scenario_b_id: string | null,
-	scenario_a: ScenarioInputDto | null,
-	scenario_b: ScenarioInputDto | null,
-	monte_carlo: ScenarioMonteCarloRequest | null,
-};
-
-/** PIA-9 — Confronto fra due corse con scenari salvati e modelli predefiniti (selettori A/B), ipotesi e `missing`. */
-export type ScenarioCompareDto = {
-	as_of: string,
-	base: string,
-	run_a: ScenarioRunDto,
-	run_b: ScenarioRunDto,
-	delta_final: MoneyDto,
-	monte_carlo: ScenarioMonteCarloCompareDto | null,
-	scenarios: ScenarioDto[],
-	presets: ScenarioDto[],
-	assumptions: LifeLineAssumptionsDto,
-	missing: string[],
-};
-
-/** PIA-9 — Salvataggio di uno scenario (inserimento o modifica). */
-export type ScenarioSaveRequest = {
-	id: string | null,
-	name: string,
-	note: string | null,
-	shocks: ShockInputDto[],
-};
-
-/** PIA-9 — Cancellazione di uno scenario. */
-export type ScenarioDeleteRequest = {
-	id: string,
-};
-
-/** PIA-9 — Scenari salvati e modelli predefiniti (selettori A/B). */
-export type ScenarioListDto = {
-	scenarios: ScenarioDto[],
-	presets: ScenarioDto[],
-};
-
-/** ATT-1 — Richiesta del riepilogo attività: periodo dal selettore globale (GLO-2) e `as_of` = fine periodo. */
-export type ActivitySummaryRequest = {
-	from: string,
-	to: string,
-	as_of: string,
-};
-
-/** ATT-1 — Totale di una categoria di attività con la quota sulla sezione. */
-export type ActivityCategoryTotalDto = {
-	name: string,
-	total: MoneyDto,
-	/** Quota in punti percentuali con due decimali half-even, o `null` quando il totale della sezione è zero (mai 0 % fittizio). */
-	share: string | null,
-};
-
-/** ATT-1 — Totali di un periodo (corrente o precedente). */
-export type ActivityPeriodTotalsDto = {
-	revenue: MoneyDto,
-	costs: MoneyDto,
-	margin: MoneyDto,
-	/** Margine % sui ricavi, o `null` quando i ricavi sono zero. */
-	margin_pct: string | null,
-};
-
-/** ATT-1 — Delta assoluto e percentuale fra due periodi. */
-export type ActivityDeltaDto = {
-	delta: MoneyDto,
-	/** Delta % sul valore assoluto del precedente (FLU-6), o `null` quando il precedente è zero. */
-	delta_pct: string | null,
-};
-
-/** ATT-1 — Una fattura aperta di attività. */
-export type ActivityInvoiceLineDto = {
-	number: string,
-	customer: string,
-	due_on: string,
-	amount: MoneyDto,
-	overdue: boolean,
-	days_overdue: number,
-};
-
-/** ATT-1 — Incassi attesi dalle fatture di attività. */
-export type ActivityReceivablesDto = {
-	outstanding: MoneyDto,
-	overdue: MoneyDto,
-	/** Incassato nel periodo: è già compreso nei ricavi, non si somma. */
-	paid_in_period: MoneyDto,
-	open_count: number,
-	overdue_count: number,
-	paid_count: number,
-	excluded_count: number,
-	lines: ActivityInvoiceLineDto[],
-};
-
-/** ATT-1 — Una scadenza in arrivo (fattura o voce programmata). */
-export type ActivityUpcomingEntryDto = {
-	date: string,
-	name: string,
-	/** «fattura» | «scadenza programmata». */
-	source: string,
-	amount: MoneyDto,
-};
-
-/** ATT-1 — Scadenze in arrivo nei 30 giorni dopo `as_of`. */
-export type ActivityUpcomingDto = {
-	expected_in: MoneyDto,
-	expected_out: MoneyDto,
-	balance: MoneyDto,
-	entries: ActivityUpcomingEntryDto[],
-	beyond_count: number,
-};
-
-/** ATT-1 — Un mese dell'andamento (6 mesi di calendario). */
-export type ActivityMonthDto = {
-	label: string,
-	revenue: MoneyDto,
-	costs: MoneyDto,
-	margin: MoneyDto,
-};
-
-/** ATT-1 — Riepilogo dell'attività: ricavi, costi, incassi attesi, scadenze in arrivo e andamento. Sola lettura aggregata. */
-export type ActivitySummaryDto = {
-	from: string,
-	to: string,
-	previous_from: string,
-	previous_to: string,
-	as_of: string,
-	base: string,
-	totals: ActivityPeriodTotalsDto,
-	previous: ActivityPeriodTotalsDto,
-	revenue_delta: ActivityDeltaDto,
-	costs_delta: ActivityDeltaDto,
-	margin_delta: ActivityDeltaDto,
-	/** Delta del margine % in punti percentuali (frazioni non arrotondate), o `null` quando un margine % è assente. */
-	margin_delta_pp: string | null,
-	revenue_by_category: ActivityCategoryTotalDto[],
-	costs_by_category: ActivityCategoryTotalDto[],
-	receivables: ActivityReceivablesDto,
-	upcoming: ActivityUpcomingDto,
-	trend: ActivityMonthDto[],
-	trend_totals: ActivityPeriodTotalsDto,
-	average_monthly_margin: MoneyDto,
-	activity_categories: string[],
-	rule: string,
-	missing: string[],
-	empty: boolean,
-};
-
-/** ATT-2 — Richiesta del registro documenti: solo la data di riferimento. */
-export type DocumentsRequest = {
-	as_of: string,
-};
-
-/** ATT-2 — Una riga del registro documenti. */
-export type DocumentLineDto = {
-	id: string,
-	number: string,
-	customer: string,
-	description: string,
-	issued_on: string,
-	due_on: string,
-	amount: MoneyDto,
-	paid_on: string | null,
-	/** «open» | «overdue» | «paid». */
-	status: string,
-	overdue: boolean,
-	days_overdue: number,
-	/** Incassato (v1: intero importo se pagata, altrimenti 0). */
-	paid_amount: MoneyDto,
-	/** Residuo = importo − incassato. */
-	residual: MoneyDto,
-	category_id: string,
-	activity: boolean,
-	entry_id: string | null,
-};
-
-/** ATT-2 — Totali dello snapshot del registro documenti. */
-export type DocumentTotalsDto = {
-	issued: MoneyDto,
-	paid: MoneyDto,
-	outstanding: MoneyDto,
-	overdue: MoneyDto,
-	due_30: MoneyDto,
-	beyond_30: MoneyDto,
-	count_total: number,
-	count_open: number,
-	count_overdue: number,
-	count_paid: number,
-	count_due_30: number,
-	count_beyond_30: number,
-};
-
-/** ATT-2 — Flussi del mese di calendario della data di riferimento. */
-export type DocumentMonthTotalsDto = {
-	month: string,
-	issued: MoneyDto,
-	issued_count: number,
-	collected: MoneyDto,
-	collected_count: number,
-};
-
-/** ATT-2 — Registro dei documenti emessi: totali, righe, mese, regola e `missing`. */
-export type DocumentOverviewDto = {
-	as_of: string,
-	base: string,
-	totals: DocumentTotalsDto,
-	activity_totals: DocumentTotalsDto,
-	lines: DocumentLineDto[],
-	month: DocumentMonthTotalsDto,
-	rule: string,
-	missing: string[],
-	empty: boolean,
-};
-
-/** ATT-3 — Registro clienti e fornitori: totali, righe, mese, regola e `missing`. */
-export type CounterpartiesOverviewDto = {
-	as_of: string,
-	base: string,
-	totals: DocumentTotalsDto,
-	activity_totals: DocumentTotalsDto,
-	suppliers: DocumentTotalsDto,
-	rows: CounterpartyRowDto[],
-	month: DocumentMonthTotalsDto,
-	rule: string,
-	missing: string[],
-	empty: boolean,
-	count_customers: number,
-	count_with_documents: number,
-	count_with_open: number,
-	count_overdue: number,
-};
-
-/** ATT-3 — Una riga del registro controparti (cliente in anagrafica). */
-export type CounterpartyRowDto = {
-	id: string,
-	/** «customer» | «supplier» (in v1 solo «customer»). */
-	kind: string,
-	name: string,
-	count: number,
-	count_paid: number,
-	count_open: number,
-	count_overdue: number,
-	issued: MoneyDto,
-	paid: MoneyDto,
-	outstanding: MoneyDto,
-	overdue: MoneyDto,
-	due_30: MoneyDto,
-	beyond_30: MoneyDto,
-	/** Quota del residuo totale del lato, stringa decimale a 2 cifre («34.97»); assente se il residuo totale è zero. */
-	share_outstanding: string | null,
-	last_issued: string | null,
-	max_days_overdue: number,
-	activity: boolean,
-	history: DocumentLineDto[],
-};
-
-/** ATT-4 — Una partita aperta (una riga per partita, non per controparte). */
-export type OpenItemRowDto = {
-	id: string,
-	number: string,
-	counterparty: string,
-	counterparty_id: string,
-	description: string,
-	issued_on: string,
-	due_on: string,
-	amount: MoneyDto,
-	paid_on: string | null,
-	/** «open» | «overdue» | «paid». */
-	status: string,
-	overdue: boolean,
-	days_overdue: number,
-	/** Giorni alla scadenza (`due_on − as_of`): negativo se scaduta. */
-	days_to_due: number,
-	/** Incassato (v1: intero importo se pagata, altrimenti 0). */
-	paid_amount: MoneyDto,
-	/** Residuo = importo − incassato. */
-	residual: MoneyDto,
-	/** Quota del residuo totale del lato, stringa decimale a 2 cifre («34.97»); assente se il residuo totale è zero. */
-	share_outstanding: string | null,
-	category_id: string,
-	activity: boolean,
-	entry_id: string | null,
-	account_id: string | null,
-};
-
-/** ATT-4 — Un giorno dello scadenzario: incassi e pagamenti attesi separati, mai un saldo netto per data. */
-export type ScheduleDayDto = {
-	date: string,
-	receivable: MoneyDto,
-	payable: MoneyDto,
-	count_receivable: number,
-	count_payable: number,
-	overdue: boolean,
-	items: OpenItemRowDto[],
-};
-
-/** ATT-4 — Registro delle partite aperte: graduatoria, scadenzario, chiuse nel mese, regola e `missing`. */
-export type OpenItemsOverviewDto = {
-	as_of: string,
-	base: string,
-	receivable: DocumentTotalsDto,
-	activity_receivable: DocumentTotalsDto,
-	payable: DocumentTotalsDto,
-	ranking: OpenItemRowDto[],
-	payable_ranking: OpenItemRowDto[],
-	schedule: ScheduleDayDto[],
-	closed_month: OpenItemRowDto[],
-	month: DocumentMonthTotalsDto,
-	count_debtors: number,
-	/** Residuo medio per partita aperta; assente senza partite aperte. */
-	average_outstanding: MoneyDto | null,
-	rule: string,
-	missing: string[],
-	empty: boolean,
-};
-
-/** ATT-3 — Richiesta di creazione di un cliente (nome-solo, v1). */
-export type CreateCustomerRequest = {
-	name: string,
-};
-
-/** ATT-3 — Risposta alla creazione di un cliente: l'id assegnato. */
-export type CreateCustomerResponse = {
-	id: string,
-	name: string,
+	/**  Peso da 0 a 1, come decimale grezzo. */
+	weight: string,
 };
 
 export type RebalanceTargetInput = {
@@ -4386,58 +4354,16 @@ export type ReportDto = {
 
 /**  Richiesta di export di un report per mese, trimestre o anno. */
 export type ReportExportRequest = {
-	/**  `2026-11`, `2026-Q4` oppure `2026`. */
+	/**  `2026-11`, `2026-Q4` oppure `2026`; per `kind = personalizzato` anche `YYYY-MM-DD..YYYY-MM-DD`. */
 	period: string,
 	/**  `pdf` oppure `xlsx`. */
 	format: string,
-	/**  Tipo di report ARC-1: `flussi`, `trimestrale`, `annuale`, `patrimoniale`, `commercialista` oppure `personalizzato`. Assente: `flussi`. */
+	/**  `flussi` (default), `patrimoniale`, `commercialista` oppure `personalizzato`. */
 	kind?: string | null,
-	/**  Data di riferimento del patrimoniale, `dd/mm/aaaa` o `aaaa-mm-gg`. */
+	/**  Data di riferimento del patrimoniale (`YYYY-MM-DD`); default: fine del periodo. */
 	as_of?: string | null,
-	/**  Sezioni del personalizzato. Assente: tutte quelle di flusso. */
+	/**  Sezioni del personalizzato (`riepilogo`, `categorie`, `beneficiari`, `conti`, `patrimoniale`, `commercialista`); default: tutte. */
 	sections?: string[] | null,
-};
-
-/**  Richiesta di anteprima di un report dell'Archivio (ARC-1). */
-export type ArchiveReportRequest = {
-	/**  `trimestrale`, `annuale`, `patrimoniale`, `commercialista` oppure `personalizzato`. */
-	kind: string,
-	/**  `2026-Q4`, `2026` oppure `aaaa-mm-gg..aaaa-mm-gg` (personalizzato). */
-	period: string,
-	/**  Data di riferimento del patrimoniale, `dd/mm/aaaa` o `aaaa-mm-gg`. */
-	as_of?: string | null,
-	/**  Sezioni del personalizzato. Assente: tutte quelle di flusso. */
-	sections?: string[] | null,
-};
-
-/**  Anteprima di un report dell'Archivio (ARC-1). */
-export type ArchiveReportDto = {
-	kind: string,
-	period_label: string,
-	start: string,
-	end: string,
-	statement: ReportDto | null,
-	net_worth: NetWorthReportDto | null,
-	declaration: DeclarationDto | null,
-	rule: string,
-	missing: string[],
-	empty: boolean,
-};
-
-/**  Stato patrimoniale su due date con quote e delta (ARC-1). */
-export type NetWorthReportDto = {
-	as_of: string,
-	current: NetWorthDto,
-	previous: NetWorthDto,
-	/**  Quota percentuale 0..100, assente se le attività sono zero. */
-	liquid_share: string | null,
-	/**  Quota percentuale 0..100, assente se le attività sono zero. */
-	invested_share: string | null,
-	/**  Quota percentuale 0..100, assente se le attività sono zero. */
-	other_share: string | null,
-	net_delta: MoneyDto,
-	/**  Variazione percentuale del netto, assente se il netto precedente è zero. */
-	net_delta_pct: string | null,
 };
 
 /**  Ripartizione per beneficiario. */
@@ -4448,6 +4374,43 @@ export type ReportPayeeDto = {
 	total: MoneyDto,
 	share: string,
 	count: number,
+};
+
+/**
+ *  PAT-5 — Un bene previdenziale (TFR o fondo pensione) con la sua curva di
+ *  crescita.
+ */
+export type RetirementHoldingDto = {
+	label: string,
+	/**  `"tfr"` oppure `"fondo_pensione"`. */
+	section: string,
+	initial_on: string,
+	initial_value: MoneyDto,
+	current_on: string,
+	current_value: MoneyDto,
+	/**  I soli punti registrati, in ordine di data. */
+	points: PensionCurvePointDto[],
+	/**  Attuale − iniziale (positiva se cresce: convenzione opposta a PAT-4). */
+	growth: MoneyDto,
+	/**
+	 *  Crescita in frazione del valore iniziale, come decimale grezzo
+	 *  (positiva se cresce); assente se l'iniziale è zero.
+	 */
+	growth_percent: string | null,
+	/**  Giorni fra prima e ultima valutazione. */
+	days: number,
+	/**
+	 *  Anni decimali fra prima e ultima valutazione (`giorni / 365,25`),
+	 *  come decimale grezzo; assente se prima e ultima coincidono.
+	 */
+	years: string | null,
+	/**
+	 *  Tasso lineare medio descrittivo (€/anno); mai una previsione.
+	 *  Assente se gli anni sono zero.
+	 */
+	average_linear_rate_per_year: MoneyDto | null,
+	/**  Vero quando il bene ha una sola valutazione registrata. */
+	single_valuation: boolean,
 };
 
 export type RiskConcentrationDto = {
@@ -4666,6 +4629,192 @@ export type SavingsRequest = {
 	to: string,
 	/**  Periodi della tendenza, riferimento compreso (1–24, default 12). */
 	months?: number,
+};
+
+/**
+ *  PIA-9 — Confronto fra due corse con scenari salvati e modelli
+ *  predefiniti (selettori A/B), ipotesi e `missing`.
+ */
+export type ScenarioCompareDto = {
+	as_of: string,
+	base: string,
+	run_a: ScenarioRunDto,
+	run_b: ScenarioRunDto,
+	delta_final: MoneyDto,
+	monte_carlo: ScenarioMonteCarloCompareDto | null,
+	scenarios: ScenarioDto[],
+	presets: ScenarioDto[],
+	assumptions: LifeLineAssumptionsDto,
+	missing: string[],
+};
+
+/**
+ *  PIA-9 — Confronto fra due corse (piano o scenario): gli stessi
+ *  parametri di lettura della linea della vita, più i due termini del
+ *  confronto (id di uno scenario salvato, scenario ad hoc, o assenti
+ *  per «piano») e i parametri Monte Carlo facoltativi.
+ */
+export type ScenarioCompareRequest = {
+	as_of: string,
+	initial_capital?: string | null,
+	base_income?: string | null,
+	base_spending?: string | null,
+	net_return_percent?: string | null,
+	inflation_percent?: string | null,
+	horizon_years?: number | null,
+	events?: LifeEventInputDto[],
+	scenario_a_id?: string | null,
+	scenario_b_id?: string | null,
+	scenario_a?: ScenarioInputDto | null,
+	scenario_b?: ScenarioInputDto | null,
+	monte_carlo?: ScenarioMonteCarloRequest | null,
+};
+
+/**  PIA-9 — Cancellazione di uno scenario. */
+export type ScenarioDeleteRequest = {
+	id: string,
+};
+
+/**  PIA-9 — Uno scenario «e se…» salvato: nome, nota e shock. */
+export type ScenarioDto = {
+	id: string,
+	name: string,
+	note: string,
+	shocks: ShockDto[],
+};
+
+/**
+ *  PIA-9 — Scenario in ingresso (salvataggio o simulazione ad hoc):
+ *  stessi campi di `ScenarioDto` in testo, `id` assente = nuovo scenario.
+ */
+export type ScenarioInputDto = {
+	id?: string | null,
+	name: string,
+	note?: string | null,
+	shocks?: ShockInputDto[],
+};
+
+/**  PIA-9 — Scenari salvati e modelli predefiniti (selettori A/B). */
+export type ScenarioListDto = {
+	scenarios: ScenarioDto[],
+	presets: ScenarioDto[],
+};
+
+/**  PIA-9 — Confronto Monte Carlo appaiato fra le due corse. */
+export type ScenarioMonteCarloCompareDto = {
+	run_a: ScenarioMonteCarloRunDto,
+	run_b: ScenarioMonteCarloRunDto,
+	delta_success_probability: number | null,
+	delta_p50_final_nominal: MoneyDto,
+	scenarios: number,
+	seed: number,
+	/**  Anni coperti dal Monte Carlo (età finale − età corrente). */
+	mc_years: number,
+	/**  Orizzonte del piano deterministico, per il confronto. */
+	plan_horizon_years: number,
+};
+
+/**
+ *  PIA-9 — Parametri Monte Carlo del confronto (tutti facoltativi:
+ *  i default sono quelli della configurazione FIRE salvata).
+ */
+export type ScenarioMonteCarloRequest = {
+	scenarios?: number | null,
+	seed?: number | null,
+	equity_share_percent?: string | null,
+	equity_volatility_percent?: string | null,
+	bond_volatility_percent?: string | null,
+	expected_equity_return_percent?: string | null,
+	expected_bond_return_percent?: string | null,
+};
+
+/**  PIA-9 — Una corsa Monte Carlo del confronto (stesso seme dell'altra). */
+export type ScenarioMonteCarloRunDto = {
+	success_probability: string,
+	success_probability_value: number | null,
+	success_rate_ci95_low: string,
+	success_rate_ci95_high: string,
+	p50_final: MoneyDto,
+	p50_final_nominal: MoneyDto,
+	median_depletion_age: number | null,
+	/**  Inflazione della corsa (base per A, di scenario per B). */
+	inflation_percent: string,
+};
+
+/**  PIA-9 — Una corsa del confronto: piano o scenario contro il piano. */
+export type ScenarioRunDto = {
+	/**  Nome dello scenario, o «Piano» quando non c'è scenario. */
+	label: string,
+	scenario: ScenarioDto | null,
+	years: ScenarioYearDto[],
+	totals: ScenarioTotalsDto,
+	adjustments: YearAdjustmentDto[],
+	plan_adjustments: YearAdjustmentDto[],
+	decomposition: ShockDecompositionDto[],
+	interaction: MoneyDto,
+	excluded: ShockDto[],
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**  PIA-9 — Salvataggio di uno scenario (inserimento o modifica). */
+export type ScenarioSaveRequest = {
+	id?: string | null,
+	name: string,
+	note?: string | null,
+	shocks?: ShockInputDto[],
+};
+
+/**  PIA-9 — Totali del confronto fra piano e scenario. */
+export type ScenarioTotalsDto = {
+	income_total: MoneyDto,
+	spending_total: MoneyDto,
+	return_total: MoneyDto,
+	capital_total: MoneyDto,
+	shortfall_total: MoneyDto,
+	final_capital: MoneyDto,
+	final_real: MoneyDto,
+	plan_final: MoneyDto,
+	plan_final_real: MoneyDto,
+	impact: MoneyDto,
+	plan_final_at_scenario_rates: MoneyDto,
+	impact_at_scenario_rates: MoneyDto,
+	first_below_plan_year: number | null,
+	depletion_year: number | null,
+};
+
+/**
+ *  PIA-9 — Una riga del confronto: un anno dello scenario con il
+ *  capitale fine anno del piano (colonna di confronto) e gli shock
+ *  attivi nell'anno.
+ */
+export type ScenarioYearDto = {
+	year: number,
+	calendar_year: number,
+	start: MoneyDto,
+	income: MoneyDto,
+	spending: MoneyDto,
+	total_return: MoneyDto,
+	capital_events: MoneyDto,
+	end: MoneyDto,
+	shortfall: MoneyDto,
+	plan_end: MoneyDto,
+	active_shocks: string[],
+};
+
+/**
+ *  ATT-4 — Un giorno dello scadenzario: incassi e pagamenti attesi separati,
+ *  mai un saldo netto per data.
+ */
+export type ScheduleDayDto = {
+	date: string,
+	receivable: MoneyDto,
+	payable: MoneyDto,
+	count_receivable: number,
+	count_payable: number,
+	overdue: boolean,
+	items: OpenItemRowDto[],
 };
 
 export type ScheduleDeleteRequest = {
@@ -5011,6 +5160,47 @@ export type SellSimulatorRequest = {
 	as_of: string,
 };
 
+/**  PIA-9 — Impatto di un singolo shock, da solo (decomposizione). */
+export type ShockDecompositionDto = {
+	shock_id: string,
+	label: string,
+	impact: MoneyDto,
+};
+
+/**
+ *  PIA-9 — Uno shock di uno scenario «e se…», in lettura. `amount` è
+ *  l'importo annuo in euro di oggi (perdita di reddito / spesa in più)
+ *  o l'importo firmato una tantum; `pct` è la frazione (0,20 = 20 %)
+ *  per crollo, inflazione e rendimento.
+ */
+export type ShockDto = {
+	id: string,
+	kind: string,
+	kind_label: string,
+	amount: MoneyDto | null,
+	pct: string | null,
+	start_year: number,
+	duration_years: number | null,
+	recovery_pct: string | null,
+	recovery_year: number | null,
+};
+
+/**
+ *  PIA-9 — Shock in ingresso (salvataggio o simulazione ad hoc): stessi
+ *  campi di `ShockDto` in testo, `id` assente = nuovo shock. Le
+ *  percentuali sono in punti (`"20"` = 20 %).
+ */
+export type ShockInputDto = {
+	id?: string | null,
+	kind: string,
+	amount?: string | null,
+	pct?: string | null,
+	start_year: number,
+	duration_years?: number | null,
+	recovery_pct?: string | null,
+	recovery_year?: number | null,
+};
+
 /**  Conto economico del periodo. */
 export type StatementDto = {
 	income: CategoryDto[],
@@ -5092,9 +5282,154 @@ export type UpdateTransaction = {
 	splits?: TransactionSplitInput[],
 };
 
+export type VaultDeleteRequest = {
+	id: string,
+	as_of: string,
+};
+
+/**  Una riga della cassaforte. `days_to_expiry` è negativo se scaduto. */
+export type VaultDocDto = {
+	id: string,
+	title: string,
+	kind: string,
+	kind_label: string,
+	link_kind: string,
+	link_kind_label: string,
+	link_ref: string,
+	link_label: string | null,
+	link_missing: boolean,
+	issued_on: string | null,
+	expires_on: string | null,
+	days_to_expiry: number | null,
+	status: string,
+	file_name: string,
+	mime: string,
+	size_bytes: number,
+	sha256: string,
+	note: string,
+	created_at: string,
+};
+
+export type VaultDownloadRequest = {
+	id: string,
+};
+
+export type VaultDto = {
+	as_of: string,
+	docs: VaultDocDto[],
+	totals: VaultTotalsDto,
+	by_kind: VaultKindTotalDto[],
+	links: VaultLinkDto[],
+	missing: string[],
+	empty: boolean,
+	rule: string,
+	max_bytes: number,
+};
+
+/**  Contenuto in chiaro di un documento, pronto per il salvataggio su disco. */
+export type VaultFileDto = {
+	id: string,
+	file_name: string,
+	mime: string,
+	size_bytes: number,
+	sha256: string,
+	content_base64: string,
+};
+
+export type VaultKindTotalDto = {
+	kind: string,
+	label: string,
+	count: number,
+	size_bytes: number,
+};
+
+/**  Collegamento scelto dal selettore del modulo. */
+export type VaultLinkDto = {
+	kind: string,
+	reference: string,
+	label: string,
+};
+
+/**  ARC-2 — Cassaforte documenti: documenti, scadenze e collegamenti. */
+export type VaultRequest = {
+	as_of: string,
+};
+
+/**
+ *  Salvataggio di un documento: il contenuto viaggia in base64 perché il
+ *  trasporto è JSON. Il limite è `VAULT_MAX_BYTES`.
+ */
+export type VaultSaveRequest = {
+	id: string | null,
+	title: string,
+	kind: string,
+	link_kind: string,
+	link_ref: string,
+	issued_on: string,
+	expires_on: string,
+	note: string,
+	file_name: string,
+	mime: string,
+	content_base64: string,
+	as_of: string,
+};
+
 export type VaultStateDto = {
 	exists: boolean,
 	encrypted: boolean,
+};
+
+export type VaultTotalsDto = {
+	count: number,
+	expired: number,
+	expiring: number,
+	current: number,
+	undated: number,
+	unlinked: number,
+	dangling: number,
+	total_bytes: number,
+};
+
+/**  PAT-4 — Un punto registrato della curva di deprezzamento. */
+export type VehicleCurvePointDto = {
+	valued_on: string,
+	value: MoneyDto,
+	/**  Variazione rispetto al punto precedente; assente sul primo punto. */
+	change: MoneyDto | null,
+	/**  Giorni dal punto precedente; assente sul primo punto. */
+	days_since_previous: number | null,
+};
+
+/**
+ *  PAT-4 — Veicoli e beni durevoli: curve di deprezzamento per bene,
+ *  totali, vendita attesa e regola.
+ */
+export type VehiclesDto = {
+	as_of: string,
+	base: string,
+	vehicles: DurableGoodDto[],
+	other_goods: DurableGoodDto[],
+	totals: VehiclesTotalsDto,
+	rule: string,
+	missing: string[],
+	empty: boolean,
+};
+
+/**  PAT-4 — Richiesta di veicoli e beni durevoli. */
+export type VehiclesRequest = {
+	as_of: string,
+};
+
+/**  PAT-4 — Totali di pagina: somma su tutti i beni. */
+export type VehiclesTotalsDto = {
+	purchase: MoneyDto,
+	current: MoneyDto,
+	depreciation: MoneyDto,
+	/**
+	 *  Variazione percentuale totale del valore, come decimale grezzo;
+	 *  assente se l'acquisto totale è zero.
+	 */
+	depreciation_percent: string | null,
 };
 
 /**  Patrimonio dettagliato. */
@@ -5201,4 +5536,26 @@ export type YahooSeriesRequest = {
 	range: string,
 	interval: string,
 	ttl_seconds: number | null,
+};
+
+/**
+ *  PIA-8 — Aggiustamento annuo rispetto alla baseline (contratto fra
+ *  PIA-8, Monte Carlo FIRE e PIA-9).
+ */
+export type YearAdjustmentDto = {
+	year: number,
+	income_delta: MoneyDto,
+	spending_delta: MoneyDto,
+	capital_delta: MoneyDto,
+};
+
+/**
+ *  PIA-8 — Aggiustamento annuo in ingresso per il Monte Carlo FIRE
+ *  (E6): importi firmati in testo, anno 1-based (1 = primo anno).
+ */
+export type YearAdjustmentRequest = {
+	year: number,
+	income_delta: string,
+	spending_delta: string,
+	capital_delta: string,
 };
