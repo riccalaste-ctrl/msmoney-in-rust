@@ -19,3 +19,10 @@ thiserror.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+
+# Nel browser SQLite viene da sqlite-wasm-rs (nessun toolchain C) e la
+# casualità da Web Crypto.
+# Nel browser i byte dell'archivio vivono in una Map/IndexedDB, non in un file.
+[target.'cfg(target_family = "wasm")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+wasm-bindgen = "0.2"

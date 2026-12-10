@@ -1,0 +1,59 @@
+name: Cifra PWA — motore WebAssembly
+
+on:
+  push:
+    branches: [mobile, pwa]
+    paths:
+      - "cifra/crates/**"
+      - ".github/workflows/pwa.yml"
+  workflow_dispatch:
+
+jobs:
+  wasm:
+    name: Compila il motore in WebAssembly e prova l'archivio
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cifra
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust con il target wasm32
+        run: |
+          rustup target add wasm32-unknown-unknown
+
+      - name: Clang (serve a compilare SQLite in WebAssembly)
+        run: |
+          clang --version
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            cifra/target
+          key: wasm-${{ hashFiles('cifra/Cargo.lock') }}
+
+      - name: Compila il motore
+        run: cargo build -p cifra-pwa --target wasm32-unknown-unknown --release
+
+      - name: Installa wasm-bindgen-cli (stessa versione del crate)
+        run: |
+          version=$(cargo metadata --format-version 1 | grep -o '"name":"wasm-bindgen","version":"[^"]*"' | head -1 | cut -d'"' -f8)
+          echo "wasm-bindgen $version"
+          cargo install wasm-bindgen-cli --version "$version" --locked
+
+      - name: Genera il pacchetto JS
+        run: |
+          wasm-bindgen --target nodejs --out-dir crates/cifra-pwa/pkg \
+            target/wasm32-unknown-unknown/release/cifra_pwa.wasm
+
+      - name: Prova archivio (crea, salva, riapre)
+        run: node crates/cifra-pwa/test/smoke.mjs
+
+      - name: Pubblica il pacchetto
+        uses: actions/upload-artifact@v4
+        with:
+          name: cifra-pwa-wasm
+          path: cifra/crates/cifra-pwa/pkg

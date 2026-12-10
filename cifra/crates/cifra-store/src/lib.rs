@@ -20,7 +20,7 @@
 //! trigger) con `device_id` e hybrid logical clock. Nessun trasporto: il flusso
 //! di eventi è già serializzabile e cifrabile lato client.
 
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 mod accounts;
 mod assets;
@@ -36,6 +36,7 @@ mod overview;
 mod planning;
 mod profile;
 mod schema;
+mod storage;
 
 pub use accounts::AccountBalance;
 pub use assets::{Benchmark, BenchmarkPoint, SecurityMovement};
@@ -52,7 +53,6 @@ use chrono::Utc;
 use cifra_crypto::{open as aead_open, seal as aead_seal, sha256, CryptoError, SecretKey};
 use cifra_domain::DomainError;
 use rusqlite::{params, Connection, OptionalExtension};
-use std::fs;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 use uuid::Uuid;
@@ -135,7 +135,7 @@ impl Store {
     /// Crea un archivio nuovo. Fallisce se il file esiste già.
     pub fn create(path: impl AsRef<Path>, dek: SecretKey) -> Result<Self, StoreError> {
         let path = path.as_ref().to_path_buf();
-        if path.exists() {
+        if storage::exists(&path) {
             return Err(StoreError::AlreadyExists(path.display().to_string()));
         }
         let mut store = Self::in_memory(dek)?;
@@ -148,7 +148,7 @@ impl Store {
     /// Crea un archivio nuovo senza cifratura (modalità senza password).
     pub fn create_plaintext(path: impl AsRef<Path>) -> Result<Self, StoreError> {
         let path = path.as_ref().to_path_buf();
-        if path.exists() {
+        if storage::exists(&path) {
             return Err(StoreError::AlreadyExists(path.display().to_string()));
         }
         let mut store = Self::in_memory_with_mode(SecretKey::from_bytes([0_u8; 32]), false)?;
@@ -169,7 +169,7 @@ impl Store {
 
     /// Indica se il file è un archivio in chiaro leggibile senza password.
     pub fn is_plaintext(path: impl AsRef<Path>) -> bool {
-        let Ok(raw) = fs::read(path) else {
+        let Ok(raw) = storage::read(path.as_ref()) else {
             return false;
         };
         raw.len() >= PLAIN_MAGIC.len() && &raw[..PLAIN_MAGIC.len()] == PLAIN_MAGIC
@@ -180,7 +180,7 @@ impl Store {
         dek: Option<SecretKey>,
     ) -> Result<Self, StoreError> {
         let path = path.as_ref().to_path_buf();
-        let raw = fs::read(&path).map_err(|_| StoreError::NotFound(path.display().to_string()))?;
+        let raw = storage::read(&path).map_err(|_| StoreError::NotFound(path.display().to_string()))?;
         if raw.len() < 9 {
             return Err(StoreError::InvalidFile(
                 "intestazione non riconosciuta".into(),
@@ -472,7 +472,7 @@ impl Store {
         path: impl AsRef<Path>,
         password: &str,
     ) -> Result<(), StoreError> {
-        let bytes = fs::read(path.as_ref())?;
+        let bytes = storage::read(path.as_ref())?;
         self.restore_from_bytes(&bytes, password)
     }
 
@@ -600,15 +600,10 @@ pub struct ChangeRecord {
 }
 
 fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            fs::create_dir_all(parent)?;
-        }
-    }
     let temporary = path.with_extension(format!("cifra-tmp-{}", Uuid::now_v7().simple()));
-    fs::write(&temporary, bytes)?;
+    storage::write(&temporary, bytes)?;
     if let Err(error) = replace_file(&temporary, path) {
-        let _ = fs::remove_file(&temporary);
+        let _ = storage::remove(&temporary);
         return Err(StoreError::Io(error));
     }
     Ok(())
@@ -619,23 +614,23 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
 /// file esistente va spostato prima del rename.
 #[cfg(not(windows))]
 fn replace_file(temporary: &Path, destination: &Path) -> std::io::Result<()> {
-    fs::rename(temporary, destination)
+    storage::rename(temporary, destination)
 }
 
 #[cfg(windows)]
 fn replace_file(temporary: &Path, destination: &Path) -> std::io::Result<()> {
-    if !destination.exists() {
-        return fs::rename(temporary, destination);
+    if !storage::exists(destination) {
+        return storage::rename(temporary, destination);
     }
     let previous = destination.with_extension(format!("cifra-prev-{}", Uuid::now_v7().simple()));
-    fs::rename(destination, &previous)?;
-    match fs::rename(temporary, destination) {
+    storage::rename(destination, &previous)?;
+    match storage::rename(temporary, destination) {
         Ok(()) => {
-            let _ = fs::remove_file(previous);
+            let _ = storage::remove(&previous);
             Ok(())
         }
         Err(error) => {
-            let _ = fs::rename(&previous, destination);
+            let _ = storage::rename(&previous, destination);
             Err(error)
         }
     }
@@ -682,6 +677,7 @@ pub(crate) fn fmt_date(date: chrono::NaiveDate) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
     use chrono::NaiveDate;
     use cifra_domain::{
         Account, AccountKind, BatchStatus, Category, CategoryKind, ImportBatch, InflationPoint,
