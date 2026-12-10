@@ -2819,6 +2819,310 @@ pub fn activity_summary(
 }
 
 // ---------------------------------------------------------------------------
+// Documenti (ATT-2)
+// ---------------------------------------------------------------------------
+//
+// ATT-2, decisioni E1–E8 (documentate in `DOMAIN.md` §15.2):
+// - E1: il registro mostra tutti i documenti emessi fino ad `as_of`;
+//   personali e di attività. Il tag `attività` (riuso CNT-7, nessuna
+//   migrazione) annota ogni riga e i totali sono dati in doppia lettura
+//   (complessivi e di attività), non filtra il registro.
+// - E2: stati persistiti `Open`/`Paid` (dominio attuale); derivati `Overdue`
+//   (aperta e `due_on < as_of`). `Annullata` e `Parzialmente pagata` NON sono
+//   in v1: richiedono la migrazione v19 (tabella `invoice_payment`, stato
+//   `cancelled` con ricreazione della tabella `invoice`) e l'OK scritto di
+//   Riccardo. I golden C/D della preparazione restano documentazione del
+//   modello proposto, non test del motore.
+// - E3: preventivi fuori v1 (nuovo tipo `Quote`, tabella `quote`, v19):
+//   serve l'OK scritto di Riccardo. La scheda Preventivi resta vuota con
+//   `missing` dichiarato.
+// - E4: pagamenti parziali fuori v1 (stessa decisione di E2).
+// - E5: fatture ricevute/passive fuori v1 (blocco nominato): non esiste
+//   anagrafica fornitori né fattura passiva; la scheda Ricevuti resta vuota
+//   con `missing` dichiarato. Decisione di perimetro solo di Riccardo (ATT-3).
+// - E6: decisione di checkout (da confermare): la pagina Billing esistente
+//   si sposta in Attività come leaf `documents` (opzione A della
+//   preparazione: un solo registro, nessun duplicato).
+// - E7: niente fiscale. Niente IVA, niente imponibile, niente dati SdI.
+// - E8: documenti, non controparti né saldi (ATT-3/ATT-4).
+//
+// Correzione al checkout della preparazione §2.2 punto 4 e §3.5 E2: la
+// finestra «in scadenza 30 giorni» è CHIUSA alla data di riferimento,
+// `due_on ∈ [as_of, as_of + 30 giorni]`. La preparazione la definiva aperta
+// (`(as_of, as_of + 30]`), ma così una fattura con scadenza esattamente ad
+// `as_of` non sarebbe né scaduta né in scadenza né oltre, e l'identità
+// `residuo = scaduto + in_scadenza_30 + oltre_30` (punto 7) fallirebbe. Una
+// fattura che scade oggi scade entro i prossimi 30 giorni: la partizione
+// copre tutto il residuo. ATT-1 usa invece la finestra aperta per le
+// scadenze in arrivo (lì non c'è identità di copertura).
+
+/// Finestra «in scadenza»: 30 giorni, riuso di `ACTIVITY_UPCOMING_DAYS`
+/// (`AGENDA_HORIZON_DAYS`), non una nuova costante con lo stesso valore.
+pub const DOCUMENTS_DUE_DAYS: i64 = ACTIVITY_UPCOMING_DAYS;
+
+/// Regola della pagina, esposta in chiaro nell'interfaccia.
+pub const DOCUMENTS_RULE: &str = "Il registro mostra tutti i documenti emessi fino alla data di riferimento, personali e di attività: il tag `attività` li distingue ma non li nasconde. Il residuo di una fattura è l'importo meno i versamenti registrati; una fattura è scaduta quando la scadenza è precedente alla data di riferimento e il residuo è maggiore di zero. Le fatture emesse dopo la data di riferimento non sono in questo registro. Non è uno strumento di fatturazione elettronica né di conservazione a norma; niente IVA e niente imponibile in questa pagina.";
+/// Riga di `missing`: nessuna fattura ricevuta in v1 (E5).
+pub const DOCUMENTS_NO_RECEIVED: &str =
+    "Nessuna fattura ricevuta registrata: in questa versione il prodotto registra solo documenti emessi.";
+/// Riga di `missing`: nessun preventivo in v1 (E3).
+pub const DOCUMENTS_NO_QUOTES: &str = "Nessun preventivo registrato in questa versione.";
+/// Riga di `missing`: niente fiscale (E7).
+pub const DOCUMENTS_NO_TAXES: &str = "Niente IVA e niente imponibile in questa pagina.";
+
+/// Stato di un documento alla data di riferimento (`Overdue` è derivato,
+/// non persistito: una fattura pagata non è mai scaduta).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DocumentStatus {
+    Open,
+    Overdue,
+    Paid,
+}
+
+/// Una riga del registro: importi in valuta base, residuo già calcolato.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocumentLine {
+    pub id: InvoiceId,
+    pub number: String,
+    pub customer: String,
+    pub description: String,
+    pub issued_on: NaiveDate,
+    pub due_on: NaiveDate,
+    pub amount: Money,
+    pub paid_on: Option<NaiveDate>,
+    pub status: DocumentStatus,
+    pub overdue: bool,
+    pub days_overdue: i64,
+    /// Incassato (v1: intero importo se pagata, altrimenti 0).
+    pub paid_amount: Money,
+    /// Residuo = importo − incassato (mai negativo in v1).
+    pub residual: Money,
+    pub category_id: CategoryId,
+    pub activity: bool,
+    pub entry_id: Option<cifra_domain::EntryId>,
+}
+
+/// Totali dello snapshot; le tre partizioni del residuo sono disgiunte e
+/// coprono tutto il residuo: `outstanding = overdue + due_30 + beyond_30`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocumentTotals {
+    /// Emesso lordo; in v1 coincide col netto (nessuna annullata).
+    pub issued: Money,
+    pub paid: Money,
+    pub outstanding: Money,
+    pub overdue: Money,
+    pub due_30: Money,
+    pub beyond_30: Money,
+    pub count_total: u32,
+    pub count_open: u32,
+    pub count_overdue: u32,
+    pub count_paid: u32,
+    pub count_due_30: u32,
+    pub count_beyond_30: u32,
+}
+
+impl DocumentTotals {
+    fn zero(base: Currency) -> Self {
+        Self {
+            issued: Money::zero(base),
+            paid: Money::zero(base),
+            outstanding: Money::zero(base),
+            overdue: Money::zero(base),
+            due_30: Money::zero(base),
+            beyond_30: Money::zero(base),
+            count_total: 0,
+            count_open: 0,
+            count_overdue: 0,
+            count_paid: 0,
+            count_due_30: 0,
+            count_beyond_30: 0,
+        }
+    }
+}
+
+/// Flussi del mese di calendario di `as_of`: emesse nel mese e incassate
+/// nel mese (somma sui pagamenti, non sulle fatture pagate nel mese).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocumentMonthTotals {
+    pub month: NaiveDate,
+    pub issued: Money,
+    pub issued_count: u32,
+    pub collected: Money,
+    pub collected_count: u32,
+}
+
+/// Registro dei documenti emessi allo snapshot, con subtotali di attività.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocumentOverview {
+    pub as_of: NaiveDate,
+    pub base: Currency,
+    pub totals: DocumentTotals,
+    pub activity_totals: DocumentTotals,
+    pub lines: Vec<DocumentLine>,
+    pub month: DocumentMonthTotals,
+    pub rule: &'static str,
+    pub missing: Vec<String>,
+    pub empty: bool,
+}
+
+/// Registro dei documenti: totali dello snapshot, righe con stato derivato
+/// e flussi del mese di calendario di `as_of`.
+///
+/// Una fattura emessa dopo `as_of` non esiste allo snapshot. Nel dominio
+/// attuale l'incassato è l'intero importo se `status = Paid`, altrimenti 0
+/// (`pay_invoice` chiude solo per intero); il residuo è `importo − incassato`.
+pub fn documents_overview(
+    store: &Store,
+    as_of: NaiveDate,
+    base: Currency,
+) -> Result<DocumentOverview, EngineError> {
+    let (activity, activity_names) = activity_categories(store)?;
+    let customers: HashMap<CustomerId, String> = store
+        .customers()?
+        .into_iter()
+        .map(|customer| (customer.id, customer.name))
+        .collect();
+    let window_end = as_of
+        .checked_add_days(chrono::Days::new(DOCUMENTS_DUE_DAYS as u64))
+        .unwrap_or(as_of);
+    let month_start = NaiveDate::from_ymd_opt(as_of.year(), as_of.month(), 1)
+        .ok_or_else(|| EngineError::Invalid("primo giorno del mese di riferimento".to_string()))?;
+    let month = Period::month(as_of.year(), as_of.month())?;
+
+    let mut totals = DocumentTotals::zero(base);
+    let mut activity_totals = DocumentTotals::zero(base);
+    let mut lines = Vec::new();
+    let mut month_issued = Money::zero(base);
+    let mut month_issued_count = 0;
+    let mut month_collected = Money::zero(base);
+    let mut month_collected_count = 0;
+    for invoice in store.invoices()? {
+        if invoice.issued_on > as_of {
+            continue;
+        }
+        let amount = to_base(store, invoice.amount, base, invoice.issued_on)?;
+        let is_activity = activity.contains(&invoice.category_id);
+        let is_overdue = invoice.is_overdue(as_of);
+        let status = match invoice.status {
+            InvoiceStatus::Paid => DocumentStatus::Paid,
+            InvoiceStatus::Open if is_overdue => DocumentStatus::Overdue,
+            InvoiceStatus::Open => DocumentStatus::Open,
+        };
+        let add = |totals: &mut DocumentTotals| -> Result<(), EngineError> {
+            totals.issued = totals.issued.checked_add(amount)?;
+            totals.count_total += 1;
+            match invoice.status {
+                InvoiceStatus::Paid => {
+                    totals.paid = totals.paid.checked_add(amount)?;
+                    totals.count_paid += 1;
+                }
+                InvoiceStatus::Open => {
+                    totals.outstanding = totals.outstanding.checked_add(amount)?;
+                    totals.count_open += 1;
+                    if is_overdue {
+                        totals.overdue = totals.overdue.checked_add(amount)?;
+                        totals.count_overdue += 1;
+                    } else if invoice.due_on <= window_end {
+                        totals.due_30 = totals.due_30.checked_add(amount)?;
+                        totals.count_due_30 += 1;
+                    } else {
+                        totals.beyond_30 = totals.beyond_30.checked_add(amount)?;
+                        totals.count_beyond_30 += 1;
+                    }
+                }
+            }
+            Ok(())
+        };
+        add(&mut totals)?;
+        if is_activity {
+            add(&mut activity_totals)?;
+        }
+        if invoice.issued_on >= month.start && invoice.issued_on <= month.end {
+            month_issued = month_issued.checked_add(amount)?;
+            month_issued_count += 1;
+        }
+        if let (InvoiceStatus::Paid, Some(paid_on)) = (invoice.status, invoice.paid_on) {
+            if paid_on >= month.start && paid_on <= month.end {
+                month_collected = month_collected.checked_add(amount)?;
+                month_collected_count += 1;
+            }
+        }
+        lines.push(DocumentLine {
+            id: invoice.id,
+            number: invoice.number.clone(),
+            customer: customers
+                .get(&invoice.customer_id)
+                .cloned()
+                .unwrap_or_default(),
+            description: invoice.description.clone(),
+            issued_on: invoice.issued_on,
+            due_on: invoice.due_on,
+            amount,
+            paid_on: invoice.paid_on,
+            status,
+            overdue: is_overdue,
+            days_overdue: invoice.days_overdue(as_of),
+            paid_amount: if invoice.status == InvoiceStatus::Paid {
+                amount
+            } else {
+                Money::zero(base)
+            },
+            residual: if invoice.status == InvoiceStatus::Paid {
+                Money::zero(base)
+            } else {
+                amount
+            },
+            category_id: invoice.category_id,
+            activity: is_activity,
+            entry_id: invoice.entry_id,
+        });
+    }
+    // Aperte per scadenza, poi pagate per data di pagamento (stesso ordine
+    // di `store.invoices()` + `billing()`).
+    lines.sort_by_key(|line| (line.paid_on.is_some(), line.due_on));
+
+    let mut missing: Vec<String> = Vec::new();
+    if activity_names.is_empty() {
+        missing.push(
+            "Nessuna categoria taggata `attività`: i subtotali di attività sono vuoti.".to_string(),
+        );
+    } else {
+        missing.push(format!(
+            "Categorie taggate `attività`: {}.",
+            activity_names.join(", ")
+        ));
+    }
+    missing.push(DOCUMENTS_NO_RECEIVED.to_string());
+    missing.push(DOCUMENTS_NO_QUOTES.to_string());
+    missing.push(DOCUMENTS_NO_TAXES.to_string());
+    if lines.is_empty() {
+        missing.push(format!(
+            "Nessun documento emesso fino al {}.",
+            as_of.format("%d/%m/%Y")
+        ));
+    }
+
+    let empty = lines.is_empty();
+    Ok(DocumentOverview {
+        as_of,
+        base,
+        totals,
+        activity_totals,
+        lines,
+        month: DocumentMonthTotals {
+            month: month_start,
+            issued: month_issued,
+            issued_count: month_issued_count,
+            collected: month_collected,
+            collected_count: month_collected_count,
+        },
+        rule: DOCUMENTS_RULE,
+        missing,
+        empty,
+    })
+}
+
+// ---------------------------------------------------------------------------
 // Budget
 // ---------------------------------------------------------------------------
 
@@ -5641,6 +5945,296 @@ mod tests {
             activity_summary(&f.store, period, date(2026, 11, 30), Currency::EUR).unwrap();
         assert_eq!(summary.upcoming.beyond_count, 2);
         assert_eq!(summary.upcoming.expected_in.minor(), 196000);
+    }
+
+    /// Golden A §15.2: 7 documenti, `as_of` 2026-11-30.
+    fn documents_golden_a_fixture() -> ActivityFixture {
+        let mut f = activity_fixture();
+        let fatturato = f.fatturato;
+        let casa = f.casa;
+        let customer = f.store.ensure_customer("Rossi Costruzioni").unwrap();
+        let customer_b = f.store.ensure_customer("Studio Bianchi").unwrap();
+        let customer_c = f.store.ensure_customer("Verdi Impianti").unwrap();
+        let customer_d = f.store.ensure_customer("Ditta Azzurra").unwrap();
+        let customer_e = f.store.ensure_customer("Vendita usato").unwrap();
+        for (customer_id, number, issued, due, amount, paid_on, category) in [
+            (
+                customer,
+                "2026-0008",
+                date(2026, 9, 20),
+                date(2026, 10, 10),
+                150000,
+                Some(date(2026, 10, 15)),
+                fatturato,
+            ),
+            (
+                customer,
+                "2026-0009",
+                date(2026, 10, 1),
+                date(2026, 10, 31),
+                240000,
+                Some(date(2026, 11, 3)),
+                fatturato,
+            ),
+            (
+                customer,
+                "2026-0011",
+                date(2026, 10, 20),
+                date(2026, 11, 25),
+                185000,
+                None,
+                fatturato,
+            ),
+            (
+                customer_b,
+                "2026-0012",
+                date(2026, 11, 10),
+                date(2026, 12, 6),
+                72000,
+                None,
+                fatturato,
+            ),
+            (
+                customer_c,
+                "2026-0013",
+                date(2026, 11, 18),
+                date(2026, 12, 20),
+                124000,
+                None,
+                fatturato,
+            ),
+            (
+                customer_d,
+                "2026-0014",
+                date(2026, 11, 20),
+                date(2027, 1, 15),
+                98000,
+                None,
+                fatturato,
+            ),
+            (
+                customer_e,
+                "2026-0015",
+                date(2026, 11, 5),
+                date(2026, 12, 10),
+                50000,
+                None,
+                casa,
+            ),
+        ] {
+            let mut invoice = cifra_domain::Invoice::new(
+                customer_id,
+                number,
+                "Lavori",
+                issued,
+                due,
+                Money::from_minor(amount, Currency::EUR),
+                category,
+            );
+            if let Some(paid_on) = paid_on {
+                invoice.status = InvoiceStatus::Paid;
+                invoice.paid_on = Some(paid_on);
+            }
+            f.store.insert_invoice(&invoice).unwrap();
+        }
+        f
+    }
+
+    #[test]
+    fn documents_overview_matches_golden_a() {
+        let f = documents_golden_a_fixture();
+        let overview = documents_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert!(!overview.empty);
+        assert_eq!(overview.totals.issued.minor(), 919000);
+        assert_eq!(overview.totals.paid.minor(), 390000);
+        assert_eq!(overview.totals.outstanding.minor(), 529000);
+        assert_eq!(overview.totals.overdue.minor(), 185000);
+        assert_eq!(overview.totals.due_30.minor(), 246000);
+        assert_eq!(overview.totals.beyond_30.minor(), 98000);
+        assert_eq!(overview.totals.count_total, 7);
+        assert_eq!(overview.totals.count_open, 5);
+        assert_eq!(overview.totals.count_overdue, 1);
+        assert_eq!(overview.totals.count_paid, 2);
+        assert_eq!(overview.totals.count_due_30, 3);
+        assert_eq!(overview.totals.count_beyond_30, 1);
+        // Identità: emesso = incassato + aperto; aperto = scaduto + in30 + oltre.
+        assert_eq!(
+            overview.totals.issued.minor(),
+            overview.totals.paid.minor() + overview.totals.outstanding.minor()
+        );
+        assert_eq!(
+            overview.totals.outstanding.minor(),
+            overview.totals.overdue.minor()
+                + overview.totals.due_30.minor()
+                + overview.totals.beyond_30.minor()
+        );
+        // Subtotali di attività (E1): il documento personale è nel registro
+        // ma fuori dai subtotali.
+        assert_eq!(overview.activity_totals.issued.minor(), 869000);
+        assert_eq!(overview.activity_totals.paid.minor(), 390000);
+        assert_eq!(overview.activity_totals.outstanding.minor(), 479000);
+        assert_eq!(overview.activity_totals.overdue.minor(), 185000);
+        assert_eq!(overview.activity_totals.due_30.minor(), 196000);
+        assert_eq!(overview.activity_totals.beyond_30.minor(), 98000);
+        assert_eq!(
+            overview.activity_totals.issued.minor(),
+            overview.activity_totals.paid.minor() + overview.activity_totals.outstanding.minor()
+        );
+        // Mese di novembre: 4 emesse, 1 incassata (lo stesso denaro dei
+        // ricavi di ATT-1, non si somma).
+        assert_eq!(overview.month.issued.minor(), 344000);
+        assert_eq!(overview.month.issued_count, 4);
+        assert_eq!(overview.month.collected.minor(), 240000);
+        assert_eq!(overview.month.collected_count, 1);
+        // Righe: stato derivato e giorni di ritardo.
+        assert_eq!(overview.lines.len(), 7);
+        let line = |number: &str| {
+            overview
+                .lines
+                .iter()
+                .find(|line| line.number == number)
+                .unwrap()
+        };
+        assert_eq!(line("2026-0011").status, DocumentStatus::Overdue);
+        assert_eq!(line("2026-0011").days_overdue, 5);
+        assert!(line("2026-0011").overdue);
+        assert_eq!(line("2026-0011").paid_amount.minor(), 0);
+        assert_eq!(line("2026-0011").residual.minor(), 185000);
+        assert_eq!(line("2026-0009").status, DocumentStatus::Paid);
+        assert_eq!(line("2026-0009").days_overdue, 0);
+        assert_eq!(line("2026-0009").paid_amount.minor(), 240000);
+        assert_eq!(line("2026-0009").residual.minor(), 0);
+        assert_eq!(line("2026-0012").status, DocumentStatus::Open);
+        assert_eq!(overview.rule, DOCUMENTS_RULE);
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessuna fattura ricevuta")));
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessun preventivo")));
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("Niente IVA")));
+    }
+
+    #[test]
+    fn documents_overview_personal_document_is_listed_but_not_in_activity_subtotals() {
+        let f = documents_golden_a_fixture();
+        let overview = documents_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        let personal = overview
+            .lines
+            .iter()
+            .find(|line| line.number == "2026-0015")
+            .unwrap();
+        assert!(!personal.activity);
+        assert_eq!(personal.amount.minor(), 50000);
+        assert_eq!(
+            overview.totals.issued.minor() - overview.activity_totals.issued.minor(),
+            50000
+        );
+    }
+
+    #[test]
+    fn documents_overview_excludes_invoice_issued_after_as_of() {
+        let mut f = documents_golden_a_fixture();
+        let customer = f.store.ensure_customer("Cliente Futuro").unwrap();
+        let invoice = cifra_domain::Invoice::new(
+            customer,
+            "2026-0016",
+            "Lavori futuri",
+            date(2026, 12, 5),
+            date(2026, 12, 20),
+            Money::from_minor(99900, Currency::EUR),
+            f.fatturato,
+        );
+        f.store.insert_invoice(&invoice).unwrap();
+        let overview = documents_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(overview.totals.issued.minor(), 919000);
+        assert_eq!(overview.totals.outstanding.minor(), 529000);
+        assert_eq!(overview.totals.due_30.minor(), 246000);
+        assert_eq!(overview.month.issued.minor(), 344000);
+        assert!(!overview.lines.iter().any(|line| line.number == "2026-0016"));
+    }
+
+    #[test]
+    fn documents_overview_boundary_due_on_as_of_is_due_within_30_days() {
+        // Correzione al checkout della preparazione §2.2 punto 4 e §3.5 E2:
+        // la finestra è chiusa ad `as_of`, altrimenti una fattura con
+        // scadenza esattamente ad `as_of` non starebbe in nessuna partizione
+        // e l'identità di copertura fallirebbe.
+        let mut f = activity_fixture();
+        let customer = f.store.ensure_customer("Cliente").unwrap();
+        let invoice = cifra_domain::Invoice::new(
+            customer,
+            "2026-0030",
+            "Lavori",
+            date(2026, 11, 10),
+            date(2026, 11, 30),
+            Money::from_minor(100000, Currency::EUR),
+            f.fatturato,
+        );
+        f.store.insert_invoice(&invoice).unwrap();
+        let overview = documents_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(overview.totals.overdue.minor(), 0);
+        assert_eq!(overview.totals.due_30.minor(), 100000);
+        assert_eq!(overview.totals.count_due_30, 1);
+        assert_eq!(overview.totals.beyond_30.minor(), 0);
+        assert_eq!(
+            overview.totals.outstanding.minor(),
+            overview.totals.overdue.minor()
+                + overview.totals.due_30.minor()
+                + overview.totals.beyond_30.minor()
+        );
+        let line = &overview.lines[0];
+        assert_eq!(line.status, DocumentStatus::Open);
+        assert!(!line.overdue);
+        assert_eq!(line.days_overdue, 0);
+    }
+
+    #[test]
+    fn documents_overview_boundaries_cover_the_whole_residual() {
+        let mut f = activity_fixture();
+        let customer = f.store.ensure_customer("Cliente").unwrap();
+        for (number, due, amount) in [
+            ("2026-0031", date(2026, 11, 29), 10000),
+            ("2026-0032", date(2026, 12, 30), 20000),
+            ("2026-0033", date(2026, 12, 31), 30000),
+        ] {
+            let invoice = cifra_domain::Invoice::new(
+                customer,
+                number,
+                "Lavori",
+                date(2026, 11, 10),
+                due,
+                Money::from_minor(amount, Currency::EUR),
+                f.fatturato,
+            );
+            f.store.insert_invoice(&invoice).unwrap();
+        }
+        let overview = documents_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(overview.totals.overdue.minor(), 10000);
+        assert_eq!(overview.totals.due_30.minor(), 20000);
+        assert_eq!(overview.totals.beyond_30.minor(), 30000);
+        assert_eq!(overview.totals.outstanding.minor(), 60000);
+    }
+
+    #[test]
+    fn documents_overview_empty_when_no_documents() {
+        let f = activity_fixture();
+        let overview = documents_overview(&f.store, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert!(overview.empty);
+        assert_eq!(overview.totals.issued.minor(), 0);
+        assert_eq!(overview.totals.outstanding.minor(), 0);
+        assert_eq!(overview.lines.len(), 0);
+        assert_eq!(overview.month.issued.minor(), 0);
+        assert_eq!(overview.month.collected.minor(), 0);
+        assert!(overview
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessun documento emesso")));
     }
 
     #[test]
