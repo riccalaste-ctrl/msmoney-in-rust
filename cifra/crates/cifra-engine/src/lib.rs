@@ -14,6 +14,7 @@ use cifra_money::{Currency, Money, RoundingPolicy};
 use cifra_store::{OverviewFact, Store, StoreError};
 use rust_decimal::Decimal;
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::str::FromStr;
 use thiserror::Error;
 
 /// Errori del motore.
@@ -2250,6 +2251,570 @@ pub fn billing(
         open_count,
         overdue_count,
         paid_count,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Riepilogo dell'attività (ATT-1)
+// ---------------------------------------------------------------------------
+//
+// ATT-1, decisioni E1–E8 (documentate in `DOMAIN.md` §15.1):
+// - E1: un movimento è «di attività» se e solo se la sua categoria ha il tag
+//   `attività` (riuso di CNT-7, nessuna migrazione, nessuna nuova tabella).
+//   Confronto case-insensitive sul nome normalizzato con trim. La categoria
+//   decide, non il conto; un movimento senza categoria non è mai di attività.
+//   Decisione di checkout (da confermare): tag, non flag dedicato con
+//   migrazione v19 — il tag riusa un meccanismo esistente, è reversibile e
+//   non tocca uno schema rilasciato; l'alternativa resta registrata nel
+//   verbale `docs/audit/att-01-riepilogo.md`.
+// - E2: base di cassa. Ricavi/costi = movimenti registrati nel periodo;
+//   le fatture emesse non incassate sono solo incassi attesi. L'incassato
+//   nel periodo è già compreso nei ricavi quando il pagamento è un movimento
+//   di attività: le due cifre non si sommano mai.
+// - E3: periodo dal selettore globale; confronto = periodo precedente di
+//   pari durata (`previous_period`); trend = 6 mesi di calendario che
+//   terminano nel mese di fine periodo.
+// - E4: incassi attesi dalle fatture aperte; uscite attese solo dalle voci
+//   programmate di attività. Nessun debito verso fornitori in v1 (non
+//   esiste anagrafica fornitori né fattura passiva): dichiarato in `missing`.
+// - E5: scadenze in arrivo = finestra (as_of, as_of + 30 giorni], con 30 =
+//   `AGENDA_HORIZON_DAYS` riusato, non una nuova costante. Le fatture
+//   scadute stanno fra gli incassi attesi, mai qui.
+// - E6: percentuali in `Decimal` come frazioni, mai arrotondate nei
+//   passaggi intermedi (l'arrotondamento half-even a 2 decimali è solo
+//   esposizione, in API). `margine%` assente se ricavi = 0; `delta%` assente
+//   se il precedente è zero (convenzione FLU-6, denominatore |precedente|);
+//   i punti percentuali sono calcolati sulle frazioni non arrotondate.
+// - E7: niente fiscale. Niente IVA, niente imponibile, niente aliquote.
+// - E8: sola lettura aggregata. Nessun CRUD: fatture, clienti e tag si
+//   gestiscono dove già esistono.
+// Decisione di checkout aggiuntiva (non nella preparazione): una voce
+// programmata contribuisce alle uscite o alle entrate attese secondo il
+// segno del suo importo (negativo = uscita, positivo = entrata); la
+// preparazione descrive solo uscite perché il seed ha solo importi
+// negativi, ma il segno è la direzione dichiarata della voce.
+
+/// Tag che marca le categorie di attività (E1).
+pub const ACTIVITY_TAG: &str = "attività";
+
+/// Finestra delle scadenze in arrivo (E5): riuso di `AGENDA_HORIZON_DAYS`.
+pub const ACTIVITY_UPCOMING_DAYS: i64 = AGENDA_HORIZON_DAYS;
+
+/// Regola esposta a margine della pagina.
+pub const ACTIVITY_RULE: &str = "Ricavi e costi sono i movimenti registrati nel periodo nelle categorie taggate `attività`; le fatture emesse non incassate non sono ricavi: sono incassi attesi. Il margine è ricavi meno costi. Il confronto è col periodo precedente di pari durata; le percentuali di variazione sono sul valore assoluto del periodo precedente e sono assenti quando il precedente è zero. Le scadenze in arrivo coprono 30 giorni dalla data di riferimento; le fatture scadute sono nella sezione Incassi attesi, non qui. Non è uno strumento di fatturazione elettronica né di conservazione a norma; niente IVA e niente imponibile in questa pagina.";
+
+pub const ACTIVITY_EMPTY: &str = "Nessuna attività classificata in questo periodo: assegna il tag `attività` alle categorie dell'attività in Categorie e tag.";
+pub const ACTIVITY_NO_TAXES: &str = "Niente IVA e niente imponibile in questa pagina.";
+pub const ACTIVITY_NO_SUPPLIER_DEBT: &str =
+    "Nessun debito verso fornitori in v1: le uscite attese sono solo le scadenze programmate.";
+
+fn activity_fraction(part: Money, total: Money) -> Decimal {
+    if total.is_zero() {
+        return Decimal::ZERO;
+    }
+    Decimal::from(part.minor()) / Decimal::from(total.minor())
+}
+
+fn activity_margin_pct(revenue: Money, margin: Money) -> Option<Decimal> {
+    if revenue.is_zero() {
+        None
+    } else {
+        Some(activity_fraction(margin, revenue))
+    }
+}
+
+fn activity_delta_pct(current: Money, previous: Money) -> Option<Decimal> {
+    if previous.is_zero() {
+        None
+    } else {
+        let delta = current.checked_sub(previous).ok()?;
+        Some(Decimal::from(delta.minor()) / Decimal::from(previous.minor().abs()))
+    }
+}
+
+/// Totali di una categoria di attività con quota sulla sezione.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActivityCategoryTotal {
+    pub category_id: Option<CategoryId>,
+    pub name: String,
+    pub total: Money,
+    pub share: Decimal,
+}
+
+/// Totali di un periodo (corrente, precedente o trend).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActivityPeriodTotals {
+    pub revenue: Money,
+    pub costs: Money,
+    pub margin: Money,
+    pub margin_pct: Option<Decimal>,
+}
+
+impl ActivityPeriodTotals {
+    fn new(revenue: Money, costs: Money) -> Result<Self, EngineError> {
+        let margin = revenue.checked_sub(costs)?;
+        let margin_pct = activity_margin_pct(revenue, margin);
+        Ok(Self {
+            revenue,
+            costs,
+            margin,
+            margin_pct,
+        })
+    }
+}
+
+/// Variazione assoluta e percentuale fra due periodi.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActivityDelta {
+    pub delta: Money,
+    pub delta_pct: Option<Decimal>,
+}
+
+fn activity_totals_from_statement(
+    statement: &IncomeStatement,
+    activity: &HashSet<CategoryId>,
+) -> Result<
+    (
+        ActivityPeriodTotals,
+        Vec<ActivityCategoryTotal>,
+        Vec<ActivityCategoryTotal>,
+    ),
+    EngineError,
+> {
+    let mut revenue = Money::zero(statement.base);
+    let mut costs = Money::zero(statement.base);
+    let mut revenue_by_category = Vec::new();
+    let mut costs_by_category = Vec::new();
+    for item in &statement.income {
+        let Some(id) = item.category_id else { continue };
+        if !activity.contains(&id) {
+            continue;
+        }
+        revenue = revenue.checked_add(item.total)?;
+        revenue_by_category.push(ActivityCategoryTotal {
+            category_id: item.category_id,
+            name: item.name.clone(),
+            total: item.total,
+            share: Decimal::ZERO,
+        });
+    }
+    for item in &statement.expenses {
+        let Some(id) = item.category_id else { continue };
+        if !activity.contains(&id) {
+            continue;
+        }
+        costs = costs.checked_add(item.total)?;
+        costs_by_category.push(ActivityCategoryTotal {
+            category_id: item.category_id,
+            name: item.name.clone(),
+            total: item.total,
+            share: Decimal::ZERO,
+        });
+    }
+    for item in &mut revenue_by_category {
+        item.share = activity_fraction(item.total, revenue);
+    }
+    for item in &mut costs_by_category {
+        item.share = activity_fraction(item.total, costs);
+    }
+    let totals = ActivityPeriodTotals::new(revenue, costs)?;
+    Ok((totals, revenue_by_category, costs_by_category))
+}
+
+/// Una fattura aperta di attività.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActivityInvoiceLine {
+    pub id: InvoiceId,
+    pub number: String,
+    pub customer: String,
+    pub description: String,
+    pub due_on: NaiveDate,
+    pub amount: Money,
+    pub overdue: bool,
+    pub days_overdue: i64,
+}
+
+/// Incassi attesi dalle fatture aperte di attività.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActivityReceivables {
+    pub outstanding: Money,
+    pub overdue: Money,
+    pub paid_in_period: Money,
+    pub open_count: u32,
+    pub overdue_count: u32,
+    pub paid_count: u32,
+    pub excluded_count: u32,
+    pub lines: Vec<ActivityInvoiceLine>,
+}
+
+/// Una voce in arrivo nella finestra di 30 giorni.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActivityUpcomingEntry {
+    pub date: NaiveDate,
+    pub name: String,
+    pub amount: Money,
+    pub source: String,
+}
+
+/// Scadenze in arrivo: entrate e uscite attese con saldo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActivityUpcoming {
+    pub expected_in: Money,
+    pub expected_out: Money,
+    pub balance: Money,
+    pub entries: Vec<ActivityUpcomingEntry>,
+    pub beyond_count: u32,
+}
+
+/// Un mese dell'andamento.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActivityMonth {
+    pub month: NaiveDate,
+    pub revenue: Money,
+    pub costs: Money,
+    pub margin: Money,
+}
+
+/// Riepilogo dell'attività per un periodo (ATT-1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActivitySummary {
+    pub period: Period,
+    pub previous_period: Period,
+    pub as_of: NaiveDate,
+    pub base: Currency,
+    pub totals: ActivityPeriodTotals,
+    pub previous: ActivityPeriodTotals,
+    pub revenue_delta: ActivityDelta,
+    pub costs_delta: ActivityDelta,
+    pub margin_delta: ActivityDelta,
+    pub margin_delta_pp: Option<Decimal>,
+    pub revenue_by_category: Vec<ActivityCategoryTotal>,
+    pub costs_by_category: Vec<ActivityCategoryTotal>,
+    pub receivables: ActivityReceivables,
+    pub upcoming: ActivityUpcoming,
+    pub trend: Vec<ActivityMonth>,
+    pub trend_totals: ActivityPeriodTotals,
+    pub average_monthly_margin: Money,
+    pub activity_categories: Vec<String>,
+    pub rule: &'static str,
+    pub missing: Vec<String>,
+    pub empty: bool,
+}
+
+/// Categorie taggate `attività` (E1): insieme degli id e nomi ordinati.
+fn activity_categories(store: &Store) -> Result<(HashSet<CategoryId>, Vec<String>), EngineError> {
+    let tag_names: HashMap<String, String> = store.tags()?.into_iter().collect();
+    let mut activity_tag_ids: HashSet<String> = HashSet::new();
+    for (id, name) in &tag_names {
+        if name.trim().eq_ignore_ascii_case(ACTIVITY_TAG) {
+            activity_tag_ids.insert(id.clone());
+        }
+    }
+    let mut ids = HashSet::new();
+    let mut names: Vec<String> = Vec::new();
+    let categories: HashMap<CategoryId, String> = store
+        .categories()?
+        .into_iter()
+        .map(|category| (category.id, category.name))
+        .collect();
+    for (category_id, tag_id) in store.category_tags()? {
+        if !activity_tag_ids.contains(&tag_id) {
+            continue;
+        }
+        let Ok(id) = CategoryId::from_str(&category_id) else {
+            continue;
+        };
+        if ids.insert(id) {
+            if let Some(name) = categories.get(&id) {
+                names.push(name.clone());
+            }
+        }
+    }
+    names.sort();
+    Ok((ids, names))
+}
+
+/// Occorrenze di una voce programmata nella finestra (as_of, fine].
+/// Una tantum una sola volta; le ricorrenze avanzano con la cadenza.
+fn activity_occurrences(
+    item: &cifra_domain::ScheduledItem,
+    as_of: NaiveDate,
+    end: NaiveDate,
+) -> Vec<NaiveDate> {
+    let mut out = Vec::new();
+    let mut date = item.next_on;
+    loop {
+        if date > end {
+            break;
+        }
+        if date > as_of {
+            out.push(date);
+        }
+        match next_occurrence(date, item.cadence) {
+            Some(next) => date = next,
+            None => break,
+        }
+    }
+    out
+}
+
+/// Riepilogo dell'attività: ricavi, costi e margine di cassa del periodo
+/// nelle categorie taggate `attività`, incassi attesi dalle fatture aperte,
+/// scadenze in arrivo nei 30 giorni e andamento degli ultimi 6 mesi.
+pub fn activity_summary(
+    store: &Store,
+    period: Period,
+    as_of: NaiveDate,
+    base: Currency,
+) -> Result<ActivitySummary, EngineError> {
+    let (activity, activity_names) = activity_categories(store)?;
+    let statement = income_statement(store, period, base)?;
+    let (totals, revenue_by_category, costs_by_category) =
+        activity_totals_from_statement(&statement, &activity)?;
+    let previous_period = previous_period(period)?;
+    let previous_statement = income_statement(store, previous_period, base)?;
+    let (previous, _, _) = activity_totals_from_statement(&previous_statement, &activity)?;
+    let revenue_delta = ActivityDelta {
+        delta: totals.revenue.checked_sub(previous.revenue)?,
+        delta_pct: activity_delta_pct(totals.revenue, previous.revenue),
+    };
+    let costs_delta = ActivityDelta {
+        delta: totals.costs.checked_sub(previous.costs)?,
+        delta_pct: activity_delta_pct(totals.costs, previous.costs),
+    };
+    let margin_delta = ActivityDelta {
+        delta: totals.margin.checked_sub(previous.margin)?,
+        delta_pct: activity_delta_pct(totals.margin, previous.margin),
+    };
+    let margin_delta_pp = match (totals.margin_pct, previous.margin_pct) {
+        (Some(current), Some(prev)) => Some(current - prev),
+        _ => None,
+    };
+
+    // Incassi attesi: fatture aperte di attività; l'incassato nel periodo è
+    // contato separatamente e non si somma mai ai ricavi (E2).
+    let customers: HashMap<CustomerId, String> = store
+        .customers()?
+        .into_iter()
+        .map(|customer| (customer.id, customer.name))
+        .collect();
+    let mut outstanding = Money::zero(base);
+    let mut overdue = Money::zero(base);
+    let mut paid_in_period = Money::zero(base);
+    let mut open_count = 0;
+    let mut overdue_count = 0;
+    let mut paid_count = 0;
+    let mut excluded_count = 0;
+    let mut lines = Vec::new();
+    for invoice in store.invoices()? {
+        if !activity.contains(&invoice.category_id) {
+            if invoice.status == InvoiceStatus::Open {
+                excluded_count += 1;
+            }
+            continue;
+        }
+        let amount = to_base(store, invoice.amount, base, invoice.issued_on)?;
+        match invoice.status {
+            InvoiceStatus::Paid => {
+                paid_count += 1;
+                if let Some(paid_on) = invoice.paid_on {
+                    if paid_on >= period.start && paid_on <= period.end {
+                        paid_in_period = paid_in_period.checked_add(amount)?;
+                    }
+                }
+            }
+            InvoiceStatus::Open => {
+                outstanding = outstanding.checked_add(amount)?;
+                open_count += 1;
+                let is_overdue = invoice.is_overdue(as_of);
+                if is_overdue {
+                    overdue = overdue.checked_add(amount)?;
+                    overdue_count += 1;
+                }
+                lines.push(ActivityInvoiceLine {
+                    id: invoice.id,
+                    number: invoice.number.clone(),
+                    customer: customers
+                        .get(&invoice.customer_id)
+                        .cloned()
+                        .unwrap_or_default(),
+                    description: invoice.description.clone(),
+                    due_on: invoice.due_on,
+                    amount,
+                    overdue: is_overdue,
+                    days_overdue: invoice.days_overdue(as_of),
+                });
+            }
+        }
+    }
+    lines.sort_by_key(|line| line.due_on);
+
+    // Scadenze in arrivo: fatture aperte nella finestra + occorrenze delle
+    // voci programmate di attività. Gli abbonamenti rilevati dai movimenti
+    // non entrano: sono un'osservazione, non una scadenza dichiarata (E5).
+    let window_end = as_of
+        .checked_add_days(chrono::Days::new(ACTIVITY_UPCOMING_DAYS as u64))
+        .unwrap_or(as_of);
+    let mut expected_in = Money::zero(base);
+    let mut expected_out = Money::zero(base);
+    let mut entries: Vec<ActivityUpcomingEntry> = Vec::new();
+    let mut beyond_count = 0;
+    for line in &lines {
+        if line.due_on > as_of && line.due_on <= window_end {
+            expected_in = expected_in.checked_add(line.amount)?;
+            entries.push(ActivityUpcomingEntry {
+                date: line.due_on,
+                name: format!("Fattura {}", line.number),
+                amount: line.amount,
+                source: "invoice".to_string(),
+            });
+        } else if line.due_on > window_end {
+            beyond_count += 1;
+        }
+    }
+    for item in store.scheduled_items()? {
+        if !item.active {
+            continue;
+        }
+        let Some(category_id) = item.category_id else {
+            continue;
+        };
+        if !activity.contains(&category_id) {
+            continue;
+        }
+        let occurrences = activity_occurrences(&item, as_of, window_end);
+        if occurrences.is_empty() {
+            // Prima occorrenza dopo as_of oltre la finestra: una scadenza
+            // oltre i 30 giorni, contata ma non elencata.
+            let mut date = item.next_on;
+            while date <= as_of {
+                match next_occurrence(date, item.cadence) {
+                    Some(next) => date = next,
+                    None => break,
+                }
+            }
+            if date > window_end {
+                beyond_count += 1;
+            }
+            continue;
+        }
+        for date in occurrences {
+            let amount = to_base(store, item.amount, base, date)?;
+            if amount.is_negative() {
+                expected_out = expected_out.checked_add(amount.checked_neg()?)?;
+            } else {
+                expected_in = expected_in.checked_add(amount)?;
+            }
+            entries.push(ActivityUpcomingEntry {
+                date,
+                name: item.name.clone(),
+                amount,
+                source: "schedule".to_string(),
+            });
+        }
+    }
+    entries.sort_by_key(|entry| (entry.date, entry.name.clone()));
+    let balance = expected_in.checked_sub(expected_out)?;
+
+    // Andamento: 6 mesi di calendario che terminano nel mese di fine periodo.
+    let mut trend = Vec::with_capacity(6);
+    let mut trend_revenue = Money::zero(base);
+    let mut trend_costs = Money::zero(base);
+    let mut cursor = NaiveDate::from_ymd_opt(period.end.year(), period.end.month(), 1)
+        .ok_or_else(|| EngineError::Invalid("mese di fine periodo".to_string()))?;
+    for _ in 1..6 {
+        cursor = cursor
+            .checked_sub_months(Months::new(1))
+            .ok_or_else(|| EngineError::Invalid("mese iniziale del trend".to_string()))?;
+    }
+    for _ in 0..6 {
+        let month = Period::month(cursor.year(), cursor.month())?;
+        let month_statement = income_statement(store, month, base)?;
+        let (month_totals, _, _) = activity_totals_from_statement(&month_statement, &activity)?;
+        trend_revenue = trend_revenue.checked_add(month_totals.revenue)?;
+        trend_costs = trend_costs.checked_add(month_totals.costs)?;
+        trend.push(ActivityMonth {
+            month: month.start,
+            revenue: month_totals.revenue,
+            costs: month_totals.costs,
+            margin: month_totals.margin,
+        });
+        cursor = cursor
+            .checked_add_months(Months::new(1))
+            .ok_or_else(|| EngineError::Invalid("mese successivo del trend".to_string()))?;
+    }
+    let trend_totals = ActivityPeriodTotals::new(trend_revenue, trend_costs)?;
+    let average_monthly_margin = Money::from_major(
+        Decimal::from(trend_totals.margin.minor()) / Decimal::from(6) / Decimal::from(100),
+        base,
+        RoundingPolicy::HalfEven,
+    )?;
+
+    let mut missing: Vec<String> = Vec::new();
+    if activity_names.is_empty() {
+        missing.push("Nessuna categoria taggata `attività`: il riepilogo è vuoto.".to_string());
+    } else {
+        missing.push(format!(
+            "Categorie taggate `attività`: {}.",
+            activity_names.join(", ")
+        ));
+    }
+    if excluded_count > 0 {
+        missing.push(format!(
+            "Fatture escluse perché in categoria non di attività: {excluded_count}."
+        ));
+    }
+    missing.push(ACTIVITY_NO_SUPPLIER_DEBT.to_string());
+    missing.push("Abbonamenti rilevati dai movimenti esclusi dalle uscite attese: sono stime, non scadenze dichiarate.".to_string());
+    if beyond_count > 0 {
+        missing.push(format!(
+            "Altre {beyond_count} scadenze di attività oltre i 30 giorni (solo conteggio)."
+        ));
+    }
+    missing.push(ACTIVITY_NO_TAXES.to_string());
+
+    let empty = activity_names.is_empty()
+        || (totals.revenue.is_zero()
+            && totals.costs.is_zero()
+            && open_count == 0
+            && entries.is_empty());
+    Ok(ActivitySummary {
+        period,
+        previous_period,
+        as_of,
+        base,
+        totals,
+        previous,
+        revenue_delta,
+        costs_delta,
+        margin_delta,
+        margin_delta_pp,
+        revenue_by_category,
+        costs_by_category,
+        receivables: ActivityReceivables {
+            outstanding,
+            overdue,
+            paid_in_period,
+            open_count,
+            overdue_count,
+            paid_count,
+            excluded_count,
+            lines,
+        },
+        upcoming: ActivityUpcoming {
+            expected_in,
+            expected_out,
+            balance,
+            entries,
+            beyond_count,
+        },
+        trend,
+        trend_totals,
+        average_monthly_margin,
+        activity_categories: activity_names,
+        rule: ACTIVITY_RULE,
+        missing,
+        empty,
     })
 }
 
@@ -4582,6 +5147,500 @@ mod tests {
         assert!(line.overdue);
         assert_eq!(line.days_overdue, 12);
         assert_eq!(line.customer, "Rossi Costruzioni");
+    }
+
+    /// Formatta una frazione come percentuale a 2 decimali, half-even:
+    /// la stessa esposizione che l'API usa per i DTO (ATT-1).
+    fn pct_str(value: Option<Decimal>) -> Option<String> {
+        value.map(|fraction| {
+            (fraction * Decimal::from(100))
+                .round_dp_with_strategy(2, rust_decimal::RoundingStrategy::MidpointNearestEven)
+                .to_string()
+        })
+    }
+
+    struct ActivityFixture {
+        store: Store,
+        bank: cifra_domain::AccountId,
+        income_account: cifra_domain::AccountId,
+        expense_account: cifra_domain::AccountId,
+        fatturato: CategoryId,
+        materiali: CategoryId,
+        servizi: CategoryId,
+        utenze: CategoryId,
+        casa: CategoryId,
+        alimentari: CategoryId,
+        tag_id: String,
+    }
+
+    fn activity_fixture() -> ActivityFixture {
+        let mut store = Store::in_memory(SecretKey::from_bytes([1_u8; 32])).unwrap();
+        let bank = Account::new(
+            AccountKind::Asset,
+            "Conto corrente",
+            Currency::EUR,
+            date(2026, 1, 1),
+        );
+        let income_account = Account::new(
+            AccountKind::Income,
+            "Ricavi",
+            Currency::EUR,
+            date(2026, 1, 1),
+        );
+        let expense_account = Account::new(
+            AccountKind::Expense,
+            "Costi",
+            Currency::EUR,
+            date(2026, 1, 1),
+        );
+        store.insert_account(&bank).unwrap();
+        store.insert_account(&income_account).unwrap();
+        store.insert_account(&expense_account).unwrap();
+
+        let fatturato = Category::new(CategoryKind::Income, "Fatturato");
+        let materiali = Category::new(CategoryKind::Expense, "Materiali");
+        let servizi = Category::new(CategoryKind::Expense, "Servizi professionali");
+        let utenze = Category::new(CategoryKind::Expense, "Utenze studio");
+        let casa = Category::new(CategoryKind::Expense, "Casa");
+        let alimentari = Category::new(CategoryKind::Expense, "Spesa alimentare");
+        for category in [
+            &fatturato,
+            &materiali,
+            &servizi,
+            &utenze,
+            &casa,
+            &alimentari,
+        ] {
+            store.insert_category(category).unwrap();
+        }
+        let tag_id = store.ensure_tag("attività").unwrap();
+        for category in [&fatturato, &materiali, &servizi, &utenze] {
+            store.assign_tag(category.id, &tag_id).unwrap();
+        }
+        ActivityFixture {
+            store,
+            bank: bank.id,
+            income_account: income_account.id,
+            expense_account: expense_account.id,
+            fatturato: fatturato.id,
+            materiali: materiali.id,
+            servizi: servizi.id,
+            utenze: utenze.id,
+            casa: casa.id,
+            alimentari: alimentari.id,
+            tag_id,
+        }
+    }
+
+    fn activity_move(
+        f: &mut ActivityFixture,
+        day: NaiveDate,
+        minor: i64,
+        category: Option<CategoryId>,
+    ) {
+        let other = if minor >= 0 {
+            f.income_account
+        } else {
+            f.expense_account
+        };
+        let mut entry = JournalEntry::transfer(
+            day,
+            f.bank,
+            other,
+            Money::from_minor(minor, Currency::EUR),
+            "",
+        )
+        .unwrap();
+        entry.postings[1].category_id = category;
+        f.store.insert_entry(&entry).unwrap();
+    }
+
+    /// Golden A §3.1: novembre 2026 + precedente + trend + fatture + scadenze.
+    fn golden_a_fixture() -> ActivityFixture {
+        let mut f = activity_fixture();
+        let fatturato = f.fatturato;
+        let materiali = f.materiali;
+        let servizi = f.servizi;
+        let casa = f.casa;
+        let alimentari = f.alimentari;
+        // Trend giugno–settembre 2026 (il golden C li riusa).
+        for (month, revenue, costs) in [
+            (6, 520000, 190000),
+            (7, 560000, 210000),
+            (8, 490000, 175000),
+            (9, 610000, 240000),
+        ] {
+            activity_move(&mut f, date(2026, month, 10), revenue, Some(fatturato));
+            activity_move(&mut f, date(2026, month, 12), -costs, Some(materiali));
+        }
+        // Precedente (2–31 ottobre): 2.900 + 2.900 ricavi, 1.100 + 950 costi.
+        activity_move(&mut f, date(2026, 10, 5), 290000, Some(fatturato));
+        activity_move(&mut f, date(2026, 10, 14), 290000, Some(fatturato));
+        activity_move(&mut f, date(2026, 10, 8), -110000, Some(materiali));
+        activity_move(&mut f, date(2026, 10, 19), -95000, Some(servizi));
+        // Corrente (novembre): ricavi 6.400, costi 2.300.
+        activity_move(&mut f, date(2026, 11, 3), 240000, Some(fatturato));
+        activity_move(&mut f, date(2026, 11, 12), 185000, Some(fatturato));
+        activity_move(&mut f, date(2026, 11, 20), 95000, Some(fatturato));
+        activity_move(&mut f, date(2026, 11, 28), 120000, Some(fatturato));
+        activity_move(&mut f, date(2026, 11, 2), -78000, Some(materiali));
+        activity_move(&mut f, date(2026, 11, 9), -45000, Some(servizi));
+        activity_move(&mut f, date(2026, 11, 15), -32000, Some(materiali));
+        activity_move(&mut f, date(2026, 11, 22), -60000, Some(servizi));
+        activity_move(&mut f, date(2026, 11, 25), -15000, Some(materiali));
+        // Esclusi: personale, fuori periodo, senza categoria.
+        activity_move(&mut f, date(2026, 11, 1), 320000, Some(casa));
+        activity_move(&mut f, date(2026, 11, 1), -95000, Some(casa));
+        activity_move(&mut f, date(2026, 11, 18), -42000, Some(alimentari));
+        activity_move(&mut f, date(2026, 12, 1), 99900, Some(fatturato));
+        activity_move(&mut f, date(2026, 11, 10), 99900, None);
+        // Fatture della fixture A.
+        let customer = f.store.ensure_customer("Rossi Costruzioni").unwrap();
+        let customer_b = f.store.ensure_customer("Studio Bianchi").unwrap();
+        let customer_c = f.store.ensure_customer("Verdi Impianti").unwrap();
+        let mut paid = cifra_domain::Invoice::new(
+            customer,
+            "2026-0009",
+            "Consulenza",
+            date(2026, 10, 1),
+            date(2026, 10, 31),
+            Money::from_minor(240000, Currency::EUR),
+            f.fatturato,
+        );
+        paid.status = InvoiceStatus::Paid;
+        paid.paid_on = Some(date(2026, 11, 3));
+        f.store.insert_invoice(&paid).unwrap();
+        for (customer_id, number, issued, due, amount) in [
+            (
+                customer,
+                "2026-0011",
+                date(2026, 10, 20),
+                date(2026, 11, 25),
+                185000,
+            ),
+            (
+                customer_b,
+                "2026-0012",
+                date(2026, 11, 10),
+                date(2026, 12, 6),
+                72000,
+            ),
+            (
+                customer_c,
+                "2026-0013",
+                date(2026, 11, 18),
+                date(2026, 12, 20),
+                124000,
+            ),
+        ] {
+            let invoice = cifra_domain::Invoice::new(
+                customer_id,
+                number,
+                "Lavori",
+                issued,
+                due,
+                Money::from_minor(amount, Currency::EUR),
+                f.fatturato,
+            );
+            f.store.insert_invoice(&invoice).unwrap();
+        }
+        // Scadenze programmate di attività nella finestra.
+        let mut canone = cifra_domain::ScheduledItem::new(
+            "Canone studio",
+            Money::from_minor(-65000, Currency::EUR),
+            date(2026, 12, 1),
+            cifra_domain::Cadence::Once,
+            f.bank,
+        );
+        canone.category_id = Some(f.servizi);
+        f.store.insert_scheduled(&canone).unwrap();
+        let mut bolletta = cifra_domain::ScheduledItem::new(
+            "Bolletta studio",
+            Money::from_minor(-12000, Currency::EUR),
+            date(2026, 12, 9),
+            cifra_domain::Cadence::Once,
+            f.bank,
+        );
+        bolletta.category_id = Some(f.utenze);
+        f.store.insert_scheduled(&bolletta).unwrap();
+        let mut affitto = cifra_domain::ScheduledItem::new(
+            "Affitto casa",
+            Money::from_minor(-95000, Currency::EUR),
+            date(2026, 12, 1),
+            cifra_domain::Cadence::Once,
+            f.bank,
+        );
+        affitto.category_id = Some(f.casa);
+        f.store.insert_scheduled(&affitto).unwrap();
+        f
+    }
+
+    #[test]
+    fn activity_summary_matches_golden_a() {
+        let f = golden_a_fixture();
+        let period = Period::month(2026, 11).unwrap();
+        let summary =
+            activity_summary(&f.store, period, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert!(!summary.empty);
+        assert_eq!(summary.totals.revenue.minor(), 640000);
+        assert_eq!(summary.totals.costs.minor(), 230000);
+        assert_eq!(summary.totals.margin.minor(), 410000);
+        assert_eq!(pct_str(summary.totals.margin_pct).as_deref(), Some("64.06"));
+        assert_eq!(summary.previous.revenue.minor(), 580000);
+        assert_eq!(summary.previous.costs.minor(), 205000);
+        assert_eq!(summary.previous.margin.minor(), 375000);
+        assert_eq!(
+            pct_str(summary.previous.margin_pct).as_deref(),
+            Some("64.66")
+        );
+        assert_eq!(summary.revenue_delta.delta.minor(), 60000);
+        assert_eq!(
+            pct_str(summary.revenue_delta.delta_pct).as_deref(),
+            Some("10.34")
+        );
+        assert_eq!(summary.costs_delta.delta.minor(), 25000);
+        assert_eq!(
+            pct_str(summary.costs_delta.delta_pct).as_deref(),
+            Some("12.20")
+        );
+        assert_eq!(summary.margin_delta.delta.minor(), 35000);
+        assert_eq!(
+            pct_str(summary.margin_delta.delta_pct).as_deref(),
+            Some("9.33")
+        );
+        assert_eq!(pct_str(summary.margin_delta_pp).as_deref(), Some("-0.59"));
+        assert_eq!(summary.revenue_by_category.len(), 1);
+        assert_eq!(summary.revenue_by_category[0].name, "Fatturato");
+        assert_eq!(summary.revenue_by_category[0].total.minor(), 640000);
+        assert_eq!(summary.costs_by_category.len(), 2);
+        assert_eq!(summary.costs_by_category[0].name, "Materiali");
+        assert_eq!(summary.costs_by_category[0].total.minor(), 125000);
+        assert_eq!(
+            pct_str(Some(summary.costs_by_category[0].share)).as_deref(),
+            Some("54.35")
+        );
+        assert_eq!(summary.costs_by_category[1].name, "Servizi professionali");
+        assert_eq!(summary.costs_by_category[1].total.minor(), 105000);
+        assert_eq!(
+            pct_str(Some(summary.costs_by_category[1].share)).as_deref(),
+            Some("45.65")
+        );
+        assert_eq!(summary.receivables.outstanding.minor(), 381000);
+        assert_eq!(summary.receivables.overdue.minor(), 185000);
+        assert_eq!(summary.receivables.paid_in_period.minor(), 240000);
+        assert_eq!(summary.receivables.open_count, 3);
+        assert_eq!(summary.receivables.overdue_count, 1);
+        assert_eq!(summary.receivables.paid_count, 1);
+        assert_eq!(summary.receivables.excluded_count, 0);
+        assert_eq!(summary.receivables.lines.len(), 3);
+        let overdue = summary
+            .receivables
+            .lines
+            .iter()
+            .find(|line| line.number == "2026-0011")
+            .expect("fattura scaduta");
+        assert!(overdue.overdue);
+        assert_eq!(overdue.days_overdue, 5);
+        assert_eq!(summary.upcoming.expected_in.minor(), 196000);
+        assert_eq!(summary.upcoming.expected_out.minor(), 77000);
+        assert_eq!(summary.upcoming.balance.minor(), 119000);
+        assert_eq!(summary.upcoming.entries.len(), 4);
+        assert_eq!(summary.upcoming.beyond_count, 0);
+        assert_eq!(summary.trend.len(), 6);
+        assert_eq!(summary.trend[0].revenue.minor(), 520000);
+        assert_eq!(summary.trend[0].costs.minor(), 190000);
+        assert_eq!(summary.trend[4].revenue.minor(), 580000);
+        assert_eq!(summary.trend[4].costs.minor(), 205000);
+        assert_eq!(summary.trend[5].revenue.minor(), 640000);
+        assert_eq!(summary.trend[5].margin.minor(), 410000);
+        assert_eq!(summary.trend_totals.revenue.minor(), 3400000);
+        assert_eq!(summary.trend_totals.costs.minor(), 1250000);
+        assert_eq!(summary.trend_totals.margin.minor(), 2150000);
+        assert_eq!(summary.average_monthly_margin.minor(), 358333);
+        assert_eq!(
+            summary.activity_categories,
+            vec![
+                "Fatturato".to_string(),
+                "Materiali".to_string(),
+                "Servizi professionali".to_string(),
+                "Utenze studio".to_string()
+            ]
+        );
+        assert_eq!(summary.rule, ACTIVITY_RULE);
+        assert!(summary
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessun debito verso fornitori")));
+        assert!(summary
+            .missing
+            .iter()
+            .any(|line| line.contains("Niente IVA")));
+    }
+
+    #[test]
+    fn activity_summary_empty_when_nothing_tagged() {
+        let f = fixture();
+        let period = Period::month(2025, 11).unwrap();
+        let summary =
+            activity_summary(&f.store, period, date(2025, 11, 30), Currency::EUR).unwrap();
+        assert!(summary.empty);
+        assert_eq!(summary.totals.revenue.minor(), 0);
+        assert_eq!(summary.totals.costs.minor(), 0);
+        assert_eq!(summary.totals.margin.minor(), 0);
+        assert_eq!(summary.totals.margin_pct, None);
+        assert_eq!(summary.receivables.open_count, 0);
+        assert_eq!(summary.receivables.outstanding.minor(), 0);
+        assert!(summary
+            .missing
+            .iter()
+            .any(|line| line.contains("Nessuna categoria taggata")));
+    }
+
+    #[test]
+    fn activity_summary_loss_month() {
+        let mut f = activity_fixture();
+        let fatturato = f.fatturato;
+        let materiali = f.materiali;
+        let servizi = f.servizi;
+        activity_move(&mut f, date(2026, 12, 10), 200000, Some(fatturato));
+        activity_move(&mut f, date(2026, 12, 12), -150000, Some(materiali));
+        activity_move(&mut f, date(2027, 1, 10), 120000, Some(fatturato));
+        activity_move(&mut f, date(2027, 1, 12), -100000, Some(materiali));
+        activity_move(&mut f, date(2027, 1, 20), -85000, Some(servizi));
+        let period = Period::month(2027, 1).unwrap();
+        let summary = activity_summary(&f.store, period, date(2027, 1, 31), Currency::EUR).unwrap();
+        assert_eq!(summary.totals.revenue.minor(), 120000);
+        assert_eq!(summary.totals.costs.minor(), 185000);
+        assert_eq!(summary.totals.margin.minor(), -65000);
+        assert_eq!(
+            pct_str(summary.totals.margin_pct).as_deref(),
+            Some("-54.17")
+        );
+        assert_eq!(summary.margin_delta.delta.minor(), -115000);
+        assert_eq!(
+            pct_str(summary.margin_delta.delta_pct).as_deref(),
+            Some("-230.00")
+        );
+        assert_eq!(pct_str(summary.margin_delta_pp).as_deref(), Some("-79.17"));
+    }
+
+    #[test]
+    fn activity_summary_zero_base_has_no_percentages() {
+        let mut f = activity_fixture();
+        let materiali = f.materiali;
+        activity_move(&mut f, date(2027, 1, 10), -40000, Some(materiali));
+        activity_move(&mut f, date(2027, 2, 10), -50000, Some(materiali));
+        let period = Period::month(2027, 2).unwrap();
+        let summary = activity_summary(&f.store, period, date(2027, 2, 28), Currency::EUR).unwrap();
+        assert_eq!(summary.totals.revenue.minor(), 0);
+        assert_eq!(summary.totals.margin.minor(), -50000);
+        assert_eq!(summary.totals.margin_pct, None);
+        assert_eq!(summary.revenue_delta.delta_pct, None);
+        assert_eq!(summary.margin_delta_pp, None);
+        assert_eq!(summary.costs_delta.delta.minor(), 10000);
+        assert_eq!(
+            pct_str(summary.costs_delta.delta_pct).as_deref(),
+            Some("25.00")
+        );
+        assert_eq!(
+            pct_str(summary.margin_delta.delta_pct).as_deref(),
+            Some("-25.00")
+        );
+    }
+
+    #[test]
+    fn activity_summary_untagging_zeroes_the_contribution() {
+        let mut f = golden_a_fixture();
+        f.store.unassign_tag(f.fatturato, &f.tag_id).unwrap();
+        let period = Period::month(2026, 11).unwrap();
+        let summary =
+            activity_summary(&f.store, period, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(summary.totals.revenue.minor(), 0);
+        assert_eq!(summary.totals.costs.minor(), 230000);
+        assert_eq!(summary.receivables.open_count, 0);
+        assert_eq!(summary.receivables.excluded_count, 3);
+    }
+
+    #[test]
+    fn activity_summary_excludes_invoice_in_personal_category() {
+        let mut f = golden_a_fixture();
+        let customer = f.store.ensure_customer("Idraulico Rossi").unwrap();
+        let invoice = cifra_domain::Invoice::new(
+            customer,
+            "2026-0099",
+            "Riparazione",
+            date(2026, 11, 5),
+            date(2026, 12, 10),
+            Money::from_minor(99900, Currency::EUR),
+            f.casa,
+        );
+        f.store.insert_invoice(&invoice).unwrap();
+        let period = Period::month(2026, 11).unwrap();
+        let summary =
+            activity_summary(&f.store, period, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(summary.receivables.outstanding.minor(), 381000);
+        assert_eq!(summary.receivables.excluded_count, 1);
+        assert_eq!(summary.upcoming.expected_in.minor(), 196000);
+        assert!(!summary
+            .upcoming
+            .entries
+            .iter()
+            .any(|entry| entry.amount.minor() == 99900));
+    }
+
+    #[test]
+    fn activity_summary_expands_recurring_schedule() {
+        let mut f = activity_fixture();
+        let servizi = f.servizi;
+        let bank = f.bank;
+        let mut weekly = cifra_domain::ScheduledItem::new(
+            "Pulizie studio",
+            Money::from_minor(-10000, Currency::EUR),
+            date(2026, 12, 2),
+            cifra_domain::Cadence::Weekly,
+            bank,
+        );
+        weekly.category_id = Some(servizi);
+        f.store.insert_scheduled(&weekly).unwrap();
+        let period = Period::month(2026, 11).unwrap();
+        let summary =
+            activity_summary(&f.store, period, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(summary.upcoming.expected_out.minor(), 50000);
+        assert_eq!(summary.upcoming.entries.len(), 5);
+        assert_eq!(summary.upcoming.beyond_count, 0);
+    }
+
+    #[test]
+    fn activity_summary_counts_beyond_window() {
+        let mut f = golden_a_fixture();
+        let fatturato = f.fatturato;
+        let servizi = f.servizi;
+        let bank = f.bank;
+        let customer = f.store.ensure_customer("Cliente Lontano").unwrap();
+        let invoice = cifra_domain::Invoice::new(
+            customer,
+            "2027-0001",
+            "Lavori futuri",
+            date(2026, 11, 20),
+            date(2027, 2, 1),
+            Money::from_minor(500000, Currency::EUR),
+            fatturato,
+        );
+        f.store.insert_invoice(&invoice).unwrap();
+        let mut yearly = cifra_domain::ScheduledItem::new(
+            "Assicurazione studio",
+            Money::from_minor(-30000, Currency::EUR),
+            date(2027, 1, 15),
+            cifra_domain::Cadence::Once,
+            bank,
+        );
+        yearly.category_id = Some(servizi);
+        f.store.insert_scheduled(&yearly).unwrap();
+        let period = Period::month(2026, 11).unwrap();
+        let summary =
+            activity_summary(&f.store, period, date(2026, 11, 30), Currency::EUR).unwrap();
+        assert_eq!(summary.upcoming.beyond_count, 2);
+        assert_eq!(summary.upcoming.expected_in.minor(), 196000);
     }
 
     #[test]
