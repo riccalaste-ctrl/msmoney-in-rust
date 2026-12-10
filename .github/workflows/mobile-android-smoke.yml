@@ -80,6 +80,16 @@ jobs:
           rm -rf /usr/local/lib/android/sdk/ndk/27.0.12077973
           rm -rf ~/.gradle/caches
           rm -rf cifra/apps/cifra-mobile/src-tauri/target
+          # L'AVD chiede ~7,4 GB liberi per la partizione dati.
+          rm -rf ~/.cargo/registry ~/.cargo/git ~/.cargo/bin
+          rm -rf ~/.rustup
+          rm -rf ~/.npm ~/.cache
+          rm -rf cifra/apps/cifra-desktop/node_modules
+          rm -rf cifra/apps/cifra-mobile/src-tauri/gen/android/app/build/intermediates
+          rm -rf /usr/local/lib/android/sdk/build-tools/35.0.0 \
+                 /usr/local/lib/android/sdk/build-tools/36.0.0 \
+                 /usr/local/lib/android/sdk/platforms/android-35 \
+                 /usr/local/lib/android/sdk/platforms/android-36
           df -h /
 
       - name: Abilita KVM
