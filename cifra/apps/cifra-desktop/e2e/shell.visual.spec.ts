@@ -62,6 +62,7 @@ const readySelectors: Record<string, string> = {
   "schermate--scenari": '[data-scenarios-ready="1"]',
   "schermate--attivita": '[data-activity-ready="1"]',
   "schermate--documenti": '[data-documents-ready="1"]',
+  "schermate--controparti": '[data-counterparties-ready="1"]',
   "schermate--debiti": '[data-debts-ready="1"]',
 };
 

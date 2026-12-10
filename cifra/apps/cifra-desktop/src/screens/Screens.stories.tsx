@@ -56,8 +56,13 @@ import {
   ACTIVITY_VUOTO,
 } from "./ActivitySummaryFixtures";
 import { DOCUMENTS_GOLDEN_A, DOCUMENTS_VUOTO } from "./DocumentsFixtures";
+import {
+  COUNTERPARTIES_GOLDEN_A,
+  COUNTERPARTIES_VUOTO,
+} from "./CounterpartiesFixtures";
 import { ActivitySummaryPreview } from "./ActivitySummary";
 import { DocumentsPreview } from "./Documents";
+import { CounterpartiesPreview } from "./Counterparties";
 import { ProfilePreview } from "./Profile";
 import { RebalancePreview } from "./Rebalance";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
@@ -182,6 +187,7 @@ export const LineaVita = screenStory("lifeline");
 export const Scenari = screenStory("scenarios");
 export const Attivita = screenStory("activity-summary");
 export const Documenti = screenStory("documents");
+export const Controparti = screenStory("counterparties");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3830,6 +3836,20 @@ export const AttivitaVuota = () => <ActivitySummaryPreview data={ACTIVITY_VUOTO}
  */
 export const DocumentiPieni = () => <DocumentsPreview data={DOCUMENTS_GOLDEN_A} />;
 export const DocumentiVuoti = () => <DocumentsPreview data={DOCUMENTS_VUOTO} />;
+
+/**
+ * Registro controparti demo: golden A §15.3 (as_of 2026-11-30: 6 clienti in
+ * anagrafica, emesso 9.190,00 €, incassato 3.900,00 €, residuo 5.290,00 €,
+ * scaduto 1.850,00 €, in scadenza 30 giorni 2.460,00 €, oltre 30 giorni
+ * 980,00 €; quote del residuo Rossi 34,97 %, Bianchi 13,61 %, Verdi 23,44 %,
+ * Azzurra 18,53 %, privato 9,45 %; anagrafica vuota (golden B: tutti 0).
+ */
+export const ClientiFornitoriPieni = () => (
+  <CounterpartiesPreview data={COUNTERPARTIES_GOLDEN_A} />
+);
+export const ClientiFornitoriVuoti = () => (
+  <CounterpartiesPreview data={COUNTERPARTIES_VUOTO} />
+);
 
 /**
  * Profilo demo: risposte del golden DOMAIN §21.1 sul portafoglio demo

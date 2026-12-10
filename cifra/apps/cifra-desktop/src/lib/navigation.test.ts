@@ -74,7 +74,7 @@ describe("navigazione a due livelli", () => {
     ]);
     expect(
       divisions.find((division) => division.id === "activity")?.leaves.map((leaf) => leaf.label),
-    ).toEqual(["Riepilogo", "Documenti"]);
+    ).toEqual(["Riepilogo", "Documenti", "Clienti e fornitori"]);
   });
 
   test("ogni schermata apre la sezione predefinita della propria divisione", () => {
@@ -135,6 +135,6 @@ describe("navigazione a due livelli", () => {
     ]);
     expect(
       divisions.find((division) => division.id === "activity")?.leaves.map((leaf) => leaf.label),
-    ).toEqual(["Summary", "Documents"]);
+    ).toEqual(["Summary", "Documents", "Customers and suppliers"]);
   });
 });

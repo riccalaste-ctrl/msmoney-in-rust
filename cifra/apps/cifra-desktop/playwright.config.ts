@@ -42,6 +42,7 @@ export default defineConfig({
         /insight\.spec\.ts/,
         /envelopes\.spec\.ts/,
         /activity-documents\.spec\.ts/,
+        /activity-counterparties\.spec\.ts/,
         /overview\.spec\.ts/,
         /agenda\.spec\.ts/,
         /portfolio\.spec\.ts/,
@@ -433,6 +434,13 @@ export default defineConfig({
       // un solo progetto, in serie, come le altre scritture.
       name: "activity-documents",
       testMatch: /activity-documents\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Le controparti leggono l'archivio e scrivono clienti (creazione):
+      // un solo progetto, in serie, come le altre scritture.
+      name: "activity-counterparties",
+      testMatch: /activity-counterparties\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
