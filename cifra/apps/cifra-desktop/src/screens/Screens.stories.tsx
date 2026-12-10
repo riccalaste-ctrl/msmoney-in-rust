@@ -60,9 +60,11 @@ import {
   COUNTERPARTIES_GOLDEN_A,
   COUNTERPARTIES_VUOTO,
 } from "./CounterpartiesFixtures";
+import { OPEN_ITEMS_GOLDEN_A, OPEN_ITEMS_VUOTO } from "./OpenItemsFixtures";
 import { ActivitySummaryPreview } from "./ActivitySummary";
 import { DocumentsPreview } from "./Documents";
 import { CounterpartiesPreview } from "./Counterparties";
+import { OpenItemsPreview } from "./OpenItems";
 import { ProfilePreview } from "./Profile";
 import { RebalancePreview } from "./Rebalance";
 import { InvestmentIncomePreview } from "./InvestmentIncome";
@@ -188,6 +190,7 @@ export const Scenari = screenStory("scenarios");
 export const Attivita = screenStory("activity-summary");
 export const Documenti = screenStory("documents");
 export const Controparti = screenStory("counterparties");
+export const IncassiPagamenti = screenStory("open-items");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3849,6 +3852,22 @@ export const ClientiFornitoriPieni = () => (
 );
 export const ClientiFornitoriVuoti = () => (
   <CounterpartiesPreview data={COUNTERPARTIES_VUOTO} />
+);
+
+/**
+ * Registro partite aperte demo: golden A §15.4 (as_of 2026-11-30: da
+ * incassare 5.290,00 € su 5 partite, scaduto 1.850,00 €, in scadenza 30 giorni
+ * 2.460,00 €, oltre 30 giorni 980,00 €; graduatoria Rossi 1.850,00 €
+ * (34,97 %), Verdi 1.240,00 € (23,44 %), Azzurra 980,00 € (18,53 %), Bianchi
+ * 720,00 € (13,61 %), privato 500,00 € (9,45 %); scadenzario 5 date, somma
+ * 5.290,00 €; chiuse nel mese 1 (2026-0009, 2.400,00 €); lato da pagare 0;
+ * archivio vuoto (golden B: tutti 0).
+ */
+export const IncassiPagamentiPieni = () => (
+  <OpenItemsPreview data={OPEN_ITEMS_GOLDEN_A} />
+);
+export const IncassiPagamentiVuoti = () => (
+  <OpenItemsPreview data={OPEN_ITEMS_VUOTO} />
 );
 
 /**

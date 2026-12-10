@@ -23,6 +23,7 @@ export type ScreenId =
   | "reconciliation"
   | "documents"
   | "counterparties"
+  | "open-items"
   | "portfolio"
   | "wealth"
   | "evolution"
@@ -110,6 +111,7 @@ const DEFAULT_LEAF: Record<ScreenId, string> = {
   reconciliation: "reconciliation",
   documents: "documents",
   counterparties: "counterparties",
+  "open-items": "open-items",
   portfolio: "portfolio-positions",
   wealth: "wealth-summary",
   evolution: "wealth-evolution",
@@ -303,6 +305,7 @@ export function navigationModel(): NavigationModel {
     { id: "activity-summary", label: it.nav.activitySummary, screen: "activity-summary", icon: "planning" },
     { id: "documents", label: it.nav.documents, screen: "documents", icon: "ledger" },
     { id: "counterparties", label: it.nav.counterparties, screen: "counterparties", icon: "ledger" },
+    { id: "open-items", label: it.nav.openItems, screen: "open-items", icon: "ledger" },
     { id: "property", label: it.nav.property, screen: "property", icon: "wealth" },
     {
       id: "bond-ladder",
@@ -391,7 +394,7 @@ export function navigationModel(): NavigationModel {
       {
         id: "activity",
         label: it.nav.groupActivity,
-        leaves: leavesOf(["activity-summary", "documents", "counterparties"]),
+        leaves: leavesOf(["activity-summary", "documents", "counterparties", "open-items"]),
       },
       {
         id: "system",

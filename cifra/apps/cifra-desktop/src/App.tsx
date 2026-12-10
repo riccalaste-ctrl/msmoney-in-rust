@@ -28,6 +28,7 @@ import {
 import { desktop, isDesktop } from "./lib/tauri";
 import { Documents } from "./screens/Documents";
 import { Counterparties } from "./screens/Counterparties";
+import { OpenItems } from "./screens/OpenItems";
 import { Overview } from "./screens/Overview";
 import { Agenda } from "./screens/Agenda";
 import { Accounts } from "./screens/Accounts";
@@ -662,6 +663,7 @@ export function App({
               screen !== "activity-summary" &&
               screen !== "documents" &&
               screen !== "counterparties" &&
+              screen !== "open-items" &&
               screen !== "reconciliation" &&
               (screen !== "portfolio" ||
                 (current.section !== "positions" &&
@@ -704,6 +706,7 @@ export function App({
               {screen === "accounts" && <Accounts {...screenProps} />}
               {screen === "documents" && <Documents {...screenProps} />}
               {screen === "counterparties" && <Counterparties {...screenProps} />}
+              {screen === "open-items" && <OpenItems {...screenProps} />}
               {screen === "import" && <ImportScreen {...screenProps} />}
               {screen === "ledger" && (
                 <Ledger

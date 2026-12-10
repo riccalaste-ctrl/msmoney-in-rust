@@ -72,6 +72,9 @@ export const commands = {
 	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
 	activityCounterparties: (request: DocumentsRequest, options?: InvokeOptions) => __TAURI_INVOKE<CounterpartiesOverviewDto>("activity_counterparties", { request }, options),
 	activityCustomerCreate: (request: CreateCustomerRequest, options?: InvokeOptions) => __TAURI_INVOKE<CreateCustomerResponse>("activity_customer_create", { request }, options),
+	// ATT-4 — AGGIUNTA MANUALE (rigenerazione specta su Windows da fare: il
+	// crate Tauri non compila in questa VM Linux, manca gdk-3.0/GTK).
+	activityOpenItems: (request: DocumentsRequest, options?: InvokeOptions) => __TAURI_INVOKE<OpenItemsOverviewDto>("activity_open_items", { request }, options),
 	annualTax: (request: AnnualTaxRequest, options?: InvokeOptions) => __TAURI_INVOKE<AnnualTaxDto>("annual_tax", { request }, options),
 	realized: (request: RealizedRequest, options?: InvokeOptions) => __TAURI_INVOKE<RealizedDto>("realized", { request }, options),
 	sellSimulator: (request: SellSimulatorRequest, options?: InvokeOptions) => __TAURI_INVOKE<SellSimulatorDto>("sell_simulator", { request }, options),
@@ -4139,6 +4142,66 @@ export type CounterpartyRowDto = {
 	max_days_overdue: number,
 	activity: boolean,
 	history: DocumentLineDto[],
+};
+
+/** ATT-4 — Una partita aperta (una riga per partita, non per controparte). */
+export type OpenItemRowDto = {
+	id: string,
+	number: string,
+	counterparty: string,
+	counterparty_id: string,
+	description: string,
+	issued_on: string,
+	due_on: string,
+	amount: MoneyDto,
+	paid_on: string | null,
+	/** «open» | «overdue» | «paid». */
+	status: string,
+	overdue: boolean,
+	days_overdue: number,
+	/** Giorni alla scadenza (`due_on − as_of`): negativo se scaduta. */
+	days_to_due: number,
+	/** Incassato (v1: intero importo se pagata, altrimenti 0). */
+	paid_amount: MoneyDto,
+	/** Residuo = importo − incassato. */
+	residual: MoneyDto,
+	/** Quota del residuo totale del lato, stringa decimale a 2 cifre («34.97»); assente se il residuo totale è zero. */
+	share_outstanding: string | null,
+	category_id: string,
+	activity: boolean,
+	entry_id: string | null,
+	account_id: string | null,
+};
+
+/** ATT-4 — Un giorno dello scadenzario: incassi e pagamenti attesi separati, mai un saldo netto per data. */
+export type ScheduleDayDto = {
+	date: string,
+	receivable: MoneyDto,
+	payable: MoneyDto,
+	count_receivable: number,
+	count_payable: number,
+	overdue: boolean,
+	items: OpenItemRowDto[],
+};
+
+/** ATT-4 — Registro delle partite aperte: graduatoria, scadenzario, chiuse nel mese, regola e `missing`. */
+export type OpenItemsOverviewDto = {
+	as_of: string,
+	base: string,
+	receivable: DocumentTotalsDto,
+	activity_receivable: DocumentTotalsDto,
+	payable: DocumentTotalsDto,
+	ranking: OpenItemRowDto[],
+	payable_ranking: OpenItemRowDto[],
+	schedule: ScheduleDayDto[],
+	closed_month: OpenItemRowDto[],
+	month: DocumentMonthTotalsDto,
+	count_debtors: number,
+	/** Residuo medio per partita aperta; assente senza partite aperte. */
+	average_outstanding: MoneyDto | null,
+	rule: string,
+	missing: string[],
+	empty: boolean,
 };
 
 /** ATT-3 — Richiesta di creazione di un cliente (nome-solo, v1). */

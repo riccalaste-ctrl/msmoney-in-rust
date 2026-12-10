@@ -19,6 +19,7 @@ import type {
   CreateCustomerResponse,
   DocumentOverviewDto,
   DocumentsRequest,
+  OpenItemsOverviewDto,
 } from "../bindings.specta";
 import type {
   BenchmarkComparisonDto,
@@ -567,6 +568,14 @@ export async function createCustomer(
 ): Promise<CreateCustomerResponse> {
   if (isDesktop()) return desktop.activityCustomerCreate(request);
   return post<CreateCustomerResponse>("/api/activity/customers/create", request);
+}
+
+/** ATT-4 — Registro delle partite aperte: graduatoria, scadenzario, chiuse nel mese. */
+export async function runOpenItemsOverview(
+  request: DocumentsRequest,
+): Promise<OpenItemsOverviewDto> {
+  if (isDesktop()) return desktop.activityOpenItems(request);
+  return post<OpenItemsOverviewDto>("/api/activity/open-items", request);
 }
 
 /**
