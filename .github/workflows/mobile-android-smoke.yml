@@ -48,17 +48,10 @@ jobs:
       - name: Installa Bun
         uses: oven-sh/setup-bun@v2
 
-      - name: Cache di tauri-cli
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/bin
-          key: tauri-cli-2.13.0
-
-      - name: Installa tauri-cli 2.13.0
+      - name: Installa tauri-cli 2.13.0 (binario npm, senza compilare)
         run: |
-          if ! cargo tauri --version 2>/dev/null | grep -q "2.13.0"; then
-            cargo install tauri-cli --version "=2.13.0" --locked
-          fi
+          bun add -g @tauri-apps/cli@2.13.0
+          tauri --version
 
       - name: Dipendenze front-end (desktop)
         working-directory: cifra/apps/cifra-desktop
