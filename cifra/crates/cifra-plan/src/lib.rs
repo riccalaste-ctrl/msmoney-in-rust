@@ -52,6 +52,12 @@ pub use profile::{
     QUESTIONNAIRE_VERSION, QUESTIONS,
 };
 
+mod transfer;
+pub use transfer::{
+    plan_transfer, TransferEntity, TransferPlan, TransferSection, TransferSectionPlan,
+    TRANSFER_FORMAT, TRANSFER_RULE, TRANSFER_VERSION,
+};
+
 mod vault;
 pub use vault::{
     vault_report, vault_status, VaultEntry, VaultKindTotal, VaultLink, VaultReport, VaultStatus,

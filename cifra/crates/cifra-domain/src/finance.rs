@@ -1023,7 +1023,7 @@ impl InsuranceKind {
 /// Polizza registrata dall'utente. Il capitale è il massimale o la somma
 /// assicurata; il premio è quello annuo. Una polizza senza `expires_on` resta
 /// attiva finché la si cancella.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InsurancePolicy {
     pub id: Uuid,
     pub kind: InsuranceKind,

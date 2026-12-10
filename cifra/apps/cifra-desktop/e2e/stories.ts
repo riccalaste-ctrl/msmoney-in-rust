@@ -66,6 +66,7 @@ export const screenStories = [
   "schermate--incassi-pagamenti",
   "schermate--archivio-report",
   "schermate--archivio-cassaforte",
+  "schermate--archivio-esporta-importa",
   "schermate--impostazioni",
 ] as const;
 
@@ -170,6 +171,8 @@ export const allStories = [
   "schermate--archivio-report-vuoto",
   "schermate--archivio-cassaforte-piena",
   "schermate--archivio-cassaforte-vuota",
+  "schermate--archivio-trasferimento-pieno",
+  "schermate--archivio-trasferimento-vuoto",
   "schermate--profilo-pieno",
   "schermate--profilo-vuoto",
   "schermate--ribilanciamento-pieno",

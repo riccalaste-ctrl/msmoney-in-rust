@@ -55,6 +55,7 @@ export default defineConfig({
         /allocation\.spec\.ts/,
         /rischio\.spec\.ts/,
         /cassaforte\.spec\.ts/,
+        /esporta-importa\.spec\.ts/,
         /costi\.spec\.ts/,
         /profilo\.spec\.ts/,
         /ribilanciamento\.spec\.ts/,
@@ -344,6 +345,15 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // Esporta e importa scrive sul server del primo archivio (registro delle
+      // esportazioni) e sul secondo (importazione vera): serve la sessione e i
+      // conti seminati dalle mutazioni del registro.
+      name: "transfer",
+      testMatch: /esporta-importa\.spec\.ts/,
+      dependencies: ["mutations"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       // Il profilo legge soltanto, tranne il salvataggio che aggiunge una
       // riga allo storico: nessun altro progetto legge lo storico del profilo.
       name: "profile",
@@ -531,6 +541,19 @@ export default defineConfig({
       url: "http://127.0.0.1:8787/api/health",
       reuseExistingServer: false,
       timeout: 180_000,
+    },
+    {
+      // Archivio pulito per il giro esporta → reimporta: nessun altro
+      // progetto lo tocca, quindi il conteggio iniziale è zero.
+      command: "bun scripts/e2e-dev-server.mjs",
+      url: "http://127.0.0.1:8789/api/health",
+      reuseExistingServer: false,
+      timeout: 240_000,
+      env: {
+        CIFRA_DEV_DIR: "target/cifra-e2e-transfer",
+        CIFRA_DEV_PORT: "8789",
+        CIFRA_DEV_EMPTY: "1",
+      },
     },
     {
       // Archivio dedicato alla matrice visiva: parte sempre pulito.

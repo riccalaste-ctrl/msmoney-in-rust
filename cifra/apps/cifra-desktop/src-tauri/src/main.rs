@@ -31,6 +31,8 @@ use cifra_api::{
     PriceImportRequest, PriceInputDto, ProfileDto, ProfileHistoryDto, ProfileHistoryRequest,
     ProfileRequest, RiskDto, RiskRequest, PrivacyModeRequest, PropertyAnalysisDto, PropertyAnalysisRequest,
     VaultDeleteRequest, VaultDownloadRequest, VaultDto, VaultFileDto, VaultRequest, VaultSaveRequest,
+    ExportArchiveDto, ExportJobDto, TransferCountDto, TransferDto, TransferExportRequest,
+    TransferFileRequest, TransferImportDto, TransferPreviewDto, TransferRequest, TransferSectionDto,
     PropertyConfigDto, PropertyPortfolioDto, PropertyPortfolioRequest, RebalanceDto,
     RebalanceRequest, RebalanceTargetsSetRequest, ReconciliationDto,
     ReconciliationRequest, ReconciliationUpdateRequest, RecoveryKeyDto, RecoveryUnlockDto,
@@ -778,6 +780,68 @@ fn risk_policy_delete(
     let api = guard.as_mut().ok_or("sessione non sbloccata")?;
     let report = api
         .policy_delete(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn transfer(request: TransferRequest, session: State<'_, Session>) -> Result<TransferDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.transfer(&request).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn transfer_export(
+    request: TransferExportRequest,
+    session: State<'_, Session>,
+) -> Result<ExportArchiveDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .transfer_export(&request)
+        .map_err(|error| error.to_string())?;
+    api.save().map_err(|error| error.to_string())?;
+    Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+fn transfer_preview(
+    request: TransferFileRequest,
+    session: State<'_, Session>,
+) -> Result<TransferPreviewDto, String> {
+    let guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_ref().ok_or("sessione non sbloccata")?;
+    api.transfer_preview(&request)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn transfer_import(
+    request: TransferFileRequest,
+    session: State<'_, Session>,
+) -> Result<TransferImportDto, String> {
+    let mut guard = session
+        .0
+        .lock()
+        .map_err(|_| "sessione non sbloccata".to_string())?;
+    let api = guard.as_mut().ok_or("sessione non sbloccata")?;
+    let report = api
+        .transfer_import(&request)
         .map_err(|error| error.to_string())?;
     api.save().map_err(|error| error.to_string())?;
     Ok(report)
@@ -2647,6 +2711,10 @@ fn specta_builder() -> Builder<tauri::Wry> {
             risk_policy_save,
             risk_policy_delete,
             vault,
+            transfer,
+            transfer_export,
+            transfer_preview,
+            transfer_import,
             vault_save,
             vault_delete,
             vault_download,

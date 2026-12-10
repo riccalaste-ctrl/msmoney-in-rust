@@ -96,6 +96,10 @@ export const commands = {
 	riskPolicySave: (request: PolicySaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk_policy_save", { request }, options),
 	riskPolicyDelete: (request: PolicyDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<RiskDto>("risk_policy_delete", { request }, options),
 	vault: (request: VaultRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultDto>("vault", { request }, options),
+	transfer: (request: TransferRequest, options?: InvokeOptions) => __TAURI_INVOKE<TransferDto>("transfer", { request }, options),
+	transferExport: (request: TransferExportRequest, options?: InvokeOptions) => __TAURI_INVOKE<ExportArchiveDto>("transfer_export", { request }, options),
+	transferPreview: (request: TransferFileRequest, options?: InvokeOptions) => __TAURI_INVOKE<TransferPreviewDto>("transfer_preview", { request }, options),
+	transferImport: (request: TransferFileRequest, options?: InvokeOptions) => __TAURI_INVOKE<TransferImportDto>("transfer_import", { request }, options),
 	vaultSave: (request: VaultSaveRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultDto>("vault_save", { request }, options),
 	vaultDelete: (request: VaultDeleteRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultDto>("vault_delete", { request }, options),
 	vaultDownload: (request: VaultDownloadRequest, options?: InvokeOptions) => __TAURI_INVOKE<VaultFileDto>("vault_download", { request }, options),
@@ -1967,11 +1971,31 @@ export type ExpensesRequest = {
 	months: number,
 };
 
+export type ExportArchiveDto = {
+	file_name: string,
+	key_mode: string,
+	created_at: string,
+	size_bytes: number,
+	sha256: string,
+	content_base64: string,
+	counts: TransferCountDto[],
+};
+
 /**  File esportato, già codificato per il download nel webview. */
 export type ExportFileDto = {
 	file_name: string,
 	content_base64: string,
 	size: number,
+};
+
+export type ExportJobDto = {
+	id: string,
+	created_at: string,
+	key_mode: string,
+	file_name: string,
+	size_bytes: number,
+	sha256: string,
+	counts: TransferCountDto[],
 };
 
 export type FetchRatesRequest = {
@@ -5258,6 +5282,84 @@ export type TerSummaryDto = {
 export type TransactionSplitInput = {
 	category_id: string,
 	amount_minor: number,
+};
+
+export type TransferCountDto = {
+	key: string,
+	label: string,
+	count: number,
+};
+
+/**  ARC-3 — stato della pagina: archivio, esportazioni registrate, regola. */
+export type TransferDto = {
+	as_of: string,
+	base: string,
+	archive: TransferCountDto[],
+	exports: ExportJobDto[],
+	rule: string,
+	max_bytes: number,
+	missing: string[],
+};
+
+/**  Esportazione: modalità della chiave (`archive` oppure `passphrase`). */
+export type TransferExportRequest = {
+	as_of: string,
+	file_name: string,
+	key_mode: string,
+	passphrase: string,
+};
+
+/**  Lettura di un pacchetto: contenuto base64 e passphrase se serve. */
+export type TransferFileRequest = {
+	as_of: string,
+	content_base64: string,
+	passphrase: string,
+};
+
+export type TransferImportDto = {
+	as_of: string,
+	applied: TransferCountDto[],
+	skipped: TransferCountDto[],
+	total_applied: number,
+	plan: TransferPreviewDto,
+	archive: TransferCountDto[],
+	exports: ExportJobDto[],
+};
+
+/**  Anteprima: cosa contiene il pacchetto e cosa cambierebbe, senza scrivere. */
+export type TransferPreviewDto = {
+	as_of: string,
+	file_name: string,
+	key_mode: string,
+	created_at: string,
+	sha256: string,
+	sections: TransferSectionDto[],
+	total: number,
+	new: number,
+	existing: number,
+	conflicts: number,
+	warnings: string[],
+	empty: boolean,
+	content_base64: string,
+};
+
+/**  ARC-3 — Esporta e importa: registro e regola della pagina. */
+export type TransferRequest = {
+	as_of: string,
+};
+
+export type TransferSectionDto = {
+	key: string,
+	label: string,
+	total: number,
+	new: number,
+	existing: number,
+	by_name: number,
+	/**
+	 *  Elementi nuovi che citano conti o strumenti non disponibili: restano
+	 *  fuori e la pagina lo dice prima di applicare.
+	 */
+	orphan: number,
 };
 
 /**  Scadenza imminente. */

@@ -38,6 +38,7 @@ mod planning;
 mod profile;
 mod scenario;
 mod schema;
+mod transfer;
 mod vault;
 
 pub use accounts::AccountBalance;
@@ -50,6 +51,7 @@ pub use migration::{
 pub use overview::OverviewFact;
 pub use profile::InvestorProfileResponse;
 pub use schema::SCHEMA_VERSION;
+pub use transfer::ExportJob;
 
 use chrono::Utc;
 use cifra_crypto::{open as aead_open, seal as aead_seal, sha256, CryptoError, SecretKey};
@@ -1182,6 +1184,8 @@ mod tests {
             // metadati, perché il contenuto li referenzia.
             store.conn.execute("DROP TABLE vault_blob", []).unwrap();
             store.conn.execute("DROP TABLE vault_document", []).unwrap();
+            // v20: registro delle esportazioni (ARC-3).
+            store.conn.execute("DROP TABLE export_job", []).unwrap();
             for column in ["asset_class", "region", "sector", "issuer"] {
                 store
                     .conn

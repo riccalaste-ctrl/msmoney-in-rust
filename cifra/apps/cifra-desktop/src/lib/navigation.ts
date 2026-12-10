@@ -26,6 +26,7 @@ export type ScreenId =
   | "open-items"
   | "archive-reports"
   | "vault"
+  | "transfer"
   | "portfolio"
   | "wealth"
   | "evolution"
@@ -116,6 +117,7 @@ const DEFAULT_LEAF: Record<ScreenId, string> = {
   "open-items": "open-items",
   "archive-reports": "archive-reports",
   vault: "archive-vault",
+  transfer: "archive-transfer",
   portfolio: "portfolio-positions",
   wealth: "wealth-summary",
   evolution: "wealth-evolution",
@@ -312,6 +314,7 @@ export function navigationModel(): NavigationModel {
     { id: "open-items", label: it.nav.openItems, screen: "open-items", icon: "ledger" },
     { id: "archive-reports", label: it.nav.archiveReports, screen: "archive-reports", icon: "analysis" },
     { id: "archive-vault", label: it.nav.vaultDocuments, screen: "vault", icon: "check" },
+    { id: "archive-transfer", label: it.nav.archiveTransfer, screen: "transfer", icon: "check" },
     { id: "property", label: it.nav.property, screen: "property", icon: "wealth" },
     {
       id: "bond-ladder",
@@ -405,7 +408,7 @@ export function navigationModel(): NavigationModel {
       {
         id: "archive",
         label: it.nav.groupArchive,
-        leaves: leavesOf(["archive-reports", "archive-vault"]),
+        leaves: leavesOf(["archive-reports", "archive-vault", "archive-transfer"]),
       },
       {
         id: "system",

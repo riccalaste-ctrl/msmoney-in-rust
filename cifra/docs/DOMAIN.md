@@ -684,3 +684,67 @@ Un documento collegato al conto `IT99-9999` (assente) resta in elenco: `link_mis
 ### 23.5 Verifica indipendente
 
 I valori dei golden 23.1–23.3 sono ricalcolati a mano dai giorni di calendario (2026-12-10 → 2027-06-30 = 21 + 31 + 28 + 31 + 30 + 31 + 30 = **202 giorni**) e confermati dai test `cargo test -p cifra-plan --lib vault` (5 test), `-p cifra-store --lib vault` (6 test), `-p cifra-api --lib vault` (2 test) e dai 4 test del codec base64. La fixture della pagina (`DocumentVaultFixtures.ts`) usa cinque documenti con gli stessi stati, per coprire anche un tipo a zero.
+## 24. Esporta e importa (ARC-3)
+
+La pagina produce un **pacchetto** dell'archivio — un file `.cifraexp` sigillato — e lo reimporta in un altro archivio dopo un'anteprima che dice, prima di applicare, che cosa entra, che cosa resta com'è e che cosa viene saltato. Non è un backup: è un trasferimento dei dati, con i loro identificativi.
+
+### 24.1 Modello e decisioni
+
+- **Sezioni** (ordine fisso, anche a zero): `accounts` conti, `categories` categorie, `payees` beneficiari, `entries` movimenti con le loro righe, `securities` strumenti, `lots` lotti, `valuations` valutazioni del patrimonio, `policies` polizze. Il registro delle esportazioni **non** entra nel pacchetto (E1).
+- **Formato del contenuto**: JSON con i tipi di dominio già serializzati, ogni sezione ordinata per identificativo. Due esportazioni degli stessi dati hanno lo stesso payload, quindi la stessa impronta (E2).
+- **Contenitore** `CIFRAEXP`: marca (8 byte), versione (1 byte), lunghezza dell'intestazione (4 byte, little-endian), intestazione JSON **in chiaro** — formato, versione, modalità della chiave, data, valuta base, SHA-256 del payload, conteggi per sezione — e corpo sigillato con XChaCha20-Poly1305. L'intestazione dichiara i conteggi, mai il contenuto (E3).
+- **Chiavi**: `archive` = DEK dell'archivio, AAD `cifra-export:archive:<sha256>`; il file si apre solo su **quello** archivio. `passphrase` = Argon2id (parametri salvati nell'intestazione, sale casuale) e stessa AEAD, AAD `cifra-export:passphrase:<sha256>`; serve almeno 8 caratteri. Nessun dato in chiaro arriva su disco (E4).
+- **Importazione solo aggiuntiva** (E5): un identificativo già presente non viene toccato; un nome naturale già usato con un altro identificativo è un **conflitto di nome** e viene saltato, mai fuso.
+- **Riferimenti mancanti** (E6): un movimento i cui conti non entrano (perché saltati o assenti) resta fuori; un lotto senza conto o strumento resta fuori. L'anteprima li conta in `orphan`, così `new` è esattamente ciò che verrà applicato.
+- **Reversibilità** (E7): l'applicazione passa dalla foto dell'archivio (`snapshot_command`), quindi è **un solo passo di annullamento**.
+- **Limite** (E8): 16 MiB di file (≈21 MiB in base64, dentro il tetto di 24 MiB di una richiesta del server di sviluppo). Registro: tabella `export_job` (migrazione schema **v20**) con data, modalità, nome, dimensione, SHA-256 del file completo e conteggi in JSON; nessun contenuto e nessuna passphrase.
+
+Formule:
+
+```
+sezione.new      = |{e ∈ pacchetto : e.id ∉ archivio ∧ nome(e) ∉ nomi(archivio)}|
+sezione.existing = |{e : e.id ∈ archivio}|
+sezione.by_name  = |{e : e.id ∉ archivio ∧ nome(e) ∈ nomi(archivio)}|
+orphan(movimenti) = |{e : ∃ riga con conto ∉ conti_disponibili}|
+conti_disponibili = conti(archivio) ∪ conti_nuovi(pacchetto)
+nuovi_effettivi   = Σ (sezione.new − orphan)
+conflitti         = Σ sezione.by_name
+impronta          = SHA-256(payload JSON in chiaro)
+```
+
+`nome` è confrontato dopo `trim` e in minuscolo; i movimenti e i lotti non hanno nome. Il piano non calcola saldi né patrimoni: conta soltanto.
+
+### 24.2 Golden 24.1 — giro completo (as_of 10/12/2026)
+
+Archivio di partenza: 2 conti, 1 categoria, 1 beneficiario, 2 movimenti, 1 strumento, 1 lotto, 1 valutazione, 1 polizza = **10 elementi**. Export con passphrase → file `prova-esportazione.cifraexp`; un secondo export produce la **stessa impronta**. Import su un archivio vuoto: `new` 10, `existing` 0, `conflicts` 0, `orphan` 0, applicati 10. Riesportando dall'archivio di arrivo si ottiene **la stessa impronta** del primo export e gli stessi conteggi: i dati sono tornati identici. Il registro dell'archivio di arrivo ha 1 esportazione, con il nome ripulito `prova-esportazione.cifraexp` e la stessa impronta.
+
+### 24.3 Golden 24.2 — conflitto di nome e riferimenti fuori
+
+La fixture della pagina (archivio di arrivo con un conto chiamato «conto CORRENTE», identificativo diverso da quello del pacchetto):
+
+| Sezione | Totali | Nuovi | Già presenti | Nomi in conflitto | Fuori per riferimenti |
+|---|---:|---:|---:|---:|---:|
+| Conti | 6 | 4 | 1 | 1 | 0 |
+| Categorie | 24 | 24 | 0 | 0 | 0 |
+| Beneficiari | 12 | 11 | 1 | 0 | 0 |
+| Movimenti | 358 | 350 | 4 | 0 | 4 |
+| Strumenti | 8 | 8 | 0 | 0 | 0 |
+| Lotti | 11 | 9 | 0 | 0 | 2 |
+| Valutazioni | 3 | 3 | 0 | 0 | 0 |
+| Polizze | 2 | 2 | 0 | 0 | 0 |
+
+Totale **424 elementi, 411 nuovi, 6 presenti, 1 conflitto, 6 fuori**. Nel caso minimo dei test API (10 elementi, un conto omonimo con identificativo diverso): `conflicts` 1, `new` **6**, applicati **6** — il conto duplicato resta fuori, e con lui i 2 movimenti e il lotto che lo citavano; gli avvisi lo dicono riga per riga. `plan.new == total_applied` sempre: l'anteprima non promette ciò che l'applicazione non fa.
+
+### 24.4 Golden 24.3 — pacchetto vuoto e pacchetto illeggibile
+
+- Pacchetto senza elementi: `total` 0, `new` 0, `empty` vero, avviso «Il pacchetto non contiene elementi: non c'è nulla da importare.» e pulsante **Applica importazione** spento.
+- Pacchetto tutto già presente: `new` 0, avviso «Nessun elemento nuovo…», il piano resta consultabile.
+- Passphrase errata: «passphrase errata per questo pacchetto»; file senza marca `CIFRAEXP`: «il file non è un pacchetto di esportazione Cifra»; versione diversa: «versione del pacchetto non supportata»; impronta che non torna: «l'impronta del contenuto non corrisponde all'intestazione»; passphrase sotto 8 caratteri: rifiutata già in esportazione.
+
+### 24.5 Golden 24.4 — chiave dell'archivio
+
+Un pacchetto sigillato con `archive` si apre **solo** nell'archivio che l'ha prodotto (stessa DEK); su un altro archivio l'apertura fallisce e la pagina lo dice. Per portare i dati altrove serve la modalità `passphrase`. È il motivo per cui la pagina scrive, sotto il selettore, che la chiave dell'archivio vale solo qui.
+
+### 24.6 Verifica indipendente
+
+I golden 24.1–24.4 sono prodotti dai test `cargo test -p cifra-api --lib transfer_tests` (6 test: giro completo, conflitto di nome, chiave dell'archivio, errori dichiarati, annullamento in un passo, registro fuori dal pacchetto), dai 3 test di `cifra-plan::transfer` (nuovo/esistente/conflitto, tutto presente e vuoto, sezioni a zero) e dai 2 test di `cifra-store::transfer` (registro, sigillo con la DEK). Il giro reale è provato da `e2e/esporta-importa.spec.ts`: esportazione dalla pagina con download del file, lettura dell'intestazione in chiaro (marca, versione, modalità, conteggi), controllo che il corpo sigillato non contenga «Conto corrente», anteprima sul secondo archivio (8789, vuoto), importazione, confronto dei conteggi con l'archivio di partenza e **confronto dell'impronta** del riesportato, più la reimportazione dello stesso pacchetto che non aggiunge nulla.

@@ -63,6 +63,13 @@ import {
 import { OPEN_ITEMS_GOLDEN_A, OPEN_ITEMS_VUOTO } from "./OpenItemsFixtures";
 import { VAULT_PIENA, VAULT_VUOTA } from "./DocumentVaultFixtures";
 import { DocumentVaultPreview } from "./DocumentVault";
+import { ArchiveTransferPreview } from "./ArchiveTransfer";
+import {
+  ATTEPRIMA_PIENA,
+  ATTEPRIMA_VUOTA,
+  TRASFERIMENTO_PIENO,
+  TRASFERIMENTO_VUOTO,
+} from "./ArchiveTransferFixtures";
 import { ActivitySummaryPreview } from "./ActivitySummary";
 import { DocumentsPreview } from "./Documents";
 import { CounterpartiesPreview } from "./Counterparties";
@@ -196,6 +203,7 @@ export const Controparti = screenStory("counterparties");
 export const IncassiPagamenti = screenStory("open-items");
 export const ArchivioReport = screenStory("archive-reports");
 export const ArchivioCassaforte = screenStory("vault");
+export const ArchivioEsportaImporta = screenStory("transfer");
 export const Impostazioni = screenStory("settings");
 
 /** Banco di prova per il requisito M1-06a: 100.000 righe nel Registro. */
@@ -3884,6 +3892,13 @@ export const IncassiPagamentiVuoti = () => (
  */
 export const ArchivioCassafortePiena = () => <DocumentVaultPreview data={VAULT_PIENA} />;
 export const ArchivioCassaforteVuota = () => <DocumentVaultPreview data={VAULT_VUOTA} />;
+
+export const ArchivioTrasferimentoPieno = () => (
+  <ArchiveTransferPreview data={TRASFERIMENTO_PIENO} preview={ATTEPRIMA_PIENA} />
+);
+export const ArchivioTrasferimentoVuoto = () => (
+  <ArchiveTransferPreview data={TRASFERIMENTO_VUOTO} preview={ATTEPRIMA_VUOTA} />
+);
 
 export const ArchivioReportPieno = () => <ArchiveReportsPieno />;
 export const ArchivioReportVuoto = () => <ArchiveReportsVuoto />;

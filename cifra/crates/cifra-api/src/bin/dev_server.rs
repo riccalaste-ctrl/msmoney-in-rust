@@ -30,9 +30,10 @@ use cifra_api::{
     RuleInputDto, RuleTestsRequest, SavedLedgerFilterInput, SavingsRequest, ScenarioCompareRequest,
     ScenarioDeleteRequest, ScenarioSaveRequest, ScheduleDeleteRequest, ScheduleRequest,
     ScheduleSetRequest, SecurityCardRequest, SecurityOperationInput, SecurityOperationsRequest,
-    SecurityVault, SellSimulatorRequest, UpdateTransaction, VaultDeleteRequest,
-    VaultDownloadRequest, VaultRequest, VaultSaveRequest, VehiclesRequest, VerifyPasswordRequest,
-    YahooPriceImportRequest, YahooSeriesRequest,
+    SecurityVault, SellSimulatorRequest, TransferExportRequest, TransferFileRequest,
+    TransferRequest, UpdateTransaction, VaultDeleteRequest, VaultDownloadRequest, VaultRequest,
+    VaultSaveRequest, VehiclesRequest, VerifyPasswordRequest, YahooPriceImportRequest,
+    YahooSeriesRequest,
 };
 use cifra_crypto::{Argon2Params, Keyring};
 use cifra_money::Currency;
@@ -193,7 +194,11 @@ fn open_api() -> Result<Api, String> {
         .map_err(|error| error.to_string())?;
         let mut api =
             Api::create(&vault_path, dek, Currency::EUR).map_err(|error| error.to_string())?;
-        seed_demo(api.store_mut()).map_err(|error| error.to_string())?;
+        // `CIFRA_DEV_EMPTY=1` crea l'archivio senza dati demo: serve al giro
+        // esporta → reimporta, che parte da un archivio pulito (ARC-3).
+        if std::env::var("CIFRA_DEV_EMPTY").is_err() {
+            seed_demo(api.store_mut()).map_err(|error| error.to_string())?;
+        }
         api.save().map_err(|error| error.to_string())?;
         std::fs::write(
             &keyring_path,
@@ -2775,6 +2780,132 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 }
             };
             match guard.rebalance_targets_set(&request) {
+                Ok(report) => {
+                    if let Err(error) = guard.save() {
+                        return respond_error(&mut stream, error);
+                    }
+                    respond_json(&mut stream, 200, &report)
+                }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/archive/transfer") => {
+            let request: TransferRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.transfer(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/archive/transfer/export") => {
+            let request: TransferExportRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.transfer_export(&request) {
+                Ok(report) => {
+                    if let Err(error) = guard.save() {
+                        return respond_error(&mut stream, error);
+                    }
+                    respond_json(&mut stream, 200, &report)
+                }
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/archive/transfer/preview") => {
+            let request: TransferFileRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.transfer_preview(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/archive/transfer/import") => {
+            let request: TransferFileRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let mut guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.transfer_import(&request) {
                 Ok(report) => {
                     if let Err(error) = guard.save() {
                         return respond_error(&mut stream, error);

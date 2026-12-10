@@ -5,7 +5,7 @@
 //! `schema_migration`, quindi rieseguirla è un no-op.
 
 /// Versione dello schema attesa dal codice.
-pub const SCHEMA_VERSION: u32 = 19;
+pub const SCHEMA_VERSION: u32 = 20;
 
 /// Elenco ordinato delle migrazioni.
 pub const MIGRATIONS: &[(u32, &str)] = &[
@@ -28,6 +28,7 @@ pub const MIGRATIONS: &[(u32, &str)] = &[
     (17, MIGRATION_17),
     (18, MIGRATION_18),
     (19, MIGRATION_19),
+    (20, MIGRATION_20),
 ];
 
 /// v1 — libro contabile, anagrafiche, change log append-only.
@@ -701,6 +702,22 @@ CREATE TABLE life_event (
     created_at    TEXT NOT NULL
 );
 CREATE INDEX idx_life_event_starts ON life_event (starts_on);
+"#;
+
+/// v20 — registro delle esportazioni (ARC-3).
+/// Una riga per file prodotto: data, modalità della chiave, nome, dimensione,
+/// impronta del file completo e conteggi per sezione. Nessun contenuto.
+pub const MIGRATION_20: &str = r#"
+CREATE TABLE export_job (
+    id          TEXT PRIMARY KEY,
+    created_at  TEXT NOT NULL,
+    key_mode    TEXT NOT NULL CHECK (key_mode IN ('archive', 'passphrase')),
+    file_name   TEXT NOT NULL,
+    size_bytes  INTEGER NOT NULL CHECK (size_bytes >= 0),
+    sha256      TEXT NOT NULL,
+    counts_json TEXT NOT NULL
+);
+CREATE INDEX idx_export_job_created ON export_job (created_at);
 "#;
 
 /// v19 — cassaforte documenti (ARC-2): metadati e contenuto cifrato per file.

@@ -53,6 +53,13 @@ import type {
   VaultFileDto,
   VaultRequest,
   VaultSaveRequest,
+  ExportArchiveDto,
+  TransferDto,
+  TransferExportRequest,
+  TransferFileRequest,
+  TransferImportDto,
+  TransferPreviewDto,
+  TransferRequest,
   CostsDto,
   CostsRequest,
   EvolutionDto,
@@ -1203,6 +1210,36 @@ export async function runVaultDelete(request: VaultDeleteRequest): Promise<Vault
 export async function runVaultDownload(request: VaultDownloadRequest): Promise<VaultFileDto> {
   if (isDesktop()) return desktop.vaultDownload(request);
   return post<VaultFileDto>("/api/archive/vault/download", request);
+}
+
+/** ARC-3 — Stato della pagina: conteggi dell'archivio e registro export. */
+export async function runTransfer(request: TransferRequest): Promise<TransferDto> {
+  if (isDesktop()) return desktop.transfer(request);
+  return post<TransferDto>("/api/archive/transfer", request);
+}
+
+/** ARC-3 — Produce il pacchetto sigillato, base64 per il salvataggio. */
+export async function runTransferExport(
+  request: TransferExportRequest,
+): Promise<ExportArchiveDto> {
+  if (isDesktop()) return desktop.transferExport(request);
+  return post<ExportArchiveDto>("/api/archive/transfer/export", request);
+}
+
+/** ARC-3 — Anteprima del pacchetto: nessuna scrittura sull'archivio. */
+export async function runTransferPreview(
+  request: TransferFileRequest,
+): Promise<TransferPreviewDto> {
+  if (isDesktop()) return desktop.transferPreview(request);
+  return post<TransferPreviewDto>("/api/archive/transfer/preview", request);
+}
+
+/** ARC-3 — Applica l'importazione: solo aggiunte, reversibile con Annulla. */
+export async function runTransferImport(
+  request: TransferFileRequest,
+): Promise<TransferImportDto> {
+  if (isDesktop()) return desktop.transferImport(request);
+  return post<TransferImportDto>("/api/archive/transfer/import", request);
 }
 
 export async function lockSession(): Promise<void> {

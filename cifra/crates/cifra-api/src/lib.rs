@@ -1929,6 +1929,683 @@ pub struct CostsDto {
     pub rule: String,
 }
 
+/// ARC-3 — Esporta e importa: registro e regola della pagina.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TransferRequest {
+    pub as_of: String,
+}
+
+/// Esportazione: modalità della chiave (`archive` oppure `passphrase`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TransferExportRequest {
+    pub as_of: String,
+    pub file_name: String,
+    pub key_mode: String,
+    pub passphrase: String,
+}
+
+/// Lettura di un pacchetto: contenuto base64 e passphrase se serve.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TransferFileRequest {
+    pub as_of: String,
+    pub content_base64: String,
+    pub passphrase: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TransferCountDto {
+    pub key: String,
+    pub label: String,
+    pub count: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ExportJobDto {
+    pub id: String,
+    pub created_at: String,
+    pub key_mode: String,
+    pub file_name: String,
+    pub size_bytes: i64,
+    pub sha256: String,
+    pub counts: Vec<TransferCountDto>,
+}
+
+/// ARC-3 — stato della pagina: archivio, esportazioni registrate, regola.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TransferDto {
+    pub as_of: String,
+    pub base: String,
+    pub archive: Vec<TransferCountDto>,
+    pub exports: Vec<ExportJobDto>,
+    pub rule: String,
+    pub max_bytes: i64,
+    pub missing: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ExportArchiveDto {
+    pub file_name: String,
+    pub key_mode: String,
+    pub created_at: String,
+    pub size_bytes: i64,
+    pub sha256: String,
+    pub content_base64: String,
+    pub counts: Vec<TransferCountDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TransferSectionDto {
+    pub key: String,
+    pub label: String,
+    pub total: u32,
+    pub new: u32,
+    pub existing: u32,
+    pub by_name: u32,
+    /// Elementi nuovi che citano conti o strumenti non disponibili: restano
+    /// fuori e la pagina lo dice prima di applicare.
+    pub orphan: u32,
+}
+
+/// Anteprima: cosa contiene il pacchetto e cosa cambierebbe, senza scrivere.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TransferPreviewDto {
+    pub as_of: String,
+    pub file_name: String,
+    pub key_mode: String,
+    pub created_at: String,
+    pub sha256: String,
+    pub sections: Vec<TransferSectionDto>,
+    pub total: u32,
+    pub new: u32,
+    pub existing: u32,
+    pub conflicts: u32,
+    pub warnings: Vec<String>,
+    pub empty: bool,
+    pub content_base64: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct TransferImportDto {
+    pub as_of: String,
+    pub applied: Vec<TransferCountDto>,
+    pub skipped: Vec<TransferCountDto>,
+    pub total_applied: u32,
+    pub plan: TransferPreviewDto,
+    pub archive: Vec<TransferCountDto>,
+    pub exports: Vec<ExportJobDto>,
+}
+
+/// Pacchetto portabile. I tipi di dominio si serializzano già in JSON stabile:
+/// l'ordine dei campi è quello della struct, quindi due esportazioni degli
+/// stessi dati producono lo stesso payload a parità di `created_at`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct TransferPackage {
+    format: String,
+    version: u32,
+    created_at: String,
+    base: String,
+    accounts: Vec<Account>,
+    categories: Vec<Category>,
+    payees: Vec<TransferPayee>,
+    entries: Vec<JournalEntry>,
+    securities: Vec<Security>,
+    lots: Vec<Lot>,
+    valuations: Vec<cifra_domain::AssetValuation>,
+    policies: Vec<cifra_domain::InsurancePolicy>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct TransferPayee {
+    id: String,
+    name: String,
+}
+
+/// Intestazione in chiaro del contenitore: identifica il file e i suoi conteggi,
+/// mai il contenuto. Il corpo è sempre sigillato.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct TransferHeader {
+    format: String,
+    version: u32,
+    key_mode: String,
+    created_at: String,
+    base: String,
+    sha256: String,
+    counts: Vec<TransferCountDto>,
+    argon: Option<cifra_crypto::Argon2Params>,
+    salt_hex: Option<String>,
+}
+
+const TRANSFER_MAGIC: &[u8; 8] = b"CIFRAEXP";
+/// Limite del pacchetto: 16 MiB di file, cioè ~21 MiB in base64, dentro il
+/// tetto di 24 MiB di una richiesta del server di sviluppo.
+const TRANSFER_MAX_BYTES: usize = 16 * 1024 * 1024;
+
+fn transfer_hex(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}
+
+fn transfer_unhex(text: &str) -> Result<Vec<u8>, ApiError> {
+    if text.len() & 1 == 1 {
+        return Err(ApiError::Invalid("intestazione non valida".into()));
+    }
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len() / 2);
+    for pair in bytes.chunks_exact(2) {
+        let hi = (pair[0] as char)
+            .to_digit(16)
+            .ok_or_else(|| ApiError::Invalid("intestazione non valida".into()))?;
+        let lo = (pair[1] as char)
+            .to_digit(16)
+            .ok_or_else(|| ApiError::Invalid("intestazione non valida".into()))?;
+        out.push((hi as u8) << 4 | lo as u8);
+    }
+    Ok(out)
+}
+
+/// Nome file ripulito: solo lettere, cifre, trattino e underscore.
+fn transfer_file_name(raw: &str) -> String {
+    let trimmed = raw.trim();
+    let stem = trimmed
+        .trim_end_matches(".cifraexp")
+        .trim_end_matches(".json")
+        .trim();
+    let cleaned: String = stem
+        .chars()
+        // Spazi, accenti e simboli diventano un trattino: il nome resta
+        // leggibile e il file non dipende dalla codifica del sistema.
+        .map(|character| {
+            if character.is_ascii_alphanumeric() || character == '-' || character == '_' {
+                character
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let cleaned = cleaned.trim_matches('-').to_string();
+    if cleaned.is_empty() {
+        "esportazione.cifraexp".to_string()
+    } else {
+        format!("{cleaned}.cifraexp")
+    }
+}
+
+/// Contenuto del file da base64, con il limite dichiarato dalla pagina.
+fn transfer_bytes(content_base64: &str) -> Result<Vec<u8>, ApiError> {
+    let bytes = base64::decode(content_base64)
+        .map_err(|_| ApiError::Invalid("contenuto del file non leggibile".into()))?;
+    if bytes.len() > TRANSFER_MAX_BYTES {
+        return Err(ApiError::Invalid(format!(
+            "il file supera il limite di {} MiB",
+            TRANSFER_MAX_BYTES / (1024 * 1024)
+        )));
+    }
+    Ok(bytes)
+}
+
+fn transfer_counts(package: &TransferPackage) -> Vec<TransferCountDto> {
+    let sections = [
+        ("accounts", "Conti", package.accounts.len()),
+        ("categories", "Categorie", package.categories.len()),
+        ("payees", "Beneficiari", package.payees.len()),
+        ("entries", "Movimenti", package.entries.len()),
+        ("securities", "Strumenti", package.securities.len()),
+        ("lots", "Lotti", package.lots.len()),
+        ("valuations", "Valutazioni", package.valuations.len()),
+        ("policies", "Polizze", package.policies.len()),
+    ];
+    sections
+        .into_iter()
+        .map(|(key, label, count)| TransferCountDto {
+            key: key.to_string(),
+            label: label.to_string(),
+            count: count as u32,
+        })
+        .collect()
+}
+
+/// Costruisce il pacchetto dall'archivio. Ogni sezione è ordinata per
+/// identificativo: due esportazioni degli stessi dati sono identiche.
+fn transfer_package(
+    store: &Store,
+    created_at: NaiveDate,
+    base: Currency,
+) -> Result<TransferPackage, ApiError> {
+    let mut accounts = store.accounts()?;
+    accounts.sort_by_key(|account| account.id.to_string());
+    let mut categories = store.categories()?;
+    categories.sort_by_key(|category| category.id.to_string());
+    let mut payees: Vec<TransferPayee> = store
+        .payees()?
+        .into_iter()
+        .map(|(id, name)| TransferPayee {
+            id: id.to_string(),
+            name,
+        })
+        .collect();
+    payees.sort_by(|left, right| left.id.cmp(&right.id));
+    let filter = cifra_store::EntryFilter {
+        period: None,
+        account_id: None,
+        category_id: None,
+        payee_id: None,
+        status: None,
+        search: None,
+        limit: None,
+        offset: None,
+    };
+    let mut entries = store.entries(&filter)?;
+    entries.sort_by_key(|entry| entry.id.to_string());
+    let mut securities = store.securities()?;
+    securities.sort_by_key(|security| security.id.to_string());
+    let mut lots = store.lots(None)?;
+    lots.sort_by_key(|lot| lot.id.to_string());
+    let mut valuations = store.valuations()?;
+    valuations.sort_by_key(|valuation| valuation.id.to_string());
+    let mut policies = store.policies()?;
+    policies.sort_by_key(|policy| policy.id.to_string());
+    Ok(TransferPackage {
+        format: cifra_plan::TRANSFER_FORMAT.to_string(),
+        version: cifra_plan::TRANSFER_VERSION,
+        created_at: format_date(created_at),
+        base: base.code().to_string(),
+        accounts,
+        categories,
+        payees,
+        entries,
+        securities,
+        lots,
+        valuations,
+        policies,
+    })
+}
+
+/// Sigilla il pacchetto nel contenitore `CIFRAEXP`.
+fn transfer_seal(
+    store: &Store,
+    package: &TransferPackage,
+    key_mode: &str,
+    passphrase: &str,
+) -> Result<(Vec<u8>, TransferHeader), ApiError> {
+    let payload = serde_json::to_vec(package)
+        .map_err(|error| ApiError::Invalid(format!("pacchetto non serializzabile: {error}")))?;
+    let digest = hex_digest(&cifra_crypto::sha256(&payload));
+    let aad = format!("{}:{}:{}", cifra_plan::TRANSFER_FORMAT, key_mode, digest).into_bytes();
+    let (sealed, argon, salt_hex) = match key_mode {
+        "archive" => (store.seal_with_archive_key(&aad, &payload)?, None, None),
+        "passphrase" => {
+            if passphrase.trim().len() < 8 {
+                return Err(ApiError::Invalid(
+                    "la passphrase deve avere almeno 8 caratteri".into(),
+                ));
+            }
+            let salt = cifra_crypto::SecretKey::generate()
+                .map_err(|error| ApiError::Crypto(error.to_string()))?
+                .expose()
+                .to_vec();
+            let argon = cifra_crypto::Argon2Params::default();
+            let kek = cifra_crypto::derive_kek(passphrase.trim(), &salt, argon)
+                .map_err(|error| ApiError::Crypto(error.to_string()))?;
+            (
+                cifra_crypto::seal(&kek, &aad, &payload)
+                    .map_err(|error| ApiError::Crypto(error.to_string()))?,
+                Some(argon),
+                Some(transfer_hex(&salt)),
+            )
+        }
+        other => {
+            return Err(ApiError::Invalid(format!(
+                "modalità della chiave sconosciuta: {other}"
+            )))
+        }
+    };
+    let header = TransferHeader {
+        format: cifra_plan::TRANSFER_FORMAT.to_string(),
+        version: cifra_plan::TRANSFER_VERSION,
+        key_mode: key_mode.to_string(),
+        created_at: package.created_at.clone(),
+        base: package.base.clone(),
+        sha256: digest,
+        counts: transfer_counts(package),
+        argon,
+        salt_hex,
+    };
+    let header_json = serde_json::to_vec(&header)
+        .map_err(|error| ApiError::Invalid(format!("intestazione non serializzabile: {error}")))?;
+    let mut out = Vec::with_capacity(13 + header_json.len() + sealed.len());
+    out.extend_from_slice(TRANSFER_MAGIC);
+    out.push(cifra_plan::TRANSFER_VERSION as u8);
+    out.extend_from_slice(&(header_json.len() as u32).to_le_bytes());
+    out.extend_from_slice(&header_json);
+    out.extend_from_slice(&sealed);
+    Ok((out, header))
+}
+
+/// Apre il contenitore e restituisce pacchetto e intestazione.
+fn transfer_open(
+    store: &Store,
+    bytes: &[u8],
+    passphrase: &str,
+) -> Result<(TransferPackage, TransferHeader), ApiError> {
+    if bytes.len() < 13 || &bytes[..8] != TRANSFER_MAGIC {
+        return Err(ApiError::Invalid(
+            "il file non è un pacchetto di esportazione Cifra".into(),
+        ));
+    }
+    let length = u32::from_le_bytes([bytes[9], bytes[10], bytes[11], bytes[12]]) as usize;
+    let header_start: usize = 13;
+    let header_end = header_start
+        .checked_add(length)
+        .ok_or_else(|| ApiError::Invalid("intestazione non valida".into()))?;
+    if bytes.len() <= header_end {
+        return Err(ApiError::Invalid("pacchetto troncato".into()));
+    }
+    let header: TransferHeader = serde_json::from_slice(&bytes[header_start..header_end])
+        .map_err(|_| ApiError::Invalid("intestazione non leggibile".into()))?;
+    if header.format != cifra_plan::TRANSFER_FORMAT {
+        return Err(ApiError::Invalid(
+            "formato del pacchetto non riconosciuto".into(),
+        ));
+    }
+    if header.version != cifra_plan::TRANSFER_VERSION {
+        return Err(ApiError::Invalid(format!(
+            "versione del pacchetto non supportata: {}",
+            header.version
+        )));
+    }
+    let aad = format!(
+        "{}:{}:{}",
+        cifra_plan::TRANSFER_FORMAT,
+        header.key_mode,
+        header.sha256
+    )
+    .into_bytes();
+    let payload = match header.key_mode.as_str() {
+        "archive" => store.open_with_archive_key(&aad, &bytes[header_end..])?,
+        "passphrase" => {
+            if passphrase.trim().len() < 8 {
+                return Err(ApiError::Invalid(
+                    "serve la passphrase usata per esportare".into(),
+                ));
+            }
+            let salt = transfer_unhex(
+                header
+                    .salt_hex
+                    .as_deref()
+                    .ok_or_else(|| ApiError::Invalid("intestazione senza sale".into()))?,
+            )?;
+            let argon = header
+                .argon
+                .ok_or_else(|| ApiError::Invalid("intestazione senza parametri".into()))?;
+            let kek = cifra_crypto::derive_kek(passphrase.trim(), &salt, argon)
+                .map_err(|error| ApiError::Crypto(error.to_string()))?;
+            cifra_crypto::open(&kek, &aad, &bytes[header_end..])
+                .map_err(|_| ApiError::Invalid("passphrase errata per questo pacchetto".into()))?
+        }
+        other => {
+            return Err(ApiError::Invalid(format!(
+                "modalità della chiave sconosciuta: {other}"
+            )))
+        }
+    };
+    let actual = hex_digest(&cifra_crypto::sha256(&payload));
+    if actual != header.sha256 {
+        return Err(ApiError::Invalid(
+            "l'impronta del contenuto non corrisponde all'intestazione".into(),
+        ));
+    }
+    if payload.len() > TRANSFER_MAX_BYTES {
+        return Err(ApiError::Invalid(format!(
+            "il pacchetto supera il limite di {} MiB",
+            TRANSFER_MAX_BYTES / (1024 * 1024)
+        )));
+    }
+    let package: TransferPackage = serde_json::from_slice(&payload)
+        .map_err(|error| ApiError::Invalid(format!("pacchetto non leggibile: {error}")))?;
+    Ok((package, header))
+}
+
+/// Sezioni del pacchetto come le vede il piano (identificativi e nomi).
+fn transfer_sections(package: &TransferPackage) -> Vec<cifra_plan::TransferSection> {
+    let section = |key: &str,
+                   label: &str,
+                   entities: Vec<cifra_plan::TransferEntity>|
+     -> cifra_plan::TransferSection {
+        cifra_plan::TransferSection {
+            key: key.to_string(),
+            label: label.to_string(),
+            entities,
+        }
+    };
+    vec![
+        section(
+            "accounts",
+            "Conti",
+            package
+                .accounts
+                .iter()
+                .map(|account| {
+                    cifra_plan::TransferEntity::new(account.id.to_string(), &account.name)
+                })
+                .collect(),
+        ),
+        section(
+            "categories",
+            "Categorie",
+            package
+                .categories
+                .iter()
+                .map(|category| {
+                    cifra_plan::TransferEntity::new(category.id.to_string(), &category.name)
+                })
+                .collect(),
+        ),
+        section(
+            "payees",
+            "Beneficiari",
+            package
+                .payees
+                .iter()
+                .map(|payee| cifra_plan::TransferEntity::new(&payee.id, &payee.name))
+                .collect(),
+        ),
+        section(
+            "entries",
+            "Movimenti",
+            package
+                .entries
+                .iter()
+                .map(|entry| cifra_plan::TransferEntity::new(entry.id.to_string(), ""))
+                .collect(),
+        ),
+        section(
+            "securities",
+            "Strumenti",
+            package
+                .securities
+                .iter()
+                .map(|security| {
+                    cifra_plan::TransferEntity::new(security.id.to_string(), &security.name)
+                })
+                .collect(),
+        ),
+        section(
+            "lots",
+            "Lotti",
+            package
+                .lots
+                .iter()
+                .map(|lot| cifra_plan::TransferEntity::new(lot.id.to_string(), ""))
+                .collect(),
+        ),
+        section(
+            "valuations",
+            "Valutazioni",
+            package
+                .valuations
+                .iter()
+                .map(|valuation| {
+                    cifra_plan::TransferEntity::new(valuation.id.to_string(), &valuation.label)
+                })
+                .collect(),
+        ),
+        section(
+            "policies",
+            "Polizze",
+            package
+                .policies
+                .iter()
+                .map(|policy| {
+                    cifra_plan::TransferEntity::new(policy.id.to_string(), &policy.insurer)
+                })
+                .collect(),
+        ),
+    ]
+}
+
+/// Sezioni dell'archivio corrente, per il piano.
+fn transfer_archive_sections(store: &Store) -> Result<Vec<cifra_plan::TransferSection>, ApiError> {
+    let package = transfer_package(
+        store,
+        NaiveDate::from_ymd_opt(2000, 1, 1).unwrap(),
+        Currency::EUR,
+    )?;
+    Ok(transfer_sections(&package))
+}
+
+/// Costruisce l'anteprima senza toccare l'archivio.
+fn transfer_preview_dto(
+    store: &Store,
+    as_of: NaiveDate,
+    file_name: &str,
+    bytes: &[u8],
+    passphrase: &str,
+    content_base64: String,
+) -> Result<TransferPreviewDto, ApiError> {
+    let (package, header) = transfer_open(store, bytes, passphrase)?;
+    let archive_sections = transfer_archive_sections(store)?;
+    let plan = cifra_plan::plan_transfer(&transfer_sections(&package), &archive_sections);
+
+    // Riferimenti mancanti: un movimento i cui conti non entrano, o un lotto
+    // senza conto o strumento, resta fuori. Il piano lo dice **prima**.
+    let normalise = |name: &str| name.trim().to_lowercase();
+    let archive_ids = |key: &str| -> Vec<String> {
+        archive_sections
+            .iter()
+            .find(|section| section.key == key)
+            .map(|section| {
+                section
+                    .entities
+                    .iter()
+                    .map(|entity| entity.id.clone())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let archive_names = |key: &str| -> Vec<String> {
+        archive_sections
+            .iter()
+            .find(|section| section.key == key)
+            .map(|section| {
+                section
+                    .entities
+                    .iter()
+                    .map(|entity| normalise(&entity.name))
+                    .filter(|name| !name.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let account_ids = archive_ids("accounts");
+    let account_names = archive_names("accounts");
+    let mut available_accounts: std::collections::HashSet<String> =
+        account_ids.iter().cloned().collect();
+    for account in &package.accounts {
+        let name = normalise(&account.name);
+        if !account_ids.contains(&account.id.to_string()) && !account_names.contains(&name) {
+            available_accounts.insert(account.id.to_string());
+        }
+    }
+    let security_ids = archive_ids("securities");
+    let security_names = archive_names("securities");
+    let mut available_securities: std::collections::HashSet<String> =
+        security_ids.iter().cloned().collect();
+    for security in &package.securities {
+        let name = normalise(&security.name);
+        if !security_ids.contains(&security.id.to_string()) && !security_names.contains(&name) {
+            available_securities.insert(security.id.to_string());
+        }
+    }
+    let orphan_entries = package
+        .entries
+        .iter()
+        .filter(|entry| {
+            entry
+                .postings
+                .iter()
+                .any(|posting| !available_accounts.contains(&posting.account_id.to_string()))
+        })
+        .count() as u32;
+    let orphan_lots = package
+        .lots
+        .iter()
+        .filter(|lot| {
+            !available_accounts.contains(&lot.account_id.to_string())
+                || !available_securities.contains(&lot.security_id.to_string())
+        })
+        .count() as u32;
+
+    let mut warnings = plan.warnings.clone();
+    if orphan_entries > 0 {
+        warnings.push(format!(
+            "Movimenti: {orphan_entries} citano conti che non entrano (già presenti con altro identificativo o assenti). Restano fuori."
+        ));
+    }
+    if orphan_lots > 0 {
+        warnings.push(format!(
+            "Lotti: {orphan_lots} citano conti o strumenti che non entrano. Restano fuori."
+        ));
+    }
+    let mut sections = Vec::with_capacity(plan.sections.len());
+    let mut total_new = 0_u32;
+    for section in &plan.sections {
+        let orphan = match section.key.as_str() {
+            "entries" => orphan_entries.min(section.new),
+            "lots" => orphan_lots.min(section.new),
+            _ => 0,
+        };
+        total_new += section.new - orphan;
+        sections.push(TransferSectionDto {
+            key: section.key.clone(),
+            label: section.label.clone(),
+            total: section.total,
+            new: section.new - orphan,
+            existing: section.existing,
+            by_name: section.by_name,
+            orphan,
+        });
+    }
+
+    Ok(TransferPreviewDto {
+        as_of: format_date(as_of),
+        file_name: file_name.to_string(),
+        key_mode: header.key_mode,
+        created_at: header.created_at,
+        sha256: header.sha256,
+        sections,
+        total: plan.total,
+        new: total_new,
+        existing: plan.existing,
+        conflicts: plan.conflicts,
+        warnings,
+        empty: plan.empty,
+        content_base64,
+    })
+}
+
 /// ARC-2 — Cassaforte documenti: documenti, scadenze e collegamenti.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct VaultRequest {
@@ -9405,6 +10082,415 @@ impl Api {
             sha256: document.sha256,
             content_base64: base64::encode(&content),
         })
+    }
+
+    /// ARC-3 — Esporta e importa: conteggi dell'archivio e registro delle
+    /// esportazioni.
+    pub fn transfer(&self, request: &TransferRequest) -> Result<TransferDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        Ok(TransferDto {
+            as_of: format_date(as_of),
+            base: self.base.code().to_string(),
+            archive: transfer_counts(&transfer_package(&self.store, as_of, self.base)?),
+            exports: self.transfer_exports()?,
+            rule: cifra_plan::TRANSFER_RULE.to_string(),
+            max_bytes: TRANSFER_MAX_BYTES as i64,
+            missing: vec![
+                "impostazioni e preferenze dell'app".into(),
+                "prezzi di mercato e cambi scaricati".into(),
+                "allegati della cassaforte documenti".into(),
+                "cronologia delle modifiche".into(),
+                "password dell'archivio e chiave dell'archivio".into(),
+            ],
+        })
+    }
+
+    /// Registro delle esportazioni, dalla più recente.
+    fn transfer_exports(&self) -> Result<Vec<ExportJobDto>, ApiError> {
+        Ok(self
+            .store
+            .export_jobs()?
+            .into_iter()
+            .map(|job| ExportJobDto {
+                id: job.id.to_string(),
+                created_at: job.created_at.format("%d/%m/%Y").to_string(),
+                key_mode: job.key_mode,
+                file_name: job.file_name,
+                size_bytes: job.size_bytes as i64,
+                sha256: job.sha256,
+                counts: serde_json::from_str(&job.counts_json).unwrap_or_default(),
+            })
+            .collect())
+    }
+
+    /// ARC-3 — produce il pacchetto sigillato e lo registra.
+    pub fn transfer_export(
+        &mut self,
+        request: &TransferExportRequest,
+    ) -> Result<ExportArchiveDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let key_mode = match request.key_mode.trim() {
+            "" | "archive" => "archive",
+            "passphrase" => "passphrase",
+            other => {
+                return Err(ApiError::Invalid(format!(
+                    "modalità della chiave sconosciuta: {other}"
+                )))
+            }
+        };
+        let file_name = transfer_file_name(&request.file_name);
+        let package = transfer_package(&self.store, as_of, self.base)?;
+        let (bytes, header) = transfer_seal(&self.store, &package, key_mode, &request.passphrase)?;
+        let job = cifra_store::ExportJob {
+            id: uuid::Uuid::now_v7(),
+            created_at: as_of,
+            key_mode: key_mode.to_string(),
+            file_name: file_name.clone(),
+            size_bytes: bytes.len() as u64,
+            sha256: header.sha256.clone(),
+            counts_json: serde_json::to_string(&header.counts)
+                .map_err(|error| ApiError::Invalid(error.to_string()))?,
+        };
+        self.snapshot_command(|api| {
+            api.store.record_export(&job)?;
+            Ok(())
+        })?;
+        Ok(ExportArchiveDto {
+            file_name,
+            key_mode: key_mode.to_string(),
+            created_at: header.created_at,
+            size_bytes: bytes.len() as i64,
+            sha256: header.sha256,
+            content_base64: base64::encode(&bytes),
+            counts: header.counts,
+        })
+    }
+
+    /// ARC-3 — anteprima: contenuto del pacchetto ed effetti sull'archivio,
+    /// senza scrivere nulla.
+    pub fn transfer_preview(
+        &self,
+        request: &TransferFileRequest,
+    ) -> Result<TransferPreviewDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let bytes = transfer_bytes(&request.content_base64)?;
+        transfer_preview_dto(
+            &self.store,
+            as_of,
+            "pacchetto",
+            &bytes,
+            &request.passphrase,
+            request.content_base64.clone(),
+        )
+    }
+
+    /// ARC-3 — applica l'importazione: solo aggiunte, un solo passo di undo.
+    pub fn transfer_import(
+        &mut self,
+        request: &TransferFileRequest,
+    ) -> Result<TransferImportDto, ApiError> {
+        let as_of = parse_date(&request.as_of)?;
+        let bytes = transfer_bytes(&request.content_base64)?;
+        let preview = transfer_preview_dto(
+            &self.store,
+            as_of,
+            "pacchetto",
+            &bytes,
+            &request.passphrase,
+            request.content_base64.clone(),
+        )?;
+        let (package, _header) = transfer_open(&self.store, &bytes, &request.passphrase)?;
+        let (applied, skipped, total_applied) =
+            self.snapshot_command(|api| api.transfer_import_inner(package))?;
+        Ok(TransferImportDto {
+            as_of: format_date(as_of),
+            applied,
+            skipped,
+            total_applied,
+            plan: preview,
+            archive: transfer_counts(&transfer_package(&self.store, as_of, self.base)?),
+            exports: self.transfer_exports()?,
+        })
+    }
+
+    fn transfer_import_inner(
+        &mut self,
+        package: TransferPackage,
+    ) -> Result<(Vec<TransferCountDto>, Vec<TransferCountDto>, u32), ApiError> {
+        let normalise = |name: &str| name.trim().to_lowercase();
+        let mut applied = Vec::new();
+        let mut skipped = Vec::new();
+
+        // Beneficiari: identificativo o nome già presenti = resta l'esistente.
+        let existing_payees = self.store.payees()?;
+        let payee_ids: std::collections::HashSet<String> = existing_payees
+            .iter()
+            .map(|(id, _)| id.to_string())
+            .collect();
+        let payee_names: std::collections::HashSet<String> = existing_payees
+            .iter()
+            .map(|(_, name)| normalise(name))
+            .collect();
+        let mut payee_new = 0_u32;
+        for payee in &package.payees {
+            if payee_ids.contains(&payee.id) || payee_names.contains(&normalise(&payee.name)) {
+                continue;
+            }
+            let id = uuid::Uuid::parse_str(&payee.id).map_err(|_| {
+                ApiError::Invalid("identificativo del beneficiario non valido".into())
+            })?;
+            self.store
+                .insert_payee(cifra_domain::PayeeId(id), &payee.name)?;
+            payee_new += 1;
+        }
+        applied.push(TransferCountDto {
+            key: "payees".into(),
+            label: "Beneficiari".into(),
+            count: payee_new,
+        });
+        skipped.push(TransferCountDto {
+            key: "payees".into(),
+            label: "Beneficiari".into(),
+            count: package.payees.len() as u32 - payee_new,
+        });
+
+        // Categorie: prima quelle senza genitore, poi le figlie.
+        let existing_categories = self.store.categories()?;
+        let category_ids: std::collections::HashSet<String> = existing_categories
+            .iter()
+            .map(|category| category.id.to_string())
+            .collect();
+        let category_names: std::collections::HashSet<String> = existing_categories
+            .iter()
+            .map(|category| normalise(&category.name))
+            .collect();
+        let mut category_new = 0_u32;
+        let mut pending: Vec<&Category> = package.categories.iter().collect();
+        pending.sort_by_key(|category| category.parent_id.is_some());
+        for category in pending {
+            if category_ids.contains(&category.id.to_string())
+                || category_names.contains(&normalise(&category.name))
+            {
+                continue;
+            }
+            self.store.insert_category(category)?;
+            category_new += 1;
+        }
+        applied.push(TransferCountDto {
+            key: "categories".into(),
+            label: "Categorie".into(),
+            count: category_new,
+        });
+        skipped.push(TransferCountDto {
+            key: "categories".into(),
+            label: "Categorie".into(),
+            count: package.categories.len() as u32 - category_new,
+        });
+
+        // Conti: prima quelli senza genitore, poi quelli che lo citano.
+        let existing_accounts = self.store.accounts()?;
+        let account_ids: std::collections::HashSet<String> = existing_accounts
+            .iter()
+            .map(|account| account.id.to_string())
+            .collect();
+        let account_names: std::collections::HashSet<String> = existing_accounts
+            .iter()
+            .map(|account| normalise(&account.name))
+            .collect();
+        let mut imported_accounts: std::collections::HashSet<String> =
+            std::collections::HashSet::new();
+        let mut account_new = 0_u32;
+        let mut pending: Vec<&Account> = package.accounts.iter().collect();
+        pending.sort_by_key(|account| account.parent_id.is_some());
+        for account in pending {
+            if account_ids.contains(&account.id.to_string())
+                || account_names.contains(&normalise(&account.name))
+            {
+                continue;
+            }
+            self.store.insert_account(account)?;
+            imported_accounts.insert(account.id.to_string());
+            account_new += 1;
+        }
+        applied.push(TransferCountDto {
+            key: "accounts".into(),
+            label: "Conti".into(),
+            count: account_new,
+        });
+        skipped.push(TransferCountDto {
+            key: "accounts".into(),
+            label: "Conti".into(),
+            count: package.accounts.len() as u32 - account_new,
+        });
+
+        // Movimenti: entrano solo quelli i cui conti esistono (in archivio o
+        // appena importati) e che non sono già presenti.
+        let mut available_accounts = account_ids.clone();
+        available_accounts.extend(imported_accounts);
+        let existing_entries: std::collections::HashSet<String> = self
+            .store
+            .entries(&cifra_store::EntryFilter {
+                period: None,
+                account_id: None,
+                category_id: None,
+                payee_id: None,
+                status: None,
+                search: None,
+                limit: None,
+                offset: None,
+            })?
+            .into_iter()
+            .map(|entry| entry.id.to_string())
+            .collect();
+        let mut entry_new = 0_u32;
+        for entry in &package.entries {
+            if existing_entries.contains(&entry.id.to_string()) {
+                continue;
+            }
+            let missing_account = entry
+                .postings
+                .iter()
+                .any(|posting| !available_accounts.contains(&posting.account_id.to_string()));
+            if missing_account {
+                continue;
+            }
+            self.store.insert_entry(entry)?;
+            entry_new += 1;
+        }
+        applied.push(TransferCountDto {
+            key: "entries".into(),
+            label: "Movimenti".into(),
+            count: entry_new,
+        });
+        skipped.push(TransferCountDto {
+            key: "entries".into(),
+            label: "Movimenti".into(),
+            count: package.entries.len() as u32 - entry_new,
+        });
+
+        // Strumenti e lotti.
+        let existing_securities: std::collections::HashSet<String> = self
+            .store
+            .securities()?
+            .iter()
+            .map(|security| security.id.to_string())
+            .collect();
+        let security_names: std::collections::HashSet<String> = self
+            .store
+            .securities()?
+            .iter()
+            .map(|security| normalise(&security.name))
+            .collect();
+        let mut security_new = 0_u32;
+        let mut imported_securities: std::collections::HashSet<String> =
+            std::collections::HashSet::new();
+        for security in &package.securities {
+            if existing_securities.contains(&security.id.to_string())
+                || security_names.contains(&normalise(&security.name))
+            {
+                continue;
+            }
+            self.store.insert_security(security)?;
+            imported_securities.insert(security.id.to_string());
+            security_new += 1;
+        }
+        let mut available_securities = existing_securities.clone();
+        available_securities.extend(imported_securities);
+        applied.push(TransferCountDto {
+            key: "securities".into(),
+            label: "Strumenti".into(),
+            count: security_new,
+        });
+        skipped.push(TransferCountDto {
+            key: "securities".into(),
+            label: "Strumenti".into(),
+            count: package.securities.len() as u32 - security_new,
+        });
+
+        let existing_lots: std::collections::HashSet<String> = self
+            .store
+            .lots(None)?
+            .iter()
+            .map(|lot| lot.id.to_string())
+            .collect();
+        let mut lot_new = 0_u32;
+        for lot in &package.lots {
+            if existing_lots.contains(&lot.id.to_string()) {
+                continue;
+            }
+            if !available_accounts.contains(&lot.account_id.to_string())
+                || !available_securities.contains(&lot.security_id.to_string())
+            {
+                continue;
+            }
+            self.store.insert_lot(lot)?;
+            lot_new += 1;
+        }
+        applied.push(TransferCountDto {
+            key: "lots".into(),
+            label: "Lotti".into(),
+            count: lot_new,
+        });
+        skipped.push(TransferCountDto {
+            key: "lots".into(),
+            label: "Lotti".into(),
+            count: package.lots.len() as u32 - lot_new,
+        });
+
+        // Valutazioni del patrimonio.
+        let existing_valuations: std::collections::HashSet<String> = self
+            .store
+            .valuations()?
+            .iter()
+            .map(|valuation| valuation.id.to_string())
+            .collect();
+        let mut valuation_new = 0_u32;
+        for valuation in &package.valuations {
+            if existing_valuations.contains(&valuation.id.to_string()) {
+                continue;
+            }
+            self.store.insert_valuation(valuation)?;
+            valuation_new += 1;
+        }
+        applied.push(TransferCountDto {
+            key: "valuations".into(),
+            label: "Valutazioni".into(),
+            count: valuation_new,
+        });
+        skipped.push(TransferCountDto {
+            key: "valuations".into(),
+            label: "Valutazioni".into(),
+            count: package.valuations.len() as u32 - valuation_new,
+        });
+
+        // Polizze assicurative.
+        let existing_policies: std::collections::HashSet<String> = self
+            .store
+            .policies()?
+            .iter()
+            .map(|policy| policy.id.to_string())
+            .collect();
+        let mut policy_new = 0_u32;
+        for policy in &package.policies {
+            if existing_policies.contains(&policy.id.to_string()) {
+                continue;
+            }
+            self.store.upsert_policy(policy)?;
+            policy_new += 1;
+        }
+        applied.push(TransferCountDto {
+            key: "policies".into(),
+            label: "Polizze".into(),
+            count: policy_new,
+        });
+        skipped.push(TransferCountDto {
+            key: "policies".into(),
+            label: "Polizze".into(),
+            count: package.policies.len() as u32 - policy_new,
+        });
+
+        let total = applied.iter().map(|count| count.count).sum();
+        Ok((applied, skipped, total))
     }
 
     /// FIS-1 — Quadro fiscale dell'anno: basi dichiarate e imposte soltanto se
@@ -19538,6 +20624,10 @@ pub fn bundle_for(api: &Api, as_of: NaiveDate) -> Result<DemoBundle, ApiError> {
         generated_on: format_date(as_of),
     })
 }
+
+#[cfg(test)]
+#[cfg(test)]
+mod transfer_tests;
 
 #[cfg(test)]
 mod tests {

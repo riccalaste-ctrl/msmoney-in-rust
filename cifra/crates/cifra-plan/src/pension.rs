@@ -736,8 +736,12 @@ mod tests {
                 let rebuilt = rate.to_decimal() * years;
                 let diff = (rebuilt - holding.growth.to_decimal()).abs();
                 // Il tasso è arrotondato al centesimo: l'errore su
-                // tasso × anni è al massimo 0,005 € per anno.
-                let bound = years * Decimal::new(5, 3);
+                // tasso × anni è al massimo 0,005 € per anno. Il margine di
+                // 1e-18 copre il caso di pareggio esatto (…)5, dove la
+                // divisione a 28 cifre cade appena sopra la metà e half-even
+                // arrotonda per eccesso: senza margine il confronto falliva
+                // per 1e-25, non per un errore del motore.
+                let bound = years * Decimal::new(5, 3) + Decimal::new(1, 18);
                 prop_assert!(diff <= bound, "tasso × anni = {rebuilt}");
             }
             prop_assert_eq!(report.totals.growth.minor(), holding.growth.minor());
