@@ -100,6 +100,14 @@ export interface Budget {
   spent_minor: number;
 }
 
+/** Tutto il mese in una sola risposta: un solo viaggio webview ↔ Rust. */
+export interface MonthView {
+  transactions: Tx[];
+  summary: Summary;
+  categories: Category[];
+  budgets: Budget[];
+}
+
 export function vaultStatus(): Promise<VaultStatus> {
   return invoke<VaultStatus>("vault_status");
 }
@@ -140,10 +148,6 @@ export function accountDelete(id: string): Promise<void> {
   return invoke<void>("ledger_account_delete", { id });
 }
 
-export function categories(from: string, to: string): Promise<Category[]> {
-  return invoke<Category[]>("ledger_categories", { from, to });
-}
-
 export function categoryAdd(name: string, kind: "expense" | "income"): Promise<void> {
   return invoke<void>("ledger_category_add", { name, kind });
 }
@@ -152,18 +156,23 @@ export function categoryDelete(id: string): Promise<void> {
   return invoke<void>("ledger_category_delete", { id });
 }
 
-export function transactions(
+export function month(
   from: string,
   to: string,
   search?: string,
   accountId?: string,
-): Promise<Tx[]> {
-  return invoke<Tx[]>("ledger_transactions", {
+): Promise<MonthView> {
+  return invoke<MonthView>("ledger_month", {
     from,
     to,
     search: search?.trim() ? search : null,
     accountId: accountId ?? null,
   });
+}
+
+/** Cerca in tutto l'archivio, non solo nel mese aperto. */
+export function searchTransactions(query: string, accountId?: string): Promise<Tx[]> {
+  return invoke<Tx[]>("ledger_search", { query, accountId: accountId || null });
 }
 
 export function transactionAdd(input: TxInput): Promise<void> {
@@ -178,16 +187,12 @@ export function transactionDelete(id: string): Promise<void> {
   return invoke<void>("ledger_transaction_delete", { id });
 }
 
-export function summary(from: string, to: string): Promise<Summary> {
-  return invoke<Summary>("ledger_summary", { from, to });
+export function transactionImport(inputs: TxInput[]): Promise<number> {
+  return invoke<number>("ledger_transaction_import", { inputs });
 }
 
 export function trend(months: number): Promise<TrendPoint[]> {
   return invoke<TrendPoint[]>("ledger_trend", { months });
-}
-
-export function budgets(month: string): Promise<Budget[]> {
-  return invoke<Budget[]>("ledger_budgets", { month });
 }
 
 export function budgetSet(categoryId: string, month: string, amountMinor: number): Promise<void> {

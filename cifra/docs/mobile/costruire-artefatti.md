@@ -42,7 +42,7 @@ JDK 21 che il wrapper Gradle non usa in questa configurazione.
 Tutti i comandi partono dalla radice del repository `cifra/`.
 
 ```bash
-cargo test -p cifra-mobile-core            # 25 test del nucleo (19 unitari + 6 di integrazione)
+cargo test -p cifra-mobile-core            # 28 test del nucleo (22 unitari + 6 di integrazione)
 cargo check --workspace                    # tutti i crate, app mobile inclusa
 bun --cwd apps/cifra-mobile run build      # tipi + build di produzione
 ```

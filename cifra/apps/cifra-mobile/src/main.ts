@@ -60,6 +60,13 @@ let summary: api.Summary = { income_minor: 0, expense_minor: 0, net_minor: 0, ca
 let trend: api.TrendPoint[] = [];
 let budgets: api.Budget[] = [];
 let queue: api.QueueView = { events: [], issues: [] };
+let searchResults: api.Tx[] = [];
+let accountFilter = "";
+let visible = 80;
+let busy = false;
+let loading = false;
+let scrollTopNext = false;
+let searchTimer: number | undefined;
 
 let draft: Draft | null = null;
 let formReturn: Screen = "home";
@@ -68,6 +75,7 @@ let catKind: "expense" | "income" = "expense";
 let renameId: string | null = null;
 let importText = "";
 let importRows: ImportRow[] = [];
+const scrollMemory = new Map<Screen, number>();
 
 /* ---------- formattazione ---------- */
 
@@ -140,6 +148,9 @@ function dayLabel(value: string): string {
   if (value === iso) return "Ieri";
   const date = new Date(`${value}T12:00:00`);
   if (Number.isNaN(date.getTime())) return value;
+  if (date.getFullYear() !== new Date().getFullYear()) {
+    return date.toLocaleDateString("it-IT", { day: "2-digit", month: "short", year: "numeric" });
+  }
   return date.toLocaleDateString("it-IT", { weekday: "short", day: "2-digit", month: "short" });
 }
 
@@ -157,47 +168,69 @@ function messageHtml(): string {
 
 /* ---------- dati ---------- */
 
-async function refreshAll(): Promise<void> {
+function applyMonth(view: api.MonthView): void {
+  txs = view.transactions;
+  summary = view.summary;
+  categories = view.categories;
+  budgets = view.budgets;
+}
+
+/// Un solo giro di chiamate per il mese: conti, registro, riepilogo, categorie,
+/// budget e trend arrivano insieme. La ricerca parte in parallelo, se attiva.
+async function loadMonth(): Promise<void> {
   if (!status?.unlocked) {
     accounts = [];
     categories = [];
     txs = [];
     budgets = [];
+    searchResults = [];
     return;
   }
+  if (accountFilter && accounts.length > 0 && !accounts.some((entry) => entry.id === accountFilter)) {
+    accountFilter = "";
+  }
   const { from, to } = monthBounds(month);
-  const [nextAccounts, nextCategories, nextTxs, nextSummary, nextTrend, nextBudgets, nextQueue] =
-    await Promise.all([
-      api.accounts(),
-      api.categories(from, to),
-      api.transactions(from, to, search),
-      api.summary(from, to),
-      api.trend(6),
-      api.budgets(month),
-      api.pendingEvents(),
-    ]);
+  const query = search.trim();
+  const [nextAccounts, view, nextTrend, nextQueue, found] = await Promise.all([
+    api.accounts(),
+    api.month(from, to, undefined, accountFilter || undefined),
+    api.trend(6),
+    api.pendingEvents(),
+    query ? api.searchTransactions(query, accountFilter || undefined) : Promise.resolve([]),
+  ]);
   accounts = nextAccounts;
-  categories = nextCategories;
-  txs = nextTxs;
-  summary = nextSummary;
+  applyMonth(view);
   trend = nextTrend;
-  budgets = nextBudgets;
   queue = nextQueue;
+  searchResults = found;
 }
 
-async function refreshTransactions(): Promise<void> {
-  if (!status?.unlocked) return;
-  const { from, to } = monthBounds(month);
-  txs = await api.transactions(from, to, search);
+function currentTxs(): api.Tx[] {
+  return search.trim() ? searchResults : txs;
 }
 
-async function run(task: () => Promise<void>): Promise<void> {
+function textOf(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
+async function run(task: () => Promise<void>, full = false): Promise<void> {
+  if (busy) return;
+  busy = true;
   try {
     await task();
-    render();
+    if (full || !status?.unlocked) {
+      render();
+      if (scrollTopNext) window.scrollTo(0, 0);
+    } else {
+      renderView();
+    }
   } catch (cause) {
-    message = { kind: "err", text: cause instanceof Error ? cause.message : String(cause) };
-    render();
+    message = { kind: "err", text: textOf(cause) };
+    if (full || !status?.unlocked) render();
+    else renderView();
+  } finally {
+    scrollTopNext = false;
+    busy = false;
   }
 }
 
@@ -407,28 +440,66 @@ function txList(items: api.Tx[]): string {
   return `<div class="tx-list">${items.map(txRow).join("")}</div>`;
 }
 
-function registerScreen(): string {
-  const groups = new Map<string, api.Tx[]>();
-  for (const tx of txs) {
-    const bucket = groups.get(tx.date) ?? [];
-    bucket.push(tx);
-    groups.set(tx.date, bucket);
-  }
-  const body =
-    groups.size === 0
-      ? `<p class="empty">Nessun movimento in ${esc(monthLabel(month))}.</p>`
-      : [...groups.entries()]
-          .map(
-            ([date, items]) => `
-        <div class="day">
-          <div class="day-head"><span>${esc(dayLabel(date))}</span><span class="meta">${items.length} ${
-            items.length === 1 ? "voce" : "voci"
-          }</span></div>
-          <div class="tx-list">${items.map(txRow).join("")}</div>
-        </div>`,
-          )
-          .join("");
+function accountFilterBar(): string {
+  if (accounts.length < 2) return "";
+  return `<label class="filter">Conto
+    <select data-account-filter>
+      <option value="">Tutti i conti</option>
+      ${accounts
+        .map(
+          (account) =>
+            `<option value="${esc(account.id)}" ${
+              account.id === accountFilter ? "selected" : ""
+            }>${esc(account.name)}</option>`,
+        )
+        .join("")}
+    </select>
+  </label>`;
+}
 
+function registerBody(): string {
+  const items = currentTxs();
+  const shown = search.trim() ? items : items.slice(0, visible);
+  let body: string;
+  if (shown.length === 0) {
+    body = search.trim()
+      ? `<p class="empty">Nessun risultato per “${esc(search)}”.</p>`
+      : `<p class="empty">Nessun movimento in ${esc(monthLabel(month))}.</p>`;
+  } else {
+    const groups = new Map<string, api.Tx[]>();
+    for (const tx of shown) {
+      const bucket = groups.get(tx.date) ?? [];
+      bucket.push(tx);
+      groups.set(tx.date, bucket);
+    }
+    body = [...groups.entries()]
+      .map(
+        ([date, rows]) => `
+        <div class="day">
+          <div class="day-head"><span>${esc(dayLabel(date))}</span><span class="meta">${rows.length} ${
+            rows.length === 1 ? "voce" : "voci"
+          }</span></div>
+          <div class="tx-list">${rows.map(txRow).join("")}</div>
+        </div>`,
+      )
+      .join("");
+  }
+  const note = search.trim()
+    ? `<p class="hint">Ricerca in tutto l'archivio: ${items.length} ${
+        items.length === 1 ? "risultato" : "risultati"
+      }.</p>`
+    : "";
+  const more =
+    !search.trim() && items.length > shown.length
+      ? `<button class="ghost wide" data-act="more-tx">Mostra altri ${Math.min(
+          80,
+          items.length - shown.length,
+        )}</button>`
+      : "";
+  return `${note}${body}${more}`;
+}
+
+function registerScreen(): string {
   return `
     <section class="card">
       <div class="month-bar">
@@ -436,18 +507,49 @@ function registerScreen(): string {
         <span>${esc(monthLabel(month))}</span>
         <button class="icon" data-act="month" data-delta="1" aria-label="Mese successivo">›</button>
       </div>
-      <input class="search" type="search" placeholder="Cerca esercente o nota" value="${esc(
+      <input class="search" type="search" placeholder="Cerca in tutti i mesi" value="${esc(
         search,
       )}" data-search />
+      ${accountFilterBar()}
       <div class="totals">
         <span class="pos">+${fmt(summary.income_minor)}</span>
         <span class="neg">−${fmt(summary.expense_minor)}</span>
       </div>
     </section>
-    ${body}`;
+    <div id="register-body">${registerBody()}</div>`;
+}
+
+function refreshRegisterBody(): void {
+  const body = document.getElementById("register-body");
+  if (!body) {
+    renderView();
+    return;
+  }
+  body.innerHTML = registerBody();
+}
+
+/// La ricerca aggiorna solo l'elenco: il campo resta a fuoco e la pagina non salta.
+async function refreshSearchView(): Promise<void> {
+  if (!status?.unlocked) return;
+  try {
+    searchResults = search.trim()
+      ? await api.searchTransactions(search.trim(), accountFilter || undefined)
+      : [];
+    message = null;
+  } catch (cause) {
+    message = { kind: "err", text: textOf(cause) };
+  }
+  refreshRegisterBody();
+  updateFlash();
 }
 
 /* ---------- form movimento ---------- */
+
+function defaultAccountId(): string {
+  const saved = localStorage.getItem("cifra.account");
+  if (saved && accounts.some((account) => account.id === saved)) return saved;
+  return accounts[0]?.id ?? "";
+}
 
 function newDraft(kind: FormKind = "expense"): Draft {
   return {
@@ -456,7 +558,7 @@ function newDraft(kind: FormKind = "expense"): Draft {
     queueId: null,
     kind,
     amount: "",
-    accountId: accounts[0]?.id ?? "",
+    accountId: defaultAccountId(),
     categoryId: "",
     date: todayIso(),
     merchant: "",
@@ -483,6 +585,26 @@ function draftFromTx(tx: api.Tx): Draft {
 
 function amountValue(value: string): string {
   return value.replace(/"/g, "&quot;");
+}
+
+/// Copia nel draft i valori già digitati prima di ridisegnare il modulo.
+/// Senza questo, cambiare tipo di movimento cancella importo e nota.
+function syncDraftFromForm(): void {
+  if (!draft) return;
+  const form = app.querySelector<HTMLFormElement>('[data-form="tx"]');
+  if (!form) return;
+  const data = new FormData(form);
+  const text = (name: string): string | null => {
+    const value = data.get(name);
+    return typeof value === "string" ? value : null;
+  };
+  draft.amount = text("amount") ?? draft.amount;
+  draft.accountId = text("account") ?? draft.accountId;
+  draft.categoryId = text("category") ?? draft.categoryId;
+  draft.date = text("date") ?? draft.date;
+  draft.merchant = text("merchant") ?? draft.merchant;
+  draft.memo = text("memo") ?? draft.memo;
+  draft.transferId = text("transfer") ?? draft.transferId;
 }
 
 function formScreen(): string {
@@ -867,8 +989,9 @@ function parseImport(text: string): ImportRow[] {
   return rows;
 }
 
-function importScreen(): string {
-  const preview = importRows
+function importPreviewHtml(): string {
+  if (importRows.length === 0) return "";
+  const rows = importRows
     .slice(0, 8)
     .map(
       (row) => `<li>
@@ -878,6 +1001,26 @@ function importScreen(): string {
       </li>`,
     )
     .join("");
+  const rest =
+    importRows.length > 8 ? `<li class="meta">… e altre ${importRows.length - 8} righe</li>` : "";
+  return `<ul class="preview">${rows}${rest}</ul>`;
+}
+
+/// Aggiorna solo l'anteprima: l'area di testo non perde il cursore.
+function updateImportPreview(): void {
+  const preview = document.getElementById("import-preview");
+  if (preview) preview.innerHTML = importPreviewHtml();
+  const button = document.getElementById("import-button") as HTMLButtonElement | null;
+  if (button) {
+    button.textContent = importRows.length
+      ? `Importa ${importRows.length} movimenti`
+      : "Importa";
+    button.disabled = importRows.length === 0 || accounts.length === 0 || busy;
+  }
+}
+
+function importScreen(): string {
+  const account = accounts.find((entry) => entry.id === defaultAccountId()) ?? accounts[0];
   return `
     <section class="card">
       <h1>Importa estratto conto</h1>
@@ -888,19 +1031,59 @@ function importScreen(): string {
           importText,
         )}</textarea>
       </label>
-      ${importRows.length > 0 ? `<ul class="preview">${preview}</ul>` : ""}
-      <button data-act="import-commit" ${
+      <div id="import-preview">${importPreviewHtml()}</div>
+      <button id="import-button" data-act="import-commit" ${
         importRows.length === 0 || accounts.length === 0 ? "disabled" : ""
-      }>Importa ${importRows.length} movimenti</button>
+      }>${importRows.length ? `Importa ${importRows.length} movimenti` : "Importa"}</button>
       ${
         accounts.length === 0
           ? `<p class="hint">Aggiungi prima un conto: le righe vanno su quello principale.</p>`
-          : `<p class="hint">Le righe finiscono nel conto "${esc(accounts[0].name)}". Le spese prendono la categoria "Altro" se esiste.</p>`
+          : `<p class="hint">Le righe finiscono nel conto "${esc(account?.name ?? "")}". Le spese prendono la categoria "Altro" se esiste.</p>`
       }
     </section>`;
 }
 
 /* ---------- rendering ---------- */
+
+function skeletonScreen(): string {
+  const rows = Array.from({ length: 5 }, () => `<div class="sk row"></div>`).join("");
+  return `
+    <section class="card skeleton" aria-hidden="true">
+      <div class="sk w40"></div>
+      <div class="sk hero"></div>
+      <div class="sk w70"></div>
+    </section>
+    <section class="card skeleton" aria-hidden="true">${rows}</section>`;
+}
+
+function screenBody(): string {
+  if (loading) return skeletonScreen();
+  switch (screen) {
+    case "form":
+      return formScreen();
+    case "register":
+      return registerScreen();
+    case "accounts":
+      return accountsScreen();
+    case "categories":
+      return categoriesScreen();
+    case "reports":
+      return reportsScreen();
+    case "more":
+      return moreScreen();
+    case "queue":
+      return queueScreen();
+    case "import":
+      return importScreen();
+    default:
+      return homeScreen();
+  }
+}
+
+function updateFlash(): void {
+  const flash = document.getElementById("flash");
+  if (flash) flash.innerHTML = messageHtml();
+}
 
 function render(): void {
   if (recovery) {
@@ -915,48 +1098,53 @@ function render(): void {
     app.innerHTML = gateScreen();
     return;
   }
-  const body =
-    screen === "form"
-      ? formScreen()
-      : screen === "register"
-        ? registerScreen()
-        : screen === "accounts"
-          ? accountsScreen()
-          : screen === "categories"
-            ? categoriesScreen()
-            : screen === "reports"
-              ? reportsScreen()
-              : screen === "more"
-                ? moreScreen()
-                : screen === "queue"
-                  ? queueScreen()
-                  : screen === "import"
-                    ? importScreen()
-                    : homeScreen();
   app.innerHTML = `
     <div class="shell">
       <main class="page">
         ${header()}
-        ${messageHtml()}
-        ${body}
+        <div id="flash">${messageHtml()}</div>
+        <div id="view">${screenBody()}</div>
       </main>
       ${navBar()}
     </div>`;
 }
 
+/// Ridisegna solo il contenuto della schermata: testata, navigazione e
+/// posizione di scorrimento restano dove sono.
+function renderView(): void {
+  if (recovery || !status?.unlocked) {
+    render();
+    return;
+  }
+  const view = document.getElementById("view");
+  if (!view) {
+    render();
+    return;
+  }
+  const y = window.scrollY;
+  view.innerHTML = screenBody();
+  updateFlash();
+  requestAnimationFrame(() => window.scrollTo(0, y));
+}
+
 function go(next: Screen): void {
+  scrollMemory.set(screen, window.scrollY);
   screen = next;
   message = null;
   render();
+  const y = scrollMemory.get(next) ?? 0;
+  requestAnimationFrame(() => window.scrollTo(0, y));
 }
 
 function openNew(kind: FormKind = "expense"): void {
+  scrollMemory.set(screen, window.scrollY);
   formReturn = screen;
   draft = newDraft(kind);
   formError = "";
   screen = "form";
   message = null;
   render();
+  window.scrollTo(0, 0);
 }
 
 /* ---------- azioni ---------- */
@@ -965,6 +1153,7 @@ app.addEventListener("click", (event) => {
   const target = (event.target as HTMLElement).closest<HTMLElement>("[data-act]");
   if (!target) return;
   const act = target.dataset.act;
+  if (busy) return;
 
   if (act === "nav") {
     const next = target.dataset.screen as Screen | undefined;
@@ -997,44 +1186,70 @@ app.addEventListener("click", (event) => {
       recovery = null;
       draft = null;
       screen = "home";
+      accounts = [];
+      categories = [];
+      txs = [];
+      search = "";
+      accountFilter = "";
+      searchResults = [];
+      budgets = [];
+      queue = { events: [], issues: [] };
+      loading = false;
       message = null;
-    });
+      window.scrollTo(0, 0);
+    }, true);
     return;
   }
 
   if (act === "recovery-done") {
     recovery = null;
     screen = "home";
+    loading = true;
     render();
+    void run(async () => {
+      await loadMonth();
+      loading = false;
+      succeed("Archivio pronto.");
+    }, true);
     return;
   }
 
   if (act === "month") {
     const delta = Number(target.dataset.delta ?? 0);
     month = shiftMonth(month, delta);
+    visible = 80;
     void run(async () => {
-      await refreshAll();
+      await loadMonth();
       message = null;
     });
     return;
   }
 
+  if (act === "more-tx") {
+    visible += 80;
+    refreshRegisterBody();
+    return;
+  }
+
   if (act === "edit") {
     const id = target.dataset.id ?? "";
-    const tx = txs.find((entry) => entry.id === id);
+    const tx = currentTxs().find((entry) => entry.id === id);
     if (!tx) return;
+    scrollMemory.set(screen, window.scrollY);
     formReturn = screen;
     draft = draftFromTx(tx);
     formError = "";
     screen = "form";
     message = null;
     render();
+    window.scrollTo(0, 0);
     return;
   }
 
   if (act === "kind" && draft) {
     const kind = target.dataset.kind as FormKind | undefined;
     if (!kind) return;
+    syncDraftFromForm();
     const current = draft;
     current.kind = kind;
     current.categoryId = "";
@@ -1042,7 +1257,7 @@ app.addEventListener("click", (event) => {
       current.transferId =
         accounts.find((account) => account.id !== current.accountId)?.id ?? "";
     }
-    render();
+    renderView();
     return;
   }
 
@@ -1053,21 +1268,22 @@ app.addEventListener("click", (event) => {
       await api.transactionDelete(id);
       draft = null;
       screen = formReturn;
-      await refreshAll();
+      scrollTopNext = true;
+      await loadMonth();
       succeed("Movimento eliminato.");
-    });
+    }, true);
     return;
   }
 
   if (act === "account-rename") {
     renameId = target.dataset.id ?? null;
-    render();
+    renderView();
     return;
   }
 
   if (act === "rename-cancel") {
     renameId = null;
-    render();
+    renderView();
     return;
   }
 
@@ -1077,7 +1293,7 @@ app.addEventListener("click", (event) => {
     void run(async () => {
       await api.accountDelete(id);
       renameId = null;
-      await refreshAll();
+      await loadMonth();
       succeed("Conto eliminato.");
     });
     return;
@@ -1087,7 +1303,7 @@ app.addEventListener("click", (event) => {
     const kind = target.dataset.kind as "expense" | "income" | undefined;
     if (kind) {
       catKind = kind;
-      render();
+      renderView();
     }
     return;
   }
@@ -1097,7 +1313,7 @@ app.addEventListener("click", (event) => {
     if (!window.confirm("Eliminare la categoria? I movimenti restano senza categoria.")) return;
     void run(async () => {
       await api.categoryDelete(id);
-      await refreshAll();
+      await loadMonth();
       succeed("Categoria eliminata.");
     });
     return;
@@ -1114,7 +1330,7 @@ app.addEventListener("click", (event) => {
       queueId: event.id,
       kind: event.amount_minor > 0 ? "income" : "expense",
       amount: (Math.abs(event.amount_minor) / 100).toFixed(2).replace(".", ","),
-      accountId: accounts[0]?.id ?? "",
+      accountId: defaultAccountId(),
       categoryId: "",
       date: event.occurred_at.slice(0, 10) || todayIso(),
       merchant: event.merchant ?? "",
@@ -1133,42 +1349,64 @@ app.addEventListener("click", (event) => {
     if (!window.confirm("Scartare l'evento? Non entra nel registro.")) return;
     void run(async () => {
       await api.ackEvent(id);
-      await refreshAll();
+      await loadMonth();
       succeed("Evento scartato.");
     });
     return;
   }
 
   if (act === "import-commit") {
-    if (!importRows.length || !accounts.length) return;
+    const textarea = app.querySelector<HTMLTextAreaElement>("[data-import-text]");
+    if (textarea) {
+      importText = textarea.value;
+      importRows = parseImport(importText);
+    }
+    if (!importRows.length || !accounts.length) {
+      updateImportPreview();
+      return;
+    }
     const rows = [...importRows];
-    const account = accounts[0];
-    const fallback = categories.find((category) => category.name === "Altro");
+    const account = accounts.find((entry) => entry.id === defaultAccountId()) ?? accounts[0];
+    const fallback = categories.find(
+      (category) => category.kind === "expense" && category.name === "Altro",
+    );
+    const inputs: api.TxInput[] = rows.map((row) => {
+      const kind = row.amount_minor > 0 ? "income" : "expense";
+      const match = categories.find(
+        (category) =>
+          category.kind === kind &&
+          category.name.toLowerCase() === row.description.toLowerCase(),
+      );
+      return {
+        date: row.date,
+        amount_minor: Math.abs(row.amount_minor),
+        account_id: account.id,
+        category_id: match?.id ?? (kind === "expense" ? fallback?.id ?? null : null),
+        merchant: row.description || null,
+        memo: row.description || null,
+        kind,
+        transfer_account_id: null,
+      };
+    });
+    const button = document.getElementById("import-button") as HTMLButtonElement | null;
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Importazione…";
+    }
     void run(async () => {
-      for (const row of rows) {
-        const kind = row.amount_minor > 0 ? "income" : "expense";
-        const match = categories.find(
-          (category) =>
-            category.kind === kind &&
-            category.name.toLowerCase() === row.description.toLowerCase(),
-        );
-        await api.transactionAdd({
-          date: row.date,
-          amount_minor: Math.abs(row.amount_minor),
-          account_id: account.id,
-          category_id: match?.id ?? (kind === "expense" ? fallback?.id ?? null : null),
-          merchant: row.description || null,
-          memo: row.description || null,
-          kind,
-          transfer_account_id: null,
-        });
-      }
+      const count = await api.transactionImport(inputs);
       importRows = [];
       importText = "";
-      await refreshAll();
+      search = "";
+      searchResults = [];
+      accountFilter = "";
+      month = rows[0]?.date.slice(0, 7) || month;
+      visible = 80;
+      await loadMonth();
       screen = "register";
-      succeed(`${rows.length} movimenti importati.`);
-    });
+      scrollTopNext = true;
+      succeed(`${count} movimenti importati.`);
+    }, true);
   }
 });
 
@@ -1186,18 +1424,35 @@ app.addEventListener("submit", (event) => {
       render();
       return;
     }
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submit) {
+      submit.disabled = true;
+      submit.textContent = kind === "create" ? "Creazione…" : "Sblocco…";
+    }
     void run(async () => {
+      // Un attimo per mostrare "Creazione…"/"Sblocco…": setTimeout funziona
+      // anche quando il webview non disegna (scheda in secondo piano).
+      await new Promise((resolve) => setTimeout(resolve, 16));
       if (kind === "create") {
         recovery = await api.createVault(password);
-      } else {
-        await api.unlockVault(password);
+        status = await api.vaultStatus();
+        message = null;
+        return;
       }
+      await api.unlockVault(password);
       status = await api.vaultStatus();
       month = currentMonth();
-      await refreshAll();
       screen = "home";
       message = null;
-    });
+      search = "";
+      accountFilter = "";
+      searchResults = [];
+      visible = 80;
+      loading = true;
+      render();
+      await loadMonth();
+      loading = false;
+    }, true);
     return;
   }
 
@@ -1206,7 +1461,7 @@ app.addEventListener("submit", (event) => {
     const opening = parseAmount(String(data.get("opening") ?? ""));
     void run(async () => {
       await api.accountAdd(name, Number.isFinite(opening) ? Math.round(opening * 100) : 0);
-      await refreshAll();
+      await loadMonth();
       succeed("Conto aggiunto.");
     });
     return;
@@ -1218,7 +1473,7 @@ app.addEventListener("submit", (event) => {
     void run(async () => {
       await api.accountRename(id, name);
       renameId = null;
-      await refreshAll();
+      await loadMonth();
       succeed("Conto rinominato.");
     });
     return;
@@ -1228,7 +1483,7 @@ app.addEventListener("submit", (event) => {
     const name = String(data.get("name") ?? "").trim();
     void run(async () => {
       await api.categoryAdd(name, catKind);
-      await refreshAll();
+      await loadMonth();
       succeed("Categoria aggiunta.");
     });
     return;
@@ -1238,7 +1493,7 @@ app.addEventListener("submit", (event) => {
     const amount = parseAmount(String(data.get("amount") ?? ""));
     if (!Number.isFinite(amount) || amount <= 0) {
       formError = "Importo non valido: usa per esempio 12,34.";
-      render();
+      renderView();
       return;
     }
     const kindValue = (form.dataset.kind ?? draft.kind) as FormKind;
@@ -1261,16 +1516,28 @@ app.addEventListener("submit", (event) => {
     };
     const mode = form.dataset.mode;
     const id = form.dataset.id ?? "";
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submit) {
+      submit.disabled = true;
+      submit.textContent = "Salvataggio…";
+    }
     void run(async () => {
       if (mode === "edit" && id) await api.transactionUpdate(id, input);
       else await api.transactionAdd(input);
+      localStorage.setItem("cifra.account", input.account_id);
       if (queueId) await api.ackEvent(queueId);
       draft = null;
       formError = "";
       screen = formReturn === "queue" ? "register" : formReturn;
-      await refreshAll();
+      const nextMonth = input.date.slice(0, 7);
+      if (nextMonth && nextMonth !== month) {
+        month = nextMonth;
+        visible = 80;
+      }
+      await loadMonth();
+      scrollTopNext = true;
       succeed(queueId ? "Evento registrato." : mode === "edit" ? "Movimento aggiornato." : "Movimento registrato.");
-    });
+    }, true);
     return;
   }
 });
@@ -1284,10 +1551,11 @@ app.addEventListener("change", (event) => {
     return;
   }
 
-  if (target.matches("[data-search]")) {
-    search = target.value;
+  if (target.matches("[data-account-filter]")) {
+    accountFilter = target.value;
+    visible = 80;
     void run(async () => {
-      await refreshTransactions();
+      await loadMonth();
       message = null;
     });
     return;
@@ -1299,7 +1567,7 @@ app.addEventListener("change", (event) => {
     const value = parseAmount(budgetBox.value);
     void run(async () => {
       await api.budgetSet(id, month, Number.isFinite(value) ? Math.round(value * 100) : 0);
-      await refreshAll();
+      await loadMonth();
       succeed("Budget salvato.");
     });
     return;
@@ -1316,20 +1584,47 @@ app.addEventListener("change", (event) => {
     return;
   }
 
+});
+
+let importTimer: number | undefined;
+
+app.addEventListener("input", (event) => {
+  const target = event.target as HTMLInputElement;
+
+  if (target.matches("[data-search]")) {
+    search = target.value;
+    visible = 80;
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => {
+      void refreshSearchView();
+    }, 180);
+    return;
+  }
+
   if (target.matches("[data-import-text]")) {
     importText = target.value;
-    importRows = parseImport(importText);
-    render();
+    const button = document.getElementById("import-button") as HTMLButtonElement | null;
+    if (button) button.disabled = !importText.trim() || accounts.length === 0;
+    window.clearTimeout(importTimer);
+    importTimer = window.setTimeout(() => {
+      importRows = parseImport(importText);
+      updateImportPreview();
+    }, 120);
   }
 });
 
 void (async () => {
   try {
     status = await api.vaultStatus();
-    if (status.unlocked) await refreshAll();
+    if (status.unlocked) {
+      loading = true;
+      render();
+      await loadMonth();
+      loading = false;
+    }
     render();
   } catch (cause) {
-    message = { kind: "err", text: cause instanceof Error ? cause.message : String(cause) };
+    message = { kind: "err", text: textOf(cause) };
     render();
   }
 })();

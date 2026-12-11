@@ -15,8 +15,9 @@ viceversa.
    mostrata una sola volta. Al primo avvio crea i conti e le categorie di base.
 2. **Panoramica**: saldo totale, entrate e uscite del mese, budget con barra di
    avanzamento, ultimi movimenti.
-3. **Movimenti**: elenco per giorno con navigazione tra i mesi e ricerca.
-   Ogni voce si apre in modifica; si può eliminare.
+3. **Movimenti**: elenco per giorno con navigazione tra i mesi, filtro per
+   conto e ricerca in **tutto l'archivio**, non solo nel mese aperto. Ogni voce
+   si apre in modifica; si può eliminare.
 4. **Nuovo movimento**: uscita, entrata o giroconto, con importo, conto,
    categoria, data, esercente e nota. Il saldo dei conti si aggiorna subito.
 5. **Conti**: saldo di ogni conto, aggiunta con saldo iniziale, rinomina,
@@ -26,7 +27,8 @@ viceversa.
 7. **Bilancio**: andamento di entrate e uscite degli ultimi 6 mesi, riepilogo
    del mese e ripartizione delle spese per categoria.
 8. **Importa estratto conto**: CSV con `data; importo; descrizione` (punto e
-   virgola o tabulazione). Anteprima e importazione nel conto principale.
+   virgola o tabulazione). Anteprima mentre si incolla e importazione di tutte
+   le righe in un solo salvataggio.
 9. **Coda rapida**: eventi scritti da widget e scorciatoie con l'archivio
    chiuso. Ogni evento si registra nel ledger (diventa un movimento normale)
    oppure si scarta. I file manomessi restano e vengono segnalati.
@@ -46,8 +48,25 @@ Apre `http://127.0.0.1:5180/dev-phone.html`: una cornice da 384 × 844 con
 l'app dentro (Vite la serve dal file `dev-phone.html`).
 
 In questa modalità `src/api.ts` usa `src/mock.ts`: un registro in memoria con
-due conti, categorie, movimenti di esempio e un budget. Il banner in alto dice
+tre conti, categorie, movimenti di esempio e un budget. Il banner in alto dice
 che i dati sono finti. La build di produzione elimina il mock.
+
+## Fluidità e carico
+
+- **Un comando per mese**: `ledger_month` restituisce movimenti, riepilogo,
+  categorie e budget insieme, calcolati da una sola lettura del registro. Prima
+  erano cinque chiamate e cinque letture.
+- **Niente accessi per riga**: i movimenti si costruiscono dalla vista piatta
+  dei posting, non con una query per ogni movimento.
+- **Aggiornamenti mirati**: la ricerca ridisegna solo l'elenco, il campo resta a
+  fuoco; il resto della schermata non viene ricostruito. La posizione di
+  scorrimento si conserva.
+- **Liste a blocchi**: il mese mostra 80 righe e "Mostra altri"; la ricerca è
+  limitata a 300 risultati. Il DOM resta piccolo anche con anni di dati.
+- **Nessun doppio tocco**: durante salvataggio, import e sblocco i comandi sono
+  bloccati e il pulsante mostra l'operazione in corso.
+- **CSS leggero**: barra in basso opaca (niente blur), `contain` sulle card e
+  salto del disegno per i giorni fuori schermo.
 
 ## Comandi Tauri
 
@@ -64,8 +83,11 @@ che i dati sono finti. La build di produzione elimina il mock.
 | `ledger_categories(from, to)` | categorie con il totale del periodo |
 | `ledger_category_add(name, kind)` | nuova categoria (`expense` o `income`) |
 | `ledger_category_delete(id)` | elimina una categoria |
+| `ledger_month(from, to, search, accountId)` | mese completo: movimenti, riepilogo, categorie, budget |
+| `ledger_search(query, accountId)` | ricerca in tutto l'archivio (max 300) |
 | `ledger_transactions(from, to, search, accountId)` | movimenti del periodo |
 | `ledger_transaction_add(input)` | registra un movimento |
+| `ledger_transaction_import(inputs)` | importa più movimenti con un solo salvataggio |
 | `ledger_transaction_update(id, input)` | modifica un movimento |
 | `ledger_transaction_delete(id)` | elimina un movimento |
 | `ledger_summary(from, to)` | entrate, uscite, risparmio, totali per categoria |

@@ -13,10 +13,10 @@ use crate::error::MobileError;
 use chrono::{Datelike, NaiveDate, Utc};
 use cifra_domain::{
     Account, AccountId, AccountKind, Budget, Category, CategoryId, CategoryKind, EntryId,
-    JournalEntry, PayeeId, Period, Posting,
+    JournalEntry, Period,
 };
 use cifra_money::{Currency, Money};
-use cifra_store::{EntryFilter, Store};
+use cifra_store::{PostingDetail, Store};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -102,6 +102,16 @@ pub struct SummaryView {
     pub expense_minor: i64,
     pub net_minor: i64,
     pub categories: Vec<CategoryView>,
+}
+
+/// Tutto ciò che serve alla schermata del mese, calcolato da una sola lettura
+/// del registro. Un solo comando Tauri al posto di cinque.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MonthView {
+    pub transactions: Vec<TransactionView>,
+    pub summary: SummaryView,
+    pub categories: Vec<CategoryView>,
+    pub budgets: Vec<BudgetView>,
 }
 
 /// Una colonna del grafico a barre.
@@ -356,40 +366,9 @@ pub fn categories(
     to: NaiveDate,
 ) -> Result<Vec<CategoryView>, MobileError> {
     let period = Period::new(from, to).map_err(|error| invalid(error.to_string()))?;
-    let mut totals: HashMap<CategoryId, i64> = HashMap::new();
-    for detail in store.postings_detail(Some(period))? {
-        let Some(category) = detail.category_id else {
-            continue;
-        };
-        let amount = match detail.account_kind {
-            AccountKind::Expense => detail.amount.minor(),
-            AccountKind::Income => -detail.amount.minor(),
-            _ => 0,
-        };
-        if amount != 0 {
-            *totals.entry(category).or_insert(0) += amount;
-        }
-    }
-    let mut rows: Vec<CategoryView> = store
-        .categories()?
-        .into_iter()
-        .filter(|category| {
-            matches!(category.kind, CategoryKind::Expense | CategoryKind::Income)
-        })
-        .map(|category| CategoryView {
-            total_minor: totals.get(&category.id).copied().unwrap_or(0),
-            id: category.id.to_string(),
-            name: category.name,
-            kind: category_name(category.kind).to_string(),
-        })
-        .collect();
-    rows.sort_by(|a, b| {
-        let rank = |kind: &str| if kind == "expense" { 0 } else { 1 };
-        rank(&a.kind)
-            .cmp(&rank(&b.kind))
-            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-    });
-    Ok(rows)
+    let all = store.categories()?;
+    let (_, _, expense_by, income_by) = aggregate(&store.postings_detail(Some(period))?);
+    Ok(category_views(&all, &expense_by, &income_by))
 }
 
 pub fn add_category(store: &mut Store, name: &str, kind: &str) -> Result<(), MobileError> {
@@ -429,10 +408,6 @@ fn category_map(store: &Store) -> Result<HashMap<CategoryId, String>, MobileErro
         .collect())
 }
 
-fn payee_map(store: &Store) -> Result<HashMap<PayeeId, String>, MobileError> {
-    Ok(store.payees()?.into_iter().collect())
-}
-
 fn account_map(store: &Store) -> Result<HashMap<AccountId, (String, AccountKind)>, MobileError> {
     Ok(store
         .accounts()?
@@ -451,6 +426,283 @@ fn name_of(
         .unwrap_or_else(|| "Conto eliminato".to_string())
 }
 
+/// Somme di entrate e uscite, più i totali per categoria, da una sola lettura.
+fn aggregate(
+    details: &[PostingDetail],
+) -> (
+    i64,
+    i64,
+    HashMap<CategoryId, i64>,
+    HashMap<CategoryId, i64>,
+) {
+    let mut income = 0_i64;
+    let mut expense = 0_i64;
+    let mut expense_by = HashMap::new();
+    let mut income_by = HashMap::new();
+    for detail in details {
+        let amount = detail.amount.minor();
+        match detail.account_kind {
+            AccountKind::Expense => {
+                expense += amount;
+                if let Some(category) = detail.category_id {
+                    *expense_by.entry(category).or_insert(0) += amount;
+                }
+            }
+            AccountKind::Income => {
+                income += -amount;
+                if let Some(category) = detail.category_id {
+                    *income_by.entry(category).or_insert(0) += -amount;
+                }
+            }
+            _ => {}
+        }
+    }
+    (income, expense, expense_by, income_by)
+}
+
+fn category_views(
+    all: &[Category],
+    expense: &HashMap<CategoryId, i64>,
+    income: &HashMap<CategoryId, i64>,
+) -> Vec<CategoryView> {
+    let mut rows: Vec<CategoryView> = all
+        .iter()
+        .filter(|category| matches!(category.kind, CategoryKind::Expense | CategoryKind::Income))
+        .map(|category| {
+            let totals = if category.kind == CategoryKind::Income {
+                income
+            } else {
+                expense
+            };
+            CategoryView {
+                id: category.id.to_string(),
+                name: category.name.clone(),
+                kind: category_name(category.kind).to_string(),
+                total_minor: totals.get(&category.id).copied().unwrap_or(0),
+            }
+        })
+        .collect();
+    rows.sort_by(|a, b| {
+        let rank = |kind: &str| if kind == "expense" { 0 } else { 1 };
+        rank(&a.kind)
+            .cmp(&rank(&b.kind))
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
+    rows
+}
+
+fn summary_from(
+    names: &HashMap<CategoryId, String>,
+    expense_by: &HashMap<CategoryId, i64>,
+    income: i64,
+    expense: i64,
+) -> SummaryView {
+    let mut rows: Vec<CategoryView> = expense_by
+        .iter()
+        .filter(|(_, total)| **total != 0)
+        .filter_map(|(id, total)| {
+            names.get(id).map(|name| CategoryView {
+                id: id.to_string(),
+                name: name.clone(),
+                kind: "expense".to_string(),
+                total_minor: *total,
+            })
+        })
+        .collect();
+    rows.sort_by(|a, b| b.total_minor.cmp(&a.total_minor));
+    SummaryView {
+        income_minor: income,
+        expense_minor: expense,
+        net_minor: income - expense,
+        categories: rows,
+    }
+}
+
+fn budgets_from(
+    store: &Store,
+    start: NaiveDate,
+    names: &HashMap<CategoryId, String>,
+    spent: &HashMap<CategoryId, i64>,
+) -> Result<Vec<BudgetView>, MobileError> {
+    Ok(store
+        .budgets()?
+        .into_iter()
+        .filter(|budget| budget.period_start == start && budget.amount.minor() > 0)
+        .map(|budget| BudgetView {
+            category_id: budget.category_id.to_string(),
+            category_name: names
+                .get(&budget.category_id)
+                .cloned()
+                .unwrap_or_else(|| "Categoria eliminata".to_string()),
+            amount_minor: budget.amount.minor(),
+            spent_minor: spent.get(&budget.category_id).copied().unwrap_or(0),
+        })
+        .collect())
+}
+
+fn category_names(store: &Store) -> Result<HashMap<CategoryId, String>, MobileError> {
+    Ok(store
+        .categories()?
+        .into_iter()
+        .map(|category| (category.id, category.name))
+        .collect())
+}
+
+fn matches_search(group: &[&PostingDetail], needle: &str) -> bool {
+    group.iter().any(|detail| {
+        detail.memo.to_lowercase().contains(needle)
+            || detail
+                .payee_name
+                .as_deref()
+                .map(|value| value.to_lowercase().contains(needle))
+                .unwrap_or(false)
+            || detail
+                .category_name
+                .as_deref()
+                .map(|value| value.to_lowercase().contains(needle))
+                .unwrap_or(false)
+            || detail.account_name.to_lowercase().contains(needle)
+    })
+}
+
+/// Trasforma la vista piatta del registro (una riga per posting) in un elenco
+/// di movimenti. Una sola query, nessun accesso per riga.
+fn rows_from_details(
+    details: &[PostingDetail],
+    accounts: &HashMap<AccountId, (String, AccountKind)>,
+    search: Option<&str>,
+    account: Option<AccountId>,
+    limit: usize,
+) -> Vec<TransactionView> {
+    let needle = search
+        .map(|text| text.trim().to_lowercase())
+        .filter(|text| !text.is_empty());
+
+    let mut order: Vec<EntryId> = Vec::new();
+    let mut groups: HashMap<EntryId, Vec<&PostingDetail>> = HashMap::new();
+    for detail in details {
+        let group = groups.entry(detail.entry_id).or_default();
+        if group.is_empty() {
+            order.push(detail.entry_id);
+        }
+        group.push(detail);
+    }
+
+    let mut rows = Vec::new();
+    for entry_id in order {
+        let group = &groups[&entry_id];
+        if let Some(filter) = account {
+            if !group.iter().any(|detail| detail.account_id == filter) {
+                continue;
+            }
+        }
+        if let Some(text) = &needle {
+            if !matches_search(group, text) {
+                continue;
+            }
+        }
+        let balance: Vec<&PostingDetail> = group
+            .iter()
+            .copied()
+            .filter(|detail| is_ledger_account(detail.account_kind))
+            .collect();
+        if balance.is_empty() {
+            continue;
+        }
+        let counter: Vec<&PostingDetail> = group
+            .iter()
+            .copied()
+            .filter(|detail| !is_ledger_account(detail.account_kind))
+            .collect();
+        let has_equity = counter
+            .iter()
+            .any(|detail| detail.account_kind == AccountKind::Equity);
+        let first = group[0];
+        let category = group
+            .iter()
+            .find_map(|detail| detail.category_id.map(|id| (id, detail.category_name.clone())));
+
+        let (kind, amount_minor, account_id, transfer_id, currency) = if has_equity
+            || first.memo == OPENING_MEMO
+        {
+            (
+                "opening",
+                balance[0].amount.minor(),
+                balance[0].account_id,
+                None,
+                balance[0].amount.currency(),
+            )
+        } else if balance.len() >= 2 && counter.is_empty() {
+            let out = balance
+                .iter()
+                .find(|detail| detail.amount.minor() < 0)
+                .copied();
+            let incoming = balance
+                .iter()
+                .find(|detail| detail.amount.minor() > 0)
+                .copied();
+            match (out, incoming) {
+                (Some(out), Some(incoming)) => (
+                    "transfer",
+                    out.amount.minor().abs(),
+                    out.account_id,
+                    Some(incoming.account_id),
+                    out.amount.currency(),
+                ),
+                _ => (
+                    "transfer",
+                    balance[0].amount.minor(),
+                    balance[0].account_id,
+                    None,
+                    balance[0].amount.currency(),
+                ),
+            }
+        } else {
+            let posting = balance
+                .iter()
+                .find(|detail| detail.amount.minor() != 0)
+                .copied()
+                .unwrap_or(balance[0]);
+            let kind = if posting.amount.minor() < 0 {
+                "expense"
+            } else {
+                "income"
+            };
+            (
+                kind,
+                posting.amount.minor(),
+                posting.account_id,
+                None,
+                posting.amount.currency(),
+            )
+        };
+
+        let (category_id, category_name) = match category {
+            Some((id, name)) => (Some(id.to_string()), name),
+            None => (None, None),
+        };
+        rows.push(TransactionView {
+            id: entry_id.to_string(),
+            date: first.booked_on.format("%Y-%m-%d").to_string(),
+            amount_minor,
+            currency: currency.code().to_string(),
+            merchant: first.payee_name.clone(),
+            memo: first.memo.clone(),
+            account_id: account_id.to_string(),
+            account_name: name_of(accounts, account_id),
+            category_id,
+            category_name,
+            kind: kind.to_string(),
+            transfer_account_id: transfer_id.map(|id| id.to_string()),
+            transfer_account_name: transfer_id.map(|id| name_of(accounts, id)),
+        });
+    }
+
+    rows.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| b.id.cmp(&a.id)));
+    rows.truncate(limit);
+    rows
+}
+
 /// Movimenti del periodo, dal più recente. `search` cerca nella descrizione.
 pub fn transactions(
     store: &Store,
@@ -461,111 +713,78 @@ pub fn transactions(
 ) -> Result<Vec<TransactionView>, MobileError> {
     let period = Period::new(from, to).map_err(|error| invalid(error.to_string()))?;
     let account_id = match account {
-        Some(text) if !text.trim().is_empty() => Some(AccountId::from_uuid(parse_uuid(
-            text, "conto",
-        )?)),
+        Some(text) if !text.trim().is_empty() => {
+            Some(AccountId::from_uuid(parse_uuid(text, "conto")?))
+        }
         _ => None,
     };
-    let filter = EntryFilter {
-        period: Some(period),
+    let accounts = account_map(store)?;
+    let details = store.postings_detail(Some(period))?;
+    Ok(rows_from_details(
+        &details,
+        &accounts,
+        search,
         account_id,
-        search: search
-            .map(str::trim)
-            .filter(|text| !text.is_empty())
-            .map(str::to_string),
-        limit: Some(500),
-        ..EntryFilter::default()
+        500,
+    ))
+}
+
+/// Ricerca in tutto l'archivio, non solo nel mese aperto.
+pub fn search_transactions(
+    store: &Store,
+    query: &str,
+    account: Option<&str>,
+) -> Result<Vec<TransactionView>, MobileError> {
+    if query.trim().is_empty() {
+        return Ok(Vec::new());
+    }
+    let account_id = match account {
+        Some(text) if !text.trim().is_empty() => {
+            Some(AccountId::from_uuid(parse_uuid(text, "conto")?))
+        }
+        _ => None,
     };
     let accounts = account_map(store)?;
-    let categories = category_map(store)?;
-    let payees = payee_map(store)?;
+    let details = store.postings_detail(None)?;
+    Ok(rows_from_details(
+        &details,
+        &accounts,
+        Some(query),
+        account_id,
+        300,
+    ))
+}
 
-    let mut rows = Vec::new();
-    for entry in store.entries(&filter)? {
-        let balance: Vec<&Posting> = entry
-            .postings
-            .iter()
-            .filter(|posting| {
-                accounts
-                    .get(&posting.account_id)
-                    .map(|(_, kind)| is_ledger_account(*kind))
-                    .unwrap_or(false)
-            })
-            .collect();
-        if balance.is_empty() {
-            continue;
+/// Mese completo in una sola lettura: movimenti, riepilogo, categorie, budget.
+pub fn month_view(
+    store: &Store,
+    from: NaiveDate,
+    to: NaiveDate,
+    search: Option<&str>,
+    account: Option<&str>,
+) -> Result<MonthView, MobileError> {
+    let period = Period::new(from, to).map_err(|error| invalid(error.to_string()))?;
+    let account_id = match account {
+        Some(text) if !text.trim().is_empty() => {
+            Some(AccountId::from_uuid(parse_uuid(text, "conto")?))
         }
-        let counter: Vec<&Posting> = entry
-            .postings
-            .iter()
-            .filter(|posting| {
-                accounts
-                    .get(&posting.account_id)
-                    .map(|(_, kind)| !is_ledger_account(*kind))
-                    .unwrap_or(false)
-            })
-            .collect();
-        let category_id = entry.postings.iter().find_map(|posting| posting.category_id);
-        let has_equity = counter.iter().any(|posting| {
-            accounts
-                .get(&posting.account_id)
-                .map(|(_, kind)| *kind == AccountKind::Equity)
-                .unwrap_or(false)
-        });
-
-        let (kind, amount_minor, account_id, transfer_id) = if has_equity
-            || entry.memo == OPENING_MEMO
-        {
-            ("opening", balance[0].amount.minor(), balance[0].account_id, None)
-        } else if balance.len() >= 2 && counter.is_empty() {
-            let out = balance
-                .iter()
-                .find(|posting| posting.amount.minor() < 0)
-                .copied();
-            let incoming = balance
-                .iter()
-                .find(|posting| posting.amount.minor() > 0)
-                .copied();
-            match (out, incoming) {
-                (Some(out), Some(incoming)) => (
-                    "transfer",
-                    out.amount.minor().abs(),
-                    out.account_id,
-                    Some(incoming.account_id),
-                ),
-                _ => ("transfer", balance[0].amount.minor(), balance[0].account_id, None),
-            }
-        } else {
-            let posting = balance
-                .iter()
-                .find(|posting| posting.amount.minor() != 0)
-                .copied()
-                .unwrap_or(balance[0]);
-            let kind = if posting.amount.minor() < 0 {
-                "expense"
-            } else {
-                "income"
-            };
-            (kind, posting.amount.minor(), posting.account_id, None)
-        };
-
-        rows.push(TransactionView {
-            id: entry.id.to_string(),
-            date: entry.booked_on.format("%Y-%m-%d").to_string(),
-            amount_minor,
-            currency: eur().code().to_string(),
-            merchant: entry.payee_id.and_then(|id| payees.get(&id).cloned()),
-            memo: entry.memo,
-            account_id: account_id.to_string(),
-            account_name: name_of(&accounts, account_id),
-            category_id: category_id.map(|id| id.to_string()),
-            category_name: category_id.and_then(|id| categories.get(&id).cloned()),
-            kind: kind.to_string(),
-            transfer_account_id: transfer_id.map(|id| id.to_string()),
-            transfer_account_name: transfer_id.map(|id| name_of(&accounts, id)),
-        });
-    }
-    Ok(rows)
+        _ => None,
+    };
+    let accounts = account_map(store)?;
+    let all_categories = store.categories()?;
+    let names: HashMap<CategoryId, String> = all_categories
+        .iter()
+        .map(|category| (category.id, category.name.clone()))
+        .collect();
+    let details = store.postings_detail(Some(period))?;
+    let (income, expense, expense_by, income_by) = aggregate(&details);
+    let start = NaiveDate::from_ymd_opt(from.year(), from.month(), 1).unwrap_or(from);
+    Ok(MonthView {
+        transactions: rows_from_details(&details, &accounts, search, account_id, 500),
+        summary: summary_from(&names, &expense_by, income, expense),
+        categories: category_views(&all_categories, &expense_by, &income_by),
+        budgets: budgets_from(store, start, &names, &expense_by)?,
+    })
 }
 
 fn build_entry(
@@ -698,6 +917,25 @@ pub fn add_transaction(store: &mut Store, input: &TransactionInput) -> Result<()
     Ok(())
 }
 
+/// Importa più movimenti con un solo salvataggio su disco.
+pub fn import_transactions(
+    store: &mut Store,
+    rows: &[TransactionInput],
+) -> Result<usize, MobileError> {
+    if rows.is_empty() {
+        return Ok(0);
+    }
+    if rows.len() > 500 {
+        return Err(invalid("troppe righe: massimo 500 per importazione"));
+    }
+    let mut entries = Vec::with_capacity(rows.len());
+    for row in rows {
+        entries.push(build_entry(store, row)?);
+    }
+    store.insert_entries(&entries)?;
+    Ok(entries.len())
+}
+
 pub fn update_transaction(
     store: &mut Store,
     id: &str,
@@ -724,67 +962,44 @@ pub fn delete_transaction(store: &mut Store, id: &str) -> Result<(), MobileError
 /// Entrate, uscite e totali per categoria del periodo.
 pub fn summary(store: &Store, from: NaiveDate, to: NaiveDate) -> Result<SummaryView, MobileError> {
     let period = Period::new(from, to).map_err(|error| invalid(error.to_string()))?;
-    let categories = category_map(store)?;
-    let mut income = 0_i64;
-    let mut expense = 0_i64;
-    let mut by_category: HashMap<CategoryId, i64> = HashMap::new();
-    for detail in store.postings_detail(Some(period))? {
-        match detail.account_kind {
-            AccountKind::Expense => {
-                expense += detail.amount.minor();
-                if let Some(category) = detail.category_id {
-                    *by_category.entry(category).or_insert(0) += detail.amount.minor();
-                }
-            }
-            AccountKind::Income => {
-                income += -detail.amount.minor();
-            }
-            _ => {}
-        }
-    }
-    let mut rows: Vec<CategoryView> = by_category
-        .into_iter()
-        .filter(|(_, total)| *total != 0)
-        .filter_map(|(id, total)| {
-            categories.get(&id).map(|name| CategoryView {
-                id: id.to_string(),
-                name: name.clone(),
-                kind: "expense".to_string(),
-                total_minor: total,
-            })
-        })
-        .collect();
-    rows.sort_by(|a, b| b.total_minor.cmp(&a.total_minor));
-    Ok(SummaryView {
-        income_minor: income,
-        expense_minor: expense,
-        net_minor: income - expense,
-        categories: rows,
-    })
+    let names = category_map(store)?;
+    let (income, expense, expense_by, _) = aggregate(&store.postings_detail(Some(period))?);
+    Ok(summary_from(&names, &expense_by, income, expense))
 }
 
 /// Entrate e uscite degli ultimi mesi, dal più vecchio al più recente.
+/// Una sola query per tutti i mesi.
 pub fn trend(store: &Store, months: u32) -> Result<Vec<TrendPoint>, MobileError> {
     let months = months.clamp(1, 12);
-    let mut points = Vec::new();
-    for back in (0..months).rev() {
-        let start = month_start(today(), back);
-        let end = month_end(start);
-        let period = Period::new(start, end).map_err(|error| invalid(error.to_string()))?;
-        let mut income = 0_i64;
-        let mut expense = 0_i64;
-        for detail in store.postings_detail(Some(period))? {
-            match detail.account_kind {
-                AccountKind::Expense => expense += detail.amount.minor(),
-                AccountKind::Income => income += -detail.amount.minor(),
-                _ => {}
+    let first = month_start(today(), months - 1);
+    let last = month_end(today());
+    let period = Period::new(first, last).map_err(|error| invalid(error.to_string()))?;
+    let mut points: Vec<TrendPoint> = (0..months)
+        .rev()
+        .map(|back| {
+            let start = month_start(today(), back);
+            TrendPoint {
+                month: month_key(start),
+                income_minor: 0,
+                expense_minor: 0,
             }
+        })
+        .collect();
+    let index: HashMap<String, usize> = points
+        .iter()
+        .enumerate()
+        .map(|(position, point)| (point.month.clone(), position))
+        .collect();
+    for detail in store.postings_detail(Some(period))? {
+        let key = month_key(detail.booked_on);
+        let Some(position) = index.get(&key) else {
+            continue;
+        };
+        match detail.account_kind {
+            AccountKind::Expense => points[*position].expense_minor += detail.amount.minor(),
+            AccountKind::Income => points[*position].income_minor += -detail.amount.minor(),
+            _ => {}
         }
-        points.push(TrendPoint {
-            month: month_key(start),
-            income_minor: income,
-            expense_minor: expense,
-        });
     }
     Ok(points)
 }
@@ -794,29 +1009,8 @@ pub fn budgets_for_month(store: &Store, month: &str) -> Result<Vec<BudgetView>, 
     let start = parse_month(month)?;
     let end = month_end(start);
     let period = Period::new(start, end).map_err(|error| invalid(error.to_string()))?;
-    let categories = category_map(store)?;
-    let mut spent: HashMap<CategoryId, i64> = HashMap::new();
-    for detail in store.postings_detail(Some(period))? {
-        if detail.account_kind == AccountKind::Expense {
-            if let Some(category) = detail.category_id {
-                *spent.entry(category).or_insert(0) += detail.amount.minor();
-            }
-        }
-    }
-    Ok(store
-        .budgets()?
-        .into_iter()
-        .filter(|budget| budget.period_start == start && budget.amount.minor() > 0)
-        .map(|budget| BudgetView {
-            category_id: budget.category_id.to_string(),
-            category_name: categories
-                .get(&budget.category_id)
-                .cloned()
-                .unwrap_or_else(|| "Categoria eliminata".to_string()),
-            amount_minor: budget.amount.minor(),
-            spent_minor: spent.get(&budget.category_id).copied().unwrap_or(0),
-        })
-        .collect())
+    let (_, _, expense_by, _) = aggregate(&store.postings_detail(Some(period))?);
+    budgets_from(store, start, &category_names(store)?, &expense_by)
 }
 
 /// Imposta il budget mensile di una categoria. Zero toglie il budget.
@@ -1033,5 +1227,56 @@ mod tests {
         let mut store = store();
         add_category(&mut store, "Palestra", "expense").unwrap();
         assert!(add_category(&mut store, "palestra", "expense").is_err());
+    }
+
+    #[test]
+    fn il_mese_in_una_lettura_coincide_con_i_comandi_singoli() {
+        let mut store = store();
+        let market = tx(&store, "expense", 1234, "Mercato");
+        add_transaction(&mut store, &market).unwrap();
+        let salary = tx(&store, "income", 50000, "Stipendio");
+        add_transaction(&mut store, &salary).unwrap();
+        let from = month_start(today(), 0);
+        let to = month_end(from);
+        let view = month_view(&store, from, to, None, None).unwrap();
+        assert_eq!(view.transactions.len(), 2);
+        assert_eq!(view.summary.expense_minor, 1234);
+        assert_eq!(view.summary.income_minor, 50000);
+        let food = view
+            .categories
+            .iter()
+            .find(|category| category.name == "Alimentari")
+            .unwrap();
+        assert_eq!(food.total_minor, 1234);
+        assert_eq!(view.budgets.len(), 0);
+    }
+
+    #[test]
+    fn la_ricerca_trova_anche_i_mesi_vecchi() {
+        let mut store = store();
+        let mut old = tx(&store, "expense", 700, "Ferramenta");
+        old.date = month_start(today(), 1).format("%Y-%m-%d").to_string();
+        add_transaction(&mut store, &old).unwrap();
+        let bar = tx(&store, "expense", 400, "Bar");
+        add_transaction(&mut store, &bar).unwrap();
+        let found = search_transactions(&store, "ferramenta", None).unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].merchant.as_deref(), Some("Ferramenta"));
+        assert!(search_transactions(&store, "", None).unwrap().is_empty());
+    }
+
+    #[test]
+    fn l_importazione_inserisce_tutte_le_righe() {
+        let mut store = store();
+        let rows = vec![
+            tx(&store, "expense", 1200, "Bar"),
+            tx(&store, "income", 30000, "Rimborso"),
+            tx(&store, "expense", 900, "Pane"),
+        ];
+        let count = import_transactions(&mut store, &rows).unwrap();
+        assert_eq!(count, 3);
+        let from = month_start(today(), 0);
+        let listed = transactions(&store, from, month_end(from), None, None).unwrap();
+        assert_eq!(listed.len(), 3);
     }
 }

@@ -30,6 +30,18 @@ body {
 body {
   min-height: 100vh;
   -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+  touch-action: manipulation;
+}
+
+#view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#flash:empty {
+  display: none;
 }
 
 #app {
@@ -152,7 +164,7 @@ button {
   padding: 12px 16px;
   min-height: 44px;
   font-weight: 600;
-  transition: filter 0.15s ease;
+  touch-action: manipulation;
 }
 
 button:hover {
@@ -225,6 +237,7 @@ textarea:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  contain: layout style;
 }
 
 .title-row {
@@ -629,6 +642,21 @@ textarea::placeholder {
   padding-left: 16px;
 }
 
+.filter {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.filter select {
+  flex: 1;
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
 .totals {
   display: flex;
   justify-content: space-between;
@@ -640,6 +668,8 @@ textarea::placeholder {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 140px;
 }
 
 .day-head {
@@ -957,10 +987,9 @@ textarea::placeholder {
   display: flex;
   justify-content: space-around;
   align-items: stretch;
-  background: rgba(13, 18, 15, 0.96);
+  background: #0d120f;
   border-top: 1px solid var(--line);
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  backdrop-filter: blur(8px);
   z-index: 10;
 }
 
@@ -1007,6 +1036,42 @@ textarea::placeholder {
   font-weight: 700;
 }
 
+/* ---------- caricamento ---------- */
+
+.skeleton {
+  pointer-events: none;
+}
+
+.sk {
+  height: 14px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  animation: sk-pulse 1.2s ease-in-out infinite;
+}
+
+.sk.hero {
+  height: 46px;
+  width: 62%;
+}
+
+.sk.row {
+  height: 44px;
+}
+
+.sk.w40 {
+  width: 40%;
+}
+
+.sk.w70 {
+  width: 70%;
+}
+
+@keyframes sk-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
 @media (min-width: 700px) {
   .page {
     padding-top: 28px;
@@ -1023,5 +1088,6 @@ textarea::placeholder {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }

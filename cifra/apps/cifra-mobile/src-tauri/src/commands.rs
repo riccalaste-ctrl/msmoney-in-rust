@@ -7,8 +7,8 @@
 
 use chrono::NaiveDate;
 use cifra_mobile_core::ledger::{
-    self, AccountView, BudgetView, CategoryView, SummaryView, TransactionInput, TransactionView,
-    TrendPoint,
+    self, AccountView, BudgetView, CategoryView, MonthView, SummaryView, TransactionInput,
+    TransactionView, TrendPoint,
 };
 use cifra_mobile_core::{CaptureEvent, CaptureSource, EventState, MobileVault};
 use serde::{Deserialize, Serialize};
@@ -343,6 +343,40 @@ pub fn ledger_category_delete(state: State<'_, AppState>, id: String) -> Result<
 }
 
 #[tauri::command]
+pub fn ledger_month(
+    state: State<'_, AppState>,
+    from: String,
+    to: String,
+    search: Option<String>,
+    account_id: Option<String>,
+) -> Result<MonthView, String> {
+    let from = date(&from)?;
+    let to = date(&to)?;
+    with_vault(&state, |vault| {
+        ledger::month_view(
+            vault.store(),
+            from,
+            to,
+            search.as_deref(),
+            account_id.as_deref(),
+        )
+        .map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_search(
+    state: State<'_, AppState>,
+    query: String,
+    account_id: Option<String>,
+) -> Result<Vec<TransactionView>, String> {
+    with_vault(&state, |vault| {
+        ledger::search_transactions(vault.store(), &query, account_id.as_deref())
+            .map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
 pub fn ledger_transactions(
     state: State<'_, AppState>,
     from: String,
@@ -365,6 +399,17 @@ pub fn ledger_transaction_add(
 ) -> Result<(), String> {
     with_vault_mut(&state, |vault| {
         ledger::add_transaction(vault.store_mut(), &input).map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_transaction_import(
+    state: State<'_, AppState>,
+    inputs: Vec<TransactionInput>,
+) -> Result<usize, String> {
+    with_vault_mut(&state, |vault| {
+        ledger::import_transactions(vault.store_mut(), &inputs)
+            .map_err(|error| error.to_string())
     })
 }
 

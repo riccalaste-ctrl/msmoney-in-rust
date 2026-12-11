@@ -348,6 +348,91 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return undefined as T;
     }
 
+    case "ledger_month": {
+      const from = String(arg(args, "from") ?? "");
+      const to = String(arg(args, "to") ?? "");
+      const search = String(arg(args, "search") ?? "").toLowerCase();
+      const accountId = arg<string | null>(args, "accountId");
+      const rows = state.txs
+        .filter((tx) => inPeriod(tx.date, from, to))
+        .filter((tx) => !accountId || tx.account_id === accountId)
+        .filter((tx) => {
+          if (!search) return true;
+          return `${tx.merchant ?? ""} ${tx.memo} ${categoryName(tx.category_id) ?? ""}`
+            .toLowerCase()
+            .includes(search);
+        })
+        .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+        .map(row);
+      const { income, expense, categories } = totals(from, to);
+      const month = from.slice(0, 7);
+      return {
+        transactions: rows,
+        summary: {
+          income_minor: income,
+          expense_minor: expense,
+          net_minor: income - expense,
+          categories,
+        },
+        categories: state.categories.map((category) => ({
+          id: category.id,
+          name: category.name,
+          kind: category.kind,
+          total_minor: categories.find((entry) => entry.id === category.id)?.total_minor ?? 0,
+        })),
+        budgets: state.budgets
+          .filter((budget) => budget.month === month)
+          .map((budget) => ({
+            category_id: budget.category_id,
+            category_name: categoryName(budget.category_id) ?? "Categoria",
+            amount_minor: budget.amount_minor,
+            spent_minor:
+              categories.find((entry) => entry.id === budget.category_id)?.total_minor ?? 0,
+          })),
+      } as T;
+    }
+
+    case "ledger_search": {
+      const query = String(arg(args, "query") ?? "").toLowerCase();
+      const accountId = arg<string | null>(args, "accountId");
+      if (!query) return [] as T;
+      return state.txs
+        .filter((tx) => !accountId || tx.account_id === accountId)
+        .filter((tx) =>
+          `${tx.merchant ?? ""} ${tx.memo} ${categoryName(tx.category_id) ?? ""}`
+            .toLowerCase()
+            .includes(query),
+        )
+        .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+        .slice(0, 300)
+        .map(row) as T;
+    }
+
+    case "ledger_transaction_import": {
+      const inputs = (arg<Record<string, unknown>[]>(args, "inputs") ?? []) as Record<string, unknown>[];
+      let count = 0;
+      for (const input of inputs) {
+        const tx: MockTx = {
+          id: `tx-${Date.now()}-${count}`,
+          date: String(input.date ?? iso(now)),
+          amount_minor: Number(input.amount_minor ?? 0),
+          merchant: (input.merchant as string | null) ?? null,
+          memo: String(input.memo ?? input.merchant ?? "Movimento"),
+          account_id: String(input.account_id ?? ""),
+          category_id: (input.category_id as string | null) ?? null,
+          kind: String(input.kind ?? "expense") as MockTx["kind"],
+          transfer_account_id: null,
+        };
+        if (!tx.amount_minor) continue;
+        tx.amount_minor =
+          tx.kind === "expense" ? -Math.abs(tx.amount_minor) : Math.abs(tx.amount_minor);
+        apply(tx);
+        state.txs.push(tx);
+        count += 1;
+      }
+      return count as T;
+    }
+
     case "ledger_transactions": {
       const from = String(arg(args, "from") ?? "");
       const to = String(arg(args, "to") ?? "");

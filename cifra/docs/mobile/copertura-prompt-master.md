@@ -33,6 +33,27 @@ automatiche, investimenti e pianificazione (restano nel desktop).
 I test del core sono 25 (`cargo test -p cifra-mobile-core`); il frontend
 compila con `bun --cwd apps/cifra-mobile run build`.
 
+## Terza iterazione (2026-12-11): fluidità e correzioni
+
+L'app era usabile ma lenta e con difetti visibili. Modifiche:
+
+| Problema | Correzione |
+|---|---|
+| Cinque comandi e cinque letture per aprire un mese | `ledger_month`: una lettura, una risposta con movimenti, riepilogo, categorie e budget |
+| Una query per ogni movimento | i movimenti si costruiscono dalla vista piatta dei posting |
+| Ricerca solo nel mese aperto | `ledger_search` cerca in tutto l'archivio, con filtro per conto |
+| La ricerca ridisegnava tutto e perdeva il fuoco | debounce + aggiornamento del solo elenco; il campo resta a fuoco |
+| Ogni azione riportava la pagina in cima | aggiornamento mirato con posizione di scorrimento conservata |
+| Cambiare tipo di movimento cancellava importo e nota | il modulo copia i valori nel draft prima di ridisegnare |
+| Doppio tocco su Salva creava due movimenti | blocco durante il salvataggio e testo "Salvataggio…" |
+| Import: un comando e un salvataggio per riga | `ledger_transaction_import`: una sola scrittura per tutte le righe |
+| Import: il primo tocco su Importa poteva perdersi | anteprima aggiornata mentre si incolla; righe rilette al tocco |
+| Home vuota dopo lo sblocco se restava un filtro | ricerca e filtro conto si azzerano al blocco e allo sblocco |
+| Barra in basso con blur e liste lunghe | barra opaca, `contain` sulle card, salto dei giorni fuori schermo, 80 righe per volta |
+
+I test del core sono ora 28 (22 unitari + 6 di integrazione); il frontend
+compila con `bun --cwd apps/cifra-mobile run build`.
+
 ## Coperto nell'interfaccia
 
 | Prompt master | Dove | Nota |
