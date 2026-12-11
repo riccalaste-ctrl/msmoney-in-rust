@@ -41,7 +41,7 @@ compila con `bun --cwd apps/cifra-mobile run build`.
 | Evento: importo, valuta, esercente, data, sorgente, stato | cattura rapida, testo, voce, scontrino, condivisione, import | il core crea l'evento con UUID v7 e stato provvisorio/definitivo |
 | Widget: solo pulsanti, nessun dato | impostazioni canali | interruttore "Widget con dati" bloccato su spento |
 | Tasto "+ Spesa" e preferiti | preferiti (uso a un tocco) | il preferito entra in coda come `widget_favorite` |
-| Voce con grammatica locale, conferma prima del salvataggio | schermata Voce | grammatica in Rust (`crates/cifra-mobile-core/src/grammar.rs`) con 8 test; in anteprima browser la stessa regola è in `src/grammar.ts` |
+| Voce con grammatica locale, conferma prima del salvataggio | schermata Voce | grammatica in Rust (`crates/cifra-mobile-core/src/grammar.rs`) con 8 test; la schermata Voce è stata tolta nella seconda iterazione |
 | Testo naturale e "Incolla" | schermata Testo | `parse_text` del core; Incolla legge gli appunti |
 | Scontrino: importo, esercente, data, immagine non conservata | schermata Scontrino | OCR finto in anteprima; nessuna immagine salvata |
 | Condivisione dal sistema | schermata Condivisione | testo condiviso interpretato; estensioni native già presenti in `gen/` |

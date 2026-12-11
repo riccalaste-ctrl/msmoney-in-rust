@@ -2,8 +2,8 @@
 //! nessun modello esterno: "12 euro bar Visa ieri" diventa importo, esercente,
 //! conto probabile e data.
 //!
-//! La stessa grammatica vive nel webview (`src/grammar.ts`) per l'anteprima nel
-//! browser. La versione di riferimento è questa: i test stanno qui.
+//! La grammatica vive solo qui: il webview non ne ha una copia. I test stanno
+//! in questo file e usano il comando Tauri `parse_text`.
 
 use crate::error::MobileError;
 use chrono::{DateTime, Datelike, Duration, NaiveDate, TimeZone, Utc};
