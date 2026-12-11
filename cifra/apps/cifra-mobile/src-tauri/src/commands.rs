@@ -26,6 +26,7 @@ use cifra_mobile_core::ledger::{
     self, AccountView, BudgetView, CategoryView, MonthView, SummaryView, TransactionInput,
     TransactionView, TrendPoint,
 };
+use cifra_mobile_core::transfer::{self, PairingServer};
 use cifra_mobile_core::{CaptureEvent, CaptureSource, EventState, MobileVault};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -37,6 +38,8 @@ pub struct AppState {
     pub base: PathBuf,
     pub shared: PathBuf,
     pub vault: Mutex<Option<MobileVault>>,
+    /// Server di pairing attivo (uno alla volta), chiuso quando cade.
+    pub sync: Mutex<Option<PairingServer>>,
 }
 
 impl AppState {
@@ -45,11 +48,18 @@ impl AppState {
             base,
             shared,
             vault: Mutex::new(None),
+            sync: Mutex::new(None),
         }
     }
 
     fn vault_file(&self) -> PathBuf {
         self.base.join("cifra.cifra")
+    }
+
+    fn keys_file(&self) -> PathBuf {
+        let mut name = self.vault_file().into_os_string();
+        name.push(".keys");
+        PathBuf::from(name)
     }
 }
 
@@ -613,6 +623,170 @@ pub fn analytics_currency(input: CurrencyInputDto) -> Result<CurrencyResult, Str
 #[tauri::command]
 pub fn analytics_debt(input: DebtInputDto) -> Result<DebtResult, String> {
     portfolio::debt(&input).map_err(|error| error.to_string())
+}
+
+/* ---------- trasferimento cifrato dell'archivio ---------- */
+
+#[derive(Debug, Serialize)]
+pub struct TransferExportView {
+    pub file_name: String,
+    pub sha256: String,
+    pub size_bytes: usize,
+    pub data_base64: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TransferImportView {
+    pub sha256: String,
+    pub size_bytes: usize,
+    pub accounts: usize,
+    pub restored: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SyncOfferView {
+    pub code: String,
+    pub host: String,
+    pub port: u16,
+    pub ttl_seconds: u64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SyncStatusView {
+    pub delivered: bool,
+    pub closed: bool,
+    pub error: Option<String>,
+}
+
+/// Esporta l'archivio intero in un bundle cifrato con la password dello
+/// stesso archivio. Il webview riceve il file in base64 e un'impronta.
+#[tauri::command]
+pub fn transfer_export(
+    state: State<'_, AppState>,
+    password: String,
+) -> Result<TransferExportView, String> {
+    {
+        let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+        slot.as_ref().ok_or("vault chiuso")?;
+    }
+    let bundle = transfer::export_bundle(state.vault_file(), state.keys_file(), &password)
+        .map_err(|error| error.to_string())?;
+    let info = transfer::inspect_bundle(&bundle).map_err(|error| error.to_string())?;
+    Ok(TransferExportView {
+        file_name: transfer::EXPORT_FILE_NAME.to_string(),
+        sha256: info.sha256,
+        size_bytes: info.size_bytes,
+        data_base64: transfer::to_base64(&bundle),
+    })
+}
+
+/// Importa un bundle. Se decifratura, formato o portachiavi non sono validi,
+/// i file esistenti non vengono toccati.
+#[tauri::command]
+pub fn transfer_import(
+    state: State<'_, AppState>,
+    data_base64: String,
+    password: String,
+) -> Result<TransferImportView, String> {
+    let bytes = transfer::from_base64(&data_base64).map_err(|error| error.to_string())?;
+    install_bundle(&state, &bytes, &password)
+}
+
+fn install_bundle(
+    state: &State<'_, AppState>,
+    bundle: &[u8],
+    password: &str,
+) -> Result<TransferImportView, String> {
+    let db = state.vault_file();
+    let keys = state.keys_file();
+    // Su Windows non si può sostituire un file aperto: il vault si chiude
+    // prima della scrittura e si riapre con la password del bundle.
+    {
+        let mut slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+        *slot = None;
+    }
+    let summary = match transfer::import_bundle(&db, &keys, bundle, password) {
+        Ok(summary) => summary,
+        Err(error) => {
+            // I file vecchi sono intatti: si prova a riaprirli con la stessa
+            // password, se è quella dell'archivio.
+            if let Ok(vault) = MobileVault::open(&db, password) {
+                let _ = vault.write_capture_public(&state.shared);
+                *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
+            }
+            return Err(error.to_string());
+        }
+    };
+    let mut vault = MobileVault::open(&db, password).map_err(|error| error.to_string())?;
+    vault
+        .write_capture_public(&state.shared)
+        .map_err(|error| error.to_string())?;
+    if ledger::ensure_defaults(vault.store_mut()).map_err(|error| error.to_string())? {
+        vault.save().map_err(|error| error.to_string())?;
+    }
+    let accounts = ledger::accounts(vault.store())
+        .map_err(|error| error.to_string())?
+        .len();
+    *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
+    Ok(TransferImportView {
+        sha256: summary.sha256,
+        size_bytes: summary.size_bytes,
+        accounts,
+        restored: true,
+    })
+}
+
+/// Prepara il bundle e apre il pairing in rete locale per 3 minuti.
+#[tauri::command]
+pub fn sync_start(
+    state: State<'_, AppState>,
+    password: String,
+) -> Result<SyncOfferView, String> {
+    {
+        let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+        slot.as_ref().ok_or("vault chiuso")?;
+    }
+    let server = PairingServer::start(state.vault_file(), state.keys_file(), &password, None)
+        .map_err(|error| error.to_string())?;
+    let offer = server.offer().clone();
+    *state.sync.lock().map_err(|_| "stato bloccato")? = Some(server);
+    Ok(SyncOfferView {
+        code: offer.code,
+        host: offer.host,
+        port: offer.port,
+        ttl_seconds: offer.ttl_seconds,
+    })
+}
+
+#[tauri::command]
+pub fn sync_status(state: State<'_, AppState>) -> Result<SyncStatusView, String> {
+    let slot = state.sync.lock().map_err(|_| "stato bloccato")?;
+    let server = slot.as_ref().ok_or("nessun pairing attivo")?;
+    let status = server.status();
+    Ok(SyncStatusView {
+        delivered: status.delivered,
+        closed: status.closed,
+        error: status.error,
+    })
+}
+
+#[tauri::command]
+pub fn sync_cancel(state: State<'_, AppState>) -> Result<(), String> {
+    *state.sync.lock().map_err(|_| "stato bloccato")? = None;
+    Ok(())
+}
+
+/// Scarica il bundle da un'altra istanza e lo importa.
+#[tauri::command]
+pub fn sync_pull(
+    state: State<'_, AppState>,
+    host: String,
+    port: u16,
+    code: String,
+    password: String,
+) -> Result<TransferImportView, String> {
+    let bundle = transfer::download_bundle(&host, port, &code).map_err(|error| error.to_string())?;
+    install_bundle(&state, &bundle, &password)
 }
 
 fn hex(bytes: &[u8]) -> String {

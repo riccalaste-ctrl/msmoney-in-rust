@@ -100,6 +100,26 @@ che i dati sono finti. La build di produzione elimina il mock.
   usa il Keychain e su Android `allowBackup=false`. Disinstallando l'app il
   sistema cancella la cartella e con essa archivio e coda.
 
+## Trasferimento cifrato
+
+La schermata **Altro → Trasferisci archivio** esporta l'archivio completo
+(file `.cifra` più portachiavi `.keys`) in un bundle `.cifrabak` cifrato con la
+password dell'archivio. Il contenitore è quello di `cifra-crypto`
+(`seal_backup`): Argon2id e XChaCha20-Poly1305, intestazione autenticata.
+
+- **Esporta**: crea il file e mostra impronta SHA-256 e dimensione; il download
+  passa dal webview.
+- **Importa**: da file o da testo Base64. Decifratura, formato e portachiavi si
+  controllano prima di scrivere: password errata o bundle manomesso lasciano
+  l'archivio attuale com'è.
+- **Pairing**: il telefono apre un socket TCP effimero, mostra un codice a 6
+  cifre valido 180 secondi e consegna il bundle una volta sola. L'altro
+  dispositivo inserisce indirizzo, porta, codice e password.
+- **Stati**: in attesa, riuscito, codice errato, rete assente, scaduto.
+
+Il codice Rust sta in `crates/cifra-mobile-core/src/transfer.rs`; il comando
+`sync_pull` è il ricevente, `sync_start`/`sync_status` il mittente.
+
 ## Comandi Tauri
 
 | Comando | Effetto |
@@ -139,6 +159,12 @@ che i dati sono finti. La build di produzione elimina il mock.
 | `analytics_decumulation(input)` | decumulo e soglie di guardia (motore `cifra-plan`) |
 | `analytics_disposal(input)` | costo fiscale e plusvalenza di una vendita (motore `cifra-invest`) |
 | `analytics_taxes(input)` | imposta e compensazione minusvalenze (motore `cifra-invest`) |
+| `transfer_export(password)` | bundle `.cifrabak` cifrato, impronta e base64 |
+| `transfer_import(dataBase64, password)` | ripristino del bundle, rifiuto senza scrivere se non valido |
+| `sync_start(password)` | pairing in rete locale: codice, indirizzo, porta, scadenza |
+| `sync_status` | stato del pairing: in attesa, consegnato, chiuso, errore |
+| `sync_cancel` | chiude il pairing aperto |
+| `sync_pull(host, port, code, password)` | scarica il bundle e lo importa |
 
 ## Build
 
@@ -189,8 +215,14 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
   legge ancora le tabelle `securities`, `lots` e `prices` dell'archivio.
 - Lotti e vendita sul telefono sono un calcolatore: i lotti si inseriscono nel
   form e non vengono salvati nell'archivio.
-- Non c'è ancora sincronizzazione PC↔telefono: né QR, né Wi-Fi, né import/export
-  cifrato dalla schermata. Il file `.cifra` è lo stesso formato del desktop, ma
-  per ora va copiato a mano dagli strumenti di sviluppo.
+- Il pairing non mostra un QR: serve un codice a 6 cifre. Il crate `qrcode` non
+  è fra le dipendenze approvate (ADR 0015).
+- Il bundle mobile contiene archivio e portachiavi, quindi non è lo stesso
+  payload del `.cifrabak` del desktop (che contiene la sola immagine del
+  database): il ripristino incrociato con l'app desktop non è ancora possibile.
+  Il trasferimento è provato fra due archivi Cifra reali su TCP (test Rust), non
+  con il programma desktop.
+- L'app desktop non ha ancora il ricevente di pairing: per il PC serve usare il
+  file `.cifraexp` già esistente o aggiungere il ricevente.
 - Il Liquid Glass è un'approssimazione CSS: iOS non dà il materiale nativo al
   webview.

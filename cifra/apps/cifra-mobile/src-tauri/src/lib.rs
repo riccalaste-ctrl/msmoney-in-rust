@@ -75,6 +75,12 @@ pub fn run() {
             commands::analytics_backtest,
             commands::analytics_currency,
             commands::analytics_debt,
+            commands::transfer_export,
+            commands::transfer_import,
+            commands::sync_start,
+            commands::sync_status,
+            commands::sync_cancel,
+            commands::sync_pull,
         ])
         .run(tauri::generate_context!())
         .expect("avvio di Cifra Mobile non riuscito");

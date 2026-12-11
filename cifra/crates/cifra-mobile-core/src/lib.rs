@@ -43,6 +43,7 @@ pub mod event;
 pub mod grammar;
 pub mod ledger;
 pub mod queue;
+pub mod transfer;
 pub mod vault;
 
 pub use capture::{CapturePublic, CaptureSecret};

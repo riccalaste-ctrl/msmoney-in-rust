@@ -43,6 +43,10 @@ const daysAgo = (days: number): string => {
   return iso(date);
 };
 
+/// Quante volte l'anteprima ha chiesto lo stato del pairing: la seconda
+/// consegna risulta avvenuta, così la schermata mostra anche lo stato finale.
+let syncPolls = 0;
+
 const state = {
   created: false,
   unlocked: false,
@@ -1453,6 +1457,60 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         rate_new_payment_minor: Math.round(newPayment * 100),
       } as T;
     }
+
+    case "transfer_export": {
+      const password = String(arg(args, "password") ?? "");
+      if (password.length < 8) throw new Error("password troppo corta");
+      const fake = `CIFRABAK anteprima demo ${new Date().toISOString()} ${password.length} password`;
+      const bytes = new TextEncoder().encode(fake);
+      let latin = "";
+      for (const byte of bytes) latin += String.fromCharCode(byte);
+      return {
+        file_name: "cifra-archivio.cifrabak",
+        sha256: "4f".repeat(32),
+        size_bytes: bytes.length,
+        data_base64: btoa(latin),
+      } as T;
+    }
+
+    case "transfer_import": {
+      if (!arg(args, "dataBase64")) throw new Error("file mancante");
+      if (String(arg(args, "password") ?? "").length < 8) throw new Error("password troppo corta");
+      return {
+        sha256: "4f".repeat(32),
+        size_bytes: 512,
+        accounts: 1,
+        restored: true,
+      } as T;
+    }
+
+    case "sync_start":
+      syncPolls = 0;
+      return {
+        code: "482913",
+        host: "192.168.1.24",
+        port: 51820,
+        ttl_seconds: 180,
+      } as T;
+
+    case "sync_status":
+      syncPolls += 1;
+      return {
+        delivered: syncPolls > 1,
+        closed: syncPolls > 1,
+        error: null,
+      } as T;
+
+    case "sync_cancel":
+      return undefined as T;
+
+    case "sync_pull":
+      return {
+        sha256: "4f".repeat(32),
+        size_bytes: 512,
+        accounts: 1,
+        restored: true,
+      } as T;
 
     default:
       throw new Error(`Comando non disponibile in anteprima: ${command}`);

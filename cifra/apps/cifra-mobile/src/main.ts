@@ -30,7 +30,8 @@ type Screen =
   | "reports"
   | "more"
   | "queue"
-  | "import";
+  | "import"
+  | "transfer";
 
 type AnalysisTool =
   | "fire"
@@ -148,6 +149,13 @@ let mifidResult: api.MifidResult | null = null;
 let backtestResult: api.BacktestResult | null = null;
 let currencyResult: api.CurrencyResult | null = null;
 let debtResult: api.DebtResult | null = null;
+let transferExportView: api.TransferExportView | null = null;
+let transferImportView: api.TransferImportView | null = null;
+let transferImportText = "";
+let transferFileName = "";
+let syncOfferView: api.SyncOfferView | null = null;
+let syncStatusView: api.SyncStatusView | null = null;
+let syncTimer: number | undefined;
 let bondDraft: BondDraftRow[] = [];
 
 interface PensionDraftRow {
@@ -360,6 +368,7 @@ function header(): string {
     reports: "more",
     queue: "more",
     import: "more",
+    transfer: "more",
     form: formReturn,
   };
   const target = back[screen];
@@ -1100,6 +1109,10 @@ function moreScreen(): string {
         <span class="grow"><strong>Importa estratto conto</strong><span class="meta">CSV con data, importo e descrizione</span></span>
         <span class="chev">›</span>
       </button>
+      <button class="menu-row" data-act="nav" data-screen="transfer">
+        <span class="grow"><strong>Trasferisci archivio</strong><span class="meta">Esporta, importa o sincronizza con il PC</span></span>
+        <span class="chev">›</span>
+      </button>
       <button class="menu-row" data-act="nav" data-screen="categories">
         <span class="grow"><strong>Categorie e budget</strong><span class="meta">Spese, entrate e limiti mensili</span></span>
         <span class="chev">›</span>
@@ -1116,6 +1129,132 @@ function moreScreen(): string {
       <p class="fingerprint">${esc(status?.path ?? "")}</p>
       <button class="danger wide" data-act="lock">Blocca l'archivio</button>
     </section>`;
+}
+
+/* ---------- trasferimento cifrato dell'archivio ---------- */
+
+function sizeText(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${numText(bytes / 1024, 1)} kB`;
+  return `${numText(bytes / (1024 * 1024), 2)} MB`;
+}
+
+function syncStateText(): string {
+  if (!syncOfferView) return "";
+  const status = syncStatusView;
+  if (!status) return "In attesa che l'altro dispositivo si colleghi.";
+  if (status.delivered) return "Riuscito: l'altro dispositivo ha ricevuto il bundle.";
+  if (status.error) return `Errore: ${status.error}`;
+  if (status.closed) return "Scaduto: nessun dispositivo si è collegato.";
+  return "In attesa che l'altro dispositivo si colleghi.";
+}
+
+function transferScreen(): string {
+  const demo = api.demoMode
+    ? `<p class="hint">Anteprima browser: file e trasferimento sono demo, nessun archivio reale.</p>`
+    : "";
+  const exported = transferExportView
+    ? `<section class="card"><h2>File pronto</h2>
+        <div class="grid2">
+          <div class="metric"><span>Dimensione</span><strong>${sizeText(transferExportView.size_bytes)}</strong></div>
+          <div class="metric"><span>Impronta SHA-256</span><strong class="fingerprint">${esc(transferExportView.sha256.slice(0, 16))}…</strong></div>
+        </div>
+        <p class="hint">Il file è cifrato con la password dell'archivio: senza quella non si apre.</p>
+        <button data-act="transfer-download">Scarica ${esc(transferExportView.file_name)}</button>
+      </section>`
+    : "";
+  const imported = transferImportView
+    ? `<section class="card"><h2>Archivio ripristinato</h2>
+        <div class="grid2">
+          <div class="metric"><span>Conti presenti</span><strong>${transferImportView.accounts}</strong></div>
+          <div class="metric"><span>Dimensione</span><strong>${sizeText(transferImportView.size_bytes)}</strong></div>
+        </div>
+        <p class="hint">Apri le altre schede per vedere i movimenti importati.</p>
+      </section>`
+    : "";
+  const offer = syncOfferView
+    ? `<section class="card"><h2>Codice di pairing</h2>
+        <p class="pair-code">${esc(syncOfferView.code)}</p>
+        <p class="muted">Sull'altro dispositivo: ricevi, indirizzo <strong>${esc(syncOfferView.host)}</strong> porta <strong>${syncOfferView.port}</strong>, poi questo codice.</p>
+        <p class="hint">${esc(syncStateText())}</p>
+        <div class="row">
+          <button class="ghost" data-act="sync-check">Controlla</button>
+          <button class="link danger-text" data-act="sync-cancel">Chiudi pairing</button>
+        </div>
+        <p class="hint">Il codice scade dopo ${syncOfferView.ttl_seconds} secondi. Il bundle viaggia solo sulla rete locale.</p>
+      </section>`
+    : "";
+  return `
+    <section class="card">
+      <h1>Trasferisci archivio</h1>
+      <p class="muted">Porta tutto l'archivio su un altro telefono o sul PC. Il file è cifrato con la password dell'archivio; chi non la conosce non legge nulla.</p>
+      ${demo}
+    </section>
+
+    <section class="card">
+      <h2>Esporta</h2>
+      <p class="muted">Crea un file <code>.cifrabak</code> con archivio e portachiavi.</p>
+      <form data-form="transfer-export">
+        <label>Password dell'archivio<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
+        <button type="submit">Crea il file cifrato</button>
+      </form>
+    </section>
+    ${exported}
+
+    <section class="card">
+      <h2>Importa</h2>
+      <p class="muted">Scegli un file <code>.cifrabak</code> o incolla il testo Base64. Se password o file non sono validi, l'archivio attuale resta com'è.</p>
+      <form data-form="transfer-import">
+        <label>File<input type="file" accept=".cifrabak,.bak,application/octet-stream" data-transfer-file /></label>
+        ${transferFileName ? `<p class="hint">Letto: ${esc(transferFileName)}</p>` : ""}
+        <label>Oppure testo Base64<textarea name="bundle" rows="3" data-transfer-text>${esc(transferImportText)}</textarea></label>
+        <label>Password del file<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
+        <button type="submit">Importa e sostituisci</button>
+      </form>
+    </section>
+    ${imported}
+
+    <section class="card">
+      <h2>Invia con pairing</h2>
+      <p class="muted">Apri un pairing per 3 minuti: l'altro dispositivo Cifra sulla stessa rete riceve il bundle.</p>
+      <form data-form="sync-start">
+        <label>Password dell'archivio<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
+        <button type="submit">Avvia pairing</button>
+      </form>
+    </section>
+    ${offer}
+
+    <section class="card">
+      <h2>Ricevi da un altro dispositivo</h2>
+      <p class="muted">Inserisci indirizzo, porta e codice mostrati dall'altro dispositivo.</p>
+      <form data-form="sync-pull">
+        <div class="row stack">
+          <label>Indirizzo<input name="host" value="192.168.1.24" required /></label>
+          <label>Porta<input name="port" inputmode="numeric" value="51820" required /></label>
+        </div>
+        <div class="row stack">
+          <label>Codice a 6 cifre<input name="code" inputmode="numeric" minlength="6" maxlength="6" value="482913" required /></label>
+          <label>Password del file<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
+        </div>
+        <button type="submit">Ricevi e importa</button>
+      </form>
+    </section>`;
+}
+
+function downloadTransfer(): void {
+  if (!transferExportView) return;
+  const binary = atob(transferExportView.data_base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  const blob = new Blob([bytes], { type: "application/octet-stream" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = transferExportView.file_name;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function queueScreen(): string {
@@ -2590,6 +2729,8 @@ function screenBody(): string {
       return queueScreen();
     case "import":
       return importScreen();
+    case "transfer":
+      return transferScreen();
     default:
       return homeScreen();
   }
@@ -2744,6 +2885,30 @@ app.addEventListener("click", (event) => {
   if (act === "more-tx") {
     visible += 80;
     refreshRegisterBody();
+    return;
+  }
+
+  if (act === "transfer-download") {
+    downloadTransfer();
+    return;
+  }
+
+  if (act === "sync-check") {
+    void run(async () => {
+      syncStatusView = await api.syncStatus();
+      if (syncStatusView.delivered || syncStatusView.closed) window.clearInterval(syncTimer);
+      if (syncStatusView.delivered) succeed("Consegna riuscita.");
+    });
+    return;
+  }
+
+  if (act === "sync-cancel") {
+    window.clearInterval(syncTimer);
+    void run(async () => {
+      await api.syncCancel();
+      syncOfferView = null;
+      syncStatusView = null;
+    });
     return;
   }
 
@@ -3359,6 +3524,70 @@ app.addEventListener("submit", (event) => {
   const grid = (name: string): string[][] =>
     lines(textField(name)).map((line) => line.split(";").map((cell) => cell.trim()));
 
+  if (kind === "transfer-export") {
+    const password = String(data.get("password") ?? "");
+    setSubmitting(form, "Cifratura…");
+    void run(async () => {
+      transferExportView = await api.transferExport(password);
+      succeed("File cifrato creato.");
+    });
+    return;
+  }
+
+  if (kind === "transfer-import") {
+    const password = String(data.get("password") ?? "");
+    const pasted = String(data.get("bundle") ?? "").trim();
+    const payload = pasted || transferImportText;
+    if (!payload) {
+      message = { kind: "err", text: "Scegli un file o incolla il testo Base64." };
+      renderView();
+      return;
+    }
+    setSubmitting(form, "Importazione…");
+    void run(async () => {
+      transferImportView = await api.transferImport(payload, password);
+      transferExportView = null;
+      succeed("Archivio sostituito con il contenuto del bundle.");
+    });
+    return;
+  }
+
+  if (kind === "sync-start") {
+    const password = String(data.get("password") ?? "");
+    setSubmitting(form, "Apertura…");
+    void run(async () => {
+      syncOfferView = await api.syncStart(password);
+      syncStatusView = null;
+      window.clearInterval(syncTimer);
+      syncTimer = window.setInterval(() => {
+        void api
+          .syncStatus()
+          .then((status) => {
+            syncStatusView = status;
+            if (status.delivered || status.closed) window.clearInterval(syncTimer);
+            renderView();
+          })
+          .catch(() => window.clearInterval(syncTimer));
+      }, 2000);
+      succeed("Pairing aperto: mostra il codice all'altro dispositivo.");
+    });
+    return;
+  }
+
+  if (kind === "sync-pull") {
+    const password = String(data.get("password") ?? "");
+    const host = String(data.get("host") ?? "").trim();
+    const port = Math.round(parseAmount(String(data.get("port") ?? "")));
+    const code = String(data.get("code") ?? "").trim();
+    setSubmitting(form, "Ricezione…");
+    void run(async () => {
+      transferImportView = await api.syncPull(host, port, code, password);
+      transferExportView = null;
+      succeed("Archivio ricevuto dall'altro dispositivo.");
+    });
+    return;
+  }
+
   if (kind === "property") {
     const input: api.PropertyInput = {
       label: textField("label") || "Immobile",
@@ -3705,6 +3934,18 @@ app.addEventListener("change", (event) => {
       await loadMonth();
       succeed("Budget salvato.");
     });
+    return;
+  }
+
+  if (target.matches("[data-transfer-file]")) {
+    const chosen = target.files?.[0];
+    if (chosen) {
+      void chosen.text().then((text) => {
+        transferImportText = text;
+        transferFileName = chosen.name;
+        renderView();
+      });
+    }
     return;
   }
 

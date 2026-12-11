@@ -1148,3 +1148,61 @@ export function analyticsCurrency(input: CurrencyInputDto): Promise<CurrencyResu
 export function analyticsDebt(input: DebtInputDto): Promise<DebtResult> {
   return invoke<DebtResult>("analytics_debt", { input });
 }
+
+/* ---------- trasferimento cifrato dell'archivio ---------- */
+
+export interface TransferExportView {
+  file_name: string;
+  sha256: string;
+  size_bytes: number;
+  data_base64: string;
+}
+
+export interface TransferImportView {
+  sha256: string;
+  size_bytes: number;
+  accounts: number;
+  restored: boolean;
+}
+
+export interface SyncOfferView {
+  code: string;
+  host: string;
+  port: number;
+  ttl_seconds: number;
+}
+
+export interface SyncStatusView {
+  delivered: boolean;
+  closed: boolean;
+  error: string | null;
+}
+
+export function transferExport(password: string): Promise<TransferExportView> {
+  return invoke<TransferExportView>("transfer_export", { password });
+}
+
+export function transferImport(dataBase64: string, password: string): Promise<TransferImportView> {
+  return invoke<TransferImportView>("transfer_import", { dataBase64, password });
+}
+
+export function syncStart(password: string): Promise<SyncOfferView> {
+  return invoke<SyncOfferView>("sync_start", { password });
+}
+
+export function syncStatus(): Promise<SyncStatusView> {
+  return invoke<SyncStatusView>("sync_status");
+}
+
+export function syncCancel(): Promise<void> {
+  return invoke<void>("sync_cancel");
+}
+
+export function syncPull(
+  host: string,
+  port: number,
+  code: string,
+  password: string,
+): Promise<TransferImportView> {
+  return invoke<TransferImportView>("sync_pull", { host, port, code, password });
+}

@@ -1307,3 +1307,14 @@ h3 {
     animation: none !important;
   }
 }
+
+/* Pairing: il codice si legge da un altro telefono a distanza. */
+.pair-code {
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-align: center;
+  margin: 0.25rem 0 0.75rem;
+  color: var(--accent, #d4b13f);
+  font-variant-numeric: tabular-nums;
+}

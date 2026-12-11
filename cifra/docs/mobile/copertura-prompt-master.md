@@ -172,6 +172,60 @@ motori veri.
 - plusvalenze realizzate dall'archivio e report fiscale annuale: coperte in parte
   da «Lotti e vendita» e «Plusvalenze e tasse» con lotti inseriti a mano.
 
+## Settima iterazione (2026-12-11): trasferimento cifrato e pairing
+
+La sezione «Sincronizzazione: non fatta» qui sopra è superata per la parte di
+trasferimento. La schermata **Altro → Trasferisci archivio** copre export,
+import e pairing in rete locale.
+
+| Comando | Effetto |
+|---|---|
+| `transfer_export(password)` | bundle `.cifrabak` con archivio e portachiavi, impronta e Base64 |
+| `transfer_import(dataBase64, password)` | ripristino; se il bundle è invalido i file esistenti restano |
+| `sync_start(password)` | mittente: codice a 6 cifre, indirizzo, porta, 180 secondi |
+| `sync_status` | stato del mittente: in attesa, consegnato, chiuso, errore |
+| `sync_cancel` | chiude il mittente |
+| `sync_pull(host, port, code, password)` | ricevente: scarica e importa |
+
+Modulo nuovo `crates/cifra-mobile-core/src/transfer.rs`, 5 test: giro
+esporta→importa con archivio completo, password errata e byte alterato che non
+toccano i dati, due istanze reali che si scambiano l'archivio su TCP loopback,
+codice errato che non crea file, Base64 con resti. Test del core: 58 (52 unitari
++ 6 di integrazione).
+
+Il contenitore è quello già esistente di `cifra-crypto` (`seal_backup` /
+`open_backup`): Argon2id, XChaCha20-Poly1305, intestazione come AAD. Il payload
+aggiunge `CIFRAMB1` e porta database e portachiavi insieme, perché il secondo
+serve ad aprire il primo. La password del bundle è quella dell'archivio: una
+sola chiave per esportare, importare e riaprire.
+
+Prova nel browser a 390 px: export con file pronto e pulsante di download,
+import da Base64 con «Archivio ripristinato», pairing con codice `482913` e
+stato «Riuscito», ricezione con import. Nessun errore di console; i valori sono
+del mock e la schermata lo dichiara.
+
+### Cosa resta fuori
+
+- **QR**: nessun generatore. Il codice a 6 cifre basta al pairing; il crate
+  `qrcode` non è approvato (ADR 0015).
+- **Controparte desktop**: l'app desktop ha `backup_export`/`backup_restore`
+  ma con payload diverso (sola immagine del database) e non ha il ricevente di
+  pairing. Il giro è provato fra due archivi Cifra reali in Rust, non con il
+  programma desktop.
+- **2FA**: la password dell'archivio è l'unico fattore; non c'è secondo fattore
+  né verifica a due dispositivi.
+
+### Disinstallazione
+
+- iOS: archivio, portachiavi e coda stanno in `Library/Application Support`
+  dentro il contenitore dell'app; nessuna chiave nel Keychain e nessuna
+  condivisione documenti. Disinstallando l'app il sistema cancella il
+  contenitore.
+- Android: stessa cartella dati privata, `android:allowBackup="false"` nel
+  manifest; disinstallando l'app il sistema cancella i file.
+- Il bundle esportato è un file dell'utente: resta dove l'utente lo salva, ed è
+  cifrato con la password dell'archivio.
+
 ## Coperto nell'interfaccia
 
 | Prompt master | Dove | Nota |
