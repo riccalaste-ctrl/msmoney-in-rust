@@ -9,14 +9,23 @@ use crate::capture::{CapturePublic, CaptureSecret};
 use crate::error::MobileError;
 use crate::queue;
 use crate::META_CAPTURE_KEY;
+use cifra_api::Api;
 use cifra_crypto::{Argon2Params, Keyring};
+use cifra_money::Currency;
 use cifra_store::Store;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// Dimensione massima del portachiavi accanto all'archivio. Un portachiavi
+/// vero sta in pochi kilobyte: oltre il limite il file è manomesso o non è un
+/// portachiavi, e non va letto in memoria.
+const MAX_KEYRING_BYTES: u64 = 64 * 1024;
+
 /// Vault aperto: archivio cifrato più chiave di cattura in memoria.
 pub struct MobileVault {
-    store: Store,
+    /// Stessi motori del desktop: il registro investimenti passa da `Api`,
+    /// non da una seconda copia di logica.
+    api: Api,
     capture: CaptureSecret,
     path: PathBuf,
 }
@@ -51,7 +60,7 @@ impl MobileVault {
         store.save()?;
         Ok((
             Self {
-                store,
+                api: Api::new(store, Currency::EUR),
                 capture,
                 path,
             },
@@ -63,6 +72,14 @@ impl MobileVault {
     /// chiave di cattura, la genera e la salva subito.
     pub fn open(path: impl AsRef<Path>, password: &str) -> Result<Self, MobileError> {
         let path = path.as_ref().to_path_buf();
+        let size = fs::metadata(keyring_path(&path))
+            .map_err(|_| {
+                MobileError::InvalidFormat("portachiavi non trovato accanto all'archivio")
+            })?
+            .len();
+        if size > MAX_KEYRING_BYTES {
+            return Err(MobileError::InvalidFormat("portachiavi troppo grande"));
+        }
         let raw = fs::read(keyring_path(&path)).map_err(|_| {
             MobileError::InvalidFormat("portachiavi non trovato accanto all'archivio")
         })?;
@@ -81,7 +98,7 @@ impl MobileVault {
             }
         };
         Ok(Self {
-            store,
+            api: Api::new(store, Currency::EUR),
             capture,
             path,
         })
@@ -116,16 +133,26 @@ impl MobileVault {
     }
 
     pub fn store(&self) -> &Store {
-        &self.store
+        self.api.store()
     }
 
     pub fn store_mut(&mut self) -> &mut Store {
-        &mut self.store
+        self.api.store_mut()
+    }
+
+    /// Motori degli investimenti (registro, performance, fiscalità).
+    pub fn api(&self) -> &Api {
+        &self.api
+    }
+
+    pub fn api_mut(&mut self) -> &mut Api {
+        &mut self.api
     }
 
     pub fn save(&mut self) -> Result<(), MobileError> {
-        self.store.save()?;
-        Ok(())
+        self.api
+            .save()
+            .map_err(|error| MobileError::InvalidData(error.to_string()))
     }
 
     pub fn path(&self) -> &Path {
@@ -139,10 +166,21 @@ fn keyring_path(path: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
+/// Su iOS e Android il portachiavi nasce leggibile solo dall'utente dell'app.
+#[cfg(unix)]
+fn restrict_permissions(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
+}
+
+#[cfg(not(unix))]
+fn restrict_permissions(_path: &Path) {}
+
 fn write_keyring(path: &Path, bytes: &[u8]) -> Result<(), MobileError> {
     let target = keyring_path(path);
     let temporary = target.with_extension(format!("keys-tmp-{}", uuid::Uuid::now_v7().simple()));
     fs::write(&temporary, bytes)?;
+    restrict_permissions(&temporary);
     if let Err(error) = fs::rename(&temporary, &target) {
         let _ = fs::remove_file(&temporary);
         return Err(MobileError::Io(error));

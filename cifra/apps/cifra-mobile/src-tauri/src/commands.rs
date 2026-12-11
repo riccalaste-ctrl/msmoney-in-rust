@@ -22,6 +22,11 @@ use cifra_mobile_core::portfolio::{
     PortfolioResult, PropertyInput, PropertyResult, RentBuyInput, RentBuyResult, ReturnsInput,
     ReturnsResult, SalaryInput, SalaryResult, VehicleInput, VehicleResult,
 };
+use cifra_mobile_core::investments::{
+    self, AllocationReportDto, AnnualTaxDto, LotsRegisterDto, PerformanceReportDto,
+    PortfolioRegisterDto, RealizedDto, RebalanceDto, SecurityOperationInput, SecurityOperationsDto,
+    SellSimulatorDto,
+};
 use cifra_mobile_core::ledger::{
     self, AccountView, BudgetView, CategoryView, MonthView, SummaryView, TransactionInput,
     TransactionView, TrendPoint,
@@ -623,6 +628,210 @@ pub fn analytics_currency(input: CurrencyInputDto) -> Result<CurrencyResult, Str
 #[tauri::command]
 pub fn analytics_debt(input: DebtInputDto) -> Result<DebtResult, String> {
     portfolio::debt(&input).map_err(|error| error.to_string())
+}
+
+/* ---------- investimenti (stessi motori del desktop) ---------- */
+
+#[derive(Debug, Serialize)]
+pub struct InvestAccountView {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct TargetInput {
+    pub label: String,
+    pub weight: String,
+}
+
+#[tauri::command]
+pub fn investments_accounts(state: State<'_, AppState>) -> Result<Vec<InvestAccountView>, String> {
+    with_vault(&state, |vault| {
+        investments::accounts(vault.api())
+            .map(|rows| {
+                rows.into_iter()
+                    .map(|(id, name, kind)| InvestAccountView { id, name, kind })
+                    .collect()
+            })
+            .map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn investments_overview(
+    state: State<'_, AppState>,
+    as_of: String,
+    account_id: Option<String>,
+    kind: Option<String>,
+) -> Result<PortfolioRegisterDto, String> {
+    let as_of = investments::parse_date(&as_of)?;
+    with_vault(&state, |vault| {
+        investments::overview(
+            vault.api(),
+            as_of,
+            account_id.as_deref(),
+            kind.as_deref(),
+        )
+    })
+}
+
+#[tauri::command]
+pub fn investments_operations(
+    state: State<'_, AppState>,
+    from: String,
+    to: String,
+    kind: Option<String>,
+    security_id: Option<String>,
+) -> Result<SecurityOperationsDto, String> {
+    let from = investments::parse_date(&from)?;
+    let to = investments::parse_date(&to)?;
+    with_vault(&state, |vault| {
+        investments::operations(vault.api(), from, to, kind.as_deref(), security_id.as_deref())
+    })
+}
+
+#[tauri::command]
+pub fn investments_lots(
+    state: State<'_, AppState>,
+    as_of: String,
+) -> Result<LotsRegisterDto, String> {
+    let as_of = investments::parse_date(&as_of)?;
+    with_vault(&state, |vault| investments::lots(vault.api(), as_of))
+}
+
+#[tauri::command]
+pub fn investments_allocation(
+    state: State<'_, AppState>,
+    as_of: String,
+) -> Result<AllocationReportDto, String> {
+    let as_of = investments::parse_date(&as_of)?;
+    with_vault(&state, |vault| investments::allocation(vault.api(), as_of))
+}
+
+#[tauri::command]
+pub fn investments_rebalance(
+    state: State<'_, AppState>,
+    as_of: String,
+    contribution_minor: i64,
+) -> Result<RebalanceDto, String> {
+    let as_of = investments::parse_date(&as_of)?;
+    with_vault(&state, |vault| {
+        investments::rebalance(vault.api(), as_of, contribution_minor)
+    })
+}
+
+#[tauri::command]
+pub fn investments_targets_set(
+    state: State<'_, AppState>,
+    as_of: String,
+    contribution_minor: i64,
+    targets: Vec<TargetInput>,
+) -> Result<RebalanceDto, String> {
+    let as_of = investments::parse_date(&as_of)?;
+    let targets = targets
+        .into_iter()
+        .map(|target| (target.label, target.weight))
+        .collect();
+    with_vault_mut(&state, |vault| {
+        investments::targets_set(vault.api_mut(), as_of, contribution_minor, targets)
+    })
+}
+
+#[tauri::command]
+pub fn investments_performance(
+    state: State<'_, AppState>,
+    from: String,
+    to: String,
+) -> Result<PerformanceReportDto, String> {
+    let from = investments::parse_date(&from)?;
+    let to = investments::parse_date(&to)?;
+    with_vault(&state, |vault| {
+        investments::performance(vault.api(), from, to)
+    })
+}
+
+#[tauri::command]
+pub fn investments_realized(
+    state: State<'_, AppState>,
+    as_of: String,
+) -> Result<RealizedDto, String> {
+    let as_of = investments::parse_date(&as_of)?;
+    with_vault(&state, |vault| investments::realized(vault.api(), as_of))
+}
+
+#[tauri::command]
+pub fn investments_annual_tax(
+    state: State<'_, AppState>,
+    as_of: String,
+) -> Result<AnnualTaxDto, String> {
+    let as_of = investments::parse_date(&as_of)?;
+    with_vault(&state, |vault| investments::annual_tax(vault.api(), as_of))
+}
+
+#[tauri::command]
+pub fn investments_sell_today(
+    state: State<'_, AppState>,
+    as_of: String,
+) -> Result<SellSimulatorDto, String> {
+    let as_of = investments::parse_date(&as_of)?;
+    with_vault(&state, |vault| investments::sell_today(vault.api(), as_of))
+}
+
+#[tauri::command]
+pub fn investments_security_add(
+    state: State<'_, AppState>,
+    name: String,
+    kind: String,
+    currency: String,
+    ticker: Option<String>,
+    isin: Option<String>,
+    asset_class: Option<String>,
+) -> Result<String, String> {
+    with_vault_mut(&state, |vault| {
+        investments::security_add(
+            vault.api_mut(),
+            &name,
+            &kind,
+            &currency,
+            ticker.as_deref(),
+            isin.as_deref(),
+            asset_class.as_deref(),
+        )
+    })
+}
+
+#[tauri::command]
+pub fn investments_price_add(
+    state: State<'_, AppState>,
+    security_id: String,
+    on: String,
+    value: String,
+) -> Result<(), String> {
+    let on = investments::parse_date(&on)?;
+    with_vault_mut(&state, |vault| {
+        investments::price_add(vault.api_mut(), &security_id, on, &value)
+    })
+}
+
+#[tauri::command]
+pub fn investments_operation_add(
+    state: State<'_, AppState>,
+    input: SecurityOperationInput,
+) -> Result<(), String> {
+    with_vault_mut(&state, |vault| {
+        investments::operation_add(vault.api_mut(), &input)
+    })
+}
+
+#[tauri::command]
+pub fn investments_security_account_add(
+    state: State<'_, AppState>,
+    name: String,
+) -> Result<String, String> {
+    with_vault_mut(&state, |vault| {
+        investments::security_account_add(vault.api_mut(), &name)
+    })
 }
 
 /* ---------- trasferimento cifrato dell'archivio ---------- */

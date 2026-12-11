@@ -120,6 +120,26 @@ password dell'archivio. Il contenitore è quello di `cifra-crypto`
 Il codice Rust sta in `crates/cifra-mobile-core/src/transfer.rs`; il comando
 `sync_pull` è il ricevente, `sync_start`/`sync_status` il mittente.
 
+## Portafoglio e investimenti
+
+La scheda **Portafoglio** è fissa nella barra in basso. Mostra patrimonio,
+liquidità, valore degli investimenti e posizioni; da lì si aprono registro
+operazioni, allocazione, ribilanciamento, performance, plusvalenze, report
+fiscale annuale, «se vendo oggi» e lotti.
+
+Non esiste una seconda copia dei motori: `MobileVault` tiene un
+`cifra_api::Api`, lo stesso che usa il desktop. Il telefono legge e scrive le
+tabelle `security`, `lot`, `price` e `allocation_target` dell'archivio `.cifra`,
+quindi un titolo comprato sul telefono compare sul PC e viceversa.
+
+- **Nuovo strumento**: nome, classe, valuta, ticker, ISIN, classe di attività.
+- **Operazione**: acquisto, vendita, dividendo, cedola, commissione; scrittura
+  bilanciata e lotti aggiornati da `execute_security_operation`.
+- **Prezzo manuale**: il valore di mercato usa l'ultimo prezzo registrato.
+- **Calcoli**: `portfolio_register`, `security_operations`, `security_lots`,
+  `allocation`, `rebalance`, `performance`, `realized`, `annual_tax`,
+  `sell_simulator` del crate `cifra-api`.
+
 ## Comandi Tauri
 
 | Comando | Effetto |
@@ -159,6 +179,21 @@ Il codice Rust sta in `crates/cifra-mobile-core/src/transfer.rs`; il comando
 | `analytics_decumulation(input)` | decumulo e soglie di guardia (motore `cifra-plan`) |
 | `analytics_disposal(input)` | costo fiscale e plusvalenza di una vendita (motore `cifra-invest`) |
 | `analytics_taxes(input)` | imposta e compensazione minusvalenze (motore `cifra-invest`) |
+| `investments_accounts` | conti di liquidità e conti titoli selezionabili |
+| `investments_overview(asOf, accountId, kind)` | registro posizioni con valore, costo e guadagno |
+| `investments_operations(from, to, kind, securityId)` | registro operazioni con totali |
+| `investments_lots(asOf)` | lotti aperti e chiusi |
+| `investments_allocation(asOf)` | composizione per classe, area, settore, emittente |
+| `investments_rebalance(asOf, contributionMinor)` | scostamenti dai pesi target |
+| `investments_targets_set(asOf, contributionMinor, targets)` | salva i pesi e ricalcola |
+| `investments_performance(from, to)` | TWR, MWR, costi, attribuzione |
+| `investments_realized(asOf)` | plusvalenze realizzate dell'anno e perdite pregresse |
+| `investments_annual_tax(asOf)` | report fiscale annuale |
+| `investments_sell_today(asOf)` | «se vendo oggi»: imposta e netto |
+| `investments_security_add(...)` | anagrafica di un nuovo strumento |
+| `investments_price_add(securityId, on, value)` | prezzo manuale di una data |
+| `investments_operation_add(input)` | esegue un'operazione su titoli |
+| `investments_security_account_add(name)` | crea il conto titoli |
 | `transfer_export(password)` | bundle `.cifrabak` cifrato, impronta e base64 |
 | `transfer_import(dataBase64, password)` | ripristino del bundle, rifiuto senza scrivere se non valido |
 | `sync_start(password)` | pairing in rete locale: codice, indirizzo, porta, scadenza |
@@ -215,8 +250,15 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
   legge ancora le tabelle `securities`, `lots` e `prices` dell'archivio.
 - Lotti e vendita sul telefono sono un calcolatore: i lotti si inseriscono nel
   form e non vengono salvati nell'archivio.
-- Il pairing non mostra un QR: serve un codice a 6 cifre. Il crate `qrcode` non
-  è fra le dipendenze approvate (ADR 0015).
+- Il pairing mostra un QR generato in casa (`src/qr.ts`): la specifica è
+  ridotta a un URL, nessuna dipendenza nuova. Il QR contiene
+  `cifra://pair?host=…&port=…&code=…&ttl=…`; il ricevente può incollare il link.
+- I widget di sistema (iOS WidgetKit, Android AppWidget) non sono in questa
+  build: WidgetKit richiede un'estensione Swift compilata da Xcode su macOS, e
+  il widget Android richiede un `AppWidgetProvider` Kotlin che legga il vault
+  decifrato. Il dato necessario esiste già (conti, saldi, posizioni).
+- La barra in basso usa la classe `.ios` per la versione traslucida: su iPhone
+  la resa reale del vetro va guardata sul dispositivo.
 - Il bundle mobile contiene archivio e portachiavi, quindi non è lo stesso
   payload del `.cifrabak` del desktop (che contiene la sola immagine del
   database): il ripristino incrociato con l'app desktop non è ancora possibile.

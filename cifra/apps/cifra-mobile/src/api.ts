@@ -1206,3 +1206,463 @@ export function syncPull(
 ): Promise<TransferImportView> {
   return invoke<TransferImportView>("sync_pull", { host, port, code, password });
 }
+
+/* ---------- investimenti (registro, allocazione, fiscalità) ---------- */
+
+/** Importo formattato dal motore: il webview non fa mai conti sui soldi. */
+export interface MoneyDto {
+  minor: number;
+  currency: string;
+  text: string;
+}
+
+export interface LabelDto {
+  id: string;
+  label: string;
+}
+
+export interface InvestAccount {
+  id: string;
+  name: string;
+  /** `asset` oppure `security_holding`. */
+  kind: string;
+}
+
+export interface PortfolioLineAccountDto {
+  id: string;
+  name: string;
+  quantity: string;
+}
+
+export interface PortfolioLineDto {
+  security_id: string;
+  name: string;
+  kind: string;
+  kind_label: string;
+  currency: string;
+  accounts: PortfolioLineAccountDto[];
+  quantity: string;
+  average_cost: string;
+  price: string;
+  cost: MoneyDto;
+  market_value: MoneyDto;
+  unrealized_gain: MoneyDto;
+  realized_gain: MoneyDto;
+  weight: string;
+  priced: boolean;
+  price_on: string | null;
+}
+
+export interface PortfolioRegisterDto {
+  as_of: string;
+  base: string;
+  lines: PortfolioLineDto[];
+  accounts: LabelDto[];
+  kinds: LabelDto[];
+  currencies: LabelDto[];
+  total_value: MoneyDto;
+  total_cost: MoneyDto;
+  unrealized_gain: MoneyDto;
+  realized_gain: MoneyDto;
+  matching: number;
+  limit: number;
+  truncated: boolean;
+  empty: string | null;
+  rule: string;
+}
+
+export interface SecurityOperationRowDto {
+  id: string;
+  on: string;
+  kind: string;
+  kind_label: string;
+  security_id: string;
+  security_name: string;
+  security_currency: string;
+  account: string;
+  quantity: string | null;
+  unit_price: string | null;
+  ratio: string | null;
+  amount: MoneyDto;
+  fees: MoneyDto | null;
+  memo: string;
+  entry_id: string | null;
+}
+
+export interface SecurityOperationsDto {
+  from: string;
+  to: string;
+  base: string;
+  rows: SecurityOperationRowDto[];
+  kinds: LabelDto[];
+  accounts: LabelDto[];
+  securities: LabelDto[];
+  range: string | null;
+  ranges: { id: string; from: string; to: string }[];
+  matching: number;
+  limit: number;
+  truncated: boolean;
+  purchase_total: MoneyDto;
+  sale_total: MoneyDto;
+  income_total: MoneyDto;
+  fees_total: MoneyDto;
+  empty: string | null;
+  rule: string;
+  missing: string[];
+}
+
+export interface LotRowDto {
+  id: string;
+  security_id: string;
+  security_name: string;
+  account: string;
+  acquired_on: string;
+  quantity_open: string;
+  quantity_disposed: string;
+  unit_cost: string;
+  cost_currency: string;
+  cost: MoneyDto;
+  market_value: MoneyDto;
+  unrealized_gain: MoneyDto;
+  realized_gain: MoneyDto;
+  method: string;
+  method_label: string;
+  status: string;
+  priced: boolean;
+}
+
+export interface LotsRegisterDto {
+  as_of: string;
+  base: string;
+  rows: LotRowDto[];
+  accounts: LabelDto[];
+  securities: LabelDto[];
+  matching: number;
+  limit: number;
+  truncated: boolean;
+  open_count: number;
+  closed_count: number;
+  open_cost: MoneyDto;
+  open_value: MoneyDto;
+  unrealized_gain: MoneyDto;
+  realized_gain: MoneyDto;
+  empty: string | null;
+  rule: string;
+  missing: string[];
+}
+
+export interface AllocationShareDto {
+  label: string;
+  value: MoneyDto;
+  weight: string;
+}
+
+export interface AllocationDimensionDto {
+  dimension: string;
+  label: string;
+  method: string;
+  slices: AllocationShareDto[];
+}
+
+export interface AllocationReportDto {
+  as_of: string;
+  base: string;
+  total_value: MoneyDto;
+  dimensions: AllocationDimensionDto[];
+  concentration: { hhi: string; effective_positions: string; positions: number };
+  missing: string[];
+  empty: boolean;
+  rule: string;
+  issuer_note: string;
+}
+
+export interface RebalanceLineDto {
+  label: string;
+  current: MoneyDto;
+  current_weight: string;
+  target_weight: string;
+  target_now: MoneyDto;
+  drift: MoneyDto;
+  drift_points: string;
+  flagged: boolean;
+  add: MoneyDto;
+  weight_after: string;
+  buy_full: MoneyDto;
+  sell_full: MoneyDto;
+}
+
+export interface RebalanceDto {
+  as_of: string;
+  base: string;
+  total_value: MoneyDto;
+  total_after: MoneyDto;
+  contribution: MoneyDto;
+  lines: RebalanceLineDto[];
+  targets: { label: string; weight: string }[];
+  available_classes: string[];
+  empty: boolean;
+  targets_missing: boolean;
+  rule: string;
+  missing: string[];
+}
+
+export interface PerformanceMonthDto {
+  start: string;
+  end: string;
+  twr: string | null;
+  benchmark_return: string | null;
+  difference: string | null;
+}
+
+export interface PerformanceReportDto {
+  from: string;
+  to: string;
+  base: string;
+  start_value: MoneyDto;
+  end_value: MoneyDto;
+  net_flows: MoneyDto;
+  income: MoneyDto;
+  fees: MoneyDto;
+  twr: string | null;
+  twr_annualized: string | null;
+  mwr: string | null;
+  mwr_period: string | null;
+  net_return: string | null;
+  net_return_period: string | null;
+  inflation: string | null;
+  real_return: string | null;
+  cost_impact: string | null;
+  attribution: {
+    starting_value: MoneyDto;
+    ending_value: MoneyDto;
+    net_flows: MoneyDto;
+    price_effect: MoneyDto;
+    income: MoneyDto;
+    fx_effect: MoneyDto;
+    costs: MoneyDto;
+    taxes: MoneyDto;
+    residual: MoneyDto;
+  };
+  benchmark: { name: string; benchmark_return: string | null; difference: string | null; partial: boolean } | null;
+  periods: PerformanceMonthDto[];
+  rule: string;
+  missing: string[];
+}
+
+export interface CarryLossDto {
+  year: number;
+  amount: MoneyDto;
+  expiry_year: number | null;
+  expiring: boolean;
+}
+
+export interface TaxRuleInfoDto {
+  year: number;
+  status: string;
+  source: string | null;
+  verified_on: string | null;
+  verified_by: string | null;
+  notes: string | null;
+  capital_gains_rate: string | null;
+  stamp_duty_rate: string | null;
+  ivafe_rate: string | null;
+}
+
+export interface RealizedDto {
+  year: number;
+  as_of: string;
+  base: string;
+  realizations: { date: string; name: string; quantity: string; proceeds: MoneyDto; cost: MoneyDto; gain: MoneyDto }[];
+  realized_gains: MoneyDto;
+  realized_losses: MoneyDto;
+  net_realized: MoneyDto;
+  latent_gains: MoneyDto;
+  latent_losses: MoneyDto;
+  net_latent: MoneyDto;
+  prior_losses: CarryLossDto[];
+  remaining_losses: CarryLossDto[];
+  compensable_loss: MoneyDto | null;
+  taxable_gain: MoneyDto | null;
+  tax_debit: MoneyDto | null;
+  tax_credit: MoneyDto | null;
+  carry_years: number | null;
+  rule_info: TaxRuleInfoDto;
+  rule: string;
+  missing: string[];
+  empty: boolean;
+}
+
+export interface AnnualTaxDto {
+  year: number;
+  as_of: string;
+  base: string;
+  realized_gains: MoneyDto;
+  realized_losses: MoneyDto;
+  net_realized: MoneyDto;
+  income: MoneyDto;
+  financial_assets: MoneyDto;
+  foreign_financial_assets: MoneyDto;
+  capital_gains_tax: MoneyDto | null;
+  stamp_duty: MoneyDto | null;
+  ivafe: MoneyDto | null;
+  total_tax: MoneyDto | null;
+  rule_info: TaxRuleInfoDto;
+  rule: string;
+  missing: string[];
+  empty: boolean;
+}
+
+export interface SellSimulatorDto {
+  year: number;
+  as_of: string;
+  base: string;
+  lines: {
+    name: string;
+    account: string;
+    acquired_on: string;
+    quantity: string;
+    market_value: MoneyDto;
+    cost: MoneyDto;
+    gain: MoneyDto;
+    priced: boolean;
+  }[];
+  lots: number;
+  total_value: MoneyDto;
+  total_cost: MoneyDto;
+  net_latent: MoneyDto;
+  latent_gains: MoneyDto;
+  latent_losses: MoneyDto;
+  prior_losses: CarryLossDto[];
+  compensable_loss: MoneyDto | null;
+  taxable_gain: MoneyDto | null;
+  tax_due: MoneyDto | null;
+  net_after_tax: MoneyDto | null;
+  rate: string | null;
+  rule_info: TaxRuleInfoDto;
+  rule: string;
+  empty: boolean;
+  missing: string[];
+}
+
+export interface SecurityOperationInput {
+  kind: "buy" | "sell" | "dividend" | "coupon" | "fee" | "split" | "transfer" | "swap";
+  date: string;
+  security_id?: string | null;
+  destination_security_id?: string | null;
+  account_id: string;
+  cash_account_id?: string | null;
+  destination_account_id?: string | null;
+  quantity?: string | null;
+  destination_quantity?: string | null;
+  unit_price?: string | null;
+  fees_minor?: number | null;
+  amount_minor?: number | null;
+  category_id?: string | null;
+  method?: string | null;
+  ratio?: string | null;
+  memo?: string;
+}
+
+export function investmentsAccounts(): Promise<InvestAccount[]> {
+  return invoke<InvestAccount[]>("investments_accounts");
+}
+
+export function investmentsOverview(
+  asOf: string,
+  accountId?: string,
+  kind?: string,
+): Promise<PortfolioRegisterDto> {
+  return invoke<PortfolioRegisterDto>("investments_overview", {
+    asOf,
+    accountId: accountId ?? null,
+    kind: kind ?? null,
+  });
+}
+
+export function investmentsOperations(
+  from: string,
+  to: string,
+  kind?: string,
+  securityId?: string,
+): Promise<SecurityOperationsDto> {
+  return invoke<SecurityOperationsDto>("investments_operations", {
+    from,
+    to,
+    kind: kind ?? null,
+    securityId: securityId ?? null,
+  });
+}
+
+export function investmentsLots(asOf: string): Promise<LotsRegisterDto> {
+  return invoke<LotsRegisterDto>("investments_lots", { asOf });
+}
+
+export function investmentsAllocation(asOf: string): Promise<AllocationReportDto> {
+  return invoke<AllocationReportDto>("investments_allocation", { asOf });
+}
+
+export function investmentsRebalance(
+  asOf: string,
+  contributionMinor: number,
+): Promise<RebalanceDto> {
+  return invoke<RebalanceDto>("investments_rebalance", { asOf, contributionMinor });
+}
+
+export function investmentsTargetsSet(
+  asOf: string,
+  contributionMinor: number,
+  targets: { label: string; weight: string }[],
+): Promise<RebalanceDto> {
+  return invoke<RebalanceDto>("investments_targets_set", { asOf, contributionMinor, targets });
+}
+
+export function investmentsPerformance(from: string, to: string): Promise<PerformanceReportDto> {
+  return invoke<PerformanceReportDto>("investments_performance", { from, to });
+}
+
+export function investmentsRealized(asOf: string): Promise<RealizedDto> {
+  return invoke<RealizedDto>("investments_realized", { asOf });
+}
+
+export function investmentsAnnualTax(asOf: string): Promise<AnnualTaxDto> {
+  return invoke<AnnualTaxDto>("investments_annual_tax", { asOf });
+}
+
+export function investmentsSellToday(asOf: string): Promise<SellSimulatorDto> {
+  return invoke<SellSimulatorDto>("investments_sell_today", { asOf });
+}
+
+export function investmentsSecurityAdd(
+  name: string,
+  kind: string,
+  currency: string,
+  ticker?: string,
+  isin?: string,
+  assetClass?: string,
+): Promise<string> {
+  return invoke<string>("investments_security_add", {
+    name,
+    kind,
+    currency,
+    ticker: ticker || null,
+    isin: isin || null,
+    assetClass: assetClass || null,
+  });
+}
+
+export function investmentsPriceAdd(
+  securityId: string,
+  on: string,
+  value: string,
+): Promise<void> {
+  return invoke<void>("investments_price_add", { securityId, on, value });
+}
+
+export function investmentsOperationAdd(input: SecurityOperationInput): Promise<void> {
+  return invoke<void>("investments_operation_add", { input });
+}
+
+export function investmentsSecurityAccountAdd(name: string): Promise<string> {
+  return invoke<string>("investments_security_account_add", { name });
+}
+

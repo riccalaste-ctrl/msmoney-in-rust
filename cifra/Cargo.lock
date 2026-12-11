@@ -672,6 +672,7 @@ name = "cifra-mobile-core"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "cifra-api",
  "cifra-crypto",
  "cifra-domain",
  "cifra-invest",

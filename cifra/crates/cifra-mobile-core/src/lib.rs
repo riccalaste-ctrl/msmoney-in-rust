@@ -41,6 +41,7 @@ pub mod portfolio;
 pub mod error;
 pub mod event;
 pub mod grammar;
+pub mod investments;
 pub mod ledger;
 pub mod queue;
 pub mod transfer;

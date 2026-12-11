@@ -2,6 +2,7 @@
 // Nessuna logica di dominio qui: ogni scrittura passa da `api.ts` (comandi
 // Tauri, oppure mock in memoria nell'anteprima browser).
 import * as api from "./api";
+import { qrSvg } from "./qr";
 
 const app = document.getElementById("app")!;
 
@@ -22,6 +23,10 @@ if (api.demoMode) {
 
 type Screen =
   | "home"
+  | "portfolio"
+  | "invest"
+  | "invest-new"
+  | "invest-op"
   | "register"
   | "analytics"
   | "form"
@@ -32,6 +37,17 @@ type Screen =
   | "queue"
   | "import"
   | "transfer";
+
+type InvestView =
+  | "hub"
+  | "ops"
+  | "allocation"
+  | "rebalance"
+  | "performance"
+  | "realized"
+  | "tax"
+  | "sell"
+  | "lots";
 
 type AnalysisTool =
   | "fire"
@@ -157,6 +173,33 @@ let syncOfferView: api.SyncOfferView | null = null;
 let syncStatusView: api.SyncStatusView | null = null;
 let syncTimer: number | undefined;
 let bondDraft: BondDraftRow[] = [];
+
+/* ---------- investimenti ---------- */
+
+let investView: InvestView = "hub";
+let investAccounts: api.InvestAccount[] = [];
+let portfolio: api.PortfolioRegisterDto | null = null;
+let investOps: api.SecurityOperationsDto | null = null;
+let investLots: api.LotsRegisterDto | null = null;
+let investAllocation: api.AllocationReportDto | null = null;
+let investPerformance: api.PerformanceReportDto | null = null;
+let investRealized: api.RealizedDto | null = null;
+let investTax: api.AnnualTaxDto | null = null;
+let investSell: api.SellSimulatorDto | null = null;
+let investRebalance: api.RebalanceDto | null = null;
+let investedOn = todayIso();
+let opDraft = {
+  kind: "buy" as "buy" | "sell" | "dividend" | "coupon" | "fee",
+  securityId: "",
+  accountId: "",
+  cashId: "",
+  date: todayIso(),
+  qty: "1",
+  price: "",
+  fees: "",
+  memo: "",
+};
+let targetDraft: { label: string; weight: string }[] = [];
 
 interface PensionDraftRow {
   kind: "tfr" | "pension";
@@ -327,9 +370,33 @@ function textOf(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
-async function run(task: () => Promise<void>, full = false): Promise<void> {
+/// Barra di avanzamento per i calcoli lunghi (Monte Carlo, FIRE, backtest,
+/// performance). Il motore Rust è sincrono: la barra dice che sta lavorando.
+function progressBar(label: string | null): void {
+  let bar = document.getElementById("progress");
+  if (!bar) {
+    if (label === null) return;
+    const created = document.createElement("div");
+    created.id = "progress";
+    created.className = "progress";
+    created.innerHTML = `<i></i><span></span>`;
+    document.body.appendChild(created);
+    bar = created;
+  }
+  const text = bar.querySelector("span");
+  if (label === null) {
+    bar.classList.remove("on");
+    if (text) text.textContent = "";
+  } else {
+    bar.classList.add("on");
+    if (text) text.textContent = label;
+  }
+}
+
+async function run(task: () => Promise<void>, full = false, heavy?: string): Promise<void> {
   if (busy) return;
   busy = true;
+  if (heavy) progressBar(heavy);
   try {
     await task();
     if (full || !status?.unlocked) {
@@ -343,6 +410,7 @@ async function run(task: () => Promise<void>, full = false): Promise<void> {
     if (full || !status?.unlocked) render();
     else renderView();
   } finally {
+    if (heavy) progressBar(null);
     scrollTopNext = false;
     busy = false;
   }
@@ -370,6 +438,9 @@ function header(): string {
     import: "more",
     transfer: "more",
     form: formReturn,
+    invest: "portfolio",
+    "invest-new": "portfolio",
+    "invest-op": "portfolio",
   };
   const target = back[screen];
   return `
@@ -384,20 +455,26 @@ function header(): string {
     </header>`;
 }
 
+/// Barra in basso in vetro: si riduce mentre si scorre e torna grande quando
+/// ci si ferma o si risale, come nelle app iOS.
 function navBar(): string {
   if (!status?.unlocked || screen === "form") return "";
+  const current =
+    screen === "invest" || screen === "invest-new" || screen === "invest-op"
+      ? "portfolio"
+      : screen;
   const items: { screen: Screen; label: string; mark: string }[] = [
-    { screen: "home", label: "Panoramica", mark: "◈" },
+    { screen: "portfolio", label: "Portafoglio", mark: "◈" },
     { screen: "register", label: "Movimenti", mark: "≡" },
     { screen: "analytics", label: "Analisi", mark: "◔" },
     { screen: "accounts", label: "Conti", mark: "▦" },
     { screen: "more", label: "Altro", mark: "⋯" },
   ];
-  return `<nav class="tabs">
+  return `<nav class="tabs" aria-label="Sezioni">
     ${items
       .map(
         (item) => `
-      <button class="tab ${screen === item.screen ? "on" : ""}" data-act="nav" data-screen="${item.screen}">
+      <button class="tab ${current === item.screen ? "on" : ""}" data-act="nav" data-screen="${item.screen}" aria-label="${item.label}">
         <span class="tab-mark" aria-hidden="true">${item.mark}</span>
         <span class="tab-label">${item.label}</span>
       </button>`,
@@ -407,7 +484,19 @@ function navBar(): string {
 }
 
 function fab(): string {
-  if (!status?.unlocked || screen === "form") return "";
+  if (!status?.unlocked) return "";
+  // Il ＋ serve solo dove si registrano movimenti: altrove copre i contenuti.
+  const quiet: Screen[] = [
+    "form",
+    "transfer",
+    "import",
+    "queue",
+    "categories",
+    "invest",
+    "invest-new",
+    "invest-op",
+  ];
+  if (quiet.includes(screen)) return "";
   return `<button class="fab" data-act="new" aria-label="Nuovo movimento">＋</button>`;
 }
 
@@ -1175,7 +1264,15 @@ function transferScreen(): string {
   const offer = syncOfferView
     ? `<section class="card"><h2>Codice di pairing</h2>
         <p class="pair-code">${esc(syncOfferView.code)}</p>
-        <p class="muted">Sull'altro dispositivo: ricevi, indirizzo <strong>${esc(syncOfferView.host)}</strong> porta <strong>${syncOfferView.port}</strong>, poi questo codice.</p>
+        <div class="qr-wrap">${
+          // Il QR contiene gli stessi dati del codice: si inquadra con la
+          // fotocamera dell'altro telefono sulla stessa rete Wi-Fi.
+          qrSvg(
+            `cifra://pair?host=${syncOfferView.host}&port=${syncOfferView.port}&code=${syncOfferView.code}&ttl=${syncOfferView.ttl_seconds}`,
+            216,
+          )
+        }</div>
+        <p class="muted center">Inquadra questo codice con l'altro telefono, oppure digita indirizzo <strong>${esc(syncOfferView.host)}</strong> porta <strong>${syncOfferView.port}</strong> e il codice.</p>
         <p class="hint">${esc(syncStateText())}</p>
         <div class="row">
           <button class="ghost" data-act="sync-check">Controlla</button>
@@ -1226,8 +1323,11 @@ function transferScreen(): string {
 
     <section class="card">
       <h2>Ricevi da un altro dispositivo</h2>
-      <p class="muted">Inserisci indirizzo, porta e codice mostrati dall'altro dispositivo.</p>
+      <p class="muted">Inquadra il QR con la fotocamera e incolla qui il testo, oppure inserisci indirizzo, porta e codice a mano.</p>
       <form data-form="sync-pull">
+        <label>Link dal QR
+          <input data-qr-link placeholder="cifra://pair?host=…&port=…&code=…" autocomplete="off" />
+        </label>
         <div class="row stack">
           <label>Indirizzo<input name="host" value="192.168.1.24" required /></label>
           <label>Porta<input name="port" inputmode="numeric" value="51820" required /></label>
@@ -1387,6 +1487,13 @@ function numText(value: number, digits = 2): string {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
+}
+
+/// Testo decimale per il motore Rust: virgola o punto, migliaia tolte.
+function decimalValue(raw: string): string {
+  const text = raw.trim().replace(/\s|€/g, "");
+  if (text.includes(",") && text.includes(".")) return text.replace(/\./g, "").replace(",", ".");
+  return text.replace(",", ".");
 }
 
 function percentText(value: number, digits = 1): string {
@@ -2695,6 +2802,594 @@ function analyticsScreen(): string {
   return `<button class="link back-link" data-act="analysis-back">‹ Tutte le analisi</button>${panel}`;
 }
 
+/* ---------- portafoglio ---------- */
+
+function weightOf(text: string): number {
+  const value = Number(text);
+  return Number.isFinite(value) ? value : 0;
+}
+
+function pct(fraction: number): string {
+  return `${(fraction * 100).toLocaleString("it-IT", { maximumFractionDigits: 1 })}%`;
+}
+
+function moneyText(value: api.MoneyDto): string {
+  return value.text;
+}
+
+function investedValue(): number {
+  return portfolio?.total_value.minor ?? 0;
+}
+
+function liquidityValue(): number {
+  return accounts
+    .filter((account) => account.kind !== "liability")
+    .reduce((sum, account) => sum + account.balance_minor, 0);
+}
+
+function netWorthValue(): number {
+  return totalBalance() + investedValue();
+}
+
+async function loadPortfolio(): Promise<void> {
+  const [list, register] = await Promise.all([
+    api.investmentsAccounts(),
+    api.investmentsOverview(investedOn),
+  ]);
+  investAccounts = list;
+  portfolio = register;
+  if (targetDraft.length === 0 && register.lines.length > 0) {
+    const byKind = new Map<string, number>();
+    for (const line of register.lines) {
+      byKind.set(line.kind_label, (byKind.get(line.kind_label) ?? 0) + weightOf(line.weight));
+    }
+    targetDraft = [...byKind.entries()].map(([label, weight]) => ({
+      label,
+      weight: weight.toFixed(2).replace(".", ","),
+    }));
+  }
+}
+
+function portfolioPositionRow(line: api.PortfolioLineDto): string {
+  const gain = line.unrealized_gain.minor;
+  return `<article class="pos">
+    <div class="pos-head">
+      <strong>${esc(line.name)}</strong>
+      <span class="pos-value">${moneyText(line.market_value)}</span>
+    </div>
+    <div class="pos-meta">
+      <span>${esc(line.kind_label)} · ${line.quantity} × ${line.price} ${esc(line.currency)}</span>
+      <span class="${gain < 0 ? "neg" : "pos"}">${gain < 0 ? "−" : "+"}${moneyText(
+        line.unrealized_gain,
+      )}</span>
+    </div>
+    <div class="bar"><i style="width:${Math.round(weightOf(line.weight) * 100)}%"></i></div>
+  </article>`;
+}
+
+function portfolioScreen(): string {
+  const lines = portfolio?.lines ?? [];
+  const empty = portfolio?.empty ?? (lines.length === 0 ? "Nessuno strumento in archivio." : null);
+  const positions = empty
+    ? `<div class="empty-state">
+         <p class="muted">${esc(empty)}</p>
+         <p class="hint">Aggiungi uno strumento, poi registra l'acquisto: valore, lotti e analisi si calcolano da soli.</p>
+         <div class="row">
+           <button data-act="nav" data-screen="invest-new">Nuovo strumento</button>
+           <button class="ghost" data-act="nav" data-screen="invest-op">Registra operazione</button>
+         </div>
+       </div>`
+    : `<div class="positions">${lines.map(portfolioPositionRow).join("")}</div>`;
+  const tiles: { view: InvestView; screen?: Screen; label: string; note: string }[] = [
+    { view: "ops", label: "Operazioni", note: "Acquisti, vendite, cedole" },
+    { view: "allocation", label: "Allocazione", note: "Classi, aree, emittenti" },
+    { view: "rebalance", label: "Ribilanciamento", note: "Scostamenti e versamento" },
+    { view: "performance", label: "Performance", note: "TWR, MWR, costi" },
+    { view: "realized", label: "Plusvalenze", note: "Realizzate nell'anno" },
+    { view: "tax", label: "Report fiscale", note: "Imposte e bolli" },
+    { view: "sell", label: "Se vendo oggi", note: "Netto dopo le tasse" },
+    { view: "lots", label: "Lotti", note: "Costo fiscale e scarichi" },
+  ];
+  return `
+    <section class="hero portfolio-hero">
+      <span class="hero-label">Patrimonio</span>
+      <strong class="hero-value ${netWorthValue() < 0 ? "neg" : ""}">${signedFmt(netWorthValue())}</strong>
+      <div class="hero-split">
+        <div><span>Liquidità</span><strong>${fmt(liquidityValue())}</strong></div>
+        <div><span>Investimenti</span><strong>${fmt(investedValue())}</strong></div>
+        <div><span>Guadagno latente</span><strong class="${(portfolio?.unrealized_gain.minor ?? 0) < 0 ? "neg" : "pos"}">${
+          portfolio ? `${portfolio.unrealized_gain.minor < 0 ? "−" : "+"}${moneyText(portfolio.unrealized_gain)}` : "—"
+        }</strong></div>
+      </div>
+      <button class="link hero-link" data-act="nav" data-screen="home">Panoramica del mese ›</button>
+    </section>
+
+    <section class="card">
+      <div class="title-row"><h2>Posizioni</h2><span class="meta">${investedOn}</span></div>
+      ${positions}
+      ${
+        empty
+          ? ""
+          : `<div class="row">
+               <button class="ghost" data-act="nav" data-screen="invest-op">＋ Operazione</button>
+               <button class="ghost" data-act="nav" data-screen="invest-new">＋ Strumento</button>
+             </div>`
+      }
+    </section>
+
+    <section class="grid-tiles">
+      ${tiles
+        .map(
+          (tile) => `<button class="tile" data-act="invest-open" data-view="${tile.view}">
+            <strong>${tile.label}</strong>
+            <span>${tile.note}</span>
+          </button>`,
+        )
+        .join("")}
+    </section>
+
+    <section class="card">
+      <h2>Aggiorna prezzi</h2>
+      <p class="muted">Il valore delle posizioni usa l'ultimo prezzo registrato. Inseriscilo a mano dopo una quotazione.</p>
+      ${
+        (portfolio?.lines.length ?? 0) === 0
+          ? `<p class="hint">Prima aggiungi uno strumento.</p>`
+          : `<form data-form="invest-price">
+               <label>Strumento
+                 <select name="security">
+                   ${(portfolio?.lines ?? [])
+                     .map((line) => `<option value="${esc(line.security_id)}">${esc(line.name)}</option>`)
+                     .join("")}
+                 </select>
+               </label>
+               <div class="row stack">
+                 <label>Data<input type="date" name="on" value="${todayIso()}" required /></label>
+                 <label>Prezzo<input name="value" inputmode="decimal" placeholder="0,00" required /></label>
+               </div>
+               <button type="submit">Salva prezzo</button>
+             </form>`
+      }
+    </section>`;
+}
+
+/* ---------- investimenti: schermate ---------- */
+
+function investHead(title: string, note: string): string {
+  return `<button class="link back-link" data-act="nav" data-screen="portfolio">‹ Portafoglio</button>
+    <section class="card">
+      <h1>${esc(title)}</h1>
+      <p class="muted">${esc(note)}</p>
+    </section>`;
+}
+
+function opsPanel(): string {
+  if (!investOps) return `<p class="loading">Calcolo del registro…</p>`;
+  const rows = investOps.rows
+    .map(
+      (row) => `<button class="tx" data-act="noop">
+        <span class="tx-icon ${row.kind === "sell" ? "expense" : row.kind === "buy" ? "income" : "transfer"}">${
+          row.kind === "sell" ? "↑" : row.kind === "buy" ? "↓" : "•"
+        }</span>
+        <span class="tx-main">
+          <strong>${esc(row.security_name)}</strong>
+          <span class="meta">${esc(row.kind_label)} · ${esc(row.on)}${row.quantity ? ` · ${row.quantity} × ${row.unit_price ?? "—"}` : ""}</span>
+        </span>
+        <span class="tx-amount">${moneyText(row.amount)}</span>
+      </button>`,
+    )
+    .join("");
+  return `<section class="card">
+      <div class="title-row"><h2>Registro</h2><span class="meta">${investOps.from} → ${investOps.to}</span></div>
+      <div class="grid2">
+        <div class="metric"><span>Acquisti</span><strong>${moneyText(investOps.purchase_total)}</strong></div>
+        <div class="metric"><span>Vendite</span><strong>${moneyText(investOps.sale_total)}</strong></div>
+        <div class="metric"><span>Proventi</span><strong>${moneyText(investOps.income_total)}</strong></div>
+        <div class="metric"><span>Commissioni</span><strong>${moneyText(investOps.fees_total)}</strong></div>
+      </div>
+      ${investOps.empty ? `<p class="empty">${esc(investOps.empty)}</p>` : `<div class="tx-list">${rows}</div>`}
+      <button data-act="nav" data-screen="invest-op">＋ Nuova operazione</button>
+    </section>`;
+}
+
+function allocationPanel(): string {
+  if (!investAllocation) return `<p class="loading">Calcolo dell'allocazione…</p>`;
+  const report = investAllocation;
+  const blocks = report.dimensions
+    .filter((dimension) => dimension.slices.length > 0)
+    .map(
+      (dimension) => `<h3>${esc(dimension.label)}</h3>
+        ${dimension.slices
+          .map(
+            (slice) => `<div class="budget">
+              <div class="budget-head"><span>${esc(slice.label)}</span><span class="meta">${moneyText(
+                slice.value,
+              )} · ${pct(weightOf(slice.weight))}</span></div>
+              <div class="bar"><i style="width:${Math.round(weightOf(slice.weight) * 100)}%"></i></div>
+            </div>`,
+          )
+          .join("")}`,
+    )
+    .join("");
+  return `<section class="card">
+      <div class="title-row"><h2>Composizione</h2><span class="meta">${moneyText(report.total_value)}</span></div>
+      ${report.empty ? `<p class="empty">Nessuno strumento: la composizione compare dopo il primo acquisto.</p>` : blocks}
+      <div class="grid2">
+        <div class="metric"><span>Posizioni</span><strong>${report.concentration.positions}</strong></div>
+        <div class="metric"><span>Posizioni effettive</span><strong>${report.concentration.effective_positions}</strong></div>
+      </div>
+      <p class="hint">${esc(report.issuer_note)}</p>
+    </section>`;
+}
+
+function rebalancePanel(): string {
+  const report = investRebalance;
+  const classes = report?.available_classes ?? [];
+  // Pesi iniziali: quelli salvati, altrimenti quelli attuali (nessun cambio).
+  if (
+    classes.length > 0 &&
+    !classes.every((label) => targetDraft.some((row) => row.label === label))
+  ) {
+    targetDraft = classes.map((label) => {
+      const saved = report?.targets.find((row) => row.label === label)?.weight;
+      const current = report?.lines.find((line) => line.label === label)?.current_weight;
+      return { label, weight: (saved ?? current ?? "0").replace(".", ",") };
+    });
+  }
+  const rows = report
+    ? report.lines
+        .map(
+          (line) => `<div class="budget">
+            <div class="budget-head"><span>${esc(line.label)}</span><span class="meta">${moneyText(
+              line.current,
+            )} → ${pct(weightOf(line.target_weight))}</span></div>
+            <div class="bar"><i class="${line.flagged ? "over" : ""}" style="width:${Math.min(
+              100,
+              Math.round(weightOf(line.current_weight) * 100),
+            )}%"></i></div>
+            <p class="hint">Scostamento ${moneyText(line.drift)} · Versamento ${moneyText(
+              line.add,
+            )} · Compra ${moneyText(line.buy_full)} · Vendi ${moneyText(line.sell_full)}</p>
+          </div>`,
+        )
+        .join("")
+    : `<p class="hint">Imposta i pesi target e calcola.</p>`;
+  return `<section class="card">
+      <form data-form="invest-rebalance">
+        <label>Versamento €<input name="contribution" inputmode="decimal" placeholder="0,00" /></label>
+        ${
+          classes.length === 0
+            ? `<p class="hint">Serve almeno uno strumento con una classe di attività.</p>`
+            : classes
+                .map(
+                  (label, index) => `<label>${esc(label)} %
+                    <input name="target-${index}" inputmode="decimal" value="${esc(
+                      targetDraft.find((row) => row.label === label)?.weight ?? "0",
+                    )}" />
+                  </label>`,
+                )
+                .join("")
+        }
+        <button type="submit">Salva pesi e calcola</button>
+      </form>
+      ${report?.targets_missing ? `<p class="hint">Nessun target salvato: il calcolo usa pesi a zero.</p>` : ""}
+      ${rows}
+      <p class="hint">${esc(report?.rule ?? "Scostamenti in punti percentuali dal target scelto da te.")}</p>
+    </section>`;
+}
+
+function performancePanel(): string {
+  const report = investPerformance;
+  if (!report) return `<p class="loading">Calcolo della performance…</p>`;
+  const attribution = report.attribution;
+  const months = report.periods
+    .map(
+      (period) => `<tr><td>${esc(period.end.slice(0, 7))}</td><td>${
+        period.twr ?? "—"
+      }</td><td>${period.benchmark_return ?? "—"}</td></tr>`,
+    )
+    .join("");
+  return `<section class="card">
+      <div class="grid2">
+        <div class="metric"><span>TWR</span><strong>${report.twr ?? "—"}</strong></div>
+        <div class="metric"><span>TWR annualizzato</span><strong>${report.twr_annualized ?? "—"}</strong></div>
+        <div class="metric"><span>MWR</span><strong>${report.mwr ?? "—"}</strong></div>
+        <div class="metric"><span>Rendimento reale</span><strong>${report.real_return ?? "—"}</strong></div>
+        <div class="metric"><span>Valore iniziale</span><strong>${moneyText(attribution.starting_value)}</strong></div>
+        <div class="metric"><span>Valore finale</span><strong>${moneyText(attribution.ending_value)}</strong></div>
+        <div class="metric"><span>Flussi netti</span><strong>${moneyText(attribution.net_flows)}</strong></div>
+        <div class="metric"><span>Effetto prezzo</span><strong>${moneyText(attribution.price_effect)}</strong></div>
+        <div class="metric"><span>Proventi</span><strong>${moneyText(attribution.income)}</strong></div>
+        <div class="metric"><span>Costi</span><strong>${moneyText(attribution.costs)}</strong></div>
+      </div>
+      ${
+        months
+          ? `<h3>Mesi</h3><div class="table-wrap"><table class="data"><thead><tr><th>Mese</th><th>TWR</th><th>Indice</th></tr></thead><tbody>${months}</tbody></table></div>`
+          : ""
+      }
+      ${report.missing.map((note) => `<p class="hint">${esc(note)}</p>`).join("")}
+    </section>`;
+}
+
+function realizedPanel(): string {
+  const report = investRealized;
+  if (!report) return `<p class="loading">Calcolo delle plusvalenze…</p>`;
+  const rows = report.realizations
+    .map(
+      (line) => `<tr><td>${esc(line.date)}</td><td>${esc(line.name)}</td><td>${esc(
+        line.quantity,
+      )}</td><td>${moneyText(line.proceeds)}</td><td>${moneyText(line.gain)}</td></tr>`,
+    )
+    .join("");
+  return `<section class="card">
+      <div class="title-row"><h2>Anno ${report.year}</h2><span class="meta">${esc(report.as_of)}</span></div>
+      <div class="grid2">
+        <div class="metric"><span>Plusvalenze</span><strong>${moneyText(report.realized_gains)}</strong></div>
+        <div class="metric"><span>Minusvalenze</span><strong>${moneyText(report.realized_losses)}</strong></div>
+        <div class="metric"><span>Netto realizzato</span><strong>${moneyText(report.net_realized)}</strong></div>
+        <div class="metric"><span>Netto latente</span><strong>${moneyText(report.net_latent)}</strong></div>
+        <div class="metric"><span>Imponibile</span><strong>${report.taxable_gain ? moneyText(report.taxable_gain) : "—"}</strong></div>
+        <div class="metric"><span>Imposta</span><strong>${report.tax_debit ? moneyText(report.tax_debit) : "—"}</strong></div>
+      </div>
+      ${
+        rows
+          ? `<div class="table-wrap"><table class="data"><thead><tr><th>Data</th><th>Strumento</th><th>Quantità</th><th>Ricavo</th><th>Guadagno</th></tr></thead><tbody>${rows}</tbody></table></div>`
+          : `<p class="empty">Nessuna vendita registrata nell'anno.</p>`
+      }
+      ${
+        report.remaining_losses.length > 0
+          ? `<h3>Minusvalenze da riportare</h3>${report.remaining_losses
+              .map((loss) => `<p class="hint">${loss.year}: ${moneyText(loss.amount)}${
+                loss.expiry_year ? ` · scade ${loss.expiry_year}` : ""
+              }</p>`)
+              .join("")}`
+          : ""
+      }
+      <p class="hint">${esc(report.rule)}</p>
+    </section>`;
+}
+
+function taxPanel(): string {
+  const report = investTax;
+  if (!report) return `<p class="loading">Calcolo del report fiscale…</p>`;
+  return `<section class="card">
+      <div class="title-row"><h2>Anno ${report.year}</h2><span class="meta">${esc(report.as_of)}</span></div>
+      <div class="grid2">
+        <div class="metric"><span>Plusvalenze</span><strong>${moneyText(report.realized_gains)}</strong></div>
+        <div class="metric"><span>Minusvalenze</span><strong>${moneyText(report.realized_losses)}</strong></div>
+        <div class="metric"><span>Netto</span><strong>${moneyText(report.net_realized)}</strong></div>
+        <div class="metric"><span>Proventi</span><strong>${moneyText(report.income)}</strong></div>
+        <div class="metric"><span>Attività finanziarie</span><strong>${moneyText(report.financial_assets)}</strong></div>
+        <div class="metric"><span>Imposta plusvalenze</span><strong>${report.capital_gains_tax ? moneyText(report.capital_gains_tax) : "—"}</strong></div>
+        <div class="metric"><span>Bollo</span><strong>${report.stamp_duty ? moneyText(report.stamp_duty) : "—"}</strong></div>
+        <div class="metric"><span>IVAFE</span><strong>${report.ivafe ? moneyText(report.ivafe) : "—"}</strong></div>
+        <div class="metric"><span>Totale imposte</span><strong>${report.total_tax ? moneyText(report.total_tax) : "—"}</strong></div>
+        <div class="metric"><span>Regole ${report.rule_info.year}</span><strong>${esc(report.rule_info.status)}</strong></div>
+      </div>
+      ${report.missing.map((note) => `<p class="hint">${esc(note)}</p>`).join("")}
+      <p class="hint">${esc(report.rule)}</p>
+    </section>`;
+}
+
+function sellPanel(): string {
+  const report = investSell;
+  if (!report) return `<p class="loading">Calcolo del «se vendo oggi»…</p>`;
+  const rows = report.lines
+    .map(
+      (line) => `<tr><td>${esc(line.name)}</td><td>${esc(line.quantity)}</td><td>${moneyText(
+        line.market_value,
+      )}</td><td>${moneyText(line.gain)}</td></tr>`,
+    )
+    .join("");
+  return `<section class="card">
+      <div class="grid2">
+        <div class="metric"><span>Valore di mercato</span><strong>${moneyText(report.total_value)}</strong></div>
+        <div class="metric"><span>Costo fiscale</span><strong>${moneyText(report.total_cost)}</strong></div>
+        <div class="metric"><span>Plusvalenza netta</span><strong>${moneyText(report.net_latent)}</strong></div>
+        <div class="metric"><span>Imponibile</span><strong>${report.taxable_gain ? moneyText(report.taxable_gain) : "—"}</strong></div>
+        <div class="metric"><span>Imposta</span><strong>${report.tax_due ? moneyText(report.tax_due) : "—"}</strong></div>
+        <div class="metric"><span>Netto in tasca</span><strong>${report.net_after_tax ? moneyText(report.net_after_tax) : "—"}</strong></div>
+      </div>
+      ${
+        rows
+          ? `<div class="table-wrap"><table class="data"><thead><tr><th>Strumento</th><th>Quantità</th><th>Valore</th><th>Guadagno</th></tr></thead><tbody>${rows}</tbody></table></div>`
+          : `<p class="empty">Nessun lotto aperto da vendere.</p>`
+      }
+      <p class="hint">${esc(report.rule)}</p>
+    </section>`;
+}
+
+function investLotsPanel(): string {
+  const report = investLots;
+  if (!report) return `<p class="loading">Calcolo dei lotti…</p>`;
+  const rows = report.rows
+    .map(
+      (row) => `<tr><td>${esc(row.security_name)}</td><td>${esc(row.acquired_on)}</td><td>${esc(
+        row.quantity_open,
+      )}</td><td>${moneyText(row.cost)}</td><td>${moneyText(row.unrealized_gain)}</td><td>${esc(
+        row.status,
+      )}</td></tr>`,
+    )
+    .join("");
+  return `<section class="card">
+      <div class="grid2">
+        <div class="metric"><span>Lotti aperti</span><strong>${report.open_count}</strong></div>
+        <div class="metric"><span>Lotti chiusi</span><strong>${report.closed_count}</strong></div>
+        <div class="metric"><span>Costo aperto</span><strong>${moneyText(report.open_cost)}</strong></div>
+        <div class="metric"><span>Valore aperto</span><strong>${moneyText(report.open_value)}</strong></div>
+        <div class="metric"><span>Guadagno latente</span><strong>${moneyText(report.unrealized_gain)}</strong></div>
+        <div class="metric"><span>Guadagno realizzato</span><strong>${moneyText(report.realized_gain)}</strong></div>
+      </div>
+      ${
+        rows
+          ? `<div class="table-wrap"><table class="data"><thead><tr><th>Strumento</th><th>Acquisto</th><th>Quantità</th><th>Costo</th><th>Guadagno</th><th>Stato</th></tr></thead><tbody>${rows}</tbody></table></div>`
+          : `<p class="empty">Nessun lotto in archivio.</p>`
+      }
+    </section>`;
+}
+
+function investScreen(): string {
+  const titles: Record<InvestView, [string, string]> = {
+    hub: ["", ""],
+    ops: ["Registro operazioni", "Ogni acquisto, vendita, cedola e commissione registrata nell'anno."],
+    allocation: ["Allocazione", "Come è distribuito il portafoglio, per classe, area ed emittente."],
+    rebalance: ["Ribilanciamento", "Distanza dai pesi scelti da te e come usare un versamento."],
+    performance: ["Performance", "Rendimento del periodo al netto di costi e imposte."],
+    realized: ["Plusvalenze realizzate", "Vendite dell'anno, minusvalenze pregresse e imposta."],
+    tax: ["Report fiscale", "Quadro annuale: redditi, plusvalenze, bolli e IVAFE."],
+    sell: ["Se vendo oggi", "Valore di mercato, imposta e netto che resterebbe."],
+    lots: ["Lotti", "Costo fiscale di ogni acquisto e stato degli scarichi."],
+  };
+  const [title, note] = titles[investView];
+  const panel =
+    investView === "ops"
+      ? opsPanel()
+      : investView === "allocation"
+        ? allocationPanel()
+        : investView === "rebalance"
+          ? rebalancePanel()
+          : investView === "performance"
+            ? performancePanel()
+            : investView === "realized"
+              ? realizedPanel()
+              : investView === "tax"
+                ? taxPanel()
+                : investView === "sell"
+                  ? sellPanel()
+                  : investLotsPanel();
+  return `${investHead(title, note)}${panel}`;
+}
+
+async function loadInvestView(view: InvestView): Promise<void> {
+  const now = new Date();
+  const from = `${now.getFullYear()}-01-01`;
+  const yearAgo = new Date(now);
+  yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+  const yearAgoIso = `${yearAgo.getFullYear()}-${String(yearAgo.getMonth() + 1).padStart(2, "0")}-${String(
+    yearAgo.getDate(),
+  ).padStart(2, "0")}`;
+  if (view === "hub") {
+    await loadPortfolio();
+    return;
+  }
+  if (view === "ops") investOps = await api.investmentsOperations(from, todayIso());
+  if (view === "allocation") investAllocation = await api.investmentsAllocation(investedOn);
+  if (view === "rebalance") investRebalance = await api.investmentsRebalance(investedOn, 0);
+  if (view === "performance") investPerformance = await api.investmentsPerformance(yearAgoIso, todayIso());
+  if (view === "realized") investRealized = await api.investmentsRealized(investedOn);
+  if (view === "tax") investTax = await api.investmentsAnnualTax(investedOn);
+  if (view === "sell") investSell = await api.investmentsSellToday(investedOn);
+  if (view === "lots") investLots = await api.investmentsLots(investedOn);
+}
+
+function investNewScreen(): string {
+  return `<button class="link back-link" data-act="nav" data-screen="portfolio">‹ Portafoglio</button>
+    <section class="card">
+      <h1>Nuovo strumento</h1>
+      <p class="muted">Azione, ETF, obbligazione o fondo. Dopo l'anagrafica registra l'acquisto: valori e analisi arrivano dal motore.</p>
+      <form data-form="invest-new">
+        <label>Nome<input name="name" placeholder="iShares Core S&P 500" maxlength="120" required /></label>
+        <div class="row stack">
+          <label>Classe
+            <select name="kind">
+              <option value="etf">ETF</option>
+              <option value="stock">Azione</option>
+              <option value="bond">Obbligazione</option>
+              <option value="fund">Fondo</option>
+              <option value="crypto">Cripto</option>
+              <option value="other">Altro</option>
+            </select>
+          </label>
+          <label>Valuta<input name="currency" value="EUR" maxlength="3" required /></label>
+        </div>
+        <div class="row stack">
+          <label>Ticker<input name="ticker" placeholder="CSSPX" maxlength="20" /></label>
+          <label>ISIN<input name="isin" placeholder="IE00B5BMR087" maxlength="12" /></label>
+        </div>
+        <label>Classe di attività<input name="asset_class" placeholder="Azioni" maxlength="40" /></label>
+        <button type="submit">Crea strumento</button>
+      </form>
+    </section>`;
+}
+
+function investOpScreen(): string {
+  const securities = portfolio?.lines ?? [];
+  const holdings = investAccounts.filter((account) => account.kind === "security_holding");
+  const cash = investAccounts.filter((account) => account.kind === "asset");
+  const noSecurity = securities.length === 0;
+  return `<button class="link back-link" data-act="nav" data-screen="portfolio">‹ Portafoglio</button>
+    <section class="card">
+      <h1>Nuova operazione</h1>
+      ${
+        noSecurity
+          ? `<p class="muted">Serve prima uno strumento in archivio.</p>
+             <button data-act="nav" data-screen="invest-new">Aggiungi strumento</button>`
+          : `<form data-form="invest-op">
+               <div class="segment wrap">
+                 ${[
+                   ["buy", "Acquisto"],
+                   ["sell", "Vendita"],
+                   ["dividend", "Dividendo"],
+                   ["coupon", "Cedola"],
+                   ["fee", "Commissione"],
+                 ]
+                   .map(
+                     ([value, label]) =>
+                       `<button type="button" class="${
+                         opDraft.kind === value ? "on" : ""
+                       }" data-act="op-kind" data-kind="${value}">${label}</button>`,
+                   )
+                   .join("")}
+               </div>
+               <input type="hidden" name="kind" value="${opDraft.kind}" />
+               <label>Strumento
+                 <select name="security">
+                   ${securities
+                     .map(
+                       (line) =>
+                         `<option value="${esc(line.security_id)}" ${
+                           line.security_id === opDraft.securityId ? "selected" : ""
+                         }>${esc(line.name)}</option>`,
+                     )
+                     .join("")}
+                 </select>
+               </label>
+               <label>Data<input type="date" name="date" value="${esc(opDraft.date)}" required /></label>
+               ${
+                 holdings.length === 0
+                   ? `<p class="hint">Manca il conto titoli: crealo con il pulsante qui sotto.</p>
+                      <button type="button" data-act="security-account">Crea conto titoli</button>`
+                   : `<label>Conto titoli
+                        <select name="account">
+                          ${holdings
+                            .map((account) => `<option value="${esc(account.id)}">${esc(account.name)}</option>`)
+                            .join("")}
+                        </select>
+                      </label>`
+               }
+               <label>Conto di liquidità
+                 <select name="cash">
+                   ${cash
+                     .map((account) => `<option value="${esc(account.id)}">${esc(account.name)}</option>`)
+                     .join("")}
+                 </select>
+               </label>
+               <div class="row stack">
+                 <label>Quantità<input name="quantity" inputmode="decimal" value="${esc(opDraft.qty)}" /></label>
+                 <label>Prezzo unitario<input name="price" inputmode="decimal" placeholder="0,00" /></label>
+               </div>
+               <div class="row stack">
+                 <label>Commissioni €<input name="fees" inputmode="decimal" placeholder="0,00" /></label>
+                 <label>Importo € ${opDraft.kind === "dividend" || opDraft.kind === "coupon" ? "(provento)" : "(facoltativo)"}
+                   <input name="amount" inputmode="decimal" placeholder="0,00" />
+                 </label>
+               </div>
+               <label>Nota<input name="memo" maxlength="200" placeholder="Acquisto PAC" /></label>
+               <button type="submit">Registra operazione</button>
+             </form>`
+      }
+    </section>`;
+}
+
 /* ---------- rendering ---------- */
 
 function skeletonScreen(): string {
@@ -2711,6 +3406,14 @@ function skeletonScreen(): string {
 function screenBody(): string {
   if (loading) return skeletonScreen();
   switch (screen) {
+    case "portfolio":
+      return portfolioScreen();
+    case "invest":
+      return investScreen();
+    case "invest-new":
+      return investNewScreen();
+    case "invest-op":
+      return investOpScreen();
     case "form":
       return formScreen();
     case "register":
@@ -2763,6 +3466,7 @@ function render(): void {
       </main>
       ${fab()}
       ${navBar()}
+      <div id="progress" class="progress" aria-hidden="true"><i></i><span></span></div>
     </div>`;
 }
 
@@ -2788,10 +3492,56 @@ function go(next: Screen): void {
   scrollMemory.set(screen, window.scrollY);
   screen = next;
   message = null;
+  if (next !== "invest") investView = "hub";
   render();
   const y = scrollMemory.get(next) ?? 0;
   requestAnimationFrame(() => window.scrollTo(0, y));
+  if (next === "portfolio") {
+    void run(async () => {
+      await loadPortfolio();
+      message = null;
+    });
+  }
 }
+
+/// Apre una scheda del portafoglio e carica solo i suoi dati.
+function openInvest(view: InvestView): void {
+  investView = view;
+  screen = "invest";
+  message = null;
+  render();
+  window.scrollTo(0, 0);
+  const label =
+    view === "performance"
+      ? "Calcolo performance…"
+      : view === "tax"
+        ? "Calcolo report fiscale…"
+        : view === "sell"
+          ? "Calcolo se vendo oggi…"
+          : view === "rebalance"
+            ? "Calcolo ribilanciamento…"
+            : "Calcolo in corso…";
+  void run(async () => {
+    await loadInvestView(view);
+    message = null;
+  }, false, label);
+}
+
+/// La barra in vetro si riduce mentre si scorre e torna grande quando ci si
+/// ferma o si risale: nessun ridisegno, solo una classe CSS.
+let navLastScroll = 0;
+window.addEventListener(
+  "scroll",
+  () => {
+    const nav = document.querySelector<HTMLElement>(".tabs");
+    if (!nav) return;
+    const y = window.scrollY;
+    if (y > navLastScroll + 6 && y > 90) nav.classList.add("compact");
+    else if (y < navLastScroll - 6 || y < 30) nav.classList.remove("compact");
+    navLastScroll = y;
+  },
+  { passive: true },
+);
 
 function openNew(kind: FormKind = "expense"): void {
   scrollMemory.set(screen, window.scrollY);
@@ -2860,11 +3610,12 @@ app.addEventListener("click", (event) => {
 
   if (act === "recovery-done") {
     recovery = null;
-    screen = "home";
+    screen = "portfolio";
     loading = true;
     render();
     void run(async () => {
       await loadMonth();
+      await loadPortfolio();
       loading = false;
       succeed("Archivio pronto.");
     }, true);
@@ -2909,6 +3660,32 @@ app.addEventListener("click", (event) => {
       syncOfferView = null;
       syncStatusView = null;
     });
+    return;
+  }
+
+  if (act === "invest-open") {
+    const view = target.dataset.view as InvestView | undefined;
+    if (view) openInvest(view);
+    return;
+  }
+
+  if (act === "op-kind") {
+    const next = target.dataset.kind;
+    if (next) {
+      opDraft.kind = next as typeof opDraft.kind;
+      renderView();
+    }
+    return;
+  }
+
+  if (act === "security-account") {
+    void run(async () => {
+      const id = await api.investmentsSecurityAccountAdd("Titoli");
+      await loadPortfolio();
+      const account = investAccounts.find((entry) => entry.id === id);
+      opDraft.accountId = id;
+      succeed(account ? `Conto "${account.name}" pronto.` : "Conto titoli pronto.");
+    }, true);
     return;
   }
 
@@ -3219,7 +3996,7 @@ app.addEventListener("submit", (event) => {
       await api.unlockVault(password);
       status = await api.vaultStatus();
       month = currentMonth();
-      screen = "home";
+      screen = "portfolio";
       message = null;
       search = "";
       accountFilter = "";
@@ -3228,7 +4005,96 @@ app.addEventListener("submit", (event) => {
       loading = true;
       render();
       await loadMonth();
+      await loadPortfolio();
       loading = false;
+    }, true);
+    return;
+  }
+
+  if (kind === "invest-new") {
+    const name = String(data.get("name") ?? "").trim();
+    const securityKind = String(data.get("kind") ?? "etf");
+    const currency = String(data.get("currency") ?? "EUR").trim().toUpperCase();
+    const ticker = String(data.get("ticker") ?? "").trim();
+    const isin = String(data.get("isin") ?? "").trim();
+    const assetClass = String(data.get("asset_class") ?? "").trim();
+    void run(async () => {
+      await api.investmentsSecurityAdd(name, securityKind, currency, ticker, isin, assetClass);
+      await loadPortfolio();
+      screen = "invest-op";
+      succeed("Strumento creato. Registra ora il primo acquisto.");
+    }, true);
+    return;
+  }
+
+  if (kind === "invest-price") {
+    const securityId = String(data.get("security") ?? "");
+    const on = String(data.get("on") ?? todayIso());
+    const value = String(data.get("value") ?? "").trim();
+    void run(async () => {
+      await api.investmentsPriceAdd(securityId, on, decimalValue(value));
+      await loadPortfolio();
+      succeed("Prezzo salvato.");
+    });
+    return;
+  }
+
+  if (kind === "invest-rebalance") {
+    const contribution = parseAmount(String(data.get("contribution") ?? ""));
+    const classes = investRebalance?.available_classes ?? [];
+    const targets = classes.map((label, index) => ({
+      label,
+      weight: decimalValue(String(data.get(`target-${index}`) ?? "0")),
+    }));
+    targetDraft = targets;
+    void run(async () => {
+      investRebalance = await api.investmentsTargetsSet(
+        investedOn,
+        Number.isFinite(contribution) ? Math.round(contribution * 100) : 0,
+        targets,
+      );
+      succeed("Pesi salvati e ribilanciamento calcolato.");
+    }, false, "Calcolo ribilanciamento…");
+    return;
+  }
+
+  if (kind === "invest-op") {
+    const operation = String(data.get("kind") ?? "buy") as api.SecurityOperationInput["kind"];
+    const securityId = String(data.get("security") ?? "");
+    const accountId = String(data.get("account") ?? "");
+    const cashId = String(data.get("cash") ?? "");
+    const quantity = String(data.get("quantity") ?? "").trim();
+    const price = String(data.get("price") ?? "").trim();
+    const fees = parseAmount(String(data.get("fees") ?? ""));
+    const amount = parseAmount(String(data.get("amount") ?? ""));
+    const memo = String(data.get("memo") ?? "").trim();
+    const on = String(data.get("date") ?? todayIso());
+    if (!cashId) {
+      message = { kind: "err", text: "Serve un conto di liquidità." };
+      renderView();
+      return;
+    }
+    const input: api.SecurityOperationInput = {
+      kind: operation,
+      date: on,
+      security_id: securityId,
+      account_id: operation === "fee" ? cashId : accountId || cashId,
+      cash_account_id: operation === "fee" ? null : cashId,
+      quantity: quantity ? decimalValue(quantity) : null,
+      unit_price: price ? decimalValue(price) : null,
+      fees_minor: Number.isFinite(fees) && fees !== 0 ? Math.round(fees * 100) : null,
+      amount_minor: Number.isFinite(amount) && amount !== 0 ? Math.round(amount * 100) : null,
+      method: operation === "sell" ? "fifo" : null,
+      memo,
+    };
+    setSubmitting(form, "Registro…");
+    void run(async () => {
+      await api.investmentsOperationAdd(input);
+      await loadPortfolio();
+      screen = "portfolio";
+      investView = "hub";
+      scrollTopNext = true;
+      succeed("Operazione registrata.");
     }, true);
     return;
   }
@@ -3297,7 +4163,7 @@ app.addEventListener("submit", (event) => {
     void run(async () => {
       fireResult = await api.analyticsFire(input);
       succeed("Simulazione FIRE calcolata.");
-    });
+    }, false, "Simulazione FIRE in corso…");
     return;
   }
 
@@ -3318,7 +4184,7 @@ app.addEventListener("submit", (event) => {
     void run(async () => {
       mcResult = await api.analyticsMonteCarlo(input);
       succeed("Monte Carlo calcolato.");
-    });
+    }, false, "Monte Carlo in corso…");
     return;
   }
 
@@ -3811,7 +4677,7 @@ app.addEventListener("submit", (event) => {
     void run(async () => {
       backtestResult = await api.analyticsBacktest(input);
       succeed("Backtest eseguito.");
-    });
+    }, false, "Backtest in corso…");
     return;
   }
 
@@ -3977,6 +4843,21 @@ app.addEventListener("input", (event) => {
     return;
   }
 
+  if (target.matches("[data-qr-link]")) {
+    // Copia indirizzo, porta e codice nel modulo senza ridisegnare la pagina.
+    const link = target.value.trim();
+    const match = link.match(/host=([^&]+).*?port=(\d+).*?code=(\d{6})/);
+    if (!match) return;
+    const form = target.closest("form");
+    const host = form?.querySelector<HTMLInputElement>('input[name="host"]');
+    const port = form?.querySelector<HTMLInputElement>('input[name="port"]');
+    const code = form?.querySelector<HTMLInputElement>('input[name="code"]');
+    if (host) host.value = decodeURIComponent(match[1]);
+    if (port) port.value = match[2];
+    if (code) code.value = match[3];
+    return;
+  }
+
   if (target.matches("[data-import-text]")) {
     importText = target.value;
     const button = document.getElementById("import-button") as HTMLButtonElement | null;
@@ -3996,6 +4877,7 @@ void (async () => {
       loading = true;
       render();
       await loadMonth();
+      if ((screen as Screen) === "portfolio") await loadPortfolio();
       loading = false;
     }
     render();

@@ -226,6 +226,62 @@ del mock e la schermata lo dichiara.
 - Il bundle esportato è un file dell'utente: resta dove l'utente lo salva, ed è
   cifrato con la password dell'archivio.
 
+## Ottava iterazione (2026-12-11): portafoglio, motori dell'archivio, QR, barra in vetro
+
+La scheda **Portafoglio** è fissa nella barra in basso e diventa il centro:
+patrimonio, liquidità, valore degli investimenti, guadagno latente, posizioni
+con peso, e da lì registro operazioni, allocazione, ribilanciamento,
+performance, plusvalenze, report fiscale, «se vendo oggi» e lotti.
+
+Il mobile non ha più una copia dei motori: `MobileVault` contiene un
+`cifra_api::Api`, lo stesso del desktop, e legge e scrive le tabelle
+`security`, `lot`, `price`, `allocation_target` dell'archivio `.cifra`.
+Un titolo comprato sul telefono ha gli stessi lotti e lo stesso costo fiscale
+sul PC.
+
+| Comando | Effetto |
+|---|---|
+| `investments_accounts` | conti di liquidità e conti titoli |
+| `investments_overview(asOf, accountId, kind)` | posizioni, valore, costo, guadagno |
+| `investments_operations(from, to, kind, securityId)` | registro operazioni |
+| `investments_lots(asOf)` | lotti aperti e chiusi |
+| `investments_allocation(asOf)` | composizione e concentrazione |
+| `investments_rebalance(asOf, contributionMinor)` | scostamenti dai target |
+| `investments_targets_set(asOf, contributionMinor, targets)` | pesi salvati e calcolo |
+| `investments_performance(from, to)` | TWR, MWR, costi, attribuzione |
+| `investments_realized(asOf)` | plusvalenze realizzate e perdite pregresse |
+| `investments_annual_tax(asOf)` | report fiscale annuale |
+| `investments_sell_today(asOf)` | «se vendo oggi» con imposta e netto |
+| `investments_security_add(...)` | anagrafica strumento |
+| `investments_price_add(securityId, on, value)` | prezzo manuale |
+| `investments_operation_add(input)` | acquisto, vendita, dividendo, cedola, commissione |
+| `investments_security_account_add(name)` | conto titoli |
+
+Altre parti di questa iterazione:
+
+- **Barra di avanzamento** per i calcoli lunghi: Monte Carlo, FIRE, backtest e
+  le schede del portafoglio mostrano una barra con l'etichetta del calcolo.
+- **Barra in basso in vetro** che si riduce scorrendo e torna grande quando ci
+  si ferma o si risale, come nelle app iOS; su iPhone prende la versione
+  traslucida della classe `.ios`.
+- **QR di pairing** generato senza dipendenze nuove (`src/qr.ts`): modalità
+  byte, correzione L, versioni 1–9, maschera 0 dichiarata nei bit di formato.
+  Contiene `cifra://pair?host=…&port=…&code=…&ttl=…`; il ricevente può incollare
+  il link e il modulo si compila da solo. Le matrici generate sono state
+  decodificate con un lettore reale (OpenCV) per quattro testi e tre versioni.
+
+### Cosa resta fuori
+
+- **Widget di sistema**: non sono in questa build. Su iOS un widget richiede
+  un'estensione WidgetKit in Swift compilata da Xcode su macOS, che qui non
+  esiste; su Android richiede un `AppWidgetProvider` Kotlin che apra il vault
+  cifrato. I dati che servono ci sono già (saldi dei conti, posizioni, prezzi
+  manuali).
+- **Prezzi da Yahoo Finance**: il telefono usa il prezzo inserito a mano.
+  `cifra-market` è nel binario, ma accendere la rete richiede il consenso
+  esplicito previsto da ADR 0008, che sul telefono non è ancora un interruttore.
+- **Controparte desktop del pairing**: resta come nella settima iterazione.
+
 ## Coperto nell'interfaccia
 
 | Prompt master | Dove | Nota |

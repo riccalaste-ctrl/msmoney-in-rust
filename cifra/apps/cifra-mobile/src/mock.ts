@@ -237,6 +237,73 @@ function arg<T>(args: Record<string, unknown> | undefined, camel: string, snake 
   return (args[camel] ?? args[snake]) as T | undefined;
 }
 
+/// Importo del motore in anteprima: stessa forma di `MoneyDto`.
+const money = (minor: number) => ({
+  minor,
+  currency: "EUR",
+  text: `${(minor / 100).toLocaleString("it-IT", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} €`,
+});
+
+const demoLines = () => [
+  {
+    security_id: "sec-csspx",
+    name: "iShares Core S&P 500",
+    kind: "etf",
+    kind_label: "ETF",
+    currency: "EUR",
+    accounts: [{ id: "acc-titoli", name: "Titoli", quantity: "40" }],
+    quantity: "40",
+    average_cost: "250.00",
+    price: "300.00",
+    cost: money(10_000_00),
+    market_value: money(12_000_00),
+    unrealized_gain: money(2_000_00),
+    realized_gain: money(0),
+    weight: "0.4528",
+    priced: true,
+    price_on: iso(now),
+  },
+  {
+    security_id: "sec-spxs",
+    name: "Invesco S&P 500",
+    kind: "etf",
+    kind_label: "ETF",
+    currency: "EUR",
+    accounts: [{ id: "acc-titoli", name: "Titoli", quantity: "25" }],
+    quantity: "25",
+    average_cost: "240.00",
+    price: "260.00",
+    cost: money(6_000_00),
+    market_value: money(6_500_00),
+    unrealized_gain: money(500_00),
+    realized_gain: money(120_00),
+    weight: "0.2453",
+    priced: true,
+    price_on: iso(now),
+  },
+  {
+    security_id: "sec-btp",
+    name: "BTP 2033 3,25%",
+    kind: "bond",
+    kind_label: "Obbligazione",
+    currency: "EUR",
+    accounts: [{ id: "acc-titoli", name: "Titoli", quantity: "8" }],
+    quantity: "8",
+    average_cost: "100.00",
+    price: "100.00",
+    cost: money(8_000_00),
+    market_value: money(8_000_00),
+    unrealized_gain: money(0),
+    realized_gain: money(0),
+    weight: "0.3019",
+    priced: true,
+    price_on: iso(now),
+  },
+];
+
 export async function mockInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   await new Promise((resolve) => setTimeout(resolve, 60));
 
@@ -1511,6 +1578,284 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         accounts: 1,
         restored: true,
       } as T;
+
+    case "investments_accounts":
+      return [
+        { id: "acc-titoli", name: "Titoli", kind: "security_holding" },
+        ...state.accounts.map((account) => ({ id: account.id, name: account.name, kind: "asset" })),
+      ] as T;
+
+    case "investments_overview": {
+      const lines = demoLines();
+      return {
+        as_of: String(arg(args, "asOf") ?? iso(now)),
+        base: "EUR",
+        lines,
+        accounts: [{ id: "acc-titoli", label: "Titoli" }],
+        kinds: [{ id: "etf", label: "ETF" }],
+        currencies: [{ id: "EUR", label: "EUR" }],
+        total_value: money(26_500_00),
+        total_cost: money(24_000_00),
+        unrealized_gain: money(2_500_00),
+        realized_gain: money(120_00),
+        matching: lines.length,
+        limit: 200,
+        truncated: false,
+        empty: null,
+        rule: "Anteprima: valori dimostrativi, motore Rust non disponibile.",
+      } as T;
+    }
+
+    case "investments_operations": {
+      const rows = [
+        { id: "op-1", on: daysAgo(9), kind: "buy", kind_label: "Acquisto", security_id: "sec-csspx", security_name: "iShares Core S&P 500", security_currency: "EUR", account: "Titoli", quantity: "10", unit_price: "295.00", ratio: null, amount: money(2_950_00), fees: money(9_50), memo: "PAC", entry_id: "e1" },
+        { id: "op-2", on: daysAgo(21), kind: "sell", kind_label: "Vendita", security_id: "sec-spxs", security_name: "Invesco S&P 500", security_currency: "EUR", account: "Titoli", quantity: "5", unit_price: "264.00", ratio: null, amount: money(1_320_00), fees: money(5_00), memo: "", entry_id: "e2" },
+        { id: "op-3", on: daysAgo(33), kind: "dividend", kind_label: "Dividendo", security_id: "sec-csspx", security_name: "iShares Core S&P 500", security_currency: "EUR", account: "Titoli", quantity: null, unit_price: null, ratio: null, amount: money(86_40), fees: null, memo: "Stacco", entry_id: "e3" },
+      ];
+      return {
+        from: `${new Date().getFullYear()}-01-01`,
+        to: iso(now),
+        base: "EUR",
+        rows,
+        kinds: [{ id: "buy", label: "Acquisto" }],
+        accounts: [{ id: "acc-titoli", label: "Titoli" }],
+        securities: demoLines().map((line) => ({ id: line.security_id, label: line.name })),
+        range: "year",
+        ranges: [],
+        matching: rows.length,
+        limit: 200,
+        truncated: false,
+        purchase_total: money(2_950_00),
+        sale_total: money(1_320_00),
+        income_total: money(86_40),
+        fees_total: money(14_50),
+        empty: null,
+        rule: "Anteprima: valori dimostrativi.",
+        missing: [],
+      } as T;
+    }
+
+    case "investments_lots": {
+      const rows = demoLines().map((line, index) => ({
+        id: `lot-${index}`,
+        security_id: line.security_id,
+        security_name: line.name,
+        account: "Titoli",
+        acquired_on: daysAgo(120 + index * 30),
+        quantity_open: line.quantity,
+        quantity_disposed: "0",
+        unit_cost: line.average_cost,
+        cost_currency: "EUR",
+        cost: line.cost,
+        market_value: line.market_value,
+        unrealized_gain: line.unrealized_gain,
+        realized_gain: money(0),
+        method: "fifo",
+        method_label: "FIFO",
+        status: "open",
+        priced: true,
+      }));
+      return {
+        as_of: iso(now),
+        base: "EUR",
+        rows,
+        accounts: [],
+        securities: [],
+        matching: rows.length,
+        limit: 200,
+        truncated: false,
+        open_count: rows.length,
+        closed_count: 0,
+        open_cost: money(24_000_00),
+        open_value: money(26_500_00),
+        unrealized_gain: money(2_500_00),
+        realized_gain: money(120_00),
+        empty: null,
+        rule: "Anteprima: valori dimostrativi.",
+        missing: [],
+      } as T;
+    }
+
+    case "investments_allocation":
+      return {
+        as_of: iso(now),
+        base: "EUR",
+        total_value: money(26_500_00),
+        dimensions: [
+          {
+            dimension: "asset_class",
+            label: "Classe di attività",
+            method: "diretto",
+            slices: [
+              { label: "Azioni", value: money(18_500_00), weight: "0.6981" },
+              { label: "Obbligazioni", value: money(8_000_00), weight: "0.3019" },
+            ],
+          },
+          {
+            dimension: "region",
+            label: "Area",
+            method: "diretto",
+            slices: [{ label: "Stati Uniti", value: money(26_500_00), weight: "1" }],
+          },
+        ],
+        concentration: { hhi: "0,39", effective_positions: "2,6", positions: 3 },
+        missing: [],
+        empty: false,
+        rule: "Anteprima: valori dimostrativi.",
+        issuer_note: "L'emittente è dichiarato solo quando conosciuto.",
+      } as T;
+
+    case "investments_rebalance":
+    case "investments_targets_set":
+      return {
+        as_of: iso(now),
+        base: "EUR",
+        total_value: money(26_500_00),
+        total_after: money(27_500_00),
+        contribution: money(1_000_00),
+        lines: [
+          { label: "Azioni", current: money(18_500_00), current_weight: "0.6981", target_weight: "0.7", target_now: money(18_550_00), drift: money(-50_00), drift_points: "-0.0019", flagged: false, add: money(500_00), weight_after: "0.6909", buy_full: money(550_00), sell_full: money(0) },
+          { label: "Obbligazioni", current: money(8_000_00), current_weight: "0.3019", target_weight: "0.3", target_now: money(7_950_00), drift: money(50_00), drift_points: "0.0019", flagged: false, add: money(500_00), weight_after: "0.3091", buy_full: money(0), sell_full: money(50_00) },
+        ],
+        targets: [{ label: "Azioni", weight: "0,7" }, { label: "Obbligazioni", weight: "0,3" }],
+        available_classes: ["Azioni", "Obbligazioni"],
+        empty: false,
+        targets_missing: false,
+        rule: "Anteprima: valori dimostrativi.",
+        missing: [],
+      } as T;
+
+    case "investments_performance":
+      return {
+        from: daysAgo(365),
+        to: iso(now),
+        base: "EUR",
+        start_value: money(22_400_00),
+        end_value: money(26_500_00),
+        net_flows: money(2_400_00),
+        income: money(186_40),
+        fees: money(34_00),
+        twr: "8,42%",
+        twr_annualized: "8,42%",
+        mwr: "8,10%",
+        mwr_period: "1 anno",
+        net_return: "8,10%",
+        net_return_period: "1 anno",
+        inflation: "2,00%",
+        real_return: "6,30%",
+        cost_impact: "0,13%",
+        attribution: {
+          starting_value: money(22_400_00),
+          ending_value: money(26_500_00),
+          net_flows: money(2_400_00),
+          price_effect: money(1_700_00),
+          income: money(186_40),
+          fx_effect: money(0),
+          costs: money(-34_00),
+          taxes: money(-31_00),
+          residual: money(0),
+        },
+        benchmark: null,
+        periods: [
+          { start: daysAgo(365), end: daysAgo(270), twr: "2,10%", benchmark_return: null, difference: null },
+          { start: daysAgo(270), end: daysAgo(180), twr: "1,80%", benchmark_return: null, difference: null },
+          { start: daysAgo(180), end: daysAgo(90), twr: "2,90%", benchmark_return: null, difference: null },
+          { start: daysAgo(90), end: iso(now), twr: "1,40%", benchmark_return: null, difference: null },
+        ],
+        rule: "Anteprima: valori dimostrativi.",
+        missing: [],
+      } as T;
+
+    case "investments_realized":
+      return {
+        year: new Date().getFullYear(),
+        as_of: iso(now),
+        base: "EUR",
+        realizations: [
+          { date: daysAgo(21), name: "Invesco S&P 500", quantity: "5", proceeds: money(1_320_00), cost: money(1_200_00), gain: money(120_00) },
+        ],
+        realized_gains: money(120_00),
+        realized_losses: money(0),
+        net_realized: money(120_00),
+        latent_gains: money(2_500_00),
+        latent_losses: money(0),
+        net_latent: money(2_500_00),
+        prior_losses: [],
+        remaining_losses: [],
+        compensable_loss: null,
+        taxable_gain: money(120_00),
+        tax_debit: money(31_20),
+        tax_credit: null,
+        carry_years: 4,
+        rule_info: { year: new Date().getFullYear(), status: "verified", source: null, verified_on: null, verified_by: null, notes: null, capital_gains_rate: "0.26", stamp_duty_rate: null, ivafe_rate: null },
+        rule: "Anteprima: valori dimostrativi.",
+        missing: [],
+        empty: false,
+      } as T;
+
+    case "investments_annual_tax":
+      return {
+        year: new Date().getFullYear(),
+        as_of: iso(now),
+        base: "EUR",
+        realized_gains: money(120_00),
+        realized_losses: money(0),
+        net_realized: money(120_00),
+        income: money(186_40),
+        financial_assets: money(26_500_00),
+        foreign_financial_assets: money(0),
+        capital_gains_tax: money(31_20),
+        stamp_duty: money(53_00),
+        ivafe: money(0),
+        total_tax: money(84_20),
+        rule_info: { year: new Date().getFullYear(), status: "verified", source: null, verified_on: null, verified_by: null, notes: null, capital_gains_rate: "0.26", stamp_duty_rate: "0.002", ivafe_rate: null },
+        rule: "Anteprima: valori dimostrativi.",
+        missing: [],
+        empty: false,
+      } as T;
+
+    case "investments_sell_today":
+      return {
+        year: new Date().getFullYear(),
+        as_of: iso(now),
+        base: "EUR",
+        lines: demoLines().map((line) => ({
+          name: line.name,
+          account: "Titoli",
+          acquired_on: daysAgo(180),
+          quantity: line.quantity,
+          market_value: line.market_value,
+          cost: line.cost,
+          gain: line.unrealized_gain,
+          priced: true,
+        })),
+        lots: 3,
+        total_value: money(26_500_00),
+        total_cost: money(24_000_00),
+        net_latent: money(2_500_00),
+        latent_gains: money(2_500_00),
+        latent_losses: money(0),
+        prior_losses: [],
+        compensable_loss: null,
+        taxable_gain: money(2_500_00),
+        tax_due: money(650_00),
+        net_after_tax: money(25_850_00),
+        rate: "0,26",
+        rule_info: { year: new Date().getFullYear(), status: "verified", source: null, verified_on: null, verified_by: null, notes: null, capital_gains_rate: "0.26", stamp_duty_rate: null, ivafe_rate: null },
+        rule: "Anteprima: valori dimostrativi.",
+        empty: false,
+        missing: [],
+      } as T;
+
+    case "investments_security_add":
+      return `sec-${Date.now()}` as T;
+
+    case "investments_price_add":
+    case "investments_operation_add":
+      return undefined as T;
+
+    case "investments_security_account_add":
+      return "acc-titoli" as T;
 
     default:
       throw new Error(`Comando non disponibile in anteprima: ${command}`);
