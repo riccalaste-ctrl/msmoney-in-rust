@@ -67,6 +67,17 @@ jobs:
       - name: Progetto Xcode
         run: bun x tauri ios init --ci
 
+      - name: Frontend dentro il bundle iOS
+        run: |
+          set -euo pipefail
+          # `tauri ios init` crea assets/ vuota: senza il dist l'app parte
+          # con una schermata bianca. Il controllo finale blocca la build.
+          rm -rf src-tauri/gen/apple/assets
+          mkdir -p src-tauri/gen/apple/assets
+          cp -R dist/. src-tauri/gen/apple/assets/
+          test -f src-tauri/gen/apple/assets/index.html
+          ls src-tauri/gen/apple/assets | head -5
+
       - name: IPA senza firma (tauri ios build --no-sign)
         run: |
           set -uo pipefail
@@ -117,6 +128,11 @@ jobs:
           echo "=== contenuto ==="
           unzip -l "$IPA" | grep -E "Payload/" | head -n 10 || true
           unzip -l "$IPA" | grep -E "Payload/[^/]+\.app/[A-Za-z0-9_.-]+$" | head -n 5 || true
+          # Controlli bloccanti: app con frontend dentro, non un guscio vuoto.
+          unzip -l "$IPA" | grep -qE "Payload/[^/]+\.app/assets/index\.html" \
+            || { echo "::error::assets/index.html assente nella IPA"; exit 1; }
+          unzip -l "$IPA" | grep -qE "Payload/[^/]+\.app/Cifra$" \
+            || { echo "::error::binario Cifra assente nella IPA"; exit 1; }
           shasum -a 256 "$IPA" | tee ipa-non-firmata.sha256
           echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
 
