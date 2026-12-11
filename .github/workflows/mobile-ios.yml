@@ -67,63 +67,65 @@ jobs:
       - name: Progetto Xcode
         run: bun x tauri ios init --ci
 
-      - name: Archivio senza firma
+      - name: IPA senza firma (tauri ios build --no-sign)
         run: |
           set -uo pipefail
-          # Xcode esegue una fase che chiama cargo: deve trovarlo nel PATH.
+          # La fase Xcode "Build Rust Code" chiama `tauri ios xcode-script`, quindi
+          # la build deve passare dalla CLI: xcodebuild da solo fallisce.
           export PATH="$HOME/.cargo/bin:$PATH"
           xcodebuild -version
           mkdir -p build
-          PROJECT=$(find src-tauri/gen/apple -maxdepth 1 -name "*.xcodeproj" | head -n 1)
-          if [ -z "$PROJECT" ]; then
-            echo "::error::Progetto Xcode non trovato in src-tauri/gen/apple"
-            find src-tauri/gen -maxdepth 2 | head -40
-            exit 1
-          fi
-          echo "Progetto: $PROJECT"
-          SCHEME=$(xcodebuild -project "$PROJECT" -list -json \
-            | python3 -c "import json,sys; print(json.load(sys.stdin)['project']['schemes'][0])")
-          echo "Scheme: $SCHEME"
-          xcodebuild -project "$PROJECT" -scheme "$SCHEME" \
-            -configuration Release -destination 'generic/platform=iOS' \
-            -derivedDataPath build/derived \
-            -archivePath build/Cifra.xcarchive \
-            archive \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
-            > build/archive.log 2>&1
+          bun x tauri ios build --no-sign --ci > build/ios-build.log 2>&1
           STATUS=$?
+          tail -n 30 build/ios-build.log
           if [ "$STATUS" -ne 0 ]; then
-            echo "=== xcodebuild fallito (exit $STATUS) ==="
-            grep -aE "error:|\.error|fatal error|BUILD FAILED" build/archive.log | head -n 15
+            echo "=== tauri ios build fallito (exit $STATUS) ==="
             while IFS= read -r riga; do echo "::error::$riga"; done \
-              < <(grep -aE "error:|\.error|fatal error" build/archive.log | head -n 8)
+              < <(grep -aE "error|Error|failed|failed to" build/ios-build.log | tail -n 8)
             exit "$STATUS"
           fi
-          tail -n 5 build/archive.log
 
-      - name: Pacchetto IPA (senza firma)
+      - name: Controlla o crea l'IPA
         run: |
           set -euo pipefail
-          APP=$(find build/Cifra.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1)
-          if [ -z "$APP" ]; then
-            echo "App non trovata nell'archivio" >&2
+          mkdir -p build
+          IPA=$(find src-tauri/gen/apple/build -name "*.ipa" | head -n 1)
+          if [ -z "$IPA" ]; then
+            echo "Tauri non ha lasciato una IPA: la creo dall'archivio non firmato"
+            ARCH=$(find src-tauri/gen/apple/build -name "*.xcarchive" | head -n 1)
+            ARCH=${ARCH:-build/Cifra.xcarchive}
+            APP=$(find "$ARCH/Products/Applications" -maxdepth 1 -name "*.app" | head -n 1)
+            if [ -z "$APP" ]; then
+              echo "::error::Nessuna .app nell'archivio $ARCH"
+              exit 1
+            fi
+            rm -rf build/Payload build/Cifra-non-firmata.ipa
+            mkdir -p build/Payload
+            cp -R "$APP" build/Payload/
+            (cd build && zip -qry Cifra-non-firmata.ipa Payload)
+            IPA=build/Cifra-non-firmata.ipa
+          fi
+          echo "IPA: $IPA"
+          ls -lh "$IPA"
+          SIZE=$(wc -c < "$IPA")
+          echo "Dimensione: $SIZE byte"
+          if [ "$SIZE" -lt 1000000 ]; then
+            echo "::error::IPA troppo piccola: $SIZE byte"
+            unzip -l "$IPA" | head -30
             exit 1
           fi
-          echo "App: $APP"
-          rm -rf build/Payload build/Cifra-non-firmata.ipa
-          mkdir -p build/Payload
-          cp -R "$APP" build/Payload/
-          (cd build && zip -qry Cifra-non-firmata.ipa Payload)
-          shasum -a 256 build/Cifra-non-firmata.ipa | tee ipa-non-firmata.sha256
-          ls -lh build/Cifra-non-firmata.ipa
+          echo "=== contenuto ==="
+          unzip -l "$IPA" | grep -E "Payload/" | head -n 10 || true
+          unzip -l "$IPA" | grep -E "Payload/[^/]+\.app/[A-Za-z0-9_.-]+$" | head -n 5 || true
+          shasum -a 256 "$IPA" | tee ipa-non-firmata.sha256
+          echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
 
-      - name: Log di xcodebuild se fallisce
+      - name: Log della build iOS se fallisce
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: xcodebuild-log
-          path: cifra/apps/cifra-mobile/build/archive.log
+          name: ios-build-log
+          path: cifra/apps/cifra-mobile/build/ios-build.log
           if-no-files-found: warn
           retention-days: 3
 
@@ -131,7 +133,8 @@ jobs:
         with:
           name: cifra-ipa-non-firmata
           path: |
-            cifra/apps/cifra-mobile/build/Cifra-non-firmata.ipa
+            cifra/apps/cifra-mobile/src-tauri/gen/apple/build/**/*.ipa
+            cifra/apps/cifra-mobile/build/*.ipa
             cifra/apps/cifra-mobile/ipa-non-firmata.sha256
           if-no-files-found: error
           retention-days: 14
