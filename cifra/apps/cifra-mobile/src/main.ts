@@ -390,7 +390,7 @@ function txRow(tx: api.Tx): string {
       : tx.kind === "income"
         ? `+${fmt(tx.amount_minor)}`
         : tx.kind === "opening"
-          ? `+${fmt(tx.amount_minor)}`
+          ? `${tx.amount_minor < 0 ? "−" : "+"}${fmt(tx.amount_minor)}`
           : fmt(tx.amount_minor);
   return `<button class="tx" data-act="edit" data-id="${esc(tx.id)}">
     <span class="tx-icon ${tx.kind}" aria-hidden="true">${mark}</span>

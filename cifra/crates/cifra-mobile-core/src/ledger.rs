@@ -95,7 +95,7 @@ pub struct TransactionInput {
     pub transfer_account_id: Option<String>,
 }
 
-/// Entrate, uscite e totali per categoria in un periodo.
+/// Entrate, uscite e totali delle sole categorie di spesa del periodo.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SummaryView {
     pub income_minor: i64,
@@ -738,9 +738,6 @@ pub fn summary(store: &Store, from: NaiveDate, to: NaiveDate) -> Result<SummaryV
             }
             AccountKind::Income => {
                 income += -detail.amount.minor();
-                if let Some(category) = detail.category_id {
-                    *by_category.entry(category).or_insert(0) += -detail.amount.minor();
-                }
             }
             _ => {}
         }
@@ -924,7 +921,10 @@ mod tests {
         assert_eq!(summary.income_minor, 200000);
         assert_eq!(summary.expense_minor, 1234);
         assert_eq!(summary.net_minor, 200000 - 1234);
-        assert_eq!(summary.categories.len(), 2);
+        // Il riepilogo per categoria contiene solo le spese.
+        assert_eq!(summary.categories.len(), 1);
+        assert_eq!(summary.categories[0].name, "Alimentari");
+        assert_eq!(summary.categories[0].total_minor, 1234);
     }
 
     #[test]
