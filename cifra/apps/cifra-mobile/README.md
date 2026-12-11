@@ -36,17 +36,24 @@ viceversa.
     raggruppati per famiglia.
     - **Patrimonio e investimenti**: lotti e vendita (FIFO, LIFO, costo medio,
       lotto specifico); plusvalenze e tasse con compensazione delle minusvalenze;
-      scala obbligazionaria (valore, cedole, duration, DV01, shock, scalini).
+      scala obbligazionaria (valore, cedole, duration, DV01, shock, scalini);
+      immobili (valore proiettato, reddito netto, LTV); veicoli
+      (deprezzamento); crediti (valore attuale); allocazione con HHI e
+      ribilanciamento sui versamenti; rendimenti (XIRR, volatilità, Sharpe,
+      max drawdown, rendimento reale).
     - **Pianificazione e pensione**: FIRE; Monte Carlo; crescita del capitale con
       inflazione e tempo di raddoppio; linea della vita con eventi; scenari
       predefiniti (perdita del lavoro, crollo, inflazione alta); decumulo con
       soglie di guardia e confronto con la rendita; previdenza e TFR dalle
-      valutazioni registrate.
-    - **Debito**: mutuo alla francese, interessi totali e ammortamento.
+      valutazioni registrate; stipendio (netto da lordo); affitto o acquisto;
+      adeguatezza MiFID; backtest storico; cambi e quota estera.
+    - **Debito e protezione**: mutuo alla francese; debito con estinzione
+      anticipata e reset del tasso; piano di estinzione (palla di neve contro
+      valanga); DTI; copertura assicurativa con i vuoti.
 
-    I risultati sono calcolati in Rust (`crates/cifra-mobile-core/src/analytics.rs`
-    e `planning.rs`) con i crate `cifra-plan` e `cifra-invest`, gli stessi del
-    desktop. Nel browser di anteprima i valori sono finti e il risultato lo
+    I risultati sono calcolati in Rust (`crates/cifra-mobile-core/src/analytics.rs`,
+    `planning.rs` e `portfolio.rs`) con i crate `cifra-plan` e `cifra-invest`, gli
+    stessi del desktop. Nel browser di anteprima i valori sono finti e il risultato lo
     dichiara.
 11. **Archivio**: blocco, percorso del file, nessun dato che esce dal
     dispositivo.
@@ -174,11 +181,12 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
   la coda rapida funziona, ma finora la scrive solo l'app.
 - Dettatura, OCR e import OFX/QIF/CAMT/MT940 non sono in questa versione: il
   CSV è l'unico formato di importazione.
-- Restano nel desktop le analisi che leggono l'archivio degli investimenti:
-  registro delle operazioni, allocazione con look-through, ribilanciamento,
-  performance e report fiscale annuale. Il mobile non ha ancora le tabelle
-  titoli, lotti, prezzi e target: i motori chiedono uno `Store`, non solo i
-  parametri, quindi non si possono esporre senza un archivio investimenti.
+- Restano nel desktop le analisi che leggono l'archivio investimenti come
+  archivio: registro delle operazioni, allocazione con look-through sui titoli
+  salvati, performance e attribuzione, plusvalenze realizzate e report fiscale
+  annuale. Il telefono calcola allocazione, ribilanciamento e rendimenti sui
+  titoli inseriti a mano nel form (il motore riceve le stesse righe), ma non
+  legge ancora le tabelle `securities`, `lots` e `prices` dell'archivio.
 - Lotti e vendita sul telefono sono un calcolatore: i lotti si inseriscono nel
   form e non vengono salvati nell'archivio.
 - Non c'è ancora sincronizzazione PC↔telefono: né QR, né Wi-Fi, né import/export

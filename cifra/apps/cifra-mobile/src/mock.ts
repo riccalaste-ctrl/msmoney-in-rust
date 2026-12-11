@@ -1044,6 +1044,416 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       } as T;
     }
 
+    case "analytics_property": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const current = Number(i.current_minor ?? 0) / 100;
+      const purchase = Number(i.purchase_minor ?? 0) / 100;
+      const rent = Number(i.annual_rent_minor ?? 0) / 100;
+      const expenses = Number(i.annual_expenses_minor ?? 0) / 100;
+      const mortgage = Number(i.mortgage_minor ?? 0) / 100;
+      const years = Number(i.years ?? 10);
+      const growth = Number(i.revaluation ?? 0.02);
+      const inflation = Number(i.inflation ?? 0.02);
+      const projected = current * Math.pow(1 + growth, years);
+      return {
+        label: String(i.label ?? "Immobile"),
+        current_minor: Math.round(current * 100),
+        projected_minor: Math.round(projected * 100),
+        real_projected_minor: Math.round((projected / Math.pow(1 + inflation, years)) * 100),
+        equity_minor: Math.round((current - mortgage) * 100),
+        noi_minor: Math.round((rent - expenses) * 100),
+        gross_yield: current > 0 ? rent / current : null,
+        net_yield: current > 0 ? (rent - expenses) / current : null,
+        ltv: current > 0 ? mortgage / current : null,
+        value_gain_minor: Math.round((current - purchase) * 100),
+        cagr: purchase > 0 ? Math.pow(current / purchase, 1 / 10) - 1 : null,
+        share_of_net_worth: Number(i.net_worth_minor ?? 0) > 0 ? current / (Number(i.net_worth_minor) / 100) : null,
+        warnings: ["Anteprima: valori indicativi, non il motore Rust."],
+        missing: [],
+      } as T;
+    }
+
+    case "analytics_vehicles": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const purchase = Number(i.purchase_minor ?? 0);
+      const current = Number(i.current_minor ?? 0);
+      return {
+        label: String(i.label ?? "Veicolo"),
+        purchase_minor: purchase,
+        current_minor: current,
+        depreciation_minor: purchase - current,
+        depreciation_percent: purchase > 0 ? (current - purchase) / purchase : null,
+        total_purchase_minor: purchase,
+        total_current_minor: current,
+        rule: "Anteprima: differenza fra acquisto e ultima valutazione.",
+        missing: ["Anteprima: valori indicativi, non il motore Rust."],
+      } as T;
+    }
+
+    case "analytics_credits": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const rows = (i.rows ?? []) as Record<string, unknown>[];
+      const values = rows.map((row) => ({ on: String(row.valued_on ?? ""), value: Number(row.value_minor ?? 0) }));
+      values.sort((a, b) => a.on.localeCompare(b.on));
+      const initial = values[0]?.value ?? 0;
+      const current = values[values.length - 1]?.value ?? 0;
+      return {
+        initial_minor: initial,
+        current_minor: current,
+        change_minor: current - initial,
+        change_percent: initial !== 0 ? (current - initial) / initial : null,
+        count: new Set(rows.map((row) => String(row.label ?? ""))).size,
+        empty: rows.length === 0,
+        rule: "Anteprima: somma delle valutazioni per credito.",
+        missing: ["Anteprima: valori indicativi, non il motore Rust."],
+      } as T;
+    }
+
+    case "analytics_portfolio": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const holdings = (i.holdings ?? []) as Record<string, unknown>[];
+      const total = holdings.reduce((sum, row) => sum + Number(row.value_minor ?? 0), 0);
+      const rows = holdings.map((row) => {
+        const value = Number(row.value_minor ?? 0);
+        return { label: String(row.label ?? ""), value_minor: value, weight: total > 0 ? value / total : 0 };
+      });
+      const hhiValue = rows.reduce((sum, row) => sum + row.weight * row.weight, 0);
+      const contribution = Number(i.contribution_minor ?? 0);
+      const totalAfter = total + contribution;
+      const rebalance = holdings.map((row) => {
+        const value = Number(row.value_minor ?? 0);
+        const target = total * (Number(row.target_pct ?? 0) / 100);
+        const deficit = Math.max(0, target - value);
+        return {
+          label: String(row.label ?? ""),
+          current_minor: value,
+          target_minor: Math.round(target),
+          drift_minor: Math.round(value - target),
+          add_minor: Math.round(deficit),
+          weight_after: totalAfter > 0 ? (value + deficit) / totalAfter : 0,
+        };
+      });
+      return {
+        total_minor: total,
+        rows,
+        hhi: hhiValue,
+        effective_positions: hhiValue > 0 ? 1 / hhiValue : 0,
+        rebalance,
+        contribution_minor: contribution,
+        demo: true,
+      } as T;
+    }
+
+    case "analytics_returns": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const flows = ((i.flows ?? []) as Record<string, unknown>[]).map((flow) => ({
+        on: String(flow.on ?? ""),
+        amount: Number(flow.amount_minor ?? 0) / 100,
+      }));
+      flows.sort((a, b) => a.on.localeCompare(b.on));
+      let xirr: number | null = null;
+      if (flows.length >= 2) {
+        const invested = -flows.reduce((sum, flow) => sum + Math.min(0, flow.amount), 0);
+        const gained = flows.reduce((sum, flow) => sum + flow.amount, 0) + invested;
+        const first = new Date(flows[0].on).getTime();
+        const last = new Date(flows[flows.length - 1].on).getTime();
+        const years = Math.max(1 / 365, (last - first) / (365 * 86_400_000));
+        xirr = invested > 0 ? Math.pow((invested + gained) / invested, 1 / years) - 1 : null;
+      }
+      const monthly = ((i.monthly_returns ?? []) as number[]).map(Number);
+      const mean = monthly.length ? monthly.reduce((a, b) => a + b, 0) / monthly.length : 0;
+      const variance = monthly.length > 1
+        ? monthly.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (monthly.length - 1)
+        : 0;
+      const vol = Math.sqrt(variance) * Math.sqrt(12);
+      let peak = 1;
+      let value = 1;
+      let worst = 0;
+      for (const item of monthly) {
+        value *= 1 + item;
+        peak = Math.max(peak, value);
+        worst = Math.min(worst, value / peak - 1);
+      }
+      const nominal = Number(i.nominal ?? 0);
+      const inflation = Number(i.inflation ?? 0);
+      return {
+        xirr,
+        volatility: vol,
+        sharpe: vol > 0 ? (mean * 12 - Number(i.risk_free ?? 0)) / vol : null,
+        max_drawdown: worst,
+        real_return: (1 + nominal) / (1 + inflation) - 1,
+        periods_per_year: 12,
+        missing: ["Anteprima: valori indicativi, non il motore Rust."],
+        demo: true,
+      } as T;
+    }
+
+    case "analytics_salary": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const gross = Number(i.gross_annual_minor ?? 0);
+      const inps = Math.round(gross * Number(i.inps_pct ?? 9.19) / 100);
+      const taxable = gross - inps;
+      const irpef = Math.round(taxable * 0.23);
+      const regional = Math.round(taxable * Number(i.regional_pct ?? 1.23) / 100);
+      const municipal = Math.round(taxable * Number(i.municipal_pct ?? 0.8) / 100);
+      const net = gross - inps - irpef - regional - municipal;
+      const months = Number(i.months ?? 13);
+      return {
+        gross_minor: gross,
+        contributions_minor: inps,
+        taxable_minor: taxable,
+        irpef_minor: irpef,
+        regional_minor: regional,
+        municipal_minor: municipal,
+        net_minor: net,
+        net_monthly_minor: months > 0 ? Math.round(net / months) : 0,
+        effective_rate_pct: gross > 0 ? (gross - net) / gross * 100 : 0,
+        rule: "Anteprima: IRPEF a scaglioni, addizionali e contributi.",
+        missing: ["Anteprima: valori indicativi, non il motore Rust."],
+      } as T;
+    }
+
+    case "analytics_rentbuy": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const price = Number(i.price_minor ?? 0) / 100;
+      const down = Math.min(price, Number(i.down_payment_minor ?? 0) / 100);
+      const loan = price - down;
+      const rate = Number(i.mortgage_rate_pct ?? 3.5) / 100 / 12;
+      const months = Number(i.mortgage_years ?? 25) * 12;
+      const payment = rate > 0 ? loan * rate / (1 - Math.pow(1 + rate, -months)) : loan / months;
+      const years = Number(i.horizon_years ?? 20);
+      const buyerFinal = price * Math.pow(1 + Number(i.property_growth_pct ?? 2) / 100, years) - loan * 0.6;
+      const renterFinal = down * Math.pow(1 + Number(i.invest_return_pct ?? 5) / 100, years);
+      return {
+        payment_minor: Math.round(payment * 100),
+        buyer_monthly_minor: Math.round((payment + price * Number(i.maintenance_pct ?? 1) / 100 / 12) * 100),
+        buyer_final_minor: Math.round(buyerFinal * 100),
+        renter_final_minor: Math.round(renterFinal * 100),
+        difference_minor: Math.round((buyerFinal - renterFinal) * 100),
+        break_even_year: null,
+        winner: buyerFinal >= renterFinal ? "buy" : "rent",
+        rule: "Anteprima: confronto semplificato acquisto contro affitto.",
+        missing: ["Anteprima: valori indicativi, non il motore Rust."],
+      } as T;
+    }
+
+    case "analytics_dti": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const income = Number(i.monthly_income_minor ?? 0);
+      const installments = ((i.installments_minor ?? []) as number[]).map(Number);
+      const total = installments.reduce((a, b) => a + b, 0);
+      const ratio = income > 0 ? total / income * 100 : 0;
+      return {
+        total_minor: total,
+        count: installments.length,
+        ratio_pct: ratio,
+        state: ratio > Number(i.threshold_pct ?? 35) ? "high" : ratio > 30 ? "watch" : "ok",
+        threshold_pct: Number(i.threshold_pct ?? 35),
+        max_installment_minor: income > 0 ? Math.round(income * 0.35) : 0,
+        headroom_minor: Math.max(0, Math.round(income * 0.35) - total),
+        rule: "Anteprima: rapporto rate su reddito mensile.",
+        missing: ["Anteprima: valori indicativi, non il motore Rust."],
+      } as T;
+    }
+
+    case "analytics_payoff": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const debts = ((i.debts ?? []) as Record<string, unknown>[]).map((row) => ({
+        name: String(row.name ?? ""),
+        balance: Number(row.balance_minor ?? 0),
+        rate: Number(row.rate_pct ?? 0),
+        minimum: Number(row.minimum_minor ?? 0),
+      }));
+      const extra = Number(i.extra_minor ?? 0);
+      const simulate = (ordered: typeof debts, add: number) => {
+        let months = 0;
+        let interest = 0;
+        let open = ordered.map((debt) => ({ ...debt }));
+        while (open.some((debt) => debt.balance > 0) && months < 600) {
+          months += 1;
+          let budget = extra + add;
+          for (const debt of open) {
+            if (debt.balance <= 0) continue;
+            debt.balance += debt.balance * debt.rate / 100 / 12;
+            const pay = debt.minimum + budget;
+            const used = Math.min(pay, debt.balance);
+            debt.balance -= used;
+            budget = 0;
+            interest += used;
+          }
+        }
+        return { months, interest: Math.round(interest) };
+      };
+      const snowball = simulate([...debts].sort((a, b) => a.balance - b.balance), extra);
+      const avalanche = simulate([...debts].sort((a, b) => b.rate - a.rate), extra);
+      const minimum = simulate(debts, 0);
+      const plan = (strategy: string, value: { months: number; interest: number }) => ({
+        strategy,
+        months: value.months,
+        interest_minor: value.interest,
+        paid_minor: value.interest,
+        order: debts.map((debt) => debt.name),
+        closed: true,
+      });
+      return {
+        snowball: plan("snowball", snowball),
+        avalanche: plan("avalanche", avalanche),
+        minimum_only: plan("minimum", minimum),
+        best: avalanche.interest <= snowball.interest ? "avalanche" : "snowball",
+        interest_saved_minor: Math.max(0, minimum.interest - Math.min(snowball.interest, avalanche.interest)),
+        months_saved: Math.max(0, minimum.months - Math.min(snowball.months, avalanche.months)),
+        total_balance_minor: debts.reduce((sum, debt) => sum + debt.balance, 0),
+        rule: "Anteprima: confronto fra palla di neve e valanga.",
+        missing: ["Anteprima: valori indicativi, non il motore Rust."],
+      } as T;
+    }
+
+    case "analytics_coverage": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const essential = Number(i.essential_annual_minor ?? 0);
+      const debtsAmount = Number(i.debts_minor ?? 0);
+      const policies = (i.policies ?? []) as Record<string, unknown>[];
+      const needs = [
+        { kind: "disability", need: essential * 15 },
+        { kind: "life", need: debtsAmount + essential * 5 },
+        { kind: "liability", need: 1_000_000_00 },
+      ];
+      const rows = needs.map((need) => {
+        const coverage = policies
+          .filter((policy) => String(policy.kind) === need.kind)
+          .reduce((sum, policy) => sum + Number(policy.capital_minor ?? 0), 0);
+        const gap = Math.max(0, need.need - coverage);
+        return {
+          kind: need.kind,
+          need_minor: need.need,
+          coverage_minor: coverage,
+          gap_minor: gap,
+          status: gap === 0 ? "coperto" : coverage > 0 ? "parziale" : "scoperto",
+          premium_minor: policies
+            .filter((policy) => String(policy.kind) === need.kind)
+            .reduce((sum, policy) => sum + Number(policy.premium_minor ?? 0), 0),
+        };
+      });
+      return {
+        rows,
+        total_premium_minor: rows.reduce((sum, row) => sum + row.premium_minor, 0),
+        gaps: rows.filter((row) => row.gap_minor > 0).length,
+        rule: "Anteprima: bisogni per invalidità, vita e responsabilità civile.",
+      } as T;
+    }
+
+    case "analytics_mifid": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const risk = Math.max(1, Math.min(7, Number(i.risk_tolerance ?? 4)));
+      const instrument = Math.max(1, Math.min(7, Number(i.instrument_risk ?? 4)));
+      return {
+        client_score: risk,
+        client_category: risk <= 2 ? "Prudente" : risk <= 4 ? "Equilibrato" : "Dinamico",
+        portfolio_class: instrument,
+        adequacy: instrument <= risk ? "adequate" : "not_adequate",
+        adequacy_label: instrument <= risk ? "Adeguato" : "Non adeguato",
+        classified_weight: 1,
+        max_loss_minor: Math.round(Number(i.instrument_value_minor ?? 0) * 0.2),
+        max_loss_ratio: 0.2,
+        liquidity_months: Number(i.expenses_minor ?? 0) > 0 ? (Number(i.liquidity_minor) / (Number(i.expenses_minor) / 12)) : null,
+        reasons: ["Anteprima: confronto fra tolleranza e rischio dello strumento."],
+      } as T;
+    }
+
+    case "analytics_backtest": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const share = Math.min(10000, Number(i.equity_share_bp ?? 6000)) / 10000;
+      const rows = [];
+      let index = 100;
+      let peak = 100;
+      let worst = 0;
+      for (let year = 1990; year <= 2024; year += 1) {
+        const portfolio = share * 0.10 + (1 - share) * 0.04 + Math.sin(year) * 0.05;
+        index *= 1 + portfolio;
+        peak = Math.max(peak, index);
+        worst = Math.min(worst, index / peak - 1);
+        rows.push({ year, portfolio, sp500: 0.1, msci_world: 0.08, drawdown: index / peak - 1 });
+      }
+      return {
+        first_year: 1990,
+        last_year: 2024,
+        portfolio_cagr: Math.pow(index / 100, 1 / 35) - 1,
+        sp500_cagr: 0.09,
+        msci_cagr: 0.07,
+        max_drawdown: worst,
+        max_drawdown_year: 2008,
+        median_window_cagr: 0.06,
+        best_year: [1995, 0.3],
+        worst_year: [2008, -0.3],
+        rows,
+        quote: "Anteprima",
+        missing: ["Anteprima: serie indicativa, non i dati del motore."],
+      } as T;
+    }
+
+    case "analytics_currency": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const rows = (i.rows ?? []) as Record<string, unknown>[];
+      const rates: Record<string, number> = { EUR: 1, USD: 0.92, GBP: 1.17, CHF: 1.04, JPY: 0.006 };
+      const converted = rows.map((row) => {
+        const currency = String(row.currency ?? "EUR").toUpperCase();
+        const rate = rates[currency] ?? null;
+        const native = Number(row.native_value_minor ?? 0);
+        return {
+          name: String(row.name ?? ""),
+          currency,
+          base_value_minor: rate ? Math.round(native * rate) : null,
+          weight: 0,
+          rate,
+          local_return: Number(row.native_cost_minor ?? 0) > 0 ? native / Number(row.native_cost_minor) - 1 : null,
+        };
+      });
+      const total = converted.reduce((sum, row) => sum + (row.base_value_minor ?? 0), 0);
+      for (const row of converted) row.weight = total > 0 ? (row.base_value_minor ?? 0) / total : 0;
+      const foreign = converted.filter((row) => row.currency !== "EUR").reduce((sum, row) => sum + (row.base_value_minor ?? 0), 0);
+      return {
+        total_value_minor: total,
+        foreign_value_minor: foreign,
+        foreign_share: total > 0 ? foreign / total : 0,
+        covered_share: 1,
+        weighted_fx_effect: 0,
+        rows: converted,
+        rule: "Anteprima: cambio indicativo, non la tabella del motore.",
+        missing: ["Anteprima: valori indicativi, non il motore Rust."],
+      } as T;
+    }
+
+    case "analytics_debt": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const principal = Number(i.principal_minor ?? 0) / 100;
+      const rate = Number(i.annual_rate ?? 0.035) / 12;
+      const months = Number(i.months ?? 240);
+      const payment = rate > 0 ? principal * rate / (1 - Math.pow(1 + rate, -months)) : principal / months;
+      const paid = Math.min(months, Math.max(0, Number(String(i.as_of ?? "").slice(0, 4)) - Number(String(i.start ?? "").slice(0, 4))) * 12);
+      let balance = principal;
+      for (let index = 0; index < paid; index += 1) {
+        const interest = balance * rate;
+        balance = Math.max(0, balance - (payment - interest));
+      }
+      const early = Number(i.extra_minor ?? 0) / 100;
+      const newRate = Number(i.new_rate ?? 0.045) / 12;
+      const newPayment = balance > 0 && newRate > 0 ? balance * newRate / (1 - Math.pow(1 + newRate, -(months - paid))) : payment;
+      return {
+        payment_minor: Math.round(payment * 100),
+        paid,
+        remaining: months - paid,
+        outstanding_minor: Math.round(balance * 100),
+        interest_remaining_minor: Math.round(balance * rate * (months - paid) * 0.6 * 100),
+        next_due: null,
+        next_payment_minor: Math.round(payment * 100),
+        early_residual_minor: Math.round(Math.max(0, balance - early) * 100),
+        early_interest_saved_minor: Math.round(Math.max(0, early * rate * 12) * 100),
+        early_new_months: Math.max(1, months - paid - Math.round(early / payment)),
+        rate_interest_delta_minor: Math.round((newPayment - payment) * (months - paid) * 100),
+        rate_new_payment_minor: Math.round(newPayment * 100),
+      } as T;
+    }
+
     default:
       throw new Error(`Comando non disponibile in anteprima: ${command}`);
   }

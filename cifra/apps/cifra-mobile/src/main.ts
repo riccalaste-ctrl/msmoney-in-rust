@@ -43,7 +43,21 @@ type AnalysisTool =
   | "scenario"
   | "decumulation"
   | "lots"
-  | "taxes";
+  | "taxes"
+  | "property"
+  | "vehicles"
+  | "credits"
+  | "portfolio"
+  | "returns"
+  | "salary"
+  | "rentbuy"
+  | "dti"
+  | "payoff"
+  | "coverage"
+  | "mifid"
+  | "backtest"
+  | "currency"
+  | "debt";
 
 interface BondDraftRow {
   name: string;
@@ -120,6 +134,20 @@ let scenarioResult: api.ScenarioResult | null = null;
 let decumulationResult: api.DecumulationResult | null = null;
 let disposalResult: api.DisposalResult | null = null;
 let taxResult: api.TaxResult | null = null;
+let propertyResult: api.PropertyResult | null = null;
+let vehicleResult: api.VehicleResult | null = null;
+let creditsResult: api.CreditsResult | null = null;
+let portfolioResult: api.PortfolioResult | null = null;
+let returnsResult: api.ReturnsResult | null = null;
+let salaryResult: api.SalaryResult | null = null;
+let rentbuyResult: api.RentBuyResult | null = null;
+let dtiResult: api.DtiResult | null = null;
+let payoffResult: api.PayoffResultDto | null = null;
+let coverageResult: api.CoverageResult | null = null;
+let mifidResult: api.MifidResult | null = null;
+let backtestResult: api.BacktestResult | null = null;
+let currencyResult: api.CurrencyResult | null = null;
+let debtResult: api.DebtResult | null = null;
 let bondDraft: BondDraftRow[] = [];
 
 interface PensionDraftRow {
@@ -1215,6 +1243,13 @@ function inputMoney(minor: number): string {
   return (Math.max(0, minor) / 100).toFixed(2).replace(".", ",");
 }
 
+function numText(value: number, digits = 2): string {
+  return value.toLocaleString("it-IT", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
 function percentText(value: number, digits = 1): string {
   return `${(value * 100).toLocaleString("it-IT", {
     minimumFractionDigits: digits,
@@ -1235,6 +1270,11 @@ const ANALYSIS_GROUPS: { title: string; items: AnalysisItem[] }[] = [
       { tool: "lots", label: "Lotti e vendita", detail: "Costo fiscale FIFO, LIFO, medio o lotto scelto" },
       { tool: "taxes", label: "Plusvalenze e tasse", detail: "Imposta, compensazione e minusvalenze residue" },
       { tool: "bonds", label: "Scala obbligazionaria", detail: "Valore, cedole, duration e shock di tassi" },
+      { tool: "portfolio", label: "Allocazione e ribilanciamento", detail: "Pesi, concentrazione e prossimi versamenti" },
+      { tool: "returns", label: "Rendimenti e rischio", detail: "XIRR, volatilità, Sharpe e drawdown" },
+      { tool: "property", label: "Immobili", detail: "Valore, rendita, LTV e proiezione" },
+      { tool: "vehicles", label: "Veicoli", detail: "Deprezzamento fra acquisto e oggi" },
+      { tool: "credits", label: "Crediti", detail: "Valore attuale e variazione dei crediti" },
     ],
   },
   {
@@ -1247,11 +1287,22 @@ const ANALYSIS_GROUPS: { title: string; items: AnalysisItem[] }[] = [
       { tool: "scenario", label: "Scenari", detail: "Crollo, perdita di lavoro e inflazione alta" },
       { tool: "decumulation", label: "Decumulo", detail: "Prelievi, soglie di guardia e rendita" },
       { tool: "pension", label: "Previdenza e TFR", detail: "Crescita dalle valutazioni registrate" },
+      { tool: "salary", label: "Stipendio", detail: "Netto da lordo, contributi e addizionali" },
+      { tool: "rentbuy", label: "Affitto o acquisto", detail: "Confronto a lungo termine" },
+      { tool: "mifid", label: "Adeguatezza MiFID", detail: "Profilo, rischio e strumento" },
+      { tool: "backtest", label: "Backtest storico", detail: "Azioni e obbligazioni dal 1990" },
+      { tool: "currency", label: "Cambi", detail: "Quota estera e conversione in euro" },
     ],
   },
   {
-    title: "Debito",
-    items: [{ tool: "mortgage", label: "Mutuo", detail: "Rata, interessi e ammortamento" }],
+    title: "Debito e protezione",
+    items: [
+      { tool: "mortgage", label: "Mutuo", detail: "Rata, interessi e ammortamento" },
+      { tool: "debt", label: "Debito ed estinzione", detail: "Residuo, estinzione anticipata e nuovo tasso" },
+      { tool: "payoff", label: "Piano di estinzione", detail: "Palla di neve contro valanga" },
+      { tool: "dti", label: "DTI", detail: "Rate sul reddito mensile" },
+      { tool: "coverage", label: "Copertura assicurativa", detail: "Bisogni, polizze e vuoti" },
+    ],
   },
 ];
 
@@ -2083,6 +2134,373 @@ function taxResultView(result: api.TaxResult): string {
     </section>`;
 }
 
+/* ---------- patrimonio, debiti, protezione, mercati ---------- */
+
+function analysisCard(tool: AnalysisTool, intro: string, fields: string, submit: string): string {
+  return `
+    <section class="card">
+      <h2>${analysisTitle(tool)}</h2>
+      <p class="muted">${intro}</p>
+      <form data-form="${tool}">
+        ${fields}
+        <button type="submit">${submit}</button>
+      </form>
+    </section>`;
+}
+
+function propertyPanel(): string {
+  const capital = Math.max(0, totalBalance());
+  return `${analysisCard(
+    "property",
+    "Valore, rendita, LTV e proiezione. Il motore non stima il valore di mercato: usa i numeri che inserisci.",
+    `<div class="row stack">
+      <label>Nome<input name="label" value="Casa" required /></label>
+      <label>Valore oggi €<input name="current" inputmode="decimal" value="300.000,00" required /></label>
+    </div>
+    <div class="row stack">
+      <label>Prezzo di acquisto €<input name="purchase" inputmode="decimal" value="200.000,00" required /></label>
+      <label>Data acquisto<input name="purchase_on" type="date" value="2016-01-01" required /></label>
+    </div>
+    <div class="row stack">
+      <label>Canone annuo €<input name="rent" inputmode="decimal" value="12.000,00" /></label>
+      <label>Spese annue €<input name="expenses" inputmode="decimal" value="2.000,00" /></label>
+    </div>
+    <div class="row stack">
+      <label>Mutuo residuo €<input name="mortgage" inputmode="decimal" value="100.000,00" /></label>
+      <label>Patrimonio netto €<input name="net_worth" inputmode="decimal" value="${inputMoney(capital)}" /></label>
+    </div>
+    <div class="row stack">
+      <label>Liquidità €<input name="liquid" inputmode="decimal" value="${inputMoney(capital)}" /></label>
+      <label>Anni<input name="years" type="number" min="1" max="100" value="10" /></label>
+    </div>
+    <div class="row stack">
+      <label>Rivalutazione %<input name="revaluation" inputmode="decimal" value="2" /></label>
+      <label>Inflazione %<input name="inflation" inputmode="decimal" value="2" /></label>
+    </div>`,
+    "Analizza immobile",
+  )}${propertyResult ? propertyResultView(propertyResult) : ""}`;
+}
+
+function propertyResultView(result: api.PropertyResult): string {
+  return `<section class="card"><h2>Esito immobile</h2>
+    <div class="grid2">
+      <div class="metric"><span>Valore proiettato</span><strong>${result.projected_minor !== null ? fmt(result.projected_minor) : "—"}</strong></div>
+      <div class="metric"><span>In euro di oggi</span><strong>${result.real_projected_minor !== null ? fmt(result.real_projected_minor) : "—"}</strong></div>
+      <div class="metric"><span>Patrimonio (valore − mutuo)</span><strong>${result.equity_minor !== null ? fmt(result.equity_minor) : "—"}</strong></div>
+      <div class="metric"><span>Reddito netto annuo</span><strong>${result.noi_minor !== null ? fmt(result.noi_minor) : "—"}</strong></div>
+      <div class="metric"><span>Rendimento netto</span><strong>${result.net_yield !== null ? percentText(result.net_yield) : "—"}</strong></div>
+      <div class="metric"><span>LTV</span><strong>${result.ltv !== null ? percentText(result.ltv) : "—"}</strong></div>
+    </div>
+    ${result.missing.map((note) => `<p class="hint">${esc(note)}</p>`).join("")}
+  </section>`;
+}
+
+function vehiclesPanel(): string {
+  return `${analysisCard(
+    "vehicles",
+    "Deprezzamento fra il prezzo di acquisto e l'ultima valutazione registrata.",
+    `<label>Nome<input name="label" value="Auto" required /></label>
+    <div class="row stack">
+      <label>Acquisto<input name="purchase_on" type="date" value="2020-01-01" required /></label>
+      <label>Prezzo €<input name="purchase" inputmode="decimal" value="20.000,00" required /></label>
+    </div>
+    <div class="row stack">
+      <label>Valutazione<input name="current_on" type="date" value="${todayIso()}" required /></label>
+      <label>Valore €<input name="current" inputmode="decimal" value="12.000,00" required /></label>
+    </div>`,
+    "Calcola deprezzamento",
+  )}${vehicleResult ? `<section class="card"><h2>Esito veicolo</h2>
+    <div class="grid2">
+      <div class="metric"><span>Acquisto</span><strong>${fmt(vehicleResult.purchase_minor)}</strong></div>
+      <div class="metric"><span>Oggi</span><strong>${fmt(vehicleResult.current_minor)}</strong></div>
+      <div class="metric"><span>Deprezzamento</span><strong class="neg">${fmt(vehicleResult.depreciation_minor)}</strong></div>
+      <div class="metric"><span>Variazione</span><strong>${vehicleResult.depreciation_percent !== null ? percentText(vehicleResult.depreciation_percent) : "—"}</strong></div>
+    </div></section>` : ""}`;
+}
+
+function lines(value: string): string[] {
+  return value.split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
+function creditsPanel(): string {
+  return `${analysisCard(
+    "credits",
+    "Un credito per riga: nome; data; importo. Il motore unisce le valutazioni con lo stesso nome.",
+    `<label>Data di riferimento<input name="as_of" type="date" value="${todayIso()}" required /></label>
+    <label>Crediti<textarea name="rows" rows="4">Amico; 2025-01-01; 1.000,00
+Amico; ${todayIso()}; 600,00</textarea></label>`,
+    "Analizza crediti",
+  )}${creditsResult ? `<section class="card"><h2>Esito crediti</h2>
+    <div class="grid2">
+      <div class="metric"><span>Valore attuale</span><strong>${fmt(creditsResult.current_minor)}</strong></div>
+      <div class="metric"><span>Variazione</span><strong class="${creditsResult.change_minor < 0 ? "neg" : "pos"}">${fmt(creditsResult.change_minor)}</strong></div>
+    </div></section>` : ""}`;
+}
+
+function portfolioPanel(): string {
+  const current = portfolioResult;
+  return `${analysisCard(
+    "portfolio",
+    "Posizioni per riga: nome; valore; peso target %. Il ribilanciamento usa solo i versamenti e lascia vuoti i target se non li indichi.",
+    `<label>Posizioni<textarea name="holdings" rows="4">Azioni; 60.000,00; 50
+Obbligazioni; 40.000,00; 50</textarea></label>
+    <label>Prossimo versamento €<input name="contribution" inputmode="decimal" value="10.000,00" /></label>`,
+    "Calcola allocazione",
+  )}${current ? `<section class="card"><h2>Esito portafoglio</h2>
+    <div class="grid2">
+      <div class="metric"><span>Totale</span><strong>${fmt(current.total_minor)}</strong></div>
+      <div class="metric"><span>HHI · posizioni effettive</span><strong>${numText(current.hhi, 3)} · ${numText(current.effective_positions, 2)}</strong></div>
+    </div>
+    <div class="table-wrap"><table class="data"><thead><tr><th>Classe</th><th>Valore</th><th>Peso</th>${current.rebalance.length ? "<th>Versare</th>" : ""}</tr></thead><tbody>
+      ${current.rows.map((row, index) => `<tr><td>${esc(row.label)}</td><td>${fmt(row.value_minor)}</td><td>${percentText(row.weight)}</td>${current.rebalance.length ? `<td>${fmt(current.rebalance[index]?.add_minor ?? 0)}</td>` : ""}</tr>`).join("")}
+    </tbody></table></div>
+  </section>` : ""}`;
+}
+
+function returnsPanel(): string {
+  return `${analysisCard(
+    "returns",
+    "Flussi per riga: data; importo (negativo = versamento). Rendimenti mensili in frazione, separati da virgola.",
+    `<label>Flussi di cassa<textarea name="flows" rows="3">2024-01-01; -10.000,00
+2026-01-01; 12.100,00</textarea></label>
+    <label>Rendimenti mensili<input name="monthly" value="0,01; -0,02; 0,03; 0" /></label>
+    <div class="row stack">
+      <label>Tasso privo di rischio<input name="risk_free" inputmode="decimal" value="0" /></label>
+      <label>Inflazione %<input name="inflation" inputmode="decimal" value="2" /></label>
+      <label>Rendimento nominale %<input name="nominal" inputmode="decimal" value="5" /></label>
+    </div>`,
+    "Calcola rendimenti",
+  )}${returnsResult ? `<section class="card"><h2>Esito rendimenti</h2>
+    <div class="grid2">
+      <div class="metric"><span>XIRR</span><strong>${returnsResult.xirr !== null ? percentText(returnsResult.xirr) : "—"}</strong></div>
+      <div class="metric"><span>Volatilità annua</span><strong>${percentText(returnsResult.volatility)}</strong></div>
+      <div class="metric"><span>Sharpe</span><strong>${returnsResult.sharpe !== null ? numText(returnsResult.sharpe, 2) : "—"}</strong></div>
+      <div class="metric"><span>Max drawdown</span><strong class="neg">${percentText(returnsResult.max_drawdown)}</strong></div>
+      <div class="metric"><span>Rendimento reale</span><strong>${percentText(returnsResult.real_return)}</strong></div>
+    </div></section>` : ""}`;
+}
+
+function salaryPanel(): string {
+  return `${analysisCard(
+    "salary",
+    "Netto annuo e mensile da lordo, con contributi, IRPEF e addizionali inserite da te.",
+    `<div class="row stack">
+      <label>Lordo annuo €<input name="gross" inputmode="decimal" value="30.000,00" required /></label>
+      <label>Mensilità<input name="months" type="number" min="1" max="14" value="13" /></label>
+    </div>
+    <div class="row stack">
+      <label>INPS %<input name="inps" inputmode="decimal" value="9,19" /></label>
+      <label>Regionale %<input name="regional" inputmode="decimal" value="1,23" /></label>
+      <label>Comunale %<input name="municipal" inputmode="decimal" value="0,8" /></label>
+    </div>`,
+    "Calcola netto",
+  )}${salaryResult ? `<section class="card"><h2>Esito stipendio</h2>
+    <div class="grid2">
+      <div class="metric"><span>Netto annuo</span><strong>${fmt(salaryResult.net_minor)}</strong></div>
+      <div class="metric"><span>Netto mensile</span><strong>${fmt(salaryResult.net_monthly_minor)}</strong></div>
+      <div class="metric"><span>Contributi</span><strong>${fmt(salaryResult.contributions_minor)}</strong></div>
+      <div class="metric"><span>IRPEF netta</span><strong>${fmt(salaryResult.irpef_minor)}</strong></div>
+    </div></section>` : ""}`;
+}
+
+function rentbuyPanel(): string {
+  return `${analysisCard(
+    "rentbuy",
+    "Confronto fra comprare casa con mutuo e affittare investendo l'anticipo, per gli anni scelti.",
+    `<div class="row stack">
+      <label>Prezzo €<input name="price" inputmode="decimal" value="250.000,00" required /></label>
+      <label>Anticipo €<input name="down" inputmode="decimal" value="50.000,00" /></label>
+    </div>
+    <div class="row stack">
+      <label>Tasso mutuo %<input name="rate" inputmode="decimal" value="3,5" /></label>
+      <label>Anni mutuo<input name="years" type="number" min="1" max="50" value="25" /></label>
+    </div>
+    <div class="row stack">
+      <label>Affitto mensile €<input name="rent" inputmode="decimal" value="800,00" /></label>
+      <label>Orizzonte anni<input name="horizon" type="number" min="1" max="50" value="20" /></label>
+    </div>
+    <div class="row stack">
+      <label>Costi acquisto %<input name="costs" inputmode="decimal" value="8" /></label>
+      <label>Manutenzione %<input name="maintenance" inputmode="decimal" value="1" /></label>
+    </div>
+    <div class="row stack">
+      <label>Crescita casa %<input name="growth" inputmode="decimal" value="2" /></label>
+      <label>Crescita affitto %<input name="rent_growth" inputmode="decimal" value="2" /></label>
+      <label>Rendimento invest. %<input name="invest" inputmode="decimal" value="5" /></label>
+    </div>`,
+    "Confronta",
+  )}${rentbuyResult ? `<section class="card"><h2>Esito confronto</h2>
+    <div class="grid2">
+      <div class="metric"><span>Rata</span><strong>${fmt(rentbuyResult.payment_minor)}</strong></div>
+      <div class="metric"><span>Vincitore</span><strong>${rentbuyResult.winner === "buy" ? "Comprare" : rentbuyResult.winner === "rent" ? "Affittare" : "Pari"}</strong></div>
+      <div class="metric"><span>Capitale con acquisto</span><strong>${fmt(rentbuyResult.buyer_final_minor)}</strong></div>
+      <div class="metric"><span>Capitale con affitto</span><strong>${fmt(rentbuyResult.renter_final_minor)}</strong></div>
+    </div></section>` : ""}`;
+}
+
+function debtPanel(): string {
+  return `${analysisCard(
+    "debt",
+    "Stato del prestito alla data, estinzione parziale e reset del tasso sul residuo.",
+    `<div class="row stack">
+      <label>Capitale €<input name="principal" inputmode="decimal" value="150.000,00" required /></label>
+      <label>Tasso %<input name="rate" inputmode="decimal" value="3,5" required /></label>
+      <label>Mesi<input name="months" type="number" min="1" max="600" value="240" /></label>
+    </div>
+    <div class="row stack">
+      <label>Prima rata<input name="start" type="date" value="2026-01-01" required /></label>
+      <label>A oggi<input name="as_of" type="date" value="2031-01-01" required /></label>
+    </div>
+    <div class="row stack">
+      <label>Estinzione €<input name="extra" inputmode="decimal" value="10.000,00" /></label>
+      <label>Modo<select name="mode"><option value="duration">Durata più corta</option><option value="payment">Rata più bassa</option></select></label>
+      <label>Nuovo tasso %<input name="new_rate" inputmode="decimal" value="4,5" /></label>
+    </div>`,
+    "Calcola debito",
+  )}${debtResult ? `<section class="card"><h2>Esito debito</h2>
+    <div class="grid2">
+      <div class="metric"><span>Rata</span><strong>${fmt(debtResult.payment_minor)}</strong></div>
+      <div class="metric"><span>Residuo oggi</span><strong>${fmt(debtResult.outstanding_minor)}</strong></div>
+      <div class="metric"><span>Rate pagate / restanti</span><strong>${debtResult.paid} / ${debtResult.remaining}</strong></div>
+      <div class="metric"><span>Interessi risparmiati</span><strong class="pos">${fmt(debtResult.early_interest_saved_minor)}</strong></div>
+      <div class="metric"><span>Nuova rata col tasso</span><strong>${fmt(debtResult.rate_new_payment_minor)}</strong></div>
+      <div class="metric"><span>Differenza interessi</span><strong class="${debtResult.rate_interest_delta_minor > 0 ? "neg" : "pos"}">${fmt(debtResult.rate_interest_delta_minor)}</strong></div>
+    </div></section>` : ""}`;
+}
+
+function dtiPanel(): string {
+  return `${analysisCard(
+    "dti",
+    "Rapporto fra la somma delle rate e il reddito mensile. Le rate si separano con un punto e virgola.",
+    `<div class="row stack">
+      <label>Reddito mensile €<input name="income" inputmode="decimal" value="3.000,00" required /></label>
+      <label>Soglia %<input name="threshold" inputmode="decimal" value="35" /></label>
+    </div>
+    <label>Rate mensili €<input name="installments" inputmode="decimal" value="600,00; 300,00" /></label>`,
+    "Calcola DTI",
+  )}${dtiResult ? `<section class="card"><h2>Esito DTI</h2>
+    <div class="grid2">
+      <div class="metric"><span>Rapporto</span><strong class="${dtiResult.state === "high" ? "neg" : "pos"}">${numText(dtiResult.ratio_pct, 1)}%</strong></div>
+      <div class="metric"><span>Stato</span><strong>${dtiResult.state === "ok" ? "Nella soglia" : dtiResult.state === "watch" ? "Da osservare" : "Oltre la soglia"}</strong></div>
+      <div class="metric"><span>Rate</span><strong>${fmt(dtiResult.total_minor)}</strong></div>
+      <div class="metric"><span>Margine</span><strong>${fmt(dtiResult.headroom_minor)}</strong></div>
+    </div></section>` : ""}`;
+}
+
+function payoffPanel(): string {
+  return `${analysisCard(
+    "payoff",
+    "Debiti per riga: nome; saldo; tasso %; rata minima. Confronta palla di neve e valanga con un extra mensile.",
+    `<label>Debiti<textarea name="debts" rows="3">Carta; 2.000,00; 18; 80,00
+Auto; 8.000,00; 5; 200,00</textarea></label>
+    <label>Extra mensile €<input name="extra" inputmode="decimal" value="300,00" /></label>`,
+    "Confronta strategie",
+  )}${payoffResult ? `<section class="card"><h2>Esito estinzione</h2>
+    <div class="grid2">
+      <div class="metric"><span>Vincitore</span><strong>${payoffResult.best === "avalanche" ? "Valanga (tassi alti)" : payoffResult.best === "snowball" ? "Palla di neve (saldi piccoli)" : "Pari"}</strong></div>
+      <div class="metric"><span>Interessi risparmiati</span><strong class="pos">${fmt(payoffResult.interest_saved_minor)}</strong></div>
+      <div class="metric"><span>Mesi risparmiati</span><strong>${payoffResult.months_saved}</strong></div>
+      <div class="metric"><span>Debito totale</span><strong>${fmt(payoffResult.total_balance_minor)}</strong></div>
+    </div></section>` : ""}`;
+}
+
+function coveragePanel(): string {
+  return `${analysisCard(
+    "coverage",
+    "Spesa essenziale annua, debiti e polizze per riga: tipo (life, disability, home, liability); capitale; premio.",
+    `<div class="row stack">
+      <label>Spesa essenziale annua €<input name="essential" inputmode="decimal" value="20.000,00" required /></label>
+      <label>Debiti residui €<input name="debts" inputmode="decimal" value="50.000,00" /></label>
+    </div>
+    <label>Polizze<textarea name="policies" rows="3">life; 100.000,00; 400,00
+home; 150.000,00; 200,00</textarea></label>`,
+    "Calcola copertura",
+  )}${coverageResult ? `<section class="card"><h2>Esito copertura</h2>
+    <div class="table-wrap"><table class="data"><thead><tr><th>Tipo</th><th>Bisogno</th><th>Copertura</th><th>Vuoto</th></tr></thead><tbody>
+      ${coverageResult.rows.map((row) => `<tr><td>${esc(row.kind)}</td><td>${fmt(row.need_minor)}</td><td>${fmt(row.coverage_minor)}</td><td class="${row.gap_minor > 0 ? "neg" : "pos"}">${fmt(row.gap_minor)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="hint">Vuoti: ${coverageResult.gaps} · Premi annui: ${fmt(coverageResult.total_premium_minor)}</p>
+  </section>` : ""}`;
+}
+
+function mifidPanel(): string {
+  return `${analysisCard(
+    "mifid",
+    "Profilo di rischio da 1 a 7 e strumento inserito. Il risultato dichiara solo l'adeguatezza, non un consiglio.",
+    `<div class="row stack">
+      <label>Patrimonio netto €<input name="net_worth" inputmode="decimal" value="100.000,00" /></label>
+      <label>Reddito annuo €<input name="income" inputmode="decimal" value="40.000,00" /></label>
+    </div>
+    <div class="row stack">
+      <label>Spese annue €<input name="expenses" inputmode="decimal" value="30.000,00" /></label>
+      <label>Liquidità €<input name="liquidity" inputmode="decimal" value="10.000,00" /></label>
+    </div>
+    <div class="row stack">
+      <label>Orizzonte anni<input name="horizon" type="number" min="1" max="50" value="10" /></label>
+      <label>Tolleranza 1–7<input name="tolerance" type="number" min="1" max="7" value="4" /></label>
+      <label>Perdita accettabile €<input name="loss" inputmode="decimal" value="10.000,00" /></label>
+    </div>
+    <div class="row stack">
+      <label>Obiettivo<select name="objective"><option value="preservation">Preservazione</option><option value="income">Reddito</option><option value="growth">Crescita</option><option value="speculation">Speculazione</option></select></label>
+      <label>Conoscenza 0–4<input name="knowledge" type="number" min="0" max="4" value="2" /></label>
+    </div>
+    <div class="row stack">
+      <label>Strumento<input name="instrument" value="ETF azionario" /></label>
+      <label>Valore €<input name="value" inputmode="decimal" value="20.000,00" /></label>
+      <label>Rischio 1–7<input name="risk" type="number" min="1" max="7" value="4" /></label>
+    </div>`,
+    "Verifica adeguatezza",
+  )}${mifidResult ? `<section class="card"><h2>Esito MiFID</h2>
+    <div class="grid2">
+      <div class="metric"><span>Profilo</span><strong>${mifidResult.client_score} · ${esc(mifidResult.client_category)}</strong></div>
+      <div class="metric"><span>Esito</span><strong class="${mifidResult.adequacy === "adequate" ? "pos" : "neg"}">${esc(mifidResult.adequacy_label)}</strong></div>
+      <div class="metric"><span>Perdita massima</span><strong>${mifidResult.max_loss_minor !== null ? fmt(mifidResult.max_loss_minor) : "—"}</strong></div>
+      <div class="metric"><span>Mesi di liquidità</span><strong>${mifidResult.liquidity_months !== null ? numText(mifidResult.liquidity_months, 1) : "—"}</strong></div>
+    </div>
+    ${mifidResult.reasons.slice(0, 3).map((reason) => `<p class="hint">${esc(reason)}</p>`).join("")}
+  </section>` : ""}`;
+}
+
+function backtestPanel(): string {
+  return `${analysisCard(
+    "backtest",
+    "Serie storica S&P 500 e Treasury 10 anni con la quota azionaria scelta.",
+    `<label>Quota azioni %<input name="equity" type="number" min="0" max="100" value="60" /></label>`,
+    "Esegui backtest",
+  )}${backtestResult ? `<section class="card"><h2>Esito backtest</h2>
+    <div class="grid2">
+      <div class="metric"><span>CAGR portafoglio</span><strong>${percentText(backtestResult.portfolio_cagr)}</strong></div>
+      <div class="metric"><span>Max drawdown</span><strong class="neg">${percentText(backtestResult.max_drawdown)} (${backtestResult.max_drawdown_year})</strong></div>
+      <div class="metric"><span>S&amp;P 500</span><strong>${percentText(backtestResult.sp500_cagr)}</strong></div>
+      <div class="metric"><span>MSCI World</span><strong>${percentText(backtestResult.msci_cagr)}</strong></div>
+    </div>
+    <p class="hint">${esc(backtestResult.quote)} · ${backtestResult.first_year}–${backtestResult.last_year}</p>
+  </section>` : ""}`;
+}
+
+function currencyPanel(): string {
+  return `${analysisCard(
+    "currency",
+    "Posizioni per riga: nome; valuta; valore; costo (vuoto se non serve). La conversione usa la tabella dei cambi del motore.",
+    `<div class="row stack">
+      <label>Anno<input name="year" type="number" min="1990" max="2100" value="${new Date().getFullYear()}" /></label>
+    </div>
+    <label>Posizioni<textarea name="rows" rows="3">ETF USA; USD; 10.000,00; 8.000,00
+Conto; EUR; 5.000,00</textarea></label>`,
+    "Converti",
+  )}${currencyResult ? `<section class="card"><h2>Esito cambi</h2>
+    <div class="grid2">
+      <div class="metric"><span>Totale in euro</span><strong>${fmt(currencyResult.total_value_minor)}</strong></div>
+      <div class="metric"><span>Quota estera</span><strong>${percentText(currencyResult.foreign_share)}</strong></div>
+      <div class="metric"><span>Valore estero</span><strong>${fmt(currencyResult.foreign_value_minor)}</strong></div>
+      <div class="metric"><span>Copertura cambi</span><strong>${percentText(currencyResult.covered_share)}</strong></div>
+    </div>
+    <div class="table-wrap"><table class="data"><thead><tr><th>Posizione</th><th>Valuta</th><th>Euro</th><th>Peso</th></tr></thead><tbody>
+      ${currencyResult.rows.map((row) => `<tr><td>${esc(row.name)}</td><td>${esc(row.currency)}</td><td>${row.base_value_minor !== null ? fmt(row.base_value_minor) : "—"}</td><td>${percentText(row.weight)}</td></tr>`).join("")}
+    </tbody></table></div>
+  </section>` : ""}`;
+}
+
 function analyticsScreen(): string {
   if (!analysisTool) return analyticsHub();
   const panel =
@@ -2106,7 +2524,35 @@ function analyticsScreen(): string {
                       ? decumulationPanel()
                       : analysisTool === "lots"
                         ? lotsPanel()
-                        : taxesPanel();
+                        : analysisTool === "taxes"
+                          ? taxesPanel()
+                          : analysisTool === "property"
+                            ? propertyPanel()
+                            : analysisTool === "vehicles"
+                              ? vehiclesPanel()
+                              : analysisTool === "credits"
+                                ? creditsPanel()
+                                : analysisTool === "portfolio"
+                                  ? portfolioPanel()
+                                  : analysisTool === "returns"
+                                    ? returnsPanel()
+                                    : analysisTool === "salary"
+                                      ? salaryPanel()
+                                      : analysisTool === "rentbuy"
+                                        ? rentbuyPanel()
+                                        : analysisTool === "dti"
+                                          ? dtiPanel()
+                                          : analysisTool === "payoff"
+                                            ? payoffPanel()
+                                            : analysisTool === "coverage"
+                                              ? coveragePanel()
+                                              : analysisTool === "mifid"
+                                                ? mifidPanel()
+                                                : analysisTool === "backtest"
+                                                  ? backtestPanel()
+                                                  : analysisTool === "currency"
+                                                    ? currencyPanel()
+                                                    : debtPanel();
   return `<button class="link back-link" data-act="analysis-back">‹ Tutte le analisi</button>${panel}`;
 }
 
@@ -2902,6 +3348,278 @@ app.addEventListener("submit", (event) => {
     void run(async () => {
       taxResult = await api.analyticsTaxes(input);
       succeed("Imposta calcolata.");
+    });
+    return;
+  }
+
+  const moneyField = (name: string): number =>
+    Math.round(parseAmount(String(data.get(name) ?? "")) * 100);
+  const numField = (name: string): number => parseAmount(String(data.get(name) ?? ""));
+  const textField = (name: string): string => String(data.get(name) ?? "").trim();
+  const grid = (name: string): string[][] =>
+    lines(textField(name)).map((line) => line.split(";").map((cell) => cell.trim()));
+
+  if (kind === "property") {
+    const input: api.PropertyInput = {
+      label: textField("label") || "Immobile",
+      current_minor: moneyField("current"),
+      purchase_minor: moneyField("purchase"),
+      purchase_on: textField("purchase_on"),
+      annual_rent_minor: moneyField("rent"),
+      annual_expenses_minor: moneyField("expenses"),
+      mortgage_minor: moneyField("mortgage"),
+      net_worth_minor: moneyField("net_worth"),
+      liquid_minor: moneyField("liquid"),
+      years: Math.max(1, Math.round(numField("years"))),
+      revaluation: numField("revaluation") / 100,
+      inflation: numField("inflation") / 100,
+    };
+    setSubmitting(form, "Analisi…");
+    void run(async () => {
+      propertyResult = await api.analyticsProperty(input);
+      succeed("Immobile analizzato.");
+    });
+    return;
+  }
+
+  if (kind === "vehicles") {
+    const input: api.VehicleInput = {
+      as_of: todayIso(),
+      label: textField("label") || "Veicolo",
+      purchase_on: textField("purchase_on"),
+      purchase_minor: moneyField("purchase"),
+      current_on: textField("current_on"),
+      current_minor: moneyField("current"),
+    };
+    setSubmitting(form, "Calcolo…");
+    void run(async () => {
+      vehicleResult = await api.analyticsVehicles(input);
+      succeed("Veicolo calcolato.");
+    });
+    return;
+  }
+
+  if (kind === "credits") {
+    const input: api.CreditsInput = {
+      as_of: textField("as_of"),
+      rows: grid("rows").map((row) => ({
+        label: row[0] ?? "Credito",
+        valued_on: row[1] ?? todayIso(),
+        value_minor: Math.round(parseAmount(row[2] ?? "") * 100),
+      })),
+    };
+    setSubmitting(form, "Analisi…");
+    void run(async () => {
+      creditsResult = await api.analyticsCredits(input);
+      succeed("Crediti analizzati.");
+    });
+    return;
+  }
+
+  if (kind === "portfolio") {
+    const input: api.PortfolioInput = {
+      holdings: grid("holdings").map((row) => ({
+        label: row[0] ?? "Posizione",
+        value_minor: Math.round(parseAmount(row[1] ?? "") * 100),
+        target_pct: parseAmount(row[2] ?? "0"),
+      })),
+      contribution_minor: moneyField("contribution"),
+    };
+    setSubmitting(form, "Calcolo…");
+    void run(async () => {
+      portfolioResult = await api.analyticsPortfolio(input);
+      succeed("Portafoglio calcolato.");
+    });
+    return;
+  }
+
+  if (kind === "returns") {
+    const input: api.ReturnsInput = {
+      flows: grid("flows").map((row) => ({
+        on: row[0] ?? todayIso(),
+        amount_minor: Math.round(parseAmount(row[1] ?? "") * 100),
+      })),
+      monthly_returns: textField("monthly")
+        .split(";")
+        .map((value) => parseAmount(value) / 100)
+        .filter((value) => Number.isFinite(value)),
+      risk_free: numField("risk_free") / 100,
+      inflation: numField("inflation") / 100,
+      nominal: numField("nominal") / 100,
+    };
+    setSubmitting(form, "Calcolo…");
+    void run(async () => {
+      returnsResult = await api.analyticsReturns(input);
+      succeed("Rendimenti calcolati.");
+    });
+    return;
+  }
+
+  if (kind === "salary") {
+    const input: api.SalaryInput = {
+      gross_annual_minor: moneyField("gross"),
+      inps_pct: numField("inps"),
+      regional_pct: numField("regional"),
+      municipal_pct: numField("municipal"),
+      months: Math.round(numField("months")),
+    };
+    setSubmitting(form, "Calcolo…");
+    void run(async () => {
+      salaryResult = await api.analyticsSalary(input);
+      succeed("Stipendio calcolato.");
+    });
+    return;
+  }
+
+  if (kind === "rentbuy") {
+    const input: api.RentBuyInput = {
+      price_minor: moneyField("price"),
+      down_payment_minor: moneyField("down"),
+      mortgage_rate_pct: numField("rate"),
+      mortgage_years: Math.round(numField("years")),
+      purchase_costs_pct: numField("costs"),
+      maintenance_pct: numField("maintenance"),
+      property_growth_pct: numField("growth"),
+      rent_monthly_minor: moneyField("rent"),
+      rent_growth_pct: numField("rent_growth"),
+      invest_return_pct: numField("invest"),
+      horizon_years: Math.round(numField("horizon")),
+    };
+    setSubmitting(form, "Confronto…");
+    void run(async () => {
+      rentbuyResult = await api.analyticsRentBuy(input);
+      succeed("Confronto calcolato.");
+    });
+    return;
+  }
+
+  if (kind === "dti") {
+    const input: api.DtiInput = {
+      monthly_income_minor: moneyField("income"),
+      installments_minor: textField("installments")
+        .split(";")
+        .filter((value) => value.trim() !== "")
+        .map((value) => Math.round(parseAmount(value) * 100)),
+      threshold_pct: numField("threshold"),
+    };
+    setSubmitting(form, "Calcolo…");
+    void run(async () => {
+      dtiResult = await api.analyticsDti(input);
+      succeed("DTI calcolato.");
+    });
+    return;
+  }
+
+  if (kind === "payoff") {
+    const input: api.PayoffInput = {
+      debts: grid("debts").map((row) => ({
+        name: row[0] ?? "Debito",
+        balance_minor: Math.round(parseAmount(row[1] ?? "") * 100),
+        rate_pct: parseAmount(row[2] ?? "0"),
+        minimum_minor: Math.round(parseAmount(row[3] ?? "") * 100),
+      })),
+      extra_minor: moneyField("extra"),
+    };
+    setSubmitting(form, "Calcolo…");
+    void run(async () => {
+      payoffResult = await api.analyticsPayoff(input);
+      succeed("Strategie confrontate.");
+    });
+    return;
+  }
+
+  if (kind === "coverage") {
+    const input: api.CoverageInput = {
+      as_of: todayIso(),
+      essential_annual_minor: moneyField("essential"),
+      debts_minor: moneyField("debts"),
+      policies: grid("policies").map((row) => ({
+        kind: row[0] ?? "life",
+        insurer: "Polizza",
+        capital_minor: Math.round(parseAmount(row[1] ?? "") * 100),
+        premium_minor: Math.round(parseAmount(row[2] ?? "") * 100),
+        starts_on: todayIso(),
+      })),
+    };
+    setSubmitting(form, "Calcolo…");
+    void run(async () => {
+      coverageResult = await api.analyticsCoverage(input);
+      succeed("Copertura calcolata.");
+    });
+    return;
+  }
+
+  if (kind === "mifid") {
+    const knowledge = Math.round(numField("knowledge"));
+    const input: api.MifidInput = {
+      net_worth_minor: moneyField("net_worth"),
+      income_minor: moneyField("income"),
+      expenses_minor: moneyField("expenses"),
+      liquidity_minor: moneyField("liquidity"),
+      horizon_years: Math.round(numField("horizon")),
+      risk_tolerance: Math.round(numField("tolerance")),
+      loss_capacity_minor: moneyField("loss"),
+      objective: textField("objective"),
+      equity_knowledge: knowledge,
+      bonds_knowledge: knowledge,
+      funds_knowledge: knowledge,
+      complex_knowledge: Math.min(1, knowledge),
+      instrument_name: textField("instrument") || "Strumento",
+      instrument_value_minor: moneyField("value"),
+      instrument_risk: Math.round(numField("risk")),
+    };
+    setSubmitting(form, "Verifica…");
+    void run(async () => {
+      mifidResult = await api.analyticsMifid(input);
+      succeed("Adeguatezza verificata.");
+    });
+    return;
+  }
+
+  if (kind === "backtest") {
+    const input: api.BacktestInput = { equity_share_bp: Math.round(numField("equity") * 100) };
+    setSubmitting(form, "Backtest…");
+    void run(async () => {
+      backtestResult = await api.analyticsBacktest(input);
+      succeed("Backtest eseguito.");
+    });
+    return;
+  }
+
+  if (kind === "currency") {
+    const input: api.CurrencyInputDto = {
+      as_of_year: Math.round(numField("year")),
+      rows: grid("rows").map((row) => ({
+        name: row[0] ?? "Posizione",
+        kind: "titolo",
+        currency: row[1] ?? "EUR",
+        native_value_minor: Math.round(parseAmount(row[2] ?? "") * 100),
+        native_cost_minor: row[3] ? Math.round(parseAmount(row[3]) * 100) : null,
+      })),
+    };
+    setSubmitting(form, "Conversione…");
+    void run(async () => {
+      currencyResult = await api.analyticsCurrency(input);
+      succeed("Cambi calcolati.");
+    });
+    return;
+  }
+
+  if (kind === "debt") {
+    const input: api.DebtInputDto = {
+      principal_minor: moneyField("principal"),
+      annual_rate: numField("rate") / 100,
+      months: Math.round(numField("months")),
+      start: textField("start"),
+      as_of: textField("as_of"),
+      extra_minor: moneyField("extra"),
+      extra_mode: textField("mode"),
+      new_rate: numField("new_rate") / 100,
+    };
+    setSubmitting(form, "Calcolo…");
+    void run(async () => {
+      debtResult = await api.analyticsDebt(input);
+      succeed("Debito calcolato.");
     });
     return;
   }

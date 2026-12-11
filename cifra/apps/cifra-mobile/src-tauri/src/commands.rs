@@ -15,6 +15,13 @@ use cifra_mobile_core::planning::{
     GrowthResult, LifeLineInput, LifeLineResult, PensionInput, PensionResult, ScenarioInput,
     ScenarioResult, TaxInput, TaxResult,
 };
+use cifra_mobile_core::portfolio::{
+    self, BacktestInput, BacktestResult, CoverageInput, CoverageResult, CreditsInput,
+    CreditsResult, CurrencyInputDto, CurrencyResult, DebtInputDto, DebtResult, DtiInput,
+    DtiResult, MifidInput, MifidResult, PayoffInput, PayoffResultDto, PortfolioInput,
+    PortfolioResult, PropertyInput, PropertyResult, RentBuyInput, RentBuyResult, ReturnsInput,
+    ReturnsResult, SalaryInput, SalaryResult, VehicleInput, VehicleResult,
+};
 use cifra_mobile_core::ledger::{
     self, AccountView, BudgetView, CategoryView, MonthView, SummaryView, TransactionInput,
     TransactionView, TrendPoint,
@@ -536,6 +543,76 @@ pub fn analytics_disposal(input: DisposalInput) -> Result<DisposalResult, String
 #[tauri::command]
 pub fn analytics_taxes(input: TaxInput) -> Result<TaxResult, String> {
     planning::taxes(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_property(input: PropertyInput) -> Result<PropertyResult, String> {
+    portfolio::property(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_vehicles(input: VehicleInput) -> Result<VehicleResult, String> {
+    portfolio::vehicles(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_credits(input: CreditsInput) -> Result<CreditsResult, String> {
+    portfolio::credits(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_portfolio(input: PortfolioInput) -> Result<PortfolioResult, String> {
+    portfolio::portfolio(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_returns(input: ReturnsInput) -> Result<ReturnsResult, String> {
+    portfolio::returns(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_salary(input: SalaryInput) -> Result<SalaryResult, String> {
+    portfolio::salary(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_rentbuy(input: RentBuyInput) -> Result<RentBuyResult, String> {
+    portfolio::rentbuy(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_dti(input: DtiInput) -> Result<DtiResult, String> {
+    portfolio::dti(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_payoff(input: PayoffInput) -> Result<PayoffResultDto, String> {
+    portfolio::payoff(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_coverage(input: CoverageInput) -> Result<CoverageResult, String> {
+    portfolio::coverage(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_mifid(input: MifidInput) -> Result<MifidResult, String> {
+    portfolio::mifid(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_backtest(input: BacktestInput) -> Result<BacktestResult, String> {
+    portfolio::backtest(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_currency(input: CurrencyInputDto) -> Result<CurrencyResult, String> {
+    portfolio::currency(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_debt(input: DebtInputDto) -> Result<DebtResult, String> {
+    portfolio::debt(&input).map_err(|error| error.to_string())
 }
 
 fn hex(bytes: &[u8]) -> String {

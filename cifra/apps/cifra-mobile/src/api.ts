@@ -707,3 +707,444 @@ export function analyticsDisposal(input: DisposalInput): Promise<DisposalResult>
 export function analyticsTaxes(input: TaxInput): Promise<TaxResult> {
   return invoke<TaxResult>("analytics_taxes", { input });
 }
+
+/* ---------- patrimonio, debiti, protezione, mercati ---------- */
+
+export interface PropertyInput {
+  label: string;
+  current_minor: number;
+  purchase_minor: number;
+  purchase_on: string;
+  annual_rent_minor: number;
+  annual_expenses_minor: number;
+  mortgage_minor: number;
+  net_worth_minor: number;
+  liquid_minor: number;
+  years: number;
+  revaluation: number;
+  inflation: number;
+}
+
+export interface PropertyResult {
+  label: string;
+  current_minor: number | null;
+  projected_minor: number | null;
+  real_projected_minor: number | null;
+  equity_minor: number | null;
+  noi_minor: number | null;
+  gross_yield: number | null;
+  net_yield: number | null;
+  ltv: number | null;
+  value_gain_minor: number | null;
+  cagr: number | null;
+  share_of_net_worth: number | null;
+  warnings: string[];
+  missing: string[];
+}
+
+export interface VehicleInput {
+  as_of: string;
+  label: string;
+  purchase_on: string;
+  purchase_minor: number;
+  current_on: string;
+  current_minor: number;
+}
+
+export interface VehicleResult {
+  label: string;
+  purchase_minor: number;
+  current_minor: number;
+  depreciation_minor: number;
+  depreciation_percent: number | null;
+  total_purchase_minor: number;
+  total_current_minor: number;
+  rule: string;
+  missing: string[];
+}
+
+export interface CreditRowInput {
+  label: string;
+  valued_on: string;
+  value_minor: number;
+}
+
+export interface CreditsInput {
+  as_of: string;
+  rows: CreditRowInput[];
+}
+
+export interface CreditsResult {
+  initial_minor: number;
+  current_minor: number;
+  change_minor: number;
+  change_percent: number | null;
+  count: number;
+  empty: boolean;
+  rule: string;
+  missing: string[];
+}
+
+export interface HoldingInput {
+  label: string;
+  value_minor: number;
+  target_pct: number;
+}
+
+export interface PortfolioInput {
+  holdings: HoldingInput[];
+  contribution_minor: number;
+}
+
+export interface AllocationRow {
+  label: string;
+  value_minor: number;
+  weight: number;
+}
+
+export interface RebalanceRowDto {
+  label: string;
+  current_minor: number;
+  target_minor: number;
+  drift_minor: number;
+  add_minor: number;
+  weight_after: number;
+}
+
+export interface PortfolioResult {
+  total_minor: number;
+  rows: AllocationRow[];
+  hhi: number;
+  effective_positions: number;
+  rebalance: RebalanceRowDto[];
+  contribution_minor: number;
+  demo: boolean;
+}
+
+export interface FlowInput {
+  on: string;
+  amount_minor: number;
+}
+
+export interface ReturnsInput {
+  flows: FlowInput[];
+  monthly_returns: number[];
+  risk_free: number;
+  inflation: number;
+  nominal: number;
+}
+
+export interface ReturnsResult {
+  xirr: number | null;
+  volatility: number;
+  sharpe: number | null;
+  max_drawdown: number;
+  real_return: number;
+  periods_per_year: number;
+  missing: string[];
+  demo: boolean;
+}
+
+export interface SalaryInput {
+  gross_annual_minor: number;
+  inps_pct: number;
+  regional_pct: number;
+  municipal_pct: number;
+  months: number;
+}
+
+export interface SalaryResult {
+  gross_minor: number;
+  contributions_minor: number;
+  taxable_minor: number;
+  irpef_minor: number;
+  regional_minor: number;
+  municipal_minor: number;
+  net_minor: number;
+  net_monthly_minor: number;
+  effective_rate_pct: number;
+  rule: string;
+  missing: string[];
+}
+
+export interface RentBuyInput {
+  price_minor: number;
+  down_payment_minor: number;
+  mortgage_rate_pct: number;
+  mortgage_years: number;
+  purchase_costs_pct: number;
+  maintenance_pct: number;
+  property_growth_pct: number;
+  rent_monthly_minor: number;
+  rent_growth_pct: number;
+  invest_return_pct: number;
+  horizon_years: number;
+}
+
+export interface RentBuyResult {
+  payment_minor: number;
+  buyer_monthly_minor: number;
+  buyer_final_minor: number;
+  renter_final_minor: number;
+  difference_minor: number;
+  break_even_year: number | null;
+  winner: string;
+  rule: string;
+  missing: string[];
+}
+
+export interface DtiInput {
+  monthly_income_minor: number;
+  installments_minor: number[];
+  threshold_pct: number;
+}
+
+export interface DtiResult {
+  total_minor: number;
+  count: number;
+  ratio_pct: number;
+  state: string;
+  threshold_pct: number;
+  max_installment_minor: number;
+  headroom_minor: number;
+  rule: string;
+  missing: string[];
+}
+
+export interface DebtRowInput {
+  name: string;
+  balance_minor: number;
+  rate_pct: number;
+  minimum_minor: number;
+}
+
+export interface PayoffInput {
+  debts: DebtRowInput[];
+  extra_minor: number;
+}
+
+export interface PayoffPlanDto {
+  strategy: string;
+  months: number;
+  interest_minor: number;
+  paid_minor: number;
+  order: string[];
+  closed: boolean;
+}
+
+export interface PayoffResultDto {
+  snowball: PayoffPlanDto;
+  avalanche: PayoffPlanDto;
+  minimum_only: PayoffPlanDto;
+  best: string;
+  interest_saved_minor: number;
+  months_saved: number;
+  total_balance_minor: number;
+  rule: string;
+  missing: string[];
+}
+
+export interface PolicyInput {
+  kind: string;
+  insurer: string;
+  capital_minor: number;
+  premium_minor: number;
+  starts_on: string;
+}
+
+export interface CoverageInput {
+  as_of: string;
+  essential_annual_minor: number;
+  debts_minor: number;
+  policies: PolicyInput[];
+}
+
+export interface CoverageRow {
+  kind: string;
+  need_minor: number;
+  coverage_minor: number;
+  gap_minor: number;
+  status: string;
+  premium_minor: number;
+}
+
+export interface CoverageResult {
+  rows: CoverageRow[];
+  total_premium_minor: number;
+  gaps: number;
+  rule: string;
+}
+
+export interface MifidInput {
+  net_worth_minor: number;
+  income_minor: number;
+  expenses_minor: number;
+  liquidity_minor: number;
+  horizon_years: number;
+  risk_tolerance: number;
+  loss_capacity_minor: number;
+  objective: string;
+  equity_knowledge: number;
+  bonds_knowledge: number;
+  funds_knowledge: number;
+  complex_knowledge: number;
+  instrument_name: string;
+  instrument_value_minor: number;
+  instrument_risk: number;
+}
+
+export interface MifidResult {
+  client_score: number;
+  client_category: string;
+  portfolio_class: number | null;
+  adequacy: string;
+  adequacy_label: string;
+  classified_weight: number;
+  max_loss_minor: number | null;
+  max_loss_ratio: number | null;
+  liquidity_months: number | null;
+  reasons: string[];
+}
+
+export interface BacktestInput {
+  equity_share_bp: number;
+}
+
+export interface BacktestRow {
+  year: number;
+  portfolio: number;
+  sp500: number;
+  msci_world: number;
+  drawdown: number;
+}
+
+export interface BacktestResult {
+  first_year: number;
+  last_year: number;
+  portfolio_cagr: number;
+  sp500_cagr: number;
+  msci_cagr: number;
+  max_drawdown: number;
+  max_drawdown_year: number;
+  median_window_cagr: number;
+  best_year: [number, number];
+  worst_year: [number, number];
+  rows: BacktestRow[];
+  quote: string;
+  missing: string[];
+}
+
+export interface CurrencyRowInput {
+  name: string;
+  kind: string;
+  currency: string;
+  native_value_minor: number;
+  native_cost_minor: number | null;
+}
+
+export interface CurrencyInputDto {
+  as_of_year: number;
+  rows: CurrencyRowInput[];
+}
+
+export interface CurrencyRowDto {
+  name: string;
+  currency: string;
+  base_value_minor: number | null;
+  weight: number;
+  rate: number | null;
+  local_return: number | null;
+}
+
+export interface CurrencyResult {
+  total_value_minor: number;
+  foreign_value_minor: number;
+  foreign_share: number;
+  covered_share: number;
+  weighted_fx_effect: number | null;
+  rows: CurrencyRowDto[];
+  rule: string;
+  missing: string[];
+}
+
+export interface DebtInputDto {
+  principal_minor: number;
+  annual_rate: number;
+  months: number;
+  start: string;
+  as_of: string;
+  extra_minor: number;
+  extra_mode: string;
+  new_rate: number;
+}
+
+export interface DebtResult {
+  payment_minor: number;
+  paid: number;
+  remaining: number;
+  outstanding_minor: number;
+  interest_remaining_minor: number;
+  next_due: string | null;
+  next_payment_minor: number | null;
+  early_residual_minor: number;
+  early_interest_saved_minor: number;
+  early_new_months: number;
+  rate_interest_delta_minor: number;
+  rate_new_payment_minor: number;
+}
+
+export function analyticsProperty(input: PropertyInput): Promise<PropertyResult> {
+  return invoke<PropertyResult>("analytics_property", { input });
+}
+
+export function analyticsVehicles(input: VehicleInput): Promise<VehicleResult> {
+  return invoke<VehicleResult>("analytics_vehicles", { input });
+}
+
+export function analyticsCredits(input: CreditsInput): Promise<CreditsResult> {
+  return invoke<CreditsResult>("analytics_credits", { input });
+}
+
+export function analyticsPortfolio(input: PortfolioInput): Promise<PortfolioResult> {
+  return invoke<PortfolioResult>("analytics_portfolio", { input });
+}
+
+export function analyticsReturns(input: ReturnsInput): Promise<ReturnsResult> {
+  return invoke<ReturnsResult>("analytics_returns", { input });
+}
+
+export function analyticsSalary(input: SalaryInput): Promise<SalaryResult> {
+  return invoke<SalaryResult>("analytics_salary", { input });
+}
+
+export function analyticsRentBuy(input: RentBuyInput): Promise<RentBuyResult> {
+  return invoke<RentBuyResult>("analytics_rentbuy", { input });
+}
+
+export function analyticsDti(input: DtiInput): Promise<DtiResult> {
+  return invoke<DtiResult>("analytics_dti", { input });
+}
+
+export function analyticsPayoff(input: PayoffInput): Promise<PayoffResultDto> {
+  return invoke<PayoffResultDto>("analytics_payoff", { input });
+}
+
+export function analyticsCoverage(input: CoverageInput): Promise<CoverageResult> {
+  return invoke<CoverageResult>("analytics_coverage", { input });
+}
+
+export function analyticsMifid(input: MifidInput): Promise<MifidResult> {
+  return invoke<MifidResult>("analytics_mifid", { input });
+}
+
+export function analyticsBacktest(input: BacktestInput): Promise<BacktestResult> {
+  return invoke<BacktestResult>("analytics_backtest", { input });
+}
+
+export function analyticsCurrency(input: CurrencyInputDto): Promise<CurrencyResult> {
+  return invoke<CurrencyResult>("analytics_currency", { input });
+}
+
+export function analyticsDebt(input: DebtInputDto): Promise<DebtResult> {
+  return invoke<DebtResult>("analytics_debt", { input });
+}

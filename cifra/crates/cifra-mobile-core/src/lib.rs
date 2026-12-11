@@ -37,6 +37,7 @@
 pub mod analytics;
 pub mod capture;
 pub mod planning;
+pub mod portfolio;
 pub mod error;
 pub mod event;
 pub mod grammar;

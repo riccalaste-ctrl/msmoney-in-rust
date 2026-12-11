@@ -128,6 +128,50 @@ pairing con QR e token, merge dei due archivi con risoluzione dei conflitti. Un
 QR che contenesse il database intero non entrerebbe nel codice (pochi KB): il QR
 può trasportare solo chiave e indirizzo, non i dati.
 
+## Sesta iterazione (2026-12-11): parità delle analisi
+
+La lista precedente è superata. Adesso la scheda Analisi ha quattro famiglie e
+25 strumenti, ognuno con un comando Tauri che chiama la funzione Rust del
+desktop. Immobili, veicoli, crediti, allocazione/ribilanciamento, rendimenti,
+stipendio, affitto-acquisto, DTI, estinzione anticipata, copertura, MiFID,
+backtest e cambi non mancano più.
+
+| Famiglia | Strumento | Comando | Motore |
+|---|---|---|---|
+| Patrimonio | Immobili | `analytics_property` | `cifra_plan::property` |
+| Patrimonio | Veicoli | `analytics_vehicles` | `cifra_plan::vehicles` |
+| Patrimonio | Crediti | `analytics_credits` | `cifra_plan::credits` |
+| Patrimonio | Allocazione e ribilanciamento | `analytics_portfolio` | `cifra_invest::analysis::{allocation, rebalance}` |
+| Patrimonio | Rendimenti e rischio | `analytics_returns` | `cifra_invest::analysis::*`, `returns::{xirr, real_return}` |
+| Pianificazione | Stipendio | `analytics_salary` | `cifra_plan::salary` |
+| Pianificazione | Affitto o acquisto | `analytics_rentbuy` | `cifra_plan::rentbuy` |
+| Pianificazione | Adeguatezza MiFID | `analytics_mifid` | `cifra_plan::mifid` |
+| Pianificazione | Backtest storico | `analytics_backtest` | `cifra_plan::backtest` |
+| Pianificazione | Cambi | `analytics_currency` | `cifra_plan::currency` |
+| Debito e protezione | Debito ed estinzione | `analytics_debt` | `cifra_plan::{debts, payoff}` |
+| Debito e protezione | Piano di estinzione | `analytics_payoff` | `cifra_plan::payoff` |
+| Debito e protezione | DTI | `analytics_dti` | `cifra_plan::dti` |
+| Debito e protezione | Copertura assicurativa | `analytics_coverage` | `cifra_plan::risk` |
+
+Nuovo modulo `crates/cifra-mobile-core/src/portfolio.rs` con 14 test, uno per
+motore. Test del core: 53 (47 unitari + 6 di integrazione). I motori che sul
+desktop leggono lo `Store` ricevono dal form le stesse righe (titoli con valore e
+peso target, lotti, flussi): allocazione, ribilanciamento e rendimenti girano
+sugli stessi algoritmi, senza migrazione dell'archivio.
+
+Prova nel browser a 390 px, tutti e 14 gli strumenti aperti e calcolati, senza
+errori di console. Anteprima: il browser usa il mock, quindi i numeri sono
+dichiarati demo ("Anteprima") e non quelli del motore; i test Rust verificano i
+motori veri.
+
+### Ancora nel desktop
+
+- registro delle operazioni e simulatore «se vendo oggi»: leggono l'archivio;
+- allocazione con look-through sui titoli salvati e performance con attribuzione
+  per titolo: richiedono le tabelle `securities`, `lots` e `prices`;
+- plusvalenze realizzate dall'archivio e report fiscale annuale: coperte in parte
+  da «Lotti e vendita» e «Plusvalenze e tasse» con lotti inseriti a mano.
+
 ## Coperto nell'interfaccia
 
 | Prompt master | Dove | Nota |
