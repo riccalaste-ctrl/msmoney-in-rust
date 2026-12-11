@@ -202,13 +202,20 @@ Due trappole già risolte nel workflow:
 Nota: l'archivio non firmato non contiene il target del widget, perché il
 widget si aggiunge in Xcode al progetto generato. Il resto dell'app è completo.
 
-### 5. Contenuto verificato dell'IPA (11 dicembre 2026)
+### 5. Contenuto verificato dell'IPA (11 dicembre 2026, terza iterazione)
 
-- file: `Cifra.ipa`, 3.146.537 byte;
-- struttura: `Payload/Cifra.app/` con binario `Cifra` (7,7 MB, Mach-O arm64);
-- frontend dentro: `assets/index.html` + `assets/assets/index-*.css` e `.js`;
+Run: <https://github.com/riccalaste-ctrl/msmoney-in-rust/actions/runs/48857858924>
+(sha `a98ad51`).
+
+- file: `Cifra.ipa`, 3.294.750 byte;
+- struttura: `Payload/Cifra.app/` con binario `Cifra` (8.061.048 byte, Mach-O
+  arm64);
+- frontend dentro: `assets/index.html` + `assets/assets/index-CbwqhMB7.js`
+  (34.390 caratteri) e il CSS;
+- il JS contiene le stringhe nuove ("Cerca in tutti i mesi", "Mostra altri",
+  "Ricerca in tutto l'archivio") e **non** il banner dell'anteprima;
 - `Info.plist`: `it.cifra.mobile`, versione 0.1.0, iOS minimo 15.0;
-- SHA-256: `91afbb761d43d1338d23021ca4fcdd733f7475636a2c7c320db3cd818d468e0f`;
+- SHA-256: `91bdcf09fb243f9eb31970057b18f92157204b756ec4630482cb154ca9e66f67`;
 - non firmata: la firma la aggiunge Sideloadly (o un certificato Apple).
 - non installata né avviata su un iPhone: solo struttura e contenuto
   verificati.
