@@ -179,14 +179,39 @@ Actions. Ha due job:
 
 Come scaricare l'IPA non firmata:
 
-1. porta il repository su GitHub (il remote `origin` è già configurato);
+1. il workflow vive nella radice del repository
+   (`.github/workflows/mobile-ios.yml`); GitHub ignora le cartelle
+   `.github/workflows` annidate;
 2. Actions > **Mobile iOS** > **Run workflow**, lascia spento "firma";
 3. a fine job apri la pagina del run e scarica l'artefatto
-   **`cifra-ipa-non-firmata`** (contiene `Cifra-non-firmata.ipa` e il suo
-   SHA-256).
+   **`cifra-ipa-non-firmata`** (contiene `Cifra.ipa` e il suo SHA-256).
+
+Il job funziona su repository pubblico (runner gratuiti). Su repository
+privato serve un budget Actions maggiore di 0 $.
+
+Due trappole già risolte nel workflow:
+
+- `xcodebuild archive` da solo **non** funziona: la fase Xcode "Build Rust
+  Code" chiama `tauri ios xcode-script` e ha bisogno del processo
+  `tauri ios build`. Si usa quindi `bun x tauri ios build --no-sign --ci`, che
+  produce l'IPA non firmata e l'archivio.
+- `tauri ios init` crea `src-tauri/gen/apple/assets` **vuota**: senza copiare il
+  frontend l'app si apre bianca. Il workflow copia `dist/` negli assets e
+  blocca la build se `Payload/Cifra.app/assets/index.html` manca.
 
 Nota: l'archivio non firmato non contiene il target del widget, perché il
 widget si aggiunge in Xcode al progetto generato. Il resto dell'app è completo.
+
+### 5. Contenuto verificato dell'IPA (11 dicembre 2026)
+
+- file: `Cifra.ipa`, 3.146.537 byte;
+- struttura: `Payload/Cifra.app/` con binario `Cifra` (7,7 MB, Mach-O arm64);
+- frontend dentro: `assets/index.html` + `assets/assets/index-*.css` e `.js`;
+- `Info.plist`: `it.cifra.mobile`, versione 0.1.0, iOS minimo 15.0;
+- SHA-256: `91afbb761d43d1338d23021ca4fcdd733f7475636a2c7c320db3cd818d468e0f`;
+- non firmata: la firma la aggiunge Sideloadly (o un certificato Apple).
+- non installata né avviata su un iPhone: solo struttura e contenuto
+  verificati.
 
 Segreti da creare nel repository per il job firmato (nessuno sta nel codice):
 
