@@ -10,6 +10,11 @@ use cifra_mobile_core::analytics::{
     self, BondLadderInput, BondLadderResult, FireInput, FireResult, MonteCarloInput,
     MonteCarloResult, MortgageInput, MortgageResult,
 };
+use cifra_mobile_core::planning::{
+    self, DecumulationInput, DecumulationResult, DisposalInput, DisposalResult, GrowthInput,
+    GrowthResult, LifeLineInput, LifeLineResult, PensionInput, PensionResult, ScenarioInput,
+    ScenarioResult, TaxInput, TaxResult,
+};
 use cifra_mobile_core::ledger::{
     self, AccountView, BudgetView, CategoryView, MonthView, SummaryView, TransactionInput,
     TransactionView, TrendPoint,
@@ -496,6 +501,41 @@ pub fn analytics_bond_ladder(input: BondLadderInput) -> Result<BondLadderResult,
 #[tauri::command]
 pub fn analytics_mortgage(input: MortgageInput) -> Result<MortgageResult, String> {
     analytics::mortgage(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_growth(input: GrowthInput) -> Result<GrowthResult, String> {
+    planning::growth(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_pension(input: PensionInput) -> Result<PensionResult, String> {
+    planning::pension(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_lifeline(input: LifeLineInput) -> Result<LifeLineResult, String> {
+    planning::lifeline(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_scenario(input: ScenarioInput) -> Result<ScenarioResult, String> {
+    planning::scenario(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_decumulation(input: DecumulationInput) -> Result<DecumulationResult, String> {
+    planning::decumulation(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_disposal(input: DisposalInput) -> Result<DisposalResult, String> {
+    planning::disposal(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_taxes(input: TaxInput) -> Result<TaxResult, String> {
+    planning::taxes(&input).map_err(|error| error.to_string())
 }
 
 fn hex(bytes: &[u8]) -> String {

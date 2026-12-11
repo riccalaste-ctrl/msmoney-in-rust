@@ -32,7 +32,18 @@ type Screen =
   | "queue"
   | "import";
 
-type AnalysisTool = "fire" | "montecarlo" | "bonds" | "mortgage";
+type AnalysisTool =
+  | "fire"
+  | "montecarlo"
+  | "bonds"
+  | "mortgage"
+  | "growth"
+  | "pension"
+  | "lifeline"
+  | "scenario"
+  | "decumulation"
+  | "lots"
+  | "taxes";
 
 interface BondDraftRow {
   name: string;
@@ -97,12 +108,52 @@ let importText = "";
 let importRows: ImportRow[] = [];
 const scrollMemory = new Map<Screen, number>();
 
-let analysisTool: AnalysisTool = "fire";
+let analysisTool: AnalysisTool | null = null;
 let fireResult: api.FireResult | null = null;
 let mcResult: api.MonteCarloResult | null = null;
 let bondResult: api.BondLadderResult | null = null;
 let mortgageResult: api.MortgageResult | null = null;
+let growthResult: api.GrowthResult | null = null;
+let pensionResult: api.PensionResult | null = null;
+let lifelineResult: api.LifeLineResult | null = null;
+let scenarioResult: api.ScenarioResult | null = null;
+let decumulationResult: api.DecumulationResult | null = null;
+let disposalResult: api.DisposalResult | null = null;
+let taxResult: api.TaxResult | null = null;
 let bondDraft: BondDraftRow[] = [];
+
+interface PensionDraftRow {
+  kind: "tfr" | "pension";
+  label: string;
+  valued_on: string;
+  value: string;
+}
+
+interface EventDraftRow {
+  name: string;
+  effect: "income" | "spending" | "capital";
+  recurrence: "once" | "recurring";
+  amount: string;
+  starts_on: string;
+  ends_on: string;
+}
+
+interface LotDraftRow {
+  id: string;
+  acquired_on: string;
+  qty: string;
+  unit_cost: string;
+}
+
+interface LossDraftRow {
+  year: string;
+  amount: string;
+}
+
+let pensionDraft: PensionDraftRow[] = [];
+let eventDraft: EventDraftRow[] = [];
+let lotDraft: LotDraftRow[] = [];
+let lossDraft: LossDraftRow[] = [];
 
 /* ---------- formattazione ---------- */
 
@@ -624,6 +675,64 @@ function amountValue(value: string): string {
   return value.replace(/"/g, "&quot;");
 }
 
+function syncPensionDraft(): void {
+  const rows = [...app.querySelectorAll<HTMLElement>("[data-pension-row]")];
+  if (rows.length === 0) return;
+  pensionDraft = rows.map((row) => {
+    const get = (key: string): string =>
+      row.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-pension="${key}"]`)?.value ?? "";
+    return {
+      kind: get("kind") === "pension" ? "pension" : "tfr",
+      label: get("label"),
+      valued_on: get("valued_on"),
+      value: get("value"),
+    };
+  });
+}
+
+function syncEventDraft(): void {
+  const rows = [...app.querySelectorAll<HTMLElement>("[data-event-row]")];
+  if (rows.length === 0) return;
+  eventDraft = rows.map((row) => {
+    const get = (key: string): string =>
+      row.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-event="${key}"]`)?.value ?? "";
+    const effect = get("effect");
+    return {
+      name: get("name"),
+      effect: effect === "spending" || effect === "capital" ? effect : "income",
+      recurrence: get("recurrence") === "recurring" ? "recurring" : "once",
+      amount: get("amount"),
+      starts_on: get("starts_on"),
+      ends_on: get("ends_on"),
+    };
+  });
+}
+
+function syncLotDraft(): void {
+  const rows = [...app.querySelectorAll<HTMLElement>("[data-lot-row]")];
+  if (rows.length === 0) return;
+  lotDraft = rows.map((row) => {
+    const get = (key: string): string =>
+      row.querySelector<HTMLInputElement>(`[data-lot="${key}"]`)?.value ?? "";
+    return {
+      id: get("id"),
+      acquired_on: get("acquired_on"),
+      qty: get("qty"),
+      unit_cost: get("unit_cost"),
+    };
+  });
+}
+
+function syncLossDraft(): void {
+  const rows = [...app.querySelectorAll<HTMLElement>("[data-loss-row]")];
+  if (rows.length === 0) return;
+  lossDraft = rows.map((row) => {
+    const get = (key: string): string =>
+      row.querySelector<HTMLInputElement>(`[data-loss="${key}"]`)?.value ?? "";
+    return { year: get("year"), amount: get("amount") };
+  });
+}
+
 /// Copia nel draft dei titoli i valori digitati prima di aggiungere o togliere
 /// una riga: senza questo, il ridisegno perderebbe i campi delle altre righe.
 function syncBondDraft(): void {
@@ -1113,23 +1222,77 @@ function percentText(value: number, digits = 1): string {
   })}%`;
 }
 
-function analysisTabs(): string {
-  const tools: { tool: AnalysisTool; label: string }[] = [
-    { tool: "fire", label: "FIRE" },
-    { tool: "montecarlo", label: "Monte Carlo" },
-    { tool: "bonds", label: "Obbligazioni" },
-    { tool: "mortgage", label: "Mutuo" },
-  ];
-  return `<div class="segment small wrap">
-    ${tools
-      .map(
-        (item) =>
-          `<button data-act="analysis-tool" data-tool="${item.tool}" class="${
-            analysisTool === item.tool ? "on" : ""
-          }">${item.label}</button>`,
-      )
-      .join("")}
-  </div>`;
+interface AnalysisItem {
+  tool: AnalysisTool;
+  label: string;
+  detail: string;
+}
+
+const ANALYSIS_GROUPS: { title: string; items: AnalysisItem[] }[] = [
+  {
+    title: "Patrimonio e investimenti",
+    items: [
+      { tool: "lots", label: "Lotti e vendita", detail: "Costo fiscale FIFO, LIFO, medio o lotto scelto" },
+      { tool: "taxes", label: "Plusvalenze e tasse", detail: "Imposta, compensazione e minusvalenze residue" },
+      { tool: "bonds", label: "Scala obbligazionaria", detail: "Valore, cedole, duration e shock di tassi" },
+    ],
+  },
+  {
+    title: "Pianificazione e pensione",
+    items: [
+      { tool: "fire", label: "FIRE", detail: "Probabilità di indipendenza e numero FIRE" },
+      { tool: "montecarlo", label: "Monte Carlo", detail: "Distribuzione del capitale fra N anni" },
+      { tool: "growth", label: "Crescita del capitale", detail: "Interesse composto, inflazione e tempo di raddoppio" },
+      { tool: "lifeline", label: "Linea della vita", detail: "Eventi, reddito, spesa e capitale anno per anno" },
+      { tool: "scenario", label: "Scenari", detail: "Crollo, perdita di lavoro e inflazione alta" },
+      { tool: "decumulation", label: "Decumulo", detail: "Prelievi, soglie di guardia e rendita" },
+      { tool: "pension", label: "Previdenza e TFR", detail: "Crescita dalle valutazioni registrate" },
+    ],
+  },
+  {
+    title: "Debito",
+    items: [{ tool: "mortgage", label: "Mutuo", detail: "Rata, interessi e ammortamento" }],
+  },
+];
+
+function analysisTitle(tool: AnalysisTool): string {
+  for (const group of ANALYSIS_GROUPS) {
+    const found = group.items.find((item) => item.tool === tool);
+    if (found) return found.label;
+  }
+  return "Analisi";
+}
+
+function analyticsHub(): string {
+  return `
+    <section class="card">
+      <h1>Analisi</h1>
+      <p class="muted">Gli stessi motori del desktop, calcolati sul telefono. Numeri, non consigli.</p>
+    </section>
+    ${ANALYSIS_GROUPS.map(
+      (group) => `
+      <section class="card">
+        <h2>${group.title}</h2>
+        ${group.items
+          .map(
+            (item) => `
+          <button class="menu-row" data-act="analysis-tool" data-tool="${item.tool}">
+            <span class="grow"><strong>${item.label}</strong><span class="meta">${item.detail}</span></span>
+            <span class="chev">›</span>
+          </button>`,
+          )
+          .join("")}
+      </section>`,
+    ).join("")}
+    <section class="card">
+      <h2>Altre analisi</h2>
+      <button class="menu-row" data-act="nav" data-screen="reports">
+        <span class="grow"><strong>Bilancio</strong><span class="meta">Entrate, uscite e ripartizione del mese</span></span><span class="chev">›</span>
+      </button>
+      <button class="menu-row" data-act="nav" data-screen="categories">
+        <span class="grow"><strong>Budget</strong><span class="meta">Limiti mensili per categoria</span></span><span class="chev">›</span>
+      </button>
+    </section>`;
 }
 
 function fanChart(paths: api.FirePath[]): string {
@@ -1462,7 +1625,466 @@ function mortgageResultView(result: api.MortgageResult): string {
     </section>`;
 }
 
+/* ---------- crescita ---------- */
+
+function growthPanel(): string {
+  const capital = Math.max(0, totalBalance());
+  return `
+    <section class="card">
+      <h2>${analysisTitle("growth")}</h2>
+      <p class="muted">Interesse composto con versamenti a fine mese e inflazione. È uno scenario aritmetico, senza tasse e volatilità.</p>
+      <form data-form="growth">
+        <div class="row stack">
+          <label>Capitale iniziale<input name="initial" inputmode="decimal" value="${inputMoney(capital)}" required /></label>
+          <label>Versamento mensile<input name="monthly" inputmode="decimal" value="300,00" /></label>
+        </div>
+        <div class="row stack">
+          <label>Rendimento annuo %<input name="rate" inputmode="decimal" value="6" /></label>
+          <label>Inflazione %<input name="inflation" inputmode="decimal" value="2" /></label>
+          <label>Anni<input name="years" type="number" min="1" max="60" value="20" /></label>
+        </div>
+        <button type="submit">Calcola</button>
+      </form>
+    </section>
+    ${growthResult ? growthResultView(growthResult) : ""}`;
+}
+
+function growthResultView(result: api.GrowthResult): string {
+  return `
+    <section class="card">
+      <h2>Esito crescita</h2>
+      <div class="grid2">
+        <div class="metric"><span>Finale nominale</span><strong>${fmt(result.final_minor)}</strong></div>
+        <div class="metric"><span>Finale in euro di oggi</span><strong>${fmt(result.final_real_minor)}</strong></div>
+        <div class="metric"><span>Versato in tutto</span><strong>${fmt(result.deposited_minor)}</strong></div>
+        <div class="metric"><span>Interessi</span><strong class="pos">${fmt(result.interest_minor)}</strong></div>
+        <div class="metric"><span>Tasso annuo effettivo</span><strong>${percentText(result.effective_annual_pct / 100, 2)}</strong></div>
+        <div class="metric"><span>Tempo di raddoppio</span><strong>${result.doubling_years ? `${result.doubling_years.toFixed(1)} anni` : "—"}</strong></div>
+      </div>
+      <details class="assumptions">
+        <summary>Anno per anno</summary>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Anno</th><th>Versato</th><th>Saldo</th><th>Reale</th><th>Interessi</th></tr></thead>
+          <tbody>${result.rows
+            .map(
+              (row) => `<tr><td>${row.year}</td><td>${fmt(row.deposited_minor)}</td><td>${fmt(row.balance_minor)}</td><td>${fmt(row.real_balance_minor)}</td><td>${fmt(row.interest_minor)}</td></tr>`,
+            )
+            .join("")}</tbody>
+        </table></div>
+      </details>
+      <p class="hint">${esc(result.rule)}</p>
+    </section>`;
+}
+
+/* ---------- previdenza ---------- */
+
+function pensionRow(row: PensionDraftRow, index: number): string {
+  return `
+    <div class="bond-row" data-pension-row>
+      <div class="row stack">
+        <label>Nome<input data-pension="label" value="${esc(row.label)}" maxlength="60" required /></label>
+        <label>Tipo<select data-pension="kind">
+          <option value="tfr" ${row.kind === "tfr" ? "selected" : ""}>TFR</option>
+          <option value="pension" ${row.kind === "pension" ? "selected" : ""}>Fondo pensione</option>
+        </select></label>
+      </div>
+      <div class="row stack">
+        <label>Data<input data-pension="valued_on" type="date" value="${esc(row.valued_on)}" required /></label>
+        <label>Valore €<input data-pension="value" inputmode="decimal" value="${esc(row.value)}" required /></label>
+      </div>
+      ${pensionDraft.length > 1 ? `<button type="button" class="link danger-text" data-act="pension-remove" data-index="${index}">Rimuovi</button>` : ""}
+    </div>`;
+}
+
+function pensionPanel(): string {
+  if (pensionDraft.length === 0) {
+    pensionDraft = [
+      { kind: "tfr", label: "TFR", valued_on: `${new Date().getFullYear() - 1}-12-31`, value: "1.000,00" },
+      { kind: "tfr", label: "TFR", valued_on: `${new Date().getFullYear()}-12-31`, value: "1.200,00" },
+    ];
+  }
+  return `
+    <section class="card">
+      <h2>${analysisTitle("pension")}</h2>
+      <p class="muted">Il motore non stima nulla: unisce le valutazioni registrate e mostra la crescita fra la prima e l'ultima. La pensione pubblica è il valore che inserisci tu.</p>
+      <form data-form="pension">
+        <label>Data di riferimento<input name="as_of" type="date" value="${todayIso()}" required /></label>
+        <div class="row stack">
+          <label>Pensione pubblica mensile<input name="public_pension" inputmode="decimal" value="0,00" /></label>
+          <label>Età pensione<input name="public_pension_age" type="number" min="0" max="100" value="67" /></label>
+        </div>
+        <div class="bond-editor">${pensionDraft.map(pensionRow).join("")}</div>
+        <button type="button" class="ghost" data-act="pension-add">＋ Aggiungi valutazione</button>
+        <button type="submit">Analizza</button>
+      </form>
+    </section>
+    ${pensionResult ? pensionResultView(pensionResult) : ""}`;
+}
+
+function pensionHoldingView(item: api.PensionHolding): string {
+  return `<div class="metric">
+    <span>${esc(item.label)} · ${item.section === "tfr" ? "TFR" : "Fondo pensione"}</span>
+    <strong>${fmt(item.current_minor)} <span class="meta">(${item.growth_minor >= 0 ? "+" : "−"}${fmt(item.growth_minor)})</span></strong>
+    <span>${item.initial_on} → ${item.current_on}${item.growth_percent !== null ? ` · ${percentText(item.growth_percent)}` : ""}</span>
+  </div>`;
+}
+
+function pensionResultView(result: api.PensionResult): string {
+  return `
+    <section class="card">
+      <h2>Esito previdenza</h2>
+      ${result.empty ? `<p class="empty">Nessuna valutazione di TFR o fondo pensione registrata.</p>` : `
+      <div class="grid2">
+        <div class="metric"><span>Valore attuale</span><strong>${fmt(result.totals.current_minor)}</strong></div>
+        <div class="metric"><span>Crescita</span><strong class="${result.totals.growth_minor < 0 ? "neg" : "pos"}">${fmt(result.totals.growth_minor)}</strong></div>
+      </div>
+      ${[...result.tfr, ...result.pension_funds].map(pensionHoldingView).join("")}
+      ${result.public_pension_monthly_minor ? `<p class="hint">Pensione pubblica stimata: ${fmt(result.public_pension_monthly_minor)} al mese da ${result.public_pension_age} anni.</p>` : `<p class="hint">Pensione pubblica non inserita.</p>`}`}
+      ${result.missing.map((note) => `<p class="hint">${esc(note)}</p>`).join("")}
+      <p class="hint">${esc(result.rule)}</p>
+    </section>`;
+}
+
+/* ---------- linea della vita e scenari ---------- */
+
+function eventRow(row: EventDraftRow, index: number): string {
+  return `
+    <div class="bond-row" data-event-row>
+      <label>Nome<input data-event="name" value="${esc(row.name)}" maxlength="60" required /></label>
+      <div class="row stack">
+        <label>Effetto<select data-event="effect">
+          <option value="income" ${row.effect === "income" ? "selected" : ""}>Reddito</option>
+          <option value="spending" ${row.effect === "spending" ? "selected" : ""}>Spesa</option>
+          <option value="capital" ${row.effect === "capital" ? "selected" : ""}>Capitale</option>
+        </select></label>
+        <label>Ricorrenza<select data-event="recurrence">
+          <option value="once" ${row.recurrence === "once" ? "selected" : ""}>Una tantum</option>
+          <option value="recurring" ${row.recurrence === "recurring" ? "selected" : ""}>Ricorrente</option>
+        </select></label>
+      </div>
+      <div class="row stack">
+        <label>Importo €<input data-event="amount" inputmode="decimal" value="${esc(row.amount)}" required /></label>
+        <label>Inizio<input data-event="starts_on" type="date" value="${esc(row.starts_on)}" required /></label>
+      </div>
+      ${row.recurrence === "recurring" ? `<label>Fine (vuota = fine piano)<input data-event="ends_on" type="date" value="${esc(row.ends_on)}" /></label>` : ""}
+      ${eventDraft.length > 1 ? `<button type="button" class="link danger-text" data-act="event-remove" data-index="${index}">Rimuovi</button>` : ""}
+    </div>`;
+}
+
+function lifelineBaseFields(base: api.LifeLineInput): string {
+  return `
+    <div class="row stack">
+      <label>Capitale iniziale<input name="initial" inputmode="decimal" value="${inputMoney(base.initial_minor)}" required /></label>
+      <label>Reddito annuo<input name="income" inputmode="decimal" value="${inputMoney(base.income_minor)}" required /></label>
+    </div>
+    <div class="row stack">
+      <label>Spesa annua<input name="spending" inputmode="decimal" value="${inputMoney(base.spending_minor)}" required /></label>
+      <label>Rendimento netto %<input name="net_return" inputmode="decimal" value="4" /></label>
+    </div>
+    <div class="row stack">
+      <label>Inflazione %<input name="inflation" inputmode="decimal" value="2" /></label>
+      <label>Orizzonte anni<input name="horizon" type="number" min="1" max="50" value="20" /></label>
+    </div>`;
+}
+
+function defaultEvent(): EventDraftRow {
+  return {
+    name: "Pensionamento",
+    effect: "income",
+    recurrence: "recurring",
+    amount: "-800,00",
+    starts_on: `${new Date().getFullYear() + 5}-01-01`,
+    ends_on: "",
+  };
+}
+
+function lifelinePanel(): string {
+  if (eventDraft.length === 0) eventDraft = [defaultEvent()];
+  const base: api.LifeLineInput = {
+    as_of: todayIso(),
+    initial_minor: Math.max(0, totalBalance()),
+    income_minor: summary.income_minor * 12,
+    spending_minor: summary.expense_minor * 12,
+    net_return: 0.04,
+    inflation: 0.02,
+    horizon_years: 20,
+    events: [],
+  };
+  return `
+    <section class="card">
+      <h2>${analysisTitle("lifeline")}</h2>
+      <p class="muted">Proiezione deterministica con rendimento e inflazione costanti. Gli eventi sono quelli che inserisci: nessun valore è inventato.</p>
+      <form data-form="lifeline">
+        <label>Data di riferimento<input name="as_of" type="date" value="${todayIso()}" required /></label>
+        ${lifelineBaseFields(base)}
+        <div class="bond-editor">${eventDraft.map(eventRow).join("")}</div>
+        <button type="button" class="ghost" data-act="event-add">＋ Aggiungi evento</button>
+        <button type="submit">Proietta</button>
+      </form>
+    </section>
+    ${lifelineResult ? lifelineResultView(lifelineResult) : ""}`;
+}
+
+function lifelineResultView(result: api.LifeLineResult): string {
+  return `
+    <section class="card">
+      <div class="title-row"><h2>Esito linea della vita</h2>${result.empty ? `<span class="badge">Nessun evento</span>` : ""}</div>
+      <div class="grid2">
+        <div class="metric"><span>Capitale finale</span><strong>${fmt(result.final_capital_minor)}</strong></div>
+        <div class="metric"><span>Senza eventi</span><strong>${fmt(result.baseline_final_minor)}</strong></div>
+        <div class="metric"><span>Impatto eventi</span><strong class="${result.impact_minor < 0 ? "neg" : "pos"}">${fmt(result.impact_minor)}</strong></div>
+        <div class="metric"><span>Scoperto totale</span><strong class="${result.shortfall_total_minor > 0 ? "neg" : ""}">${fmt(result.shortfall_total_minor)}</strong></div>
+      </div>
+      ${result.depletion_year ? `<p class="notice err">Il capitale si esaurisce nell'anno ${result.depletion_year}.</p>` : ""}
+      <details class="assumptions">
+        <summary>Anno per anno</summary>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Anno</th><th>Inizio</th><th>Entrate</th><th>Uscite</th><th>Fine</th></tr></thead>
+          <tbody>${result.years
+            .map(
+              (year) => `<tr><td>${year.calendar_year}</td><td>${fmt(year.start_minor)}</td><td>${fmt(year.income_minor)}</td><td>${fmt(year.spending_minor)}</td><td>${fmt(year.end_minor)}</td></tr>`,
+            )
+            .join("")}</tbody>
+        </table></div>
+      </details>
+      <p class="hint">${esc(result.rule)}</p>
+    </section>`;
+}
+
+function scenarioPanel(): string {
+  const base: api.LifeLineInput = {
+    as_of: todayIso(),
+    initial_minor: Math.max(0, totalBalance()),
+    income_minor: summary.income_minor * 12,
+    spending_minor: summary.expense_minor * 12,
+    net_return: 0.04,
+    inflation: 0.02,
+    horizon_years: 20,
+    events: [],
+  };
+  return `
+    <section class="card">
+      <h2>${analysisTitle("scenario")}</h2>
+      <p class="muted">Confronto fra il piano e lo stesso piano con uno shock predefinito. Gli shock sono quelli del desktop.</p>
+      <form data-form="scenario">
+        <label>Modello<select name="preset">
+          <option value="0">Perdita del lavoro</option>
+          <option value="1">Crollo dei mercati</option>
+          <option value="2">Inflazione alta</option>
+        </select></label>
+        <label>Data di riferimento<input name="as_of" type="date" value="${todayIso()}" required /></label>
+        ${lifelineBaseFields(base)}
+        <button type="submit">Confronta</button>
+      </form>
+    </section>
+    ${scenarioResult ? scenarioResultView(scenarioResult) : ""}`;
+}
+
+function scenarioResultView(result: api.ScenarioResult): string {
+  return `
+    <section class="card">
+      <div class="title-row"><h2>${esc(result.preset_name)}</h2><span class="badge">Scenario</span></div>
+      <div class="grid2">
+        <div class="metric"><span>Capitale finale</span><strong>${fmt(result.final_capital_minor)}</strong></div>
+        <div class="metric"><span>Piano senza shock</span><strong>${fmt(result.plan_final_minor)}</strong></div>
+        <div class="metric"><span>Impatto</span><strong class="${result.impact_minor < 0 ? "neg" : "pos"}">${fmt(result.impact_minor)}</strong></div>
+        <div class="metric"><span>Scoperto totale</span><strong>${fmt(result.shortfall_total_minor)}</strong></div>
+      </div>
+      ${result.depletion_year ? `<p class="notice err">Capitale esaurito nell'anno ${result.depletion_year}.</p>` : ""}
+      ${result.decomposition.map((item) => `<div class="rung"><span>${esc(item.label)}</span><div class="bar"><i style="width:100%"></i></div><span class="meta">${fmt(item.impact_minor)}</span></div>`).join("")}
+      <p class="hint">${esc(result.rule)}</p>
+    </section>`;
+}
+
+/* ---------- decumulo ---------- */
+
+function decumulationPanel(): string {
+  const capital = Math.max(0, totalBalance());
+  const expenses = Math.max(1200000, summary.expense_minor * 12);
+  return `
+    <section class="card">
+      <h2>${analysisTitle("decumulation")}</h2>
+      <p class="muted">Quanto puoi prelevare ogni anno e per quanti anni. Le soglie di guardia tagliano o aumentano la spesa.</p>
+      <form data-form="decumulation">
+        <div class="row stack">
+          <label>Liquidità<input name="liquid" inputmode="decimal" value="0,00" /></label>
+          <label>Investimenti<input name="invested" inputmode="decimal" value="${inputMoney(capital)}" /></label>
+        </div>
+        <div class="row stack">
+          <label>Previdenza<input name="pension_capital" inputmode="decimal" value="0,00" /></label>
+          <label>Spesa annua<input name="expenses" inputmode="decimal" value="${inputMoney(expenses)}" required /></label>
+        </div>
+        <div class="row stack">
+          <label>Pensione mensile<input name="pension" inputmode="decimal" value="0,00" /></label>
+          <label>Pensione dall'anno<input name="pension_start" type="number" min="1" max="100" value="10" /></label>
+        </div>
+        <div class="row stack">
+          <label>Rendimento netto %<input name="return" inputmode="decimal" value="4" /></label>
+          <label>Inflazione %<input name="inflation" inputmode="decimal" value="2" /></label>
+          <label>Anni<input name="horizon" type="number" min="1" max="100" value="30" /></label>
+        </div>
+        <div class="row stack">
+          <label>Soglia alta %<input name="guard_high" inputmode="decimal" value="6" /></label>
+          <label>Soglia bassa %<input name="guard_low" inputmode="decimal" value="3" /></label>
+          <label>Taglio %<input name="cut" inputmode="decimal" value="10" /></label>
+        </div>
+        <div class="row stack">
+          <label>Aumento %<input name="boost" inputmode="decimal" value="10" /></label>
+          <label>Tasso rendita %<input name="annuity" inputmode="decimal" value="" placeholder="opzionale" /></label>
+          <label>Età oggi<input name="age" type="number" min="0" max="100" value="" placeholder="opzionale" /></label>
+        </div>
+        <button type="submit">Pianifica</button>
+      </form>
+    </section>
+    ${decumulationResult ? decumulationResultView(decumulationResult) : ""}`;
+}
+
+function decumulationResultView(result: api.DecumulationResult): string {
+  return `
+    <section class="card">
+      <h2>Esito decumulo</h2>
+      <div class="grid2">
+        <div class="metric"><span>Capitale finale</span><strong>${fmt(result.final_capital_minor)}</strong></div>
+        <div class="metric"><span>Prelievo medio</span><strong>${fmt(result.average_withdrawal_minor)}</strong></div>
+        <div class="metric"><span>Spesa media effettiva</span><strong>${fmt(result.average_effective_spending_minor)}</strong></div>
+        <div class="metric"><span>Soglie scattate</span><strong>${result.guard_high_years} alte · ${result.guard_low_years} basse</strong></div>
+      </div>
+      ${result.annuity_annual_minor ? `<p class="hint">Rendita annua al tasso inserito: ${fmt(result.annuity_annual_minor)}.</p>` : ""}
+      <details class="assumptions">
+        <summary>Anno per anno</summary>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Anno</th><th>Età</th><th>Prelievo</th><th>Spesa</th><th>Fine</th></tr></thead>
+          <tbody>${result.years
+            .map(
+              (year) => `<tr><td>${year.year}</td><td>${year.age ?? "—"}</td><td>${fmt(year.withdrawal_minor)}</td><td>${fmt(year.effective_spending_minor)}</td><td>${fmt(year.end_minor)}</td></tr>`,
+            )
+            .join("")}</tbody>
+        </table></div>
+      </details>
+      <p class="hint">${esc(result.rule)}</p>
+    </section>`;
+}
+
+/* ---------- lotti e tasse ---------- */
+
+function lotRow(row: LotDraftRow, index: number): string {
+  return `
+    <div class="bond-row" data-lot-row>
+      <label>Nome<input data-lot="id" value="${esc(row.id)}" maxlength="40" required /></label>
+      <div class="row stack">
+        <label>Acquisto<input data-lot="acquired_on" type="date" value="${esc(row.acquired_on)}" required /></label>
+        <label>Quantità<input data-lot="qty" inputmode="decimal" value="${esc(row.qty)}" required /></label>
+        <label>Costo unitario €<input data-lot="unit_cost" inputmode="decimal" value="${esc(row.unit_cost)}" required /></label>
+      </div>
+      ${lotDraft.length > 1 ? `<button type="button" class="link danger-text" data-act="lot-remove" data-index="${index}">Rimuovi</button>` : ""}
+    </div>`;
+}
+
+function lotsPanel(): string {
+  if (lotDraft.length === 0) {
+    lotDraft = [
+      { id: "Lotto A", acquired_on: "2024-01-15", qty: "10", unit_cost: "10,00" },
+      { id: "Lotto B", acquired_on: "2025-03-10", qty: "10", unit_cost: "20,00" },
+    ];
+  }
+  return `
+    <section class="card">
+      <h2>${analysisTitle("lots")}</h2>
+      <p class="muted">Scegli i lotti e il metodo di scarico: il motore calcola il costo fiscale e la plusvalenza, come il registro del desktop.</p>
+      <form data-form="lots">
+        <div class="bond-editor">${lotDraft.map(lotRow).join("")}</div>
+        <button type="button" class="ghost" data-act="lot-add">＋ Aggiungi lotto</button>
+        <div class="row stack">
+          <label>Metodo<select name="method">
+            <option value="fifo">FIFO</option>
+            <option value="lifo">LIFO</option>
+            <option value="average">Costo medio</option>
+            <option value="specific">Lotto specifico</option>
+          </select></label>
+          <label>Lotto<input name="specific_lot" value="" placeholder="solo per specifico" /></label>
+        </div>
+        <div class="row stack">
+          <label>Quantità venduta<input name="sale_qty" inputmode="decimal" value="15" required /></label>
+          <label>Ricavo netto €<input name="proceeds" inputmode="decimal" value="300,00" required /></label>
+        </div>
+        <button type="submit">Calcola vendita</button>
+      </form>
+    </section>
+    ${disposalResult ? disposalResultView(disposalResult) : ""}`;
+}
+
+function disposalResultView(result: api.DisposalResult): string {
+  return `
+    <section class="card">
+      <div class="title-row"><h2>Esito vendita</h2><span class="badge">${result.method}</span></div>
+      <div class="grid2">
+        <div class="metric"><span>Costo fiscale</span><strong>${fmt(result.cost_minor)}</strong></div>
+        <div class="metric"><span>Ricavo</span><strong>${fmt(result.proceeds_minor)}</strong></div>
+        <div class="metric"><span>Plusvalenza</span><strong class="${result.gain_minor < 0 ? "neg" : "pos"}">${fmt(result.gain_minor)}</strong></div>
+        <div class="metric"><span>Quantità residua</span><strong>${result.remaining_qty.toLocaleString("it-IT")}</strong></div>
+      </div>
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>Lotto</th><th>Quantità</th><th>Costo unitario</th></tr></thead>
+        <tbody>${result.slices.map((slice) => `<tr><td>${esc(slice.lot_id)}</td><td>${slice.qty.toLocaleString("it-IT")}</td><td>${slice.unit_cost.toLocaleString("it-IT", { minimumFractionDigits: 2 })} €</td></tr>`).join("")}</tbody>
+      </table></div>
+      <p class="hint">${esc(result.disclaimer)}</p>
+    </section>`;
+}
+
+function lossRow(row: LossDraftRow, index: number): string {
+  return `
+    <div class="bond-row" data-loss-row>
+      <div class="row stack">
+        <label>Anno<input data-loss="year" type="number" min="1990" max="2100" value="${esc(row.year)}" required /></label>
+        <label>Minusvalenza €<input data-loss="amount" inputmode="decimal" value="${esc(row.amount)}" required /></label>
+      </div>
+      ${lossDraft.length > 1 ? `<button type="button" class="link danger-text" data-act="loss-remove" data-index="${index}">Rimuovi</button>` : ""}
+    </div>`;
+}
+
+function taxesPanel(): string {
+  if (lossDraft.length === 0) lossDraft = [{ year: String(new Date().getFullYear() - 1), amount: "400,00" }];
+  return `
+    <section class="card">
+      <h2>${analysisTitle("taxes")}</h2>
+      <p class="muted">Imposta sulla plusvalenza con compensazione delle minusvalenze, dalla più vecchia. Aliquota inserita da te: non è una dichiarazione.</p>
+      <form data-form="taxes">
+        <div class="row stack">
+          <label>Valore venduto €<input name="sold" inputmode="decimal" value="6.000,00" required /></label>
+          <label>Costo €<input name="cost" inputmode="decimal" value="5.000,00" required /></label>
+        </div>
+        <div class="row stack">
+          <label>Aliquota %<input name="rate" inputmode="decimal" value="26" /></label>
+          <label>Anno d'imposta<input name="tax_year" type="number" min="1990" max="2100" value="${new Date().getFullYear()}" /></label>
+          <label>Anni di riporto<input name="carry" type="number" min="0" max="10" value="4" /></label>
+        </div>
+        <div class="bond-editor">${lossDraft.map(lossRow).join("")}</div>
+        <button type="button" class="ghost" data-act="loss-add">＋ Aggiungi minusvalenza</button>
+        <button type="submit">Calcola imposta</button>
+      </form>
+    </section>
+    ${taxResult ? taxResultView(taxResult) : ""}`;
+}
+
+function taxResultView(result: api.TaxResult): string {
+  return `
+    <section class="card">
+      <h2>Esito imposta</h2>
+      <div class="grid2">
+        <div class="metric"><span>Plusvalenza lorda</span><strong>${fmt(result.gross_gain_minor)}</strong></div>
+        <div class="metric"><span>Minusvalenze usate</span><strong>${fmt(result.compensable_loss_minor)}</strong></div>
+        <div class="metric"><span>Imponibile</span><strong>${fmt(result.taxable_gain_minor)}</strong></div>
+        <div class="metric"><span>Imposta</span><strong class="neg">${fmt(result.tax_minor)}</strong></div>
+        <div class="metric"><span>Netto dopo imposta</span><strong>${fmt(result.net_gain_minor)}</strong></div>
+        <div class="metric"><span>Aliquota effettiva</span><strong>${percentText(result.effective_rate)}</strong></div>
+      </div>
+      ${result.remaining_losses.length ? `<h3>Minusvalenze residue</h3>${result.remaining_losses.map((loss) => `<p class="hint">${loss.year}: ${fmt(loss.amount_minor)}</p>`).join("")}` : ""}
+      <p class="hint">${esc(result.disclaimer)}</p>
+    </section>`;
+}
+
 function analyticsScreen(): string {
+  if (!analysisTool) return analyticsHub();
   const panel =
     analysisTool === "fire"
       ? firePanel()
@@ -1470,23 +2092,22 @@ function analyticsScreen(): string {
         ? monteCarloPanel()
         : analysisTool === "bonds"
           ? bondsPanel()
-          : mortgagePanel();
-  return `
-    <section class="card">
-      <h1>Analisi</h1>
-      <p class="muted">Gli stessi motori del desktop, calcolati sul telefono. Numeri, non consigli.</p>
-      ${analysisTabs()}
-    </section>
-    ${panel}
-    <section class="card">
-      <h2>Altre analisi</h2>
-      <button class="menu-row" data-act="nav" data-screen="reports">
-        <span class="grow"><strong>Bilancio</strong><span class="meta">Entrate, uscite e ripartizione del mese</span></span><span class="chev">›</span>
-      </button>
-      <button class="menu-row" data-act="nav" data-screen="categories">
-        <span class="grow"><strong>Budget</strong><span class="meta">Limiti mensili per categoria</span></span><span class="chev">›</span>
-      </button>
-    </section>`;
+          : analysisTool === "mortgage"
+            ? mortgagePanel()
+            : analysisTool === "growth"
+              ? growthPanel()
+              : analysisTool === "pension"
+                ? pensionPanel()
+                : analysisTool === "lifeline"
+                  ? lifelinePanel()
+                  : analysisTool === "scenario"
+                    ? scenarioPanel()
+                    : analysisTool === "decumulation"
+                      ? decumulationPanel()
+                      : analysisTool === "lots"
+                        ? lotsPanel()
+                        : taxesPanel();
+  return `<button class="link back-link" data-act="analysis-back">‹ Tutte le analisi</button>${panel}`;
 }
 
 /* ---------- rendering ---------- */
@@ -1686,6 +2307,78 @@ app.addEventListener("click", (event) => {
       analysisTool = tool;
       renderView();
     }
+    return;
+  }
+
+  if (act === "analysis-back") {
+    analysisTool = null;
+    renderView();
+    return;
+  }
+
+  if (act === "pension-add") {
+    syncPensionDraft();
+    if (pensionDraft.length < 12) {
+      pensionDraft.push({ ...pensionDraft[pensionDraft.length - 1], value: "0,00" });
+    }
+    renderView();
+    return;
+  }
+
+  if (act === "pension-remove") {
+    syncPensionDraft();
+    const index = Number(target.dataset.index ?? -1);
+    if (index >= 0 && pensionDraft.length > 1) pensionDraft.splice(index, 1);
+    renderView();
+    return;
+  }
+
+  if (act === "event-add") {
+    syncEventDraft();
+    if (eventDraft.length < 12) eventDraft.push(defaultEvent());
+    renderView();
+    return;
+  }
+
+  if (act === "event-remove") {
+    syncEventDraft();
+    const index = Number(target.dataset.index ?? -1);
+    if (index >= 0 && eventDraft.length > 1) eventDraft.splice(index, 1);
+    renderView();
+    return;
+  }
+
+  if (act === "lot-add") {
+    syncLotDraft();
+    if (lotDraft.length < 12) {
+      lotDraft.push({ id: `Lotto ${lotDraft.length + 1}`, acquired_on: todayIso(), qty: "1", unit_cost: "0,00" });
+    }
+    renderView();
+    return;
+  }
+
+  if (act === "lot-remove") {
+    syncLotDraft();
+    const index = Number(target.dataset.index ?? -1);
+    if (index >= 0 && lotDraft.length > 1) lotDraft.splice(index, 1);
+    renderView();
+    return;
+  }
+
+  if (act === "loss-add") {
+    syncLossDraft();
+    if (lossDraft.length < 12) {
+      lossDraft.push({ year: String(new Date().getFullYear() - 1), amount: "0,00" });
+    }
+    renderView();
+    return;
+  }
+
+  if (act === "loss-remove") {
+    syncLossDraft();
+    const index = Number(target.dataset.index ?? -1);
+    if (index >= 0 && lossDraft.length > 1) lossDraft.splice(index, 1);
+    renderView();
     return;
   }
 
@@ -2054,6 +2747,161 @@ app.addEventListener("submit", (event) => {
     void run(async () => {
       mortgageResult = await api.analyticsMortgage(input);
       succeed("Mutuo calcolato.");
+    });
+    return;
+  }
+
+  if (kind === "growth") {
+    const value = (name: string): number => parseAmount(String(data.get(name) ?? ""));
+    const input: api.GrowthInput = {
+      initial_minor: Math.round(value("initial") * 100),
+      monthly_minor: Math.round(value("monthly") * 100),
+      annual_rate_pct: value("rate"),
+      inflation_pct: value("inflation"),
+      years: Math.max(1, Math.round(value("years"))),
+    };
+    setSubmitting(form, "Calcolo…");
+    void run(async () => {
+      growthResult = await api.analyticsGrowth(input);
+      succeed("Crescita calcolata.");
+    });
+    return;
+  }
+
+  if (kind === "pension") {
+    syncPensionDraft();
+    const input: api.PensionInput = {
+      as_of: String(data.get("as_of") ?? todayIso()),
+      public_pension_minor: Math.round(parseAmount(String(data.get("public_pension") ?? "")) * 100),
+      public_pension_age: Math.round(parseAmount(String(data.get("public_pension_age") ?? "67"))),
+      valuations: pensionDraft.map((row) => ({
+        kind: row.kind,
+        label: row.label.trim() || "TFR",
+        valued_on: row.valued_on,
+        value_minor: Math.round(parseAmount(row.value) * 100),
+      })),
+    };
+    setSubmitting(form, "Analisi…");
+    void run(async () => {
+      pensionResult = await api.analyticsPension(input);
+      succeed("Previdenza analizzata.");
+    });
+    return;
+  }
+
+  if (kind === "lifeline" || kind === "scenario") {
+    if (kind === "lifeline") syncEventDraft();
+    const value = (name: string): number => parseAmount(String(data.get(name) ?? ""));
+    const base: api.LifeLineInput = {
+      as_of: String(data.get("as_of") ?? todayIso()),
+      initial_minor: Math.round(value("initial") * 100),
+      income_minor: Math.round(value("income") * 100),
+      spending_minor: Math.round(value("spending") * 100),
+      net_return: value("net_return") / 100,
+      inflation: value("inflation") / 100,
+      horizon_years: Math.max(1, Math.round(value("horizon"))),
+      events:
+        kind === "lifeline"
+          ? eventDraft.map((row) => ({
+              name: row.name.trim() || "Evento",
+              effect: row.effect,
+              recurrence: row.recurrence,
+              amount_minor: Math.round(parseAmount(row.amount) * 100),
+              starts_on: row.starts_on,
+              ends_on: row.ends_on.trim() ? row.ends_on : null,
+            }))
+          : [],
+    };
+    setSubmitting(form, "Proiezione…");
+    if (kind === "lifeline") {
+      void run(async () => {
+        lifelineResult = await api.analyticsLifeLine(base);
+        succeed("Linea della vita calcolata.");
+      });
+    } else {
+      const preset = Math.max(0, Math.round(parseAmount(String(data.get("preset") ?? "0"))));
+      void run(async () => {
+        scenarioResult = await api.analyticsScenario({ base, preset });
+        succeed("Scenario calcolato.");
+      });
+    }
+    return;
+  }
+
+  if (kind === "decumulation") {
+    const value = (name: string): number => parseAmount(String(data.get(name) ?? ""));
+    const pensionMonthly = value("pension");
+    const annuity = String(data.get("annuity") ?? "").trim();
+    const age = String(data.get("age") ?? "").trim();
+    const input: api.DecumulationInput = {
+      liquid_minor: Math.round(value("liquid") * 100),
+      invested_minor: Math.round(value("invested") * 100),
+      pension_minor: Math.round(value("pension_capital") * 100),
+      annual_expenses_minor: Math.round(value("expenses") * 100),
+      pension_monthly_minor: Math.round(pensionMonthly * 100),
+      pension_start_year: pensionMonthly > 0 ? Math.max(1, Math.round(value("pension_start"))) : null,
+      net_return: value("return") / 100,
+      inflation: value("inflation") / 100,
+      horizon_years: Math.max(1, Math.round(value("horizon"))),
+      guard_high: value("guard_high") / 100,
+      guard_low: value("guard_low") / 100,
+      cut: value("cut") / 100,
+      boost: value("boost") / 100,
+      annuity_rate: annuity === "" ? null : parseAmount(annuity) / 100,
+      current_age: age === "" ? null : Math.round(parseAmount(age)),
+    };
+    setSubmitting(form, "Pianificazione…");
+    void run(async () => {
+      decumulationResult = await api.analyticsDecumulation(input);
+      succeed("Decumulo calcolato.");
+    });
+    return;
+  }
+
+  if (kind === "lots") {
+    syncLotDraft();
+    const method = String(data.get("method") ?? "fifo");
+    const specific = String(data.get("specific_lot") ?? "").trim();
+    const input: api.DisposalInput = {
+      lots: lotDraft.map((row) => ({
+        id: row.id.trim() || "Lotto",
+        acquired_on: row.acquired_on,
+        qty: parseAmount(row.qty),
+        unit_cost: parseAmount(row.unit_cost),
+      })),
+      method: (method === "lifo" || method === "average" || method === "specific" ? method : "fifo") as api.DisposalInput["method"],
+      specific_lot: specific === "" ? null : specific,
+      sale_qty: parseAmount(String(data.get("sale_qty") ?? "")),
+      proceeds_minor: Math.round(parseAmount(String(data.get("proceeds") ?? "")) * 100),
+    };
+    setSubmitting(form, "Calcolo…");
+    void run(async () => {
+      disposalResult = await api.analyticsDisposal(input);
+      succeed("Vendita calcolata.");
+    });
+    return;
+  }
+
+  if (kind === "taxes") {
+    syncLossDraft();
+    const sold = parseAmount(String(data.get("sold") ?? ""));
+    const cost = parseAmount(String(data.get("cost") ?? ""));
+    const input: api.TaxInput = {
+      gain_minor: Math.round((sold - cost) * 100),
+      sold_value_minor: Math.round(sold * 100),
+      cost_minor: Math.round(cost * 100),
+      losses: lossDraft.map((row) => ({
+        year: Math.round(parseAmount(row.year)),
+        amount_minor: Math.round(parseAmount(row.amount) * 100),
+      })),
+      tax_year: Math.round(parseAmount(String(data.get("tax_year") ?? String(new Date().getFullYear())))),
+      carry_years: Math.max(0, Math.round(parseAmount(String(data.get("carry") ?? "4")))),
+      rate: parseAmount(String(data.get("rate") ?? "26")) / 100,
+    };
+    setSubmitting(form, "Calcolo…");
+    void run(async () => {
+      taxResult = await api.analyticsTaxes(input);
+      succeed("Imposta calcolata.");
     });
     return;
   }

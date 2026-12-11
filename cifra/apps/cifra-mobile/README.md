@@ -32,19 +32,22 @@ viceversa.
 9. **Coda rapida**: eventi scritti da widget e scorciatoie con l'archivio
    chiuso. Ogni evento si registra nel ledger (diventa un movimento normale)
    oppure si scarta. I file manomessi restano e vengono segnalati.
-10. **Analisi**: gli stessi motori Rust del desktop, calcolati sul telefono.
-    - **FIRE**: probabilità di successo su migliaia di scenari, fasce p10/p50/p90
-      con grafico, numero FIRE, prelievo mensile sostenibile, gap di capitale,
-      età mediana FIRE, pensione, inflazione e tasse.
-    - **Monte Carlo**: distribuzione del capitale fra N anni, probabilità di
-      raggiungere l'obiettivo, intervallo di confidenza.
-    - **Scala obbligazionaria**: valore, cedole annue, duration, DV01, shock di
-      tassi, scalini per anno e titoli mancanti.
-    - **Mutuo**: rata alla francese, interessi totali, prime 12 rate e ultima.
+10. **Analisi**: gli stessi motori Rust del desktop, calcolati sul telefono e
+    raggruppati per famiglia.
+    - **Patrimonio e investimenti**: lotti e vendita (FIFO, LIFO, costo medio,
+      lotto specifico); plusvalenze e tasse con compensazione delle minusvalenze;
+      scala obbligazionaria (valore, cedole, duration, DV01, shock, scalini).
+    - **Pianificazione e pensione**: FIRE; Monte Carlo; crescita del capitale con
+      inflazione e tempo di raddoppio; linea della vita con eventi; scenari
+      predefiniti (perdita del lavoro, crollo, inflazione alta); decumulo con
+      soglie di guardia e confronto con la rendita; previdenza e TFR dalle
+      valutazioni registrate.
+    - **Debito**: mutuo alla francese, interessi totali e ammortamento.
 
-    I risultati sono calcolati in Rust (`crates/cifra-mobile-core/src/analytics.rs`)
-    con i crate `cifra-plan` e `cifra-invest`, gli stessi del desktop. Nel browser
-    di anteprima i valori sono finti e il risultato lo dichiara.
+    I risultati sono calcolati in Rust (`crates/cifra-mobile-core/src/analytics.rs`
+    e `planning.rs`) con i crate `cifra-plan` e `cifra-invest`, gli stessi del
+    desktop. Nel browser di anteprima i valori sono finti e il risultato lo
+    dichiara.
 11. **Archivio**: blocco, percorso del file, nessun dato che esce dal
     dispositivo.
 
@@ -122,6 +125,13 @@ che i dati sono finti. La build di produzione elimina il mock.
 | `analytics_montecarlo(input)` | Monte Carlo del capitale (motore `cifra-plan`) |
 | `analytics_bond_ladder(input)` | scala obbligazionaria (motore `cifra-invest`) |
 | `analytics_mortgage(input)` | rata e ammortamento (motore `cifra-plan`) |
+| `analytics_growth(input)` | crescita del capitale (motore `cifra-plan`) |
+| `analytics_pension(input)` | previdenza e TFR dalle valutazioni (motore `cifra-plan`) |
+| `analytics_lifeline(input)` | linea della vita con eventi (motore `cifra-plan`) |
+| `analytics_scenario(input)` | scenari predefiniti (motore `cifra-plan`) |
+| `analytics_decumulation(input)` | decumulo e soglie di guardia (motore `cifra-plan`) |
+| `analytics_disposal(input)` | costo fiscale e plusvalenza di una vendita (motore `cifra-invest`) |
+| `analytics_taxes(input)` | imposta e compensazione minusvalenze (motore `cifra-invest`) |
 
 ## Build
 
@@ -164,9 +174,13 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
   la coda rapida funziona, ma finora la scrive solo l'app.
 - Dettatura, OCR e import OFX/QIF/CAMT/MT940 non sono in questa versione: il
   CSV è l'unico formato di importazione.
-- Delle analisi desktop ci sono FIRE, Monte Carlo, scala obbligazionaria e
-  mutuo. Restano nel desktop lotti e operazioni di investimento, plusvalenze e
-  tasse, previdenza, scenari, linea della vita e decumulo.
+- Restano nel desktop le analisi che leggono l'archivio degli investimenti:
+  registro delle operazioni, allocazione con look-through, ribilanciamento,
+  performance e report fiscale annuale. Il mobile non ha ancora le tabelle
+  titoli, lotti, prezzi e target: i motori chiedono uno `Store`, non solo i
+  parametri, quindi non si possono esporre senza un archivio investimenti.
+- Lotti e vendita sul telefono sono un calcolatore: i lotti si inseriscono nel
+  form e non vengono salvati nell'archivio.
 - Non c'è ancora sincronizzazione PC↔telefono: né QR, né Wi-Fi, né import/export
   cifrato dalla schermata. Il file `.cifra` è lo stesso formato del desktop, ma
   per ora va copiato a mano dagli strumenti di sviluppo.

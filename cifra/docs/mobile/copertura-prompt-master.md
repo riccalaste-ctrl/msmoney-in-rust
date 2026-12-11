@@ -73,12 +73,51 @@ I test del core sono 32 (26 unitari, di cui 4 sulle analisi, + 6 di
 integrazione). Prova nel browser a 390 px: FIRE con grafico, Monte Carlo,
 scala con un titolo (tabella e scalini), mutuo (13 righe), `+` flottante.
 
+## Quinta iterazione (2026-12-11): tutte le analisi in famiglie
+
+La scheda Analisi non è più una pagina unica: è un indice con tre famiglie e
+11 strumenti. Ogni strumento ha un comando Tauri e un form con risultato.
+
+| Famiglia | Strumento | Comando | Motore |
+|---|---|---|---|
+| Patrimonio | Lotti e vendita | `analytics_disposal` | `dispose`, `dispose_specific` |
+| Patrimonio | Plusvalenze e tasse | `analytics_taxes` | `compensate` |
+| Patrimonio | Scala obbligazionaria | `analytics_bond_ladder` | `analyze_bond_ladder` |
+| Pianificazione | FIRE | `analytics_fire` | `monte_carlo_fire` |
+| Pianificazione | Monte Carlo | `analytics_montecarlo` | `monte_carlo` |
+| Pianificazione | Crescita del capitale | `analytics_growth` | `growth_report` |
+| Pianificazione | Linea della vita | `analytics_lifeline` | `project_lifeline` |
+| Pianificazione | Scenari | `analytics_scenario` | `preset_scenarios`, `project_scenario` |
+| Pianificazione | Decumulo | `analytics_decumulation` | `plan_decumulation` |
+| Pianificazione | Previdenza e TFR | `analytics_pension` | `analyze_pension` |
+| Debito | Mutuo | `analytics_mortgage` | `amortize` |
+
+Nuovo modulo `crates/cifra-mobile-core/src/planning.rs` con 7 test (uno per
+motore). Test del core: 39 (33 unitari + 6 di integrazione). Prova nel browser a
+390 px: hub con 11 voci, ognuna aperta e calcolata (crescita, previdenza, linea
+della vita, scenario crollo, decumulo, vendita FIFO, imposta con compensazione).
+
 ### Ancora nel desktop
 
-Lotti e operazioni di investimento, plusvalenze e tasse, previdenza, scenari,
-linea della vita, decumulo, riconciliazione e report fiscali non hanno una
-schermata mobile. Il nucleo Rust c'è in parte, ma servono tabelle, form e test
-propri: non è una copia dell'interfaccia.
+Restano fuori le analisi che leggono l'archivio investimenti, perché i motori
+prendono uno `Store` e il mobile non ha ancora le tabelle titoli, lotti, prezzi,
+esposizioni e target:
+
+- registro delle operazioni (`security_operations_register`);
+- allocazione con look-through (`allocation_report`);
+- ribilanciamento (`rebalance_report`);
+- performance e attribuzione (`performance_report`);
+- plusvalenze realizzate dall'archivio (`realized_report`) e report fiscale
+  annuale (`annual_tax_report`);
+- simulatore «se vendo oggi» (`sell_simulator`), che legge l'archivio.
+
+Lotti e vendita sul telefono sono quindi un calcolatore con lotti inseriti a
+mano, non il registro dell'archivio. Riconciliazione, report fiscali, dichiarazione
+e documenti restano nel desktop per lo stesso motivo.
+
+Motivo unico: servono migrazione schema e schermate di inserimento per titoli,
+lotti e prezzi; senza quei dati i motori restituirebbero un archivio vuoto, non
+un risultato.
 
 ### Sincronizzazione: non fatta
 

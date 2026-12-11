@@ -1043,6 +1043,16 @@ textarea::placeholder {
 
 /* ---------- analisi ---------- */
 
+.back-link {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: 14px;
+  text-align: left;
+}
+
 .segment.wrap {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

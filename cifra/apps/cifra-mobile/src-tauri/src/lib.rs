@@ -54,6 +54,13 @@ pub fn run() {
             commands::analytics_montecarlo,
             commands::analytics_bond_ladder,
             commands::analytics_mortgage,
+            commands::analytics_growth,
+            commands::analytics_pension,
+            commands::analytics_lifeline,
+            commands::analytics_scenario,
+            commands::analytics_decumulation,
+            commands::analytics_disposal,
+            commands::analytics_taxes,
         ])
         .run(tauri::generate_context!())
         .expect("avvio di Cifra Mobile non riuscito");
