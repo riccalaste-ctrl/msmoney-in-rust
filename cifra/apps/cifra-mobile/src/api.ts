@@ -1,6 +1,6 @@
 // Unico punto in cui il webview parla con il core Rust tramite i comandi Tauri.
-// In sviluppo e fuori da Tauri (browser normale) usa l'anteprima finta: la
-// build di produzione elimina quel ramo perché import.meta.env.DEV è false.
+// Fuori da Tauri (anteprima nel browser di sviluppo) risponde il mock in
+// memoria: la build di produzione non lo contiene.
 import { invoke as tauriInvoke } from "@tauri-apps/api/core";
 import { mockInvoke } from "./mock";
 
@@ -24,8 +24,6 @@ export interface EventView {
   source: string;
   state: string;
   occurred_at: string;
-  account: string | null;
-  category: string | null;
 }
 
 export interface IssueView {
@@ -38,83 +36,68 @@ export interface QueueView {
   issues: IssueView[];
 }
 
-export interface CaptureInput {
-  amount_minor: number;
-  currency: string;
-  merchant: string | null;
-  source: string;
-  final_now: boolean;
-  occurred_at?: string;
-  account_id?: string | null;
-  category?: string | null;
-}
-
-export interface ParsedCapture {
-  amount_minor: number;
-  currency: string;
-  merchant: string | null;
-  account_hint: string | null;
-  category_hint: string | null;
-  occurred_at: string;
-  income: boolean;
-  raw: string;
-}
-
-export type ChannelId = "widget" | "voice" | "text" | "receipt" | "share" | "import" | "watch";
-
 export interface Account {
   id: string;
   name: string;
-  detail: string;
-}
-
-export interface Mapping {
-  source: string;
-  account_id: string | null;
-}
-
-export interface Favorite {
-  id: string;
-  label: string;
-  amount_minor: number;
+  kind: string;
   currency: string;
-  merchant: string | null;
-  account_id: string | null;
-  category: string | null;
+  balance_minor: number;
 }
 
-export interface Settings {
-  channels: Record<ChannelId, boolean>;
-  direct_save: boolean;
-  show_widget_data: boolean;
-}
-
-export interface LogEntry {
+export interface Category {
   id: string;
-  at: string;
-  text: string;
+  name: string;
+  kind: string;
+  total_minor: number;
 }
 
-export interface ImportRow {
+export type TxKind = "expense" | "income" | "transfer" | "opening";
+
+export interface Tx {
   id: string;
   date: string;
   amount_minor: number;
   currency: string;
-  merchant: string;
-  duplicate: boolean;
-  suspicious: boolean;
+  merchant: string | null;
+  memo: string;
+  account_id: string;
+  account_name: string;
+  category_id: string | null;
+  category_name: string | null;
+  kind: TxKind;
+  transfer_account_id: string | null;
+  transfer_account_name: string | null;
 }
 
-export interface RecurringItem {
-  id: string;
-  label: string;
+export interface TxInput {
+  date: string;
   amount_minor: number;
-  cadence: string;
-  next_date: string;
+  account_id: string;
+  category_id?: string | null;
+  merchant?: string | null;
+  memo?: string | null;
+  kind: "expense" | "income" | "transfer" | "opening";
+  transfer_account_id?: string | null;
 }
 
-function previewOnly<T>(what: string): Promise<T> {
-  return Promise.reject(new Error(`${what}: funzione non ancora esposta dal core Rust (M2/M3).`));
+export interface Summary {
+  income_minor: number;
+  expense_minor: number;
+  net_minor: number;
+  categories: Category[];
+}
+
+export interface TrendPoint {
+  month: string;
+  income_minor: number;
+  expense_minor: number;
+}
+
+export interface Budget {
+  category_id: string;
+  category_name: string;
+  amount_minor: number;
+  spent_minor: number;
 }
 
 export function vaultStatus(): Promise<VaultStatus> {
@@ -133,14 +116,6 @@ export function lockVault(): Promise<void> {
   return invoke<void>("lock_vault");
 }
 
-export function capturePublicKey(): Promise<string> {
-  return invoke<string>("capture_public_key");
-}
-
-export function enqueueEvent(input: CaptureInput): Promise<void> {
-  return invoke<void>("enqueue_event", { input });
-}
-
 export function pendingEvents(): Promise<QueueView> {
   return invoke<QueueView>("pending_events");
 }
@@ -149,68 +124,72 @@ export function ackEvent(id: string): Promise<void> {
   return invoke<void>("ack_event", { id });
 }
 
-export function parseText(text: string): Promise<ParsedCapture> {
-  return invoke<ParsedCapture>("parse_text", { text });
-}
-
 export function accounts(): Promise<Account[]> {
-  return demo ? invoke<Account[]>("accounts_list") : previewOnly("Elenco conti");
+  return invoke<Account[]>("ledger_accounts");
 }
 
-export function addAccount(name: string, detail: string): Promise<Account> {
-  return demo ? invoke<Account>("account_add", { name, detail }) : previewOnly("Nuovo conto");
+export function accountAdd(name: string, openingMinor: number): Promise<void> {
+  return invoke<void>("ledger_account_add", { name, openingMinor });
 }
 
-export function mappings(): Promise<Mapping[]> {
-  return demo ? invoke<Mapping[]>("source_map") : previewOnly("Mappa sorgenti");
+export function accountRename(id: string, name: string): Promise<void> {
+  return invoke<void>("ledger_account_rename", { id, name });
 }
 
-export function assignSource(source: string, accountId: string | null): Promise<Mapping[]> {
-  return demo
-    ? invoke<Mapping[]>("source_assign", { source, accountId })
-    : previewOnly("Assegnazione sorgente");
+export function accountDelete(id: string): Promise<void> {
+  return invoke<void>("ledger_account_delete", { id });
 }
 
-export function favorites(): Promise<Favorite[]> {
-  return demo ? invoke<Favorite[]>("favorites_list") : previewOnly("Preferiti");
+export function categories(from: string, to: string): Promise<Category[]> {
+  return invoke<Category[]>("ledger_categories", { from, to });
 }
 
-export function addFavorite(favorite: Omit<Favorite, "id">): Promise<Favorite[]> {
-  return demo ? invoke<Favorite[]>("favorite_add", { favorite }) : previewOnly("Salva preferito");
+export function categoryAdd(name: string, kind: "expense" | "income"): Promise<void> {
+  return invoke<void>("ledger_category_add", { name, kind });
 }
 
-export function removeFavorite(id: string): Promise<Favorite[]> {
-  return demo ? invoke<Favorite[]>("favorite_remove", { id }) : previewOnly("Elimina preferito");
+export function categoryDelete(id: string): Promise<void> {
+  return invoke<void>("ledger_category_delete", { id });
 }
 
-export function settings(): Promise<Settings> {
-  return demo ? invoke<Settings>("settings_get") : previewOnly("Impostazioni canali");
+export function transactions(
+  from: string,
+  to: string,
+  search?: string,
+  accountId?: string,
+): Promise<Tx[]> {
+  return invoke<Tx[]>("ledger_transactions", {
+    from,
+    to,
+    search: search?.trim() ? search : null,
+    accountId: accountId ?? null,
+  });
 }
 
-export function saveSettings(next: Settings): Promise<Settings> {
-  return demo ? invoke<Settings>("settings_set", { settings: next }) : previewOnly("Salvataggio impostazioni");
+export function transactionAdd(input: TxInput): Promise<void> {
+  return invoke<void>("ledger_transaction_add", { input });
 }
 
-export function eventLog(): Promise<LogEntry[]> {
-  return demo ? invoke<LogEntry[]>("event_log") : previewOnly("Registro eventi");
+export function transactionUpdate(id: string, input: TxInput): Promise<void> {
+  return invoke<void>("ledger_transaction_update", { id, input });
 }
 
-export function importPreview(csv?: string): Promise<ImportRow[]> {
-  return demo ? invoke<ImportRow[]>("import_preview", { csv }) : previewOnly("Anteprima importazione");
+export function transactionDelete(id: string): Promise<void> {
+  return invoke<void>("ledger_transaction_delete", { id });
 }
 
-export function importCommit(ids: string[]): Promise<number> {
-  return demo ? invoke<number>("import_commit", { ids }) : previewOnly("Importazione");
+export function summary(from: string, to: string): Promise<Summary> {
+  return invoke<Summary>("ledger_summary", { from, to });
 }
 
-export function recurring(): Promise<RecurringItem[]> {
-  return demo ? invoke<RecurringItem[]>("recurring_list") : previewOnly("Ricorrenze");
+export function trend(months: number): Promise<TrendPoint[]> {
+  return invoke<TrendPoint[]>("ledger_trend", { months });
 }
 
-export function clearQueue(): Promise<void> {
-  return demo ? invoke<void>("queue_clear") : previewOnly("Svuota coda");
+export function budgets(month: string): Promise<Budget[]> {
+  return invoke<Budget[]>("ledger_budgets", { month });
 }
 
-export function scanReceipt(): Promise<string> {
-  return demo ? invoke<string>("receipt_scan") : previewOnly("OCR sul dispositivo");
+export function budgetSet(categoryId: string, month: string, amountMinor: number): Promise<void> {
+  return invoke<void>("ledger_budget_set", { categoryId, month, amountMinor });
 }

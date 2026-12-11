@@ -23,4 +23,6 @@ pub enum MobileError {
     InvalidEvent(&'static str),
     #[error("evento già in coda: {0}")]
     Duplicate(String),
+    #[error("dati non validi: {0}")]
+    InvalidData(String),
 }

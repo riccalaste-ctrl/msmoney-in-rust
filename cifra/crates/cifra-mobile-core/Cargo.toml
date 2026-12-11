@@ -8,6 +8,8 @@ description = "Nucleo condiviso delle app Cifra per Android e iOS (M1/M2)"
 
 [dependencies]
 cifra-crypto.workspace = true
+cifra-domain.workspace = true
+cifra-money.workspace = true
 cifra-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true

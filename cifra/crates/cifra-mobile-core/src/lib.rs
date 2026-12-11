@@ -38,6 +38,7 @@ pub mod capture;
 pub mod error;
 pub mod event;
 pub mod grammar;
+pub mod ledger;
 pub mod queue;
 pub mod vault;
 

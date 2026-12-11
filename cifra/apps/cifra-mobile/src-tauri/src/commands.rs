@@ -5,6 +5,11 @@
 //! è un segreto), gli eventi decifrati mentre il vault è aperto e i messaggi
 //! d'errore.
 
+use chrono::NaiveDate;
+use cifra_mobile_core::ledger::{
+    self, AccountView, BudgetView, CategoryView, SummaryView, TransactionInput, TransactionView,
+    TrendPoint,
+};
 use cifra_mobile_core::{CaptureEvent, CaptureSource, EventState, MobileVault};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -30,6 +35,31 @@ impl AppState {
     fn vault_file(&self) -> PathBuf {
         self.base.join("cifra.cifra")
     }
+}
+
+fn with_vault<T>(
+    state: &State<'_, AppState>,
+    read: impl FnOnce(&MobileVault) -> Result<T, String>,
+) -> Result<T, String> {
+    let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+    let vault = slot.as_ref().ok_or("vault chiuso")?;
+    read(vault)
+}
+
+fn with_vault_mut<T>(
+    state: &State<'_, AppState>,
+    write: impl FnOnce(&mut MobileVault) -> Result<T, String>,
+) -> Result<T, String> {
+    let mut slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+    let vault = slot.as_mut().ok_or("vault chiuso")?;
+    let value = write(vault)?;
+    vault.save().map_err(|error| error.to_string())?;
+    Ok(value)
+}
+
+fn date(text: &str) -> Result<NaiveDate, String> {
+    NaiveDate::parse_from_str(text.trim(), "%Y-%m-%d")
+        .map_err(|_| "data non valida: usa AAAA-MM-GG".to_string())
 }
 
 #[derive(Debug, Serialize)]
@@ -115,11 +145,14 @@ pub fn vault_path(state: State<'_, AppState>) -> String {
 #[tauri::command]
 pub fn create_vault(state: State<'_, AppState>, password: String) -> Result<String, String> {
     let path = state.vault_file();
-    let (vault, recovery) =
+    let (mut vault, recovery) =
         MobileVault::create(&path, &password).map_err(|error| error.to_string())?;
     vault
         .write_capture_public(&state.shared)
         .map_err(|error| error.to_string())?;
+    if ledger::ensure_defaults(vault.store_mut()).map_err(|error| error.to_string())? {
+        vault.save().map_err(|error| error.to_string())?;
+    }
     *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
     Ok(recovery)
 }
@@ -127,10 +160,13 @@ pub fn create_vault(state: State<'_, AppState>, password: String) -> Result<Stri
 #[tauri::command]
 pub fn unlock_vault(state: State<'_, AppState>, password: String) -> Result<(), String> {
     let path = state.vault_file();
-    let vault = MobileVault::open(&path, &password).map_err(|error| error.to_string())?;
+    let mut vault = MobileVault::open(&path, &password).map_err(|error| error.to_string())?;
     vault
         .write_capture_public(&state.shared)
         .map_err(|error| error.to_string())?;
+    if ledger::ensure_defaults(vault.store_mut()).map_err(|error| error.to_string())? {
+        vault.save().map_err(|error| error.to_string())?;
+    }
     *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
     Ok(())
 }
@@ -233,6 +269,161 @@ pub fn vault_status(state: State<'_, AppState>) -> Result<VaultStatus, String> {
         unlocked: slot.is_some(),
         path: state.vault_file().display().to_string(),
         capture_public: public,
+    })
+}
+
+/* ---------- registro (conti, movimenti, categorie, budget) ---------- */
+
+#[tauri::command]
+pub fn ledger_accounts(state: State<'_, AppState>) -> Result<Vec<AccountView>, String> {
+    with_vault(&state, |vault| {
+        ledger::accounts(vault.store()).map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_account_add(
+    state: State<'_, AppState>,
+    name: String,
+    opening_minor: i64,
+) -> Result<(), String> {
+    with_vault_mut(&state, |vault| {
+        ledger::add_account(vault.store_mut(), &name, opening_minor)
+            .map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_account_rename(
+    state: State<'_, AppState>,
+    id: String,
+    name: String,
+) -> Result<(), String> {
+    with_vault_mut(&state, |vault| {
+        ledger::rename_account(vault.store_mut(), &id, &name).map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_account_delete(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    with_vault_mut(&state, |vault| {
+        ledger::delete_account(vault.store_mut(), &id).map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_categories(
+    state: State<'_, AppState>,
+    from: String,
+    to: String,
+) -> Result<Vec<CategoryView>, String> {
+    let from = date(&from)?;
+    let to = date(&to)?;
+    with_vault(&state, |vault| {
+        ledger::categories(vault.store(), from, to).map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_category_add(
+    state: State<'_, AppState>,
+    name: String,
+    kind: String,
+) -> Result<(), String> {
+    with_vault_mut(&state, |vault| {
+        ledger::add_category(vault.store_mut(), &name, &kind).map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_category_delete(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    with_vault_mut(&state, |vault| {
+        ledger::delete_category(vault.store_mut(), &id).map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_transactions(
+    state: State<'_, AppState>,
+    from: String,
+    to: String,
+    search: Option<String>,
+    account_id: Option<String>,
+) -> Result<Vec<TransactionView>, String> {
+    let from = date(&from)?;
+    let to = date(&to)?;
+    with_vault(&state, |vault| {
+        ledger::transactions(vault.store(), from, to, search.as_deref(), account_id.as_deref())
+            .map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_transaction_add(
+    state: State<'_, AppState>,
+    input: TransactionInput,
+) -> Result<(), String> {
+    with_vault_mut(&state, |vault| {
+        ledger::add_transaction(vault.store_mut(), &input).map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_transaction_update(
+    state: State<'_, AppState>,
+    id: String,
+    input: TransactionInput,
+) -> Result<(), String> {
+    with_vault_mut(&state, |vault| {
+        ledger::update_transaction(vault.store_mut(), &id, &input)
+            .map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_transaction_delete(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    with_vault_mut(&state, |vault| {
+        ledger::delete_transaction(vault.store_mut(), &id).map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_summary(
+    state: State<'_, AppState>,
+    from: String,
+    to: String,
+) -> Result<SummaryView, String> {
+    let from = date(&from)?;
+    let to = date(&to)?;
+    with_vault(&state, |vault| {
+        ledger::summary(vault.store(), from, to).map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_trend(state: State<'_, AppState>, months: u32) -> Result<Vec<TrendPoint>, String> {
+    with_vault(&state, |vault| {
+        ledger::trend(vault.store(), months).map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_budgets(state: State<'_, AppState>, month: String) -> Result<Vec<BudgetView>, String> {
+    with_vault(&state, |vault| {
+        ledger::budgets_for_month(vault.store(), &month).map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub fn ledger_budget_set(
+    state: State<'_, AppState>,
+    category_id: String,
+    month: String,
+    amount_minor: i64,
+) -> Result<(), String> {
+    with_vault_mut(&state, |vault| {
+        ledger::set_budget(vault.store_mut(), &category_id, &month, amount_minor)
+            .map_err(|error| error.to_string())
     })
 }
 

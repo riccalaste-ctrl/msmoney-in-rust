@@ -32,6 +32,21 @@ pub fn run() {
             commands::ack_event,
             commands::parse_text,
             commands::vault_path,
+            commands::ledger_accounts,
+            commands::ledger_account_add,
+            commands::ledger_account_rename,
+            commands::ledger_account_delete,
+            commands::ledger_categories,
+            commands::ledger_category_add,
+            commands::ledger_category_delete,
+            commands::ledger_transactions,
+            commands::ledger_transaction_add,
+            commands::ledger_transaction_update,
+            commands::ledger_transaction_delete,
+            commands::ledger_summary,
+            commands::ledger_trend,
+            commands::ledger_budgets,
+            commands::ledger_budget_set,
         ])
         .run(tauri::generate_context!())
         .expect("avvio di Cifra Mobile non riuscito");

@@ -1,38 +1,37 @@
 # Cifra Mobile (Tauri v2)
 
-App Android e iOS per l'inserimento rapido delle transazioni, costruita sul
-nucleo `crates/cifra-mobile-core` (ADR 0014). Il webview non vede mai chiavi:
-i comandi Tauri usano il core Rust, che tiene il vault e la chiave di cattura.
+App Android e iOS per le finanze personali sul telefono, costruita sul nucleo
+`crates/cifra-mobile-core` (ADR 0014). Il webview non vede mai chiavi: i comandi
+Tauri usano il core Rust, che tiene il vault e la chiave di cattura.
 
-## Schermate
+Il registro usa lo stesso ledger in partita doppia del desktop
+(`cifra-store`): conti, categorie, movimenti, budget e riepiloghi finiscono nel
+file `.cifra` cifrato. Un archivio creato sul telefono si apre sul computer e
+viceversa.
 
-1. **Sblocco / creazione vault** con password e chiave di recupero mostrata una
-   sola volta.
-2. **Cattura rapida**: importo (unità minime), valuta, esercente, conto,
-   stato provvisorio/definitivo, preferito. L'evento viene sigillato con la
-   chiave pubblica e scritto nella coda.
-3. **Coda**: eventi letti con il vault aperto, pulsante "Conferma" che chiama
-   `ack_event` (il file sparisce solo dopo la conferma), file manomessi che
-   restano in coda, svuotamento della coda con doppia conferma.
-4. **Testo e incolla**: grammatica locale per "12 euro bar Visa ieri"; mostra
-   il risultato da controllare prima del salvataggio.
-5. **Voce**: dettatura sul dispositivo (in anteprima una frase di prova),
-   conferma prima del salvataggio.
-6. **Scontrino**: OCR sul dispositivo, immagine non conservata.
-7. **Condivisione**: testo arrivato da altre app, stessa grammatica.
-8. **Importa**: righe di esempio o CSV scelto, duplicati e righe sospette
-   segnalati, importazione in coda.
-9. **Preferiti**: spese tipo a un tocco, salvataggio dal form, eliminazione.
-10. **Conti**: elenco conti e mappa sorgente → conto ("Da assegnare").
-11. **Ricorrenze**: spese attese da mettere in coda.
-12. **Altro**: interruttori per canale, salvataggio diretto, widget senza dati,
-    registro eventi, blocco dell'archivio.
+## Cosa sa fare
 
-Nota: l'inserimento nel registro contabile arriva con M2; qui la conferma è il
-passaggio che autorizza la rimozione dalla coda. Conti, preferiti,
-impostazioni e registro sono in memoria nell'anteprima: il core non ha ancora
-le loro tabelle (M2). Elenco completo in
-`docs/mobile/copertura-prompt-master.md`.
+1. **Sblocco / creazione vault** con password (Argon2id) e chiave di recupero
+   mostrata una sola volta. Al primo avvio crea i conti e le categorie di base.
+2. **Panoramica**: saldo totale, entrate e uscite del mese, budget con barra di
+   avanzamento, ultimi movimenti.
+3. **Movimenti**: elenco per giorno con navigazione tra i mesi e ricerca.
+   Ogni voce si apre in modifica; si può eliminare.
+4. **Nuovo movimento**: uscita, entrata o giroconto, con importo, conto,
+   categoria, data, esercente e nota. Il saldo dei conti si aggiorna subito.
+5. **Conti**: saldo di ogni conto, aggiunta con saldo iniziale, rinomina,
+   eliminazione (solo se non ha movimenti).
+6. **Categorie e budget**: categorie di spesa e di entrata con totale del mese;
+   budget mensile per categoria di spesa.
+7. **Bilancio**: andamento di entrate e uscite degli ultimi 6 mesi, riepilogo
+   del mese e ripartizione delle spese per categoria.
+8. **Importa estratto conto**: CSV con `data; importo; descrizione` (punto e
+   virgola o tabulazione). Anteprima e importazione nel conto principale.
+9. **Coda rapida**: eventi scritti da widget e scorciatoie con l'archivio
+   chiuso. Ogni evento si registra nel ledger (diventa un movimento normale)
+   oppure si scarta. I file manomessi restano e vengono segnalati.
+10. **Archivio**: blocco, percorso del file, nessun dato che esce dal
+    dispositivo.
 
 ## Anteprima nel browser (solo interfaccia)
 
@@ -46,23 +45,35 @@ bun run --cwd apps/cifra-mobile dev:phone
 Apre `http://127.0.0.1:5180/dev-phone.html`: una cornice da 384 × 844 con
 l'app dentro (Vite la serve dal file `dev-phone.html`).
 
-In questa modalità `src/api.ts` usa `src/mock.ts`: vault finto, due eventi in
-coda e un file manomesso di esempio. Il banner in alto dice che i dati sono
-finti. La build di produzione elimina il mock: `dist/` non contiene la stringa
-"Anteprima browser" (verificato con `grep`).
+In questa modalità `src/api.ts` usa `src/mock.ts`: un registro in memoria con
+due conti, categorie, movimenti di esempio e un budget. Il banner in alto dice
+che i dati sono finti. La build di produzione elimina il mock.
 
 ## Comandi Tauri
 
 | Comando | Effetto |
 |---|---|
 | `vault_status` | esistenza, stato, percorso, chiave pubblica |
-| `create_vault(password)` | crea `.cifra` + chiave di cattura, restituisce la chiave di recupero |
-| `unlock_vault(password)` | apre l'archivio (Argon2id) |
+| `create_vault(password)` | crea `.cifra` + chiave di cattura, conti e categorie di base |
+| `unlock_vault(password)` | apre l'archivio (Argon2id) e completa i dati di base |
 | `lock_vault` | chiude il vault e azzera le chiavi |
-| `capture_public_key` | esadecimale della chiave pubblica |
-| `enqueue_event(input)` | evento cifrato in coda |
-| `pending_events` | eventi leggibili + file manomessi |
-| `ack_event(id)` | conferma dopo l'applicazione |
+| `ledger_accounts` | conti con il saldo di oggi |
+| `ledger_account_add(name, openingMinor)` | nuovo conto con saldo iniziale |
+| `ledger_account_rename(id, name)` | rinomina un conto |
+| `ledger_account_delete(id)` | elimina un conto senza movimenti |
+| `ledger_categories(from, to)` | categorie con il totale del periodo |
+| `ledger_category_add(name, kind)` | nuova categoria (`expense` o `income`) |
+| `ledger_category_delete(id)` | elimina una categoria |
+| `ledger_transactions(from, to, search, accountId)` | movimenti del periodo |
+| `ledger_transaction_add(input)` | registra un movimento |
+| `ledger_transaction_update(id, input)` | modifica un movimento |
+| `ledger_transaction_delete(id)` | elimina un movimento |
+| `ledger_summary(from, to)` | entrate, uscite, risparmio, totali per categoria |
+| `ledger_trend(months)` | entrate e uscite degli ultimi mesi |
+| `ledger_budgets(month)` | budget del mese con quanto è stato speso |
+| `ledger_budget_set(categoryId, month, amountMinor)` | imposta o toglie un budget |
+| `pending_events` | eventi della coda leggibili + file manomessi |
+| `ack_event(id)` | conferma o scarta un evento della coda |
 
 ## Build
 
@@ -73,7 +84,7 @@ radice: si compila con `cargo check --workspace` dalla radice, senza `cd`.
 # dalla radice del repository
 bun --cwd apps/cifra-mobile install
 cargo test -p cifra-mobile-core
-cargo check --workspace
+cargo check -p cifra-mobile
 bun --cwd apps/cifra-mobile run build
 ```
 
@@ -94,6 +105,16 @@ La firma usa il keystore fuori dal repository, collegato da
 
 ### iOS
 
-Solo macOS. Il progetto si genera con `bun x tauri ios init`; il target del
-widget va aggiunto in Xcode. La build con firma e upload gira su GitHub Actions
-con `.github/workflows/mobile-ios.yml`.
+Solo macOS. Il progetto si genera con `bun x tauri ios init`. La build con
+firma e upload gira su GitHub Actions con `.github/workflows/mobile-ios.yml`;
+il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
+`ipa-firmata` carica su TestFlight quando ci sono i secret Apple.
+
+## Limiti noti
+
+- Il widget iOS e la Share Extension non sono ancora target del progetto Xcode:
+  la coda rapida funziona, ma finora la scrive solo l'app.
+- Dettatura, OCR e import OFX/QIF/CAMT/MT940 non sono in questa versione: il
+  CSV è l'unico formato di importazione.
+- Investimenti, mutui, tasse e pianificazione restano nel desktop: sul telefono
+  ci sono i movimenti di tutti i giorni.

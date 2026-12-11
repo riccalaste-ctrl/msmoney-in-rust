@@ -4,6 +4,35 @@ Stato al 2026-12-10. Confronto tra `prompt master app mobile.txt` e l'app in
 `apps/cifra-mobile`, provata nel browser a 390 px e 320 px
 (`bun run --cwd apps/cifra-mobile dev:phone`).
 
+## Seconda iterazione (2026-12-11): app di uso quotidiano
+
+La prima versione era solo una coda di cattura: conti, preferiti, impostazioni
+e registro erano finti e nell'app vera le schermate rispondevano "funzione non
+ancora esposta". La seconda versione usa il ledger vero di `cifra-store`
+(partita doppia, stesso file `.cifra` del desktop).
+
+Coperto e persistente nel vault:
+
+| Area | Stato |
+|---|---|
+| Conti con saldo, saldo iniziale, rinomina, eliminazione | core Rust + schermata Conti |
+| Movimenti: uscita, entrata, giroconto, modifica, eliminazione | core Rust + registro per giorno e ricerca |
+| Categorie di spesa e di entrata con totali del mese | core Rust + schermata Categorie |
+| Budget mensile per categoria con spesa effettiva | core Rust + Panoramica e Categorie |
+| Riepilogo mese, risparmio, ripartizione per categoria | core Rust + schermata Bilancio |
+| Andamento entrate/uscite degli ultimi 6 mesi | core Rust + grafico a barre |
+| Import CSV con anteprima | schermata Importa; ogni riga diventa un movimento |
+| Coda rapida da widget: registra o scarta | core Rust + schermata Coda |
+| Blocco archivio, chiave di recupero | come prima |
+
+Non ancora coperto: widget e Share Extension come target nativi (la coda è
+pronta, ma finora la scrive solo l'app), dettatura on-device, OCR, import
+OFX/QIF/CAMT/MT940, riconciliazione con l'estratto conto, ricorrenze
+automatiche, investimenti e pianificazione (restano nel desktop).
+
+I test del core sono 25 (`cargo test -p cifra-mobile-core`); il frontend
+compila con `bun --cwd apps/cifra-mobile run build`.
+
 ## Coperto nell'interfaccia
 
 | Prompt master | Dove | Nota |
