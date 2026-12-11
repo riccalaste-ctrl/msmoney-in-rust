@@ -87,6 +87,26 @@ pub use tax_rules::{
     tax_rules_report, TaxRule, TaxRuleGroup, TaxRuleRow, TaxRulesReport, TAX_RULES, TAX_RULES_RULE,
     TAX_RULE_AREAS,
 };
+mod dti;
+pub use dti::{dti_report, DtiParams, DtiReport, DTI_DEFAULT_THRESHOLD_PCT, DTI_RULE, DTI_WATCH_PCT};
+mod payoff;
+pub use payoff::{
+    payoff_report, DebtInput, PayoffParams, PayoffPlan, PayoffReport, PAYOFF_MAX_MONTHS, PAYOFF_RULE,
+};
+mod rentbuy;
+pub use rentbuy::{
+    annuity_payment, rentbuy_report, RentBuyParams, RentBuyReport, RentBuyYear, RENTBUY_MAX_YEARS,
+    RENTBUY_RULE,
+};
+mod salary;
+pub use salary::{
+    employee_deduction, irpef_gross, salary_report, SalaryParams, SalaryReport, SALARY_MAX_MONTHS,
+    SALARY_MIN_MONTHS, SALARY_RULE,
+};
+mod growth;
+pub use growth::{
+    growth_report, GrowthParams, GrowthReport, GrowthYear, GROWTH_MAX_YEARS, GROWTH_RULE,
+};
 mod search;
 pub use chronology::{
     chronology_report, ChronologyDay, ChronologyEntityTotal, ChronologyQuery, ChronologyRecord,
