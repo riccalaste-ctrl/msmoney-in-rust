@@ -1,0 +1,245 @@
+//! Comandi Tauri. Nessuna logica duplicata: ogni comando chiama
+//! `cifra-mobile-core` e restituisce dati pronti per il webview.
+//!
+//! Il webview non riceve mai chiavi private: solo la chiave pubblica (che non
+//! è un segreto), gli eventi decifrati mentre il vault è aperto e i messaggi
+//! d'errore.
+
+use cifra_mobile_core::{CaptureEvent, CaptureSource, EventState, MobileVault};
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use std::sync::Mutex;
+use tauri::State;
+
+/// Stato dell'app: percorsi e vault aperto (o `None` se chiuso).
+pub struct AppState {
+    pub base: PathBuf,
+    pub shared: PathBuf,
+    pub vault: Mutex<Option<MobileVault>>,
+}
+
+impl AppState {
+    pub fn new(base: PathBuf, shared: PathBuf) -> Self {
+        Self {
+            base,
+            shared,
+            vault: Mutex::new(None),
+        }
+    }
+
+    fn vault_file(&self) -> PathBuf {
+        self.base.join("cifra.cifra")
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct VaultStatus {
+    pub exists: bool,
+    pub unlocked: bool,
+    pub path: String,
+    pub capture_public: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct QueueView {
+    pub events: Vec<EventView>,
+    pub issues: Vec<IssueView>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct EventView {
+    pub id: String,
+    pub amount_minor: i64,
+    pub currency: String,
+    pub merchant: Option<String>,
+    pub source: String,
+    pub state: String,
+    pub occurred_at: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct IssueView {
+    pub file: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CaptureInput {
+    /// Importo in unità minime; negativo per una uscita.
+    pub amount_minor: i64,
+    pub currency: String,
+    pub merchant: Option<String>,
+    /// `widget_quick`, `widget_favorite`, `text`, `voice`, `receipt`, `share`,
+    /// `import`, `watch`.
+    pub source: String,
+    /// Vero se l'utente ha già confermato la schermata di cattura.
+    pub final_now: bool,
+}
+
+fn parse_source(text: &str) -> Result<CaptureSource, String> {
+    let value = serde_json::Value::String(text.to_string());
+    serde_json::from_value(value).map_err(|_| format!("sorgente sconosciuta: {text}"))
+}
+
+fn source_name(source: CaptureSource) -> &'static str {
+    match source {
+        CaptureSource::WidgetQuick => "widget_quick",
+        CaptureSource::WidgetFavorite => "widget_favorite",
+        CaptureSource::Text => "text",
+        CaptureSource::Voice => "voice",
+        CaptureSource::Receipt => "receipt",
+        CaptureSource::Share => "share",
+        CaptureSource::Import => "import",
+        CaptureSource::Watch => "watch",
+    }
+}
+
+fn state_name(state: EventState) -> &'static str {
+    match state {
+        EventState::Provisional => "provisional",
+        EventState::Final => "final",
+    }
+}
+
+#[tauri::command]
+pub fn vault_exists(state: State<'_, AppState>) -> bool {
+    state.vault_file().exists()
+}
+
+#[tauri::command]
+pub fn vault_path(state: State<'_, AppState>) -> String {
+    state.vault_file().display().to_string()
+}
+
+/// Crea il vault e restituisce la chiave di recupero da mostrare all'utente.
+#[tauri::command]
+pub fn create_vault(state: State<'_, AppState>, password: String) -> Result<String, String> {
+    let path = state.vault_file();
+    let (vault, recovery) =
+        MobileVault::create(&path, &password).map_err(|error| error.to_string())?;
+    vault
+        .write_capture_public(&state.shared)
+        .map_err(|error| error.to_string())?;
+    *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
+    Ok(recovery)
+}
+
+#[tauri::command]
+pub fn unlock_vault(state: State<'_, AppState>, password: String) -> Result<(), String> {
+    let path = state.vault_file();
+    let vault = MobileVault::open(&path, &password).map_err(|error| error.to_string())?;
+    vault
+        .write_capture_public(&state.shared)
+        .map_err(|error| error.to_string())?;
+    *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn lock_vault(state: State<'_, AppState>) -> Result<(), String> {
+    let mut slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+    *slot = None;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn capture_public_key(state: State<'_, AppState>) -> Result<String, String> {
+    let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+    let vault = slot.as_ref().ok_or("vault chiuso")?;
+    let bytes = vault.capture_public().encode();
+    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+/// Mette in coda un evento cifrato con la chiave pubblica del vault aperto.
+#[tauri::command]
+pub fn enqueue_event(state: State<'_, AppState>, input: CaptureInput) -> Result<(), String> {
+    let source = parse_source(&input.source)?;
+    let mut event = CaptureEvent::new(input.amount_minor, input.currency, source)
+        .map_err(|error| error.to_string())?;
+    if let Some(merchant) = input.merchant {
+        event = event.with_merchant(merchant);
+    }
+    if input.final_now {
+        event.state = EventState::Final;
+    }
+    let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+    let vault = slot.as_ref().ok_or("vault chiuso")?;
+    cifra_mobile_core::queue::enqueue(&state.shared, &vault.capture_public(), &event)
+        .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+/// Eventi in coda, con i file che non si riescono a leggere (manomessi).
+#[tauri::command]
+pub fn pending_events(state: State<'_, AppState>) -> Result<QueueView, String> {
+    let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+    let vault = slot.as_ref().ok_or("vault chiuso")?;
+    let (events, issues) = vault
+        .pending(&state.shared)
+        .map_err(|error| error.to_string())?;
+    Ok(QueueView {
+        events: events
+            .into_iter()
+            .map(|queued| EventView {
+                id: queued.id,
+                amount_minor: queued.event.amount_minor,
+                currency: queued.event.currency,
+                merchant: queued.event.merchant,
+                source: source_name(queued.event.source).to_string(),
+                state: state_name(queued.event.state).to_string(),
+                occurred_at: queued.event.occurred_at.to_rfc3339(),
+            })
+            .collect(),
+        issues: issues
+            .into_iter()
+            .map(|issue| IssueView {
+                file: issue
+                    .path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+                reason: issue.reason,
+            })
+            .collect(),
+    })
+}
+
+/// Conferma un evento: va chiamato **dopo** che l'evento è stato applicato
+/// all'archivio. Il file sparisce solo ora.
+#[tauri::command]
+pub fn ack_event(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+    let vault = slot.as_ref().ok_or("vault chiuso")?;
+    vault
+        .ack_id(&state.shared, &id)
+        .map_err(|error| error.to_string())
+}
+
+/// Interpreta una frase con la grammatica locale del core (nessuna rete).
+#[tauri::command]
+pub fn parse_text(text: String) -> Result<cifra_mobile_core::ParsedCapture, String> {
+    cifra_mobile_core::grammar::parse_text_now(&text, "EUR").map_err(|error| error.to_string())
+}
+
+/// Stato del vault per la schermata iniziale.
+#[tauri::command]
+pub fn vault_status(state: State<'_, AppState>) -> Result<VaultStatus, String> {
+    let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+    let public = slot
+        .as_ref()
+        .map(|vault| hex(&vault.capture_public().encode()));
+    Ok(VaultStatus {
+        exists: state.vault_file().exists(),
+        unlocked: slot.is_some(),
+        path: state.vault_file().display().to_string(),
+        capture_public: public,
+    })
+}
+
+fn hex(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}

@@ -1,0 +1,32 @@
+package it.cifra.mobile
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.enableEdgeToEdge
+
+/**
+ * Attività principale.
+ *
+ * Non contiene chiavi: la UI parla con il core Rust tramite i comandi Tauri.
+ * I widget aprono questa attività con `cifra://capture?source=...`; la sorgente
+ * viene esposta alla pagina come parametro (nessun dato finanziario passa
+ * nell'intent).
+ */
+class MainActivity : TauriActivity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    enableEdgeToEdge()
+    super.onCreate(savedInstanceState)
+    handleCaptureIntent(intent)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    handleCaptureIntent(intent)
+  }
+
+  private fun handleCaptureIntent(intent: Intent?) {
+    val source = CaptureIntents.sourceFrom(intent) ?: return
+    CaptureIntents.pendingSource = source
+  }
+}

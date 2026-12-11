@@ -1,0 +1,151 @@
+//! Vault mobile: stesso formato `.cifra` e stesso portachiavi Argon2id del
+//! desktop, più la chiave privata di cattura conservata **dentro** l'archivio
+//! cifrato (metadato `capture_key_v2`).
+//!
+//! Il portachiavi è un file affiancato `<archivio>.keys`, come nella preview
+//! desktop: contiene solo la DEK avvolta, mai la password.
+
+use crate::capture::{CapturePublic, CaptureSecret};
+use crate::error::MobileError;
+use crate::queue;
+use crate::META_CAPTURE_KEY;
+use cifra_crypto::{Argon2Params, Keyring};
+use cifra_store::Store;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// Vault aperto: archivio cifrato più chiave di cattura in memoria.
+pub struct MobileVault {
+    store: Store,
+    capture: CaptureSecret,
+    path: PathBuf,
+}
+
+impl MobileVault {
+    /// Crea un archivio nuovo e restituisce la chiave di recupero da mostrare
+    /// all'utente (va salvata subito: senza di essa un cambio di firma o un
+    /// errore rendono l'archivio irrecuperabile).
+    pub fn create(
+        path: impl AsRef<Path>,
+        password: &str,
+    ) -> Result<(Self, String), MobileError> {
+        let path = path.as_ref().to_path_buf();
+        if path.exists() || keyring_path(&path).exists() {
+            return Err(MobileError::InvalidFormat("archivio già esistente"));
+        }
+        let (keyring, dek, recovery) = Keyring::create(
+            password,
+            &chrono::Utc::now().to_rfc3339(),
+            Argon2Params::default(),
+        )?;
+        if password.chars().count() < 8 {
+            return Err(MobileError::InvalidFormat("password troppo corta"));
+        }
+        let keyring_json = keyring.to_json()?;
+        fs::create_dir_all(path.parent().unwrap_or(Path::new(".")))?;
+        write_keyring(&path, keyring_json.as_bytes())?;
+
+        let mut store = Store::create(&path, dek)?;
+        let capture = CaptureSecret::generate()?;
+        store.meta_set(META_CAPTURE_KEY, &capture.encode())?;
+        store.save()?;
+        Ok((
+            Self {
+                store,
+                capture,
+                path,
+            },
+            recovery.to_human_string(),
+        ))
+    }
+
+    /// Apre l'archivio con la password. Se arriva dal desktop e manca la
+    /// chiave di cattura, la genera e la salva subito.
+    pub fn open(path: impl AsRef<Path>, password: &str) -> Result<Self, MobileError> {
+        let path = path.as_ref().to_path_buf();
+        let raw = fs::read(keyring_path(&path)).map_err(|_| {
+            MobileError::InvalidFormat("portachiavi non trovato accanto all'archivio")
+        })?;
+        let text = String::from_utf8(raw)
+            .map_err(|_| MobileError::InvalidFormat("portachiavi illeggibile"))?;
+        let keyring = Keyring::from_json(&text)?;
+        let dek = keyring.unlock_password(password)?;
+        let mut store = Store::open(&path, dek)?;
+        let capture = match store.meta_get(META_CAPTURE_KEY)? {
+            Some(encoded) => CaptureSecret::decode(&encoded)?,
+            None => {
+                let capture = CaptureSecret::generate()?;
+                store.meta_set(META_CAPTURE_KEY, &capture.encode())?;
+                store.save()?;
+                capture
+            }
+        };
+        Ok(Self {
+            store,
+            capture,
+            path,
+        })
+    }
+
+    /// Chiave pubblica da consegnare a widget ed estensioni.
+    pub fn capture_public(&self) -> CapturePublic {
+        self.capture.public()
+    }
+
+    /// Scrive `capture.pub` nella cartella condivisa e restituisce il percorso.
+    pub fn write_capture_public(&self, base: &Path) -> Result<PathBuf, MobileError> {
+        queue::write_public(base, &self.capture_public())
+    }
+
+    /// Legge la coda cifrata con la chiave privata del vault.
+    pub fn pending(
+        &self,
+        base: &Path,
+    ) -> Result<(Vec<queue::QueuedEvent>, Vec<queue::QueueIssue>), MobileError> {
+        queue::pending(base, &self.capture)
+    }
+
+    /// Conferma un evento dopo che è stato applicato all'archivio.
+    pub fn ack(&self, event: &queue::QueuedEvent) -> Result<(), MobileError> {
+        queue::ack(event)
+    }
+
+    /// Conferma un evento per identificativo.
+    pub fn ack_id(&self, base: &Path, id: &str) -> Result<(), MobileError> {
+        queue::ack_id(base, id)
+    }
+
+    pub fn store(&self) -> &Store {
+        &self.store
+    }
+
+    pub fn store_mut(&mut self) -> &mut Store {
+        &mut self.store
+    }
+
+    pub fn save(&mut self) -> Result<(), MobileError> {
+        self.store.save()?;
+        Ok(())
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+fn keyring_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_os_string();
+    name.push(".keys");
+    PathBuf::from(name)
+}
+
+fn write_keyring(path: &Path, bytes: &[u8]) -> Result<(), MobileError> {
+    let target = keyring_path(path);
+    let temporary = target.with_extension(format!("keys-tmp-{}", uuid::Uuid::now_v7().simple()));
+    fs::write(&temporary, bytes)?;
+    if let Err(error) = fs::rename(&temporary, &target) {
+        let _ = fs::remove_file(&temporary);
+        return Err(MobileError::Io(error));
+    }
+    Ok(())
+}

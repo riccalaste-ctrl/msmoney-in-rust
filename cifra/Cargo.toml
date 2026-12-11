@@ -12,6 +12,8 @@ members = [
     "crates/cifra-market",
     "crates/cifra-report",
     "crates/cifra-api",
+    "crates/cifra-mobile-core",
+    "apps/cifra-mobile/src-tauri",
     "xtask",
 ]
 # Il guscio Tauri ha il proprio workspace: la CI del core non deve compilare
@@ -38,6 +40,7 @@ cifra-import = { path = "crates/cifra-import" }
 cifra-market = { path = "crates/cifra-market" }
 cifra-report = { path = "crates/cifra-report" }
 cifra-api = { path = "crates/cifra-api" }
+cifra-mobile-core = { path = "crates/cifra-mobile-core" }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -61,6 +64,9 @@ sha1 = "0.10"
 rand_chacha = "0.3"
 rand_core = "0.6"
 specta = { version = "2.0.0-rc.28", features = ["derive"] }
+ml-kem = { version = "0.3", features = ["getrandom", "zeroize"] }
+x25519-dalek = { version = "2", features = ["static_secrets", "getrandom", "zeroize"] }
+hkdf = "0.12"
 proptest = "1"
 tempfile = "3"
 

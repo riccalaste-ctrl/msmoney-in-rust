@@ -1,0 +1,95 @@
+# Copertura del prompt master mobile
+
+Stato al 2026-12-10. Confronto tra `prompt master app mobile.txt` e l'app in
+`apps/cifra-mobile`, provata nel browser a 390 px e 320 px
+(`bun run --cwd apps/cifra-mobile dev:phone`).
+
+## Coperto nell'interfaccia
+
+| Prompt master | Dove | Nota |
+|---|---|---|
+| Vault, sblocco, chiave di recupero | schermata di accesso | password Argon2id nel core; chiave mostrata una volta |
+| Evento: importo, valuta, esercente, data, sorgente, stato | cattura rapida, testo, voce, scontrino, condivisione, import | il core crea l'evento con UUID v7 e stato provvisorio/definitivo |
+| Widget: solo pulsanti, nessun dato | impostazioni canali | interruttore "Widget con dati" bloccato su spento |
+| Tasto "+ Spesa" e preferiti | preferiti (uso a un tocco) | il preferito entra in coda come `widget_favorite` |
+| Voce con grammatica locale, conferma prima del salvataggio | schermata Voce | grammatica in Rust (`crates/cifra-mobile-core/src/grammar.rs`) con 8 test; in anteprima browser la stessa regola è in `src/grammar.ts` |
+| Testo naturale e "Incolla" | schermata Testo | `parse_text` del core; Incolla legge gli appunti |
+| Scontrino: importo, esercente, data, immagine non conservata | schermata Scontrino | OCR finto in anteprima; nessuna immagine salvata |
+| Condivisione dal sistema | schermata Condivisione | testo condiviso interpretato; estensioni native già presenti in `gen/` |
+| Importazione con anteprima, duplicati e righe sospette | schermata Importa | righe di esempio e CSV scelti dall'utente in anteprima |
+| Ricorrenze come voci "attese" | schermata Ricorrenze | voci di esempio; l'attesa entra in coda |
+| Più conti, mappa sorgente → conto, "Da assegnare" | schermata Conti | dati di anteprima |
+| Trasparenza: registro, interruttori per canale, svuota coda | schermata Altro | registro eventi e interruttori attivi |
+| Coda a sola scrittura, ack solo dopo l'applicazione | schermata Coda | file manomessi restano in coda |
+
+## Scoperto o solo parziale
+
+| Prompt master | Stato |
+|---|---|
+| Widget, tile, Share Extension reali che scrivono la coda | scaffold nativo in `gen/android` e `gen/ios`; scrittura dalla coda solo dall'app |
+| Dettatura on-device vera (M3) | pulsante disattivato fuori dall'anteprima |
+| OCR on-device (M5) | solo anteprima, nessun modello incluso |
+| Formati di import reali (OFX, QIF, CAMT.053, MT940, XLS/PDF) | solo CSV ed esempio; parser nel core non ancora fatto (M4) |
+| Deduplica e riconciliazione con l'estratto conto | flag duplicato in anteprima; motore non ancora nel core |
+| Rilevamento automatico delle ricorrenze | lista di esempio |
+| Conti, preferiti, impostazioni e registro persistenti nel vault | in anteprima sono in memoria; il core non ha ancora queste tabelle (M2) |
+| Orologio, App Intents, intent Android, notifiche/SMS (M7) | non iniziati |
+| Firma, SBOM, hash dei binari | comandi in `docs/mobile/costruire-artefatti.md`; non eseguiti qui (manca SDK/macOS) |
+
+## Chiusura: avvio del desktop e scansione dei residui
+
+Data: 2026-12-11.
+
+### Desktop avviato davvero
+
+Binario ricostruito da zero con `cargo build` in
+`apps/cifra-desktop/src-tauri` (esito 0, 52,9 MB, 11/12/2026 00:24).
+
+Primo tentativo: `thread 'main' panicked ... Failed to setup app: runtime error:
+failed to create webview: WebView2 error: WindowsError(Error { code:
+HRESULT(0x8007139F), message: "Il gruppo o la risorsa non si trova nello stato
+appropriato per eseguire l'operazione richiesta." })`. Causa: nella macchina era
+già aperta un'istanza di Cifra (processo 712) con la stessa cartella dati di
+WebView2. Non è un errore del codice: è un conflitto di profilo.
+
+Secondo tentativo con profilo WebView2 separato
+(`WEBVIEW2_USER_DATA_FOLDER` in una cartella temporanea):
+
+- processo nuovo creato (ID 5308, avvio 00:25:31);
+- `Responding = True`, `MainWindowTitle = Cifra`;
+- vivo e reattivo dopo 22 secondi, log di stdout/stderr vuoto (0 byte);
+- nessuna richiesta a un worker di servizio o a un file manifest: la finestra
+  carica solo `dist/index.html`, che contiene un `<script>` e un `<link>` di
+  stile;
+- istanza di prova chiusa a fine verifica; l'istanza 712 dell'utente non è stata
+  toccata.
+
+Non dimostrato: il contenuto visivo della finestra non è stato ispezionato
+da vicino (solo titolo e stato "Responding"); l'interazione con i comandi
+Rust del desktop non è stata provata in questa sessione.
+
+### Residui di app web installabile: nessuno
+
+- `find` su tutto il repo (senza `node_modules`) per file con nome di worker di
+  servizio, file manifest o worker di Workbox: nessun file.
+- `grep` su `apps/*/dist`, `apps/cifra-mobile/dev-phone.html` e
+  `apps/*/src-tauri` (escluso `target`) per le funzioni di registrazione del
+  worker, i plugin Vite dedicati, il prompt di installazione, l'API del
+  browser e il tag `<link rel="manifest">`: nessun risultato.
+- `package.json` e `bun.lock`: nessuna dipendenza di quel tipo.
+- `dist/index.html` del desktop: solo `<script>` e `<link>` di stile; nessun
+  tag manifest.
+- Falso positivo noto: in `apps/cifra-desktop/dist/assets/index-*.js` compaiono
+  le parole `serviceworker` e `sharedworker` dentro il codice di React DOM
+  (elenco dei tipi di `<script>`). Non è una registrazione di un worker.
+- Bundle desktop: in `src-tauri/target/release/bundle` c'è solo l'installer
+  NSIS; nessun asset web di servizio.
+
+## Comandi di verifica
+
+```bash
+cargo test -p cifra-mobile-core
+cargo check --workspace
+bun run --cwd apps/cifra-mobile build
+bun run --cwd apps/cifra-mobile dev:phone
+```

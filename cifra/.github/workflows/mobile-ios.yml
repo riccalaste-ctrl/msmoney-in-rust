@@ -1,0 +1,189 @@
+# Build iOS di Cifra Mobile su runner macOS.
+#
+# Si lancia a mano da Actions > "Mobile iOS" > "Run workflow".
+# Due job:
+#   - "ipa-non-firmata": nessun secret, produce un'IPA da firmare tu;
+#   - "ipa-firmata": richiede i secret Apple, produce l'IPA per TestFlight.
+#
+# Secret per il job firmato (Settings > Secrets and variables > Actions):
+#   APPLE_DEVELOPMENT_TEAM  Team ID di 10 caratteri
+#   APPLE_API_ISSUER        Issuer ID della chiave App Store Connect
+#   APPLE_API_KEY_ID        Key ID della chiave App Store Connect
+#   APPLE_API_KEY           contenuto del file .p8 (testo, con BEGIN/END)
+#   IOS_CERTIFICATE         (opzionale) certificato .p12 in base64
+#   IOS_CERTIFICATE_PASSWORD (opzionale) password del .p12
+#   IOS_MOBILE_PROVISION    (opzionale) profilo di provisioning in base64
+#
+# Nessun segreto sta nel repository: qui ci sono solo i nomi.
+
+name: Mobile iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      firmata:
+        description: "Esegui anche il job con la firma Apple (richiede i secret)"
+        type: boolean
+        default: false
+      upload:
+        description: "Carica l'IPA firmata su TestFlight"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  ipa-non-firmata:
+    name: IPA non firmata (la firmi tu)
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: cifra/apps/cifra-mobile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Toolchain Rust con target iOS
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cifra
+
+      - name: Dipendenze frontend
+        run: bun install --frozen-lockfile
+
+      - name: Frontend (tipi + build)
+        run: bun run build
+
+      - name: Progetto Xcode
+        run: bun x tauri ios init --ci
+
+      - name: Archivio senza firma
+        run: |
+          set -euo pipefail
+          PROJECT=$(find src-tauri/gen/apple -maxdepth 1 -name "*.xcodeproj" | head -n 1)
+          if [ -z "$PROJECT" ]; then
+            echo "Progetto Xcode non trovato in src-tauri/gen/apple" >&2
+            exit 1
+          fi
+          echo "Progetto: $PROJECT"
+          SCHEME=$(xcodebuild -project "$PROJECT" -list -json \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['project']['schemes'][0])")
+          echo "Scheme: $SCHEME"
+          xcodebuild -project "$PROJECT" -scheme "$SCHEME" \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build/derived \
+            -archivePath build/Cifra.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+
+      - name: Pacchetto IPA (senza firma)
+        run: |
+          set -euo pipefail
+          APP=$(find build/Cifra.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP" ]; then
+            echo "App non trovata nell'archivio" >&2
+            exit 1
+          fi
+          echo "App: $APP"
+          rm -rf build/Payload build/Cifra-non-firmata.ipa
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          (cd build && zip -qry Cifra-non-firmata.ipa Payload)
+          shasum -a 256 build/Cifra-non-firmata.ipa | tee ipa-non-firmata.sha256
+          ls -lh build/Cifra-non-firmata.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cifra-ipa-non-firmata
+          path: |
+            cifra/apps/cifra-mobile/build/Cifra-non-firmata.ipa
+            cifra/apps/cifra-mobile/ipa-non-firmata.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  ipa-firmata:
+    name: IPA firmata con Apple
+    if: ${{ inputs.firmata }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: cifra/apps/cifra-mobile
+    env:
+      APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_DEVELOPMENT_TEAM }}
+      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_KEY_PATH: ${{ runner.temp }}/AuthKey.p8
+      IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+      IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+      IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
+      CI: "true"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Toolchain Rust con target iOS
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: cifra
+
+      - name: Chiave API App Store Connect
+        run: |
+          if [ -z "${{ secrets.APPLE_API_KEY }}" ]; then
+            echo "Secret Apple mancanti: vedi l'intestazione del workflow." >&2
+            exit 1
+          fi
+          printf '%s' "${{ secrets.APPLE_API_KEY }}" > "${APPLE_API_KEY_PATH}"
+          chmod 600 "${APPLE_API_KEY_PATH}"
+
+      - name: Dipendenze frontend
+        run: bun install --frozen-lockfile
+
+      - name: Frontend (tipi + build)
+        run: bun run build
+
+      - name: Progetto Xcode
+        run: bun x tauri ios init --ci
+
+      - name: IPA per App Store Connect
+        run: bun x tauri ios build --export-method app-store-connect --ci
+
+      - name: Hash dell'IPA
+        run: |
+          find src-tauri/gen/apple/build -name "*.ipa" -print0 \
+            | xargs -0 shasum -a 256 | tee ipa.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cifra-ipa
+          path: |
+            cifra/apps/cifra-mobile/src-tauri/gen/apple/build/**/*.ipa
+            cifra/apps/cifra-mobile/ipa.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload su TestFlight
+        if: ${{ inputs.upload }}
+        run: |
+          IPA=$(find src-tauri/gen/apple/build -name "*.ipa" | head -n 1)
+          xcrun altool --upload-app --type ios --file "$IPA" \
+            --apiKey "${APPLE_API_KEY}" --apiIssuer "${APPLE_API_ISSUER}"

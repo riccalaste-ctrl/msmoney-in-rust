@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Permessi minimi: solo i comandi di Cifra Mobile, nessun plugin di sistema.","local":true,"windows":["main"],"permissions":["core:default"]}}

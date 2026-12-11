@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cifra Mobile · anteprima telefono</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        gap: 12px;
+        background: radial-gradient(circle at 50% 0%, #1c2a24, #0a0e0c 65%);
+        color: #a9b6ad;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        overflow: hidden;
+      }
+      .device {
+        width: 412px;
+        height: 872px;
+        padding: 14px;
+        border-radius: 56px;
+        background: #050807;
+        border: 1px solid #2a3530;
+        box-shadow:
+          0 0 0 2px #111a16,
+          0 40px 80px rgba(0, 0, 0, 0.55);
+        transform-origin: center;
+      }
+      iframe {
+        width: 384px;
+        height: 844px;
+        border: 0;
+        border-radius: 42px;
+        background: #101613;
+        display: block;
+      }
+      .caption {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        text-align: center;
+      }
+      .device {
+        transform: scale(var(--fit, 1));
+      }
+    </style>
+  </head>
+  <body>
+    <div class="device" id="device">
+      <iframe
+        src="/?anteprima=1"
+        title="Cifra Mobile a dimensione telefono"
+        width="384"
+        height="844"
+      ></iframe>
+    </div>
+    <p class="caption">Cifra Mobile · 384 × 844 · dati finti</p>
+    <script>
+      // Riduce la cornice solo se la finestra è più piccola del telefono.
+      function fit() {
+        const device = document.getElementById("device");
+        const scale = Math.min(1, (innerWidth - 32) / 412, (innerHeight - 72) / 872);
+        device.style.setProperty("--fit", String(Math.max(0.35, scale)));
+      }
+      addEventListener("resize", fit);
+      fit();
+    </script>
+  </body>
+</html>

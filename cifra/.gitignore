@@ -8,3 +8,19 @@ apps/cifra-desktop/playwright-report/
 *.tsbuildinfo
 *.log
 .cifra-dev/
+apps/cifra-mobile/dist/*
+!apps/cifra-mobile/dist/.gitkeep
+
+# Firma Android: il keystore vive fuori dal repository (vedi docs/mobile/costruire-artefatti.md).
+apps/cifra-mobile/src-tauri/gen/android/keystore.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
+# Artefatti e cache delle build mobili
+apps/cifra-mobile/src-tauri/gen/android/app/build/
+apps/cifra-mobile/src-tauri/gen/android/build/
+apps/cifra-mobile/src-tauri/gen/android/.gradle/
+apps/cifra-mobile/src-tauri/gen/android/local.properties
+apps/cifra-mobile/src-tauri/gen/apple/

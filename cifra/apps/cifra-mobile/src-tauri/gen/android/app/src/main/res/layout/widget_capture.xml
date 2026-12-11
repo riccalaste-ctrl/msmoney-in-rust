@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget di cattura: solo azioni. Nessun dato finanziario nel layout. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/widget_background"
+    android:orientation="horizontal"
+    android:padding="6dp">
+
+    <Button
+        android:id="@+id/widget_expense"
+        android:layout_width="0dp"
+        android:layout_height="44dp"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/widget_expense"
+        android:text="@string/widget_expense"
+        android:textAllCaps="false"
+        android:textColor="#F5F1E6"
+        android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/widget_voice"
+        android:layout_width="0dp"
+        android:layout_height="44dp"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/widget_voice"
+        android:text="@string/widget_voice"
+        android:textAllCaps="false"
+        android:textColor="#F5F1E6"
+        android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/widget_receipt"
+        android:layout_width="0dp"
+        android:layout_height="44dp"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/widget_receipt"
+        android:text="@string/widget_receipt"
+        android:textAllCaps="false"
+        android:textColor="#F5F1E6"
+        android:textSize="13sp" />
+</LinearLayout>

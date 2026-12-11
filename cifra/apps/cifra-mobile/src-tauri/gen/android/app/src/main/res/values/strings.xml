@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">"Cifra"</string>
+    <string name="main_activity_title">"Cifra"</string>
+    <string name="widget_label">"Cifra: cattura rapida"</string>
+    <string name="widget_description">"Registra una spesa in un tocco. I dati restano sul telefono."</string>
+    <string name="widget_expense">"+ Spesa"</string>
+    <string name="widget_voice">"Voce"</string>
+    <string name="widget_receipt">"Scontrino"</string>
+</resources>
