@@ -1025,15 +1025,221 @@ textarea::placeholder {
   color: #191b0c;
 }
 
-.tab.add .tab-mark {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
+.fab {
+  position: fixed;
+  right: 18px;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  z-index: 11;
+  width: 56px;
+  height: 56px;
+  min-height: 0;
+  padding: 0;
   border-radius: 50%;
-  background: var(--brand);
-  font-size: 20px;
+  font-size: 26px;
   font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- analisi ---------- */
+
+.segment.wrap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.assumptions {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+}
+
+.assumptions summary {
+  cursor: pointer;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.assumptions[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.metric-hero {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.metric-hero strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 38px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-hero span {
+  color: var(--ink-2);
+  font-size: 13px;
+  max-width: 240px;
+  line-height: 1.35;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.metric {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.metric span {
+  color: var(--ink-2);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.metric strong {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.fan {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.fan-area {
+  fill: rgba(201, 162, 39, 0.16);
+  stroke: rgba(201, 162, 39, 0.55);
+  stroke-width: 1;
+}
+
+.fan-median {
+  fill: none;
+  stroke: var(--brand-soft);
+  stroke-width: 2;
+}
+
+.fan-label {
+  fill: var(--ink-2);
+  font-size: 9px;
+}
+
+.bond-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bond-row {
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rung {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.rung .bar {
+  margin: 0;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.data th,
+.data td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.data th {
+  color: var(--ink-2);
+  font-weight: 500;
+  background: var(--panel-2);
+}
+
+.data tr:last-child td {
+  border-bottom: none;
+}
+
+h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 4px 0 0;
+}
+
+/* ---------- Liquid Glass (iOS, approssimazione CSS) ---------- */
+
+.ios .card {
+  background: rgba(28, 36, 31, 0.72);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.ios .tabs {
+  background: rgba(16, 22, 18, 0.62);
+  border-top-color: rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+}
+
+.ios .tab.on .tab-mark {
+  text-shadow: 0 0 14px rgba(228, 198, 98, 0.45);
+}
+
+.ios .fab {
+  background: rgba(201, 162, 39, 0.9);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.ios .segment,
+.ios .metric,
+.ios .stat {
+  background: rgba(30, 40, 34, 0.68);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 /* ---------- caricamento ---------- */

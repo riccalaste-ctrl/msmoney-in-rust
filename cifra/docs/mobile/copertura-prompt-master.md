@@ -54,6 +54,41 @@ L'app era usabile ma lenta e con difetti visibili. Modifiche:
 I test del core sono ora 28 (22 unitari + 6 di integrazione); il frontend
 compila con `bun --cwd apps/cifra-mobile run build`.
 
+## Quarta iterazione (2026-12-11): analisi, schede, Liquid Glass
+
+Le analisi del desktop che non richiedono l'archivio degli investimenti sono
+state collegate ai motori Rust esistenti e hanno una schermata propria.
+
+| Area | Stato |
+|---|---|
+| FIRE | `FireParams` + `monte_carlo_fire` di `cifra-plan`; probabilità, fasce p10/p50/p90, grafico, numero FIRE, prelievi, gap, età FIRE |
+| Monte Carlo | `monte_carlo` di `cifra-plan`; p10/p50/p90 in termini reali e probabilità sopra l'obiettivo |
+| Scala obbligazionaria | `analyze_bond_ladder` di `cifra-invest`; valore, cedole, duration, DV01, shock, scalini mancanti |
+| Mutuo | `amortize` di `cifra-plan`; rata, interessi totali, prime 12 rate e ultima |
+| Schede | Panoramica, Movimenti, Analisi, Conti, Altro; `+` flottante per il nuovo movimento |
+| Liquid Glass | classe `ios` sul `body`: barra, `+` e segmenti con `backdrop-filter`; card traslucide senza blur |
+| Dati alla disinstallazione | vault e coda in `app_data_dir`, niente Keychain, Android `allowBackup=false`: il sistema cancella tutto con l'app |
+
+I test del core sono 32 (26 unitari, di cui 4 sulle analisi, + 6 di
+integrazione). Prova nel browser a 390 px: FIRE con grafico, Monte Carlo,
+scala con un titolo (tabella e scalini), mutuo (13 righe), `+` flottante.
+
+### Ancora nel desktop
+
+Lotti e operazioni di investimento, plusvalenze e tasse, previdenza, scenari,
+linea della vita, decumulo, riconciliazione e report fiscali non hanno una
+schermata mobile. Il nucleo Rust c'è in parte, ma servono tabelle, form e test
+propri: non è una copia dell'interfaccia.
+
+### Sincronizzazione: non fatta
+
+Non c'è import/export dalla schermata, né QR, né sync Wi-Fi/internet. Il file
+`.cifra` è identico a quello del desktop e cifrato, quindi la base è pronta, ma
+mancano: scelta file (plugin dialog), condivisione (plugin share), server di
+pairing con QR e token, merge dei due archivi con risoluzione dei conflitti. Un
+QR che contenesse il database intero non entrerebbe nel codice (pochi KB): il QR
+può trasportare solo chiave e indirizzo, non i dati.
+
 ## Coperto nell'interfaccia
 
 | Prompt master | Dove | Nota |

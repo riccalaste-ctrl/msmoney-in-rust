@@ -5,6 +5,13 @@ import * as api from "./api";
 
 const app = document.getElementById("app")!;
 
+// WKWebView non espone i materiali nativi di iOS: la classe `.ios` attiva una
+// versione CSS traslucida (blur, bordi chiari) vicina a Liquid Glass.
+const isIOS =
+  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (isIOS) document.body.classList.add("ios");
+
 if (api.demoMode) {
   document.body.classList.add("demo-mode");
   const bar = document.createElement("p");
@@ -16,6 +23,7 @@ if (api.demoMode) {
 type Screen =
   | "home"
   | "register"
+  | "analytics"
   | "form"
   | "accounts"
   | "categories"
@@ -23,6 +31,18 @@ type Screen =
   | "more"
   | "queue"
   | "import";
+
+type AnalysisTool = "fire" | "montecarlo" | "bonds" | "mortgage";
+
+interface BondDraftRow {
+  name: string;
+  nominal: string;
+  price: string;
+  coupon: string;
+  frequency: string;
+  ytm: string;
+  maturity: string;
+}
 
 type FormKind = "expense" | "income" | "transfer" | "opening";
 
@@ -76,6 +96,13 @@ let renameId: string | null = null;
 let importText = "";
 let importRows: ImportRow[] = [];
 const scrollMemory = new Map<Screen, number>();
+
+let analysisTool: AnalysisTool = "fire";
+let fireResult: api.FireResult | null = null;
+let mcResult: api.MonteCarloResult | null = null;
+let bondResult: api.BondLadderResult | null = null;
+let mortgageResult: api.MortgageResult | null = null;
+let bondDraft: BondDraftRow[] = [];
 
 /* ---------- formattazione ---------- */
 
@@ -238,6 +265,14 @@ function succeed(text: string): void {
   message = { kind: "ok", text };
 }
 
+function setSubmitting(form: HTMLFormElement, label: string): void {
+  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (button) {
+    button.disabled = true;
+    button.textContent = label;
+  }
+}
+
 /* ---------- elementi comuni ---------- */
 
 function header(): string {
@@ -266,6 +301,7 @@ function navBar(): string {
   const items: { screen: Screen; label: string; mark: string }[] = [
     { screen: "home", label: "Panoramica", mark: "◈" },
     { screen: "register", label: "Movimenti", mark: "≡" },
+    { screen: "analytics", label: "Analisi", mark: "◔" },
     { screen: "accounts", label: "Conti", mark: "▦" },
     { screen: "more", label: "Altro", mark: "⋯" },
   ];
@@ -279,11 +315,12 @@ function navBar(): string {
       </button>`,
       )
       .join("")}
-    <button class="tab add" data-act="new" aria-label="Nuovo movimento">
-      <span class="tab-mark" aria-hidden="true">＋</span>
-      <span class="tab-label">Aggiungi</span>
-    </button>
   </nav>`;
+}
+
+function fab(): string {
+  if (!status?.unlocked || screen === "form") return "";
+  return `<button class="fab" data-act="new" aria-label="Nuovo movimento">＋</button>`;
 }
 
 /* ---------- accesso ---------- */
@@ -585,6 +622,26 @@ function draftFromTx(tx: api.Tx): Draft {
 
 function amountValue(value: string): string {
   return value.replace(/"/g, "&quot;");
+}
+
+/// Copia nel draft dei titoli i valori digitati prima di aggiungere o togliere
+/// una riga: senza questo, il ridisegno perderebbe i campi delle altre righe.
+function syncBondDraft(): void {
+  const rows = [...app.querySelectorAll<HTMLElement>("[data-bond-row]")];
+  if (rows.length === 0) return;
+  bondDraft = rows.map((row) => {
+    const get = (key: string): string =>
+      row.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-bond="${key}"]`)?.value ?? "";
+    return {
+      name: get("name"),
+      nominal: get("nominal"),
+      price: get("price"),
+      coupon: get("coupon"),
+      frequency: get("frequency"),
+      ytm: get("ytm"),
+      maturity: get("maturity"),
+    };
+  });
 }
 
 /// Copia nel draft i valori già digitati prima di ridisegnare il modulo.
@@ -1043,6 +1100,395 @@ function importScreen(): string {
     </section>`;
 }
 
+/* ---------- analisi e pianificazione ---------- */
+
+function inputMoney(minor: number): string {
+  return (Math.max(0, minor) / 100).toFixed(2).replace(".", ",");
+}
+
+function percentText(value: number, digits = 1): string {
+  return `${(value * 100).toLocaleString("it-IT", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })}%`;
+}
+
+function analysisTabs(): string {
+  const tools: { tool: AnalysisTool; label: string }[] = [
+    { tool: "fire", label: "FIRE" },
+    { tool: "montecarlo", label: "Monte Carlo" },
+    { tool: "bonds", label: "Obbligazioni" },
+    { tool: "mortgage", label: "Mutuo" },
+  ];
+  return `<div class="segment small wrap">
+    ${tools
+      .map(
+        (item) =>
+          `<button data-act="analysis-tool" data-tool="${item.tool}" class="${
+            analysisTool === item.tool ? "on" : ""
+          }">${item.label}</button>`,
+      )
+      .join("")}
+  </div>`;
+}
+
+function fanChart(paths: api.FirePath[]): string {
+  if (paths.length < 2) return "";
+  const max = Math.max(1, ...paths.map((point) => Math.max(point.p90_minor, point.median_minor)));
+  const width = 320;
+  const height = 150;
+  const pad = 8;
+  const x = (index: number): number =>
+    pad + (index * (width - pad * 2)) / Math.max(1, paths.length - 1);
+  const y = (value: number): number =>
+    height - pad - (Math.max(0, value) / max) * (height - pad * 2);
+  const upper = paths
+    .map((point, index) => `${index ? "L" : "M"}${x(index).toFixed(1)},${y(point.p90_minor).toFixed(1)}`)
+    .join(" ");
+  const lower = paths
+    .map((point, index) => `L${x(paths.length - 1 - index).toFixed(1)},${y(point.p10_minor).toFixed(1)}`)
+    .join(" ");
+  const median = paths
+    .map((point, index) => `${index ? "L" : "M"}${x(index).toFixed(1)},${y(point.median_minor).toFixed(1)}`)
+    .join(" ");
+  return `<svg class="fan" viewBox="0 0 ${width} ${height}" role="img" aria-label="Fascia p10-p90 del capitale nel tempo">
+    <path class="fan-area" d="${upper} ${lower} Z" />
+    <path class="fan-median" d="${median}" />
+    <text x="${pad}" y="${height - 1}" class="fan-label">${paths[0].age} anni</text>
+    <text x="${width - pad}" y="${height - 1}" class="fan-label" text-anchor="end">${
+      paths[paths.length - 1].age
+    } anni</text>
+  </svg>`;
+}
+
+function firePanel(): string {
+  const capital = Math.max(0, totalBalance());
+  const annualExpenses = Math.max(1200000, summary.expense_minor * 12);
+  const annualContribution = Math.max(0, (summary.income_minor - summary.expense_minor) * 12);
+  return `
+    <section class="card">
+      <h2>FIRE e Monte Carlo</h2>
+      <p class="muted">Quando il capitale può mantenere le spese? La probabilità è la quota di scenari che non esauriscono il capitale. Non è una previsione.</p>
+      <form data-form="fire">
+        <div class="row stack">
+          <label>Età oggi<input name="age" type="number" min="18" max="90" value="40" required /></label>
+          <label>Indipendenza<input name="independence" type="number" min="18" max="90" value="55" required /></label>
+          <label>Età finale<input name="final" type="number" min="19" max="100" value="85" required /></label>
+        </div>
+        <label>Capitale di oggi<input name="capital" inputmode="decimal" value="${inputMoney(capital)}" required /></label>
+        <div class="row stack">
+          <label>Versamento annuo<input name="contribution" inputmode="decimal" value="${inputMoney(annualContribution)}" /></label>
+          <label>Spesa annua<input name="expenses" inputmode="decimal" value="${inputMoney(annualExpenses)}" required /></label>
+        </div>
+        <div class="row stack">
+          <label>Pensione mensile<input name="pension" inputmode="decimal" value="0,00" /></label>
+          <label>Età pensione<input name="pension_age" type="number" min="0" max="100" value="67" /></label>
+        </div>
+        <details class="assumptions">
+          <summary>Ipotesi di rendimento, inflazione e tasse</summary>
+          <div class="row stack">
+            <label>Quota azioni %<input name="equity" inputmode="decimal" value="60" /></label>
+            <label>Rendimento azioni %<input name="equity_return" inputmode="decimal" value="7" /></label>
+            <label>Volatilità azioni %<input name="equity_vol" inputmode="decimal" value="15" /></label>
+          </div>
+          <div class="row stack">
+            <label>Rendimento obbligazioni %<input name="bond_return" inputmode="decimal" value="3" /></label>
+            <label>Volatilità obbligazioni %<input name="bond_vol" inputmode="decimal" value="5" /></label>
+            <label>Inflazione %<input name="inflation" inputmode="decimal" value="2" /></label>
+          </div>
+          <div class="row stack">
+            <label>Tasso prelievo %<input name="swr" inputmode="decimal" value="4" /></label>
+            <label>Buffer anni<input name="buffer" inputmode="decimal" value="2" /></label>
+            <label>Scenari<input name="scenarios" type="number" min="100" max="20000" value="2000" /></label>
+          </div>
+          <div class="row stack">
+            <label>Plusvalenza %<input name="cg_tax" inputmode="decimal" value="26" /></label>
+            <label>Tassa patrimonio %<input name="wealth_tax" inputmode="decimal" value="0,2" /></label>
+            <label>Commissione prelievo %<input name="fee" inputmode="decimal" value="0,2" /></label>
+          </div>
+          <div class="row stack">
+            <label>Tassa pensione %<input name="pension_tax" inputmode="decimal" value="26" /></label>
+            <label>Quota di carico %<input name="cost_basis" inputmode="decimal" value="70" /></label>
+            <label>Seme<input name="seed" type="number" min="0" value="42" /></label>
+          </div>
+        </details>
+        <button type="submit">Simula il piano</button>
+      </form>
+    </section>
+    ${fireResult ? fireResultView(fireResult) : ""}`;
+}
+
+function fireResultView(result: api.FireResult): string {
+  const last = result.paths[result.paths.length - 1];
+  const gap = result.funding_gap_minor;
+  return `
+    <section class="card">
+      <div class="title-row"><h2>Esito FIRE</h2><span class="badge">${result.scenarios} scenari</span></div>
+      <div class="metric-hero ${result.success_probability < 0.7 ? "neg" : "pos"}">
+        <strong>${Math.round(result.success_probability * 100)}%</strong>
+        <span>probabilità di mantenere il capitale fino a ${last ? last.age : "fine piano"} anni</span>
+      </div>
+      <p class="hint">Intervallo di confidenza 95%: ${percentText(result.success_ci95_low)} – ${percentText(result.success_ci95_high)}.</p>
+      ${fanChart(result.paths)}
+      <div class="grid2">
+        <div class="metric"><span>Capitale necessario (numero FIRE)</span><strong>${fmt(result.fire_number_minor)}</strong></div>
+        <div class="metric"><span>Capitale mediano a fine piano (oggi)</span><strong>${fmt(result.p50_final_minor)}</strong></div>
+        <div class="metric"><span>Prelievo mensile sostenibile</span><strong>${fmt(result.sustainable_monthly_withdrawal_minor)}</strong></div>
+        <div class="metric"><span>${gap > 0 ? "Manca" : "Avanza"}</span><strong class="${gap > 0 ? "neg" : "pos"}">${fmt(gap)}</strong></div>
+      </div>
+      <details class="assumptions">
+        <summary>Dettagli degli scenari</summary>
+        <div class="grid2">
+          <div class="metric"><span>Finale nominale p10 / p50 / p90</span><strong>${fmt(result.p10_final_nominal_minor)} · ${fmt(result.p50_final_nominal_minor)} · ${fmt(result.p90_final_nominal_minor)}</strong></div>
+          <div class="metric"><span>All'indipendenza (oggi) p10 / p50 / p90</span><strong>${fmt(result.p10_at_independence_minor)} · ${fmt(result.p50_at_independence_minor)} · ${fmt(result.p90_at_independence_minor)}</strong></div>
+          <div class="metric"><span>Capitale richiesto all'indipendenza</span><strong>${fmt(result.required_capital_at_independence_minor)}</strong></div>
+          <div class="metric"><span>Età mediana FIRE</span><strong>${result.median_fire_age ?? "—"}${result.median_fire_age ? " anni" : ""}</strong></div>
+          <div class="metric"><span>Anni mediani al numero FIRE</span><strong>${result.median_years_to_fire ?? "—"}</strong></div>
+          <div class="metric"><span>Età mediana di esaurimento</span><strong>${result.median_depletion_age ?? "—"}</strong></div>
+        </div>
+      </details>
+      <p class="hint">${esc(result.disclaimer)} · semi riproducibile ${result.seed}</p>
+    </section>`;
+}
+
+function monteCarloPanel(): string {
+  const capital = Math.max(0, totalBalance());
+  return `
+    <section class="card">
+      <h2>Monte Carlo</h2>
+      <p class="muted">Quanto può valere il capitale fra N anni con rendimento e volatilità scelti. La probabilità è la quota di scenari sopra l'obiettivo.</p>
+      <form data-form="montecarlo">
+        <div class="row stack">
+          <label>Capitale iniziale<input name="initial" inputmode="decimal" value="${inputMoney(capital)}" required /></label>
+          <label>Versamento mensile<input name="monthly" inputmode="decimal" value="300,00" /></label>
+        </div>
+        <div class="row stack">
+          <label>Anni<input name="years" type="number" min="1" max="60" value="20" required /></label>
+          <label>Obiettivo<input name="target" inputmode="decimal" value="${inputMoney(Math.max(50000000, capital * 2))}" required /></label>
+        </div>
+        <div class="row stack">
+          <label>Rendimento annuo %<input name="return" inputmode="decimal" value="6" /></label>
+          <label>Volatilità %<input name="vol" inputmode="decimal" value="15" /></label>
+          <label>Inflazione %<input name="inflation" inputmode="decimal" value="2" /></label>
+        </div>
+        <div class="row stack">
+          <label>Scenari<input name="scenarios" type="number" min="100" max="20000" value="2000" /></label>
+          <label>Seme<input name="seed" type="number" min="0" value="42" /></label>
+        </div>
+        <button type="submit">Simula</button>
+      </form>
+    </section>
+    ${mcResult ? mcResultView(mcResult) : ""}`;
+}
+
+function mcResultView(result: api.MonteCarloResult): string {
+  return `
+    <section class="card">
+      <div class="title-row"><h2>Esito Monte Carlo</h2><span class="badge">${result.scenarios} scenari</span></div>
+      <div class="metric-hero ${result.success_probability < 0.7 ? "neg" : "pos"}">
+        <strong>${Math.round(result.success_probability * 100)}%</strong>
+        <span>scenari sopra l'obiettivo</span>
+      </div>
+      <div class="grid2">
+        <div class="metric"><span>Pessimo (p10)</span><strong>${fmt(result.p10_minor)}</strong></div>
+        <div class="metric"><span>Mediano (p50)</span><strong>${fmt(result.p50_minor)}</strong></div>
+        <div class="metric"><span>Buono (p90)</span><strong>${fmt(result.p90_minor)}</strong></div>
+        <div class="metric"><span>Confidenza 95%</span><strong>${percentText(result.success_ci95_low)} – ${percentText(result.success_ci95_high)}</strong></div>
+      </div>
+      <p class="hint">${esc(result.disclaimer)} · seme ${result.seed}</p>
+    </section>`;
+}
+
+function defaultBondRow(): BondDraftRow {
+  const year = new Date().getFullYear() + 5;
+  return {
+    name: "BTP",
+    nominal: "10.000,00",
+    price: "98,00",
+    coupon: "3,50",
+    frequency: "2",
+    ytm: "3,20",
+    maturity: `${year}-12-31`,
+  };
+}
+
+function ensureBondDraft(): void {
+  if (bondDraft.length === 0) bondDraft = [defaultBondRow()];
+}
+
+function bondEditor(): string {
+  ensureBondDraft();
+  return bondDraft
+    .map(
+      (row, index) => `
+      <div class="bond-row" data-bond-row>
+        <label>Nome<input data-bond="name" value="${esc(row.name)}" maxlength="60" required /></label>
+        <div class="row stack">
+          <label>Nominale €<input data-bond="nominal" inputmode="decimal" value="${esc(row.nominal)}" required /></label>
+          <label>Prezzo /100<input data-bond="price" inputmode="decimal" value="${esc(row.price)}" required /></label>
+        </div>
+        <div class="row stack">
+          <label>Cedola %<input data-bond="coupon" inputmode="decimal" value="${esc(row.coupon)}" /></label>
+          <label>Rendimento %<input data-bond="ytm" inputmode="decimal" value="${esc(row.ytm)}" /></label>
+        </div>
+        <div class="row stack">
+          <label>Scadenza<input data-bond="maturity" type="date" value="${esc(row.maturity)}" required /></label>
+          <label>Cedole/anno
+            <select data-bond="frequency">
+              ${[0, 1, 2, 4, 12]
+                .map((value) => `<option value="${value}" ${row.frequency === String(value) ? "selected" : ""}>${value === 0 ? "Zero" : value}</option>`)
+                .join("")}
+            </select>
+          </label>
+        </div>
+        ${bondDraft.length > 1 ? `<button type="button" class="link danger-text" data-act="bond-remove" data-index="${index}">Rimuovi titolo</button>` : ""}
+      </div>`,
+    )
+    .join("");
+}
+
+function bondsPanel(): string {
+  return `
+    <section class="card">
+      <h2>Scala obbligazionaria</h2>
+      <p class="muted">Inserisci i titoli che possiedi: scadenza, nominale, prezzo di carico, cedola e rendimento. L'analisi mostra valore, durata, cedole e scalini mancanti. Valori al lordo delle imposte.</p>
+      <form data-form="bonds">
+        <div class="row stack">
+          <label>Data di oggi<input type="date" name="settlement" value="${todayIso()}" required /></label>
+          <label>Shock tassi (punti base)<input name="shock" type="number" min="0" max="10000" value="100" /></label>
+        </div>
+        <div class="bond-editor">${bondEditor()}</div>
+        <button type="button" class="ghost" data-act="bond-add">＋ Aggiungi titolo</button>
+        <button type="submit">Analizza la scala</button>
+      </form>
+    </section>
+    ${bondResult ? bondResultView(bondResult) : ""}`;
+}
+
+function bondResultView(result: api.BondLadderResult): string {
+  const maxRung = Math.max(1, ...result.rungs.map((rung) => rung.nominal_minor));
+  return `
+    <section class="card">
+      <div class="title-row"><h2>Esito scala</h2><span class="badge">${result.rows.length} titoli</span></div>
+      <div class="grid2">
+        <div class="metric"><span>Nominale</span><strong>${fmt(result.nominal_total_minor)}</strong></div>
+        <div class="metric"><span>Valore di mercato</span><strong>${fmt(result.market_total_minor)}</strong></div>
+        <div class="metric"><span>Cedole annue</span><strong>${fmt(result.forward_coupon_minor)}</strong></div>
+        <div class="metric"><span>Duration modificata</span><strong>${result.weighted_modified_duration.toFixed(2)}</strong></div>
+        <div class="metric"><span>DV01 (1 pb)</span><strong>${fmt(result.dv01_minor)}</strong></div>
+        <div class="metric"><span>Dopo shock ${result.shock_bp} pb</span><strong>${fmt(result.rows.reduce((sum, row) => sum + row.market_value_after_shock_minor, 0))}</strong></div>
+      </div>
+      <h3>Scalini per anno</h3>
+      ${result.rungs
+        .map(
+          (rung) => `<div class="rung">
+            <span>${rung.year}</span>
+            <div class="bar"><i style="width:${Math.round((rung.nominal_minor / maxRung) * 100)}%"></i></div>
+            <span class="meta">${fmt(rung.nominal_minor)}</span>
+          </div>`,
+        )
+        .join("")}
+      ${result.missing_years.length ? `<p class="hint">Anni senza scadenza: ${result.missing_years.join(", ")}.</p>` : ""}
+      ${result.warnings.map((warning) => `<p class="notice err">${esc(warning)}</p>`).join("")}
+    </section>
+    <section class="card">
+      <h2>Titoli</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Titolo</th><th>Scadenza</th><th>Nominale</th><th>Mercato</th><th>P&amp;L</th><th>Durata</th></tr></thead>
+          <tbody>
+            ${result.rows
+              .map(
+                (row) => `<tr>
+                  <td>${esc(row.name)}</td>
+                  <td>${esc(row.maturity)}</td>
+                  <td>${fmt(row.nominal_minor)}</td>
+                  <td>${fmt(row.market_value_minor)}</td>
+                  <td class="${row.pnl_minor < 0 ? "neg" : "pos"}">${row.pnl_minor < 0 ? "−" : "+"}${fmt(row.pnl_minor)}</td>
+                  <td>${row.modified_duration.toFixed(2)}</td>
+                </tr>`,
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">${esc(result.disclaimer)}</p>
+    </section>`;
+}
+
+function mortgagePanel(): string {
+  return `
+    <section class="card">
+      <h2>Mutuo</h2>
+      <p class="muted">Rata costante alla francese, interessi totali e piano di ammortamento.</p>
+      <form data-form="mortgage">
+        <label>Capitale finanziato<input name="principal" inputmode="decimal" value="150.000,00" required /></label>
+        <div class="row stack">
+          <label>Tasso annuo %<input name="rate" inputmode="decimal" value="3,5" required /></label>
+          <label>Durata anni<input name="years" type="number" min="1" max="50" value="20" required /></label>
+        </div>
+        <label>Prima rata<input name="start" type="date" value="${todayIso()}" required /></label>
+        <button type="submit">Calcola</button>
+      </form>
+    </section>
+    ${mortgageResult ? mortgageResultView(mortgageResult) : ""}`;
+}
+
+function mortgageResultView(result: api.MortgageResult): string {
+  const shown = result.rows.slice(0, 12);
+  const last = result.rows[result.rows.length - 1];
+  return `
+    <section class="card">
+      <div class="title-row"><h2>Rata e interessi</h2><span class="badge">${result.months} mesi</span></div>
+      <div class="metric-hero"><strong>${fmt(result.payment_minor)}</strong><span>rata mensile</span></div>
+      <div class="grid2">
+        <div class="metric"><span>Interessi totali</span><strong class="neg">${fmt(result.total_interest_minor)}</strong></div>
+        <div class="metric"><span>Totale pagato</span><strong>${fmt(result.total_paid_minor)}</strong></div>
+      </div>
+      <h3>Prime 12 rate</h3>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>#</th><th>Data</th><th>Rata</th><th>Interessi</th><th>Residuo</th></tr></thead>
+          <tbody>
+            ${shown
+              .map(
+                (row) => `<tr><td>${row.index}</td><td>${esc(row.due_on)}</td><td>${fmt(row.payment_minor)}</td><td>${fmt(row.interest_minor)}</td><td>${fmt(row.balance_minor)}</td></tr>`,
+              )
+              .join("")}
+            ${result.rows.length > 12 && last ? `<tr><td>${last.index}</td><td>${esc(last.due_on)}</td><td>${fmt(last.payment_minor)}</td><td>${fmt(last.interest_minor)}</td><td>${fmt(last.balance_minor)}</td></tr>` : ""}
+          </tbody>
+        </table>
+      </div>
+    </section>`;
+}
+
+function analyticsScreen(): string {
+  const panel =
+    analysisTool === "fire"
+      ? firePanel()
+      : analysisTool === "montecarlo"
+        ? monteCarloPanel()
+        : analysisTool === "bonds"
+          ? bondsPanel()
+          : mortgagePanel();
+  return `
+    <section class="card">
+      <h1>Analisi</h1>
+      <p class="muted">Gli stessi motori del desktop, calcolati sul telefono. Numeri, non consigli.</p>
+      ${analysisTabs()}
+    </section>
+    ${panel}
+    <section class="card">
+      <h2>Altre analisi</h2>
+      <button class="menu-row" data-act="nav" data-screen="reports">
+        <span class="grow"><strong>Bilancio</strong><span class="meta">Entrate, uscite e ripartizione del mese</span></span><span class="chev">›</span>
+      </button>
+      <button class="menu-row" data-act="nav" data-screen="categories">
+        <span class="grow"><strong>Budget</strong><span class="meta">Limiti mensili per categoria</span></span><span class="chev">›</span>
+      </button>
+    </section>`;
+}
+
 /* ---------- rendering ---------- */
 
 function skeletonScreen(): string {
@@ -1063,6 +1509,8 @@ function screenBody(): string {
       return formScreen();
     case "register":
       return registerScreen();
+    case "analytics":
+      return analyticsScreen();
     case "accounts":
       return accountsScreen();
     case "categories":
@@ -1105,6 +1553,7 @@ function render(): void {
         <div id="flash">${messageHtml()}</div>
         <div id="view">${screenBody()}</div>
       </main>
+      ${fab()}
       ${navBar()}
     </div>`;
 }
@@ -1228,6 +1677,30 @@ app.addEventListener("click", (event) => {
   if (act === "more-tx") {
     visible += 80;
     refreshRegisterBody();
+    return;
+  }
+
+  if (act === "analysis-tool") {
+    const tool = target.dataset.tool as AnalysisTool | undefined;
+    if (tool) {
+      analysisTool = tool;
+      renderView();
+    }
+    return;
+  }
+
+  if (act === "bond-add") {
+    syncBondDraft();
+    if (bondDraft.length < 10) bondDraft.push(defaultBondRow());
+    renderView();
+    return;
+  }
+
+  if (act === "bond-remove") {
+    syncBondDraft();
+    const index = Number(target.dataset.index ?? -1);
+    if (index >= 0 && bondDraft.length > 1) bondDraft.splice(index, 1);
+    renderView();
     return;
   }
 
@@ -1485,6 +1958,102 @@ app.addEventListener("submit", (event) => {
       await api.categoryAdd(name, catKind);
       await loadMonth();
       succeed("Categoria aggiunta.");
+    });
+    return;
+  }
+
+  if (kind === "fire") {
+    const value = (name: string): number => parseAmount(String(data.get(name) ?? ""));
+    const input: api.FireInput = {
+      current_age: Math.round(value("age")),
+      independence_age: Math.round(value("independence")),
+      final_age: Math.round(value("final")),
+      initial_minor: Math.round(value("capital") * 100),
+      annual_contribution_minor: Math.round(value("contribution") * 100),
+      annual_expenses_minor: Math.round(value("expenses") * 100),
+      pension_monthly_minor: Math.round(value("pension") * 100),
+      pension_age: Math.round(value("pension_age")),
+      buffer_years: value("buffer"),
+      equity_share: value("equity") / 100,
+      cost_basis_share: value("cost_basis") / 100,
+      capital_gain_tax: value("cg_tax") / 100,
+      annual_wealth_tax: value("wealth_tax") / 100,
+      withdrawal_fee: value("fee") / 100,
+      pension_tax: value("pension_tax") / 100,
+      inflation: value("inflation") / 100,
+      expected_equity_return: value("equity_return") / 100,
+      equity_volatility: value("equity_vol") / 100,
+      expected_bond_return: value("bond_return") / 100,
+      bond_volatility: value("bond_vol") / 100,
+      withdrawal_rate: value("swr") / 100,
+      scenarios: Math.round(value("scenarios")),
+      seed: Math.round(value("seed")),
+    };
+    setSubmitting(form, "Simulazione…");
+    void run(async () => {
+      fireResult = await api.analyticsFire(input);
+      succeed("Simulazione FIRE calcolata.");
+    });
+    return;
+  }
+
+  if (kind === "montecarlo") {
+    const value = (name: string): number => parseAmount(String(data.get(name) ?? ""));
+    const input: api.MonteCarloInput = {
+      initial_minor: Math.round(value("initial") * 100),
+      monthly_contribution_minor: Math.round(value("monthly") * 100),
+      years: Math.max(1, Math.round(value("years"))),
+      expected_return: value("return") / 100,
+      volatility: value("vol") / 100,
+      inflation: value("inflation") / 100,
+      target_minor: Math.round(value("target") * 100),
+      scenarios: Math.round(value("scenarios")),
+      seed: Math.round(value("seed")),
+    };
+    setSubmitting(form, "Simulazione…");
+    void run(async () => {
+      mcResult = await api.analyticsMonteCarlo(input);
+      succeed("Monte Carlo calcolato.");
+    });
+    return;
+  }
+
+  if (kind === "bonds") {
+    syncBondDraft();
+    const positions: api.BondInput[] = bondDraft.map((row) => ({
+      name: row.name.trim() || "Titolo",
+      isin: null,
+      nominal_minor: Math.round(parseAmount(row.nominal) * 100),
+      purchase_price_per_100: parseAmount(row.price),
+      coupon_rate: parseAmount(row.coupon) / 100,
+      frequency: Number(row.frequency),
+      ytm: parseAmount(row.ytm) / 100,
+      maturity: row.maturity,
+    }));
+    const input: api.BondLadderInput = {
+      settlement: String(data.get("settlement") ?? todayIso()),
+      positions,
+      shock_bp: Math.max(0, Math.round(parseAmount(String(data.get("shock") ?? "100")))),
+    };
+    setSubmitting(form, "Analisi…");
+    void run(async () => {
+      bondResult = await api.analyticsBondLadder(input);
+      succeed("Scala obbligazionaria analizzata.");
+    });
+    return;
+  }
+
+  if (kind === "mortgage") {
+    const input: api.MortgageInput = {
+      principal_minor: Math.round(parseAmount(String(data.get("principal") ?? "")) * 100),
+      annual_rate: parseAmount(String(data.get("rate") ?? "")) / 100,
+      months: Math.max(1, Math.round(parseAmount(String(data.get("years") ?? "20")) * 12)),
+      start: String(data.get("start") ?? todayIso()),
+    };
+    setSubmitting(form, "Calcolo…");
+    void run(async () => {
+      mortgageResult = await api.analyticsMortgage(input);
+      succeed("Mutuo calcolato.");
     });
     return;
   }

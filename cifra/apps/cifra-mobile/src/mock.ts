@@ -532,6 +532,194 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return undefined as T;
     }
 
+    case "analytics_fire": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const current = Number(i.current_age ?? 40);
+      const independence = Number(i.independence_age ?? 55);
+      const final = Number(i.final_age ?? 85);
+      const initial = Number(i.initial_minor ?? 0) / 100;
+      const contribution = Number(i.annual_contribution_minor ?? 0) / 100;
+      const expenses = Number(i.annual_expenses_minor ?? 0) / 100;
+      const swr = Number(i.withdrawal_rate ?? 0.04);
+      const equity = Number(i.equity_share ?? 0.6);
+      const expected =
+        equity * Number(i.expected_equity_return ?? 0.07) +
+        (1 - equity) * Number(i.expected_bond_return ?? 0.03);
+      const inflation = Number(i.inflation ?? 0.02);
+      const fireNumber = expenses / swr;
+      const paths = [];
+      let value = initial;
+      for (let age = current; age <= final; age += 1) {
+        const year = age - current;
+        const nominal = initial * Math.pow(1 + expected, year) +
+          contribution * (Math.pow(1 + expected, year) - 1) / Math.max(expected, 0.0001);
+        const real = nominal / Math.pow(1 + inflation, year);
+        paths.push({
+          age,
+          median_minor: Math.round(real * 100),
+          p10_minor: Math.round(real * 0.55 * 100),
+          p90_minor: Math.round(real * 1.55 * 100),
+          survival: Math.max(0.4, Math.min(0.99, real / Math.max(fireNumber, 1))),
+        });
+        value = real;
+      }
+      const success = Math.max(0.05, Math.min(0.95, value / Math.max(fireNumber, 1)));
+      const years = Math.max(1, final - current);
+      return {
+        success_probability: success,
+        success_ci95_low: Math.max(0, success - 0.04),
+        success_ci95_high: Math.min(1, success + 0.04),
+        fire_number_minor: Math.round(fireNumber * 100),
+        fire_reached_probability: Math.min(1, success + 0.1),
+        p10_final_nominal_minor: paths[paths.length - 1].p10_minor,
+        p50_final_nominal_minor: paths[paths.length - 1].median_minor,
+        p90_final_nominal_minor: paths[paths.length - 1].p90_minor,
+        p10_final_minor: paths[paths.length - 1].p10_minor,
+        p50_final_minor: paths[paths.length - 1].median_minor,
+        p90_final_minor: paths[paths.length - 1].p90_minor,
+        p10_at_independence_minor: Math.round(initial * 0.8 * 100),
+        p50_at_independence_minor: Math.round(initial * 1.2 * 100),
+        p90_at_independence_minor: Math.round(initial * 1.7 * 100),
+        fire_number_at_independence_minor: Math.round(fireNumber * 1.2 * 100),
+        sustainable_monthly_withdrawal_minor: Math.round((value * swr / 12) * 100),
+        required_capital_at_independence_minor: Math.round(fireNumber * 100),
+        funding_gap_minor: Math.round((fireNumber - value) * 100),
+        median_years_to_fire: Math.round(years / 2),
+        median_fire_age: independence,
+        median_depletion_age: null,
+        years_to_independence: Math.max(0, independence - current),
+        paths,
+        scenarios: Number(i.scenarios ?? 2000),
+        seed: Number(i.seed ?? 42),
+        disclaimer: "Anteprima: valori indicativi, non il motore Rust.",
+      } as T;
+    }
+
+    case "analytics_montecarlo": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const initial = Number(i.initial_minor ?? 0) / 100;
+      const monthly = Number(i.monthly_contribution_minor ?? 0) / 100;
+      const years = Number(i.years ?? 20);
+      const rate = Number(i.expected_return ?? 0.06);
+      const vol = Number(i.volatility ?? 0.15);
+      const target = Number(i.target_minor ?? 0) / 100;
+      const gross = initial * Math.pow(1 + rate, years) +
+        monthly * 12 * (Math.pow(1 + rate, years) - 1) / Math.max(rate, 0.0001);
+      const spread = gross * vol * Math.sqrt(years) * 0.5;
+      return {
+        p10_minor: Math.round(Math.max(0, gross - spread) * 100),
+        p50_minor: Math.round(gross * 100),
+        p90_minor: Math.round((gross + spread) * 100),
+        success_probability: Math.min(0.98, Math.max(0.02, gross / Math.max(target, 1))),
+        success_ci95_low: Math.min(0.95, Math.max(0, gross / Math.max(target, 1) - 0.04)),
+        success_ci95_high: Math.min(1, gross / Math.max(target, 1) + 0.04),
+        scenarios: Number(i.scenarios ?? 2000),
+        seed: Number(i.seed ?? 42),
+        disclaimer: "Anteprima: valori indicativi, non il motore Rust.",
+      } as T;
+    }
+
+    case "analytics_bond_ladder": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const positions = (i.positions ?? []) as Record<string, unknown>[];
+      const rows = positions.map((p) => {
+        const nominal = Number(p.nominal_minor ?? 0) / 100;
+        const price = Number(p.purchase_price_per_100 ?? 100);
+        const ytm = Number(p.ytm ?? 0.03);
+        const maturity = String(p.maturity ?? iso(now));
+        const yearsLeft = Math.max(0, (new Date(maturity).getTime() - now.getTime()) / (365.25 * 86_400_000));
+        const coupon = Number(p.coupon_rate ?? 0.03);
+        const market = nominal * (price / 100) * (1 + (coupon - ytm) * yearsLeft);
+        const book = nominal * (price / 100);
+        return {
+          name: String(p.name ?? "Titolo"),
+          isin: (p.isin as string | null) ?? null,
+          maturity,
+          nominal_minor: Math.round(nominal * 100),
+          book_value_minor: Math.round(book * 100),
+          market_value_minor: Math.round(market * 100),
+          clean_market_value_minor: Math.round(market * 100),
+          accrued_interest_minor: 0,
+          market_value_after_shock_minor: Math.round(market * 0.99 * 100),
+          pnl_minor: Math.round((market - book) * 100),
+          pnl_percent: book > 0 ? (market - book) / book : 0,
+          macaulay_duration: yearsLeft,
+          modified_duration: yearsLeft / (1 + ytm),
+        };
+      });
+      const nominal = rows.reduce((sum, row) => sum + row.nominal_minor, 0);
+      const book = rows.reduce((sum, row) => sum + row.book_value_minor, 0);
+      const market = rows.reduce((sum, row) => sum + row.market_value_minor, 0);
+      const rungs = [...new Set(rows.map((row) => Number(row.maturity.slice(0, 4))))]
+        .sort((a, b) => a - b)
+        .map((year) => {
+          const inYear = rows.filter((row) => row.maturity.startsWith(String(year)));
+          const rungNominal = inYear.reduce((sum, row) => sum + row.nominal_minor, 0);
+          return {
+            year,
+            positions: inYear.length,
+            nominal_minor: rungNominal,
+            market_value_minor: inYear.reduce((sum, row) => sum + row.market_value_minor, 0),
+            nominal_share: nominal > 0 ? rungNominal / nominal : 0,
+          };
+        });
+      return {
+        rows,
+        nominal_total_minor: nominal,
+        book_total_minor: book,
+        market_total_minor: market,
+        monthly_coupon_minor: Math.round(market * 0.03 / 12),
+        forward_coupon_minor: Math.round(market * 0.03),
+        weighted_duration: rows.reduce((sum, row) => sum + row.macaulay_duration, 0) / Math.max(1, rows.length),
+        weighted_modified_duration: rows.reduce((sum, row) => sum + row.modified_duration, 0) / Math.max(1, rows.length),
+        dv01_minor: Math.round(market * 0.0001 * 8),
+        rungs,
+        missing_years: [],
+        warnings: [],
+        shock_bp: Number(i.shock_bp ?? 100),
+        disclaimer: "Anteprima: valori indicativi, non il motore Rust.",
+      } as T;
+    }
+
+    case "analytics_mortgage": {
+      const i = (arg<Record<string, unknown>>(args, "input") ?? {}) as Record<string, unknown>;
+      const principal = Number(i.principal_minor ?? 0) / 100;
+      const annual = Number(i.annual_rate ?? 0.03);
+      const months = Number(i.months ?? 240);
+      const monthlyRate = annual / 12;
+      const payment = monthlyRate > 0
+        ? principal * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months))
+        : principal / months;
+      let balance = principal;
+      const rows = [];
+      for (let index = 1; index <= months; index += 1) {
+        const interest = balance * monthlyRate;
+        let principalPart = payment - interest;
+        let paid = payment;
+        if (index === months) {
+          principalPart = balance;
+          paid = balance + interest;
+        }
+        balance = Math.max(0, balance - principalPart);
+        const due = new Date(now.getFullYear(), now.getMonth() + index - 1, 1);
+        rows.push({
+          index,
+          due_on: iso(due),
+          payment_minor: Math.round(paid * 100),
+          interest_minor: Math.round(interest * 100),
+          principal_minor: Math.round(principalPart * 100),
+          balance_minor: Math.round(balance * 100),
+        });
+      }
+      return {
+        payment_minor: Math.round(payment * 100),
+        total_interest_minor: rows.reduce((sum, row) => sum + row.interest_minor, 0),
+        total_paid_minor: rows.reduce((sum, row) => sum + row.payment_minor, 0),
+        months,
+        rows,
+      } as T;
+    }
+
     default:
       throw new Error(`Comando non disponibile in anteprima: ${command}`);
   }

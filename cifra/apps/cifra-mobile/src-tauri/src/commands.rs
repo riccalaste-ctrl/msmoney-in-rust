@@ -6,6 +6,10 @@
 //! d'errore.
 
 use chrono::NaiveDate;
+use cifra_mobile_core::analytics::{
+    self, BondLadderInput, BondLadderResult, FireInput, FireResult, MonteCarloInput,
+    MonteCarloResult, MortgageInput, MortgageResult,
+};
 use cifra_mobile_core::ledger::{
     self, AccountView, BudgetView, CategoryView, MonthView, SummaryView, TransactionInput,
     TransactionView, TrendPoint,
@@ -470,6 +474,28 @@ pub fn ledger_budget_set(
         ledger::set_budget(vault.store_mut(), &category_id, &month, amount_minor)
             .map_err(|error| error.to_string())
     })
+}
+
+/* ---------- analisi e pianificazione (stessi motori del desktop) ---------- */
+
+#[tauri::command]
+pub fn analytics_fire(input: FireInput) -> Result<FireResult, String> {
+    analytics::fire(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_montecarlo(input: MonteCarloInput) -> Result<MonteCarloResult, String> {
+    analytics::montecarlo(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_bond_ladder(input: BondLadderInput) -> Result<BondLadderResult, String> {
+    analytics::bond_ladder(&input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn analytics_mortgage(input: MortgageInput) -> Result<MortgageResult, String> {
+    analytics::mortgage(&input).map_err(|error| error.to_string())
 }
 
 fn hex(bytes: &[u8]) -> String {

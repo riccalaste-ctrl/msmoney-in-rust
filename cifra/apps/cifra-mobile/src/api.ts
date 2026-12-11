@@ -198,3 +198,190 @@ export function trend(months: number): Promise<TrendPoint[]> {
 export function budgetSet(categoryId: string, month: string, amountMinor: number): Promise<void> {
   return invoke<void>("ledger_budget_set", { categoryId, month, amountMinor });
 }
+
+/* ---------- analisi (stessi motori del desktop) ---------- */
+
+export interface FireInput {
+  current_age: number;
+  independence_age: number;
+  final_age: number;
+  initial_minor: number;
+  annual_contribution_minor: number;
+  annual_expenses_minor: number;
+  pension_monthly_minor: number;
+  pension_age: number;
+  buffer_years: number;
+  equity_share: number;
+  cost_basis_share: number;
+  capital_gain_tax: number;
+  annual_wealth_tax: number;
+  withdrawal_fee: number;
+  pension_tax: number;
+  inflation: number;
+  expected_equity_return: number;
+  equity_volatility: number;
+  expected_bond_return: number;
+  bond_volatility: number;
+  withdrawal_rate: number;
+  scenarios: number;
+  seed: number;
+}
+
+export interface FirePath {
+  age: number;
+  median_minor: number;
+  p10_minor: number;
+  p90_minor: number;
+  survival: number;
+}
+
+export interface FireResult {
+  success_probability: number;
+  success_ci95_low: number;
+  success_ci95_high: number;
+  fire_number_minor: number;
+  fire_reached_probability: number;
+  p10_final_nominal_minor: number;
+  p50_final_nominal_minor: number;
+  p90_final_nominal_minor: number;
+  p10_final_minor: number;
+  p50_final_minor: number;
+  p90_final_minor: number;
+  p10_at_independence_minor: number;
+  p50_at_independence_minor: number;
+  p90_at_independence_minor: number;
+  fire_number_at_independence_minor: number;
+  sustainable_monthly_withdrawal_minor: number;
+  required_capital_at_independence_minor: number;
+  funding_gap_minor: number;
+  median_years_to_fire: number | null;
+  median_fire_age: number | null;
+  median_depletion_age: number | null;
+  years_to_independence: number;
+  paths: FirePath[];
+  scenarios: number;
+  seed: number;
+  disclaimer: string;
+}
+
+export interface MonteCarloInput {
+  initial_minor: number;
+  monthly_contribution_minor: number;
+  years: number;
+  expected_return: number;
+  volatility: number;
+  inflation: number;
+  target_minor: number;
+  scenarios: number;
+  seed: number;
+}
+
+export interface MonteCarloResult {
+  p10_minor: number;
+  p50_minor: number;
+  p90_minor: number;
+  success_probability: number;
+  success_ci95_low: number;
+  success_ci95_high: number;
+  scenarios: number;
+  seed: number;
+  disclaimer: string;
+}
+
+export interface BondInput {
+  name: string;
+  isin: string | null;
+  nominal_minor: number;
+  purchase_price_per_100: number;
+  coupon_rate: number;
+  frequency: number;
+  ytm: number;
+  maturity: string;
+}
+
+export interface BondLadderInput {
+  settlement: string;
+  positions: BondInput[];
+  shock_bp: number;
+}
+
+export interface BondRow {
+  name: string;
+  isin: string | null;
+  maturity: string;
+  nominal_minor: number;
+  book_value_minor: number;
+  market_value_minor: number;
+  clean_market_value_minor: number;
+  accrued_interest_minor: number;
+  market_value_after_shock_minor: number;
+  pnl_minor: number;
+  pnl_percent: number;
+  macaulay_duration: number;
+  modified_duration: number;
+}
+
+export interface BondRung {
+  year: number;
+  positions: number;
+  nominal_minor: number;
+  market_value_minor: number;
+  nominal_share: number;
+}
+
+export interface BondLadderResult {
+  rows: BondRow[];
+  nominal_total_minor: number;
+  book_total_minor: number;
+  market_total_minor: number;
+  monthly_coupon_minor: number;
+  forward_coupon_minor: number;
+  weighted_duration: number;
+  weighted_modified_duration: number;
+  dv01_minor: number;
+  rungs: BondRung[];
+  missing_years: number[];
+  warnings: string[];
+  shock_bp: number;
+  disclaimer: string;
+}
+
+export interface MortgageInput {
+  principal_minor: number;
+  annual_rate: number;
+  months: number;
+  start: string;
+}
+
+export interface MortgageRow {
+  index: number;
+  due_on: string;
+  payment_minor: number;
+  interest_minor: number;
+  principal_minor: number;
+  balance_minor: number;
+}
+
+export interface MortgageResult {
+  payment_minor: number;
+  total_interest_minor: number;
+  total_paid_minor: number;
+  months: number;
+  rows: MortgageRow[];
+}
+
+export function analyticsFire(input: FireInput): Promise<FireResult> {
+  return invoke<FireResult>("analytics_fire", { input });
+}
+
+export function analyticsMonteCarlo(input: MonteCarloInput): Promise<MonteCarloResult> {
+  return invoke<MonteCarloResult>("analytics_montecarlo", { input });
+}
+
+export function analyticsBondLadder(input: BondLadderInput): Promise<BondLadderResult> {
+  return invoke<BondLadderResult>("analytics_bond_ladder", { input });
+}
+
+export function analyticsMortgage(input: MortgageInput): Promise<MortgageResult> {
+  return invoke<MortgageResult>("analytics_mortgage", { input });
+}

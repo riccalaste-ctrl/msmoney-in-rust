@@ -32,7 +32,20 @@ viceversa.
 9. **Coda rapida**: eventi scritti da widget e scorciatoie con l'archivio
    chiuso. Ogni evento si registra nel ledger (diventa un movimento normale)
    oppure si scarta. I file manomessi restano e vengono segnalati.
-10. **Archivio**: blocco, percorso del file, nessun dato che esce dal
+10. **Analisi**: gli stessi motori Rust del desktop, calcolati sul telefono.
+    - **FIRE**: probabilità di successo su migliaia di scenari, fasce p10/p50/p90
+      con grafico, numero FIRE, prelievo mensile sostenibile, gap di capitale,
+      età mediana FIRE, pensione, inflazione e tasse.
+    - **Monte Carlo**: distribuzione del capitale fra N anni, probabilità di
+      raggiungere l'obiettivo, intervallo di confidenza.
+    - **Scala obbligazionaria**: valore, cedole annue, duration, DV01, shock di
+      tassi, scalini per anno e titoli mancanti.
+    - **Mutuo**: rata alla francese, interessi totali, prime 12 rate e ultima.
+
+    I risultati sono calcolati in Rust (`crates/cifra-mobile-core/src/analytics.rs`)
+    con i crate `cifra-plan` e `cifra-invest`, gli stessi del desktop. Nel browser
+    di anteprima i valori sono finti e il risultato lo dichiara.
+11. **Archivio**: blocco, percorso del file, nessun dato che esce dal
     dispositivo.
 
 ## Anteprima nel browser (solo interfaccia)
@@ -67,6 +80,15 @@ che i dati sono finti. La build di produzione elimina il mock.
   bloccati e il pulsante mostra l'operazione in corso.
 - **CSS leggero**: barra in basso opaca (niente blur), `contain` sulle card e
   salto del disegno per i giorni fuori schermo.
+- **Liquid Glass su iOS**: la barra in basso, il pulsante `+` e i segmenti
+  diventano traslucidi con `backdrop-filter`; le card sono appena traslucide
+  senza blur, per non perdere fotogrammi. WKWebView non espone il materiale
+  nativo di iOS 26 al contenuto web: è un'approssimazione, non il vetro vero.
+- **Schede**: Panoramica, Movimenti, Analisi, Conti, Altro; il pulsante `+`
+  flottante apre un nuovo movimento senza occupare una scheda.
+- **Dati**: il vault `.cifra` sta in `app_data_dir`, cifrato con Argon2id; non
+  usa il Keychain e su Android `allowBackup=false`. Disinstallando l'app il
+  sistema cancella la cartella e con essa archivio e coda.
 
 ## Comandi Tauri
 
@@ -96,6 +118,10 @@ che i dati sono finti. La build di produzione elimina il mock.
 | `ledger_budget_set(categoryId, month, amountMinor)` | imposta o toglie un budget |
 | `pending_events` | eventi della coda leggibili + file manomessi |
 | `ack_event(id)` | conferma o scarta un evento della coda |
+| `analytics_fire(input)` | FIRE e Monte Carlo FIRE (motore `cifra-plan`) |
+| `analytics_montecarlo(input)` | Monte Carlo del capitale (motore `cifra-plan`) |
+| `analytics_bond_ladder(input)` | scala obbligazionaria (motore `cifra-invest`) |
+| `analytics_mortgage(input)` | rata e ammortamento (motore `cifra-plan`) |
 
 ## Build
 
@@ -138,5 +164,11 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
   la coda rapida funziona, ma finora la scrive solo l'app.
 - Dettatura, OCR e import OFX/QIF/CAMT/MT940 non sono in questa versione: il
   CSV è l'unico formato di importazione.
-- Investimenti, mutui, tasse e pianificazione restano nel desktop: sul telefono
-  ci sono i movimenti di tutti i giorni.
+- Delle analisi desktop ci sono FIRE, Monte Carlo, scala obbligazionaria e
+  mutuo. Restano nel desktop lotti e operazioni di investimento, plusvalenze e
+  tasse, previdenza, scenari, linea della vita e decumulo.
+- Non c'è ancora sincronizzazione PC↔telefono: né QR, né Wi-Fi, né import/export
+  cifrato dalla schermata. Il file `.cifra` è lo stesso formato del desktop, ma
+  per ora va copiato a mano dagli strumenti di sviluppo.
+- Il Liquid Glass è un'approssimazione CSS: iOS non dà il materiale nativo al
+  webview.

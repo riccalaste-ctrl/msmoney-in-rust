@@ -34,6 +34,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod analytics;
 pub mod capture;
 pub mod error;
 pub mod event;

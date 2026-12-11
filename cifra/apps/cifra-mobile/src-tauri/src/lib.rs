@@ -50,6 +50,10 @@ pub fn run() {
             commands::ledger_trend,
             commands::ledger_budgets,
             commands::ledger_budget_set,
+            commands::analytics_fire,
+            commands::analytics_montecarlo,
+            commands::analytics_bond_ladder,
+            commands::analytics_mortgage,
         ])
         .run(tauri::generate_context!())
         .expect("avvio di Cifra Mobile non riuscito");
