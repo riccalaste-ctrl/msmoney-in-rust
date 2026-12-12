@@ -35,8 +35,8 @@ app_bundle_id = app_bundle_id.gsub('$(PRODUCT_BUNDLE_IDENTIFIER)', app_bundle_id
 
 extension = project.new_target(:app_extension, 'CifraWidgets', :ios, '15.0')
 
-swift = extension.sources_build_phase
-swift.add_file_reference(project.main_group.new_reference(File.join(widgets_dir, 'CifraWidgets.swift')))
+swift_file = project.main_group.new_reference(File.join(widgets_dir, 'CifraWidgets.swift'))
+extension.add_file_references([swift_file])
 
 extension.build_configurations.each do |config|
   settings = config.build_settings
@@ -55,7 +55,7 @@ end
 
 # L'app dichiara lo stesso App Group e trascina l'ObjC del contenitore.
 bootstrap = project.main_group.new_reference(File.join(widgets_dir, 'WidgetBootstrap.m'))
-app.sources_build_phase.add_file_reference(bootstrap)
+app.add_file_references([bootstrap])
 app.build_configurations.each do |config|
   config.build_settings['CODE_SIGN_ENTITLEMENTS'] = File.join(widgets_dir, 'Cifra.entitlements')
 end
@@ -64,9 +64,8 @@ app.add_dependency(extension)
 
 embed = app.copy_files_build_phases.find { |phase| phase.name == 'Embed App Extensions' }
 embed ||= app.new_copy_files_build_phase('Embed App Extensions')
-embed.dst_subfolder_spec = '13'
+embed.symbol_dst_subfolder_spec = :plug_ins
 embed.add_file_reference(extension.product_reference)
-embed.build_action_mask = '1'
 
 project.save
 puts "Estensione CifraWidgets aggiunta a #{app.name} (#{app_bundle_id}.widget), App Group #{group_id}"
