@@ -185,7 +185,7 @@ jobs:
           echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
 
       - name: Guardia firma gratuita (payload della IPA)
-        run: python3 scripts/check-ios-free-signing.py --ipa "$IPA_PATH"
+        run: python3 scripts/check-ios-free-signing.py --ipa "$IPA_PATH" --bundle-id it.cifra.mobile
 
       - name: Log della build iOS se fallisce
         if: failure()

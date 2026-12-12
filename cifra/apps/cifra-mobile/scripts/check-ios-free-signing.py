@@ -1,15 +1,26 @@
 #!/usr/bin/env python3
-"""Guardia: la IPA iOS deve installarsi con un Apple ID gratuito.
+"""Guardia: la IPA iOS deve installarsi su un iPhone reale con un Apple ID
+gratuito (Sideloadly).
 
-Un Apple ID gratuito (profilo "personal team", quello che usa Sideloadly) non
-supporta l'App Group ne' altre capability. Se il progetto o la .ipa chiedono
-una capability fuori dal profilo, la firma o l'installazione si fermano con un
-errore poco chiaro ("MissingBundleExecutable", "doesn't include the
-entitlement..."). Questo script controlla i due punti che dipendono solo dagli
-artefatti di build:
+Due modi:
 
-  python3 scripts/check-ios-free-signing.py            # sorgenti del progetto
-  python3 scripts/check-ios-free-signing.py --ipa FILE # payload della .ipa
+  python3 scripts/check-ios-free-signing.py             # sorgenti del progetto
+  python3 scripts/check-ios-free-signing.py --ipa FILE  # payload della .ipa
+
+Un Apple ID gratuito non porta App Group ne' altre capability: un entitlement
+fuori profilo blocca la firma o l'installazione. Oltre a questo la guardia
+controlla cio' che iOS verifica al momento dell'installazione e che si vede
+dai soli artefatti di build:
+
+  * ogni eseguibile ha una slice arm64 da dispositivo e dichiara il platform
+    iOS (non il simulatore);
+  * i framework/dylib incorporati esistono, sono Mach-O, hanno la stessa
+    architettura e un percorso caricabile;
+  * Info.plist di app e appex hanno le chiavi richieste, con valori coerenti
+    fra i due bundle;
+  * non ci sono entitlement, ne' `embedded.mobileprovision`, che
+    entrerebbero in conflitto con la firma di Sideloadly;
+  * l'app ha icona e chiavi di lancio.
 
 Esce con 1 e stampa "ERRORE:" se trova un problema.
 """
@@ -18,15 +29,13 @@ from __future__ import annotations
 
 import argparse
 import plistlib
-import re
 import struct
 import sys
 import zipfile
 from pathlib import Path
 
-# Testi che indicano una capability non disponibile con un profilo gratuito.
-# Cercati solo nei file che finiscono nel progetto Xcode: i .md sono esclusi
-# perche' la documentazione deve poterli nominare.
+# Capability non disponibili con un profilo gratuito. Cercate solo nei file
+# che finiscono nel progetto Xcode: la documentazione deve poterle nominare.
 FORBIDDEN = [
     "application-groups",
     "keychain-access-groups",
@@ -49,35 +58,14 @@ SCANNED_SUFFIXES = {
 }
 SKIP_DIRS = {"node_modules", "dist", "target", "build", "__pycache__"}
 
+CPU_ARM64 = 0x0100000C
+CPU_ARM64E = 0x01000002
+CPU_X86_64 = 0x01000007
+PLATFORM_IOS = 2
+PLATFORM_NAMES = {1: "macOS", 2: "iOS", 3: "tvOS", 4: "watchOS", 6: "visionOS", 7: "iOS-simulator"}
 
-def is_generated(path: Path) -> bool:
-    """Il progetto iOS lo crea `tauri ios init`: non e' un sorgente del repo."""
-    return "gen/apple" in path.as_posix()
-
-MACHO_MAGICS = {
-    0xFEEDFACE,
-    0xFEEDFACF,
-    0xCEFAEDFE,
-    0xCFFAEDFE,
-    0xCAFEBABE,
-    0xBEBAFECA,
-}
-
-TEXT_SUFFIXES = {
-    ".plist",
-    ".entitlements",
-    ".swift",
-    ".m",
-    ".rb",
-    ".yml",
-    ".yaml",
-    ".json",
-    ".md",
-    ".kt",
-    ".rs",
-    ".ts",
-    ".tsx",
-}
+BUNDLE_SUFFIXES = (".appex", ".framework", ".xpc")
+MIN_IOS = "15.0"
 
 errors: list[str] = []
 checks: list[str] = []
@@ -91,6 +79,117 @@ def ok(text: str) -> None:
 def fail(text: str) -> None:
     errors.append(text)
     print(f"  FAIL {text}")
+
+
+def is_generated(path: Path) -> bool:
+    """Il progetto iOS lo crea `tauri ios init`: non e' un sorgente del repo."""
+    return "gen/apple" in path.as_posix()
+
+
+# --------------------------------------------------------------------------
+# Mach-O
+# --------------------------------------------------------------------------
+
+
+def _parse_thin(blob: bytes, cpu_hint: int | None) -> dict:
+    magic = blob[:4]
+    if magic == b"\xcf\xfa\xed\xfe":
+        pass
+    elif magic == b"\xce\xfa\xed\xfe":
+        pass
+    else:
+        return {"error": f"magic sconosciuto {magic.hex()}"}
+
+    (cputype, cpusub, _filetype, ncmds, _sizeofcmds, _flags) = struct.unpack(
+        "<iiIIII", blob[4:28]
+    )
+    info = {
+        "cputype": cpu_hint if cpu_hint is not None else (cputype & 0xFFFFFFFF),
+        "cpusubtype": cpusub & 0xFFFFFFFF,
+        "platform": None,
+        "minos": None,
+        "dylibs": [],
+        "rpaths": [],
+    }
+    offset = 32
+    for _ in range(ncmds):
+        cmd, size = struct.unpack("<II", blob[offset : offset + 8])
+        body = blob[offset : offset + size]
+        if cmd == 0x32:  # LC_BUILD_VERSION
+            platform, minos = struct.unpack("<II", body[8:16])
+            info["platform"] = platform
+            info["minos"] = f"{minos >> 16}.{(minos >> 8) & 0xFF}"
+        elif cmd == 0x24:  # LC_VERSION_MIN_IPHONEOS
+            version = struct.unpack("<I", body[8:12])[0]
+            info["platform"] = PLATFORM_IOS
+            info["minos"] = f"{version >> 16}.{(version >> 8) & 0xFF}"
+        elif cmd == 0x1C:  # LC_RPATH
+            info["rpaths"].append(body[12:].split(b"\x00")[0].decode("utf-8", "replace"))
+        elif cmd in (0x0C, 0x8000001F):  # LC_LOAD_DYLIB / weak
+            info["dylibs"].append(body[24:].split(b"\x00")[0].decode("utf-8", "replace"))
+        offset += size
+    return info
+
+
+def macho(blob: bytes) -> dict:
+    """Eseguibile thin o fat: elenco delle slice con platform e dipendenze."""
+    if len(blob) < 8:
+        return {"slices": [], "error": "file troppo corto"}
+    if blob[:4] in (b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"):
+        count = struct.unpack(">I", blob[4:8])[0]
+        slices = []
+        for index in range(count):
+            cputype, cpusub, offset, size, _align = struct.unpack(
+                ">iiIII", blob[8 + index * 20 : 28 + index * 20]
+            )
+            slices.append(_parse_thin(blob[offset : offset + size], cputype & 0xFFFFFFFF))
+        return {"slices": slices}
+    return {"slices": [_parse_thin(blob, None)]}
+
+
+def describe_cpu(cpu: int) -> str:
+    if cpu == CPU_ARM64:
+        return "arm64"
+    if cpu == CPU_ARM64E:
+        return "arm64e"
+    if cpu == CPU_X86_64:
+        return "x86_64"
+    return hex(cpu)
+
+
+def check_executable(label: str, blob: bytes, min_os: str) -> dict | None:
+    """Slice arm64 da dispositivo, platform iOS, minos coerente col plist."""
+    parsed = macho(blob)
+    if parsed.get("error") or not parsed["slices"]:
+        fail(f"{label}: non e' un Mach-O ({parsed.get('error')})")
+        return None
+    usable = []
+    for index, slice_info in enumerate(parsed["slices"]):
+        name = f"{label}[slice {index}]"
+        if slice_info.get("error"):
+            fail(f"{name}: {slice_info['error']}")
+            continue
+        cpu = slice_info["cputype"]
+        if cpu not in (CPU_ARM64, CPU_ARM64E):
+            fail(f"{name}: architettura {describe_cpu(cpu)}, serve arm64 da dispositivo")
+            continue
+        platform = slice_info["platform"]
+        if platform != PLATFORM_IOS:
+            fail(
+                f"{name}: platform {PLATFORM_NAMES.get(platform, platform)}, serve iOS"
+            )
+            continue
+        minos = slice_info.get("minos") or ""
+        if minos != min_os:
+            fail(f"{name}: minos {minos} diverso da MinimumOSVersion {min_os}")
+            continue
+        usable.append(slice_info)
+    if usable:
+        ok(
+            f"{label}: {describe_cpu(usable[0]['cputype'])} da dispositivo, "
+            f"iOS {usable[0]['minos']}, {len(blob)} byte"
+        )
+    return usable[0] if usable else None
 
 
 # --------------------------------------------------------------------------
@@ -138,11 +237,11 @@ def scan_plists(root: Path) -> None:
         try:
             data = plistlib.loads(path.read_bytes())
         except Exception as error:  # noqa: BLE001 - il dettaglio basta cosi'
-            fail(f"{path.relative_to(root)}: plist illeggibile ({error})")
+            fail(f"{relative}: plist illeggibile ({error})")
             continue
         executable = data.get("CFBundleExecutable")
         if not executable or "$(" in str(executable):
-            fail(f"{path.relative_to(root)}: CFBundleExecutable assente o non risolto")
+            fail(f"{relative}: CFBundleExecutable assente o non risolto")
     if not errors:
         ok("tutti gli Info.plist del progetto dichiarano il loro eseguibile")
 
@@ -152,47 +251,116 @@ def scan_plists(root: Path) -> None:
 # --------------------------------------------------------------------------
 
 
-def is_macho(blob: bytes) -> bool:
-    if len(blob) < 4:
-        return False
-    return struct.unpack(">I", blob[:4])[0] in MACHO_MAGICS
+def read(zip_file: zipfile.ZipFile, name: str, label: str) -> bytes | None:
+    try:
+        return zip_file.read(name)
+    except KeyError:
+        fail(f"{label}: file `{name}` assente")
+        return None
 
 
-def load_plist(zip_file: zipfile.ZipFile, name: str) -> dict:
-    return plistlib.loads(zip_file.read(name))
-
-
-def check_bundle(zip_file: zipfile.ZipFile, bundle: str) -> dict:
-    """Controlla un bundle annidato: Info.plist, eseguibile, Mach-O."""
-    info_name = f"{bundle}Info.plist" if bundle.endswith("/") else f"{bundle}/Info.plist"
-    info = load_plist(zip_file, info_name)
-    label = bundle.rstrip("/")
-    executable = info.get("CFBundleExecutable")
-    if not executable:
-        fail(f"{label}: CFBundleExecutable assente")
-    else:
-        path = f"{label}/{executable}"
-        try:
-            blob = zip_file.read(path)
-        except KeyError:
-            fail(f"{label}: binario `{executable}` assente")
+def check_keys(label: str, info: dict, required: dict[str, object]) -> None:
+    for key, expected in required.items():
+        if key not in info:
+            fail(f"{label}: manca {key}")
+            continue
+        value = info[key]
+        if expected is not None and value != expected:
+            fail(f"{label}: {key} = {value!r}, atteso {expected!r}")
         else:
-            if is_macho(blob):
-                ok(f"{label}: eseguibile `{executable}` ({len(blob)} byte, Mach-O)")
-            else:
-                fail(f"{label}: `{executable}` non e' un Mach-O")
-    if not info.get("CFBundleIdentifier"):
-        fail(f"{label}: CFBundleIdentifier assente")
-    return info
+            ok(f"{label}: {key} presente")
 
 
-def scan_payload(ipa: Path) -> None:
+def check_icons(zip_file: zipfile.ZipFile, app: str, info: dict) -> None:
+    name = info.get("CFBundleIconName")
+    if name and f"{app}/Assets.car" in zip_file.namelist():
+        ok(f"icona: CFBundleIconName {name} con Assets.car")
+        return
+    icons = info.get("CFBundleIcons") or {}
+    primary = (icons.get("CFBundlePrimaryIcon") or {}) if isinstance(icons, dict) else {}
+    files = primary.get("CFBundleIconFiles") or []
+    found = [
+        candidate
+        for candidate in zip_file.namelist()
+        if candidate.startswith(f"{app}/")
+        and Path(candidate).name.startswith(tuple(files) or ("AppIcon",))
+        and candidate.endswith(".png")
+    ]
+    if found:
+        ok(f"icona: {len(found)} file (es. {Path(found[0]).name})")
+    else:
+        fail(f"{label_of(app)}: nessuna icona trovata (CFBundleIcons/CFBundleIconName)")
+
+
+def label_of(bundle: str) -> str:
+    return bundle.rsplit("/", 1)[-1]
+
+
+def check_frameworks(zip_file: zipfile.ZipFile, app: str, names: list[str]) -> None:
+    """Framework/dylib incorporati: presenti, Mach-O, stessa architettura."""
+    embedded = [
+        name
+        for name in names
+        if name.startswith(f"{app}/Frameworks/") and name.count("/") >= 3
+    ]
+    if not embedded:
+        ok("nessun framework incorporato (binario statico): cartella Frameworks non serve")
+        return
+    seen = set()
+    for name in embedded:
+        parts = name.split("/")
+        if len(parts) < 5:
+            continue
+        bundle = "/".join(parts[:4])
+        if bundle in seen:
+            continue
+        seen.add(bundle)
+        if parts[3].endswith(".framework"):
+            binary = f"{bundle}/{parts[3][: -len('.framework')]}"
+            if binary not in names:
+                fail(f"{label_of(bundle)}: eseguibile del framework assente")
+                continue
+        elif parts[3].endswith(".dylib"):
+            binary = bundle
+        else:
+            continue
+        blob = read(zip_file, binary, label_of(bundle))
+        if blob is None:
+            continue
+        check_executable(label_of(bundle), blob, MIN_IOS)
+
+
+def check_load_paths(label: str, info: dict | None, names: set[str], app: str) -> None:
+    """Ogni dipendenza @rpath/@executable_path deve esistere nel bundle."""
+    if info is None:
+        return
+    for path in info.get("dylibs", []):
+        if path.startswith("/System/") or path.startswith("/usr/lib/"):
+            continue
+        if path.startswith("@executable_path/"):
+            candidate = f"{app}/{path.split('/', 1)[1]}"
+        elif path.startswith("@rpath/"):
+            tail = path.split("/", 1)[1]
+            candidate = f"{app}/Frameworks/{tail}"
+            if candidate not in names:
+                base = tail.split("/", 1)[0]
+                candidate = f"{app}/Frameworks/{base}/{base}"
+        else:
+            candidate = path.lstrip("/")
+        if candidate in names:
+            ok(f"{label}: dipendenza `{path}` presente nel bundle")
+        else:
+            fail(f"{label}: dipendenza `{path}` non risolvibile nel bundle")
+
+
+def scan_payload(ipa: Path, expected_id: str | None = None) -> None:
     print(f"IPA: {ipa}")
     if not ipa.is_file() or ipa.stat().st_size == 0:
         fail("file IPA assente o vuoto")
         return
     with zipfile.ZipFile(ipa) as zip_file:
         names = zip_file.namelist()
+        name_set = set(names)
         apps = sorted(
             {
                 name.split("/")[1]
@@ -206,55 +374,114 @@ def scan_payload(ipa: Path) -> None:
             return
         app = f"Payload/{apps[0]}"
 
-        uploaded = [name for name in names if name.endswith(".entitlements")]
-        if uploaded:
-            fail(f"la IPA contiene file di entitlement: {uploaded}")
-        else:
+        for bad in names:
+            if bad.endswith(".entitlements"):
+                fail(f"la IPA contiene un file di entitlement: {bad}")
+            if Path(bad).name == "embedded.mobileprovision":
+                fail(f"la IPA contiene un provisioning profile: {bad}")
+        if not any(name.endswith(".entitlements") for name in names):
             ok("nessun file .entitlements nella IPA")
+        if not any(Path(name).name == "embedded.mobileprovision" for name in names):
+            ok("nessun embedded.mobileprovision (lo mette Sideloadly)")
 
-        app_info = check_bundle(zip_file, app)
+        app_info = plistlib.loads(read(zip_file, f"{app}/Info.plist", "Cifra.app") or b"")
         app_id = str(app_info.get("CFBundleIdentifier", ""))
         app_version = str(app_info.get("CFBundleShortVersionString", ""))
         app_build = str(app_info.get("CFBundleVersion", ""))
         app_min = str(app_info.get("MinimumOSVersion", ""))
-        if app_id:
-            ok(f"app: bundle id {app_id}, versione {app_version} ({app_build}), iOS {app_min}")
-        if app_info.get("CFBundlePackageType") != "APPL":
-            fail("app: CFBundlePackageType diverso da APPL")
+        if app_min != MIN_IOS:
+            fail(f"Cifra.app: MinimumOSVersion {app_min}, atteso {MIN_IOS}")
+        if not app_id:
+            fail("Cifra.app: CFBundleIdentifier assente")
+        elif expected_id and app_id != expected_id:
+            fail(f"Cifra.app: bundle id {app_id}, atteso {expected_id}")
+        elif expected_id:
+            ok(f"Cifra.app: bundle id {app_id}")
 
-        # Solo bundle veri: .appex, .framework, .xpc. Le cartelle come
-        # .storyboardc hanno un Info.plist ma non sono bundle firmabili.
+        check_keys(
+            "Cifra.app",
+            app_info,
+            {
+                "CFBundleExecutable": "Cifra",
+                "CFBundlePackageType": "APPL",
+                "LSRequiresIPhoneOS": True,
+                "MinimumOSVersion": MIN_IOS,
+                "CFBundleShortVersionString": app_version,
+                "CFBundleVersion": app_build,
+            },
+        )
+        for key in ("UILaunchStoryboardName", "UIApplicationSceneManifest"):
+            if key in app_info:
+                ok(f"Cifra.app: chiave di lancio {key} presente")
+                break
+        else:
+            fail("Cifra.app: manca UILaunchStoryboardName o UIApplicationSceneManifest")
+        platforms = app_info.get("CFBundleSupportedPlatforms") or []
+        if "iPhoneOS" in platforms:
+            ok("Cifra.app: CFBundleSupportedPlatforms iPhoneOS")
+        else:
+            fail(f"Cifra.app: CFBundleSupportedPlatforms {platforms}")
+        families = app_info.get("UIDeviceFamily") or []
+        if families and all(int(family) in (1, 2) for family in families):
+            ok(f"Cifra.app: UIDeviceFamily {families}")
+        else:
+            fail(f"Cifra.app: UIDeviceFamily {families}")
+        check_icons(zip_file, app, app_info)
+
+        app_blob = read(zip_file, f"{app}/Cifra", "Cifra.app")
+        check_executable("Cifra", app_blob or b"", app_min) if app_blob else None
+
         nested = sorted(
             {
                 name.rsplit("/Info.plist", 1)[0]
                 for name in names
                 if name.startswith(f"{app}/")
                 and name.endswith("/Info.plist")
-                and name.rsplit("/Info.plist", 1)[0].rsplit("/", 1)[-1].endswith(
-                    (".appex", ".framework", ".xpc")
-                )
+                and name.rsplit("/Info.plist", 1)[0]
+                .rsplit("/", 1)[-1]
+                .endswith(BUNDLE_SUFFIXES)
             }
         )
         if not nested:
             fail("la IPA non contiene bundle annidati (manca il widget?)")
+        app_slice = macho(app_blob or b"")["slices"]
+        app_slice = app_slice[0] if app_slice and "error" not in app_slice[0] else None
+        check_load_paths("Cifra", app_slice, name_set, app)
+
         for bundle in nested:
-            info = check_bundle(zip_file, bundle)
-            label = bundle.rsplit("/", 1)[-1]
-            bundle_id = str(info.get("CFBundleIdentifier", ""))
-            if not bundle_id.startswith(app_id + "."):
-                fail(f"{label}: bundle id `{bundle_id}` non e' figlio di `{app_id}`")
-            else:
-                ok(f"{label}: bundle id coerente ({bundle_id})")
-            for key, expected in (
-                ("CFBundleShortVersionString", app_version),
-                ("CFBundleVersion", app_build),
-                ("MinimumOSVersion", app_min),
-            ):
-                value = str(info.get(key, ""))
-                if value != expected:
-                    fail(f"{label}: {key} `{value}` diverso dall'app `{expected}`")
+            label = label_of(bundle)
+            info = plistlib.loads(read(zip_file, f"{bundle}/Info.plist", label) or b"")
+            if label.endswith((".appex", ".xpc")):
+                check_keys(
+                    label,
+                    info,
+                    {
+                        "CFBundleIdentifier": None,
+                        "CFBundleVersion": app_build,
+                        "CFBundleShortVersionString": app_version,
+                        "MinimumOSVersion": app_min,
+                        "UIDeviceFamily": None,
+                    },
+                )
+                bundle_id = str(info.get("CFBundleIdentifier", ""))
+                if not bundle_id.startswith(app_id + "."):
+                    fail(f"{label}: bundle id `{bundle_id}` non e' figlio di `{app_id}`")
                 else:
-                    ok(f"{label}: {key} allineato ({value})")
+                    ok(f"{label}: bundle id coerente ({bundle_id})")
+                platforms = info.get("CFBundleSupportedPlatforms") or []
+                if "iPhoneOS" in platforms:
+                    ok(f"{label}: CFBundleSupportedPlatforms iPhoneOS")
+                else:
+                    fail(f"{label}: CFBundleSupportedPlatforms {platforms}")
+            executable = str(info.get("CFBundleExecutable", ""))
+            if not executable:
+                fail(f"{label}: CFBundleExecutable assente")
+                continue
+            blob = read(zip_file, f"{bundle}/{executable}", label)
+            if blob is None:
+                continue
+            slice_info = check_executable(label, blob, app_min)
+            check_load_paths(label, slice_info, name_set, app)
             if label.endswith(".appex"):
                 extension_point = (info.get("NSExtension") or {}).get(
                     "NSExtensionPointIdentifier"
@@ -262,7 +489,9 @@ def scan_payload(ipa: Path) -> None:
                 if extension_point != "com.apple.widgetkit-extension":
                     fail(f"{label}: NSExtensionPointIdentifier `{extension_point}`")
                 else:
-                    ok(f"{label}: WidgetKit dichiarato")
+                    ok(f"{label}: NSExtension WidgetKit dichiarato")
+
+        check_frameworks(zip_file, app, names)
 
 
 def main() -> int:
@@ -274,19 +503,24 @@ def main() -> int:
         default=Path("."),
         help="cartella dell'app mobile (default: cartella corrente)",
     )
+    parser.add_argument(
+        "--bundle-id",
+        default=None,
+        help="bundle id atteso dell'app (es. it.cifra.mobile)",
+    )
     args = parser.parse_args()
 
     if args.ipa is None:
         scan_sources(args.root.resolve())
         scan_plists(args.root.resolve())
     else:
-        scan_payload(args.ipa.resolve())
+        scan_payload(args.ipa.resolve(), args.bundle_id)
 
     print()
     if errors:
         for error in errors:
             print(f"ERRORE: {error}")
-        print(f"{len(errors)} problemi: la firma gratuita non e' garantita.")
+        print(f"{len(errors)} problemi: la IPA non e' garantita per un iPhone reale.")
         return 1
     print(f"{len(checks)} controlli superati.")
     return 0
