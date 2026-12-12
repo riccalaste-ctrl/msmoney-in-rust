@@ -4,6 +4,10 @@
 // non tocca mai l'archivio cifrato. I colori sono semantici (.primary,
 // .secondary, Color(.systemBackground)): chiaro, scuro e vetro tinto li
 // cambiano da soli, senza colori fissi.
+//
+// L'App Group non è un requisito: con un Apple ID gratuito (Sideloadly) il
+// contenitore non esiste, `containerURL` restituisce nil e il widget mostra
+// «Apri Cifra». Nessuna capability, quindi nessun errore di firma.
 import SwiftUI
 import WidgetKit
 
@@ -54,15 +58,23 @@ struct WidgetSnapshot: Codable {
 }
 
 enum SnapshotStore {
-    /// File condiviso con l'app. Senza App Group (firma senza capability) il
-    /// contenitore non esiste: il widget lo dice invece di inventare numeri.
+    /// Cartella condivisa, se questa firma la prevede. Con un profilo gratuito
+    /// `containerURL` restituisce nil: si esce con nil, senza errori.
+    static func sharedContainer() -> URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+    }
+
+    /// Snapshot pronto, oppure nil: il widget lo dice invece di inventare numeri.
     static func load() -> WidgetSnapshot? {
+        guard let container = sharedContainer() else { return nil }
         guard
-            let container = FileManager.default
-                .containerURL(forSecurityApplicationGroupIdentifier: appGroup),
             let data = try? Data(contentsOf: container.appendingPathComponent(snapshotName))
         else { return nil }
-        return try? JSONDecoder().decode(WidgetSnapshot.self, from: data)
+        guard let snapshot = try? JSONDecoder().decode(WidgetSnapshot.self, from: data)
+        else { return nil }
+        // Una versione futura non si interpreta: meglio il segnaposto.
+        guard snapshot.version <= 1 else { return nil }
+        return snapshot
     }
 }
 
@@ -147,9 +159,14 @@ struct LiquidityView: View {
             } else {
                 Text("Apri Cifra")
                     .font(.headline)
-                Text("Lo snapshot arriva dal telefono, non dal cloud.")
+                Text("I saldi arrivano dal telefono, non dal cloud.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                Text("Il widget legge i dati solo se la firma include l'App Group.")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(2)
             }
         }
         .widgetURL(URL(string: "cifra://capture?source=widget_portfolio"))
@@ -237,6 +254,10 @@ struct PortfolioView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
+                Text("Il widget legge i dati solo se la firma include l'App Group.")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(2)
             }
         }
         .widgetURL(URL(string: "cifra://capture?source=widget_portfolio"))

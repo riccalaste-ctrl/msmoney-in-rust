@@ -7,10 +7,11 @@
 # Cosa fa:
 #   1. trova il target app (l'unico di tipo application);
 #   2. crea il target estensione `CifraWidgets` con i sorgenti Swift;
-#   3. collega Info.plist, entitlement App Group e bundle id `<app>.widget`;
+#   3. collega Info.plist e bundle id `<app>.widget`; nessun entitlement
+#      (un Apple ID gratuito non porta App Group né altre capability);
 #   4. aggiunge l'estensione come dipendenza e la incorpora in PlugIns;
-#   5. aggiunge all'app l'ObjC che espone il contenitore condiviso e
-#      l'entitlement dello stesso App Group.
+#   5. aggiunge all'app l'ObjC che espone il contenitore condiviso *se* una
+#      firma con App Group lo rende disponibile.
 require 'xcodeproj'
 
 project_path = ARGV[0]
@@ -33,7 +34,11 @@ app_bundle_id = app.build_configurations.first.build_settings['PRODUCT_BUNDLE_ID
 abort('PRODUCT_BUNDLE_IDENTIFIER assente') if app_bundle_id.nil?
 app_bundle_id = app_bundle_id.gsub('$(PRODUCT_BUNDLE_IDENTIFIER)', app_bundle_id)
 
-extension = project.new_target(:app_extension, 'CifraWidgets', :ios, '15.0')
+# L'app porta la versione minima iOS, la versione e il build number: l'appex
+# li copia, così i due bundle non possono divergere.
+app_settings = app.build_configurations.first.build_settings
+ios_min = (app_settings['IPHONEOS_DEPLOYMENT_TARGET'] || '15.0').to_s
+extension = project.new_target(:app_extension, 'CifraWidgets', :ios, ios_min)
 
 swift_file = project.main_group.new_reference(File.join(widgets_dir, 'CifraWidgets.swift'))
 extension.add_file_references([swift_file])
@@ -45,21 +50,32 @@ extension.build_configurations.each do |config|
   # Percorsi assoluti: il progetto vive in gen/apple e i relativi al repo
   # verrebbero risolti dentro gen/apple.
   settings['INFOPLIST_FILE'] = File.expand_path(File.join(widgets_dir, 'Info.plist'))
-  settings['CODE_SIGN_ENTITLEMENTS'] = File.expand_path(File.join(widgets_dir, 'CifraWidgets.entitlements'))
   settings['SWIFT_VERSION'] = '5.0'
   settings['SKIP_INSTALL'] = 'YES'
   settings['APPLICATION_EXTENSION_API_ONLY'] = 'YES'
   settings['TARGETED_DEVICE_FAMILY'] = '1,2'
   settings['GENERATE_INFOPLIST_FILE'] = 'NO'
-  settings['CURRENT_PROJECT_VERSION'] = '1'
-  settings['MARKETING_VERSION'] = '0.1.0'
+  settings['IPHONEOS_DEPLOYMENT_TARGET'] = ios_min
+  settings['CURRENT_PROJECT_VERSION'] = (app_settings['CURRENT_PROJECT_VERSION'] || '1').to_s
+  settings['MARKETING_VERSION'] = (app_settings['MARKETING_VERSION'] || '0.1.0').to_s
 end
 
-# L'app dichiara lo stesso App Group e trascina l'ObjC del contenitore.
+# Nessun entitlement, né per l'app né per l'appex.
+# Un Apple ID gratuito (Sideloadly) non porta App Group né altre capability:
+# un entitlement fuori profilo fa fallire la firma o l'installazione. Il widget
+# legge il contenitore condiviso solo se esiste, altrimenti mostra «Apri Cifra».
 bootstrap = project.main_group.new_reference(File.join(widgets_dir, 'WidgetBootstrap.m'))
 app.add_file_references([bootstrap])
-app.build_configurations.each do |config|
-  config.build_settings['CODE_SIGN_ENTITLEMENTS'] = File.expand_path(File.join(widgets_dir, 'Cifra.entitlements'))
+
+# Il nome della chiave si compone qui: lo script deve poterla cancellare, ma il
+# controllo automatico (scripts/check-ios-free-signing.py) cerca il letterale
+# nei sorgenti e deve trovarlo solo dove sarebbe un errore.
+ENTITLEMENTS_KEY = ['CODE_SIGN', 'ENTITLEMENTS'].join('_')
+
+[app, extension].each do |target|
+  target.build_configurations.each do |config|
+    config.build_settings.delete(ENTITLEMENTS_KEY)
+  end
 end
 
 app.add_dependency(extension)
@@ -70,4 +86,13 @@ embed.symbol_dst_subfolder_spec = :plug_ins
 embed.add_file_reference(extension.product_reference)
 
 project.save
-puts "Estensione CifraWidgets aggiunta a #{app.name} (#{app_bundle_id}.widget), App Group #{group_id}"
+
+# Controllo dopo il salvataggio: una chiave di firma degli entitlement
+# rimasta nel progetto farebbe chiedere una capability che il profilo gratuito
+# non ha.
+pbx = File.join(project_path, 'project.pbxproj')
+if File.exist?(pbx) && File.read(pbx).include?(ENTITLEMENTS_KEY)
+  abort("#{ENTITLEMENTS_KEY} ancora nel progetto: la firma gratuita non lo accetta")
+end
+
+puts "Estensione CifraWidgets aggiunta a #{app.name} (#{app_bundle_id}.widget), iOS #{ios_min}, nessun entitlement (App Group #{group_id} solo se la firma lo include)"

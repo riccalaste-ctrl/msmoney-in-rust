@@ -272,11 +272,12 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
 ## Widget di sistema
 
 I widget non aprono l'archivio: leggono uno snapshot già decifrato che l'app
-scrive quando i dati cambiano.
+scrive quando i dati cambiano. Se il contenitore condiviso non c'è (firma
+gratuita) restano sul segnaposto «Apri Cifra».
 
 | Dove | File | Chi lo scrive |
 | --- | --- | --- |
-| iOS (App Group `group.it.cifra.mobile`) | `widget/snapshot.json` | il comando `widget_snapshot`; il percorso arriva da `CIFRA_WIDGET_DIR`, impostata dal bootstrap ObjC dell'app |
+| iOS (App Group `group.it.cifra.mobile`, solo se la firma lo include) | `widget/snapshot.json` | il comando `widget_snapshot`; il percorso arriva da `CIFRA_WIDGET_DIR`, impostata dal bootstrap ObjC dell'app quando il contenitore esiste |
 | Android (cartella privata dell'app) | `widget/snapshot.json` | lo stesso comando |
 
 Lo snapshot contiene solo saldi, liquidità totale, valore e costo del
@@ -298,13 +299,24 @@ La scelta dei conti del widget piccolo è salvata nei meta dell'archivio
 (`mobile.widget.accounts`, massimo quattro). Senza scelta si mostrano i tre
 conti più capienti. Il totale somma sempre tutti i conti.
 
-### App Group e firma
+### Firma gratuita (Sideloadly) e App Group
 
-L'App Group è dichiarato sia per l'app sia per l'estensione. Un profilo di
-firma gratuito (Apple ID su Sideloadly) **non può** portare le capability App
-Group: in quel caso il contenitore condiviso non esiste e il widget mostra
-«Apri Cifra» invece di numeri vecchi. Con un account Apple Developer a
-pagamento (o TestFlight) i widget ricevono i dati.
+Il progetto non dichiara **nessun** entitlement, né per l'app né per l'appex.
+Un Apple ID gratuito non porta App Group né altre capability, e un entitlement
+fuori profilo fa fallire la firma o l'installazione.
+
+- Il widget legge `widget/snapshot.json` dal contenitore condiviso **solo se**
+  la firma include l'App Group. Se il contenitore non esiste mostra «Apri
+  Cifra»: nessun numero inventato, nessun errore.
+- Con un account Apple Developer a pagamento si aggiunge l'App Group
+  `group.it.cifra.mobile` ai due target: il codice Swift e il bootstrap ObjC lo
+  usano già, senza altre modifiche.
+- `scripts/check-ios-free-signing.py` blocca la CI se ricompare un entitlement,
+  se un bundle annidato perde l'eseguibile o se app e appex divergono su bundle
+  id, versione o iOS minimo. Il workflow lo esegue sui sorgenti e sulla `.ipa`.
+
+Il widget continua a compilare e a installarsi anche senza App Group: cambia
+solo il contenuto (dati veri oppure «Apri Cifra»).
 
 ## Prezzi di mercato (Yahoo Finance)
 

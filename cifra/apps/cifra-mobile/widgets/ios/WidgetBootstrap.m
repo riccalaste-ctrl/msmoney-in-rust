@@ -1,9 +1,11 @@
 // Bootstrap del contenitore condiviso.
 //
 // La funzione gira al caricamento dell'eseguibile, prima che Rust apra il
-// vault: se l'app ha l'App Group, espone il percorso in CIFRA_WIDGET_DIR e il
-// core Rust scrive lì lo snapshot. Senza App Group (firma senza capability) la
-// variabile resta assente e i widget mostrano «Apri Cifra».
+// vault: se questa firma include l'App Group, espone il percorso in
+// CIFRA_WIDGET_DIR e il core Rust scrive lì lo snapshot. Il progetto non
+// dichiara l'entitlement, quindi con un Apple ID gratuito la chiamata
+// restituisce nil, la variabile resta assente e i widget mostrano «Apri
+// Cifra». Nessuna capability richiesta, nessun errore di firma.
 #import <Foundation/Foundation.h>
 
 __attribute__((constructor))

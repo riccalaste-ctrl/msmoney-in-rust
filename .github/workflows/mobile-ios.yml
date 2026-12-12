@@ -76,7 +76,14 @@ jobs:
           PROJECT=$(ls -d src-tauri/gen/apple/*.xcodeproj | head -n 1)
           echo "Progetto: $PROJECT"
           ruby scripts/ios-add-widget.rb "$PROJECT" widgets/ios group.it.cifra.mobile
+          if grep -q CODE_SIGN_ENTITLEMENTS "$PROJECT/project.pbxproj"; then
+            echo "::error::CODE_SIGN_ENTITLEMENTS nel progetto: la firma gratuita non lo accetta"
+            exit 1
+          fi
           xcodebuild -project "$PROJECT" -list
+
+      - name: Guardia firma gratuita (sorgenti)
+        run: python3 scripts/check-ios-free-signing.py
 
       - name: Frontend dentro il bundle iOS
         run: |
@@ -176,6 +183,9 @@ jobs:
           esac
           shasum -a 256 "$IPA" | tee ipa-non-firmata.sha256
           echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
+
+      - name: Guardia firma gratuita (payload della IPA)
+        run: python3 scripts/check-ios-free-signing.py --ipa "$IPA_PATH"
 
       - name: Log della build iOS se fallisce
         if: failure()
