@@ -90,6 +90,9 @@ pub fn refresh(
         return Ok(report);
     }
 
+    // Finestra di rete aperta solo per questa azione dell'utente (ADR 0016):
+    // il crate di mercato rifiuta ogni richiesta fuori da una finestra.
+    let _window = cifra_market::net::NetworkWindow::open_by_user_action();
     let securities = api
         .store()
         .securities()
@@ -113,7 +116,8 @@ pub fn refresh(
                         PricePoint {
                             security_id: security.id,
                             on: bar.on.min(as_of),
-                            value: bar.close,
+                            // Yahoo manda molti decimali: quattro bastano al centesimo.
+                            value: bar.close.round_dp(4),
                             currency: security.currency,
                             source: SOURCE.to_string(),
                             fetched_at: Some(series.fetched_at.clone()),
@@ -250,12 +254,8 @@ mod tests {
         assert_eq!(report.failed, 0, "{:?}", report.messages);
         assert_eq!(report.updated, 1);
         let id = cifra_domain::SecurityId(uuid::Uuid::parse_str(&security).unwrap());
-        let price = vault
-            .api()
-            .store()
-            .latest_price(id)
-            .unwrap()
-            .expect("prezzo salvato");
+        let prices = vault.api().store().prices_for(id).unwrap();
+        let price = prices.last().expect("prezzo salvato");
         assert!(price.value > rust_decimal::Decimal::ZERO);
         assert_eq!(price.source, SOURCE);
     }
