@@ -11,6 +11,7 @@
 
 pub mod btp;
 pub mod history;
+pub mod net;
 
 pub use btp::{
     BtpLadderParams, BtpLadderPlan, BtpLadderRung, BtpMarketPrice, BtpMetadata, BtpProvider,
@@ -238,6 +239,29 @@ impl QuoteProvider for CsvProvider {
     }
 }
 
+/// Limite del testo CSV importato: 32 MiB. Il controllo avviene prima di
+/// interpretare le righe, così un file enorme non viene mai diviso in record.
+pub const MAX_CSV_BYTES: usize = 32 * 1024 * 1024;
+/// Righe massime accettate in un CSV importato.
+pub const MAX_CSV_ROWS: usize = 200_000;
+
+fn check_csv_limits(text: &str) -> Result<(), MarketError> {
+    if text.len() > MAX_CSV_BYTES {
+        return Err(MarketError::Invalid(format!(
+            "file troppo grande: {} MiB, il massimo è {} MiB",
+            text.len() / (1024 * 1024),
+            MAX_CSV_BYTES / (1024 * 1024)
+        )));
+    }
+    Ok(())
+}
+
+fn too_many_csv_rows() -> MarketError {
+    MarketError::Invalid(format!(
+        "file troppo lungo: oltre {MAX_CSV_ROWS} righe"
+    ))
+}
+
 /// Riga di un CSV prezzi: `simbolo;data;prezzo;valuta`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CsvPrice {
@@ -250,6 +274,7 @@ pub struct CsvPrice {
 /// Interpreta un CSV prezzi completo. Le righe vuote sono ignorate; una riga
 /// malformata è un errore esplicito e impedisce un import parziale silenzioso.
 pub fn parse_price_csv(text: &str) -> Result<Vec<CsvPrice>, MarketError> {
+    check_csv_limits(text)?;
     let mut out = Vec::new();
     for (index, line) in text.lines().enumerate() {
         let line = line.trim();
@@ -282,6 +307,9 @@ pub fn parse_price_csv(text: &str) -> Result<Vec<CsvPrice>, MarketError> {
         }
         let currency = Currency::from_code(cells[3])
             .map_err(|_| MarketError::Invalid(format!("valuta «{}»", cells[3])))?;
+        if out.len() >= MAX_CSV_ROWS {
+            return Err(too_many_csv_rows());
+        }
         out.push(CsvPrice {
             symbol: cells[0].to_string(),
             on,
@@ -302,6 +330,7 @@ pub struct BenchmarkCsvRow {
 /// Interpreta il CSV di un indice importato. Intestazione `data`/`date`
 /// ignorata; le righe malformate sono un errore esplicito.
 pub fn parse_benchmark_csv(text: &str) -> Result<Vec<BenchmarkCsvRow>, MarketError> {
+    check_csv_limits(text)?;
     let mut out = Vec::new();
     for (index, line) in text.lines().enumerate() {
         let line = line.trim();
@@ -331,6 +360,9 @@ pub fn parse_benchmark_csv(text: &str) -> Result<Vec<BenchmarkCsvRow>, MarketErr
                 "valore non positivo alla riga {}",
                 index + 1
             )));
+        }
+        if out.len() >= MAX_CSV_ROWS {
+            return Err(too_many_csv_rows());
         }
         out.push(BenchmarkCsvRow { on, value });
     }
@@ -606,7 +638,7 @@ pub fn fetch_ecb_daily() -> Result<Vec<FxPoint>, MarketError> {
 
 /// Variante con URL esplicito, usata anche dai test offline con un server locale.
 pub fn fetch_ecb_daily_from(url: &str) -> Result<Vec<FxPoint>, MarketError> {
-    let response = ureq::get(url)
+    let response = net::get(url)?
         .timeout(Duration::from_secs(20))
         .call()
         .map_err(|error| MarketError::Network(error.to_string()))?;
@@ -851,7 +883,7 @@ fn fetch_yahoo_fx_with(
             "l'intervallo storico è invertito".into(),
         ));
     }
-    let response = ureq::get(url)
+    let response = net::get(url)?
         .set("User-Agent", user_agent)
         .timeout(timeout)
         .call()
@@ -982,6 +1014,8 @@ mod tests {
 
     #[test]
     fn network_failure_is_reported_as_network_error() {
+        // La rete si apre solo a mano: il test simula l'atto esplicito.
+        let _finestra = net::NetworkWindow::open_by_user_action();
         let error = fetch_ecb_daily_from("http://127.0.0.1:1/ecb.xml").unwrap_err();
         assert!(matches!(error, MarketError::Network(_)), "{error:?}");
     }
@@ -1040,6 +1074,8 @@ mod tests {
     #[test]
     fn yahoo_provider_uses_injected_endpoint_and_enforces_timeout() {
         use std::net::TcpListener;
+
+        let _finestra = net::NetworkWindow::open_by_user_action();
 
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();

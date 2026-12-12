@@ -508,7 +508,8 @@ impl BtpProvider {
     }
 
     fn get(&self, url: &str) -> Result<String, String> {
-        let response = ureq::get(url)
+        let response = crate::net::get(url)
+            .map_err(|error| error.to_string())?
             .set("User-Agent", &self.user_agent)
             .timeout(self.timeout)
             .call()
@@ -526,7 +527,8 @@ impl BtpProvider {
     }
 
     fn get_with_cookie(&self, url: &str, cookie: &str) -> Result<String, String> {
-        let response = ureq::get(url)
+        let response = crate::net::get(url)
+            .map_err(|error| error.to_string())?
             .set("User-Agent", &self.user_agent)
             .set("Cookie", cookie)
             .timeout(self.timeout)
@@ -546,7 +548,7 @@ impl BtpProvider {
     /// Yahoo restituisce 404 su `fc.yahoo.com` ma imposta comunque il cookie
     /// anonimo. Accettiamo quel caso controllando la risposta anche in errore.
     fn get_cookie(&self, url: &str) -> Result<String, String> {
-        let response = match ureq::get(url)
+        let response = match crate::net::get(url).map_err(|error| error.to_string())?
             .set("User-Agent", &self.user_agent)
             .timeout(self.timeout)
             .call()
@@ -671,7 +673,8 @@ impl<'a> BorsaSession<'a> {
 
 impl BtpProvider {
     fn get_with_token(&self, url: &str, token: &str) -> Result<String, String> {
-        let response = ureq::get(url)
+        let response = crate::net::get(url)
+            .map_err(|error| error.to_string())?
             .set("User-Agent", &self.user_agent)
             .set("Authorization", &format!("Bearer {token}"))
             .timeout(self.timeout)

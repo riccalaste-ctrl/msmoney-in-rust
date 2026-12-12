@@ -309,7 +309,8 @@ impl YahooSeriesProvider {
         now: DateTime<Utc>,
     ) -> Result<YahooSeriesResult, MarketError> {
         let url = query.url(&self.base_url);
-        let response = ureq::get(&url)
+        let request = crate::net::get(&url)?;
+        let response = request
             .set("User-Agent", &self.user_agent)
             .timeout(self.timeout)
             .call()
@@ -651,6 +652,8 @@ mod tests {
 
     #[test]
     fn cache_hit_avoids_second_network_request() {
+        // La rete si apre solo a mano: il test simula l'atto esplicito.
+        let _finestra = crate::net::NetworkWindow::open_by_user_action();
         let (url, server) = serve(body(), 1, "200 OK");
         let dir = tempfile::tempdir().unwrap();
         let cache = YahooCacheConfig::new(dir.path()).with_ttl(Duration::from_secs(60));
@@ -668,6 +671,7 @@ mod tests {
 
     #[test]
     fn expired_cache_refetches_and_marks_refreshed() {
+        let _finestra = crate::net::NetworkWindow::open_by_user_action();
         let (url, server) = serve(body(), 2, "200 OK");
         let dir = tempfile::tempdir().unwrap();
         let cache = YahooCacheConfig::new(dir.path()).with_ttl(Duration::ZERO);
@@ -685,6 +689,7 @@ mod tests {
 
     #[test]
     fn expired_cache_serves_stale_when_network_fails() {
+        let _finestra = crate::net::NetworkWindow::open_by_user_action();
         let (url, server) = serve(body(), 1, "200 OK");
         let dir = tempfile::tempdir().unwrap();
         let cache = YahooCacheConfig::new(dir.path()).with_ttl(Duration::ZERO);
@@ -713,6 +718,7 @@ mod tests {
 
     #[test]
     fn http_429_is_reported_and_stale_cache_is_used() {
+        let _finestra = crate::net::NetworkWindow::open_by_user_action();
         let (url, server) = serve(body(), 1, "200 OK");
         let dir = tempfile::tempdir().unwrap();
         let cache = YahooCacheConfig::new(dir.path()).with_ttl(Duration::ZERO);
