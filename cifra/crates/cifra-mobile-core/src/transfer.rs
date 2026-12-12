@@ -133,6 +133,12 @@ impl PairingServer {
             while Instant::now() < deadline && !thread_stop.load(Ordering::Relaxed) {
                 match listener.accept() {
                     Ok((stream, _)) => {
+                        // Su Windows il socket accettato eredita il modo non
+                        // bloccante del listener: una scrittura grossa torna
+                        // `WouldBlock`, il server chiude e il client vede un
+                        // reset. La connessione serve in modo bloccante, con
+                        // i timeout già impostati.
+                        let _ = stream.set_nonblocking(false);
                         let delivered = serve_connection(stream, &code, &bundle);
                         if delivered {
                             if let Ok(mut state) = thread_status.lock() {
@@ -559,7 +565,7 @@ pub fn from_base64(text: &str) -> Result<Vec<u8>, MobileError> {
         .bytes()
         .filter(|byte| !byte.is_ascii_whitespace())
         .collect();
-    if cleaned.len() % 4 != 0 {
+    if !cleaned.len().is_multiple_of(4) {
         return Err(MobileError::InvalidFormat("base64 non valido"));
     }
     let mut out = Vec::with_capacity(cleaned.len() / 4 * 3);
