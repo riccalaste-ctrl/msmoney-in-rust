@@ -49,6 +49,11 @@ SCANNED_SUFFIXES = {
 }
 SKIP_DIRS = {"node_modules", "dist", "target", "build", "__pycache__"}
 
+
+def is_generated(path: Path) -> bool:
+    """Il progetto iOS lo crea `tauri ios init`: non e' un sorgente del repo."""
+    return "gen/apple" in path.as_posix()
+
 MACHO_MAGICS = {
     0xFEEDFACE,
     0xFEEDFACF,
@@ -95,18 +100,20 @@ def fail(text: str) -> None:
 
 def scan_sources(root: Path) -> None:
     print(f"Sorgenti: {root}")
-    entitlements = sorted(root.rglob("*.entitlements"))
+    entitlements = [
+        path for path in sorted(root.rglob("*.entitlements")) if not is_generated(path)
+    ]
     if entitlements:
         for path in entitlements:
             fail(f"file di entitlement non ammesso: {path.relative_to(root)}")
     else:
-        ok("nessun file .entitlements nel progetto mobile")
+        ok("nessun file .entitlements versionato nel progetto mobile")
 
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
         relative = path.relative_to(root)
-        if any(part in SKIP_DIRS for part in relative.parts):
+        if any(part in SKIP_DIRS for part in relative.parts) or is_generated(relative):
             continue
         if path.suffix.lower() not in SCANNED_SUFFIXES:
             continue
@@ -125,7 +132,8 @@ def scan_sources(root: Path) -> None:
 def scan_plists(root: Path) -> None:
     """Ogni Info.plist raggiungibile deve dichiarare l'eseguibile."""
     for path in sorted(root.rglob("Info.plist")):
-        if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
+        relative = path.relative_to(root)
+        if any(part in SKIP_DIRS for part in relative.parts) or is_generated(relative):
             continue
         try:
             data = plistlib.loads(path.read_bytes())

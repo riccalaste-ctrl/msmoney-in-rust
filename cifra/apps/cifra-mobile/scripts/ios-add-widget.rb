@@ -21,6 +21,27 @@ group_id = ARGV[2] || 'group.it.cifra.mobile'
 abort("progetto mancante: #{project_path}") unless File.exist?(project_path)
 abort("sorgenti widget mancanti: #{widgets_dir}") unless File.directory?(widgets_dir)
 
+# `tauri ios init` lascia un file di entitlement per l'app. Qualunque chiave
+# fuori dal profilo gratuito (App Group, push, iCloud...) fa fallire la firma
+# con un Apple ID gratuito: il file si azzera e la CI lo segnala nei log.
+EMPTY_ENTITLEMENTS = <<~PLIST
+  <?xml version="1.0" encoding="UTF-8"?>
+  <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+  <plist version="1.0">
+  <dict/>
+  </plist>
+PLIST
+
+Dir.glob(File.join(File.dirname(project_path), '**', '*.entitlements')).each do |path|
+  prima = File.read(path)
+  chiavi = prima.scan(/<key>([^<]+)<\/key>/).flatten
+  puts "Entitlement generato #{path}: #{chiavi.empty? ? 'nessuna chiave' : chiavi.join(', ')}"
+  unless chiavi.empty?
+    puts 'Attenzione: chiavi rimosse per la firma gratuita'
+    File.write(path, EMPTY_ENTITLEMENTS)
+  end
+end
+
 project = Xcodeproj::Project.open(project_path)
 app = project.targets.find { |target| target.product_type == 'com.apple.product-type.application' }
 abort('target app non trovato') if app.nil?
@@ -72,6 +93,11 @@ app.add_file_references([bootstrap])
 # nei sorgenti e deve trovarlo solo dove sarebbe un errore.
 ENTITLEMENTS_KEY = ['CODE_SIGN', 'ENTITLEMENTS'].join('_')
 
+# Si toglie la chiave a livello di progetto e di target: Xcode eredita, e una
+# chiave al livello alto basterebbe a chiedere una capability.
+project.build_configurations.each do |config|
+  config.build_settings.delete(ENTITLEMENTS_KEY)
+end
 [app, extension].each do |target|
   target.build_configurations.each do |config|
     config.build_settings.delete(ENTITLEMENTS_KEY)
