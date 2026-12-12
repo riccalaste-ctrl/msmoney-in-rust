@@ -31,7 +31,9 @@ use cifra_mobile_core::ledger::{
     self, AccountView, BudgetView, CategoryView, MonthView, SummaryView, TransactionInput,
     TransactionView, TrendPoint,
 };
+use cifra_mobile_core::quotes;
 use cifra_mobile_core::transfer::{self, PairingServer};
+use cifra_mobile_core::widget;
 use cifra_mobile_core::{CaptureEvent, CaptureSource, EventState, MobileVault};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -832,6 +834,72 @@ pub fn investments_security_account_add(
     with_vault_mut(&state, |vault| {
         investments::security_account_add(vault.api_mut(), &name)
     })
+}
+
+/* ---------- widget di sistema e prezzi di mercato ---------- */
+
+/// Scrive lo snapshot dei widget e restituisce gli stessi numeri alla UI.
+#[tauri::command]
+pub fn widget_snapshot(
+    state: State<'_, AppState>,
+    as_of: String,
+) -> Result<widget::WidgetSnapshot, String> {
+    let date = investments::parse_date(&as_of)?;
+    let dir = widget::base_dir(&state.base);
+    with_vault(&state, |vault| widget::write_in(&dir, vault.api(), date))
+}
+
+/// Conti di liquidità con il saldo: selettore del widget piccolo.
+#[tauri::command]
+pub fn widget_accounts(state: State<'_, AppState>) -> Result<Vec<widget::WidgetAccount>, String> {
+    with_vault(&state, |vault| widget::accounts(vault.api()))
+}
+
+#[tauri::command]
+pub fn widget_selection(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    with_vault(&state, |vault| Ok(widget::selection(vault.api())))
+}
+
+#[tauri::command]
+pub fn widget_selection_set(
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+) -> Result<Vec<String>, String> {
+    with_vault(&state, |vault| widget::selection_set(vault.api(), &ids))
+}
+
+/// Consenso di rete per i prezzi: spento di default.
+#[tauri::command]
+pub fn quotes_consent(state: State<'_, AppState>) -> Result<bool, String> {
+    with_vault(&state, |vault| Ok(quotes::consent(vault.api())))
+}
+
+#[tauri::command]
+pub fn quotes_consent_set(
+    state: State<'_, AppState>,
+    allowed: bool,
+    as_of: String,
+) -> Result<bool, String> {
+    let date = investments::parse_date(&as_of)?;
+    with_vault(&state, |vault| quotes::set_consent(vault.api(), allowed, date))
+}
+
+/// Scarica i prezzi (solo con consenso) e riscrive lo snapshot dei widget.
+#[tauri::command]
+pub fn quotes_refresh(
+    state: State<'_, AppState>,
+    as_of: String,
+) -> Result<quotes::QuoteRefresh, String> {
+    let date = investments::parse_date(&as_of)?;
+    let report = with_vault_mut(&state, |vault| {
+        let cache = state.base.join("yahoo");
+        let report = quotes::refresh_with_cache(vault.api_mut(), date, &cache)?;
+        vault.save().map_err(|error| error.to_string())?;
+        Ok(report)
+    })?;
+    let dir = widget::base_dir(&state.base);
+    let _ = with_vault(&state, |vault| widget::write_in(&dir, vault.api(), date));
+    Ok(report)
 }
 
 /* ---------- trasferimento cifrato dell'archivio ---------- */

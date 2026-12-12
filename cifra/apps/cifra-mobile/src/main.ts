@@ -36,7 +36,9 @@ type Screen =
   | "more"
   | "queue"
   | "import"
-  | "transfer";
+  | "transfer"
+  | "widgets"
+  | "quotes";
 
 type InvestView =
   | "hub"
@@ -1200,6 +1202,14 @@ function moreScreen(): string {
       </button>
       <button class="menu-row" data-act="nav" data-screen="transfer">
         <span class="grow"><strong>Trasferisci archivio</strong><span class="meta">Esporta, importa o sincronizza con il PC</span></span>
+        <span class="chev">›</span>
+      </button>
+      <button class="menu-row" data-act="nav" data-screen="widgets">
+        <span class="grow"><strong>Widget</strong><span class="meta">Conti mostrati e anteprima delle misure</span></span>
+        <span class="chev">›</span>
+      </button>
+      <button class="menu-row" data-act="nav" data-screen="quotes">
+        <span class="grow"><strong>Prezzi di mercato</strong><span class="meta">${quotesAllowed ? "Rete accesa per Yahoo Finance" : "Rete spenta: prezzi manuali"}</span></span>
         <span class="chev">›</span>
       </button>
       <button class="menu-row" data-act="nav" data-screen="categories">
@@ -2836,6 +2846,8 @@ async function loadPortfolio(): Promise<void> {
     api.investmentsAccounts(),
     api.investmentsOverview(investedOn),
   ]);
+  // I widget leggono lo snapshot: ogni ingresso nel portafoglio lo riscrive.
+  void api.widgetSnapshot(investedOn).catch(() => undefined);
   investAccounts = list;
   portfolio = register;
   if (targetDraft.length === 0 && register.lines.length > 0) {
@@ -3434,6 +3446,10 @@ function screenBody(): string {
       return importScreen();
     case "transfer":
       return transferScreen();
+    case "widgets":
+      return widgetsScreen();
+    case "quotes":
+      return quotesScreen();
     default:
       return homeScreen();
   }
@@ -3499,6 +3515,18 @@ function go(next: Screen): void {
   if (next === "portfolio") {
     void run(async () => {
       await loadPortfolio();
+      message = null;
+    });
+  }
+  if (next === "widgets") {
+    void run(async () => {
+      await loadWidgets();
+      message = null;
+    }, false, "Preparo i widget…");
+  }
+  if (next === "quotes") {
+    void run(async () => {
+      await loadQuotes();
       message = null;
     });
   }
@@ -4886,3 +4914,168 @@ void (async () => {
     render();
   }
 })();
+
+/* ---------- widget di sistema e prezzi di mercato ---------- */
+
+let widgetInfo: api.WidgetSnapshot | null = null;
+let widgetChoices: api.WidgetAccount[] = [];
+let widgetPicked: string[] = [];
+let quotesAllowed = false;
+let quotesReport: api.QuoteRefresh | null = null;
+
+async function loadWidgets(): Promise<void> {
+  const [choices, picked, snapshot] = await Promise.all([
+    api.widgetAccounts(),
+    api.widgetSelection(),
+    api.widgetSnapshot(todayIso()),
+  ]);
+  widgetChoices = choices;
+  widgetInfo = snapshot;
+  widgetPicked = picked.length > 0 ? picked : snapshot.selected;
+}
+
+async function loadQuotes(): Promise<void> {
+  quotesAllowed = await api.quotesConsent();
+}
+
+function widgetPreviewRows(): string {
+  if (!widgetInfo) return "";
+  return widgetInfo.accounts
+    .slice(0, 3)
+    .map(
+      (account) => `<div class="wg-row">
+        <span class="wg-name">${esc(account.name)}</span>
+        <span class="wg-value">${esc(account.balance_text)}</span>
+      </div>`,
+    )
+    .join("");
+}
+
+function widgetHoldingsRows(limit: number): string {
+  if (!widgetInfo) return "";
+  return widgetInfo.portfolio.holdings
+    .slice(0, limit)
+    .map((holding) => {
+      const width = Math.max(2, Math.min(100, weightOf(holding.weight) * 100));
+      return `<div class="wg-holding">
+        <span class="wg-name">${esc(holding.name)}</span>
+        <span class="wg-value">${numText(width, 0)}%</span>
+        <i style="width:${width}%"></i>
+      </div>`;
+    })
+    .join("");
+}
+
+function widgetsScreen(): string {
+  const total = widgetInfo?.liquidity_total_text ?? "—";
+  const value = widgetInfo?.portfolio.value_text ?? "—";
+  const gain = widgetInfo?.portfolio.gain_text ?? "";
+  const pct = widgetInfo?.portfolio.gain_pct ?? "";
+  const rows = widgetChoices
+    .map(
+      (account) => `<button class="menu-row" data-widget-act="pick" data-id="${esc(account.id)}">
+        <span class="grow"><strong>${esc(account.name)}</strong><span class="meta">${esc(account.balance_text)}</span></span>
+        <span class="badge ${widgetPicked.includes(account.id) ? "on" : ""}">${widgetPicked.includes(account.id) ? "Sì" : "No"}</span>
+      </button>`,
+    )
+    .join("");
+  return `
+    <section class="card">
+      <h1>Widget</h1>
+      <p class="muted">Il widget piccolo mostra i conti che scegli. Il totale somma sempre tutti i conti, anche quelli che non vedi.</p>
+      <div class="wg-grid">
+        <div class="wg wg-small">
+          <span class="wg-label">Liquidità</span>
+          <strong class="wg-total">${esc(total)}</strong>
+          ${widgetPreviewRows()}
+        </div>
+        <div class="wg wg-medium">
+          <span class="wg-label">Portafoglio</span>
+          <strong class="wg-total">${esc(value)}</strong>
+          <span class="wg-gain">${esc(gain)} · ${esc(pct)}</span>
+          ${widgetHoldingsRows(2)}
+        </div>
+        <div class="wg wg-large">
+          <span class="wg-label">Portafoglio · composizione</span>
+          <strong class="wg-total">${esc(value)}</strong>
+          <span class="wg-gain">${esc(gain)} · ${esc(pct)}</span>
+          ${widgetHoldingsRows(5)}
+        </div>
+      </div>
+      <button class="wide" data-widget-act="sync">Aggiorna i widget ora</button>
+    </section>
+
+    <section class="card">
+      <h2>Conti nel widget piccolo</h2>
+      <p class="muted">Fino a quattro conti. Se non scegli, mostro i tre più capienti.</p>
+      ${rows || `<p class="muted">Nessun conto di liquidità nell'archivio.</p>`}
+    </section>`;
+}
+
+function quotesScreen(): string {
+  const lines = quotesReport
+    ? `<div class="card inner">
+        <p class="muted">Aggiornati ${quotesReport.updated} · errori ${quotesReport.failed} · senza ticker ${quotesReport.skipped}</p>
+        ${quotesReport.messages.map((line) => `<p class="fingerprint">${esc(line)}</p>`).join("")}
+      </div>`
+    : "";
+  return `
+    <section class="card">
+      <h1>Prezzi di mercato</h1>
+      <p class="muted">Spento, il telefono usa solo i prezzi che inserisci tu. Acceso, scarica l'ultima chiusura da Yahoo Finance e riscrive i widget. Nessun dato dell'archivio esce dal dispositivo: va solo il simbolo del titolo.</p>
+      <button class="wide ${quotesAllowed ? "danger" : ""}" data-widget-act="quotes-toggle">
+        ${quotesAllowed ? "Spegni la rete" : "Accendi la rete"}
+      </button>
+      <button class="wide" data-widget-act="quotes-refresh" ${quotesAllowed ? "" : "disabled"}>Aggiorna i prezzi ora</button>
+      <p class="hint">${quotesAllowed ? "Rete accesa per questa sessione: ogni aggiornamento è una tua azione." : "Rete spenta: nessuna richiesta parte da sola."}</p>
+      ${lines}
+    </section>`;
+}
+
+app.addEventListener("click", (event) => {
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-widget-act]");
+  if (!target || busy) return;
+  const act = target.dataset.widgetAct;
+
+  if (act === "pick") {
+    const id = target.dataset.id ?? "";
+    const next = widgetPicked.includes(id)
+      ? widgetPicked.filter((item) => item !== id)
+      : [...widgetPicked, id].slice(0, 4);
+    void run(async () => {
+      widgetPicked = await api.widgetSelectionSet(next);
+      widgetInfo = await api.widgetSnapshot(todayIso());
+      succeed("Conti del widget aggiornati.");
+    }, false, "Salvo i conti del widget…");
+    return;
+  }
+
+  if (act === "sync") {
+    void run(async () => {
+      widgetInfo = await api.widgetSnapshot(todayIso());
+      succeed("Widget aggiornati con i dati di oggi.");
+    }, false, "Aggiorno i widget…");
+    return;
+  }
+
+  if (act === "quotes-toggle") {
+    void run(async () => {
+      quotesAllowed = await api.quotesConsentSet(!quotesAllowed, todayIso());
+      quotesReport = null;
+      succeed(quotesAllowed ? "Rete accesa per Yahoo Finance." : "Rete spenta.");
+    }, false, "Cambio il consenso di rete…");
+    return;
+  }
+
+  if (act === "quotes-refresh") {
+    void run(async () => {
+      quotesReport = await api.quotesRefresh(todayIso());
+      widgetInfo = await api.widgetSnapshot(todayIso());
+      succeed(
+        quotesReport.updated > 0
+          ? `Aggiornati ${quotesReport.updated} prezzi.`
+          : "Nessun prezzo aggiornato: restano i prezzi salvati.",
+      );
+    }, false, "Scarico i prezzi da Yahoo…");
+  }
+});

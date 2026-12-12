@@ -52,6 +52,32 @@
                 android:resource="@xml/capture_widget_info" />
         </receiver>
 
+        <!-- Liquidity widget: reads the snapshot the app writes. -->
+        <receiver
+            android:name=".LiquidityWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_liquidity_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/liquidity_widget_info" />
+        </receiver>
+
+        <!-- Portfolio widget: 4x2 and 4x4, same snapshot. -->
+        <receiver
+            android:name=".PortfolioWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_portfolio_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/portfolio_widget_info" />
+        </receiver>
+
         <provider
           android:name="androidx.core.content.FileProvider"
           android:authorities="${applicationId}.fileprovider"

@@ -1857,6 +1857,71 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
     case "investments_security_account_add":
       return "acc-titoli" as T;
 
+    case "widget_accounts":
+      return [
+        { id: "acc-1", name: "Conto corrente", balance_minor: 412_500, balance_text: "4.125,00 €" },
+        { id: "acc-2", name: "Conto deposito", balance_minor: 900_000, balance_text: "9.000,00 €" },
+        { id: "acc-3", name: "Carta", balance_minor: 86_300, balance_text: "863,00 €" },
+      ] as T;
+
+    case "widget_selection":
+      return ["acc-2", "acc-1"] as T;
+
+    case "widget_selection_set": {
+      const ids = ((args as { ids?: string[] })?.ids ?? []) as string[];
+      return ids.slice(0, 4) as T;
+    }
+
+    case "widget_snapshot":
+      return {
+        version: 1,
+        generated_at: new Date().toISOString(),
+        as_of: iso(now),
+        currency: "EUR",
+        liquidity_total_minor: 1_398_800,
+        liquidity_total_text: "13.988,00 €",
+        accounts: [
+          { id: "acc-2", name: "Conto deposito", balance_minor: 900_000, balance_text: "9.000,00 €" },
+          { id: "acc-1", name: "Conto corrente", balance_minor: 412_500, balance_text: "4.125,00 €" },
+        ],
+        selected: ["acc-2", "acc-1"],
+        portfolio: {
+          value_minor: 26_500_00,
+          value_text: "26.500,00 €",
+          cost_minor: 24_000_00,
+          gain_minor: 2_500_00,
+          gain_text: "2.500,00 €",
+          gain_pct: "+10,4%",
+          holdings: demoLines().slice(0, 5).map((line) => ({
+            name: line.name,
+            kind: line.kind_label,
+            value_minor: line.market_value.minor,
+            weight: line.weight,
+          })),
+          series: Array.from({ length: 6 }, (_, index) => ({
+            date: daysAgo((5 - index) * 7),
+            value_minor: 24_000_00 + index * 500_00,
+          })),
+          empty: false,
+        },
+      } as T;
+
+    case "quotes_consent":
+      return false as T;
+
+    case "quotes_consent_set":
+      return Boolean((args as { allowed?: boolean })?.allowed) as T;
+
+    case "quotes_refresh":
+      return {
+        allowed: false,
+        updated: 0,
+        failed: 0,
+        skipped: 0,
+        messages: ["Anteprima: la rete resta spenta, prezzi demo invariati."],
+        fetched_at: new Date().toISOString(),
+      } as T;
+
     default:
       throw new Error(`Comando non disponibile in anteprima: ${command}`);
   }

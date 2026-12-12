@@ -676,6 +676,7 @@ dependencies = [
  "cifra-crypto",
  "cifra-domain",
  "cifra-invest",
+ "cifra-market",
  "cifra-money",
  "cifra-plan",
  "cifra-store",

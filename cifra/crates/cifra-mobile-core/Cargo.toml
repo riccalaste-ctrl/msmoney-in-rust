@@ -14,6 +14,7 @@ cifra-store.workspace = true
 cifra-plan.workspace = true
 cifra-invest.workspace = true
 cifra-api.workspace = true
+cifra-market.workspace = true
 rust_decimal.workspace = true
 serde.workspace = true
 serde_json.workspace = true

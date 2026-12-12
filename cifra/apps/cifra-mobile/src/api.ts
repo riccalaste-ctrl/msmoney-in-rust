@@ -1666,3 +1666,86 @@ export function investmentsSecurityAccountAdd(name: string): Promise<string> {
   return invoke<string>("investments_security_account_add", { name });
 }
 
+
+/* ---------- widget di sistema e prezzi di mercato ---------- */
+
+export interface WidgetAccount {
+  id: string;
+  name: string;
+  balance_minor: number;
+  balance_text: string;
+}
+
+export interface WidgetHolding {
+  name: string;
+  kind: string;
+  value_minor: number;
+  weight: string;
+}
+
+export interface WidgetPoint {
+  date: string;
+  value_minor: number;
+}
+
+export interface WidgetPortfolio {
+  value_minor: number;
+  value_text: string;
+  cost_minor: number;
+  gain_minor: number;
+  gain_text: string;
+  gain_pct: string;
+  holdings: WidgetHolding[];
+  series: WidgetPoint[];
+  empty: boolean;
+}
+
+export interface WidgetSnapshot {
+  version: number;
+  generated_at: string;
+  as_of: string;
+  currency: string;
+  liquidity_total_minor: number;
+  liquidity_total_text: string;
+  accounts: WidgetAccount[];
+  selected: string[];
+  portfolio: WidgetPortfolio;
+}
+
+export interface QuoteRefresh {
+  allowed: boolean;
+  updated: number;
+  failed: number;
+  skipped: number;
+  messages: string[];
+  fetched_at: string;
+}
+
+/// Scrive lo snapshot letto dai widget e restituisce gli stessi numeri.
+export function widgetSnapshot(asOf: string): Promise<WidgetSnapshot> {
+  return invoke<WidgetSnapshot>("widget_snapshot", { asOf });
+}
+
+export function widgetAccounts(): Promise<WidgetAccount[]> {
+  return invoke<WidgetAccount[]>("widget_accounts");
+}
+
+export function widgetSelection(): Promise<string[]> {
+  return invoke<string[]>("widget_selection");
+}
+
+export function widgetSelectionSet(ids: string[]): Promise<string[]> {
+  return invoke<string[]>("widget_selection_set", { ids });
+}
+
+export function quotesConsent(): Promise<boolean> {
+  return invoke<boolean>("quotes_consent");
+}
+
+export function quotesConsentSet(allowed: boolean, asOf: string): Promise<boolean> {
+  return invoke<boolean>("quotes_consent_set", { allowed, asOf });
+}
+
+export function quotesRefresh(asOf: string): Promise<QuoteRefresh> {
+  return invoke<QuoteRefresh>("quotes_refresh", { asOf });
+}

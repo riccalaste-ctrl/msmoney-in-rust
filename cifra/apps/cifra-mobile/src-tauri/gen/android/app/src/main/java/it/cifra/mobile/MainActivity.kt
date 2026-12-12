@@ -19,6 +19,13 @@ class MainActivity : TauriActivity() {
     handleCaptureIntent(intent)
   }
 
+  override fun onResume() {
+    super.onResume()
+    // Ogni volta che l'app torna in primo piano i widget rileggono lo snapshot:
+    // nessun dato vecchio dopo un cambio di saldo.
+    SnapshotWidgets.refreshAll(this)
+  }
+
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)

@@ -43,9 +43,11 @@ pub mod event;
 pub mod grammar;
 pub mod investments;
 pub mod ledger;
+pub mod quotes;
 pub mod queue;
 pub mod transfer;
 pub mod vault;
+pub mod widget;
 
 pub use capture::{CapturePublic, CaptureSecret};
 pub use error::MobileError;

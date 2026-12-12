@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Colori del widget, tema chiaro.
+  Il widget segue il tema di sistema: values-night/colors.xml ha gli stessi
+  nomi con i valori scuri. Il fondo è traslucido, così si vede il vetro della
+  home; nessun colore fisso nel layout.
+-->
+<resources>
+    <color name="widget_card">#CCFFFFFF</color>
+    <color name="widget_card_stroke">#33000000</color>
+    <color name="widget_text">#FF111111</color>
+    <color name="widget_text_dim">#FF5A5A5E</color>
+    <color name="widget_accent">#FF1C6B52</color>
+    <color name="widget_bar">#FF1C6B52</color>
+    <color name="widget_bar_track">#221C6B52</color>
+</resources>

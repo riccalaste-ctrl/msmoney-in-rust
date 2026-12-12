@@ -67,6 +67,17 @@ jobs:
       - name: Progetto Xcode
         run: bun x tauri ios init --ci
 
+      - name: Estensione widget nel progetto Xcode
+        run: |
+          set -euo pipefail
+          gem install xcodeproj --no-document --user-install
+          export GEM_HOME="$(ruby -e 'puts Gem.user_dir')"
+          export PATH="$GEM_HOME/bin:$PATH"
+          PROJECT=$(ls -d src-tauri/gen/apple/*.xcodeproj | head -n 1)
+          echo "Progetto: $PROJECT"
+          ruby scripts/ios-add-widget.rb "$PROJECT" widgets/ios group.it.cifra.mobile
+          xcodebuild -project "$PROJECT" -list
+
       - name: Frontend dentro il bundle iOS
         run: |
           set -euo pipefail
@@ -133,6 +144,9 @@ jobs:
             || { echo "::error::assets/index.html assente nella IPA"; exit 1; }
           unzip -l "$IPA" | grep -qE "Payload/[^/]+\.app/Cifra$" \
             || { echo "::error::binario Cifra assente nella IPA"; exit 1; }
+          # L'estensione widget deve stare dentro la IPA, non solo nel progetto.
+          unzip -l "$IPA" | grep -qE "Payload/[^/]+\.app/PlugIns/[^/]+\.appex/" \
+            || { echo "::error::estensione widget (.appex) assente nella IPA"; unzip -l "$IPA" | head -40; exit 1; }
           shasum -a 256 "$IPA" | tee ipa-non-firmata.sha256
           echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
 
@@ -192,11 +206,13 @@ jobs:
         env:
           APPLE_API_KEY_PATH: ${{ runner.temp }}/AuthKey.p8
         run: |
-          if [ -z "${{ secrets.APPLE_API_KEY }}" ]; then
+          # Il secret entra da env, mai interpolato nel corpo dello script:
+          # così non finisce nei log e un carattere speciale non rompe il file.
+          if [ -z "${APPLE_API_KEY:-}" ]; then
             echo "Secret Apple mancanti: vedi l'intestazione del workflow." >&2
             exit 1
           fi
-          printf '%s' "${{ secrets.APPLE_API_KEY }}" > "${APPLE_API_KEY_PATH}"
+          printf '%s' "$APPLE_API_KEY" > "${APPLE_API_KEY_PATH}"
           chmod 600 "${APPLE_API_KEY_PATH}"
           echo "APPLE_API_KEY_PATH=${APPLE_API_KEY_PATH}" >> "$GITHUB_ENV"
 
@@ -209,8 +225,21 @@ jobs:
       - name: Progetto Xcode
         run: bun x tauri ios init --ci
 
+      - name: Estensione widget nel progetto Xcode
+        run: |
+          set -euo pipefail
+          gem install xcodeproj --no-document --user-install
+          export GEM_HOME="$(ruby -e 'puts Gem.user_dir')"
+          export PATH="$GEM_HOME/bin:$PATH"
+          PROJECT=$(ls -d src-tauri/gen/apple/*.xcodeproj | head -n 1)
+          ruby scripts/ios-add-widget.rb "$PROJECT" widgets/ios group.it.cifra.mobile
+
       - name: IPA per App Store Connect
         run: bun x tauri ios build --export-method app-store-connect --ci
+
+      - name: Rimuovi la chiave Apple dal runner
+        if: always()
+        run: rm -f "${RUNNER_TEMP:-${{ runner.temp }}}/AuthKey.p8"
 
       - name: Hash dell'IPA
         run: |

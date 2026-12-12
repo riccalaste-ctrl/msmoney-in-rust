@@ -268,3 +268,50 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
   file `.cifraexp` già esistente o aggiungere il ricevente.
 - Il Liquid Glass è un'approssimazione CSS: iOS non dà il materiale nativo al
   webview.
+
+## Widget di sistema
+
+I widget non aprono l'archivio: leggono uno snapshot già decifrato che l'app
+scrive quando i dati cambiano.
+
+| Dove | File | Chi lo scrive |
+| --- | --- | --- |
+| iOS (App Group `group.it.cifra.mobile`) | `widget/snapshot.json` | il comando `widget_snapshot`; il percorso arriva da `CIFRA_WIDGET_DIR`, impostata dal bootstrap ObjC dell'app |
+| Android (cartella privata dell'app) | `widget/snapshot.json` | lo stesso comando |
+
+Lo snapshot contiene solo saldi, liquidità totale, valore e costo del
+portafoglio, pesi e sei punti settimanali. Niente note, movimenti o chiavi.
+
+- **iOS**: estensione WidgetKit `CifraWidgets` (`widgets/ios/CifraWidgets.swift`).
+  Widget piccolo `.systemSmall` con la liquidità dei conti scelti e il totale di
+  tutti i conti; widget `.systemMedium`, `.systemLarge` e `.systemExtraLarge`
+  con valore, guadagno, andamento breve e composizione. Colori semantici e
+  `containerBackground`: chiaro, scuro e tinto seguono il sistema. Il target è
+  creato in CI da `scripts/ios-add-widget.rb` (il progetto Xcode è generato e
+  non versionato) e il workflow verifica che la `.ipa` contenga il `.appex`.
+- **Android**: `LiquidityWidgetProvider` (2x2) e `PortfolioWidgetProvider`
+  (4x2, 4x4) con `SnapshotWidgets.kt`. I colori stanno in `values/` e
+  `values-night/`: il tema chiaro e scuro li cambiano da soli. `MainActivity`
+  chiede il ridisegno a ogni ritorno in primo piano.
+
+La scelta dei conti del widget piccolo è salvata nei meta dell'archivio
+(`mobile.widget.accounts`, massimo quattro). Senza scelta si mostrano i tre
+conti più capienti. Il totale somma sempre tutti i conti.
+
+### App Group e firma
+
+L'App Group è dichiarato sia per l'app sia per l'estensione. Un profilo di
+firma gratuito (Apple ID su Sideloadly) **non può** portare le capability App
+Group: in quel caso il contenitore condiviso non esiste e il widget mostra
+«Apri Cifra» invece di numeri vecchi. Con un account Apple Developer a
+pagamento (o TestFlight) i widget ricevono i dati.
+
+## Prezzi di mercato (Yahoo Finance)
+
+`quotes_consent` legge il consenso (`network_consent_quotes`, spento di
+default). `quotes_consent_set` lo cambia e arma la rete per la sessione.
+`quotes_refresh` chiede l'ultima chiusura (`chart`, `5d`, `1d`) per ogni
+strumento con ticker, scrive il prezzo con `source = "yahoo"` e riscrive lo
+snapshot dei widget. Con il consenso spento non parte nessuna richiesta; un
+errore di rete lascia i prezzi salvati e il report dice quale simbolo ha
+fallito.

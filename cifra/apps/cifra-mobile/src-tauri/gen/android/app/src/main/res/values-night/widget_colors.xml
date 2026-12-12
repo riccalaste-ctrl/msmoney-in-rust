@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget in tema scuro: vetro scuro, testo chiaro, stesso verde di accento. -->
+<resources>
+    <color name="widget_card">#CC1C1C1E</color>
+    <color name="widget_card_stroke">#33FFFFFF</color>
+    <color name="widget_text">#FFF2F2F7</color>
+    <color name="widget_text_dim">#FFA1A1A6</color>
+    <color name="widget_accent">#FF3DDC97</color>
+    <color name="widget_bar">#FF3DDC97</color>
+    <color name="widget_bar_track">#333DDC97</color>
+</resources>

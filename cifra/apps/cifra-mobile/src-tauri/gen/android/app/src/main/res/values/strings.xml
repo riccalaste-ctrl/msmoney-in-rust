@@ -6,4 +6,11 @@
     <string name="widget_expense">"+ Spesa"</string>
     <string name="widget_voice">"Voce"</string>
     <string name="widget_receipt">"Scontrino"</string>
+    <string name="widget_liquidity_label">"Cifra: liquidità"</string>
+    <string name="widget_liquidity_title">"Liquidità"</string>
+    <string name="widget_liquidity_description">"I conti scelti e il totale di tutta la liquidità."</string>
+    <string name="widget_portfolio_label">"Cifra: portafoglio"</string>
+    <string name="widget_portfolio_title">"Portafoglio"</string>
+    <string name="widget_portfolio_description">"Valore, guadagno e composizione del portafoglio."</string>
+    <string name="widget_open_hint">"Apri Cifra"</string>
 </resources>
