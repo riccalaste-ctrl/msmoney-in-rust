@@ -3328,6 +3328,7 @@ function investOpScreen(): string {
   const holdings = investAccounts.filter((account) => account.kind === "security_holding");
   const cash = investAccounts.filter((account) => account.kind === "asset");
   const noSecurity = securities.length === 0;
+  const noAccount = holdings.length === 0;
   return `<button class="link back-link" data-act="nav" data-screen="portfolio">‹ Portafoglio</button>
     <section class="card">
       <h1>Nuova operazione</h1>
@@ -3335,6 +3336,9 @@ function investOpScreen(): string {
         noSecurity
           ? `<p class="muted">Serve prima uno strumento in archivio.</p>
              <button data-act="nav" data-screen="invest-new">Aggiungi strumento</button>`
+          : noAccount
+          ? `<p class="muted">Serve prima il conto titoli: è il conto che tiene le posizioni.</p>
+             <button data-act="security-account">Crea conto titoli</button>`
           : `<form data-form="invest-op">
                <div class="segment wrap">
                  ${[
@@ -3366,18 +3370,13 @@ function investOpScreen(): string {
                  </select>
                </label>
                <label>Data<input type="date" name="date" value="${esc(opDraft.date)}" required /></label>
-               ${
-                 holdings.length === 0
-                   ? `<p class="hint">Manca il conto titoli: crealo con il pulsante qui sotto.</p>
-                      <button type="button" data-act="security-account">Crea conto titoli</button>`
-                   : `<label>Conto titoli
-                        <select name="account">
-                          ${holdings
-                            .map((account) => `<option value="${esc(account.id)}">${esc(account.name)}</option>`)
-                            .join("")}
-                        </select>
-                      </label>`
-               }
+               <label>Conto titoli
+                 <select name="account">
+                   ${holdings
+                     .map((account) => `<option value="${esc(account.id)}">${esc(account.name)}</option>`)
+                     .join("")}
+                 </select>
+               </label>
                <label>Conto di liquidità
                  <select name="cash">
                    ${cash
