@@ -14,7 +14,7 @@
 require 'xcodeproj'
 
 project_path = ARGV[0]
-widgets_dir = ARGV[1]
+widgets_dir = File.expand_path(ARGV[1])
 group_id = ARGV[2] || 'group.it.cifra.mobile'
 
 abort("progetto mancante: #{project_path}") unless File.exist?(project_path)
@@ -42,8 +42,10 @@ extension.build_configurations.each do |config|
   settings = config.build_settings
   settings['PRODUCT_BUNDLE_IDENTIFIER'] = "#{app_bundle_id}.widget"
   settings['PRODUCT_NAME'] = 'CifraWidgets'
-  settings['INFOPLIST_FILE'] = File.join(widgets_dir, 'Info.plist')
-  settings['CODE_SIGN_ENTITLEMENTS'] = File.join(widgets_dir, 'CifraWidgets.entitlements')
+  # Percorsi assoluti: il progetto vive in gen/apple e i relativi al repo
+  # verrebbero risolti dentro gen/apple.
+  settings['INFOPLIST_FILE'] = File.expand_path(File.join(widgets_dir, 'Info.plist'))
+  settings['CODE_SIGN_ENTITLEMENTS'] = File.expand_path(File.join(widgets_dir, 'CifraWidgets.entitlements'))
   settings['SWIFT_VERSION'] = '5.0'
   settings['SKIP_INSTALL'] = 'YES'
   settings['APPLICATION_EXTENSION_API_ONLY'] = 'YES'
@@ -57,7 +59,7 @@ end
 bootstrap = project.main_group.new_reference(File.join(widgets_dir, 'WidgetBootstrap.m'))
 app.add_file_references([bootstrap])
 app.build_configurations.each do |config|
-  config.build_settings['CODE_SIGN_ENTITLEMENTS'] = File.join(widgets_dir, 'Cifra.entitlements')
+  config.build_settings['CODE_SIGN_ENTITLEMENTS'] = File.expand_path(File.join(widgets_dir, 'Cifra.entitlements'))
 end
 
 app.add_dependency(extension)
