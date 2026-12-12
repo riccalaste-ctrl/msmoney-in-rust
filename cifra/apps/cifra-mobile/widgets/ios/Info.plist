@@ -4,12 +4,17 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>Cifra</string>
+	<!-- Obbligatorio: senza questa chiave iOS rifiuta l'installazione con
+	     "MissingBundleExecutable" e Sideloadly fallisce a metà. Deve essere
+	     il nome del binario dentro l'appex (PRODUCT_NAME nello script Ruby). -->
+	<key>CFBundleExecutable</key>
+	<string>CifraWidgets</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
-	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<string>XPC!</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>

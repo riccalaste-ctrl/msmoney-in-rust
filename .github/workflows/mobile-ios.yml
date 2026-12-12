@@ -144,9 +144,36 @@ jobs:
             || { echo "::error::assets/index.html assente nella IPA"; exit 1; }
           unzip -l "$IPA" | grep -qE "Payload/[^/]+\.app/Cifra$" \
             || { echo "::error::binario Cifra assente nella IPA"; exit 1; }
+          # La .app stessa deve dichiarare il suo eseguibile.
+          APP_PLIST=$(unzip -Z1 "$IPA" | grep -E "^Payload/[^/]+\.app/Info\.plist$" | head -n 1)
+          APP_EXEC=$(unzip -p "$IPA" "$APP_PLIST" | plutil -extract CFBundleExecutable raw -o - -- - || true)
+          echo "app: $APP_PLIST, CFBundleExecutable: '$APP_EXEC'"
+          test -n "$APP_EXEC" \
+            || { echo "::error::CFBundleExecutable assente in $APP_PLIST"; exit 1; }
+          unzip -Z1 "$IPA" | grep -qx "$(dirname "$APP_PLIST")/$APP_EXEC" \
+            || { echo "::error::binario '$APP_EXEC' assente nell'app"; exit 1; }
           # L'estensione widget deve stare dentro la IPA, non solo nel progetto.
           unzip -l "$IPA" | grep -qE "Payload/[^/]+\.app/PlugIns/[^/]+\.appex/" \
             || { echo "::error::estensione widget (.appex) assente nella IPA"; unzip -l "$IPA" | head -40; exit 1; }
+          # CFBundleExecutable dentro l'appex: senza, iOS rifiuta l'installazione
+          # con "MissingBundleExecutable" e Sideloadly non conclude.
+          APPEX_PLIST=$(unzip -Z1 "$IPA" | grep -E "^Payload/[^/]+\.app/PlugIns/[^/]+\.appex/Info\.plist$" | head -n 1)
+          APPEX_DIR=$(dirname "$APPEX_PLIST")
+          APPEX_EXEC=$(unzip -p "$IPA" "$APPEX_PLIST" | plutil -extract CFBundleExecutable raw -o - -- - || true)
+          echo "appex: $APPEX_DIR, CFBundleExecutable: '$APPEX_EXEC'"
+          if [ -z "$APPEX_EXEC" ]; then
+            echo "::error::CFBundleExecutable assente in $APPEX_PLIST"
+            unzip -p "$IPA" "$APPEX_PLIST" | plutil -p - || true
+            exit 1
+          fi
+          unzip -Z1 "$IPA" | grep -qx "$APPEX_DIR/$APPEX_EXEC" \
+            || { echo "::error::binario '$APPEX_EXEC' assente in $APPEX_DIR"; unzip -Z1 "$IPA" | grep "$APPEX_DIR" ; exit 1; }
+          APPEX_ID=$(unzip -p "$IPA" "$APPEX_PLIST" | plutil -extract CFBundleIdentifier raw -o - -- -)
+          APP_ID=$(unzip -p "$IPA" "$(dirname "$APP_PLIST")/Info.plist" | plutil -extract CFBundleIdentifier raw -o - -- -)
+          case "$APPEX_ID" in
+            "$APP_ID".*) echo "bundle id appex ok: $APPEX_ID (app $APP_ID)" ;;
+            *) echo "::error::bundle id appex '$APPEX_ID' non è figlio di '$APP_ID'"; exit 1 ;;
+          esac
           shasum -a 256 "$IPA" | tee ipa-non-firmata.sha256
           echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
 
