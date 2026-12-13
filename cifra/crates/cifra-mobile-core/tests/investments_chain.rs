@@ -9,7 +9,7 @@ use cifra_api::SecurityOperationKind;
 use cifra_mobile_core::investments::{self, SecurityOperationInput};
 use cifra_mobile_core::{ledger, transfer, MobileVault};
 use chrono::NaiveDate;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use tempfile::TempDir;
 
 const PASSWORD: &str = "password-archivio-2026";
@@ -397,6 +397,167 @@ fn archivio_nuovo_popola_i_nove_report() {
     for (name, json) in reports.all() {
         assert!(json.len() > 200, "report {name} troppo povero: {json}");
     }
+}
+
+/// Stampa in chiaro ciò che le schermate mostrano, così i numeri dei motori
+/// si leggono senza fidarsi degli assert:
+/// `cargo test -p cifra-mobile-core --test investments_chain -- --nocapture`.
+#[test]
+fn stampa_i_numeri_veri_dei_report() {
+    let dir = TempDir::new().unwrap();
+    let (_db, _keys, mut vault) = new_archive(&dir, "prova.cifra");
+    let seeded = seed(&mut vault);
+    // Serie di prezzi mensili: il TWR ha bisogno di valori in più date, non di
+    // un solo prezzo finale. L'ultimo prezzo resta quello di giugno.
+    for (month, equity, bond) in [
+        (1_u32, "96", "99"),
+        (2, "104", "100"),
+        (3, "112", "98.5"),
+        (4, "121", "100.5"),
+        (5, "128", "99.5"),
+    ] {
+        investments::price_add(
+            vault.api_mut(),
+            &seeded.equity,
+            day(2026, month, 28),
+            equity,
+        )
+        .unwrap();
+        let bond_id = vault
+            .api()
+            .store()
+            .securities()
+            .unwrap()
+            .into_iter()
+            .find(|security| security.name == "BTP 2030")
+            .unwrap()
+            .id
+            .0
+            .to_string();
+        investments::price_add(vault.api_mut(), &bond_id, day(2026, month, 28), bond).unwrap();
+    }
+    investments::targets_set(
+        vault.api_mut(),
+        as_of(),
+        100_000,
+        vec![
+            ("Azioni".to_string(), "0.7".to_string()),
+            ("Obbligazioni".to_string(), "0.3".to_string()),
+        ],
+    )
+    .unwrap();
+    vault.save().unwrap();
+
+    let euro = |minor: i64| format!("EUR {:.2}", minor as f64 / 100.0);
+    let as_of = as_of();
+    let api = vault.api();
+
+    let positions = investments::overview(api, as_of, None, None).unwrap();
+    println!(
+        "POSIZIONI: {} strumenti, valore {}, costo {}, guadagno latente {}",
+        positions.lines.len(),
+        euro(positions.total_value.minor),
+        euro(positions.total_cost.minor),
+        euro(positions.unrealized_gain.minor)
+    );
+    for line in &positions.lines {
+        println!(
+            "  - {} ({}) quantità {} valore {} prezzo {}",
+            line.name, line.kind, line.quantity, euro(line.market_value.minor), line.price
+        );
+    }
+
+    let register = investments::operations(api, day(2026, 1, 1), as_of, None, None).unwrap();
+    println!(
+        "REGISTRO: {} righe, acquisti {}, vendite {}, proventi {}, commissioni {}",
+        register.rows.len(),
+        euro(register.purchase_total.minor),
+        euro(register.sale_total.minor),
+        euro(register.income_total.minor),
+        euro(register.fees_total.minor)
+    );
+
+    let lots = investments::lots(api, as_of).unwrap();
+    println!(
+        "LOTTI: {} aperti, {} chiusi, costo aperto {}, valore aperto {}",
+        lots.open_count, lots.closed_count, euro(lots.open_cost.minor), euro(lots.open_value.minor)
+    );
+
+    let allocation = investments::allocation(api, as_of).unwrap();
+    println!(
+        "ALLOCAZIONE: totale {}, {} dimensioni, {} posizioni effettive",
+        euro(allocation.total_value.minor),
+        allocation.dimensions.len(),
+        allocation.concentration.effective_positions
+    );
+    for dimension in allocation.dimensions.iter().filter(|dim| !dim.slices.is_empty()) {
+        let slices: Vec<String> = dimension
+            .slices
+            .iter()
+            .map(|slice| format!("{} {} ({})", slice.label, euro(slice.value.minor), slice.weight))
+            .collect();
+        println!("  - {}: {}", dimension.label, slices.join(", "));
+    }
+
+    let rebalance = investments::rebalance(api, as_of, 0).unwrap();
+    println!(
+        "RIBILANCIAMENTO: valore {} verso {}, target salvati {}",
+        euro(rebalance.total_value.minor),
+        euro(rebalance.total_after.minor),
+        rebalance.targets.len()
+    );
+    for line in &rebalance.lines {
+        println!(
+            "  - {} attuale {} target {} scostamento {}",
+            line.label, line.current_weight, line.target_weight, line.drift.minor
+        );
+    }
+
+    // Periodo che parte dal primo acquisto: prima il capitale è zero e TWR non
+    // esiste, come dichiara il motore.
+    let performance = investments::performance(api, day(2026, 1, 15), as_of).unwrap();
+    println!(
+        "PERFORMANCE: {} periodi, TWR {}, MWR {}, valore finale {}",
+        performance.periods.len(),
+        performance.twr.clone().unwrap_or_else(|| "—".into()),
+        performance.mwr.clone().unwrap_or_else(|| "—".into()),
+        euro(performance.end_value.minor)
+    );
+
+    let realized = investments::realized(api, as_of).unwrap();
+    println!(
+        "PLUSVALENZE: {} vendite, plus {}, minus {}, netto {}, imposta {}",
+        realized.realizations.len(),
+        euro(realized.realized_gains.minor),
+        euro(realized.realized_losses.minor),
+        euro(realized.net_realized.minor),
+        realized
+            .tax_debit
+            .as_ref()
+            .map(|money| euro(money.minor))
+            .unwrap_or_else(|| "—".into())
+    );
+
+    let tax = investments::annual_tax(api, as_of).unwrap();
+    println!(
+        "REPORT FISCALE {}: attività finanziarie {}, proventi {}, totale imposte {}",
+        tax.year,
+        euro(tax.financial_assets.minor),
+        euro(tax.income.minor),
+        tax.total_tax
+            .as_ref()
+            .map(|money| euro(money.minor))
+            .unwrap_or_else(|| "—".into())
+    );
+
+    let sell = investments::sell_today(api, as_of).unwrap();
+    println!(
+        "SE VENDO OGGI: {} posizioni, valore {}, costo {}, guadagno netto {}",
+        sell.lines.len(),
+        euro(sell.total_value.minor),
+        euro(sell.total_cost.minor),
+        euro(sell.net_latent.minor)
+    );
 }
 
 #[test]

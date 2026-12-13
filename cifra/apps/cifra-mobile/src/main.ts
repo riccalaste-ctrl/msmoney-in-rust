@@ -3515,7 +3515,7 @@ function go(next: Screen): void {
     void run(async () => {
       await loadPortfolio();
       message = null;
-    });
+    }, false, "Carico il portafoglio…");
   }
   if (next === "widgets") {
     void run(async () => {
@@ -4050,7 +4050,7 @@ app.addEventListener("submit", (event) => {
       await loadPortfolio();
       screen = "invest-op";
       succeed("Strumento creato. Registra ora il primo acquisto.");
-    }, true);
+    }, true, "Creo lo strumento…");
     return;
   }
 
@@ -4062,7 +4062,7 @@ app.addEventListener("submit", (event) => {
       await api.investmentsPriceAdd(securityId, on, decimalValue(value));
       await loadPortfolio();
       succeed("Prezzo salvato.");
-    });
+    }, false, "Salvo il prezzo…");
     return;
   }
 
@@ -4122,7 +4122,7 @@ app.addEventListener("submit", (event) => {
       investView = "hub";
       scrollTopNext = true;
       succeed("Operazione registrata.");
-    }, true);
+    }, true, "Registro l'operazione…");
     return;
   }
 
@@ -4423,7 +4423,7 @@ app.addEventListener("submit", (event) => {
     void run(async () => {
       transferExportView = await api.transferExport(password);
       succeed("File cifrato creato.");
-    });
+    }, false, "Cifro l'archivio…");
     return;
   }
 
@@ -4441,7 +4441,7 @@ app.addEventListener("submit", (event) => {
       transferImportView = await api.transferImport(payload, password);
       transferExportView = null;
       succeed("Archivio sostituito con il contenuto del bundle.");
-    });
+    }, false, "Importo l'archivio…");
     return;
   }
 
@@ -4463,7 +4463,7 @@ app.addEventListener("submit", (event) => {
           .catch(() => window.clearInterval(syncTimer));
       }, 2000);
       succeed("Pairing aperto: mostra il codice all'altro dispositivo.");
-    });
+    }, false, "Apro il pairing…");
     return;
   }
 
@@ -4477,7 +4477,7 @@ app.addEventListener("submit", (event) => {
       transferImportView = await api.syncPull(host, port, code, password);
       transferExportView = null;
       succeed("Archivio ricevuto dall'altro dispositivo.");
-    });
+    }, false, "Ricevo l'archivio…");
     return;
   }
 
