@@ -1,31 +1,35 @@
 import Darwin
+import Dispatch
 import Foundation
 import WidgetKit
 
-/// Ponte tra il core Rust e iOS.
+/// Sorveglia la cartella dello snapshot nel gruppo condiviso.
 ///
-/// Il core scrive lo snapshot nel contenitore del gruppo e poi ricarica le
-/// timeline. Se il profilo di firma non ha il gruppo, il percorso è nil e il
-/// widget mostra «Apri Cifra»: nessun dato inventato.
+/// Ogni salvataggio dell'archivio riscrive `widget/snapshot.json`; il cambio
+/// della cartella fa scattare la ricarica delle timeline. Nessun simbolo del
+/// core Rust: il percorso arriva dal costruttore in `WidgetBridge.m`.
+private var cifraWatcher: DispatchSourceFileSystemObject?
 
-private let cifraGroup = "group.it.cifra.mobile"
+@_cdecl("cifra_widgets_watch")
+public func cifraWidgetsWatch(_ path: UnsafePointer<CChar>) {
+    let root = URL(fileURLWithPath: String(cString: path))
+    let directory = root.appendingPathComponent("widget", isDirectory: true)
+    try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
-private let cifraGroupPath: UnsafeMutablePointer<CChar>? = {
-    guard let url = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: cifraGroup
-    ) else {
-        return nil
+    let descriptor = open(directory.path, O_EVTONLY)
+    guard descriptor >= 0 else { return }
+
+    let source = DispatchSource.makeFileSystemObjectSource(
+        fileDescriptor: descriptor,
+        eventMask: [.write, .rename, .extend],
+        queue: DispatchQueue.global(qos: .utility)
+    )
+    source.setEventHandler {
+        WidgetCenter.shared.reloadAllTimelines()
     }
-    return strdup(url.path)
-}()
-
-@_cdecl("cifra_widget_group_path")
-public func cifraWidgetGroupPath() -> UnsafePointer<CChar>? {
-    guard let path = cifraGroupPath else { return nil }
-    return UnsafePointer(path)
-}
-
-@_cdecl("cifra_widgets_reload")
-public func cifraWidgetsReload() {
-    WidgetCenter.shared.reloadAllTimelines()
+    source.setCancelHandler {
+        close(descriptor)
+    }
+    cifraWatcher = source
+    source.resume()
 }

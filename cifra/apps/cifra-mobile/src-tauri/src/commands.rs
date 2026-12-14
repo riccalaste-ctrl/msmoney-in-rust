@@ -104,10 +104,7 @@ fn with_vault_mut<T>(
 fn refresh_widgets(state: &State<'_, AppState>, vault: &MobileVault) {
     let dir = widget::base_dir(&state.base);
     let today = chrono::Local::now().date_naive();
-    if widget::write_in(&dir, vault.api(), today).is_ok() {
-        #[cfg(target_os = "ios")]
-        crate::ios_widgets::reload();
-    }
+    let _ = widget::write_in(&dir, vault.api(), today);
 }
 
 fn date(text: &str) -> Result<NaiveDate, String> {
@@ -885,10 +882,7 @@ pub fn widget_snapshot(
 ) -> Result<widget::WidgetSnapshot, String> {
     let date = investments::parse_date(&as_of)?;
     let dir = widget::base_dir(&state.base);
-    let snapshot = with_vault(&state, |vault| widget::write_in(&dir, vault.api(), date))?;
-    #[cfg(target_os = "ios")]
-    crate::ios_widgets::reload();
-    Ok(snapshot)
+    with_vault(&state, |vault| widget::write_in(&dir, vault.api(), date))
 }
 
 /// Conti di liquidità con il saldo: selettore del widget piccolo.

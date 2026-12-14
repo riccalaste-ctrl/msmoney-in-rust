@@ -4,42 +4,6 @@
 
 pub mod commands;
 
-/// Ponte verso WidgetKit: percorso del gruppo condiviso e ricarica delle
-/// timeline. Le funzioni C stanno in `WidgetBridge.swift`, compilato nel
-/// target dell'app. Il core mobile ha `forbid(unsafe_code)`, quindi il ponte
-/// vive qui.
-#[cfg(target_os = "ios")]
-pub mod ios_widgets {
-    use std::ffi::CStr;
-    use std::os::raw::c_char;
-    use std::path::PathBuf;
-
-    extern "C" {
-        fn cifra_widget_group_path() -> *const c_char;
-        fn cifra_widgets_reload();
-    }
-
-    pub fn group_dir() -> Option<PathBuf> {
-        let pointer = unsafe { cifra_widget_group_path() };
-        if pointer.is_null() {
-            return None;
-        }
-        let text = unsafe { CStr::from_ptr(pointer) }.to_str().ok()?;
-        Some(PathBuf::from(text))
-    }
-
-    pub fn reload() {
-        unsafe { cifra_widgets_reload() }
-    }
-
-    /// Indica al core dove scrivere lo snapshot condiviso.
-    pub fn install() {
-        if let Some(dir) = group_dir() {
-            std::env::set_var("CIFRA_WIDGET_DIR", dir);
-        }
-    }
-}
-
 use commands::AppState;
 use tauri::Manager;
 
@@ -47,8 +11,6 @@ use tauri::Manager;
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            #[cfg(target_os = "ios")]
-            ios_widgets::install();
             let base = app
                 .path()
                 .app_data_dir()

@@ -25,6 +25,7 @@ GEN = ROOT / "src-tauri" / "gen" / "apple"
 SPEC = GEN / "project.yml"
 SOURCES = ROOT / "widgets" / "ios" / "CifraWidgets"
 BRIDGE = ROOT / "widgets" / "ios" / "app" / "WidgetBridge.swift"
+BRIDGE_M = ROOT / "widgets" / "ios" / "app" / "WidgetBridge.m"
 GROUP = "group.it.cifra.mobile"
 
 
@@ -182,6 +183,7 @@ def main() -> int:
     bridge_dir = GEN / "Sources"
     bridge_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(BRIDGE, bridge_dir / "WidgetBridge.swift")
+    shutil.copy2(BRIDGE_M, bridge_dir / "WidgetBridge.m")
     print(f"widget pronti in {target}; ponte in {bridge_dir}")
     return 0
 
