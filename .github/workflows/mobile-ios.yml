@@ -74,12 +74,7 @@ jobs:
           echo "Progetto: $PROJECT"
           # I widget iOS sono esterni (Scriptable): nessun target .appex e
           # nessun entitlement, così la firma gratuita resta valida.
-          # Tauri scrive sempre la chiave vuota: blocca solo un percorso vero.
-          if grep -E 'CODE_SIGN_ENTITLEMENTS[[:space:]]*=[[:space:]]*[^;[:space:]]' \
-              "$PROJECT/project.pbxproj" | grep -vq '= "";'; then
-            echo "::error::CODE_SIGN_ENTITLEMENTS con un percorso nel progetto: la firma gratuita non lo accetta"
-            exit 1
-          fi
+          python3 scripts/ios-free-signing.py "$PROJECT"
           xcodebuild -project "$PROJECT" -list
 
       - name: Guardia firma gratuita (sorgenti)
