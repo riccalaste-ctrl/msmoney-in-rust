@@ -16,8 +16,8 @@ dai soli artefatti di build:
     iOS (non il simulatore);
   * i framework/dylib incorporati esistono, sono Mach-O, hanno la stessa
     architettura e un percorso caricabile;
-  * Info.plist di app e appex hanno le chiavi richieste, con valori coerenti
-    fra i due bundle;
+  * l'Info.plist dell'app ha le chiavi richieste;
+  * nessuna estensione `.appex`: i widget iOS sono esterni (Scriptable);
   * non ci sono entitlement, ne' `embedded.mobileprovision`, che
     entrerebbero in conflitto con la firma di Sideloadly;
   * l'app ha icona e chiavi di lancio.
@@ -442,8 +442,11 @@ def scan_payload(ipa: Path, expected_id: str | None = None) -> None:
                 .endswith(BUNDLE_SUFFIXES)
             }
         )
-        if not nested:
-            fail("la IPA non contiene bundle annidati (manca il widget?)")
+        appex = [bundle for bundle in nested if bundle.endswith(".appex")]
+        if appex:
+            fail("la IPA contiene un .appex: i widget iOS non fanno parte dell'app")
+        else:
+            ok("nessun .appex: i widget iOS sono esterni (Scriptable)")
         app_slice = macho(app_blob or b"")["slices"]
         app_slice = app_slice[0] if app_slice and "error" not in app_slice[0] else None
         check_load_paths("Cifra", app_slice, name_set, app)
@@ -482,14 +485,6 @@ def scan_payload(ipa: Path, expected_id: str | None = None) -> None:
                 continue
             slice_info = check_executable(label, blob, app_min)
             check_load_paths(label, slice_info, name_set, app)
-            if label.endswith(".appex"):
-                extension_point = (info.get("NSExtension") or {}).get(
-                    "NSExtensionPointIdentifier"
-                )
-                if extension_point != "com.apple.widgetkit-extension":
-                    fail(f"{label}: NSExtensionPointIdentifier `{extension_point}`")
-                else:
-                    ok(f"{label}: NSExtension WidgetKit dichiarato")
 
         check_frameworks(zip_file, app, names)
 

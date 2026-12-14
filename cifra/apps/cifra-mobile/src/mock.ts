@@ -32,6 +32,8 @@ interface MockBudget {
   amount_minor: number;
 }
 
+let demoScriptableLevel = "off";
+
 const now = new Date();
 const iso = (date: Date): string =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -1904,6 +1906,36 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
           })),
           empty: false,
         },
+      } as T;
+
+    case "scriptable_status":
+    case "scriptable_set_level": {
+      if (command === "scriptable_set_level") {
+        demoScriptableLevel = String((args as { level?: string })?.level ?? "off");
+      }
+      const enabled = demoScriptableLevel !== "off";
+      return {
+        enabled,
+        running: enabled,
+        level: demoScriptableLevel,
+        port: enabled ? 47811 : 0,
+        url: enabled ? "http://127.0.0.1:47811/scriptable/v1/snapshot" : "",
+        token: enabled ? "00".repeat(32) : "",
+        requests: 0,
+        last_request: null,
+      } as T;
+    }
+
+    case "scriptable_rotate_token":
+      return {
+        enabled: demoScriptableLevel !== "off",
+        running: demoScriptableLevel !== "off",
+        level: demoScriptableLevel,
+        port: demoScriptableLevel !== "off" ? 47811 : 0,
+        url: demoScriptableLevel !== "off" ? "http://127.0.0.1:47811/scriptable/v1/snapshot" : "",
+        token: "11".repeat(32),
+        requests: 0,
+        last_request: null,
       } as T;
 
     case "quotes_consent":

@@ -1564,6 +1564,28 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------- collegamento con Scriptable ---------- */
+
+.copy-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.copy-row code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+
+.copy-row button {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
 /* ---------- anteprima dei widget di sistema ---------- */
 
 .wg-grid {

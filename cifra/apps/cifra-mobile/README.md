@@ -238,8 +238,8 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
 
 ## Limiti noti
 
-- Il widget iOS e la Share Extension non sono ancora target del progetto Xcode:
-  la coda rapida funziona, ma finora la scrive solo l'app.
+- La Share Extension non è ancora un target del progetto Xcode: la coda
+  rapida funziona, ma finora la scrive solo l'app.
 - Dettatura, OCR e import OFX/QIF/CAMT/MT940 non sono in questa versione: il
   CSV è l'unico formato di importazione.
 - Restano nel desktop le analisi che leggono l'archivio investimenti come
@@ -253,10 +253,8 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
 - Il pairing mostra un QR generato in casa (`src/qr.ts`): la specifica è
   ridotta a un URL, nessuna dipendenza nuova. Il QR contiene
   `cifra://pair?host=…&port=…&code=…&ttl=…`; il ricevente può incollare il link.
-- I widget di sistema (iOS WidgetKit, Android AppWidget) non sono in questa
-  build: WidgetKit richiede un'estensione Swift compilata da Xcode su macOS, e
-  il widget Android richiede un `AppWidgetProvider` Kotlin che legga il vault
-  decifrato. Il dato necessario esiste già (conti, saldi, posizioni).
+- I widget Android sono installati con l'app. Su iOS non c'è un widget
+  nativo: li crea Scriptable da `scriptable/`, con il consenso dell'utente.
 - La barra in basso usa la classe `.ios` per la versione traslucida: su iPhone
   la resa reale del vetro va guardata sul dispositivo.
 - Il bundle mobile contiene archivio e portachiavi, quindi non è lo stesso
@@ -264,59 +262,60 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
   database): il ripristino incrociato con l'app desktop non è ancora possibile.
   Il trasferimento è provato fra due archivi Cifra reali su TCP (test Rust), non
   con il programma desktop.
-- L'app desktop non ha ancora il ricevente di pairing: per il PC serve usare il
-  file `.cifraexp` già esistente o aggiungere il ricevente.
+- L'app desktop ha ora mittente e ricevente di pairing in rete locale
+  (`apps/cifra-desktop/src-tauri/src/pairing.rs`, pagina «Esporta e importa»):
+  mostra un QR con `cifra://pair?…`, lo stesso schema di questa app, ma il
+  pacchetto è il backup `.cifrabak` del desktop (sola immagine del database).
+  Il trasferimento fra il telefono e il PC non è ancora provato: i due payload
+  sono diversi (qui archivio più portachiavi).
 - Il Liquid Glass è un'approssimazione CSS: iOS non dà il materiale nativo al
   webview.
 
-## Widget di sistema
+## Widget Android
 
-I widget non aprono l'archivio: leggono uno snapshot già decifrato che l'app
-scrive quando i dati cambiano. Se il contenitore condiviso non c'è (firma
-gratuita) restano sul segnaposto «Apri Cifra».
+I widget Android non aprono l'archivio: leggono `widget/snapshot.json` dalla
+cartella privata dell'app. Lo scrive il comando `widget_snapshot` con scrittura
+atomica. Contiene solo saldi, liquidità totale, valore e costo del portafoglio,
+pesi e sei punti settimanali. Niente note, movimenti o chiavi.
 
-| Dove | File | Chi lo scrive |
-| --- | --- | --- |
-| iOS (App Group `group.it.cifra.mobile`, solo se la firma lo include) | `widget/snapshot.json` | il comando `widget_snapshot`; il percorso arriva da `CIFRA_WIDGET_DIR`, impostata dal bootstrap ObjC dell'app quando il contenitore esiste |
-| Android (cartella privata dell'app) | `widget/snapshot.json` | lo stesso comando |
-
-Lo snapshot contiene solo saldi, liquidità totale, valore e costo del
-portafoglio, pesi e sei punti settimanali. Niente note, movimenti o chiavi.
-
-- **iOS**: estensione WidgetKit `CifraWidgets` (`widgets/ios/CifraWidgets.swift`).
-  Widget piccolo `.systemSmall` con la liquidità dei conti scelti e il totale di
-  tutti i conti; widget `.systemMedium`, `.systemLarge` e `.systemExtraLarge`
-  con valore, guadagno, andamento breve e composizione. Colori semantici e
-  `containerBackground`: chiaro, scuro e tinto seguono il sistema. Il target è
-  creato in CI da `scripts/ios-add-widget.rb` (il progetto Xcode è generato e
-  non versionato) e il workflow verifica che la `.ipa` contenga il `.appex`.
 - **Android**: `LiquidityWidgetProvider` (2x2) e `PortfolioWidgetProvider`
   (4x2, 4x4) con `SnapshotWidgets.kt`. I colori stanno in `values/` e
   `values-night/`: il tema chiaro e scuro li cambiano da soli. `MainActivity`
   chiede il ridisegno a ogni ritorno in primo piano.
+- La scelta dei conti del widget piccolo è salvata nei meta dell'archivio
+  (`mobile.widget.accounts`, massimo quattro). Senza scelta si mostrano i tre
+  conti più capienti. Il totale somma sempre tutti i conti.
 
-La scelta dei conti del widget piccolo è salvata nei meta dell'archivio
-(`mobile.widget.accounts`, massimo quattro). Senza scelta si mostrano i tre
-conti più capienti. Il totale somma sempre tutti i conti.
+## Scriptable (iOS)
 
-### Firma gratuita (Sideloadly) e App Group
+Su iOS **non** c'è un'estensione WidgetKit: i widget si creano con
+**Scriptable**. L'app espone un server HTTP in sola lettura su `127.0.0.1`,
+spento di default.
 
-Il progetto non dichiara **nessun** entitlement, né per l'app né per l'appex.
-Un Apple ID gratuito non porta App Group né altre capability, e un entitlement
-fuori profilo fa fallire la firma o l'installazione.
+I copioni pronti stanno in `scriptable/`: `Liquidita.js`, `Portafoglio.js`,
+`Patrimonio.js`. La schermata «Altro > Dati per Scriptable» li copia con URL e
+token già inseriti; `scriptable/LEGGIMI.md` spiega i passi.
 
-- Il widget legge `widget/snapshot.json` dal contenitore condiviso **solo se**
-  la firma include l'App Group. Se il contenitore non esiste mostra «Apri
-  Cifra»: nessun numero inventato, nessun errore.
-- Con un account Apple Developer a pagamento si aggiunge l'App Group
-  `group.it.cifra.mobile` ai due target: il codice Swift e il bootstrap ObjC lo
-  usano già, senza altre modifiche.
-- `scripts/check-ios-free-signing.py` blocca la CI se ricompare un entitlement,
-  se un bundle annidato perde l'eseguibile o se app e appex divergono su bundle
-  id, versione o iOS minimo. Il workflow lo esegue sui sorgenti e sulla `.ipa`.
+Livelli di consenso (meta `mobile.scriptable.level`):
 
-Il widget continua a compilare e a installarsi anche senza App Group: cambia
-solo il contenuto (dati veri oppure «Apri Cifra»).
+| Livello | Cosa esce |
+| --- | --- |
+| `off` (predefinito) | niente, il server non risponde |
+| `totali` | liquidità totale e valore del portafoglio, senza nomi |
+| `saldi` | totali più nome e saldo dei soli conti scelti per il widget |
+| `completo` | saldi più composizione del portafoglio e serie breve |
+
+- Il server ascolta solo su `127.0.0.1`: nessun altro dispositivo della rete
+  lo raggiunge.
+- Ogni richiesta porta `Authorization: Bearer <token>`. Il token (32 byte
+  casuali) si rigenera dall'app; le richieste sono limitate a 120 al minuto.
+- Non escono mai movimenti, note, categorie, password, chiavi o percorsi.
+- iOS sospende le app in secondo piano: gli script mostrano l'ultima risposta
+  salvata con l'ora, invece di inventare numeri.
+
+Nessun entitlement e nessun `.appex`: la firma gratuita resta valida.
+`scripts/check-ios-free-signing.py` blocca la CI se ricompare un `.appex` o un
+entitlement.
 
 ## Prezzi di mercato (Yahoo Finance)
 

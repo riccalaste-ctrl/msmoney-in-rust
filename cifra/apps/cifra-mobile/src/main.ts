@@ -3,6 +3,11 @@
 // Tauri, oppure mock in memoria nell'anteprima browser).
 import * as api from "./api";
 import { qrSvg } from "./qr";
+// Copioni per Scriptable: finiscono nella schermata con URL e token già
+// inseriti, così si copiano sul telefono senza modificarli a mano.
+import liquiditaScript from "../scriptable/Liquidita.js?raw";
+import patrimonioScript from "../scriptable/Patrimonio.js?raw";
+import portafoglioScript from "../scriptable/Portafoglio.js?raw";
 
 const app = document.getElementById("app")!;
 
@@ -38,6 +43,7 @@ type Screen =
   | "import"
   | "transfer"
   | "widgets"
+  | "scriptable"
   | "quotes";
 
 type InvestView =
@@ -1204,10 +1210,17 @@ function moreScreen(): string {
         <span class="grow"><strong>Trasferisci archivio</strong><span class="meta">Esporta, importa o sincronizza con il PC</span></span>
         <span class="chev">›</span>
       </button>
-      <button class="menu-row" data-act="nav" data-screen="widgets">
+      ${
+        isIOS || api.demoMode
+          ? `<button class="menu-row" data-act="nav" data-screen="scriptable">
+        <span class="grow"><strong>Dati per Scriptable</strong><span class="meta">${scriptableView?.enabled ? `Consenso: ${scriptableLevelLabel(scriptableView.level)}` : "Spento: nessun dato esposto"}</span></span>
+        <span class="chev">›</span>
+      </button>`
+          : `<button class="menu-row" data-act="nav" data-screen="widgets">
         <span class="grow"><strong>Widget</strong><span class="meta">Conti mostrati e anteprima delle misure</span></span>
         <span class="chev">›</span>
-      </button>
+      </button>`
+      }
       <button class="menu-row" data-act="nav" data-screen="quotes">
         <span class="grow"><strong>Prezzi di mercato</strong><span class="meta">${quotesAllowed ? "Rete accesa per Yahoo Finance" : "Rete spenta: prezzi manuali"}</span></span>
         <span class="chev">›</span>
@@ -3447,6 +3460,8 @@ function screenBody(): string {
       return transferScreen();
     case "widgets":
       return widgetsScreen();
+    case "scriptable":
+      return scriptableScreen();
     case "quotes":
       return quotesScreen();
     default:
@@ -3522,6 +3537,15 @@ function go(next: Screen): void {
       await loadWidgets();
       message = null;
     }, false, "Preparo i widget…");
+  }
+  if (next === "scriptable") {
+    void run(async () => {
+      scriptableView = await api.scriptableStatus();
+      if (scriptableView.level === "saldi" || scriptableView.level === "completo") {
+        await loadWidgets();
+      }
+      message = null;
+    }, false, "Preparo il collegamento con Scriptable…");
   }
   if (next === "quotes") {
     void run(async () => {
@@ -5010,6 +5034,200 @@ function widgetsScreen(): string {
       ${rows || `<p class="muted">Nessun conto di liquidità nell'archivio.</p>`}
     </section>`;
 }
+
+/* ---------- dati per Scriptable (iOS) ---------- */
+
+let scriptableView: api.ScriptableView | null = null;
+
+function scriptableLevelLabel(level: api.ScriptableView["level"]): string {
+  switch (level) {
+    case "totali":
+      return "Solo totali";
+    case "saldi":
+      return "Conti e saldi";
+    case "completo":
+      return "Completo";
+    default:
+      return "Spento";
+  }
+}
+
+function scriptableLevelRow(
+  level: api.ScriptableView["level"],
+  title: string,
+  meta: string,
+): string {
+  const current = scriptableView?.level === level;
+  return `<button class="menu-row" data-scriptable-act="level" data-level="${level}">
+    <span class="grow"><strong>${title}</strong><span class="meta">${meta}</span></span>
+    <span class="badge ${current ? "on" : ""}">${current ? "Sì" : "No"}</span>
+  </button>`;
+}
+
+function scriptableAccountRows(): string {
+  return (
+    widgetChoices
+      .map(
+        (account) => `<button class="menu-row" data-widget-act="pick" data-id="${esc(account.id)}">
+        <span class="grow"><strong>${esc(account.name)}</strong><span class="meta">${esc(account.balance_text)}</span></span>
+        <span class="badge ${widgetPicked.includes(account.id) ? "on" : ""}">${widgetPicked.includes(account.id) ? "Sì" : "No"}</span>
+      </button>`,
+      )
+      .join("") || `<p class="muted">Nessun conto di liquidità nell'archivio.</p>`
+  );
+}
+
+function scriptableScreen(): string {
+  const enabled = scriptableView?.enabled ?? false;
+  const running = scriptableView?.running ?? false;
+  const url = scriptableView?.url || "http://127.0.0.1:47811/scriptable/v1/snapshot";
+  const token = scriptableView?.token ?? "";
+  const status = enabled
+    ? running
+      ? `Server attivo su 127.0.0.1:${scriptableView?.port} · richieste: ${scriptableView?.requests ?? 0}${
+          scriptableView?.last_request ? ` · ultima: ${new Date(scriptableView.last_request).toLocaleTimeString()}` : ""
+        }`
+      : "Consenso salvato, ma il server non è partito. Chiudi e riapri l'archivio."
+    : "Nessun dato esposto. Il server resta spento finché non scegli un livello.";
+
+  const connection = enabled
+    ? `<section class="card">
+        <h2>Collegamento</h2>
+        <p class="muted">Incolla questi due valori nelle prime righe dello script. Con i pulsanti «Copia» arrivano già inseriti.</p>
+        <div class="copy-row"><code class="fingerprint">${esc(url)}</code><button data-scriptable-act="copy-url">Copia</button></div>
+        <div class="copy-row"><code class="fingerprint">${esc(token)}</code><button data-scriptable-act="copy-token">Copia</button></div>
+        <p class="hint">${esc(status)}</p>
+        <button class="wide danger" data-scriptable-act="rotate">Nuovo token</button>
+      </section>
+      <section class="card">
+        <h2>Script da copiare</h2>
+        <p class="muted">Ogni copione è completo: URL e token sono già dentro. In Scriptable crea un nuovo script e incollalo.</p>
+        <button class="menu-row" data-scriptable-act="copy-script" data-file="liquidita">
+          <span class="grow"><strong>Liquidità</strong><span class="meta">Widget piccolo 2×2: totale e tre conti</span></span>
+          <span class="chev">Copia</span>
+        </button>
+        <button class="menu-row" data-scriptable-act="copy-script" data-file="portafoglio">
+          <span class="grow"><strong>Portafoglio</strong><span class="meta">Widget medio, grande o intero: valore e composizione</span></span>
+          <span class="chev">Copia</span>
+        </button>
+        <button class="menu-row" data-scriptable-act="copy-script" data-file="patrimonio">
+          <span class="grow"><strong>Patrimonio</strong><span class="meta">Liquidità più portafoglio in un solo numero</span></span>
+          <span class="chev">Copia</span>
+        </button>
+        <p class="hint">Poi: Home > tieni premuto > + > Scriptable > scegli lo script e la dimensione.</p>
+      </section>
+      ${
+        scriptableView?.level === "saldi" || scriptableView?.level === "completo"
+          ? `<section class="card">
+        <h2>Conti nel widget</h2>
+        <p class="muted">Fino a quattro conti. Se non scegli, mostro i tre più capienti. Il totale somma sempre tutti i conti.</p>
+        ${scriptableAccountRows()}
+      </section>`
+          : ""
+      }`
+    : `<section class="card">
+        <h2>Collegamento</h2>
+        <p class="muted">${esc(status)}</p>
+        <p class="hint">URL e token compaiono qui appena accendi un livello.</p>
+      </section>`;
+
+  return `
+    <section class="card">
+      <h1>Dati per Scriptable</h1>
+      <p class="muted">Su iPhone i widget si creano con Scriptable. Cifra espone solo i numeri che scegli, in sola lettura, e solo a questo telefono.</p>
+      <div>${scriptableLevelRow("off", "Spento", "Niente dati, server fermo")}</div>
+      <div>${scriptableLevelRow("totali", "Solo totali", "Liquidità totale e valore del portafoglio, senza nomi")}</div>
+      <div>${scriptableLevelRow("saldi", "Conti e saldi", "Totali più nome e saldo dei soli conti scelti")}</div>
+      <div>${scriptableLevelRow("completo", "Completo", "Aggiunge composizione del portafoglio e serie breve")}</div>
+      <p class="hint">Non escono mai movimenti, note, categorie, password o chiavi. Il server ascolta solo su 127.0.0.1: nessun altro dispositivo della rete lo raggiunge.</p>
+    </section>
+    ${connection}
+    <section class="card">
+      <h2>Prima di iniziare</h2>
+      <p class="muted">Installa Scriptable dall'App Store. Il token vale come una password: non incollarlo in chat o siti. «Nuovo token» scollega subito gli script vecchi.</p>
+      <p class="hint">iOS sospende le app in secondo piano: il widget mostra i dati quando Cifra è aperta, altrimenti l'ultima risposta salvata con l'ora.</p>
+    </section>`;
+}
+
+/// Copia testuale con ripiego per WKWebView, dove `navigator.clipboard`
+/// può mancare.
+async function copyPlain(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const done = document.execCommand("copy");
+    area.remove();
+    return done;
+  }
+}
+
+function scriptableCode(file: string): string {
+  const raw =
+    file === "liquidita"
+      ? liquiditaScript
+      : file === "portafoglio"
+        ? portafoglioScript
+        : patrimonioScript;
+  const url = scriptableView?.url || "http://127.0.0.1:47811/scriptable/v1/snapshot";
+  return raw
+    .replaceAll("__CIFRA_URL__", url)
+    .replaceAll("__CIFRA_TOKEN__", scriptableView?.token ?? "");
+}
+
+app.addEventListener("click", (event) => {
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-scriptable-act]");
+  if (!target || busy) return;
+  const act = target.dataset.scriptableAct;
+
+  if (act === "level") {
+    const level = target.dataset.level ?? "off";
+    void run(async () => {
+      scriptableView = await api.scriptableSetLevel(level);
+      if (scriptableView.level === "saldi" || scriptableView.level === "completo") {
+        await loadWidgets();
+      }
+      succeed(
+        scriptableView.enabled
+          ? `Consenso attivo: ${scriptableLevelLabel(scriptableView.level)}.`
+          : "Consenso spento: nessun dato esposto.",
+      );
+    }, false, "Cambio il consenso…");
+    return;
+  }
+
+  if (act === "rotate") {
+    void run(async () => {
+      scriptableView = await api.scriptableRotateToken();
+      succeed("Nuovo token: copia di nuovo gli script.");
+    }, false, "Rigenero il token…");
+    return;
+  }
+
+  if (act === "copy-url" || act === "copy-token" || act === "copy-script") {
+    if (!scriptableView?.enabled) return;
+    const text =
+      act === "copy-url"
+        ? scriptableView.url
+        : act === "copy-token"
+          ? scriptableView.token
+          : scriptableCode(target.dataset.file ?? "liquidita");
+    void (async () => {
+      const done = await copyPlain(text);
+      message = done
+        ? { kind: "ok", text: act === "copy-script" ? "Script copiato: incollalo in Scriptable." : "Copiato." }
+        : { kind: "err", text: "Copia non riuscita: seleziona il testo a mano." };
+      renderView();
+    })();
+  }
+});
 
 function quotesScreen(): string {
   const lines = quotesReport

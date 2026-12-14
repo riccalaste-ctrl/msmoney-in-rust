@@ -85,14 +85,14 @@ pub struct WidgetSnapshot {
 }
 
 /// Importo in euro con la virgola e il separatore delle migliaia.
-fn money_text(minor: i64) -> String {
+pub(crate) fn money_text(minor: i64) -> String {
     let sign = if minor < 0 { "-" } else { "" };
     let abs = minor.unsigned_abs();
     let units = (abs / 100).to_string();
     let cents = abs % 100;
     let mut grouped = String::new();
     for (index, ch) in units.chars().enumerate() {
-        if index > 0 && (units.len() - index) % 3 == 0 {
+        if index > 0 && (units.len() - index).is_multiple_of(3) {
             grouped.push('.');
         }
         grouped.push(ch);
@@ -157,7 +157,7 @@ pub fn selection(api: &Api) -> Vec<String> {
 /// Conti più capienti: la scelta predefinita quando non c'è una scelta.
 pub fn default_selection(api: &Api) -> Result<Vec<String>, String> {
     let mut accounts = liquidity_accounts(api)?;
-    accounts.sort_by(|a, b| b.balance_minor.cmp(&a.balance_minor));
+    accounts.sort_by_key(|account| std::cmp::Reverse(account.balance_minor));
     Ok(accounts
         .into_iter()
         .filter(|account| account.balance_minor > 0)
@@ -207,8 +207,7 @@ pub fn snapshot(api: &Api, as_of: NaiveDate) -> Result<WidgetSnapshot, String> {
     let selected = {
         let saved = selection(api);
         if saved.is_empty() {
-            let fallback = default_selection(api)?;
-            fallback
+            default_selection(api)?
         } else {
             saved
         }
@@ -273,10 +272,9 @@ pub fn snapshot_path(dir: &Path) -> std::path::PathBuf {
 
 /// Cartella in cui scrivere lo snapshot.
 ///
-/// Su iOS il contenitore condiviso (App Group) arriva da `CIFRA_WIDGET_DIR`,
-/// impostata dal bootstrap ObjC prima che Rust parta. Senza App Group — firma
-/// senza la capability — la variabile manca e si scrive nella cartella
-/// dell'app: il widget mostra «Apri Cifra» invece di dati inventati.
+/// Serve ai widget Android, che leggono il file dalla cartella privata
+/// dell'app. Su iOS il file non serve: Scriptable legge il server locale di
+/// `crate::scriptable` mentre l'archivio è aperto.
 pub fn base_dir(app_dir: &Path) -> std::path::PathBuf {
     std::env::var_os("CIFRA_WIDGET_DIR")
         .map(std::path::PathBuf::from)

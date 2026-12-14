@@ -1738,6 +1738,31 @@ export function widgetSelectionSet(ids: string[]): Promise<string[]> {
   return invoke<string[]>("widget_selection_set", { ids });
 }
 
+/* ---------- dati per Scriptable (iOS) ---------- */
+
+export interface ScriptableView {
+  enabled: boolean;
+  running: boolean;
+  level: "off" | "totali" | "saldi" | "completo";
+  port: number;
+  url: string;
+  token: string;
+  requests: number;
+  last_request: string | null;
+}
+
+export function scriptableStatus(): Promise<ScriptableView> {
+  return invoke<ScriptableView>("scriptable_status");
+}
+
+export function scriptableSetLevel(level: string): Promise<ScriptableView> {
+  return invoke<ScriptableView>("scriptable_set_level", { level });
+}
+
+export function scriptableRotateToken(): Promise<ScriptableView> {
+  return invoke<ScriptableView>("scriptable_rotate_token");
+}
+
 export function quotesConsent(): Promise<boolean> {
   return invoke<boolean>("quotes_consent");
 }

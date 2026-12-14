@@ -32,21 +32,26 @@ use cifra_mobile_core::ledger::{
     TransactionView, TrendPoint,
 };
 use cifra_mobile_core::quotes;
+use cifra_mobile_core::scriptable::{self, ScriptableServer};
 use cifra_mobile_core::transfer::{self, PairingServer};
 use cifra_mobile_core::widget;
 use cifra_mobile_core::{CaptureEvent, CaptureSource, EventState, MobileVault};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::State;
 
 /// Stato dell'app: percorsi e vault aperto (o `None` se chiuso).
 pub struct AppState {
     pub base: PathBuf,
     pub shared: PathBuf,
-    pub vault: Mutex<Option<MobileVault>>,
+    /// Condiviso con il server Scriptable, che calcola i numeri a ogni
+    /// richiesta dallo stesso archivio aperto (mai da una copia su disco).
+    pub vault: Arc<Mutex<Option<MobileVault>>>,
     /// Server di pairing attivo (uno alla volta), chiuso quando cade.
     pub sync: Mutex<Option<PairingServer>>,
+    /// Server in sola lettura per Scriptable (iOS), attivo solo con consenso.
+    pub scriptable: Mutex<Option<ScriptableServer>>,
 }
 
 impl AppState {
@@ -54,8 +59,9 @@ impl AppState {
         Self {
             base,
             shared,
-            vault: Mutex::new(None),
+            vault: Arc::new(Mutex::new(None)),
             sync: Mutex::new(None),
+            scriptable: Mutex::new(None),
         }
     }
 
@@ -187,6 +193,7 @@ pub fn create_vault(state: State<'_, AppState>, password: String) -> Result<Stri
         vault.save().map_err(|error| error.to_string())?;
     }
     *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
+    ensure_scriptable(&state)?;
     Ok(recovery)
 }
 
@@ -201,13 +208,19 @@ pub fn unlock_vault(state: State<'_, AppState>, password: String) -> Result<(), 
         vault.save().map_err(|error| error.to_string())?;
     }
     *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
+    ensure_scriptable(&state)?;
     Ok(())
 }
 
 #[tauri::command]
 pub fn lock_vault(state: State<'_, AppState>) -> Result<(), String> {
-    let mut slot = state.vault.lock().map_err(|_| "stato bloccato")?;
-    *slot = None;
+    {
+        let mut slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+        *slot = None;
+    }
+    // Il server Scriptable si ferma con l'archivio: nessun dato in memoria
+    // dietro un archivio chiuso.
+    *state.scriptable.lock().map_err(|_| "stato bloccato")? = None;
     Ok(())
 }
 
@@ -868,6 +881,134 @@ pub fn widget_selection_set(
     with_vault(&state, |vault| widget::selection_set(vault.api(), &ids))
 }
 
+/* ---------- dati per Scriptable (iOS) ---------- */
+
+#[derive(Debug, Serialize)]
+pub struct ScriptableView {
+    pub enabled: bool,
+    pub running: bool,
+    pub level: String,
+    pub port: u16,
+    pub url: String,
+    pub token: String,
+    pub requests: u64,
+    pub last_request: Option<String>,
+}
+
+/// Avvia, ferma o lascia com'è il server Scriptable secondo il consenso
+/// salvato. Il server ascolta solo su 127.0.0.1: resta sul telefono.
+fn ensure_scriptable(state: &State<'_, AppState>) -> Result<(), String> {
+    let (level, preferred) = {
+        let mut slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+        match slot.as_mut() {
+            None => (scriptable::Level::Off, scriptable::DEFAULT_PORT),
+            Some(vault) => {
+                let level = scriptable::level(vault.api());
+                if level != scriptable::Level::Off
+                    && scriptable::token(vault.api()).is_empty()
+                {
+                    // Archivio vecchio o primo avvio: il token nasce qui.
+                    scriptable::ensure_token(vault.api())?;
+                    vault.save().map_err(|error| error.to_string())?;
+                }
+                (level, scriptable::saved_port(vault.api()))
+            }
+        }
+    };
+
+    let mut slot = state.scriptable.lock().map_err(|_| "stato bloccato")?;
+    if level == scriptable::Level::Off {
+        *slot = None;
+        return Ok(());
+    }
+    if slot.is_some() {
+        return Ok(());
+    }
+    let server = ScriptableServer::start(state.vault.clone(), preferred)?;
+    let port = server.port();
+    if port != preferred {
+        // La porta preferita era occupata: salvo quella vera, così l'URL nel
+        // copione resta valido anche al prossimo avvio.
+        let mut vault = state.vault.lock().map_err(|_| "stato bloccato")?;
+        if let Some(vault) = vault.as_mut() {
+            scriptable::save_port(vault.api(), port)?;
+            vault.save().map_err(|error| error.to_string())?;
+        }
+    }
+    *slot = Some(server);
+    Ok(())
+}
+
+fn scriptable_view(state: &State<'_, AppState>) -> Result<ScriptableView, String> {
+    let (level, token) = with_vault(state, |vault| {
+        Ok((
+            scriptable::level(vault.api()),
+            scriptable::token(vault.api()),
+        ))
+    })?;
+    let slot = state.scriptable.lock().map_err(|_| "stato bloccato")?;
+    let (running, port, requests, last_request) = match slot.as_ref() {
+        Some(server) => (
+            true,
+            server.port(),
+            server.stats().requests(),
+            server.stats().last_request(),
+        ),
+        None => (false, 0, 0, None),
+    };
+    drop(slot);
+    Ok(ScriptableView {
+        enabled: level != scriptable::Level::Off,
+        running,
+        level: level.as_str().to_string(),
+        port,
+        url: if running {
+            format!("http://127.0.0.1:{port}/scriptable/v1/snapshot")
+        } else {
+            String::new()
+        },
+        token,
+        requests,
+        last_request,
+    })
+}
+
+/// Consenso corrente e collegamento da copiare negli script.
+#[tauri::command]
+pub fn scriptable_status(state: State<'_, AppState>) -> Result<ScriptableView, String> {
+    ensure_scriptable(&state)?;
+    scriptable_view(&state)
+}
+
+/// Cambia il livello: `off`, `totali`, `saldi`, `completo`.
+#[tauri::command]
+pub fn scriptable_set_level(
+    state: State<'_, AppState>,
+    level: String,
+) -> Result<ScriptableView, String> {
+    let parsed = scriptable::Level::parse(&level)?;
+    with_vault_mut(&state, |vault| {
+        scriptable::set_level(vault.api(), parsed)?;
+        if parsed != scriptable::Level::Off {
+            scriptable::ensure_token(vault.api())?;
+        }
+        Ok(())
+    })?;
+    ensure_scriptable(&state)?;
+    scriptable_view(&state)
+}
+
+/// Nuovo token: chi ha il vecchio smette di leggere.
+#[tauri::command]
+pub fn scriptable_rotate_token(state: State<'_, AppState>) -> Result<ScriptableView, String> {
+    with_vault_mut(&state, |vault| {
+        scriptable::rotate_token(vault.api())?;
+        Ok(())
+    })?;
+    ensure_scriptable(&state)?;
+    scriptable_view(&state)
+}
+
 /// Consenso di rete per i prezzi: spento di default.
 #[tauri::command]
 pub fn quotes_consent(state: State<'_, AppState>) -> Result<bool, String> {
@@ -1005,6 +1146,7 @@ fn install_bundle(
         .map_err(|error| error.to_string())?
         .len();
     *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
+    ensure_scriptable(state)?;
     Ok(TransferImportView {
         sha256: summary.sha256,
         size_bytes: summary.size_bytes,

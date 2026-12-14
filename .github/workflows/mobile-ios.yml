@@ -67,15 +67,13 @@ jobs:
       - name: Progetto Xcode
         run: bun x tauri ios init --ci
 
-      - name: Estensione widget nel progetto Xcode
+      - name: Progetto Xcode senza estensioni
         run: |
           set -euo pipefail
-          gem install xcodeproj --no-document --user-install
-          export GEM_HOME="$(ruby -e 'puts Gem.user_dir')"
-          export PATH="$GEM_HOME/bin:$PATH"
           PROJECT=$(ls -d src-tauri/gen/apple/*.xcodeproj | head -n 1)
           echo "Progetto: $PROJECT"
-          ruby scripts/ios-add-widget.rb "$PROJECT" widgets/ios group.it.cifra.mobile
+          # I widget iOS sono esterni (Scriptable): nessun target .appex e
+          # nessun entitlement, così la firma gratuita resta valida.
           if grep -q CODE_SIGN_ENTITLEMENTS "$PROJECT/project.pbxproj"; then
             echo "::error::CODE_SIGN_ENTITLEMENTS nel progetto: la firma gratuita non lo accetta"
             exit 1
@@ -159,28 +157,12 @@ jobs:
             || { echo "::error::CFBundleExecutable assente in $APP_PLIST"; exit 1; }
           unzip -Z1 "$IPA" | grep -qx "$(dirname "$APP_PLIST")/$APP_EXEC" \
             || { echo "::error::binario '$APP_EXEC' assente nell'app"; exit 1; }
-          # L'estensione widget deve stare dentro la IPA, non solo nel progetto.
-          unzip -l "$IPA" | grep -qE "Payload/[^/]+\.app/PlugIns/[^/]+\.appex/" \
-            || { echo "::error::estensione widget (.appex) assente nella IPA"; unzip -l "$IPA" | head -40; exit 1; }
-          # CFBundleExecutable dentro l'appex: senza, iOS rifiuta l'installazione
-          # con "MissingBundleExecutable" e Sideloadly non conclude.
-          APPEX_PLIST=$(unzip -Z1 "$IPA" | grep -E "^Payload/[^/]+\.app/PlugIns/[^/]+\.appex/Info\.plist$" | head -n 1)
-          APPEX_DIR=$(dirname "$APPEX_PLIST")
-          APPEX_EXEC=$(unzip -p "$IPA" "$APPEX_PLIST" | plutil -extract CFBundleExecutable raw -o - -- - || true)
-          echo "appex: $APPEX_DIR, CFBundleExecutable: '$APPEX_EXEC'"
-          if [ -z "$APPEX_EXEC" ]; then
-            echo "::error::CFBundleExecutable assente in $APPEX_PLIST"
-            unzip -p "$IPA" "$APPEX_PLIST" | plutil -p - || true
+          # I widget iOS sono esterni: l'app non deve portare un .appex.
+          if unzip -l "$IPA" | grep -qE "Payload/[^/]+\.app/PlugIns/[^/]+\.appex/"; then
+            echo "::error::estensione .appex nella IPA: i widget iOS sono esterni (Scriptable)"
             exit 1
           fi
-          unzip -Z1 "$IPA" | grep -qx "$APPEX_DIR/$APPEX_EXEC" \
-            || { echo "::error::binario '$APPEX_EXEC' assente in $APPEX_DIR"; unzip -Z1 "$IPA" | grep "$APPEX_DIR" ; exit 1; }
-          APPEX_ID=$(unzip -p "$IPA" "$APPEX_PLIST" | plutil -extract CFBundleIdentifier raw -o - -- -)
-          APP_ID=$(unzip -p "$IPA" "$(dirname "$APP_PLIST")/Info.plist" | plutil -extract CFBundleIdentifier raw -o - -- -)
-          case "$APPEX_ID" in
-            "$APP_ID".*) echo "bundle id appex ok: $APPEX_ID (app $APP_ID)" ;;
-            *) echo "::error::bundle id appex '$APPEX_ID' non è figlio di '$APP_ID'"; exit 1 ;;
-          esac
+          echo "nessun .appex: i widget iOS sono esterni (Scriptable)"
           shasum -a 256 "$IPA" | tee ipa-non-firmata.sha256
           echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
 
@@ -261,15 +243,6 @@ jobs:
 
       - name: Progetto Xcode
         run: bun x tauri ios init --ci
-
-      - name: Estensione widget nel progetto Xcode
-        run: |
-          set -euo pipefail
-          gem install xcodeproj --no-document --user-install
-          export GEM_HOME="$(ruby -e 'puts Gem.user_dir')"
-          export PATH="$GEM_HOME/bin:$PATH"
-          PROJECT=$(ls -d src-tauri/gen/apple/*.xcodeproj | head -n 1)
-          ruby scripts/ios-add-widget.rb "$PROJECT" widgets/ios group.it.cifra.mobile
 
       - name: IPA per App Store Connect
         run: bun x tauri ios build --export-method app-store-connect --ci
