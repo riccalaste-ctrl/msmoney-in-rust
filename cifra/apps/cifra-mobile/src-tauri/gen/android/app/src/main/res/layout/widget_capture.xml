@@ -16,7 +16,7 @@
         android:contentDescription="@string/widget_expense"
         android:text="@string/widget_expense"
         android:textAllCaps="false"
-        android:textColor="#F5F1E6"
+        android:textColor="@color/widget_text"
         android:textSize="13sp" />
 
     <Button
@@ -28,7 +28,7 @@
         android:contentDescription="@string/widget_voice"
         android:text="@string/widget_voice"
         android:textAllCaps="false"
-        android:textColor="#F5F1E6"
+        android:textColor="@color/widget_text"
         android:textSize="13sp" />
 
     <Button
@@ -40,6 +40,6 @@
         android:contentDescription="@string/widget_receipt"
         android:text="@string/widget_receipt"
         android:textAllCaps="false"
-        android:textColor="#F5F1E6"
+        android:textColor="@color/widget_text"
         android:textSize="13sp" />
 </LinearLayout>
