@@ -276,9 +276,42 @@ pub fn snapshot_path(dir: &Path) -> std::path::PathBuf {
 /// dell'app. Su iOS il file non serve: Scriptable legge il server locale di
 /// `crate::scriptable` mentre l'archivio è aperto.
 pub fn base_dir(app_dir: &Path) -> std::path::PathBuf {
-    std::env::var_os("CIFRA_WIDGET_DIR")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| app_dir.to_path_buf())
+    if let Some(dir) = std::env::var_os("CIFRA_WIDGET_DIR") {
+        return std::path::PathBuf::from(dir);
+    }
+    #[cfg(target_os = "ios")]
+    if let Some(dir) = ios_bridge::group_dir() {
+        return dir;
+    }
+    app_dir.to_path_buf()
+}
+
+/// Ponte verso l'app iOS: percorso del contenitore condiviso e ricarica delle
+/// timeline di WidgetKit. Le funzioni sono in `WidgetBridge.swift`, compilato
+/// nel target dell'app.
+#[cfg(target_os = "ios")]
+mod ios_bridge {
+    use std::ffi::CStr;
+    use std::os::raw::c_char;
+    use std::path::PathBuf;
+
+    extern "C" {
+        fn cifra_widget_group_path() -> *const c_char;
+        fn cifra_widgets_reload();
+    }
+
+    pub fn group_dir() -> Option<PathBuf> {
+        let pointer = unsafe { cifra_widget_group_path() };
+        if pointer.is_null() {
+            return None;
+        }
+        let text = unsafe { CStr::from_ptr(pointer) }.to_str().ok()?;
+        Some(PathBuf::from(text))
+    }
+
+    pub fn reload() {
+        unsafe { cifra_widgets_reload() }
+    }
 }
 
 /// Scrittura atomica: file temporaneo e rinomina nello stesso folder.
@@ -296,6 +329,9 @@ pub fn write(path: &Path, snapshot: &WidgetSnapshot) -> Result<(), String> {
 pub fn write_in(dir: &Path, api: &Api, as_of: NaiveDate) -> Result<WidgetSnapshot, String> {
     let snapshot = snapshot(api, as_of)?;
     write(&snapshot_path(dir), &snapshot)?;
+    // iOS: ogni scrittura riallinea subito le timeline dei widget.
+    #[cfg(target_os = "ios")]
+    ios_bridge::reload();
     Ok(snapshot)
 }
 

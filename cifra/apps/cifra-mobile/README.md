@@ -253,8 +253,9 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
 - Il pairing mostra un QR generato in casa (`src/qr.ts`): la specifica è
   ridotta a un URL, nessuna dipendenza nuova. Il QR contiene
   `cifra://pair?host=…&port=…&code=…&ttl=…`; il ricevente può incollare il link.
-- I widget Android sono installati con l'app. Su iOS non c'è un widget
-  nativo: li crea Scriptable da `scriptable/`, con il consenso dell'utente.
+- I widget sono nativi su entrambe le piattaforme: Android con
+  `AppWidgetProvider`, iOS con un'estensione WidgetKit dentro l'IPA. Gli
+  script Scriptable restano come alternativa facoltativa.
 - La barra in basso usa la classe `.ios` per la versione traslucida: su iPhone
   la resa reale del vetro va guardata sul dispositivo.
 - Il bundle mobile contiene archivio e portachiavi, quindi non è lo stesso
@@ -293,11 +294,35 @@ sei punti settimanali. Niente note, movimenti o chiavi.
   (`mobile.widget.accounts`, massimo quattro). Senza scelta si mostrano i tre
   conti più capienti. Il totale somma sempre tutti i conti.
 
-## Scriptable (iOS)
+## Widget iOS (WidgetKit)
 
-Su iOS **non** c'è un'estensione WidgetKit: i widget si creano con
-**Scriptable**. L'app espone un server HTTP in sola lettura su `127.0.0.1`,
-spento di default.
+L'IPA contiene `PlugIns/CifraWidgets.appex`, un'estensione WidgetKit con:
+
+- **Liquidità** (2x2): totale di tutti i conti e fino a tre conti scelti
+  nell'app; varianti lock screen circolare, rettangolare e inline.
+- **Portafoglio** (medio, grande, a schermo intero): valore, guadagno, serie
+  breve e composizione con i pesi.
+
+L'estensione legge solo `widget/snapshot.json` dal contenitore del gruppo
+`group.it.cifra.mobile`. Nessuna rete, nessun accesso al vault. I colori sono
+semantici (`.primary`, `.secondary`, `Color.accentColor`) e il fondo è
+`.thinMaterial`: chiaro, scuro e tinta iOS si adattano da soli.
+
+- Ogni salvataggio dell'archivio riscrive lo snapshot e chiama
+  `WidgetCenter.reloadAllTimelines` dal ponte Swift, quindi la liquidità si
+  riallinea subito.
+- La timeline del portafoglio chiede un aggiornamento ogni ora.
+- Il pulsante «↻» dentro il widget è un `AppIntent`: ricarica la timeline senza
+  aprire l'app e l'ora mostrata è quella dell'ultima scrittura.
+- **Firma**: il gruppo condiviso richiede un profilo con App Groups (account
+  Apple Developer a pagamento). Con un Apple ID gratuito Sideloadly non può
+  abilitare il gruppo: l'app si installa ma i widget mostrano «Apri Cifra».
+  L'IPA non firmata contiene comunque l'estensione.
+
+## Scriptable (iOS, facoltativo)
+
+Gli script Scriptable restano disponibili come alternativa senza estensione.
+L'app espone un server HTTP in sola lettura su `127.0.0.1`, spento di default.
 
 I copioni pronti stanno in `scriptable/`: `Liquidita.js`, `Portafoglio.js`,
 `Patrimonio.js`. La schermata «Altro > Dati per Scriptable» li copia con URL e
@@ -320,9 +345,9 @@ Livelli di consenso (meta `mobile.scriptable.level`):
 - iOS sospende le app in secondo piano: gli script mostrano l'ultima risposta
   salvata con l'ora, invece di inventare numeri.
 
-Nessun entitlement e nessun `.appex`: la firma gratuita resta valida.
-`scripts/check-ios-free-signing.py` blocca la CI se ricompare un `.appex` o un
-entitlement.
+L'estensione WidgetKit e il gruppo condiviso sono ora parte dell'app:
+`scripts/ios-widgets.py` li aggiunge al progetto generato da Tauri e la CI
+verifica la presenza di `PlugIns/*.appex` nell'IPA.
 
 ## Prezzi di mercato (Yahoo Finance)
 
