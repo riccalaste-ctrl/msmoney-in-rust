@@ -7,7 +7,7 @@ struct SnapshotEntry: TimelineEntry {
     let updated: Date?
 }
 
-private func makeEntry() -> SnapshotEntry {
+func makeEntry() -> SnapshotEntry {
     let snapshot = SnapshotStore.load()
     return SnapshotEntry(
         date: Date(),

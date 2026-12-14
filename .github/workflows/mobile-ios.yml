@@ -158,7 +158,9 @@ jobs:
           APEX_PLIST=$(unzip -Z1 "$IPA" | grep -E "^Payload/[^/]+\.app/PlugIns/[^/]+\.appex/Info\.plist$" | head -n 1)
           test -n "$APEX_PLIST" \
             || { echo "::error::nessuna estensione .appex in PlugIns"; unzip -l "$IPA" | head -40; exit 1; }
-          unzip -p "$IPA" "$APEX_PLIST" | grep -q "com.apple.widgetkit-extension" \
+          unzip -p "$IPA" "$APEX_PLIST" > build/appex-info.plist
+          plutil -extract NSExtension.NSExtensionPointIdentifier raw -o - build/appex-info.plist \
+            | grep -q "com.apple.widgetkit-extension" \
             || { echo "::error::NSExtensionPointIdentifier widget mancante"; exit 1; }
           APEX_DIR=$(dirname "$APEX_PLIST")
           unzip -Z1 "$IPA" | grep -qE "^${APEX_DIR}/[^/]+$" \
