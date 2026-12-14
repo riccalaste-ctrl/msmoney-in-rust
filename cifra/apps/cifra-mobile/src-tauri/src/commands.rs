@@ -93,7 +93,18 @@ fn with_vault_mut<T>(
     let vault = slot.as_mut().ok_or("vault chiuso")?;
     let value = write(vault)?;
     vault.save().map_err(|error| error.to_string())?;
+    // Ogni scrittura riallinea i widget: la liquidità cambia subito, il
+    // portafoglio pure. Se il file non si scrive, la modifica resta valida.
+    refresh_widgets(state, vault);
     Ok(value)
+}
+
+/// Riscrive lo snapshot dei widget con i dati appena salvati. Non restituisce
+/// errori: un widget vecchio non deve far fallire un movimento.
+fn refresh_widgets(state: &State<'_, AppState>, vault: &MobileVault) {
+    let dir = widget::base_dir(&state.base);
+    let today = chrono::Local::now().date_naive();
+    let _ = widget::write_in(&dir, vault.api(), today);
 }
 
 fn date(text: &str) -> Result<NaiveDate, String> {
@@ -194,6 +205,12 @@ pub fn create_vault(state: State<'_, AppState>, password: String) -> Result<Stri
     }
     *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
     ensure_scriptable(&state)?;
+    {
+        let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+        if let Some(vault) = slot.as_ref() {
+            refresh_widgets(&state, vault);
+        }
+    }
     Ok(recovery)
 }
 
@@ -209,6 +226,12 @@ pub fn unlock_vault(state: State<'_, AppState>, password: String) -> Result<(), 
     }
     *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
     ensure_scriptable(&state)?;
+    {
+        let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+        if let Some(vault) = slot.as_ref() {
+            refresh_widgets(&state, vault);
+        }
+    }
     Ok(())
 }
 
@@ -1038,8 +1061,6 @@ pub fn quotes_refresh(
         vault.save().map_err(|error| error.to_string())?;
         Ok(report)
     })?;
-    let dir = widget::base_dir(&state.base);
-    let _ = with_vault(&state, |vault| widget::write_in(&dir, vault.api(), date));
     Ok(report)
 }
 
@@ -1147,6 +1168,12 @@ fn install_bundle(
         .len();
     *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
     ensure_scriptable(state)?;
+    {
+        let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
+        if let Some(vault) = slot.as_ref() {
+            refresh_widgets(&state, vault);
+        }
+    }
     Ok(TransferImportView {
         sha256: summary.sha256,
         size_bytes: summary.size_bytes,

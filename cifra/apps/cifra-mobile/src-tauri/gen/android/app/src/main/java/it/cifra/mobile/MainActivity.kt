@@ -26,6 +26,13 @@ class MainActivity : TauriActivity() {
     SnapshotWidgets.refreshAll(this)
   }
 
+  override fun onPause() {
+    super.onPause()
+    // Uscendo dall'app i widget mostrano subito lo snapshot appena scritto
+    // dopo l'ultima modifica: niente saldo vecchio sulla home.
+    SnapshotWidgets.refreshAll(this)
+  }
+
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)

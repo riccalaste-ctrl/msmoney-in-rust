@@ -4058,6 +4058,7 @@ app.addEventListener("submit", (event) => {
       await loadMonth();
       await loadPortfolio();
       loading = false;
+      scheduleWidgetRefresh();
     }, true);
     return;
   }
@@ -4930,6 +4931,7 @@ void (async () => {
       await loadMonth();
       if ((screen as Screen) === "portfolio") await loadPortfolio();
       loading = false;
+      scheduleWidgetRefresh();
     }
     render();
   } catch (cause) {
@@ -4937,6 +4939,40 @@ void (async () => {
     render();
   }
 })();
+
+/* ---------- aggiornamento automatico dei widget ---------- */
+
+const WIDGET_AUTO_MS = 60 * 60 * 1000;
+let widgetTimer: number | null = null;
+
+/// Riallinea lo snapshot e, solo con consenso, i prezzi Yahoo. Non mostra
+/// errori: i widget restano sull'ultima copia buona.
+async function refreshWidgetsQuietly(): Promise<void> {
+  if (!status?.unlocked) return;
+  try {
+    if (await api.quotesConsent()) {
+      await api.quotesRefresh(todayIso());
+    }
+    await api.widgetSnapshot(todayIso());
+  } catch {
+    // Nessun dato inventato: resta l'ultimo snapshot valido.
+  }
+}
+
+/// Portafoglio ogni ora mentre l'app è viva; al ritorno in primo piano la
+/// pagina riallinea subito (iOS e Android sospendono i timer in background).
+function scheduleWidgetRefresh(): void {
+  if (widgetTimer !== null) window.clearInterval(widgetTimer);
+  widgetTimer = window.setInterval(() => {
+    void refreshWidgetsQuietly();
+  }, WIDGET_AUTO_MS);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && status?.unlocked) {
+    void refreshWidgetsQuietly();
+  }
+});
 
 /* ---------- widget di sistema e prezzi di mercato ---------- */
 

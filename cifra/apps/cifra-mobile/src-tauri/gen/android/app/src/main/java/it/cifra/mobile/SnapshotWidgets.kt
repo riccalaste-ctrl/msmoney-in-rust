@@ -101,6 +101,16 @@ object SnapshotWidgets {
         }
     }
 
+    /** PendingIntent del pulsante «aggiorna»: rilegge lo snapshot, niente rete. */
+    fun refreshPending(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            "widget_refresh".hashCode(),
+            Intent(context, WidgetRefreshReceiver::class.java)
+                .setAction(WidgetRefreshReceiver.ACTION),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
     /** PendingIntent verso il portafoglio: il widget è solo una finestra. */
     fun openPortfolio(context: Context): PendingIntent =
         PendingIntent.getActivity(
@@ -138,6 +148,7 @@ object SnapshotWidgets {
             }
         }
         views.setOnClickPendingIntent(R.id.liquidity_root, openPortfolio(context))
+        views.setOnClickPendingIntent(R.id.widget_refresh, refreshPending(context))
         manager.updateAppWidget(widgetId, views)
     }
 
@@ -208,6 +219,7 @@ object SnapshotWidgets {
             views.setTextViewText(R.id.portfolio_trend, "")
         }
         views.setOnClickPendingIntent(R.id.portfolio_root, openPortfolio(context))
+        views.setOnClickPendingIntent(R.id.widget_refresh, refreshPending(context))
         manager.updateAppWidget(widgetId, views)
     }
 }

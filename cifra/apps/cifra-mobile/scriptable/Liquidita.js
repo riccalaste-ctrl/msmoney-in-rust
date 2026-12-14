@@ -36,9 +36,9 @@ function moneyFromMinor(minor) {
   return `${sign}${units},${cents} €`;
 }
 
-function shortDate(iso) {
-  if (!iso || iso.length < 10) return "";
-  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+function shortTime(iso) {
+  if (!iso || iso.length < 16) return "";
+  return `${iso.slice(11, 13)}:${iso.slice(14, 16)}`;
 }
 
 function cachePath() {
@@ -162,7 +162,7 @@ async function build() {
   footer.layoutHorizontally();
   const stamp = footer.addText(
     result.live
-      ? `Aggiornato ${shortDate(data.as_of)}`
+      ? `Aggiornato ${shortTime(data.generated_at)}`
       : `Salvato ${new Date(result.saved_at).toLocaleTimeString().slice(0, 5)}`,
   );
   stamp.font = Font.systemFont(8);
@@ -185,6 +185,7 @@ async function build() {
 }
 
 const widget = await build();
+// iOS decide quando eseguire davvero: questo è il minimo richiesto.
 widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 if (config.runsInWidget) {
   Script.setWidget(widget);

@@ -65,6 +65,15 @@
                 android:resource="@xml/liquidity_widget_info" />
         </receiver>
 
+        <!-- Pulsante «aggiorna» dei widget: ridisegna dallo snapshot. -->
+        <receiver
+            android:name=".WidgetRefreshReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="it.cifra.mobile.WIDGET_REFRESH" />
+            </intent-filter>
+        </receiver>
+
         <!-- Portfolio widget: 4x2 and 4x4, same snapshot. -->
         <receiver
             android:name=".PortfolioWidgetProvider"

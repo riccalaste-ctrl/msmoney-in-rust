@@ -13,4 +13,6 @@
     <string name="widget_portfolio_title">"Portafoglio"</string>
     <string name="widget_portfolio_description">"Valore, guadagno e composizione del portafoglio."</string>
     <string name="widget_open_hint">"Apri Cifra"</string>
+    <string name="widget_refresh">"↻"</string>
+    <string name="widget_refreshed">"Widget aggiornato"</string>
 </resources>

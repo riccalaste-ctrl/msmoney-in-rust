@@ -53,7 +53,13 @@ L'archivio resta cifrato: il server calcola i numeri solo mentre è aperto.
 
 iOS sospende le app in secondo piano. Il server risponde mentre Cifra è
 aperta. Quando non risponde, gli script mostrano l'ultima risposta salvata con
-l'ora: nessun numero inventato. Per aggiornare i widget, apri Cifra.
+l'ora: nessun numero inventato. Per aggiornare i widget, apri Cifra (tocca il
+widget: apre il portafoglio e riallinea i dati).
+
+IOS decide quando eseguire uno script: il minimo richiesto è 15 minuti per la
+liquidità e 60 minuti per portafoglio e patrimonio. Può rimandare per
+risparmiare batteria. Ogni transazione cambia lo snapshot dell'app subito, ma
+il widget iOS lo vede alla prossima esecuzione.
 
 ## Se il widget dice «Apri Cifra»
 

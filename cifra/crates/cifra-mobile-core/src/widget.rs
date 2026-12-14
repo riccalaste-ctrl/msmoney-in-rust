@@ -339,6 +339,31 @@ mod tests {
     }
 
     #[test]
+    fn una_spesa_cambia_subito_la_liquidita_dello_snapshot() {
+        let (_dir, mut vault) = new_vault();
+        accounts(&mut vault);
+        let as_of = NaiveDate::from_ymd_opt(2026, 3, 1).unwrap();
+        let before = snapshot(vault.api(), as_of).unwrap();
+        let category = vault.store().categories().unwrap()[0].id.to_string();
+        let input = crate::ledger::TransactionInput {
+            date: as_of.to_string(),
+            amount_minor: 12_500,
+            account_id: before.accounts[0].id.clone(),
+            category_id: Some(category),
+            merchant: Some("Test".to_string()),
+            memo: None,
+            kind: "expense".to_string(),
+            transfer_account_id: None,
+        };
+        ledger::add_transaction(vault.store_mut(), &input).unwrap();
+        let after = snapshot(vault.api(), as_of).unwrap();
+        assert_eq!(
+            after.liquidity_total_minor,
+            before.liquidity_total_minor - 12_500
+        );
+    }
+
+    #[test]
     fn la_scelta_resta_salvata_e_rifiuta_un_conto_sconosciuto() {
         let (_dir, mut vault) = new_vault();
         accounts(&mut vault);

@@ -639,18 +639,40 @@ mod tests {
     }
 
     fn call(port: u16, path: &str, token: Option<&str>) -> (u16, String) {
-        let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        // Windows può chiudere la connessione con un reset mentre il client
+        // legge: un GET è idempotente, un secondo tentativo evita il falso
+        // negativo senza cambiare il server.
+        let mut last = String::new();
+        for attempt in 0..3 {
+            match call_once(port, path, token) {
+                Ok(value) => return value,
+                Err(error) => {
+                    last = error;
+                    std::thread::sleep(Duration::from_millis(80));
+                }
+            }
+            if attempt == 2 {
+                break;
+            }
+        }
+        panic!("nessuna risposta dal server: {last}");
+    }
+
+    fn call_once(port: u16, path: &str, token: Option<&str>) -> Result<(u16, String), String> {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).map_err(|e| e.to_string())?;
         stream
             .set_read_timeout(Some(Duration::from_secs(3)))
-            .unwrap();
+            .map_err(|e| e.to_string())?;
         let auth = token
             .map(|value| format!("Authorization: Bearer {value}\r\n"))
             .unwrap_or_default();
         let request =
             format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n{auth}Connection: close\r\n\r\n");
-        stream.write_all(request.as_bytes()).unwrap();
+        stream
+            .write_all(request.as_bytes())
+            .map_err(|e| e.to_string())?;
         let mut raw = String::new();
-        stream.read_to_string(&mut raw).unwrap();
+        stream.read_to_string(&mut raw).map_err(|e| e.to_string())?;
         let status = raw
             .split_whitespace()
             .nth(1)
@@ -661,7 +683,7 @@ mod tests {
             .nth(1)
             .unwrap_or_default()
             .to_string();
-        (status, body)
+        Ok((status, body))
     }
 
     #[test]

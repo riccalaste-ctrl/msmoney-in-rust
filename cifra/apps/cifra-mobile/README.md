@@ -274,14 +274,21 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
 ## Widget Android
 
 I widget Android non aprono l'archivio: leggono `widget/snapshot.json` dalla
-cartella privata dell'app. Lo scrive il comando `widget_snapshot` con scrittura
-atomica. Contiene solo saldi, liquidità totale, valore e costo del portafoglio,
-pesi e sei punti settimanali. Niente note, movimenti o chiavi.
+cartella privata dell'app. Lo riscrive **ogni salvataggio dell'archivio**
+(movimenti, conti, investimenti, prezzi) con scrittura atomica, più il comando
+`widget_snapshot`. Così la liquidità cambia subito dopo una transazione.
+Contiene solo saldi, liquidità totale, valore e costo del portafoglio, pesi e
+sei punti settimanali. Niente note, movimenti o chiavi.
 
 - **Android**: `LiquidityWidgetProvider` (2x2) e `PortfolioWidgetProvider`
   (4x2, 4x4) con `SnapshotWidgets.kt`. I colori stanno in `values/` e
   `values-night/`: il tema chiaro e scuro li cambiano da soli. `MainActivity`
-  chiede il ridisegno a ogni ritorno in primo piano.
+  ridisegna all'uscita dall'app (`onPause`), così la home non mostra un saldo
+  vecchio. Il pulsante «↻» su ogni widget (`WidgetRefreshReceiver`) rilegge lo
+  snapshot senza aprire il vault e senza rete.
+- Il widget del portafoglio chiede un ridisegno ogni ora
+  (`updatePeriodMillis="3600000"`). I prezzi nuovi arrivano solo da Cifra
+  aperta e con consenso a Yahoo.
 - La scelta dei conti del widget piccolo è salvata nei meta dell'archivio
   (`mobile.widget.accounts`, massimo quattro). Senza scelta si mostrano i tre
   conti più capienti. Il totale somma sempre tutti i conti.
