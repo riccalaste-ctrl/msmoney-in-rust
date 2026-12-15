@@ -10,6 +10,12 @@ use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Il lettore QR usa la fotocamera solo su richiesta esplicita
+        // dell'utente (pulsante «Inquadra il QR»): nessun altro permesso.
+        .on_permission_request(|_, kind| match kind {
+            tauri::webview::PermissionKind::Camera => tauri::webview::PermissionResponse::Allow,
+            _ => tauri::webview::PermissionResponse::Default,
+        })
         .setup(|app| {
             let base = app
                 .path()

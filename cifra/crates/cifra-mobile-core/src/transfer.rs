@@ -8,14 +8,20 @@
 //! # Formato del bundle
 //!
 //! ```text
-//! payload = "CIFRAMB1" | u32 len(db) | db | u32 len(chiavi) | chiavi
+//! payload = immagine SQLite in chiaro ("SQLite format 3\0" ...)
 //! bundle  = seal_backup(payload, password)
 //! ```
 //!
-//! Il payload contiene il file `.cifra` e il portachiavi `.keys` che lo apre:
-//! senza entrambi il ripristino non avrebbe senso. La password del bundle è la
-//! password dell'archivio: è l'unica chiave che serve per esportare e per
-//! importare.
+//! È lo stesso `CIFRABAK` che produce il desktop con `export_backup`: un solo
+//! formato per PC, Android e iOS. Il telefono, quando importa l'immagine,
+//! costruisce un portachiavi nuovo con la stessa password e riscrive l'archivio
+//! cifrato; il desktop ripristina l'immagine nel proprio archivio.
+//!
+//! Resta accettato anche il formato precedente dei telefoni
+//! (`"CIFRAMB1" | u32 len(db) | db | u32 len(chiavi) | chiavi`), così un file
+//! `.cifrabak` salvato da una versione vecchia continua ad aprirsi.
+//! La password del bundle è quella scelta dall'utente: la stessa su entrambi i
+//! dispositivi.
 //!
 //! # Import in due fasi
 //!
@@ -138,7 +144,12 @@ impl PreparedImport {
         db_path: impl AsRef<Path>,
         keys_path: impl AsRef<Path>,
     ) -> Result<ImportSummary, MobileError> {
-        write_pair(db_path.as_ref(), keys_path.as_ref(), self.db.as_slice(), self.keys.as_slice())?;
+        write_pair(
+            db_path.as_ref(),
+            keys_path.as_ref(),
+            self.db.as_slice(),
+            self.keys.as_slice(),
+        )?;
         Ok(ImportSummary {
             sha256: self.preview.sha256.clone(),
             size_bytes: self.preview.size_bytes,
@@ -255,14 +266,12 @@ impl PairingServer {
                                 failures += 1;
                                 if let Ok(mut state) = thread_status.lock() {
                                     if failures >= MAX_PAIRING_ATTEMPTS {
-                                        state.error = Some(
-                                            "troppi tentativi errati: pairing chiuso".into(),
-                                        );
+                                        state.error =
+                                            Some("troppi tentativi errati: pairing chiuso".into());
                                         state.closed = true;
                                     } else {
-                                        state.error = Some(
-                                            "codice o chiave di sessione errato".into(),
-                                        );
+                                        state.error =
+                                            Some("codice o chiave di sessione errato".into());
                                     }
                                 }
                                 if failures >= MAX_PAIRING_ATTEMPTS {
@@ -350,23 +359,54 @@ fn export_with(
     if password.chars().count() < 8 {
         return Err(MobileError::InvalidFormat("password troppo corta"));
     }
-    let db = fs::read(db_path)?;
     let keys = fs::read(keys_path)?;
-    let keys_text =
-        String::from_utf8(keys.clone()).map_err(|_| MobileError::Tampered)?;
+    let keys_text = String::from_utf8(keys).map_err(|_| MobileError::Tampered)?;
     let keyring = Keyring::from_json(&keys_text)?;
     // La password deve essere quella dell'archivio: così lo stesso segreto
     // apre il bundle e riapre l'archivio ripristinato.
-    keyring.unlock_password(password)?;
-    let payload = build_payload(&db, &keys)?;
+    let dek = keyring.unlock_password(password)?;
+    // Nel bundle entra la sola immagine SQLite, come nel backup del desktop:
+    // così il file si apre da PC, Android e iOS con la stessa password.
+    let store = cifra_store::Store::open(db_path.as_ref(), dek)?;
+    let image = Zeroizing::new(store.image()?);
+    drop(store);
     let sealed = seal_backup(
-        &payload,
+        image.as_slice(),
         password,
         env!("CARGO_PKG_VERSION"),
         &chrono::Utc::now().to_rfc3339(),
         params,
     )?;
     Ok(sealed)
+}
+
+/// Intestazione di un database SQLite in chiaro.
+const SQLITE_MAGIC: &[u8; 16] = b"SQLite format 3\0";
+
+/// Trasforma l'immagine SQLite ricevuta (backup del desktop o di un telefono)
+/// in un archivio mobile cifrato nuovo, con la stessa password. Restituisce i
+/// byte del file `.cifre`/`.cifra` e del portachiavi, pronti per la conferma.
+fn prepare_from_image(image: &[u8], password: &str) -> Result<(Vec<u8>, Vec<u8>), MobileError> {
+    if image.len() < 100 || !image.starts_with(SQLITE_MAGIC) {
+        return Err(MobileError::Tampered);
+    }
+    let (keyring, dek, _recovery) = Keyring::create(
+        password,
+        &chrono::Utc::now().to_rfc3339(),
+        Argon2Params::default(),
+    )?;
+    let keys = keyring.to_json()?.into_bytes();
+    let dir = std::env::temp_dir().join(format!("cifra-bundle-{}", uuid::Uuid::now_v7().simple()));
+    fs::create_dir_all(&dir)?;
+    let path = dir.join("cifra.cifra");
+    let result = (|| -> Result<Vec<u8>, MobileError> {
+        let mut store = cifra_store::Store::create(&path, dek)?;
+        store.load_image(image)?;
+        store.save()?;
+        Ok(fs::read(&path)?)
+    })();
+    let _ = fs::remove_dir_all(&dir);
+    Ok((result?, keys))
 }
 
 /// Rilegge un bundle senza scrivere nulla: impronta e dimensione.
@@ -390,13 +430,22 @@ pub fn prepare_import(bundle: &[u8], password: &str) -> Result<PreparedImport, M
         return Err(MobileError::InvalidFormat("bundle troppo grande"));
     }
     let payload = Zeroizing::new(open_backup(bundle, password)?);
-    let (db, keys) = parse_payload(payload.as_slice())?;
-    let keys_text =
-        Zeroizing::new(String::from_utf8(keys.clone()).map_err(|_| MobileError::Tampered)?);
-    let keyring = Keyring::from_json(&keys_text)?;
-    // Verifica che il portachiavi si apra con la stessa password del bundle:
-    // un file coerente è importabile e riapribile subito.
-    keyring.unlock_password(password)?;
+    let (db, keys) = if payload.starts_with(BUNDLE_PAYLOAD_MAGIC) {
+        // Formato dei telefoni precedenti: archivio cifrato più portachiavi.
+        let (db, keys) = parse_payload(payload.as_slice())?;
+        let keys_text =
+            Zeroizing::new(String::from_utf8(keys.clone()).map_err(|_| MobileError::Tampered)?);
+        let keyring = Keyring::from_json(&keys_text)?;
+        // Verifica che il portachiavi si apra con la stessa password del bundle:
+        // un file coerente è importabile e riapribile subito.
+        keyring.unlock_password(password)?;
+        (db, keys)
+    } else if payload.starts_with(SQLITE_MAGIC) {
+        // Backup del desktop (o di un telefono aggiornato): stessa password.
+        prepare_from_image(payload.as_slice(), password)?
+    } else {
+        return Err(MobileError::Tampered);
+    };
     let preview = ImportPreview {
         sha256: to_hex(&sha256(bundle)),
         size_bytes: bundle.len(),
@@ -508,12 +557,9 @@ pub fn download_bundle_with_key(
     if let Some(code) = code {
         auth.push_str(&format!("X-Cifra-Code: {code}\r\n"));
     }
-    let request = format!(
-        "GET /cifra/bundle HTTP/1.1\r\nHost: {address}\r\n{auth}Connection: close\r\n\r\n"
-    );
-    stream
-        .write_all(request.as_bytes())
-        .map_err(map_io_error)?;
+    let request =
+        format!("GET /cifra/bundle HTTP/1.1\r\nHost: {address}\r\n{auth}Connection: close\r\n\r\n");
+    stream.write_all(request.as_bytes()).map_err(map_io_error)?;
     stream.flush().map_err(map_io_error)?;
     let mut response = Vec::new();
     stream
@@ -525,8 +571,7 @@ pub fn download_bundle_with_key(
         200 => {}
         403 => {
             return Err(MobileError::Transfer(
-                "codice o chiave di sessione errato: controlla il QR dell'altro dispositivo"
-                    .into(),
+                "codice o chiave di sessione errato: controlla il QR dell'altro dispositivo".into(),
             ))
         }
         404 => {
@@ -561,9 +606,7 @@ pub fn download_bundle_with_key(
         ));
     }
     let expected = header(&headers, "x-cifra-sha256").ok_or_else(|| {
-        MobileError::Transfer(
-            "impronta del pacchetto assente: trasferimento rifiutato".into(),
-        )
+        MobileError::Transfer("impronta del pacchetto assente: trasferimento rifiutato".into())
     })?;
     if !secret_matches(&expected.to_ascii_lowercase(), &to_hex(&sha256(body))) {
         return Err(MobileError::Transfer(
@@ -634,12 +677,7 @@ fn map_io_error(error: std::io::Error) -> MobileError {
     }
 }
 
-fn serve_connection(
-    mut stream: TcpStream,
-    code: &str,
-    key: &str,
-    bundle: &[u8],
-) -> Outcome {
+fn serve_connection(mut stream: TcpStream, code: &str, key: &str, bundle: &[u8]) -> Outcome {
     let _ = stream.set_read_timeout(Some(IO_TIMEOUT));
     let _ = stream.set_write_timeout(Some(IO_TIMEOUT));
     let mut request = Vec::new();
@@ -755,6 +793,7 @@ fn header(head: &str, name: &str) -> Option<String> {
     })
 }
 
+#[cfg(test)]
 fn build_payload(db: &[u8], keys: &[u8]) -> Result<Vec<u8>, MobileError> {
     if db.len() > MAX_BUNDLE_BYTES || keys.len() > MAX_BUNDLE_BYTES {
         return Err(MobileError::InvalidFormat("archivio troppo grande"));
@@ -793,18 +832,10 @@ fn parse_payload(payload: &[u8]) -> Result<(Vec<u8>, Vec<u8>), MobileError> {
     if payload.len() != keys_start + keys_len {
         return Err(MobileError::Tampered);
     }
-    Ok((
-        payload[12..db_end].to_vec(),
-        payload[keys_start..].to_vec(),
-    ))
+    Ok((payload[12..db_end].to_vec(), payload[keys_start..].to_vec()))
 }
 
-fn write_pair(
-    db_path: &Path,
-    keys_path: &Path,
-    db: &[u8],
-    keys: &[u8],
-) -> Result<(), MobileError> {
+fn write_pair(db_path: &Path, keys_path: &Path, db: &[u8], keys: &[u8]) -> Result<(), MobileError> {
     let parent = db_path.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(parent)?;
     let stamp = uuid::Uuid::now_v7().simple().to_string();
@@ -1024,7 +1055,11 @@ mod tests {
         ledger::add_account(vault.store_mut(), account, opening).unwrap();
         vault.save().unwrap();
         drop(vault);
-        Fixture { _dir: dir, db, keys }
+        Fixture {
+            _dir: dir,
+            db,
+            keys,
+        }
     }
 
     fn account_names(db: &Path, password: &str) -> Vec<String> {
@@ -1039,8 +1074,13 @@ mod tests {
     #[test]
     fn esporta_e_importa_ripristina_l_archivio_completo() {
         let source = fixture(PASSWORD, "Conto viaggio", 123_456);
-        let bundle = export_with(&source.db, &source.keys, PASSWORD, Argon2Params::for_tests())
-            .unwrap();
+        let bundle = export_with(
+            &source.db,
+            &source.keys,
+            PASSWORD,
+            Argon2Params::for_tests(),
+        )
+        .unwrap();
         assert_eq!(&bundle[..8], b"CIFRABAK");
         assert!(
             !bundle.windows(11).any(|window| window == b"Conto viag"),
@@ -1059,8 +1099,13 @@ mod tests {
     #[test]
     fn password_errata_e_bundle_manomesso_non_toccano_i_dati() {
         let source = fixture(PASSWORD, "Conto viaggio", 50_000);
-        let bundle = export_with(&source.db, &source.keys, PASSWORD, Argon2Params::for_tests())
-            .unwrap();
+        let bundle = export_with(
+            &source.db,
+            &source.keys,
+            PASSWORD,
+            Argon2Params::for_tests(),
+        )
+        .unwrap();
 
         let existing = fixture("password-locale-2026", "Archivio locale", 999);
         let before = account_names(&existing.db, "password-locale-2026");
@@ -1093,15 +1138,21 @@ mod tests {
     #[test]
     fn il_preview_non_scrive_e_la_conferma_conserva_la_copia_precedente() {
         let source = fixture(PASSWORD, "Conto viaggio", 123_456);
-        let bundle = export_with(&source.db, &source.keys, PASSWORD, Argon2Params::for_tests())
-            .unwrap();
+        let bundle = export_with(
+            &source.db,
+            &source.keys,
+            PASSWORD,
+            Argon2Params::for_tests(),
+        )
+        .unwrap();
         let target = fixture("password-locale-2026", "Archivio locale", 999);
         let db_before = fs::read(&target.db).unwrap();
         let keys_before = fs::read(&target.keys).unwrap();
 
         let prepared = prepare_import(&bundle, PASSWORD).unwrap();
         assert_eq!(prepared.preview().size_bytes, bundle.len());
-        assert_eq!(prepared.preview().db_bytes, fs::read(&source.db).unwrap().len());
+        assert!(prepared.preview().db_bytes > 0);
+        assert!(prepared.preview().keys_bytes > 0);
         assert_eq!(prepared.token().len(), 32);
         // Prima della conferma nessun file è cambiato.
         assert_eq!(fs::read(&target.db).unwrap(), db_before);
@@ -1153,15 +1204,24 @@ mod tests {
     #[test]
     fn il_pacchetto_manomesso_o_incompleto_sul_canale_viene_rifiutato() {
         let source = fixture(PASSWORD, "Conto viaggio", 50_000);
-        let bundle = export_with(&source.db, &source.keys, PASSWORD, Argon2Params::for_tests())
-            .unwrap();
+        let bundle = export_with(
+            &source.db,
+            &source.keys,
+            PASSWORD,
+            Argon2Params::for_tests(),
+        )
+        .unwrap();
         let existing = fixture("password-locale-2026", "Archivio locale", 999);
         let db_before = fs::read(&existing.db).unwrap();
 
         // Corpo alterato ma impronta dell'originale.
         let mut altered = bundle.clone();
         altered[16] ^= 0xff;
-        let response = raw_response(&altered, Some(&to_hex(&sha256(&bundle))), Some(altered.len()));
+        let response = raw_response(
+            &altered,
+            Some(&to_hex(&sha256(&bundle))),
+            Some(altered.len()),
+        );
         let (port, handle) = spawn_raw_server(response);
         let error = prepare_download("127.0.0.1", port, Some("123456"), None, PASSWORD)
             .unwrap_err()
@@ -1179,13 +1239,20 @@ mod tests {
         assert!(error.contains("impronta"), "messaggio poco chiaro: {error}");
 
         // Dimensione dichiarata diversa dal corpo.
-        let response = raw_response(&bundle, Some(&to_hex(&sha256(&bundle))), Some(bundle.len() + 7));
+        let response = raw_response(
+            &bundle,
+            Some(&to_hex(&sha256(&bundle))),
+            Some(bundle.len() + 7),
+        );
         let (port, handle) = spawn_raw_server(response);
         let error = prepare_download("127.0.0.1", port, Some("123456"), None, PASSWORD)
             .unwrap_err()
             .to_string();
         handle.join().unwrap();
-        assert!(error.contains("dimensione"), "messaggio poco chiaro: {error}");
+        assert!(
+            error.contains("dimensione"),
+            "messaggio poco chiaro: {error}"
+        );
 
         assert_eq!(fs::read(&existing.db).unwrap(), db_before);
         assert!(!backup_path(&existing.db).exists());
@@ -1220,13 +1287,9 @@ mod tests {
 
         // Codice e chiave con formato sbagliato.
         assert!(download_bundle_with_key("127.0.0.1", 47811, Some("123"), None).is_err());
-        assert!(download_bundle_with_key(
-            "127.0.0.1",
-            47811,
-            None,
-            Some("non-una-chiave")
-        )
-        .is_err());
+        assert!(
+            download_bundle_with_key("127.0.0.1", 47811, None, Some("non-una-chiave")).is_err()
+        );
         assert!(download_bundle_with_key("", 47811, Some("123456"), None).is_err());
         assert!(download_bundle_with_key("127.0.0.1", 0, Some("123456"), None).is_err());
     }
@@ -1234,26 +1297,36 @@ mod tests {
     #[test]
     fn due_istanze_reali_scambiano_l_archivio_su_tcp() {
         let source = fixture(PASSWORD, "Conto da telefono", 77_700);
-        let bundle =
-            export_with(&source.db, &source.keys, PASSWORD, Argon2Params::for_tests()).unwrap();
-        let mut server = PairingServer::start_with_bundle(bundle.clone(), Some("127.0.0.1:0"))
-            .unwrap();
+        let bundle = export_with(
+            &source.db,
+            &source.keys,
+            PASSWORD,
+            Argon2Params::for_tests(),
+        )
+        .unwrap();
+        let mut server =
+            PairingServer::start_with_bundle(bundle.clone(), Some("127.0.0.1:0")).unwrap();
         let offer = server.offer().clone();
         assert_eq!(offer.code.len(), 6);
         assert_eq!(offer.key.len(), SESSION_KEY_HEX_LEN);
         assert_ne!(offer.key, offer.code);
 
         // La chiave di sessione del QR scarica lo stesso bundle del codice.
-        let via_key = download_bundle_with_key("127.0.0.1", offer.port, None, Some(&offer.key))
-            .unwrap();
+        let via_key =
+            download_bundle_with_key("127.0.0.1", offer.port, None, Some(&offer.key)).unwrap();
         assert_eq!(via_key, bundle);
         // Il server ha già consegnato una volta sola: seconda richiesta rifiutata.
-        assert!(download_bundle_with_key("127.0.0.1", offer.port, Some(&offer.code), None).is_err());
+        assert!(
+            download_bundle_with_key("127.0.0.1", offer.port, Some(&offer.code), None).is_err()
+        );
         let deadline = Instant::now() + Duration::from_secs(5);
         while !server.status().delivered && Instant::now() < deadline {
             thread::sleep(Duration::from_millis(20));
         }
-        assert!(server.status().delivered, "il mittente non ha registrato la consegna");
+        assert!(
+            server.status().delivered,
+            "il mittente non ha registrato la consegna"
+        );
         server.shutdown();
 
         // Flusso completo con codice manuale: prepare + commit confermato.
@@ -1262,23 +1335,124 @@ mod tests {
         let target_dir = TempDir::new().unwrap();
         let db = target_dir.path().join("cifra.cifra");
         let keys = target_dir.path().join("cifra.cifra.keys");
-        let prepared = prepare_download("127.0.0.1", offer.port, Some(&offer.code), None, PASSWORD)
-            .unwrap();
-        assert!(!db.exists(), "il download non deve scrivere prima della conferma");
+        let prepared =
+            prepare_download("127.0.0.1", offer.port, Some(&offer.code), None, PASSWORD).unwrap();
+        assert!(
+            !db.exists(),
+            "il download non deve scrivere prima della conferma"
+        );
         let summary = prepared.commit(&db, &keys).unwrap();
-        assert_eq!(summary.db_bytes, fs::read(&source.db).unwrap().len());
+        assert_eq!(summary.db_bytes, prepared.preview().db_bytes);
         assert!(account_names(&db, PASSWORD).contains(&"Conto da telefono".to_string()));
         server.shutdown();
+    }
+
+    /// Il desktop esporta il solo database SQLite sigillato con la password.
+    /// Il telefono deve accettarlo e creare il proprio archivio cifrato con la
+    /// stessa password: è il flusso PC → iPhone/Android.
+    #[test]
+    fn il_bundle_del_desktop_si_importa_nel_telefono() {
+        let source = fixture(PASSWORD, "Conto dal PC", 42_000);
+        let vault = MobileVault::open(&source.db, PASSWORD).unwrap();
+        let image = vault.store().image().unwrap();
+        drop(vault);
+        let bundle = seal_backup(
+            &image,
+            PASSWORD,
+            "0.1.0",
+            "2026-12-16T00:00:00Z",
+            Argon2Params::for_tests(),
+        )
+        .unwrap();
+        assert_eq!(&bundle[..8], b"CIFRABAK");
+
+        let target_dir = TempDir::new().unwrap();
+        let db = target_dir.path().join("cifra.cifra");
+        let keys = target_dir.path().join("cifra.cifra.keys");
+        let summary = import_bundle(&db, &keys, &bundle, PASSWORD).unwrap();
+        assert_eq!(summary.size_bytes, bundle.len());
+        assert!(account_names(&db, PASSWORD).contains(&"Conto dal PC".to_string()));
+
+        // Password errata: nessun file nasce e l'archivio resta com'è.
+        let wrong_dir = TempDir::new().unwrap();
+        let wrong_db = wrong_dir.path().join("cifra.cifra");
+        let wrong_keys = wrong_dir.path().join("cifra.cifra.keys");
+        assert!(import_bundle(&wrong_db, &wrong_keys, &bundle, "password-sbagliata").is_err());
+        assert!(!wrong_db.exists());
+        assert!(!wrong_keys.exists());
+    }
+
+    /// Il bundle del telefono è lo stesso `.cifrabak` del desktop: un archivio
+    /// in chiaro del PC lo ripristina con la stessa password (flusso iPhone → PC).
+    #[test]
+    fn il_bundle_del_telefono_si_ripristina_nel_desktop() {
+        let source = fixture(PASSWORD, "Conto dal telefono", 77_700);
+        let bundle = export_with(
+            &source.db,
+            &source.keys,
+            PASSWORD,
+            Argon2Params::for_tests(),
+        )
+        .unwrap();
+        let payload = open_backup(&bundle, PASSWORD).unwrap();
+        assert!(payload.starts_with(SQLITE_MAGIC), "payload non SQLite");
+
+        let target_dir = TempDir::new().unwrap();
+        let path = target_dir.path().join("archivio.cifra");
+        let mut store = cifra_store::Store::create_plaintext(&path).unwrap();
+        store.restore_from_bytes(&bundle, PASSWORD).unwrap();
+        let names: Vec<String> = store
+            .accounts()
+            .unwrap()
+            .into_iter()
+            .map(|account| account.name)
+            .collect();
+        assert!(names.contains(&"Conto dal telefono".to_string()));
+        assert!(store
+            .restore_from_bytes(&bundle, "password-sbagliata")
+            .is_err());
+    }
+
+    /// Un `.cifrabak` salvato da una versione precedente (archivio più
+    /// portachiavi) continua ad aprirsi senza perdere dati.
+    #[test]
+    fn il_formato_vecchio_con_portachiavi_resta_supportato() {
+        let source = fixture(PASSWORD, "Conto vecchio", 55_000);
+        let db_bytes = fs::read(&source.db).unwrap();
+        let keys_bytes = fs::read(&source.keys).unwrap();
+        let payload = build_payload(&db_bytes, &keys_bytes).unwrap();
+        let legacy = seal_backup(
+            &payload,
+            PASSWORD,
+            "0.1.0",
+            "2026-12-16T00:00:00Z",
+            Argon2Params::for_tests(),
+        )
+        .unwrap();
+        let target_dir = TempDir::new().unwrap();
+        let db = target_dir.path().join("cifra.cifra");
+        let keys = target_dir.path().join("cifra.cifra.keys");
+        import_bundle(&db, &keys, &legacy, PASSWORD).unwrap();
+        assert!(account_names(&db, PASSWORD).contains(&"Conto vecchio".to_string()));
     }
 
     #[test]
     fn codice_errato_non_trasferisce_nulla() {
         let source = fixture(PASSWORD, "Conto viaggio", 1_000);
-        let bundle =
-            export_with(&source.db, &source.keys, PASSWORD, Argon2Params::for_tests()).unwrap();
+        let bundle = export_with(
+            &source.db,
+            &source.keys,
+            PASSWORD,
+            Argon2Params::for_tests(),
+        )
+        .unwrap();
         let mut server = PairingServer::start_with_bundle(bundle, Some("127.0.0.1:0")).unwrap();
         let offer = server.offer().clone();
-        let wrong = if offer.code == "000000" { "111111" } else { "000000" };
+        let wrong = if offer.code == "000000" {
+            "111111"
+        } else {
+            "000000"
+        };
 
         let target_dir = TempDir::new().unwrap();
         let db = target_dir.path().join("cifra.cifra");
@@ -1287,7 +1461,10 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(error.contains("errato"), "messaggio poco chiaro: {error}");
-        assert!(!db.exists(), "il file è stato creato nonostante il codice errato");
+        assert!(
+            !db.exists(),
+            "il file è stato creato nonostante il codice errato"
+        );
         assert!(!server.status().delivered);
         server.shutdown();
     }
@@ -1295,21 +1472,26 @@ mod tests {
     #[test]
     fn troppi_tentativi_errati_chiudono_il_pairing() {
         let source = fixture(PASSWORD, "Conto viaggio", 1_000);
-        let bundle =
-            export_with(&source.db, &source.keys, PASSWORD, Argon2Params::for_tests()).unwrap();
+        let bundle = export_with(
+            &source.db,
+            &source.keys,
+            PASSWORD,
+            Argon2Params::for_tests(),
+        )
+        .unwrap();
         let mut server = PairingServer::start_with_bundle(bundle, Some("127.0.0.1:0")).unwrap();
         let offer = server.offer().clone();
-        let wrong = if offer.code == "000000" { "111111" } else { "000000" };
+        let wrong = if offer.code == "000000" {
+            "111111"
+        } else {
+            "000000"
+        };
         let wrong_key = "0".repeat(SESSION_KEY_HEX_LEN);
         for _ in 0..MAX_PAIRING_ATTEMPTS {
-            let error = download_bundle_with_key(
-                "127.0.0.1",
-                offer.port,
-                Some(wrong),
-                Some(&wrong_key),
-            )
-            .unwrap_err()
-            .to_string();
+            let error =
+                download_bundle_with_key("127.0.0.1", offer.port, Some(wrong), Some(&wrong_key))
+                    .unwrap_err()
+                    .to_string();
             assert!(error.contains("errato"), "messaggio poco chiaro: {error}");
         }
         let deadline = Instant::now() + Duration::from_secs(5);
@@ -1323,20 +1505,26 @@ mod tests {
             "lo stato deve dire perché il pairing si è chiuso"
         );
         // Dopo la chiusura nemmeno la chiave giusta passa.
-        assert!(
-            download_bundle_with_key("127.0.0.1", offer.port, None, Some(&offer.key)).is_err()
-        );
+        assert!(download_bundle_with_key("127.0.0.1", offer.port, None, Some(&offer.key)).is_err());
         server.shutdown();
     }
 
     #[test]
     fn il_pairing_scade_dopo_il_tempo_previsto() {
         let source = fixture(PASSWORD, "Conto viaggio", 1_000);
-        let bundle =
-            export_with(&source.db, &source.keys, PASSWORD, Argon2Params::for_tests()).unwrap();
-        let mut server =
-            PairingServer::start_with_bundle_ttl(bundle, Some("127.0.0.1:0"), Duration::from_millis(250))
-                .unwrap();
+        let bundle = export_with(
+            &source.db,
+            &source.keys,
+            PASSWORD,
+            Argon2Params::for_tests(),
+        )
+        .unwrap();
+        let mut server = PairingServer::start_with_bundle_ttl(
+            bundle,
+            Some("127.0.0.1:0"),
+            Duration::from_millis(250),
+        )
+        .unwrap();
         let offer = server.offer().clone();
         thread::sleep(Duration::from_millis(450));
         assert!(server.status().closed);
@@ -1348,7 +1536,9 @@ mod tests {
     #[test]
     fn base64_roundtrip_regge_i_resti() {
         for size in 0..8_usize {
-            let data: Vec<u8> = (0..size as u8).map(|value| value.wrapping_mul(37)).collect();
+            let data: Vec<u8> = (0..size as u8)
+                .map(|value| value.wrapping_mul(37))
+                .collect();
             assert_eq!(from_base64(&to_base64(&data)).unwrap(), data);
         }
     }

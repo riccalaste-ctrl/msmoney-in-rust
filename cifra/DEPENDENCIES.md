@@ -58,6 +58,16 @@ presente nel workspace nuovo. Verifica automatica: `cargo xtask graph`.
 | `@playwright/test` | 1.65.2 (solo dev) | test end-to-end della pagina Ladle | Apache-2.0 |
 | `@axe-core/playwright` | 4.14.1 (solo dev) | controllo automatico WCAG sulle storie; porta `axe-core` MPL-2.0, mai in produzione | MPL-2.0 |
 
+## Front-end (`apps/cifra-mobile/`)
+
+| Pacchetto | Versione | Scopo | Licenza |
+|---|---|---|---|
+| `@tauri-apps/api` | 2 | ponte con i comandi del guscio | MIT OR Apache-2.0 |
+| `@tauri-apps/cli` | 2 | comandi di sviluppo (solo dev) | MIT OR Apache-2.0 |
+| `typescript` | 5.7 | tipi e controllo statico (solo dev) | Apache-2.0 |
+| `vite` | 6 | bundler e dev server (solo dev) | MIT |
+| `jsqr` | 1.4.0 | lettura del QR di pairing dalla fotocamera del telefono; alternativa scartata: lettore scritto in casa, più rischioso da validare su ogni fotocamera | Apache-2.0 |
+
 ## Asset
 
 - **Icone:** set originale disegnato per il progetto (SVG, viewBox 24, tratto

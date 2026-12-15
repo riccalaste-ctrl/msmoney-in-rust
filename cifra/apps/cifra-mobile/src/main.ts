@@ -1,6 +1,7 @@
 // Cifra Mobile: finanze personali sul telefono.
 // Nessuna logica di dominio qui: ogni scrittura passa da `api.ts` (comandi
 // Tauri, oppure mock in memoria nell'anteprima browser).
+import jsQR from "jsqr";
 import * as api from "./api";
 import { pairingLink, parsePairingLink } from "./pairing";
 import { qrSvg } from "./qr";
@@ -138,6 +139,7 @@ let busy = false;
 let loading = false;
 let scrollTopNext = false;
 let searchTimer: number | undefined;
+let qrScanSession: { stop: () => void } | null = null;
 
 let draft: Draft | null = null;
 let formReturn: Screen = "home";
@@ -1320,7 +1322,7 @@ function transferScreen(): string {
   return `
     <section class="card">
       <h1>Trasferisci archivio</h1>
-      <p class="muted">Porta tutto l'archivio su un altro telefono o sul PC. Il file è cifrato con la password dell'archivio; chi non la conosce non legge nulla.</p>
+      <p class="muted">Porta tutto l'archivio su un altro telefono o sul PC. Il file è cifrato con la password scelta per il trasferimento; chi non la conosce non legge nulla.</p>
       ${demo}
     </section>
     ${pending}
@@ -1350,7 +1352,7 @@ function transferScreen(): string {
 
     <section class="card">
       <h2>Invia con pairing</h2>
-      <p class="muted">Apri un pairing per 3 minuti: l'altro dispositivo Cifra sulla stessa rete riceve il bundle.</p>
+      <p class="muted">Apri un pairing per 3 minuti: l'altro dispositivo Cifra sulla stessa rete riceve il bundle. Scegli una password (almeno 8 caratteri) e inserisci la stessa sull'altro dispositivo.</p>
       <form data-form="sync-start">
         <label>Password dell'archivio<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
         <button type="submit">Avvia pairing</button>
@@ -1360,8 +1362,9 @@ function transferScreen(): string {
 
     <section class="card">
       <h2>Ricevi da un altro dispositivo</h2>
-      <p class="muted">Inquadra il QR con la fotocamera del telefono e incolla qui il link, oppure inserisci indirizzo, porta e codice a mano. Il bundle viene verificato e decifrato prima di toccare l'archivio; poi dovrai confermare la sostituzione.</p>
+      <p class="muted">Tocca «Inquadra il QR» e punta la fotocamera sul codice mostrato dal PC o dall'altro telefono sulla stessa Wi-Fi. Oppure incolla il link o inserisci indirizzo, porta e codice a mano. Usa la stessa password scelta sul dispositivo che invia. Il bundle viene verificato e decifrato prima di toccare l'archivio; poi dovrai confermare la sostituzione.</p>
       <form data-form="sync-pull">
+        <button type="button" class="ghost wide" data-act="qr-scan">Inquadra il QR con la fotocamera</button>
         <label>Link dal QR
           <input name="link" data-qr-link placeholder="cifra://pair?host=…&port=…&code=…" autocomplete="off" />
         </label>
@@ -1378,6 +1381,112 @@ function transferScreen(): string {
         <button type="submit">Scarica e controlla</button>
       </form>
     </section>`;
+}
+
+function closeQrScanner(): void {
+  const session = qrScanSession;
+  qrScanSession = null;
+  session?.stop();
+}
+
+/// Legge il QR di pairing con la fotocamera: riempie il modulo di ricezione
+/// con indirizzo, porta, codice e chiave di sessione. La password non è mai
+/// nel QR: la inserisce l'utente e deve essere uguale a quella dell'altro
+/// dispositivo. La fotocamera si chiude appena il codice è letto.
+function openQrScanner(): void {
+  closeQrScanner();
+  const form = document.querySelector<HTMLFormElement>('form[data-form="sync-pull"]');
+  const hint = form?.querySelector<HTMLElement>("[data-qr-hint]");
+  const linkInput = form?.querySelector<HTMLInputElement>("[data-qr-link]");
+  if (!form || !linkInput) return;
+  if (!navigator.mediaDevices?.getUserMedia) {
+    if (hint) hint.textContent = "Fotocamera non disponibile: incolla il link dal QR o inserisci i dati a mano.";
+    return;
+  }
+  const overlay = document.createElement("div");
+  overlay.className = "qr-scanner";
+  overlay.innerHTML = `<div class="qr-scanner-box">
+    <video playsinline muted autoplay></video>
+    <canvas hidden></canvas>
+    <p class="hint" data-qr-scan-hint>Inquadra il QR mostrato dall'altro dispositivo.</p>
+    <button type="button" class="ghost" data-qr-close>Chiudi</button>
+  </div>`;
+  document.body.appendChild(overlay);
+  const video = overlay.querySelector("video") as HTMLVideoElement;
+  const canvas = overlay.querySelector("canvas") as HTMLCanvasElement;
+  const scanHint = overlay.querySelector<HTMLElement>("[data-qr-scan-hint]");
+  let stream: MediaStream | null = null;
+  let timer: number | undefined;
+  let stopped = false;
+  let wrongShown = false;
+  const session = {
+    stop: () => {
+      if (stopped) return;
+      stopped = true;
+      if (timer !== undefined) window.clearInterval(timer);
+      if (stream) for (const track of stream.getTracks()) track.stop();
+      overlay.remove();
+      if (qrScanSession === session) qrScanSession = null;
+    },
+  };
+  qrScanSession = session;
+  overlay.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement;
+    if (target.closest("[data-qr-close]") || target === overlay) session.stop();
+  });
+  void navigator.mediaDevices
+    .getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })
+    .then((media) => {
+      if (stopped) {
+        for (const track of media.getTracks()) track.stop();
+        return;
+      }
+      stream = media;
+      video.srcObject = media;
+      void video.play().catch(() => undefined);
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      timer = window.setInterval(() => {
+        if (stopped || !context || video.readyState < 2 || video.videoWidth === 0) return;
+        const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+        const width = Math.max(1, Math.round(video.videoWidth * scale));
+        const height = Math.max(1, Math.round(video.videoHeight * scale));
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        context.drawImage(video, 0, 0, width, height);
+        const frame = context.getImageData(0, 0, width, height);
+        const decoded = jsQR(frame.data, width, height, { inversionAttempts: "dontInvert" });
+        if (!decoded) return;
+        const link = decoded.data.trim();
+        if (!link.startsWith("cifra://pair?")) {
+          if (scanHint && !wrongShown) {
+            scanHint.textContent = "Questo non è un QR di Cifra: usa quello mostrato dall'altro dispositivo.";
+            wrongShown = true;
+          }
+          return;
+        }
+        const parsed = parsePairingLink(link);
+        if (!parsed) {
+          if (scanHint) scanHint.textContent = "QR di Cifra non valido: riprova o inserisci i dati a mano.";
+          return;
+        }
+        linkInput.value = link;
+        linkInput.dispatchEvent(new Event("input", { bubbles: true }));
+        session.stop();
+        if (hint) {
+          hint.textContent =
+            "QR letto: inserisci la stessa password del dispositivo che invia e tocca «Scarica e controlla».";
+        }
+        form.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
+      }, 180);
+    })
+    .catch(() => {
+      if (scanHint) {
+        scanHint.textContent =
+          "Fotocamera non disponibile o permesso negato: incolla il link dal QR oppure inserisci indirizzo, porta e codice.";
+      }
+    });
 }
 
 function downloadTransfer(): void {
@@ -3535,6 +3644,7 @@ function renderView(): void {
 }
 
 function go(next: Screen): void {
+  closeQrScanner();
   scrollMemory.set(screen, window.scrollY);
   screen = next;
   message = null;
@@ -3557,7 +3667,7 @@ function go(next: Screen): void {
   if (next === "scriptable") {
     void run(async () => {
       scriptableView = await api.scriptableStatus();
-      if (scriptableView.level === "saldi" || scriptableView.level === "completo") {
+      if (scriptableView.enabled) {
         await loadWidgets();
       }
       message = null;
@@ -3714,6 +3824,11 @@ app.addEventListener("click", (event) => {
 
   if (act === "transfer-download") {
     downloadTransfer();
+    return;
+  }
+
+  if (act === "qr-scan") {
+    openQrScanner();
     return;
   }
 
@@ -4539,6 +4654,7 @@ app.addEventListener("submit", (event) => {
   }
 
   if (kind === "sync-pull") {
+    closeQrScanner();
     const password = String(data.get("password") ?? "");
     const linkText = String(data.get("link") ?? "").trim();
     const parsed = linkText === "" ? null : parsePairingLink(linkText);

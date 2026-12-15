@@ -24,6 +24,11 @@ TEXT = (
     "un altro dispositivo con il pairing QR, sulla stessa Wi-Fi."
 )
 
+CAMERA_TEXT = (
+    "Cifra usa la fotocamera solo per leggere il codice QR del pairing e "
+    "trasferire l'archivio sulla stessa Wi-Fi."
+)
+
 
 def main() -> int:
     if len(sys.argv) > 1:
@@ -51,9 +56,13 @@ def main() -> int:
             return 1
         if not isinstance(data, dict):
             data = {}
-        if data.get("NSLocalNetworkUsageDescription") == TEXT:
+        if (
+            data.get("NSLocalNetworkUsageDescription") == TEXT
+            and data.get("NSCameraUsageDescription") == CAMERA_TEXT
+        ):
             continue
         data["NSLocalNetworkUsageDescription"] = TEXT
+        data["NSCameraUsageDescription"] = CAMERA_TEXT
         with path.open("wb") as handle:
             plistlib.dump(data, handle)
         print(f"Permesso rete locale aggiunto a {path}")
