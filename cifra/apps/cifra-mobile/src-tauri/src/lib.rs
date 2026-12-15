@@ -10,6 +10,7 @@ use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_biometry::init())
         // Il lettore QR usa la fotocamera solo su richiesta esplicita
         // dell'utente (pulsante «Inquadra il QR»): nessun altro permesso.
         .on_permission_request(|_, kind| match kind {
@@ -31,6 +32,7 @@ pub fn run() {
             commands::vault_status,
             commands::create_vault,
             commands::unlock_vault,
+            commands::verify_vault_password,
             commands::lock_vault,
             commands::capture_public_key,
             commands::enqueue_event,

@@ -29,6 +29,11 @@ CAMERA_TEXT = (
     "trasferire l'archivio sulla stessa Wi-Fi."
 )
 
+FACE_ID_TEXT = (
+    "Cifra usa Face ID o Touch ID per aprire l'archivio senza digitare la "
+    "password."
+)
+
 
 def main() -> int:
     if len(sys.argv) > 1:
@@ -59,10 +64,12 @@ def main() -> int:
         if (
             data.get("NSLocalNetworkUsageDescription") == TEXT
             and data.get("NSCameraUsageDescription") == CAMERA_TEXT
+            and data.get("NSFaceIDUsageDescription") == FACE_ID_TEXT
         ):
             continue
         data["NSLocalNetworkUsageDescription"] = TEXT
         data["NSCameraUsageDescription"] = CAMERA_TEXT
+        data["NSFaceIDUsageDescription"] = FACE_ID_TEXT
         with path.open("wb") as handle:
             plistlib.dump(data, handle)
         print(f"Permesso rete locale aggiunto a {path}")

@@ -120,6 +120,10 @@ export function unlockVault(password: string): Promise<void> {
   return invoke<void>("unlock_vault", { password });
 }
 
+export function verifyVaultPassword(password: string): Promise<boolean> {
+  return invoke<boolean>("verify_vault_password", { password });
+}
+
 export function lockVault(): Promise<void> {
   return invoke<void>("lock_vault");
 }

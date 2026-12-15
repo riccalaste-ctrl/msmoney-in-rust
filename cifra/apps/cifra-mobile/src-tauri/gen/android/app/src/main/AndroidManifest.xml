@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Solo per leggere il QR di pairing del trasferimento archivio. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Solo per lo sblocco rapido con impronta o volto. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />

@@ -3,6 +3,7 @@
 // Tauri, oppure mock in memoria nell'anteprima browser).
 import jsQR from "jsqr";
 import * as api from "./api";
+import * as biometric from "./biometric";
 import { pairingLink, parsePairingLink } from "./pairing";
 import { qrSvg } from "./qr";
 // Copioni per Scriptable: finiscono nella schermata con URL e token già
@@ -119,6 +120,7 @@ interface ImportRow {
 }
 
 let status: api.VaultStatus | null = null;
+let bio: biometric.BiometricState = { available: false, enabled: false };
 let recovery: string | null = null;
 let screen: Screen = "home";
 let message: { kind: "ok" | "err"; text: string } | null = null;
@@ -514,8 +516,46 @@ function fab(): string {
 
 /* ---------- accesso ---------- */
 
+function biometricLabel(): string {
+  return isIOS ? "Face ID o Touch ID" : "l'impronta o il volto";
+}
+
+async function refreshBiometric(): Promise<void> {
+  bio = await biometric.status();
+}
+
+function biometricSection(): string {
+  const label = biometricLabel();
+  if (!bio.available) {
+    return `<section class="card">
+      <h2>Sblocco rapido</h2>
+      <p class="muted">Face ID, Touch ID o l'impronta non sono disponibili su questo dispositivo. L'archivio si apre con la password.</p>
+    </section>`;
+  }
+  if (bio.enabled) {
+    return `<section class="card">
+      <h2>Sblocco rapido</h2>
+      <p class="muted">${label} è attivo: alla schermata di sblocco puoi aprire l'archivio senza digitare la password. La password resta sempre valida.</p>
+      <button type="button" class="ghost wide" data-act="biometric-disable">Disattiva ${label}</button>
+    </section>`;
+  }
+  return `<section class="card">
+    <h2>Sblocco rapido</h2>
+    <p class="muted">Apri l'archivio con ${label} invece della password. La password resta sempre valida. Conferma la password per attivarlo: il telefono la conserva protetta dal sistema e la usa solo dopo il controllo biometrico.</p>
+    <form data-form="biometric-enable">
+      <label>Password dell'archivio<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
+      <button type="submit">Attiva ${label}</button>
+    </form>
+  </section>`;
+}
+
 function gateScreen(): string {
   const exists = status?.exists === true;
+  const biometricButton =
+    exists && bio.available && bio.enabled
+      ? `<button type="button" class="wide" data-act="biometric-unlock">Sblocca con ${biometricLabel()}</button>
+      <p class="hint">Oppure inserisci la password dell'archivio.</p>`
+      : "";
   return `
     <section class="gate">
       <span class="brand big">Cifra</span>
@@ -526,6 +566,7 @@ function gateScreen(): string {
           : "Password locale con Argon2id. Ricevi una chiave di recupero: senza di essa i dati non si recuperano se cambi firma dell'app."
       }</p>
       ${messageHtml()}
+      ${biometricButton}
       <form data-form="${exists ? "unlock" : "create"}" class="card">
         <label>Password
           <input type="password" name="password" required minlength="8" autocomplete="${
@@ -1238,6 +1279,8 @@ function moreScreen(): string {
         <span class="chev">›</span>
       </button>
     </section>
+
+    ${biometricSection()}
 
     <section class="card">
       <h2>Archivio</h2>
@@ -3763,10 +3806,37 @@ app.addEventListener("click", (event) => {
     return;
   }
 
+  if (act === "biometric-unlock") {
+    if (!status?.exists) return;
+    void run(async () => {
+      const password = await biometric.retrievePassword();
+      try {
+        await finishUnlock(password);
+      } catch {
+        await biometric.disable();
+        bio = await biometric.status();
+        throw new Error(
+          `La password salvata per ${biometricLabel()} non apre più l'archivio. Sblocca con la password e riattivalo.`,
+        );
+      }
+    }, true);
+    return;
+  }
+
+  if (act === "biometric-disable") {
+    void run(async () => {
+      await biometric.disable();
+      bio = await biometric.status();
+      succeed("Sblocco rapido disattivato. L'archivio si apre con la password.");
+    });
+    return;
+  }
+
   if (act === "lock") {
     void run(async () => {
       await api.lockVault();
       status = await api.vaultStatus();
+      await refreshBiometric();
       recovery = null;
       draft = null;
       screen = "home";
@@ -4183,6 +4253,18 @@ app.addEventListener("submit", (event) => {
   const data = new FormData(form);
   const kind = form.dataset.form;
 
+  if (kind === "biometric-enable") {
+    const password = String(data.get("password") ?? "");
+    void run(async () => {
+      const valid = await api.verifyVaultPassword(password);
+      if (!valid) throw new Error("Password errata.");
+      await biometric.enable(password);
+      bio = await biometric.status();
+      succeed(`${biometricLabel()} attivo per sbloccare l'archivio.`);
+    });
+    return;
+  }
+
   if (kind === "create" || kind === "unlock") {
     const password = String(data.get("password") ?? "");
     if (kind === "create" && password !== String(data.get("confirm") ?? "")) {
@@ -4205,21 +4287,7 @@ app.addEventListener("submit", (event) => {
         message = null;
         return;
       }
-      await api.unlockVault(password);
-      status = await api.vaultStatus();
-      month = currentMonth();
-      screen = "portfolio";
-      message = null;
-      search = "";
-      accountFilter = "";
-      searchResults = [];
-      visible = 80;
-      loading = true;
-      render();
-      await loadMonth();
-      await loadPortfolio();
-      loading = false;
-      scheduleWidgetRefresh();
+      await finishUnlock(password);
     }, true);
     return;
   }
@@ -5115,9 +5183,28 @@ app.addEventListener("input", (event) => {
   }
 });
 
+async function finishUnlock(password: string): Promise<void> {
+  await api.unlockVault(password);
+  status = await api.vaultStatus();
+  month = currentMonth();
+  screen = "portfolio";
+  message = null;
+  search = "";
+  accountFilter = "";
+  searchResults = [];
+  visible = 80;
+  loading = true;
+  render();
+  await loadMonth();
+  await loadPortfolio();
+  loading = false;
+  scheduleWidgetRefresh();
+}
+
 void (async () => {
   try {
     status = await api.vaultStatus();
+    await refreshBiometric();
     if (status.unlocked) {
       loading = true;
       render();

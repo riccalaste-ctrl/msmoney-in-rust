@@ -1,7 +1,26 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permessi minimi: solo i comandi di Cifra Mobile, nessun plugin di sistema.",
+  "description": "Permessi minimi: comandi di Cifra Mobile e sblocco biometrico con la sola password dell'archivio.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    "biometry:default",
+    {
+      "identifier": "biometry:allow-has-data",
+      "allow": [{ "domain": "it.cifra.mobile", "name": "vault-password" }]
+    },
+    {
+      "identifier": "biometry:allow-get-data",
+      "allow": [{ "domain": "it.cifra.mobile", "name": "vault-password" }]
+    },
+    {
+      "identifier": "biometry:allow-set-data",
+      "allow": [{ "domain": "it.cifra.mobile", "name": "vault-password" }]
+    },
+    {
+      "identifier": "biometry:allow-remove-data",
+      "allow": [{ "domain": "it.cifra.mobile", "name": "vault-password" }]
+    }
+  ]
 }

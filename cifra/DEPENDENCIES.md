@@ -67,6 +67,13 @@ presente nel workspace nuovo. Verifica automatica: `cargo xtask graph`.
 | `typescript` | 5.7 | tipi e controllo statico (solo dev) | Apache-2.0 |
 | `vite` | 6 | bundler e dev server (solo dev) | MIT |
 | `jsqr` | 1.4.0 | lettura del QR di pairing dalla fotocamera del telefono; alternativa scartata: lettore scritto in casa, più rischioso da validare su ogni fotocamera | Apache-2.0 |
+| `@choochmeque/tauri-plugin-biometry-api` | 0.3.0-rc.4 | API JS per Face ID/Touch ID/impronta e per il portachiavi protetto dal sistema; alternativa scartata: solo controllo biometrico senza segreto protetto dal sistema | MIT |
+
+## Guscio mobile
+
+| Crate | Versione | Scopo | Licenza |
+|---|---|---|---|
+| `tauri-plugin-biometry` | 0.3.0-rc.4 | sblocco rapido con Face ID/Touch ID/impronta; conserva la password dell'archivio nel Keychain iOS o nel Keystore Android dietro il controllo biometrico del sistema | MIT |
 
 ## Asset
 

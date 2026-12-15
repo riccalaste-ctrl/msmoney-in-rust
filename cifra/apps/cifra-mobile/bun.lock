@@ -5,6 +5,7 @@
     "": {
       "name": "cifra-mobile",
       "dependencies": {
+        "@choochmeque/tauri-plugin-biometry-api": "0.3.0-rc.4",
         "@tauri-apps/api": "^2.5.0",
         "jsqr": "^1.4.0",
       },
@@ -16,6 +17,8 @@
     },
   },
   "packages": {
+    "@choochmeque/tauri-plugin-biometry-api": ["@choochmeque/tauri-plugin-biometry-api@0.3.0-rc.4", "", { "dependencies": { "@tauri-apps/api": "^2.8.0" } }, "sha512-NYK6OoMX8Cq3bQX8ZmsYcxGcFW1SLvMp0xneLvkg1OUZL0ZLfNq4fBtnCpHISlGcUJUR+fvMYRz4VIL5Kp3cHw=="],
+
     "@esbuild/aix-ppc64": ["@esbuild/aix-ppc64@0.25.12", "", { "os": "aix", "cpu": "ppc64" }, "sha512-Hhmwd6CInZ3dwpuGTF8fJG6yoWmsToE+vYgD4nytZVxcu1ulHpUQRAB1UJ8+N1Am3Mz4+xOByoQoSZf4D+CpkA=="],
 
     "@esbuild/android-arm": ["@esbuild/android-arm@0.25.12", "", { "os": "android", "cpu": "arm" }, "sha512-VJ+sKvNA/GE7Ccacc9Cha7bpS8nyzVv0jdVgwNDaR4gDMC/2TTRc33Ip8qrNYUcpkOHUT5OZ0bUcNNVZQ9RLlg=="],

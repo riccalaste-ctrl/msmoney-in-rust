@@ -38,8 +38,9 @@ function moneyFromMinor(minor) {
 }
 
 function shortTime(iso) {
-  if (!iso || iso.length < 16) return "";
-  return `${iso.slice(11, 13)}:${iso.slice(14, 16)}`;
+  const date = iso ? new Date(iso) : null;
+  if (!date || isNaN(date.getTime())) return "";
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
 function cachePath() {
@@ -76,9 +77,13 @@ async function fetchData() {
   ) {
     throw new Error("Configura URL e token nelle prime righe.");
   }
-  const request = new Request(CIFRA_URL);
+  const bust = `${CIFRA_URL}${CIFRA_URL.indexOf("?") === -1 ? "?" : "&"}ts=${Date.now()}`;
+  const request = new Request(bust);
   request.timeoutInterval = 4;
-  request.headers = { Authorization: `Bearer ${CIFRA_TOKEN}` };
+  request.headers = {
+    Authorization: `Bearer ${CIFRA_TOKEN}`,
+    "Cache-Control": "no-cache",
+  };
   const body = await request.loadString();
   const code = request.response ? request.response.statusCode : 0;
   if (code !== 200) {

@@ -241,6 +241,17 @@ pub fn unlock_vault(state: State<'_, AppState>, password: String) -> Result<(), 
     Ok(())
 }
 
+/// Verifica la password dell'archivio aperto senza cambiare lo stato.
+/// Serve ad attivare lo sblocco rapido solo con la password giusta.
+#[tauri::command]
+pub fn verify_vault_password(
+    state: State<'_, AppState>,
+    password: String,
+) -> Result<bool, String> {
+    let path = state.vault_file();
+    Ok(MobileVault::open(&path, password.as_str()).is_ok())
+}
+
 #[tauri::command]
 pub fn lock_vault(state: State<'_, AppState>) -> Result<(), String> {
     {
