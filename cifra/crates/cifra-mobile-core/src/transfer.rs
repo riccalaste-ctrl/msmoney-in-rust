@@ -44,7 +44,7 @@
 //! al massimo 5 tentativi errati.
 
 use crate::error::MobileError;
-use cifra_crypto::{open_backup, seal_backup, sha256, Argon2Params, Keyring, SensitiveBytes};
+use cifra_crypto::{open_backup, seal_backup, sha256, Argon2Params, Keyring};
 use std::fs;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream, ToSocketAddrs, UdpSocket};
@@ -102,8 +102,8 @@ pub struct ImportPreview {
 pub struct PreparedImport {
     token: String,
     preview: ImportPreview,
-    db: SensitiveBytes,
-    keys: SensitiveBytes,
+    db: Zeroizing<Vec<u8>>,
+    keys: Zeroizing<Vec<u8>>,
     password: Zeroizing<String>,
 }
 
@@ -138,7 +138,7 @@ impl PreparedImport {
         db_path: impl AsRef<Path>,
         keys_path: impl AsRef<Path>,
     ) -> Result<ImportSummary, MobileError> {
-        write_pair(db_path.as_ref(), keys_path.as_ref(), &self.db, &self.keys)?;
+        write_pair(db_path.as_ref(), keys_path.as_ref(), self.db.as_slice(), self.keys.as_slice())?;
         Ok(ImportSummary {
             sha256: self.preview.sha256.clone(),
             size_bytes: self.preview.size_bytes,
@@ -389,8 +389,8 @@ pub fn prepare_import(bundle: &[u8], password: &str) -> Result<PreparedImport, M
     if bundle.len() > MAX_BUNDLE_BYTES {
         return Err(MobileError::InvalidFormat("bundle troppo grande"));
     }
-    let payload = SensitiveBytes::new(open_backup(bundle, password)?);
-    let (db, keys) = parse_payload(&payload)?;
+    let payload = Zeroizing::new(open_backup(bundle, password)?);
+    let (db, keys) = parse_payload(payload.as_slice())?;
     let keys_text =
         Zeroizing::new(String::from_utf8(keys.clone()).map_err(|_| MobileError::Tampered)?);
     let keyring = Keyring::from_json(&keys_text)?;
@@ -406,8 +406,8 @@ pub fn prepare_import(bundle: &[u8], password: &str) -> Result<PreparedImport, M
     Ok(PreparedImport {
         token: random_hex(16)?,
         preview,
-        db: SensitiveBytes::new(db),
-        keys: SensitiveBytes::new(keys),
+        db: Zeroizing::new(db),
+        keys: Zeroizing::new(keys),
         password: Zeroizing::new(password.to_string()),
     })
 }
