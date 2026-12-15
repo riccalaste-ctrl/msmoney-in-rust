@@ -251,8 +251,22 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
 - Lotti e vendita sul telefono sono un calcolatore: i lotti si inseriscono nel
   form e non vengono salvati nell'archivio.
 - Il pairing mostra un QR generato in casa (`src/qr.ts`): la specifica è
-  ridotta a un URL, nessuna dipendenza nuova. Il QR contiene
-  `cifra://pair?host=…&port=…&code=…&ttl=…`; il ricevente può incollare il link.
+  ridotta a un URL, nessuna dipendenza nuova. Il QR contiene solo
+  `cifra://pair?host=…&port=…&code=…&key=…&ttl=…`: indirizzo locale, codice a
+  6 cifre per l'inserimento manuale e chiave di sessione a 128 bit. Mai
+  password, percorso o contenuto dell'archivio.
+- Il bundle in rete locale viaggia cifrato con la password dell'archivio
+  (Argon2id + XChaCha20-Poly1305). Il ricevente verifica dimensione e impronta
+  SHA-256 dichiarate dal mittente, decifra e controlla portachiavi in memoria,
+  poi aspetta la conferma esplicita «Conferma e sostituisci»: fino a quel
+  momento nessun file cambia. L'archivio precedente resta come copia
+  `.pre-import` accanto al nuovo. Codice errato, chiave errata, pacchetto
+  manomesso, timeout o rete non raggiungibile danno un messaggio chiaro e
+  lasciano l'archivio com'è. Il pairing vale 3 minuti, consegna una volta sola
+  e si chiude dopo 5 tentativi errati.
+- Su iOS `scripts/ios-local-network.py` aggiunge
+  `NSLocalNetworkUsageDescription` all'Info.plist generato: senza quel permesso
+  iOS blocca i collegamenti verso la stessa Wi-Fi.
 - I widget Android sono installati con l'app. Su iOS non c'è un widget
   nativo: li crea Scriptable da `scriptable/`, con il consenso dell'utente.
 - La barra in basso usa la classe `.ios` per la versione traslucida: su iPhone

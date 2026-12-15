@@ -52,6 +52,9 @@ pub struct AppState {
     pub sync: Mutex<Option<PairingServer>>,
     /// Server in sola lettura per Scriptable (iOS), attivo solo con consenso.
     pub scriptable: Mutex<Option<ScriptableServer>>,
+    /// Bundle verificato in attesa della conferma esplicita dell'utente.
+    /// Resta in memoria e si azzera all'uscita di scope o al blocco.
+    pub pending_import: Mutex<Option<transfer::PreparedImport>>,
 }
 
 impl AppState {
@@ -62,6 +65,7 @@ impl AppState {
             vault: Arc::new(Mutex::new(None)),
             sync: Mutex::new(None),
             scriptable: Mutex::new(None),
+            pending_import: Mutex::new(None),
         }
     }
 
@@ -204,6 +208,7 @@ pub fn create_vault(state: State<'_, AppState>, password: String) -> Result<Stri
         vault.save().map_err(|error| error.to_string())?;
     }
     *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
+    *state.pending_import.lock().map_err(|_| "stato bloccato")? = None;
     ensure_scriptable(&state)?;
     {
         let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
@@ -225,6 +230,7 @@ pub fn unlock_vault(state: State<'_, AppState>, password: String) -> Result<(), 
         vault.save().map_err(|error| error.to_string())?;
     }
     *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
+    *state.pending_import.lock().map_err(|_| "stato bloccato")? = None;
     ensure_scriptable(&state)?;
     {
         let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
@@ -242,8 +248,10 @@ pub fn lock_vault(state: State<'_, AppState>) -> Result<(), String> {
         *slot = None;
     }
     // Il server Scriptable si ferma con l'archivio: nessun dato in memoria
-    // dietro un archivio chiuso.
+    // dietro un archivio chiuso. Anche il bundle in attesa di conferma si
+    // azzera.
     *state.scriptable.lock().map_err(|_| "stato bloccato")? = None;
+    *state.pending_import.lock().map_err(|_| "stato bloccato")? = None;
     Ok(())
 }
 
@@ -1085,9 +1093,20 @@ pub struct TransferImportView {
 #[derive(Debug, Serialize)]
 pub struct SyncOfferView {
     pub code: String,
+    pub key: String,
     pub host: String,
     pub port: u16,
     pub ttl_seconds: u64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TransferPreparedView {
+    pub token: String,
+    pub sha256: String,
+    pub size_bytes: usize,
+    pub db_bytes: usize,
+    pub keys_bytes: usize,
+    pub replaces_existing: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -1119,44 +1138,119 @@ pub fn transfer_export(
     })
 }
 
-/// Importa un bundle. Se decifratura, formato o portachiavi non sono validi,
-/// i file esistenti non vengono toccati.
+fn stage_import(
+    state: &State<'_, AppState>,
+    prepared: transfer::PreparedImport,
+) -> Result<TransferPreparedView, String> {
+    let preview = prepared.preview();
+    let view = TransferPreparedView {
+        token: prepared.token().to_string(),
+        sha256: preview.sha256,
+        size_bytes: preview.size_bytes,
+        db_bytes: preview.db_bytes,
+        keys_bytes: preview.keys_bytes,
+        replaces_existing: state.vault_file().exists(),
+    };
+    *state.pending_import.lock().map_err(|_| "stato bloccato")? = Some(prepared);
+    Ok(view)
+}
+
+/// Verifica un bundle dal webview, lo decifra in memoria e lo tiene in attesa
+/// della conferma esplicita. Non scrive nulla sul disco.
 #[tauri::command]
-pub fn transfer_import(
+pub fn transfer_prepare(
     state: State<'_, AppState>,
     data_base64: String,
     password: String,
-) -> Result<TransferImportView, String> {
+) -> Result<TransferPreparedView, String> {
     let bytes = transfer::from_base64(&data_base64).map_err(|error| error.to_string())?;
-    install_bundle(&state, &bytes, &password)
+    let prepared = transfer::prepare_import(&bytes, &password).map_err(|error| error.to_string())?;
+    stage_import(&state, prepared)
 }
 
-fn install_bundle(
+/// Scarica dal pairing in rete locale, verifica integrità e cifratura e tiene
+/// il bundle in attesa di conferma. Se la rete o il codice non vanno, non
+/// modifica né l'archivio né i file.
+#[tauri::command]
+pub fn sync_prepare(
+    state: State<'_, AppState>,
+    host: String,
+    port: u16,
+    code: Option<String>,
+    key: Option<String>,
+    password: String,
+) -> Result<TransferPreparedView, String> {
+    let prepared = transfer::prepare_download(
+        &host,
+        port,
+        code.as_deref(),
+        key.as_deref(),
+        &password,
+    )
+    .map_err(|error| error.to_string())?;
+    stage_import(&state, prepared)
+}
+
+/// Annulla un'importazione in attesa: nessun file viene toccato.
+#[tauri::command]
+pub fn transfer_cancel(state: State<'_, AppState>, token: String) -> Result<(), String> {
+    let mut slot = state.pending_import.lock().map_err(|_| "stato bloccato")?;
+    if let Some(pending) = slot.as_ref() {
+        if pending.token() == token {
+            *slot = None;
+            return Ok(());
+        }
+        return Err("conferma non valida: ricomincia l'importazione".into());
+    }
+    Ok(())
+}
+
+/// Sostituisce l'archivio solo dopo la conferma esplicita dell'utente.
+#[tauri::command]
+pub fn transfer_confirm(
+    state: State<'_, AppState>,
+    token: String,
+) -> Result<TransferImportView, String> {
+    let pending = {
+        let mut slot = state.pending_import.lock().map_err(|_| "stato bloccato")?;
+        let Some(pending) = slot.take() else {
+            return Err("nessun file in attesa di conferma".into());
+        };
+        if pending.token() != token {
+            *slot = Some(pending);
+            return Err("conferma non valida: ricomincia l'importazione".into());
+        }
+        pending
+    };
+    install_prepared(&state, pending)
+}
+
+fn install_prepared(
     state: &State<'_, AppState>,
-    bundle: &[u8],
-    password: &str,
+    prepared: transfer::PreparedImport,
 ) -> Result<TransferImportView, String> {
     let db = state.vault_file();
     let keys = state.keys_file();
+    let password = prepared.password().to_string();
+    let preview = prepared.preview();
     // Su Windows non si può sostituire un file aperto: il vault si chiude
-    // prima della scrittura e si riapre con la password del bundle.
+    // solo dopo che il bundle è stato verificato.
     {
         let mut slot = state.vault.lock().map_err(|_| "stato bloccato")?;
         *slot = None;
     }
-    let summary = match transfer::import_bundle(&db, &keys, bundle, password) {
-        Ok(summary) => summary,
-        Err(error) => {
-            // I file vecchi sono intatti: si prova a riaprirli con la stessa
-            // password, se è quella dell'archivio.
-            if let Ok(vault) = MobileVault::open(&db, password) {
-                let _ = vault.write_capture_public(&state.shared);
-                *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
-            }
-            return Err(error.to_string());
+    if let Err(error) = prepared.commit(&db, &keys) {
+        // I file vecchi sono intatti: si prova a riaprirli se la password
+        // fornita è quella dell'archivio.
+        if let Ok(vault) = MobileVault::open(&db, &password) {
+            let _ = vault.write_capture_public(&state.shared);
+            *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
         }
-    };
-    let mut vault = MobileVault::open(&db, password).map_err(|error| error.to_string())?;
+        return Err(error.to_string());
+    }
+    // Il bundle decifrato in memoria si azzera subito dopo la scrittura.
+    drop(prepared);
+    let mut vault = MobileVault::open(&db, &password).map_err(|error| error.to_string())?;
     vault
         .write_capture_public(&state.shared)
         .map_err(|error| error.to_string())?;
@@ -1171,12 +1265,12 @@ fn install_bundle(
     {
         let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
         if let Some(vault) = slot.as_ref() {
-            refresh_widgets(&state, vault);
+            refresh_widgets(state, vault);
         }
     }
     Ok(TransferImportView {
-        sha256: summary.sha256,
-        size_bytes: summary.size_bytes,
+        sha256: preview.sha256,
+        size_bytes: preview.size_bytes,
         accounts,
         restored: true,
     })
@@ -1198,6 +1292,7 @@ pub fn sync_start(
     *state.sync.lock().map_err(|_| "stato bloccato")? = Some(server);
     Ok(SyncOfferView {
         code: offer.code,
+        key: offer.key,
         host: offer.host,
         port: offer.port,
         ttl_seconds: offer.ttl_seconds,
@@ -1220,19 +1315,6 @@ pub fn sync_status(state: State<'_, AppState>) -> Result<SyncStatusView, String>
 pub fn sync_cancel(state: State<'_, AppState>) -> Result<(), String> {
     *state.sync.lock().map_err(|_| "stato bloccato")? = None;
     Ok(())
-}
-
-/// Scarica il bundle da un'altra istanza e lo importa.
-#[tauri::command]
-pub fn sync_pull(
-    state: State<'_, AppState>,
-    host: String,
-    port: u16,
-    code: String,
-    password: String,
-) -> Result<TransferImportView, String> {
-    let bundle = transfer::download_bundle(&host, port, &code).map_err(|error| error.to_string())?;
-    install_bundle(&state, &bundle, &password)
 }
 
 fn hex(bytes: &[u8]) -> String {

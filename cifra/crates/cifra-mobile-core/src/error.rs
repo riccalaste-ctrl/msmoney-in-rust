@@ -25,4 +25,6 @@ pub enum MobileError {
     Duplicate(String),
     #[error("dati non validi: {0}")]
     InvalidData(String),
+    #[error("{0}")]
+    Transfer(String),
 }

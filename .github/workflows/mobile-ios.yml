@@ -77,6 +77,9 @@ jobs:
           python3 scripts/ios-free-signing.py "$PROJECT"
           xcodebuild -project "$PROJECT" -list
 
+      - name: Permesso rete locale (Info.plist iOS)
+        run: python3 scripts/ios-local-network.py
+
       - name: Guardia firma gratuita (sorgenti)
         run: python3 scripts/check-ios-free-signing.py
 
@@ -154,6 +157,11 @@ jobs:
             || { echo "::error::CFBundleExecutable assente in $APP_PLIST"; exit 1; }
           unzip -Z1 "$IPA" | grep -qx "$(dirname "$APP_PLIST")/$APP_EXEC" \
             || { echo "::error::binario '$APP_EXEC' assente nell'app"; exit 1; }
+          # Permesso di rete locale per il pairing QR sulla stessa Wi-Fi.
+          NET=$(unzip -p "$IPA" "$APP_PLIST" | plutil -extract NSLocalNetworkUsageDescription raw -o - -- - || true)
+          echo "NSLocalNetworkUsageDescription: '$NET'"
+          test -n "$NET" \
+            || { echo "::error::NSLocalNetworkUsageDescription assente in $APP_PLIST"; exit 1; }
           # I widget iOS sono esterni: l'app non deve portare un .appex.
           if unzip -l "$IPA" | grep -qE "Payload/[^/]+\.app/PlugIns/[^/]+\.appex/"; then
             echo "::error::estensione .appex nella IPA: i widget iOS sono esterni (Scriptable)"
@@ -240,6 +248,9 @@ jobs:
 
       - name: Progetto Xcode
         run: bun x tauri ios init --ci
+
+      - name: Permesso rete locale (Info.plist iOS)
+        run: python3 scripts/ios-local-network.py
 
       - name: IPA per App Store Connect
         run: bun x tauri ios build --export-method app-store-connect --ci

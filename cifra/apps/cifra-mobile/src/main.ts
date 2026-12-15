@@ -2,6 +2,7 @@
 // Nessuna logica di dominio qui: ogni scrittura passa da `api.ts` (comandi
 // Tauri, oppure mock in memoria nell'anteprima browser).
 import * as api from "./api";
+import { pairingLink, parsePairingLink } from "./pairing";
 import { qrSvg } from "./qr";
 // Copioni per Scriptable: finiscono nella schermata con URL e token già
 // inseriti, così si copiano sul telefono senza modificarli a mano.
@@ -175,6 +176,7 @@ let currencyResult: api.CurrencyResult | null = null;
 let debtResult: api.DebtResult | null = null;
 let transferExportView: api.TransferExportView | null = null;
 let transferImportView: api.TransferImportView | null = null;
+let transferPending: api.TransferPreparedView | null = null;
 let transferImportText = "";
 let transferFileName = "";
 let syncOfferView: api.SyncOfferView | null = null;
@@ -1275,6 +1277,20 @@ function transferScreen(): string {
         <button data-act="transfer-download">Scarica ${esc(transferExportView.file_name)}</button>
       </section>`
     : "";
+  const pending = transferPending
+    ? `<section class="card" id="transfer-confirm">
+        <h2>Conferma importazione</h2>
+        <p class="muted">Bundle verificato e cifrato. Impronta SHA-256 <span class="fingerprint">${esc(transferPending.sha256.slice(0, 16))}…</span> · ${sizeText(transferPending.size_bytes)}</p>
+        <p class="notice">${transferPending.replaces_existing
+          ? "L'archivio attuale verrà sostituito solo dopo la conferma. Cifra conserva una copia dell'archivio precedente accanto al nuovo."
+          : "Verrà creato un nuovo archivio dall'importazione."}</p>
+        <p class="hint">Nessun dato viene modificato finché non tocchi «Conferma e sostituisci».</p>
+        <div class="row">
+          <button class="danger" data-act="transfer-confirm">Conferma e sostituisci</button>
+          <button class="ghost" data-act="transfer-cancel">Annulla</button>
+        </div>
+      </section>`
+    : "";
   const imported = transferImportView
     ? `<section class="card"><h2>Archivio ripristinato</h2>
         <div class="grid2">
@@ -1290,10 +1306,7 @@ function transferScreen(): string {
         <div class="qr-wrap">${
           // Il QR contiene gli stessi dati del codice: si inquadra con la
           // fotocamera dell'altro telefono sulla stessa rete Wi-Fi.
-          qrSvg(
-            `cifra://pair?host=${syncOfferView.host}&port=${syncOfferView.port}&code=${syncOfferView.code}&ttl=${syncOfferView.ttl_seconds}`,
-            216,
-          )
+          qrSvg(pairingLink(syncOfferView), 216)
         }</div>
         <p class="muted center">Inquadra questo codice con l'altro telefono, oppure digita indirizzo <strong>${esc(syncOfferView.host)}</strong> porta <strong>${syncOfferView.port}</strong> e il codice.</p>
         <p class="hint">${esc(syncStateText())}</p>
@@ -1310,6 +1323,7 @@ function transferScreen(): string {
       <p class="muted">Porta tutto l'archivio su un altro telefono o sul PC. Il file è cifrato con la password dell'archivio; chi non la conosce non legge nulla.</p>
       ${demo}
     </section>
+    ${pending}
 
     <section class="card">
       <h2>Esporta</h2>
@@ -1323,13 +1337,13 @@ function transferScreen(): string {
 
     <section class="card">
       <h2>Importa</h2>
-      <p class="muted">Scegli un file <code>.cifrabak</code> o incolla il testo Base64. Se password o file non sono validi, l'archivio attuale resta com'è.</p>
+      <p class="muted">Scegli un file <code>.cifrabak</code> o incolla il testo Base64. Prima del controllo non viene modificato nulla; se password o file non sono validi l'archivio attuale resta com'è. Dopo il controllo dovrai confermare la sostituzione.</p>
       <form data-form="transfer-import">
         <label>File<input type="file" accept=".cifrabak,.bak,application/octet-stream" data-transfer-file /></label>
         ${transferFileName ? `<p class="hint">Letto: ${esc(transferFileName)}</p>` : ""}
         <label>Oppure testo Base64<textarea name="bundle" rows="3" data-transfer-text>${esc(transferImportText)}</textarea></label>
         <label>Password del file<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
-        <button type="submit">Importa e sostituisci</button>
+        <button type="submit">Controlla file</button>
       </form>
     </section>
     ${imported}
@@ -1346,11 +1360,13 @@ function transferScreen(): string {
 
     <section class="card">
       <h2>Ricevi da un altro dispositivo</h2>
-      <p class="muted">Inquadra il QR con la fotocamera e incolla qui il testo, oppure inserisci indirizzo, porta e codice a mano.</p>
+      <p class="muted">Inquadra il QR con la fotocamera del telefono e incolla qui il link, oppure inserisci indirizzo, porta e codice a mano. Il bundle viene verificato e decifrato prima di toccare l'archivio; poi dovrai confermare la sostituzione.</p>
       <form data-form="sync-pull">
         <label>Link dal QR
-          <input data-qr-link placeholder="cifra://pair?host=…&port=…&code=…" autocomplete="off" />
+          <input name="link" data-qr-link placeholder="cifra://pair?host=…&port=…&code=…" autocomplete="off" />
         </label>
+        <p class="hint" data-qr-hint></p>
+        <input type="hidden" name="key" />
         <div class="row stack">
           <label>Indirizzo<input name="host" value="192.168.1.24" required /></label>
           <label>Porta<input name="port" inputmode="numeric" value="51820" required /></label>
@@ -1359,7 +1375,7 @@ function transferScreen(): string {
           <label>Codice a 6 cifre<input name="code" inputmode="numeric" minlength="6" maxlength="6" value="482913" required /></label>
           <label>Password del file<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
         </div>
-        <button type="submit">Ricevi e importa</button>
+        <button type="submit">Scarica e controlla</button>
       </form>
     </section>`;
 }
@@ -3652,6 +3668,12 @@ app.addEventListener("click", (event) => {
       searchResults = [];
       budgets = [];
       queue = { events: [], issues: [] };
+      transferPending = null;
+      transferImportView = null;
+      transferExportView = null;
+      syncOfferView = null;
+      syncStatusView = null;
+      window.clearInterval(syncTimer);
       loading = false;
       message = null;
       window.scrollTo(0, 0);
@@ -3692,6 +3714,30 @@ app.addEventListener("click", (event) => {
 
   if (act === "transfer-download") {
     downloadTransfer();
+    return;
+  }
+
+  if (act === "transfer-confirm") {
+    const pendingImport = transferPending;
+    if (!pendingImport) return;
+    void run(async () => {
+      transferImportView = await api.transferConfirm(pendingImport.token);
+      transferPending = null;
+      transferExportView = null;
+      await loadMonth();
+      succeed("Archivio sostituito con il contenuto del bundle verificato.");
+    }, false, "Sostituisco l'archivio…");
+    return;
+  }
+
+  if (act === "transfer-cancel") {
+    const pendingImport = transferPending;
+    if (!pendingImport) return;
+    void run(async () => {
+      await api.transferCancel(pendingImport.token).catch(() => undefined);
+      transferPending = null;
+      message = { kind: "ok", text: "Importazione annullata: archivio invariato." };
+    }, false, "Annullo l'importazione…");
     return;
   }
 
@@ -4461,12 +4507,12 @@ app.addEventListener("submit", (event) => {
       renderView();
       return;
     }
-    setSubmitting(form, "Importazione…");
+    setSubmitting(form, "Controllo…");
     void run(async () => {
-      transferImportView = await api.transferImport(payload, password);
-      transferExportView = null;
-      succeed("Archivio sostituito con il contenuto del bundle.");
-    }, false, "Importo l'archivio…");
+      transferPending = await api.transferPrepare(payload, password);
+      transferImportView = null;
+      succeed("File verificato: conferma la sostituzione.");
+    }, false, "Controllo il file cifrato…");
     return;
   }
 
@@ -4494,15 +4540,30 @@ app.addEventListener("submit", (event) => {
 
   if (kind === "sync-pull") {
     const password = String(data.get("password") ?? "");
-    const host = String(data.get("host") ?? "").trim();
-    const port = Math.round(parseAmount(String(data.get("port") ?? "")));
-    const code = String(data.get("code") ?? "").trim();
-    setSubmitting(form, "Ricezione…");
+    const linkText = String(data.get("link") ?? "").trim();
+    const parsed = linkText === "" ? null : parsePairingLink(linkText);
+    if (linkText !== "" && !parsed) {
+      message = { kind: "err", text: "Link QR non valido: incolla il link completo cifra://pair?host=…&port=…&code=…" };
+      renderView();
+      return;
+    }
+    const host = parsed ? parsed.host : String(data.get("host") ?? "").trim();
+    const port = parsed ? parsed.port : Math.round(parseAmount(String(data.get("port") ?? "")));
+    const code = parsed ? parsed.code : String(data.get("code") ?? "").trim();
+    const keyText = parsed ? parsed.key : String(data.get("key") ?? "").trim();
+    setSubmitting(form, "Download…");
     void run(async () => {
-      transferImportView = await api.syncPull(host, port, code, password);
+      transferPending = await api.syncPrepare(
+        host,
+        port,
+        code,
+        keyText === "" ? null : keyText,
+        password,
+      );
+      transferImportView = null;
       transferExportView = null;
-      succeed("Archivio ricevuto dall'altro dispositivo.");
-    }, false, "Ricevo l'archivio…");
+      succeed("Bundle ricevuto e verificato: conferma la sostituzione.");
+    }, false, "Scarico e verifico l'archivio…");
     return;
   }
 
@@ -4896,17 +4957,33 @@ app.addEventListener("input", (event) => {
   }
 
   if (target.matches("[data-qr-link]")) {
-    // Copia indirizzo, porta e codice nel modulo senza ridisegnare la pagina.
-    const link = target.value.trim();
-    const match = link.match(/host=([^&]+).*?port=(\d+).*?code=(\d{6})/);
-    if (!match) return;
+    // Copia indirizzo, porta, codice e chiave di sessione nel modulo senza
+    // ridisegnare la pagina. Un link non valido non riempie nulla.
     const form = target.closest("form");
+    const hint = form?.querySelector<HTMLElement>("[data-qr-hint]");
+    const link = target.value.trim();
+    if (link === "") {
+      if (hint) hint.textContent = "";
+      return;
+    }
+    const parsed = parsePairingLink(link);
+    if (!parsed) {
+      if (hint) hint.textContent = "Link QR non valido: controlla di aver copiato tutto il link.";
+      return;
+    }
     const host = form?.querySelector<HTMLInputElement>('input[name="host"]');
     const port = form?.querySelector<HTMLInputElement>('input[name="port"]');
     const code = form?.querySelector<HTMLInputElement>('input[name="code"]');
-    if (host) host.value = decodeURIComponent(match[1]);
-    if (port) port.value = match[2];
-    if (code) code.value = match[3];
+    const key = form?.querySelector<HTMLInputElement>('input[name="key"]');
+    if (host) host.value = parsed.host;
+    if (port) port.value = String(parsed.port);
+    if (code) code.value = parsed.code;
+    if (key) key.value = parsed.key;
+    if (hint) {
+      hint.textContent = parsed.key
+        ? "Link QR letto: chiave di sessione inclusa."
+        : "Link QR letto: codice a 6 cifre.";
+    }
     return;
   }
 

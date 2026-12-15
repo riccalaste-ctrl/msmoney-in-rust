@@ -17,24 +17,43 @@
 //! password dell'archivio: è l'unica chiave che serve per esportare e per
 //! importare.
 //!
+//! # Import in due fasi
+//!
+//! `prepare_import` (o `prepare_download` per la rete locale) controlla
+//! dimensione, cifratura, formato e portachiavi **senza scrivere nulla** e
+//! restituisce un `PreparedImport`. Solo `PreparedImport::commit` sostituisce
+//! i file, dopo la conferma esplicita dell'utente, e prima della sostituzione
+//! conserva l'archivio precedente in `<nome>.pre-import`. Un pacchetto
+//! manomesso, una password errata o una rete non raggiungibile non toccano
+//! l'archivio esistente.
+//!
 //! # Pairing in rete locale
 //!
 //! `PairingServer::start` apre un socket TCP effimero, prepara il bundle in
-//! memoria e mostra un codice di 6 cifre valido 3 minuti. Chi riceve invia
-//! `GET /cifra/bundle` con l'intestazione `X-Cifra-Code`: una sola consegna,
-//! poi il server si chiude. Il trasferimento è provato nei test fra due
-//! archivi reali su loopback.
+//! memoria e mostra un link QR:
+//!
+//! ```text
+//! cifra://pair?host=<ip-locale>&port=<porta>&key=<32 hex>&code=<6 cifre>&ttl=<secondi>
+//! ```
+//!
+//! Nel QR ci sono solo indirizzo locale e chiavi di sessione: il bundle non
+//! viene mai spedito in chiaro e la password non compare nel codice. Il
+//! ricevente scarica con `X-Cifra-Key` (o `X-Cifra-Code` per l'inserimento
+//! manuale), verifica `Content-Length` e `X-Cifra-Sha256`, poi decifra in
+//! memoria e aspetta la conferma. Una sola consegna, codice valido 3 minuti,
+//! al massimo 5 tentativi errati.
 
 use crate::error::MobileError;
-use cifra_crypto::{open_backup, seal_backup, sha256, Argon2Params, Keyring};
+use cifra_crypto::{open_backup, seal_backup, sha256, Argon2Params, Keyring, SensitiveBytes};
 use std::fs;
 use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream, UdpSocket};
+use std::net::{TcpListener, TcpStream, ToSocketAddrs, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
+use zeroize::Zeroizing;
 
 /// Marca del payload prima della cifratura.
 pub const BUNDLE_PAYLOAD_MAGIC: &[u8; 8] = b"CIFRAMB1";
@@ -44,9 +63,14 @@ pub const MAX_BUNDLE_BYTES: usize = 64 * 1024 * 1024;
 pub const PAIRING_TTL: Duration = Duration::from_secs(180);
 /// Nome del file suggerito per l'esportazione.
 pub const EXPORT_FILE_NAME: &str = "cifra-archivio.cifrabak";
+/// Tentativi sbagliati ammessi prima di chiudere il pairing.
+pub const MAX_PAIRING_ATTEMPTS: u32 = 5;
+/// Lunghezza in caratteri esadecimali della chiave di sessione (128 bit).
+pub const SESSION_KEY_HEX_LEN: usize = 32;
 
 const REQUEST_LIMIT: usize = 8 * 1024;
 const IO_TIMEOUT: Duration = Duration::from_secs(10);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Esito di un'importazione riuscita.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -64,10 +88,72 @@ pub struct BundleInfo {
     pub size_bytes: usize,
 }
 
+/// Anteprima di un bundle già verificato, prima della conferma.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImportPreview {
+    pub sha256: String,
+    pub size_bytes: usize,
+    pub db_bytes: usize,
+    pub keys_bytes: usize,
+}
+
+/// Bundle decifrato e verificato in memoria, in attesa di conferma esplicita.
+/// Azzera i buffer sensibili quando esce di scope.
+pub struct PreparedImport {
+    token: String,
+    preview: ImportPreview,
+    db: SensitiveBytes,
+    keys: SensitiveBytes,
+    password: Zeroizing<String>,
+}
+
+impl std::fmt::Debug for PreparedImport {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("PreparedImport")
+            .field("preview", &self.preview)
+            .field("contenuto", &"redatto")
+            .finish()
+    }
+}
+
+impl PreparedImport {
+    /// Identificativo casuale di questa importazione in attesa.
+    pub fn token(&self) -> &str {
+        &self.token
+    }
+
+    pub fn preview(&self) -> ImportPreview {
+        self.preview.clone()
+    }
+
+    pub fn password(&self) -> &str {
+        &self.password
+    }
+
+    /// Scrive l'archivio verificato. Conserva la versione precedente in
+    /// `<nome>.pre-import`; se la scrittura fallisce rimette tutto com'era.
+    pub fn commit(
+        &self,
+        db_path: impl AsRef<Path>,
+        keys_path: impl AsRef<Path>,
+    ) -> Result<ImportSummary, MobileError> {
+        write_pair(db_path.as_ref(), keys_path.as_ref(), &self.db, &self.keys)?;
+        Ok(ImportSummary {
+            sha256: self.preview.sha256.clone(),
+            size_bytes: self.preview.size_bytes,
+            db_bytes: self.preview.db_bytes,
+            keys_bytes: self.preview.keys_bytes,
+        })
+    }
+}
+
 /// Offerta di pairing mostrata all'utente.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PairingOffer {
     pub code: String,
+    /// Chiave di sessione a 128 bit (32 caratteri esadecimali) messa nel QR.
+    pub key: String,
     pub host: String,
     pub port: u16,
     pub ttl_seconds: u64,
@@ -89,6 +175,12 @@ pub struct PairingServer {
     handle: Option<JoinHandle<()>>,
 }
 
+enum Outcome {
+    Delivered,
+    WrongCredentials,
+    InvalidRequest,
+}
+
 impl PairingServer {
     /// Prepara il bundle e apre il socket. `bind` è `None` per tutte le
     /// interfacce (`0.0.0.0`), oppure un indirizzo esplicito (utile nei test).
@@ -103,6 +195,14 @@ impl PairingServer {
     }
 
     fn start_with_bundle(bundle: Vec<u8>, bind: Option<&str>) -> Result<Self, MobileError> {
+        Self::start_with_bundle_ttl(bundle, bind, PAIRING_TTL)
+    }
+
+    fn start_with_bundle_ttl(
+        bundle: Vec<u8>,
+        bind: Option<&str>,
+        ttl: Duration,
+    ) -> Result<Self, MobileError> {
         let listener = TcpListener::bind(bind.unwrap_or("0.0.0.0:0"))?;
         listener.set_nonblocking(true)?;
         let port = listener.local_addr()?.port();
@@ -114,11 +214,13 @@ impl PairingServer {
             _ => local_address().unwrap_or_else(|| "127.0.0.1".to_string()),
         };
         let code = pairing_code()?;
+        let key = pairing_key()?;
         let offer = PairingOffer {
             code: code.clone(),
+            key: key.clone(),
             host,
             port,
-            ttl_seconds: PAIRING_TTL.as_secs(),
+            ttl_seconds: ttl.as_secs(),
         };
         let status = Arc::new(Mutex::new(PairingStatus {
             delivered: false,
@@ -129,7 +231,8 @@ impl PairingServer {
         let thread_status = Arc::clone(&status);
         let thread_stop = Arc::clone(&stop);
         let handle = thread::spawn(move || {
-            let deadline = Instant::now() + PAIRING_TTL;
+            let deadline = Instant::now() + ttl;
+            let mut failures: u32 = 0;
             while Instant::now() < deadline && !thread_stop.load(Ordering::Relaxed) {
                 match listener.accept() {
                     Ok((stream, _)) => {
@@ -139,16 +242,40 @@ impl PairingServer {
                         // reset. La connessione serve in modo bloccante, con
                         // i timeout già impostati.
                         let _ = stream.set_nonblocking(false);
-                        let delivered = serve_connection(stream, &code, &bundle);
-                        if delivered {
-                            if let Ok(mut state) = thread_status.lock() {
-                                state.delivered = true;
-                                state.closed = true;
+                        match serve_connection(stream, &code, &key, &bundle) {
+                            Outcome::Delivered => {
+                                if let Ok(mut state) = thread_status.lock() {
+                                    state.delivered = true;
+                                    state.closed = true;
+                                    state.error = None;
+                                }
+                                return;
                             }
-                            return;
-                        }
-                        if let Ok(mut state) = thread_status.lock() {
-                            state.error = Some("codice errato o richiesta non valida".into());
+                            Outcome::WrongCredentials => {
+                                failures += 1;
+                                if let Ok(mut state) = thread_status.lock() {
+                                    if failures >= MAX_PAIRING_ATTEMPTS {
+                                        state.error = Some(
+                                            "troppi tentativi errati: pairing chiuso".into(),
+                                        );
+                                        state.closed = true;
+                                    } else {
+                                        state.error = Some(
+                                            "codice o chiave di sessione errato".into(),
+                                        );
+                                    }
+                                }
+                                if failures >= MAX_PAIRING_ATTEMPTS {
+                                    return;
+                                }
+                                // Rallenta chi prova codici a caso.
+                                thread::sleep(Duration::from_millis(150));
+                            }
+                            Outcome::InvalidRequest => {
+                                if let Ok(mut state) = thread_status.lock() {
+                                    state.error = Some("richiesta non valida".into());
+                                }
+                            }
                         }
                     }
                     Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
@@ -253,31 +380,62 @@ pub fn inspect_bundle(bundle: &[u8]) -> Result<BundleInfo, MobileError> {
     })
 }
 
-/// Importa un bundle nell'archivio indicato. Non tocca i file esistenti finché
-/// decifratura, formato e portachiavi non sono tutti validi.
+/// Verifica un bundle e lo decifra in memoria, senza toccare i file.
+/// Password errata, formato rovinato o portachiavi incoerente danno errore.
+pub fn prepare_import(bundle: &[u8], password: &str) -> Result<PreparedImport, MobileError> {
+    if bundle.is_empty() {
+        return Err(MobileError::InvalidFormat("bundle vuoto"));
+    }
+    if bundle.len() > MAX_BUNDLE_BYTES {
+        return Err(MobileError::InvalidFormat("bundle troppo grande"));
+    }
+    let payload = SensitiveBytes::new(open_backup(bundle, password)?);
+    let (db, keys) = parse_payload(&payload)?;
+    let keys_text =
+        Zeroizing::new(String::from_utf8(keys.clone()).map_err(|_| MobileError::Tampered)?);
+    let keyring = Keyring::from_json(&keys_text)?;
+    // Verifica che il portachiavi si apra con la stessa password del bundle:
+    // un file coerente è importabile e riapribile subito.
+    keyring.unlock_password(password)?;
+    let preview = ImportPreview {
+        sha256: to_hex(&sha256(bundle)),
+        size_bytes: bundle.len(),
+        db_bytes: db.len(),
+        keys_bytes: keys.len(),
+    };
+    Ok(PreparedImport {
+        token: random_hex(16)?,
+        preview,
+        db: SensitiveBytes::new(db),
+        keys: SensitiveBytes::new(keys),
+        password: Zeroizing::new(password.to_string()),
+    })
+}
+
+/// Importa un bundle nell'archivio indicato (prepara e scrive subito).
+/// L'interfaccia dell'app usa `prepare_import` più la conferma esplicita;
+/// questa funzione resta per i test e per il codice che ha già il consenso.
 pub fn import_bundle(
     db_path: impl AsRef<Path>,
     keys_path: impl AsRef<Path>,
     bundle: &[u8],
     password: &str,
 ) -> Result<ImportSummary, MobileError> {
-    if bundle.len() > MAX_BUNDLE_BYTES {
-        return Err(MobileError::InvalidFormat("bundle troppo grande"));
-    }
-    let payload = open_backup(bundle, password)?;
-    let (db, keys) = parse_payload(&payload)?;
-    let keys_text = String::from_utf8(keys.clone()).map_err(|_| MobileError::Tampered)?;
-    let keyring = Keyring::from_json(&keys_text)?;
-    // Verifica che il portachiavi si apra con la stessa password del bundle:
-    // un file coerente è importabile e riapribile subito.
-    keyring.unlock_password(password)?;
-    write_pair(db_path.as_ref(), keys_path.as_ref(), &db, &keys)?;
-    Ok(ImportSummary {
-        sha256: to_hex(&sha256(bundle)),
-        size_bytes: bundle.len(),
-        db_bytes: db.len(),
-        keys_bytes: keys.len(),
-    })
+    let prepared = prepare_import(bundle, password)?;
+    prepared.commit(db_path, keys_path)
+}
+
+/// Scarica il bundle da un'altra istanza Cifra, lo verifica e lo prepara
+/// senza scrivere nulla sul disco.
+pub fn prepare_download(
+    host: &str,
+    port: u16,
+    code: Option<&str>,
+    key: Option<&str>,
+    password: &str,
+) -> Result<PreparedImport, MobileError> {
+    let bundle = download_bundle_with_key(host, port, code, key)?;
+    prepare_import(&bundle, password)
 }
 
 /// Scarica il bundle da un'altra istanza Cifra e lo importa.
@@ -289,46 +447,199 @@ pub fn pull_from(
     db_path: impl AsRef<Path>,
     keys_path: impl AsRef<Path>,
 ) -> Result<ImportSummary, MobileError> {
-    let bundle = download_bundle(host, port, code)?;
-    import_bundle(db_path, keys_path, &bundle, password)
+    let prepared = prepare_download(host, port, Some(code), None, password)?;
+    prepared.commit(db_path, keys_path)
 }
 
-/// Scarica il bundle da un'altra istanza senza importarlo.
+/// Scarica il bundle da un'altra istanza senza importarlo (codice a 6 cifre).
 pub fn download_bundle(host: &str, port: u16, code: &str) -> Result<Vec<u8>, MobileError> {
-    if code.chars().count() != 6 || !code.chars().all(|c| c.is_ascii_digit()) {
-        return Err(MobileError::InvalidFormat("il codice ha 6 cifre"));
+    download_bundle_with_key(host, port, Some(code), None)
+}
+
+/// Scarica il bundle con chiave di sessione e/o codice, controllando che
+/// dimensione e impronta SHA-256 dichiarate dal mittente coincidano.
+pub fn download_bundle_with_key(
+    host: &str,
+    port: u16,
+    code: Option<&str>,
+    key: Option<&str>,
+) -> Result<Vec<u8>, MobileError> {
+    let host = host.trim();
+    validate_host(host)?;
+    if port == 0 {
+        return Err(MobileError::Transfer(
+            "porta di pairing non valida: controlla il QR".into(),
+        ));
     }
+    let code = code.map(str::trim).filter(|value| !value.is_empty());
+    let key = key.map(str::trim).filter(|value| !value.is_empty());
+    if let Some(code) = code {
+        if code.chars().count() != 6 || !code.bytes().all(|byte| byte.is_ascii_digit()) {
+            return Err(MobileError::Transfer(
+                "il codice di pairing deve avere 6 cifre".into(),
+            ));
+        }
+    }
+    if let Some(key) = key {
+        if key.len() != SESSION_KEY_HEX_LEN || !key.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err(MobileError::Transfer(
+                "chiave di sessione non valida: riprova a leggere il QR".into(),
+            ));
+        }
+    }
+    if code.is_none() && key.is_none() {
+        return Err(MobileError::Transfer(
+            "manca il codice o la chiave di sessione del QR".into(),
+        ));
+    }
+
     let address = format!("{host}:{port}");
-    let mut stream = TcpStream::connect(&address)?;
-    stream.set_read_timeout(Some(IO_TIMEOUT))?;
-    stream.set_write_timeout(Some(IO_TIMEOUT))?;
+    let mut stream = connect(&address)?;
+    stream
+        .set_read_timeout(Some(IO_TIMEOUT))
+        .map_err(map_io_error)?;
+    stream
+        .set_write_timeout(Some(IO_TIMEOUT))
+        .map_err(map_io_error)?;
+    let mut auth = String::new();
+    if let Some(key) = key {
+        auth.push_str(&format!("X-Cifra-Key: {key}\r\n"));
+    }
+    if let Some(code) = code {
+        auth.push_str(&format!("X-Cifra-Code: {code}\r\n"));
+    }
     let request = format!(
-        "GET /cifra/bundle HTTP/1.1\r\nHost: {address}\r\nX-Cifra-Code: {code}\r\nConnection: close\r\n\r\n"
+        "GET /cifra/bundle HTTP/1.1\r\nHost: {address}\r\n{auth}Connection: close\r\n\r\n"
     );
-    stream.write_all(request.as_bytes())?;
-    stream.flush()?;
+    stream
+        .write_all(request.as_bytes())
+        .map_err(map_io_error)?;
+    stream.flush().map_err(map_io_error)?;
     let mut response = Vec::new();
-    stream.take(MAX_BUNDLE_BYTES as u64 + 16 * 1024).read_to_end(&mut response)?;
+    stream
+        .take(MAX_BUNDLE_BYTES as u64 + 16 * 1024)
+        .read_to_end(&mut response)
+        .map_err(map_io_error)?;
     let (status, headers, body) = split_response(&response)?;
     match status {
         200 => {}
-        403 => return Err(MobileError::InvalidFormat("codice di pairing errato")),
-        404 => return Err(MobileError::InvalidFormat("indirizzo di pairing errato")),
+        403 => {
+            return Err(MobileError::Transfer(
+                "codice o chiave di sessione errato: controlla il QR dell'altro dispositivo"
+                    .into(),
+            ))
+        }
+        404 => {
+            return Err(MobileError::Transfer(
+                "indirizzo di pairing errato: riapri il pairing sull'altro dispositivo".into(),
+            ))
+        }
+        429 => {
+            return Err(MobileError::Transfer(
+                "troppi tentativi errati: riapri il pairing sull'altro dispositivo".into(),
+            ))
+        }
         other => {
-            return Err(MobileError::InvalidData(format!(
-                "il mittente ha risposto {other}"
+            return Err(MobileError::Transfer(format!(
+                "l'altro dispositivo ha risposto con un errore ({other})"
             )))
         }
     }
-    if let Some(expected) = header(&headers, "x-cifra-sha256") {
-        if expected != to_hex(&sha256(body)) {
-            return Err(MobileError::Tampered);
-        }
+    if body.len() > MAX_BUNDLE_BYTES {
+        return Err(MobileError::InvalidFormat("bundle troppo grande"));
+    }
+    let declared = header(&headers, "content-length")
+        .and_then(|value| value.trim().parse::<usize>().ok())
+        .ok_or_else(|| {
+            MobileError::Transfer(
+                "risposta incompleta dall'altro dispositivo: dimensione mancante".into(),
+            )
+        })?;
+    if declared != body.len() {
+        return Err(MobileError::Transfer(
+            "pacchetto incompleto o manomesso: la dimensione non corrisponde".into(),
+        ));
+    }
+    let expected = header(&headers, "x-cifra-sha256").ok_or_else(|| {
+        MobileError::Transfer(
+            "impronta del pacchetto assente: trasferimento rifiutato".into(),
+        )
+    })?;
+    if !secret_matches(&expected.to_ascii_lowercase(), &to_hex(&sha256(body))) {
+        return Err(MobileError::Transfer(
+            "il pacchetto ricevuto non è integro: impronta SHA-256 errata".into(),
+        ));
     }
     Ok(body.to_vec())
 }
 
-fn serve_connection(mut stream: TcpStream, code: &str, bundle: &[u8]) -> bool {
+fn validate_host(host: &str) -> Result<(), MobileError> {
+    if host.is_empty()
+        || host.len() > 255
+        || !host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '[' | ']'))
+    {
+        return Err(MobileError::Transfer(
+            "indirizzo di pairing non valido: controlla il QR o inseriscilo a mano".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn connect(address: &str) -> Result<TcpStream, MobileError> {
+    let addrs: Vec<_> = address
+        .to_socket_addrs()
+        .map_err(|_| {
+            MobileError::Transfer("indirizzo di pairing non valido: controlla il QR".into())
+        })?
+        .collect();
+    if addrs.is_empty() {
+        return Err(MobileError::Transfer(
+            "indirizzo di pairing non valido: controlla il QR".into(),
+        ));
+    }
+    let mut last = None;
+    for addr in addrs {
+        match TcpStream::connect_timeout(&addr, CONNECT_TIMEOUT) {
+            Ok(stream) => return Ok(stream),
+            Err(error) => last = Some(error),
+        }
+    }
+    let timed_out = last
+        .as_ref()
+        .is_some_and(|error| error.kind() == std::io::ErrorKind::TimedOut);
+    if timed_out {
+        Err(MobileError::Transfer(
+            "l'altro dispositivo non risponde: controlla di essere sulla stessa Wi-Fi e che il pairing sia aperto"
+                .into(),
+        ))
+    } else {
+        Err(MobileError::Transfer(
+            "impossibile raggiungere l'altro dispositivo sulla stessa Wi-Fi: controlla l'indirizzo, la rete e che il pairing sia aperto"
+                .into(),
+        ))
+    }
+}
+
+fn map_io_error(error: std::io::Error) -> MobileError {
+    match error.kind() {
+        std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock => MobileError::Transfer(
+            "l'altro dispositivo non ha risposto in tempo: riprova con il pairing aperto".into(),
+        ),
+        _ => MobileError::Transfer(
+            "connessione interrotta durante il trasferimento: nessun dato è stato modificato"
+                .into(),
+        ),
+    }
+}
+
+fn serve_connection(
+    mut stream: TcpStream,
+    code: &str,
+    key: &str,
+    bundle: &[u8],
+) -> Outcome {
     let _ = stream.set_read_timeout(Some(IO_TIMEOUT));
     let _ = stream.set_write_timeout(Some(IO_TIMEOUT));
     let mut request = Vec::new();
@@ -344,7 +655,7 @@ fn serve_connection(mut stream: TcpStream, code: &str, bundle: &[u8]) -> bool {
                     break;
                 }
             }
-            Err(_) => return false,
+            Err(_) => return Outcome::InvalidRequest,
         }
     }
     let text = String::from_utf8_lossy(&request);
@@ -352,30 +663,57 @@ fn serve_connection(mut stream: TcpStream, code: &str, bundle: &[u8]) -> bool {
     let request_line = lines.next().unwrap_or_default();
     if !request_line.starts_with("GET /cifra/bundle ") {
         let _ = respond(&mut stream, 404, &[]);
-        return false;
+        return Outcome::InvalidRequest;
     }
-    let mut supplied = None;
+    let mut supplied_code: Option<String> = None;
+    let mut supplied_key: Option<String> = None;
     for line in lines {
         if line.is_empty() {
             break;
         }
         if let Some((name, value)) = line.split_once(':') {
-            if name.trim().eq_ignore_ascii_case("x-cifra-code") {
-                supplied = Some(value.trim().to_string());
+            let name = name.trim();
+            if name.eq_ignore_ascii_case("x-cifra-code") {
+                supplied_code = Some(value.trim().to_string());
+            } else if name.eq_ignore_ascii_case("x-cifra-key") {
+                supplied_key = Some(value.trim().to_ascii_lowercase());
             }
         }
     }
-    if supplied.as_deref() != Some(code) {
+    let code_ok = supplied_code
+        .as_deref()
+        .is_some_and(|value| secret_matches(code, value));
+    let key_ok = supplied_key
+        .as_deref()
+        .is_some_and(|value| secret_matches(key, value));
+    if !code_ok && !key_ok {
         let _ = respond(&mut stream, 403, &[]);
+        return Outcome::WrongCredentials;
+    }
+    if respond(&mut stream, 200, bundle).is_ok() {
+        Outcome::Delivered
+    } else {
+        Outcome::InvalidRequest
+    }
+}
+
+/// Confronto a tempo costante: non rivela quanti caratteri sono giusti.
+fn secret_matches(expected: &str, offered: &str) -> bool {
+    if expected.is_empty() || expected.len() != offered.len() {
         return false;
     }
-    respond(&mut stream, 200, bundle).is_ok()
+    let mut diff = 0u8;
+    for (left, right) in expected.bytes().zip(offered.bytes()) {
+        diff |= left ^ right;
+    }
+    diff == 0
 }
 
 fn respond(stream: &mut TcpStream, status: u16, body: &[u8]) -> Result<(), MobileError> {
     let reason = match status {
         200 => "OK",
         403 => "Forbidden",
+        429 => "Too Many Requests",
         _ => "Not Found",
     };
     let head = format!(
@@ -393,14 +731,18 @@ fn split_response(response: &[u8]) -> Result<(u16, String, &[u8]), MobileError> 
     let separator = response
         .windows(4)
         .position(|window| window == b"\r\n\r\n")
-        .ok_or(MobileError::Tampered)?;
+        .ok_or_else(|| {
+            MobileError::Transfer("risposta vuota o non valida dall'altro dispositivo".into())
+        })?;
     let head = String::from_utf8_lossy(&response[..separator]);
     let status = head
         .lines()
         .next()
         .and_then(|line| line.split_whitespace().nth(1))
         .and_then(|value| value.parse().ok())
-        .ok_or(MobileError::Tampered)?;
+        .ok_or_else(|| {
+            MobileError::Transfer("risposta non valida dall'altro dispositivo".into())
+        })?;
     Ok((status, head.to_string(), &response[separator + 4..]))
 }
 
@@ -473,37 +815,84 @@ fn write_pair(
         let _ = fs::remove_file(&db_temp);
         return Err(MobileError::Io(error));
     }
-    // Su Windows `rename` non sovrascrive: il file esistente si sposta in una
-    // copia di sicurezza e, se la sostituzione fallisce, torna al suo posto.
-    let db_backup = replace(&db_temp, db_path, &stamp)?;
-    if let Err(error) = replace(&keys_temp, keys_path, &stamp) {
-        if let Some(backup) = db_backup {
-            let _ = fs::rename(&backup, db_path);
-        }
-        return Err(error);
+    let db_backup = backup_path(db_path);
+    // Il portachiavi di sicurezza prende il nome del database di sicurezza:
+    // così l'archivio precedente si riapre direttamente dal suo file backup.
+    let keys_backup = backup_keys_path(db_path);
+    let db_existed = db_path.exists();
+    let keys_existed = keys_path.exists();
+    if let Err(error) = remove_if_exists(&db_backup).and_then(|_| remove_if_exists(&keys_backup)) {
+        let _ = fs::remove_file(&db_temp);
+        let _ = fs::remove_file(&keys_temp);
+        return Err(MobileError::Io(error));
     }
-    if let Some(backup) = db_backup {
-        let _ = fs::remove_file(backup);
+    if db_existed {
+        if let Err(error) = fs::rename(db_path, &db_backup) {
+            let _ = fs::remove_file(&db_temp);
+            let _ = fs::remove_file(&keys_temp);
+            return Err(MobileError::Io(error));
+        }
+    }
+    if keys_existed {
+        if let Err(error) = fs::rename(keys_path, &keys_backup) {
+            if db_existed {
+                restore_backup(db_path, &db_backup);
+            }
+            let _ = fs::remove_file(&db_temp);
+            let _ = fs::remove_file(&keys_temp);
+            return Err(MobileError::Io(error));
+        }
+    }
+    if let Err(error) = fs::rename(&db_temp, db_path) {
+        if keys_existed {
+            restore_backup(keys_path, &keys_backup);
+        }
+        if db_existed {
+            restore_backup(db_path, &db_backup);
+        }
+        let _ = fs::remove_file(&db_temp);
+        let _ = fs::remove_file(&keys_temp);
+        return Err(MobileError::Io(error));
+    }
+    if let Err(error) = fs::rename(&keys_temp, keys_path) {
+        let _ = fs::remove_file(db_path);
+        if db_existed {
+            restore_backup(db_path, &db_backup);
+        }
+        if keys_existed {
+            restore_backup(keys_path, &keys_backup);
+        }
+        let _ = fs::remove_file(&keys_temp);
+        return Err(MobileError::Io(error));
     }
     Ok(())
 }
 
-fn replace(temp: &Path, target: &Path, stamp: &str) -> Result<Option<PathBuf>, MobileError> {
-    let backup = if target.exists() {
-        let path = temp_for(target, &format!("old-{stamp}"));
-        fs::rename(target, &path)?;
-        Some(path)
-    } else {
-        None
-    };
-    if let Err(error) = fs::rename(temp, target) {
-        if let Some(path) = backup.as_ref() {
-            let _ = fs::rename(path, target);
-        }
-        let _ = fs::remove_file(temp);
-        return Err(MobileError::Io(error));
+fn restore_backup(target: &Path, backup: &Path) {
+    if backup.exists() {
+        let _ = fs::remove_file(target);
+        let _ = fs::rename(backup, target);
     }
-    Ok(backup)
+}
+
+fn remove_if_exists(path: &Path) -> std::io::Result<()> {
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
+fn backup_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_os_string();
+    name.push(".pre-import");
+    PathBuf::from(name)
+}
+
+fn backup_keys_path(db_path: &Path) -> PathBuf {
+    let mut name = backup_path(db_path).into_os_string();
+    name.push(".keys");
+    PathBuf::from(name)
 }
 
 fn temp_for(path: &Path, stamp: &str) -> PathBuf {
@@ -517,6 +906,16 @@ fn pairing_code() -> Result<String, MobileError> {
     getrandom::getrandom(&mut bytes).map_err(|_| MobileError::Entropy)?;
     let value = u32::from_le_bytes(bytes) % 1_000_000;
     Ok(format!("{value:06}"))
+}
+
+fn pairing_key() -> Result<String, MobileError> {
+    random_hex(16)
+}
+
+fn random_hex(bytes_len: usize) -> Result<String, MobileError> {
+    let mut bytes = vec![0_u8; bytes_len];
+    getrandom::getrandom(&mut bytes).map_err(|_| MobileError::Entropy)?;
+    Ok(to_hex(&bytes))
 }
 
 fn local_address() -> Option<String> {
@@ -665,6 +1064,8 @@ mod tests {
 
         let existing = fixture("password-locale-2026", "Archivio locale", 999);
         let before = account_names(&existing.db, "password-locale-2026");
+        let db_before = fs::read(&existing.db).unwrap();
+        let keys_before = fs::read(&existing.keys).unwrap();
         assert_eq!(
             import_bundle(&existing.db, &existing.keys, &bundle, "password-sbagliata")
                 .unwrap_err()
@@ -684,6 +1085,150 @@ mod tests {
                 .any(|name| name == "Conto viaggio"),
             "il bundle manomesso ha scritto dati"
         );
+        assert_eq!(fs::read(&existing.db).unwrap(), db_before);
+        assert_eq!(fs::read(&existing.keys).unwrap(), keys_before);
+        assert!(!backup_path(&existing.db).exists());
+    }
+
+    #[test]
+    fn il_preview_non_scrive_e_la_conferma_conserva_la_copia_precedente() {
+        let source = fixture(PASSWORD, "Conto viaggio", 123_456);
+        let bundle = export_with(&source.db, &source.keys, PASSWORD, Argon2Params::for_tests())
+            .unwrap();
+        let target = fixture("password-locale-2026", "Archivio locale", 999);
+        let db_before = fs::read(&target.db).unwrap();
+        let keys_before = fs::read(&target.keys).unwrap();
+
+        let prepared = prepare_import(&bundle, PASSWORD).unwrap();
+        assert_eq!(prepared.preview().size_bytes, bundle.len());
+        assert_eq!(prepared.preview().db_bytes, fs::read(&source.db).unwrap().len());
+        assert_eq!(prepared.token().len(), 32);
+        // Prima della conferma nessun file è cambiato.
+        assert_eq!(fs::read(&target.db).unwrap(), db_before);
+        assert_eq!(fs::read(&target.keys).unwrap(), keys_before);
+        assert!(!backup_path(&target.db).exists());
+        assert!(!backup_keys_path(&target.db).exists());
+
+        let summary = prepared.commit(&target.db, &target.keys).unwrap();
+        assert_eq!(summary.sha256, prepared.preview().sha256);
+        assert!(account_names(&target.db, PASSWORD).contains(&"Conto viaggio".to_string()));
+        // La copia di sicurezza contiene ancora l'archivio precedente e si
+        // riapre con la sua vecchia password.
+        assert!(backup_path(&target.db).exists());
+        assert!(backup_keys_path(&target.db).exists());
+        assert!(
+            account_names(&backup_path(&target.db), "password-locale-2026")
+                .contains(&"Archivio locale".to_string())
+        );
+    }
+
+    fn spawn_raw_server(response: Vec<u8>) -> (u16, JoinHandle<()>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let handle = thread::spawn(move || {
+            if let Ok((mut stream, _)) = listener.accept() {
+                let mut request = [0_u8; 1024];
+                let _ = stream.read(&mut request);
+                let _ = stream.write_all(&response);
+                let _ = stream.flush();
+            }
+        });
+        (port, handle)
+    }
+
+    fn raw_response(body: &[u8], sha: Option<&str>, declared: Option<usize>) -> Vec<u8> {
+        let mut response = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\n",
+            declared.unwrap_or(body.len())
+        );
+        if let Some(sha) = sha {
+            response.push_str(&format!("X-Cifra-Sha256: {sha}\r\n"));
+        }
+        response.push_str("Connection: close\r\n\r\n");
+        let mut bytes = response.into_bytes();
+        bytes.extend_from_slice(body);
+        bytes
+    }
+
+    #[test]
+    fn il_pacchetto_manomesso_o_incompleto_sul_canale_viene_rifiutato() {
+        let source = fixture(PASSWORD, "Conto viaggio", 50_000);
+        let bundle = export_with(&source.db, &source.keys, PASSWORD, Argon2Params::for_tests())
+            .unwrap();
+        let existing = fixture("password-locale-2026", "Archivio locale", 999);
+        let db_before = fs::read(&existing.db).unwrap();
+
+        // Corpo alterato ma impronta dell'originale.
+        let mut altered = bundle.clone();
+        altered[16] ^= 0xff;
+        let response = raw_response(&altered, Some(&to_hex(&sha256(&bundle))), Some(altered.len()));
+        let (port, handle) = spawn_raw_server(response);
+        let error = prepare_download("127.0.0.1", port, Some("123456"), None, PASSWORD)
+            .unwrap_err()
+            .to_string();
+        handle.join().unwrap();
+        assert!(error.contains("integro"), "messaggio poco chiaro: {error}");
+
+        // Impronta assente.
+        let response = raw_response(&bundle, None, Some(bundle.len()));
+        let (port, handle) = spawn_raw_server(response);
+        let error = prepare_download("127.0.0.1", port, Some("123456"), None, PASSWORD)
+            .unwrap_err()
+            .to_string();
+        handle.join().unwrap();
+        assert!(error.contains("impronta"), "messaggio poco chiaro: {error}");
+
+        // Dimensione dichiarata diversa dal corpo.
+        let response = raw_response(&bundle, Some(&to_hex(&sha256(&bundle))), Some(bundle.len() + 7));
+        let (port, handle) = spawn_raw_server(response);
+        let error = prepare_download("127.0.0.1", port, Some("123456"), None, PASSWORD)
+            .unwrap_err()
+            .to_string();
+        handle.join().unwrap();
+        assert!(error.contains("dimensione"), "messaggio poco chiaro: {error}");
+
+        assert_eq!(fs::read(&existing.db).unwrap(), db_before);
+        assert!(!backup_path(&existing.db).exists());
+    }
+
+    #[test]
+    fn rete_non_raggiungibile_o_codice_non_valido_non_modificano_i_dati() {
+        let existing = fixture("password-locale-2026", "Archivio locale", 999);
+        let db_before = fs::read(&existing.db).unwrap();
+        let keys_before = fs::read(&existing.keys).unwrap();
+
+        // Porta chiusa: connessione rifiutata.
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        drop(listener);
+        let error = prepare_download(
+            "127.0.0.1",
+            port,
+            Some("123456"),
+            None,
+            "password-locale-2026",
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(
+            error.contains("raggiungere") || error.contains("risponde"),
+            "messaggio poco chiaro: {error}"
+        );
+        assert_eq!(fs::read(&existing.db).unwrap(), db_before);
+        assert_eq!(fs::read(&existing.keys).unwrap(), keys_before);
+        assert!(!backup_path(&existing.db).exists());
+
+        // Codice e chiave con formato sbagliato.
+        assert!(download_bundle_with_key("127.0.0.1", 47811, Some("123"), None).is_err());
+        assert!(download_bundle_with_key(
+            "127.0.0.1",
+            47811,
+            None,
+            Some("non-una-chiave")
+        )
+        .is_err());
+        assert!(download_bundle_with_key("", 47811, Some("123456"), None).is_err());
+        assert!(download_bundle_with_key("127.0.0.1", 0, Some("123456"), None).is_err());
     }
 
     #[test]
@@ -691,22 +1236,38 @@ mod tests {
         let source = fixture(PASSWORD, "Conto da telefono", 77_700);
         let bundle =
             export_with(&source.db, &source.keys, PASSWORD, Argon2Params::for_tests()).unwrap();
-        let mut server = PairingServer::start_with_bundle(bundle, Some("127.0.0.1:0")).unwrap();
+        let mut server = PairingServer::start_with_bundle(bundle.clone(), Some("127.0.0.1:0"))
+            .unwrap();
         let offer = server.offer().clone();
         assert_eq!(offer.code.len(), 6);
+        assert_eq!(offer.key.len(), SESSION_KEY_HEX_LEN);
+        assert_ne!(offer.key, offer.code);
 
-        let target_dir = TempDir::new().unwrap();
-        let db = target_dir.path().join("cifra.cifra");
-        let keys = target_dir.path().join("cifra.cifra.keys");
-        let summary = pull_from("127.0.0.1", offer.port, &offer.code, PASSWORD, &db, &keys).unwrap();
-        assert_eq!(summary.db_bytes, fs::read(&source.db).unwrap().len());
-        assert!(account_names(&db, PASSWORD).contains(&"Conto da telefono".to_string()));
-
+        // La chiave di sessione del QR scarica lo stesso bundle del codice.
+        let via_key = download_bundle_with_key("127.0.0.1", offer.port, None, Some(&offer.key))
+            .unwrap();
+        assert_eq!(via_key, bundle);
+        // Il server ha già consegnato una volta sola: seconda richiesta rifiutata.
+        assert!(download_bundle_with_key("127.0.0.1", offer.port, Some(&offer.code), None).is_err());
         let deadline = Instant::now() + Duration::from_secs(5);
         while !server.status().delivered && Instant::now() < deadline {
             thread::sleep(Duration::from_millis(20));
         }
         assert!(server.status().delivered, "il mittente non ha registrato la consegna");
+        server.shutdown();
+
+        // Flusso completo con codice manuale: prepare + commit confermato.
+        let mut server = PairingServer::start_with_bundle(bundle, Some("127.0.0.1:0")).unwrap();
+        let offer = server.offer().clone();
+        let target_dir = TempDir::new().unwrap();
+        let db = target_dir.path().join("cifra.cifra");
+        let keys = target_dir.path().join("cifra.cifra.keys");
+        let prepared = prepare_download("127.0.0.1", offer.port, Some(&offer.code), None, PASSWORD)
+            .unwrap();
+        assert!(!db.exists(), "il download non deve scrivere prima della conferma");
+        let summary = prepared.commit(&db, &keys).unwrap();
+        assert_eq!(summary.db_bytes, fs::read(&source.db).unwrap().len());
+        assert!(account_names(&db, PASSWORD).contains(&"Conto da telefono".to_string()));
         server.shutdown();
     }
 
@@ -722,9 +1283,65 @@ mod tests {
         let target_dir = TempDir::new().unwrap();
         let db = target_dir.path().join("cifra.cifra");
         let keys = target_dir.path().join("cifra.cifra.keys");
-        assert!(pull_from("127.0.0.1", offer.port, wrong, PASSWORD, &db, &keys).is_err());
+        let error = pull_from("127.0.0.1", offer.port, wrong, PASSWORD, &db, &keys)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("errato"), "messaggio poco chiaro: {error}");
         assert!(!db.exists(), "il file è stato creato nonostante il codice errato");
         assert!(!server.status().delivered);
+        server.shutdown();
+    }
+
+    #[test]
+    fn troppi_tentativi_errati_chiudono_il_pairing() {
+        let source = fixture(PASSWORD, "Conto viaggio", 1_000);
+        let bundle =
+            export_with(&source.db, &source.keys, PASSWORD, Argon2Params::for_tests()).unwrap();
+        let mut server = PairingServer::start_with_bundle(bundle, Some("127.0.0.1:0")).unwrap();
+        let offer = server.offer().clone();
+        let wrong = if offer.code == "000000" { "111111" } else { "000000" };
+        let wrong_key = "0".repeat(SESSION_KEY_HEX_LEN);
+        for _ in 0..MAX_PAIRING_ATTEMPTS {
+            let error = download_bundle_with_key(
+                "127.0.0.1",
+                offer.port,
+                Some(wrong),
+                Some(&wrong_key),
+            )
+            .unwrap_err()
+            .to_string();
+            assert!(error.contains("errato"), "messaggio poco chiaro: {error}");
+        }
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !server.status().closed && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(20));
+        }
+        let status = server.status();
+        assert!(status.closed);
+        assert!(
+            status.error.unwrap_or_default().contains("troppi"),
+            "lo stato deve dire perché il pairing si è chiuso"
+        );
+        // Dopo la chiusura nemmeno la chiave giusta passa.
+        assert!(
+            download_bundle_with_key("127.0.0.1", offer.port, None, Some(&offer.key)).is_err()
+        );
+        server.shutdown();
+    }
+
+    #[test]
+    fn il_pairing_scade_dopo_il_tempo_previsto() {
+        let source = fixture(PASSWORD, "Conto viaggio", 1_000);
+        let bundle =
+            export_with(&source.db, &source.keys, PASSWORD, Argon2Params::for_tests()).unwrap();
+        let mut server =
+            PairingServer::start_with_bundle_ttl(bundle, Some("127.0.0.1:0"), Duration::from_millis(250))
+                .unwrap();
+        let offer = server.offer().clone();
+        thread::sleep(Duration::from_millis(450));
+        assert!(server.status().closed);
+        assert!(server.status().error.is_none());
+        assert!(download_bundle_with_key("127.0.0.1", offer.port, None, Some(&offer.key)).is_err());
         server.shutdown();
     }
 

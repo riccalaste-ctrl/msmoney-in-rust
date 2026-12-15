@@ -101,11 +101,13 @@ pub fn run() {
             commands::quotes_consent_set,
             commands::quotes_refresh,
             commands::transfer_export,
-            commands::transfer_import,
+            commands::transfer_prepare,
+            commands::transfer_confirm,
+            commands::transfer_cancel,
             commands::sync_start,
             commands::sync_status,
             commands::sync_cancel,
-            commands::sync_pull,
+            commands::sync_prepare,
         ])
         .run(tauri::generate_context!())
         .expect("avvio di Cifra Mobile non riuscito");

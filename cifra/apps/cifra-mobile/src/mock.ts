@@ -1542,9 +1542,23 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       } as T;
     }
 
-    case "transfer_import": {
+    case "transfer_prepare": {
       if (!arg(args, "dataBase64")) throw new Error("file mancante");
       if (String(arg(args, "password") ?? "").length < 8) throw new Error("password troppo corta");
+      return {
+        token: "demo-import-token",
+        sha256: "4f".repeat(32),
+        size_bytes: 512,
+        db_bytes: 400,
+        keys_bytes: 112,
+        replaces_existing: true,
+      } as T;
+    }
+
+    case "transfer_confirm": {
+      if (String(arg(args, "token") ?? "") !== "demo-import-token") {
+        throw new Error("conferma non valida: ricomincia l'importazione");
+      }
       return {
         sha256: "4f".repeat(32),
         size_bytes: 512,
@@ -1553,10 +1567,14 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       } as T;
     }
 
+    case "transfer_cancel":
+      return undefined as T;
+
     case "sync_start":
       syncPolls = 0;
       return {
         code: "482913",
+        key: "0123456789abcdef0123456789abcdef",
         host: "192.168.1.24",
         port: 51820,
         ttl_seconds: 180,
@@ -1573,13 +1591,18 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
     case "sync_cancel":
       return undefined as T;
 
-    case "sync_pull":
+    case "sync_prepare": {
+      if (!arg(args, "host") || !arg(args, "port")) throw new Error("indirizzo mancante");
+      if (String(arg(args, "password") ?? "").length < 8) throw new Error("password troppo corta");
       return {
+        token: "demo-import-token",
         sha256: "4f".repeat(32),
         size_bytes: 512,
-        accounts: 1,
-        restored: true,
+        db_bytes: 400,
+        keys_bytes: 112,
+        replaces_existing: true,
       } as T;
+    }
 
     case "investments_accounts":
       return [

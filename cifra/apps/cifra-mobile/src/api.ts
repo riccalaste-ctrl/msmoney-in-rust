@@ -1165,8 +1165,18 @@ export interface TransferImportView {
   restored: boolean;
 }
 
+export interface TransferPreparedView {
+  token: string;
+  sha256: string;
+  size_bytes: number;
+  db_bytes: number;
+  keys_bytes: number;
+  replaces_existing: boolean;
+}
+
 export interface SyncOfferView {
   code: string;
+  key: string;
   host: string;
   port: number;
   ttl_seconds: number;
@@ -1182,8 +1192,19 @@ export function transferExport(password: string): Promise<TransferExportView> {
   return invoke<TransferExportView>("transfer_export", { password });
 }
 
-export function transferImport(dataBase64: string, password: string): Promise<TransferImportView> {
-  return invoke<TransferImportView>("transfer_import", { dataBase64, password });
+export function transferPrepare(
+  dataBase64: string,
+  password: string,
+): Promise<TransferPreparedView> {
+  return invoke<TransferPreparedView>("transfer_prepare", { dataBase64, password });
+}
+
+export function transferConfirm(token: string): Promise<TransferImportView> {
+  return invoke<TransferImportView>("transfer_confirm", { token });
+}
+
+export function transferCancel(token: string): Promise<void> {
+  return invoke<void>("transfer_cancel", { token });
 }
 
 export function syncStart(password: string): Promise<SyncOfferView> {
@@ -1198,13 +1219,14 @@ export function syncCancel(): Promise<void> {
   return invoke<void>("sync_cancel");
 }
 
-export function syncPull(
+export function syncPrepare(
   host: string,
   port: number,
   code: string,
+  key: string | null,
   password: string,
-): Promise<TransferImportView> {
-  return invoke<TransferImportView>("sync_pull", { host, port, code, password });
+): Promise<TransferPreparedView> {
+  return invoke<TransferPreparedView>("sync_prepare", { host, port, code, key, password });
 }
 
 /* ---------- investimenti (registro, allocazione, fiscalità) ---------- */
