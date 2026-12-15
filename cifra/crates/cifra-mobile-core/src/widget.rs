@@ -292,7 +292,7 @@ pub fn write(path: &Path, snapshot: &WidgetSnapshot) -> Result<(), String> {
     std::fs::rename(&temp, path).map_err(|error| error.to_string())
 }
 
-/// Scrive lo snapshot nella cartella dell'app (o del gruppo condiviso iOS).
+/// Scrive lo snapshot nella cartella dei widget.
 pub fn write_in(dir: &Path, api: &Api, as_of: NaiveDate) -> Result<WidgetSnapshot, String> {
     let snapshot = snapshot(api, as_of)?;
     write(&snapshot_path(dir), &snapshot)?;

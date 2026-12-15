@@ -67,18 +67,21 @@ jobs:
       - name: Progetto Xcode
         run: bun x tauri ios init --ci
 
-      - name: Estensione WidgetKit nel progetto
+      - name: Progetto Xcode senza estensioni
         run: |
           set -euo pipefail
-          # Aggiunge target, embed, gruppo condiviso e ponte Swift al
-          # project.yml generato da Tauri, poi rigenera il progetto.
-          python3 scripts/ios-widgets.py
-          command -v xcodegen >/dev/null || brew install xcodegen
-          cd src-tauri/gen/apple
-          xcodegen generate
-          PROJECT=$(ls -d *.xcodeproj | head -n 1)
+          PROJECT=$(ls -d src-tauri/gen/apple/*.xcodeproj | head -n 1)
           echo "Progetto: $PROJECT"
+          # I widget iOS sono esterni (Scriptable): nessun target .appex e
+          # nessun entitlement, così la firma gratuita resta valida.
+          if grep -q CODE_SIGN_ENTITLEMENTS "$PROJECT/project.pbxproj"; then
+            echo "::error::CODE_SIGN_ENTITLEMENTS nel progetto: la firma gratuita non lo accetta"
+            exit 1
+          fi
           xcodebuild -project "$PROJECT" -list
+
+      - name: Guardia firma gratuita (sorgenti)
+        run: python3 scripts/check-ios-free-signing.py
 
       - name: Frontend dentro il bundle iOS
         run: |
@@ -154,21 +157,17 @@ jobs:
             || { echo "::error::CFBundleExecutable assente in $APP_PLIST"; exit 1; }
           unzip -Z1 "$IPA" | grep -qx "$(dirname "$APP_PLIST")/$APP_EXEC" \
             || { echo "::error::binario '$APP_EXEC' assente nell'app"; exit 1; }
-          # Estensione WidgetKit: l'app deve avere il suo .appex in PlugIns.
-          APEX_PLIST=$(unzip -Z1 "$IPA" | grep -E "^Payload/[^/]+\.app/PlugIns/[^/]+\.appex/Info\.plist$" | head -n 1)
-          test -n "$APEX_PLIST" \
-            || { echo "::error::nessuna estensione .appex in PlugIns"; unzip -l "$IPA" | head -40; exit 1; }
-          unzip -p "$IPA" "$APEX_PLIST" > build/appex-info.plist
-          POINT=$(plutil -extract NSExtension.NSExtensionPointIdentifier raw -o - build/appex-info.plist 2>&1 || true)
-          echo "NSExtensionPointIdentifier: $POINT"
-          test "$POINT" = "com.apple.widgetkit-extension" \
-            || { echo "::error::NSExtensionPointIdentifier widget mancante"; plutil -p build/appex-info.plist; exit 1; }
-          APEX_DIR=$(dirname "$APEX_PLIST")
-          unzip -Z1 "$IPA" | grep -qE "^${APEX_DIR}/[^/]+$" \
-            || { echo "::error::binario dell'estensione mancante"; exit 1; }
-          echo "estensione widget: $APEX_DIR"
+          # I widget iOS sono esterni: l'app non deve portare un .appex.
+          if unzip -l "$IPA" | grep -qE "Payload/[^/]+\.app/PlugIns/[^/]+\.appex/"; then
+            echo "::error::estensione .appex nella IPA: i widget iOS sono esterni (Scriptable)"
+            exit 1
+          fi
+          echo "nessun .appex: i widget iOS sono esterni (Scriptable)"
           shasum -a 256 "$IPA" | tee ipa-non-firmata.sha256
           echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
+
+      - name: Guardia firma gratuita (payload della IPA)
+        run: python3 scripts/check-ios-free-signing.py --ipa "$IPA_PATH" --bundle-id it.cifra.mobile
 
       - name: Log della build iOS se fallisce
         if: failure()
@@ -244,14 +243,6 @@ jobs:
 
       - name: Progetto Xcode
         run: bun x tauri ios init --ci
-
-      - name: Estensione WidgetKit
-        run: |
-          set -euo pipefail
-          python3 scripts/ios-widgets.py
-          command -v xcodegen >/dev/null || brew install xcodegen
-          cd src-tauri/gen/apple
-          xcodegen generate
 
       - name: IPA per App Store Connect
         run: bun x tauri ios build --export-method app-store-connect --ci
