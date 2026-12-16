@@ -41,6 +41,33 @@ function shortTime(iso) {
   if (!date || isNaN(date.getTime())) return "";
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
+function ageMinutes(iso) {
+  const date = iso ? new Date(iso) : null;
+  if (!date || isNaN(date.getTime())) return null;
+  return Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
+}
+
+function ageText(iso) {
+  const minutes = ageMinutes(iso);
+  if (minutes === null) return "";
+  if (minutes < 1) return "ora";
+  if (minutes < 60) return `${minutes} min fa`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h fa`;
+  return `${Math.floor(hours / 24)} g fa`;
+}
+
+function stampText(iso, live) {
+  const time = shortTime(iso);
+  const age = ageText(iso);
+  return `${live ? "Aggiornato" : "Salvato"} ${time}${age ? ` · ${age}` : ""}`;
+}
+
+function isStale(iso) {
+  const minutes = ageMinutes(iso);
+  return minutes !== null && minutes >= 30;
+}
+
 
 function cachePath() {
   const fm = FileManager.local();
@@ -52,7 +79,14 @@ function readCache() {
     const fm = FileManager.local();
     const path = cachePath();
     if (!fm.fileExists(path)) return null;
-    return JSON.parse(fm.readString(path));
+    const parsed = JSON.parse(fm.readString(path));
+    if (!parsed || !parsed.data) return null;
+    return {
+      data: parsed.data,
+      saved_at: parsed.saved_at || new Date().toISOString(),
+      live: false,
+      refresh_after: new Date(Date.now() + 5 * 60 * 1000),
+    };
   } catch (error) {
     return null;
   }
@@ -96,8 +130,14 @@ async function fetchData() {
     throw new Error(reason);
   }
   const data = JSON.parse(body);
+  const fetchedAt = new Date();
   writeCache(data);
-  return { data, saved_at: new Date().toISOString(), live: true };
+  return {
+    data,
+    saved_at: fetchedAt.toISOString(),
+    live: true,
+    refresh_after: new Date(fetchedAt.getTime() + 15 * 60 * 1000),
+  };
 }
 
 function setupHint(widget, text) {
@@ -126,9 +166,11 @@ async function build() {
 
   if (!result) {
     setupHint(widget, error ? String(error.message || error) : "Nessun dato: apri Cifra e attiva il consenso.");
+    widget.refreshAfterDate = new Date(Date.now() + 5 * 60 * 1000);
     return widget;
   }
 
+  widget.refreshAfterDate = result.refresh_after;
   const data = result.data;
   addText(widget, "Liquidità", 10, SECONDARY, true);
   widget.addSpacer(3);
@@ -165,16 +207,14 @@ async function build() {
   widget.addSpacer();
   const footer = widget.addStack();
   footer.layoutHorizontally();
-  const stamp = footer.addText(
-    result.live
-      ? `Aggiornato ${shortTime(data.generated_at)}`
-      : `Salvato ${new Date(result.saved_at).toLocaleTimeString().slice(0, 5)}`,
-  );
+  const stampIso = result.live ? data.generated_at : result.saved_at;
+  const stale = !result.live || isStale(stampIso);
+  const stamp = footer.addText(stampText(stampIso, result.live));
   stamp.font = Font.systemFont(8);
   stamp.textColor = SECONDARY;
   footer.addSpacer();
-  if (!result.live) {
-    const offline = footer.addText("Cifra chiusa");
+  if (stale) {
+    const offline = footer.addText(result.live ? "Dati vecchi" : "Cifra chiusa");
     offline.font = Font.systemFont(8);
     offline.textColor = ACCENT;
   }
@@ -191,7 +231,6 @@ async function build() {
 
 const widget = await build();
 // iOS decide quando eseguire davvero: questo è il minimo richiesto.
-widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 if (config.runsInWidget) {
   Script.setWidget(widget);
 } else {
