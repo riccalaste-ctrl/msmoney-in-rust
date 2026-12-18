@@ -139,6 +139,67 @@ fn golden_un_tentativo_negato_finisce_nel_registro() {
     assert_eq!(date(30, 11, 2026), date(30, 11, 2026));
 }
 
+/// La rete parte spenta e si accende solo con un atto esplicito.
+///
+/// Prova vera: c'è un server locale in ascolto. Prima dell'atto non arriva
+/// nessuna connessione, dopo sì. Il flag `consent` da solo non basta più:
+/// un consenso salvato non deve accendere la rete all'avvio.
+#[test]
+fn la_rete_parte_spenta_e_si_accende_solo_a_mano() {
+    use std::net::TcpListener;
+    use std::time::{Duration, Instant};
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("server locale");
+    let address = listener.local_addr().expect("indirizzo");
+    let url = format!("http://{address}/ecb.xml");
+    let mut api = empty_api();
+
+    // 1. Nessun atto esplicito: il comando non parte, il server non vede nulla.
+    let error = api.fetch_ecb_rates_from(true, &url).unwrap_err();
+    assert!(matches!(error, ApiError::Conflict(_)), "{error:?}");
+    listener.set_nonblocking(true).expect("non bloccante");
+    assert!(
+        listener.accept().is_err(),
+        "nessuna connessione doveva raggiungere il server"
+    );
+
+    // 2. Atto esplicito: l'utente accende la rete.
+    api.set_network_consent(&NetworkConsentRequest {
+        as_of: "30/11/2026".into(),
+        purpose: "quotes".into(),
+        allowed: true,
+    })
+    .expect("atto esplicito");
+
+    // Il server accetta e chiude: la richiesta arriva, la risposta no.
+    let server = std::thread::spawn(move || {
+        listener.set_nonblocking(true).expect("non bloccante");
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < deadline {
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    drop(stream);
+                    return true;
+                }
+                Err(ref error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(Duration::from_millis(10))
+                }
+                Err(_) => return false,
+            }
+        }
+        false
+    });
+    let error = api.fetch_ecb_rates_from(true, &url).unwrap_err();
+    assert!(
+        !matches!(error, ApiError::Conflict(_)),
+        "dopo l'atto esplicito l'errore deve essere di rete, non di consenso: {error:?}"
+    );
+    assert!(
+        server.join().unwrap(),
+        "dopo l'atto esplicito la richiesta deve partire davvero"
+    );
+}
+
 /// Golden 4: filtro per esito e finestra di tempo dall'ultima chiamata.
 #[test]
 fn golden_filtri_del_registro() {

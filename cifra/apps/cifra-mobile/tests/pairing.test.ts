@@ -37,6 +37,21 @@ describe("link QR di pairing", () => {
     });
   });
 
+  test("legge il payload QR prodotto dal desktop con indirizzo, porta, codice e chiave", () => {
+    const desktopQr =
+      "cifra://pair?host=172.20.10.2&port=58902&code=975852&key=b2dd4a3e271baeb25315fa9ba372760d&ttl=180";
+    expect(parsePairingLink(desktopQr)).toEqual({
+      host: "172.20.10.2",
+      port: 58902,
+      code: "975852",
+      key: "b2dd4a3e271baeb25315fa9ba372760d",
+      ttl: 180,
+    });
+    // Un QR di un altro sito o un testo qualsiasi non viene scambiato per Cifra.
+    expect(parsePairingLink("https://example.com/pair?host=1.2.3.4&port=1&code=000000")).toBeNull();
+    expect(parsePairingLink("solo testo")).toBeNull();
+  });
+
   test("rifiuta link non validi o incoerenti", () => {
     expect(parsePairingLink("")).toBeNull();
     expect(parsePairingLink("https://pair?host=1.2.3.4&port=1&code=000000")).toBeNull();

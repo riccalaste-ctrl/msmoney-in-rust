@@ -227,11 +227,13 @@ impl Api {
 }
 
 fn decode_book(content_base64: &str) -> Result<MnyBook, ApiError> {
+    super::check_import_encoded(content_base64, "archivio .mny")?;
     let bytes = base64_decode(content_base64)?;
-    if bytes.len() > 64 * 1024 * 1024 {
-        return Err(ApiError::Invalid(
-            "archivio .mny troppo grande: massimo 64 MiB".into(),
-        ));
+    if bytes.len() > super::MAX_IMPORT_FILE_BYTES {
+        return Err(ApiError::Invalid(format!(
+            "archivio .mny troppo grande: massimo {} MiB",
+            super::MAX_IMPORT_FILE_BYTES / (1024 * 1024)
+        )));
     }
     read_book(&bytes).map_err(map_mny_error)
 }

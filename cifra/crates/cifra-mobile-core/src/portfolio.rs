@@ -1044,14 +1044,14 @@ mod tests {
     fn immobile_calcola_rendita_e_ltv() {
         let result = property(&PropertyInput {
             label: "Casa".into(),
-            current_minor: 300_000_00,
-            purchase_minor: 200_000_00,
+            current_minor: 30_000_000,
+            purchase_minor: 20_000_000,
             purchase_on: "2016-01-01".into(),
-            annual_rent_minor: 12_000_00,
-            annual_expenses_minor: 2_000_00,
-            mortgage_minor: 100_000_00,
-            net_worth_minor: 500_000_00,
-            liquid_minor: 50_000_00,
+            annual_rent_minor: 1_200_000,
+            annual_expenses_minor: 200_000,
+            mortgage_minor: 10_000_000,
+            net_worth_minor: 50_000_000,
+            liquid_minor: 5_000_000,
             years: 10,
             revaluation: 0.02,
             inflation: 0.02,
@@ -1068,12 +1068,12 @@ mod tests {
             as_of: "2026-01-01".into(),
             label: "Auto".into(),
             purchase_on: "2020-01-01".into(),
-            purchase_minor: 20_000_00,
+            purchase_minor: 2_000_000,
             current_on: "2026-01-01".into(),
-            current_minor: 12_000_00,
+            current_minor: 1_200_000,
         })
         .unwrap();
-        assert_eq!(result.depreciation_minor, 8_000_00);
+        assert_eq!(result.depreciation_minor, 800_000);
         assert!((result.depreciation_percent.unwrap() + 0.4).abs() < 0.001);
     }
 
@@ -1082,13 +1082,13 @@ mod tests {
         let result = credits(&CreditsInput {
             as_of: "2026-01-01".into(),
             rows: vec![
-                CreditRowInput { label: "Amico".into(), valued_on: "2025-01-01".into(), value_minor: 1_000_00 },
-                CreditRowInput { label: "Amico".into(), valued_on: "2026-01-01".into(), value_minor: 600_00 },
+                CreditRowInput { label: "Amico".into(), valued_on: "2025-01-01".into(), value_minor: 100_000 },
+                CreditRowInput { label: "Amico".into(), valued_on: "2026-01-01".into(), value_minor: 60_000 },
             ],
         })
         .unwrap();
-        assert_eq!(result.current_minor, 600_00);
-        assert_eq!(result.change_minor, -400_00);
+        assert_eq!(result.current_minor, 60_000);
+        assert_eq!(result.change_minor, -40_000);
         assert_eq!(result.count, 1);
     }
 
@@ -1096,13 +1096,13 @@ mod tests {
     fn allocazione_e_ribilanciamento() {
         let result = portfolio(&PortfolioInput {
             holdings: vec![
-                HoldingInput { label: "Azioni".into(), value_minor: 60_000_00, target_pct: 50.0 },
-                HoldingInput { label: "Obbligazioni".into(), value_minor: 40_000_00, target_pct: 50.0 },
+                HoldingInput { label: "Azioni".into(), value_minor: 6_000_000, target_pct: 50.0 },
+                HoldingInput { label: "Obbligazioni".into(), value_minor: 4_000_000, target_pct: 50.0 },
             ],
-            contribution_minor: 10_000_00,
+            contribution_minor: 1_000_000,
         })
         .unwrap();
-        assert_eq!(result.total_minor, 100_000_00);
+        assert_eq!(result.total_minor, 10_000_000);
         assert!((result.rows[0].weight - 0.6).abs() < 0.001);
         assert_eq!(result.rebalance.len(), 2);
         assert!(result.rebalance[1].add_minor > result.rebalance[0].add_minor);
@@ -1112,8 +1112,8 @@ mod tests {
     fn rendimenti_calcolano_xirr_e_volatilita() {
         let result = returns(&ReturnsInput {
             flows: vec![
-                FlowInput { on: "2024-01-01".into(), amount_minor: -10_000_00 },
-                FlowInput { on: "2026-01-01".into(), amount_minor: 12_100_00 },
+                FlowInput { on: "2024-01-01".into(), amount_minor: -1_000_000 },
+                FlowInput { on: "2026-01-01".into(), amount_minor: 1_210_000 },
             ],
             monthly_returns: vec![0.01, -0.02, 0.03, 0.0],
             risk_free: 0.0,
@@ -1129,7 +1129,7 @@ mod tests {
     #[test]
     fn stipendio_ha_netto_mensile() {
         let result = salary(&SalaryInput {
-            gross_annual_minor: 30_000_00,
+            gross_annual_minor: 3_000_000,
             inps_pct: 9.19,
             regional_pct: 1.23,
             municipal_pct: 0.8,
@@ -1143,14 +1143,14 @@ mod tests {
     #[test]
     fn affitto_contro_acquisto_ha_un_vincitore() {
         let result = rentbuy(&RentBuyInput {
-            price_minor: 250_000_00,
-            down_payment_minor: 50_000_00,
+            price_minor: 25_000_000,
+            down_payment_minor: 5_000_000,
             mortgage_rate_pct: 3.5,
             mortgage_years: 25,
             purchase_costs_pct: 8.0,
             maintenance_pct: 1.0,
             property_growth_pct: 2.0,
-            rent_monthly_minor: 800_00,
+            rent_monthly_minor: 80_000,
             rent_growth_pct: 2.0,
             invest_return_pct: 5.0,
             horizon_years: 20,
@@ -1163,8 +1163,8 @@ mod tests {
     #[test]
     fn dti_misura_le_rate() {
         let result = dti(&DtiInput {
-            monthly_income_minor: 3_000_00,
-            installments_minor: vec![600_00, 300_00],
+            monthly_income_minor: 300_000,
+            installments_minor: vec![60_000, 30_000],
             threshold_pct: 35.0,
         })
         .unwrap();
@@ -1176,10 +1176,10 @@ mod tests {
     fn payoff_confronta_le_strategie() {
         let result = payoff(&PayoffInput {
             debts: vec![
-                DebtRowInput { name: "Carta".into(), balance_minor: 2_000_00, rate_pct: 18.0, minimum_minor: 80_00 },
-                DebtRowInput { name: "Auto".into(), balance_minor: 8_000_00, rate_pct: 5.0, minimum_minor: 200_00 },
+                DebtRowInput { name: "Carta".into(), balance_minor: 200_000, rate_pct: 18.0, minimum_minor: 8_000 },
+                DebtRowInput { name: "Auto".into(), balance_minor: 800_000, rate_pct: 5.0, minimum_minor: 20_000 },
             ],
-            extra_minor: 300_00,
+            extra_minor: 30_000,
         })
         .unwrap();
         assert!(result.avalanche.interest_minor <= result.snowball.interest_minor);
@@ -1190,13 +1190,13 @@ mod tests {
     fn copertura_trova_i_vuoti() {
         let result = coverage(&CoverageInput {
             as_of: "2026-01-01".into(),
-            essential_annual_minor: 20_000_00,
-            debts_minor: 50_000_00,
+            essential_annual_minor: 2_000_000,
+            debts_minor: 5_000_000,
             policies: vec![PolicyInput {
                 kind: "life".into(),
                 insurer: "Demo".into(),
-                capital_minor: 100_000_00,
-                premium_minor: 400_00,
+                capital_minor: 10_000_000,
+                premium_minor: 40_000,
                 starts_on: "2025-01-01".into(),
             }],
         })
@@ -1208,20 +1208,20 @@ mod tests {
     #[test]
     fn mifid_valuta_un_portafoglio() {
         let result = mifid(&MifidInput {
-            net_worth_minor: 100_000_00,
-            income_minor: 40_000_00,
-            expenses_minor: 30_000_00,
-            liquidity_minor: 10_000_00,
+            net_worth_minor: 10_000_000,
+            income_minor: 4_000_000,
+            expenses_minor: 3_000_000,
+            liquidity_minor: 1_000_000,
             horizon_years: 10,
             risk_tolerance: 4,
-            loss_capacity_minor: 10_000_00,
+            loss_capacity_minor: 1_000_000,
             objective: "growth".into(),
             equity_knowledge: 2,
             bonds_knowledge: 2,
             funds_knowledge: 2,
             complex_knowledge: 1,
             instrument_name: "ETF".into(),
-            instrument_value_minor: 20_000_00,
+            instrument_value_minor: 2_000_000,
             instrument_risk: 4,
         })
         .unwrap();
@@ -1241,8 +1241,8 @@ mod tests {
         let result = currency(&CurrencyInputDto {
             as_of_year: 2024,
             rows: vec![
-                CurrencyRowInput { name: "ETF USA".into(), kind: "titolo".into(), currency: "USD".into(), native_value_minor: 10_000_00, native_cost_minor: Some(8_000_00) },
-                CurrencyRowInput { name: "Conto".into(), kind: "liquidità".into(), currency: "EUR".into(), native_value_minor: 5_000_00, native_cost_minor: None },
+                CurrencyRowInput { name: "ETF USA".into(), kind: "titolo".into(), currency: "USD".into(), native_value_minor: 1_000_000, native_cost_minor: Some(800_000) },
+                CurrencyRowInput { name: "Conto".into(), kind: "liquidità".into(), currency: "EUR".into(), native_value_minor: 500_000, native_cost_minor: None },
             ],
         })
         .unwrap();
@@ -1253,12 +1253,12 @@ mod tests {
     #[test]
     fn debito_calcola_posizione_ed_estinzione() {
         let result = debt(&DebtInputDto {
-            principal_minor: 150_000_00,
+            principal_minor: 15_000_000,
             annual_rate: 0.035,
             months: 240,
             start: "2026-01-01".into(),
             as_of: "2030-12-31".into(),
-            extra_minor: 10_000_00,
+            extra_minor: 1_000_000,
             extra_mode: "duration".into(),
             new_rate: 0.045,
         })

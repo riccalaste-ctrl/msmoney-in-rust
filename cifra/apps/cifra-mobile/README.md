@@ -315,7 +315,15 @@ spento di default.
 
 I copioni pronti stanno in `scriptable/`: `Liquidita.js`, `Portafoglio.js`,
 `Patrimonio.js`. La schermata «Altro > Dati per Scriptable» li copia con URL e
-token già inseriti; `scriptable/LEGGIMI.md` spiega i passi.
+token già inseriti e permette di scegliere fino a quattro conti preferiti;
+`scriptable/LEGGIMI.md` spiega passi, temi (`auto`, `chiaro`, `scuro`,
+`vetro`) e parametri.
+
+Lo snapshot espone anche i ticker con le quantità, il numero di movimenti per
+conto, i conti preferiti e l'ora di aggiornamento. `Liquidita.js` somma sempre
+tutti i conti e mostra i preferiti (o quelli del parametro `conti=...`).
+`Portafoglio.js` chiede i prezzi correnti a Yahoo Finance usando solo il
+ticker, con ripiego sulla cache Yahoo e poi sul valore dell'archivio.
 
 Livelli di consenso (meta `mobile.scriptable.level`):
 
@@ -323,8 +331,8 @@ Livelli di consenso (meta `mobile.scriptable.level`):
 | --- | --- |
 | `off` (predefinito) | niente, il server non risponde |
 | `totali` | liquidità totale e valore del portafoglio, senza nomi |
-| `saldi` | totali più nome e saldo dei soli conti scelti per il widget |
-| `completo` | saldi più composizione del portafoglio e serie breve |
+| `saldi` | totali più elenco conti (nome, saldo, movimenti, preferiti) |
+| `completo` | saldi più posizioni con ticker/quantità e serie breve |
 
 - Il server ascolta solo su `127.0.0.1`: nessun altro dispositivo della rete
   lo raggiunge.

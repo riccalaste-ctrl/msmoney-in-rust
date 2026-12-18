@@ -14,6 +14,12 @@ use std::path::{Path, PathBuf};
 const QUEUE_DIR: &str = "q";
 const PUBLIC_FILE: &str = "capture.pub";
 const EVENT_EXTENSION: &str = "cifraev";
+/// Dimensione massima di un evento in coda: 1 MiB. Un file più grande è
+/// estraneo o manomesso e non viene letto.
+const MAX_EVENT_BYTES: u64 = 1024 * 1024;
+/// Eventi letti al massimo in un passaggio: la coda è alimentata da un widget,
+/// non da un archivio.
+const MAX_QUEUE_EVENTS: usize = 10_000;
 
 /// Evento letto dalla coda, non ancora confermato.
 #[derive(Debug, Clone)]
@@ -94,9 +100,34 @@ pub fn pending(
         })
         .collect();
     files.sort();
+    if files.len() > MAX_QUEUE_EVENTS {
+        issues.push(QueueIssue {
+            path: dir.clone(),
+            reason: format!(
+                "troppi eventi in coda: {}, il massimo per passaggio è {MAX_QUEUE_EVENTS}",
+                files.len()
+            ),
+        });
+        files.truncate(MAX_QUEUE_EVENTS);
+    }
 
     let mut seen = std::collections::BTreeSet::new();
     for path in files {
+        // Un file della coda è un evento, non un archivio: oltre questo limite
+        // è un file estraneo o manomesso e non va letto in memoria.
+        if let Ok(metadata) = fs::metadata(&path) {
+            if metadata.len() > MAX_EVENT_BYTES {
+                issues.push(QueueIssue {
+                    path,
+                    reason: format!(
+                        "evento troppo grande: {} byte, il massimo è {}",
+                        metadata.len(),
+                        MAX_EVENT_BYTES
+                    ),
+                });
+                continue;
+            }
+        }
         let bytes = match fs::read(&path) {
             Ok(bytes) => bytes,
             Err(error) => {

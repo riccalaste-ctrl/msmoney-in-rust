@@ -16,8 +16,14 @@ pub use evolution::{
 };
 mod mny_import;
 pub use mny_import::MnyPreviewDto;
+mod annual_statement;
 mod rendiconti_import;
+pub use annual_statement::{
+    AnnualAccountDto, AnnualAccountTotalDto, AnnualCategoryDto, AnnualCheckDto, AnnualMonthDto,
+    AnnualReportDto, AnnualYearDto,
+};
 pub use rendiconti_import::{RendicontiAccountDto, RendicontiPreviewDto};
+pub mod password;
 pub mod security;
 pub use security::SecurityVault;
 
@@ -2195,6 +2201,171 @@ pub struct DeductibleDto {
     pub recognized_total_minor: i64,
     pub tagged_count: u32,
     pub untagged_count: u32,
+    pub rule: String,
+    pub missing: Vec<String>,
+}
+
+/// Crescita del capitale — interesse composto e inflazione (riferimento Effetto Composto).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct GrowthRequest {
+    pub initial_minor: i64,
+    pub monthly_minor: i64,
+    pub annual_rate_pct: f64,
+    pub inflation_pct: f64,
+    pub years: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct GrowthYearDto {
+    pub year: u32,
+    pub deposited_minor: i64,
+    pub balance_minor: i64,
+    pub real_balance_minor: i64,
+    pub interest_minor: i64,
+    pub real_interest_minor: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct GrowthDto {
+    pub rows: Vec<GrowthYearDto>,
+    pub final_minor: i64,
+    pub final_real_minor: i64,
+    pub deposited_minor: i64,
+    pub interest_minor: i64,
+    pub interest_real_minor: i64,
+    pub multiplier_nominal: f64,
+    pub multiplier_real: f64,
+    pub effective_annual_pct: f64,
+    pub doubling_years: Option<f64>,
+    pub doubling_years_real: Option<f64>,
+    pub purchasing_power_loss_pct: f64,
+    pub rule: String,
+    pub missing: Vec<String>,
+}
+
+/// Stipendio lordo → netto (riferimento Effetto Composto).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct SalaryRequest {
+    pub gross_annual_minor: i64,
+    pub inps_pct: f64,
+    pub regional_pct: f64,
+    pub municipal_pct: f64,
+    pub months: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct SalaryDto {
+    pub gross_minor: i64,
+    pub contributions_minor: i64,
+    pub taxable_minor: i64,
+    pub irpef_gross_minor: i64,
+    pub deduction_minor: i64,
+    pub irpef_net_minor: i64,
+    pub regional_minor: i64,
+    pub municipal_minor: i64,
+    pub net_minor: i64,
+    pub net_monthly_minor: i64,
+    pub effective_rate_pct: f64,
+    pub months: u32,
+    pub rule: String,
+    pub missing: Vec<String>,
+}
+
+/// Rapporto debito/reddito su più finanziamenti.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct DtiRequest {
+    pub monthly_income_minor: i64,
+    pub installments_minor: Vec<i64>,
+    pub threshold_pct: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct DtiDto {
+    pub income_minor: i64,
+    pub total_minor: i64,
+    pub count: u32,
+    pub ratio_pct: f64,
+    pub state: String,
+    pub threshold_pct: f64,
+    pub max_installment_minor: i64,
+    pub headroom_minor: i64,
+    pub rule: String,
+    pub missing: Vec<String>,
+}
+
+/// Comprare casa o affittare su un orizzonte scelto.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct RentBuyRequest {
+    pub price_minor: i64,
+    pub down_payment_minor: i64,
+    pub mortgage_rate_pct: f64,
+    pub mortgage_years: u32,
+    pub purchase_costs_pct: f64,
+    pub maintenance_pct: f64,
+    pub property_growth_pct: f64,
+    pub rent_monthly_minor: i64,
+    pub rent_growth_pct: f64,
+    pub invest_return_pct: f64,
+    pub horizon_years: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct RentBuyYearDto {
+    pub year: u32,
+    pub buyer_equity_minor: i64,
+    pub renter_portfolio_minor: i64,
+    pub difference_minor: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct RentBuyDto {
+    pub loan_minor: i64,
+    pub payment_minor: i64,
+    pub buyer_monthly_minor: i64,
+    pub rows: Vec<RentBuyYearDto>,
+    pub buyer_final_minor: i64,
+    pub renter_final_minor: i64,
+    pub difference_minor: i64,
+    pub break_even_year: Option<u32>,
+    pub winner: String,
+    pub rule: String,
+    pub missing: Vec<String>,
+}
+
+/// Strategia di estinzione debiti: snowball contro avalanche.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct PayoffDebtDto {
+    pub name: String,
+    pub balance_minor: i64,
+    pub rate_pct: f64,
+    pub min_payment_minor: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct PayoffRequest {
+    pub debts: Vec<PayoffDebtDto>,
+    pub extra_minor: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct PayoffPlanDto {
+    pub strategy: String,
+    pub months: u32,
+    pub interest_minor: i64,
+    pub paid_minor: i64,
+    pub order: Vec<String>,
+    pub closed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct PayoffDto {
+    pub snowball: PayoffPlanDto,
+    pub avalanche: PayoffPlanDto,
+    pub minimum_only: PayoffPlanDto,
+    pub best: String,
+    pub interest_saved_minor: i64,
+    pub months_saved: u32,
+    pub total_balance_minor: i64,
     pub rule: String,
     pub missing: Vec<String>,
 }
@@ -7292,6 +7463,59 @@ pub struct PriceImportOutcomeDto {
     pub errors: Vec<String>,
 }
 
+/// Richiesta di stima della forza di una password.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct PasswordStrengthRequest {
+    pub password: String,
+}
+
+/// Stima della forza: bit di entropia, soglia applicata, esito e messaggio.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct PasswordStrengthDto {
+    pub bits: u32,
+    pub min_bits: u32,
+    pub acceptable: bool,
+    /// Perché la password non passa, già scritto per l'utente. `None` se va bene.
+    pub message: Option<String>,
+}
+
+/// Richiesta di una frase casuale: numero di parole (6–8).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct PassphraseRequest {
+    pub words: Option<u32>,
+}
+
+/// Frase generata dal sistema operativo, con la sua entropia dichiarata.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct PassphraseDto {
+    pub passphrase: String,
+    pub words: u32,
+    pub bits: u32,
+}
+
+/// Stima la forza di una password senza salvarla né registrarla.
+pub fn password_strength(request: &PasswordStrengthRequest) -> PasswordStrengthDto {
+    let assessment = password::evaluate(&request.password);
+    PasswordStrengthDto {
+        bits: assessment.bits,
+        min_bits: password::MIN_BITS,
+        acceptable: assessment.acceptable,
+        message: assessment.rejection(),
+    }
+}
+
+/// Genera una frase casuale di 6–8 parole dalla lista del core.
+pub fn passphrase_generate(request: &PassphraseRequest) -> Result<PassphraseDto, ApiError> {
+    let words = request.words.unwrap_or(7) as usize;
+    let passphrase = password::generate_passphrase(words).map_err(ApiError::Crypto)?;
+    let count = passphrase.split('-').count() as u32;
+    Ok(PassphraseDto {
+        passphrase,
+        words: count,
+        bits: count * password::bits_per_word(),
+    })
+}
+
 /// Impostazioni di sicurezza persistite nell'archivio.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct SecurityStateDto {
@@ -7335,6 +7559,19 @@ pub struct BackupRestoreDto {
     pub bundle: DemoBundle,
     pub size: u64,
     pub sha256: String,
+}
+
+/// Dove stanno i dati e cosa è stato fatto di recente su di essi.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct DataStateDto {
+    /// Percorso del file dell'archivio; `None` per un archivio solo in memoria.
+    pub database_path: Option<String>,
+    /// Dimensione del file sul disco, in byte.
+    pub database_bytes: u64,
+    /// Quanti backup cifrati sono stati creati da questo archivio.
+    pub backups_made: u64,
+    /// RFC 3339 in UTC dell'ultimo backup cifrato creato.
+    pub last_backup_at: Option<String>,
 }
 
 /// Cambio password: la password attuale viene verificata contro il portachiavi.
@@ -7528,6 +7765,25 @@ fn profile_signature(
 }
 
 const MAX_BACKUP_BYTES: usize = 16 * 1024 * 1024;
+
+/// Limite del file per gli import che arrivano in base64 (`.mny`, `.xlsx`):
+/// 64 MiB. Il controllo si fa sulla stringa codificata **prima** di decodificare,
+/// così un corpo enorme non viene mai copiato in un `Vec` di byte.
+const MAX_IMPORT_FILE_BYTES: usize = 64 * 1024 * 1024;
+/// Limite della stringa base64: 4/3 del file, più un margine per padding e
+/// spazi. Oltre questo valore la richiesta viene rifiutata senza decodifica.
+const MAX_IMPORT_ENCODED_CHARS: usize = MAX_IMPORT_FILE_BYTES / 3 * 4 + 4096;
+
+/// Rifiuta un import base64 troppo grande prima di toccarlo.
+fn check_import_encoded(content_base64: &str, what: &str) -> Result<(), ApiError> {
+    if content_base64.len() > MAX_IMPORT_ENCODED_CHARS {
+        return Err(ApiError::Invalid(format!(
+            "{what} troppo grande: massimo {} MiB",
+            MAX_IMPORT_FILE_BYTES / (1024 * 1024)
+        )));
+    }
+    Ok(())
+}
 
 /// Errori del backup tradotti in messaggi azionabili per l'interfaccia.
 fn map_backup_error(error: StoreError) -> ApiError {
@@ -7819,6 +8075,10 @@ pub struct Api {
     /// ricevono lo stesso piano e lo stesso timestamp, senza nuove richieste
     /// di rete. Non viene scritta nel vault.
     bond_plan_cache: std::sync::Mutex<Option<BondPlanCache>>,
+    /// Vero solo dopo che l'utente ha acceso la rete in questa sessione.
+    /// A ogni avvio è spento: un consenso salvato non basta, serve un atto
+    /// esplicito (interruttore o conferma visibile prima del comando).
+    network_armed: std::sync::atomic::AtomicBool,
 }
 
 #[derive(Clone)]
@@ -7843,6 +8103,7 @@ impl Api {
             redo: Vec::new(),
             yahoo_cache: None,
             bond_plan_cache: std::sync::Mutex::new(None),
+            network_armed: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
@@ -8051,6 +8312,17 @@ impl Api {
             .backup_bytes(&request.password, env!("CARGO_PKG_VERSION"))
             .map_err(map_backup_error)?;
         let created_at = chrono::Utc::now();
+        // Il conteggio è un fatto dell'archivio: sopravvive al riavvio e lo
+        // legge la pagina Dati e backup. Resta fuori dallo storico annullabile.
+        self.store
+            .meta_set("last_backup_at", &created_at.to_rfc3339())?;
+        let backups_made = self
+            .store
+            .meta_get("backups_made")?
+            .and_then(|value| value.parse::<u64>().ok())
+            .unwrap_or(0);
+        self.store
+            .meta_set("backups_made", &(backups_made + 1).to_string())?;
         Ok(BackupExportDto {
             file_name: format!(
                 "cifra-backup-{}.cifrabak",
@@ -8134,6 +8406,13 @@ impl Api {
     /// Toglie la cifratura dall'archivio corrente e lo riscrive in chiaro.
     pub fn disable_encryption(&mut self) -> Result<(), ApiError> {
         self.store.disable_encryption()?;
+        Ok(())
+    }
+
+    /// Attiva la cifratura dell'archivio corrente con una nuova DEK e
+    /// riscrive subito il file sigillato.
+    pub fn enable_encryption(&mut self, dek: cifra_crypto::SecretKey) -> Result<(), ApiError> {
+        self.store.enable_encryption(dek)?;
         Ok(())
     }
 
@@ -8251,13 +8530,59 @@ impl Api {
         })
     }
 
+    /// Stato dei dati: percorso e dimensione del file, conteggio dei backup
+    /// creati e data dell'ultimo backup e ripristino. Sono fatti dell'archivio
+    /// (in `meta`, fuori dall'undo), non stime della pagina.
+    pub fn data_state(&self) -> Result<DataStateDto, ApiError> {
+        // Percorso assoluto quando il file esiste: la pagina lo mostra così
+        // com'è, senza lasciare all'utente il compito di risolverlo.
+        let database_path = self.store.path().map(|path| {
+            let absolute = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+            // Su Windows `canonicalize` aggiunge il prefisso verbatim `\?\`:
+            // è inutile per chi legge e rovina la riga.
+            let text = absolute.to_string_lossy().to_string();
+            match text.strip_prefix("\\\\?\\") {
+                Some(stripped) => stripped.to_string(),
+                None => text,
+            }
+        });
+        let database_bytes = self
+            .store
+            .path()
+            .and_then(|path| std::fs::metadata(path).ok())
+            .map(|metadata| metadata.len())
+            .unwrap_or(0);
+        Ok(DataStateDto {
+            database_path,
+            database_bytes,
+            backups_made: self
+                .store
+                .meta_get("backups_made")?
+                .and_then(|value| value.parse::<u64>().ok())
+                .unwrap_or(0),
+            last_backup_at: self.store.meta_get("last_backup_at")?,
+        })
+    }
+
     /// Registra l'ora dell'ultimo sblocco riuscito.
     ///
     /// È un fatto di sicurezza, non una modifica dell'archivio finanziario:
     /// non entra nello storico annullabile e non tocca i totali.
     pub fn note_unlock(&mut self) -> Result<SecurityStateDto, ApiError> {
         let now = chrono::Utc::now().to_rfc3339();
-        self.store.meta_set("last_unlock_at", &now)?;
+        self.note_unlock_at(&now)
+    }
+
+    /// Registra lo sblocco con un istante esplicito (RFC 3339).
+    ///
+    /// La preview e2e fissa l'istante: senza, ogni avvio del server cambiava
+    /// la riga "Ultimo sblocco" e gli scatti visivi non tornavano.
+    pub fn note_unlock_at(&mut self, when: &str) -> Result<SecurityStateDto, ApiError> {
+        // Se l'istante è lo stesso non scrivo: la preview e2e riapre l'archivio
+        // a ogni riavvio e ogni scrittura sposta il contatore dell'archivio.
+        if self.store.meta_get("last_unlock_at")?.as_deref() != Some(when) {
+            self.store.meta_set("last_unlock_at", when)?;
+        }
         self.security_state()
     }
 
@@ -8339,10 +8664,14 @@ impl Api {
                 "consenso di rete assente: nessuna richiesta effettuata".into(),
             ));
         }
-        let points = market::fetch_ecb_daily_from(url).map_err(|error| match error {
-            market::MarketError::Network(message) => ApiError::Network(message),
-            other => ApiError::Invalid(other.to_string()),
-        })?;
+        self.require_network(consent)?;
+        let points = {
+            let _finestra = market::net::NetworkWindow::open_by_user_action();
+            market::fetch_ecb_daily_from(url).map_err(|error| match error {
+                market::MarketError::Network(message) => ApiError::Network(message),
+                other => ApiError::Invalid(other.to_string()),
+            })?
+        };
         let date = points
             .first()
             .map(|point| point.on)
@@ -8430,6 +8759,8 @@ impl Api {
             ));
         }
         let provider = self.yahoo_provider(base_url);
+        self.require_network(consent)?;
+        let _finestra = market::net::NetworkWindow::open_by_user_action();
         let mut requested: Vec<String> = Vec::new();
         let mut points = Vec::new();
         let mut cache_status = "hit";
@@ -8525,6 +8856,8 @@ impl Api {
                 "il TTL della cache non puo superare 24 ore".into(),
             ));
         }
+        self.require_network(request.consent)?;
+        let _finestra = market::net::NetworkWindow::open_by_user_action();
         let mut provider = self.yahoo_provider(base_url);
         if let Some(cache) = &self.yahoo_cache {
             provider = provider.with_cache(
@@ -8571,6 +8904,8 @@ impl Api {
                 "consenso di rete assente: nessuna richiesta effettuata".into(),
             ));
         }
+        self.require_network(request.consent)?;
+        let _finestra = market::net::NetworkWindow::open_by_user_action();
         let security = self.load_security(Some(&request.security_id))?;
         let symbol = security
             .ticker
@@ -10861,6 +11196,168 @@ impl Api {
             recognized_total_minor: report.recognized_total_minor,
             tagged_count: report.tagged_count,
             untagged_count: report.untagged_count,
+            rule: report.rule,
+            missing: report.missing,
+        })
+    }
+
+    /// Crescita del capitale: piano anno per anno, saldo nominale e reale.
+    pub fn growth(&self, request: &GrowthRequest) -> Result<GrowthDto, ApiError> {
+        let report = cifra_plan::growth_report(&cifra_plan::GrowthParams {
+            initial_minor: request.initial_minor,
+            monthly_minor: request.monthly_minor,
+            annual_rate_pct: request.annual_rate_pct,
+            inflation_pct: request.inflation_pct,
+            years: request.years,
+        });
+        Ok(GrowthDto {
+            rows: report
+                .rows
+                .into_iter()
+                .map(|row| GrowthYearDto {
+                    year: row.year,
+                    deposited_minor: row.deposited_minor,
+                    balance_minor: row.balance_minor,
+                    real_balance_minor: row.real_balance_minor,
+                    interest_minor: row.interest_minor,
+                    real_interest_minor: row.real_interest_minor,
+                })
+                .collect(),
+            final_minor: report.final_minor,
+            final_real_minor: report.final_real_minor,
+            deposited_minor: report.deposited_minor,
+            interest_minor: report.interest_minor,
+            interest_real_minor: report.interest_real_minor,
+            multiplier_nominal: report.multiplier_nominal,
+            multiplier_real: report.multiplier_real,
+            effective_annual_pct: report.effective_annual_pct,
+            doubling_years: report.doubling_years,
+            doubling_years_real: report.doubling_years_real,
+            purchasing_power_loss_pct: report.purchasing_power_loss_pct,
+            rule: report.rule,
+            missing: report.missing,
+        })
+    }
+
+    /// Stipendio lordo → netto: contributi, IRPEF 2026, addizionali.
+    pub fn salary(&self, request: &SalaryRequest) -> Result<SalaryDto, ApiError> {
+        let report = cifra_plan::salary_report(&cifra_plan::SalaryParams {
+            gross_annual_minor: request.gross_annual_minor,
+            inps_pct: request.inps_pct,
+            regional_pct: request.regional_pct,
+            municipal_pct: request.municipal_pct,
+            months: request.months,
+        });
+        Ok(SalaryDto {
+            gross_minor: report.gross_minor,
+            contributions_minor: report.contributions_minor,
+            taxable_minor: report.taxable_minor,
+            irpef_gross_minor: report.irpef_gross_minor,
+            deduction_minor: report.deduction_minor,
+            irpef_net_minor: report.irpef_net_minor,
+            regional_minor: report.regional_minor,
+            municipal_minor: report.municipal_minor,
+            net_minor: report.net_minor,
+            net_monthly_minor: report.net_monthly_minor,
+            effective_rate_pct: report.effective_rate_pct,
+            months: report.months,
+            rule: report.rule,
+            missing: report.missing,
+        })
+    }
+
+    /// Rapporto debito/reddito su più rate.
+    pub fn dti(&self, request: &DtiRequest) -> Result<DtiDto, ApiError> {
+        let report = cifra_plan::dti_report(&cifra_plan::DtiParams {
+            monthly_income_minor: request.monthly_income_minor,
+            installments_minor: request.installments_minor.clone(),
+            threshold_pct: request.threshold_pct,
+        });
+        Ok(DtiDto {
+            income_minor: report.income_minor,
+            total_minor: report.total_minor,
+            count: report.count,
+            ratio_pct: report.ratio_pct,
+            state: report.state,
+            threshold_pct: report.threshold_pct,
+            max_installment_minor: report.max_installment_minor,
+            headroom_minor: report.headroom_minor,
+            rule: report.rule,
+            missing: report.missing,
+        })
+    }
+
+    /// Comprare casa o affittare: patrimonio a confronto anno per anno.
+    pub fn rentbuy(&self, request: &RentBuyRequest) -> Result<RentBuyDto, ApiError> {
+        let report = cifra_plan::rentbuy_report(&cifra_plan::RentBuyParams {
+            price_minor: request.price_minor,
+            down_payment_minor: request.down_payment_minor,
+            mortgage_rate_pct: request.mortgage_rate_pct,
+            mortgage_years: request.mortgage_years,
+            purchase_costs_pct: request.purchase_costs_pct,
+            maintenance_pct: request.maintenance_pct,
+            property_growth_pct: request.property_growth_pct,
+            rent_monthly_minor: request.rent_monthly_minor,
+            rent_growth_pct: request.rent_growth_pct,
+            invest_return_pct: request.invest_return_pct,
+            horizon_years: request.horizon_years,
+        });
+        Ok(RentBuyDto {
+            loan_minor: report.loan_minor,
+            payment_minor: report.payment_minor,
+            buyer_monthly_minor: report.buyer_monthly_minor,
+            rows: report
+                .rows
+                .into_iter()
+                .map(|row| RentBuyYearDto {
+                    year: row.year,
+                    buyer_equity_minor: row.buyer_equity_minor,
+                    renter_portfolio_minor: row.renter_portfolio_minor,
+                    difference_minor: row.difference_minor,
+                })
+                .collect(),
+            buyer_final_minor: report.buyer_final_minor,
+            renter_final_minor: report.renter_final_minor,
+            difference_minor: report.difference_minor,
+            break_even_year: report.break_even_year,
+            winner: report.winner,
+            rule: report.rule,
+            missing: report.missing,
+        })
+    }
+
+    /// Snowball contro avalanche, con il confronto sul pagamento minimo.
+    pub fn payoff(&self, request: &PayoffRequest) -> Result<PayoffDto, ApiError> {
+        let debts: Vec<cifra_plan::DebtInput> = request
+            .debts
+            .iter()
+            .map(|debt| cifra_plan::DebtInput {
+                name: debt.name.clone(),
+                balance_minor: debt.balance_minor,
+                rate_pct: debt.rate_pct,
+                min_payment_minor: debt.min_payment_minor,
+            })
+            .collect();
+        let report = cifra_plan::payoff_report(&cifra_plan::PayoffParams {
+            debts,
+            extra_minor: request.extra_minor,
+        });
+        let plan = |plan: cifra_plan::PayoffPlan| PayoffPlanDto {
+            strategy: plan.strategy,
+            months: plan.months,
+            interest_minor: plan.interest_minor,
+            paid_minor: plan.paid_minor,
+            order: plan.order,
+            closed: plan.closed,
+        };
+        Ok(PayoffDto {
+            snowball: plan(report.snowball),
+            avalanche: plan(report.avalanche),
+            minimum_only: plan(report.minimum_only),
+            best: report.best,
+            interest_saved_minor: report.interest_saved_minor,
+            months_saved: report.months_saved,
+            total_balance_minor: report.total_balance_minor,
             rule: report.rule,
             missing: report.missing,
         })
@@ -13672,6 +14169,8 @@ impl Api {
         // Dieci anni coprono i periodi annuali e i confronti storici senza
         // scaricare l'intera vita dello strumento. Le chiusure giornaliere sono
         // il dato usato dal confronto del portafoglio.
+        self.require_network(request.consent)?;
+        let _finestra = market::net::NetworkWindow::open_by_user_action();
         let series = provider
             .series(symbol, "10y", "1d")
             .map_err(|error| map_yahoo_error(error, symbol))?;
@@ -16846,7 +17345,8 @@ impl Api {
                     name: "Rilevamento".into(),
                     ..BankProfile::italian_default()
                 };
-                let probe = cifra_import::read_csv(content, &initial);
+                let probe = cifra_import::read_csv(content, &initial)
+                    .map_err(|error| ApiError::Invalid(error.to_string()))?;
                 let signature_key = profile_signature(format, &initial, &probe.header, probe.width);
                 let stored = self.store.import_profile(&signature_key)?;
                 saved_profile = stored.as_ref().map(|(name, _)| name.clone());
@@ -16865,7 +17365,8 @@ impl Api {
                     )
                 };
                 signature = Some(signature_key);
-                let document = cifra_import::read_csv(content, &profile);
+                let document = cifra_import::read_csv(content, &profile)
+                    .map_err(|error| ApiError::Invalid(error.to_string()))?;
                 let outcome =
                     cifra_import::import_csv_lenient(content, &profile, base, &account_key)?;
                 (
@@ -21806,6 +22307,30 @@ impl Api {
             .unwrap_or(false)
     }
 
+    /// Vero solo se l'utente ha acceso la rete in questa sessione.
+    fn network_armed(&self) -> bool {
+        self.network_armed
+            .load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// Blocca il comando se manca il consenso o se la rete è spenta.
+    ///
+    /// `consent` è il flag che arriva dal comando: da solo non basta più,
+    /// perché un consenso salvato non deve accendere la rete all'avvio.
+    fn require_network(&self, consent: bool) -> Result<(), ApiError> {
+        if !consent {
+            return Err(ApiError::Conflict(
+                "consenso di rete assente: nessuna richiesta effettuata".into(),
+            ));
+        }
+        if !self.network_armed() {
+            return Err(ApiError::Conflict(
+                "rete disattivata: accendila con un atto esplicito prima di scaricare".into(),
+            ));
+        }
+        Ok(())
+    }
+
     /// Scrive una riga nel registro. Il registro non blocca mai l'azione: se
     /// la scrittura fallisce, la chiamata va avanti e la pagina lo dirà.
     fn record_network_call(
@@ -22069,6 +22594,12 @@ impl Api {
             &format!("network_consent_{purpose}"),
             if request.allowed { "true" } else { "false" },
         )?;
+        // Questo è l'atto esplicito: accende o spegne la rete per la sessione.
+        // Il valore salvato serve alla pagina, non ad armare la rete all'avvio.
+        self.network_armed.store(
+            request.allowed,
+            std::sync::atomic::Ordering::SeqCst,
+        );
         self.network(&NetworkRequest {
             as_of: request.as_of.clone(),
             days: 30,
@@ -22083,10 +22614,16 @@ mod currency_tests;
 #[cfg(test)]
 mod deductible_tests;
 #[cfg(test)]
+mod growth_tests;
+#[cfg(test)]
+mod plan_tools_tests;
+#[cfg(test)]
 mod network_tests;
 #[cfg(test)]
 #[cfg(test)]
 mod search_tests;
+// Modulo di soli test: senza `cfg(test)` finiva nella build normale e le sue
+// funzioni di appoggio risultavano "mai usate" (errore di clippy).
 #[cfg(test)]
 mod tax_deadlines_tests;
 #[cfg(test)]
@@ -22102,6 +22639,18 @@ mod transfer_tests;
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    /// Atto esplicito finto: accende la rete per la sessione del test, come fa
+    /// l'interruttore nelle impostazioni. Senza questo, i comandi di rete
+    /// devono rifiutarsi.
+    fn rete_accesa(api: &Api) {
+        api.set_network_consent(&NetworkConsentRequest {
+            as_of: "30/11/2026".into(),
+            purpose: "quotes".into(),
+            allowed: true,
+        })
+        .expect("atto esplicito di rete");
+    }
 
     fn demo_api() -> Api {
         let mut store = Store::in_memory(cifra_crypto::SecretKey::from_bytes([9_u8; 32])).unwrap();
@@ -22910,6 +23459,14 @@ mod tests {
         let initial = api.app_state().unwrap();
         let initial_hash = api.store().image_hash().unwrap();
         let password = "password-backup-di-prova";
+        let pristine = api.data_state().unwrap();
+        assert_eq!(pristine.backups_made, 0);
+        assert_eq!(pristine.last_backup_at, None);
+        assert!(pristine.database_bytes > 0);
+        assert!(pristine
+            .database_path
+            .as_deref()
+            .is_some_and(|value| value.ends_with("cifra.vault")));
 
         let export = api
             .export_backup(&BackupExportRequest {
@@ -22921,6 +23478,9 @@ mod tests {
         let sealed = base64_decode(&export.content_base64).unwrap();
         assert_eq!(sealed.len() as u64, export.size);
         assert_eq!(&sealed[..8], b"CIFRABAK");
+        let after_export = api.data_state().unwrap();
+        assert_eq!(after_export.backups_made, 1);
+        assert!(after_export.last_backup_at.is_some());
 
         api.set_privacy_mode(true).unwrap();
         api.create_account(&NewAccountDto {
@@ -27660,6 +28220,7 @@ MGiornale\n\
     #[test]
     fn multi_currency_rates_conversions_and_base_currency_are_consistent() {
         let mut api = demo_api();
+        rete_accesa(&api);
         let checking = checking_account(&api);
         let usd_id = api
             .create_account(&NewAccountDto {
@@ -28218,6 +28779,7 @@ MGiornale\n\
         let body = r#"{"chart":{"result":[{"timestamp":[1767312000],"indicators":{"quote":[{"close":[1.10]}]}}],"error":null}}"#;
         let (url, server) = serve_json_once(body.to_string());
         let mut api = demo_api();
+        rete_accesa(&api);
         let usd = Security::new("Titolo USA", SecurityKind::Stock, Currency::USD);
         api.store_mut().insert_security(&usd).unwrap();
         let broker = api
@@ -28279,6 +28841,7 @@ MGiornale\n\
         let (url, server) = serve_json_once(body.to_string());
         let dir = tempfile::tempdir().unwrap();
         let mut api = demo_api();
+        rete_accesa(&api);
         api.set_yahoo_cache_dir(dir.path().join("yahoo-cache"));
         let request = YahooSeriesRequest {
             consent: true,
@@ -28328,6 +28891,7 @@ MGiornale\n\
         let body = r#"{"chart":{"result":[{"meta":{"currency":"USD","symbol":"SPY"},"timestamp":[1767312000,1767398400],"indicators":{"quote":[{"close":[100.5,102]}]}}],"error":null}}"#;
         let (url, server) = serve_json_once(body.to_string());
         let mut api = demo_api();
+        rete_accesa(&api);
         let imported = api
             .import_yahoo_benchmark_from(
                 &BenchmarkYahooRequest {
@@ -28370,6 +28934,7 @@ MGiornale\n\
         let (url, server) = serve_json_once(body.to_string());
         let dir = tempfile::tempdir().unwrap();
         let mut api = demo_api();
+        rete_accesa(&api);
         api.set_yahoo_cache_dir(dir.path().join("yahoo-cache"));
         let mut security = Security::new("ETF Yahoo", SecurityKind::Etf, Currency::EUR);
         security.ticker = Some("YHOO".into());
@@ -28453,6 +29018,7 @@ MGiornale\n\
     #[test]
     fn yahoo_price_import_requires_consent_and_a_ticker() {
         let mut api = demo_api();
+        rete_accesa(&api);
         let security = Security::new("Senza ticker", SecurityKind::Etf, Currency::EUR);
         api.store_mut().insert_security(&security).unwrap();
         let request = YahooPriceImportRequest {
@@ -28480,6 +29046,7 @@ MGiornale\n\
         let body = r#"{"chart":{"result":[{"meta":{"currency":"USD","symbol":"SPY"},"timestamp":[1767312000],"indicators":{"quote":[{"close":[100.5]}]}}],"error":null}}"#;
         let (url, server) = serve_json_once(body.to_string());
         let mut api = demo_api();
+        rete_accesa(&api);
         let mut security = Security::new("ETF in euro", SecurityKind::Etf, Currency::EUR);
         security.ticker = Some("SPY".into());
         api.store_mut().insert_security(&security).unwrap();
@@ -28506,6 +29073,7 @@ MGiornale\n\
         let body = r#"{"chart":{"result":[{"timestamp":[1767312000],"indicators":{"quote":[{"close":[100.5]}]}}],"error":null}}"#;
         let (url, server) = serve_json_once(body.to_string());
         let mut api = demo_api();
+        rete_accesa(&api);
         let mut security =
             Security::new("ETF senza valuta Yahoo", SecurityKind::Etf, Currency::EUR);
         security.ticker = Some("NOCUR".into());
@@ -28540,6 +29108,7 @@ MGiornale\n\
             ttl_seconds: None,
         };
         let api = demo_api();
+        rete_accesa(&api);
         let error = api.yahoo_series_from(&request, &url).unwrap_err();
         server.join().unwrap();
         assert!(error
@@ -28562,6 +29131,7 @@ MGiornale\n\
                 .to_string(),
         );
         let mut api = demo_api();
+        rete_accesa(&api);
         let usd_id = api
             .create_account(&NewAccountDto {
                 name: "Conto USD".into(),
@@ -28585,6 +29155,7 @@ MGiornale\n\
         let body = r#"{"chart":{"result":[{"timestamp":[1767312000],"indicators":{"quote":[{"close":[1.10]}]}}],"error":null}}"#;
         let (url, server) = serve_json_once(body.to_string());
         let mut api = demo_api();
+        rete_accesa(&api);
         api.store_mut()
             .insert_valuation(&cifra_domain::AssetValuation::new(
                 cifra_domain::ValuationKind::Other,
@@ -28616,6 +29187,7 @@ MGiornale\n\
         let mut store = Store::create(&path, key.clone()).unwrap();
         seed_demo(&mut store).unwrap();
         let mut api = Api::new(store, Currency::EUR);
+        rete_accesa(&api);
         api.create_account(&NewAccountDto {
             name: "Conto USD persistente".into(),
             kind: "asset".into(),

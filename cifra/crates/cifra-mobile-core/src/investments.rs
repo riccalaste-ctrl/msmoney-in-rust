@@ -326,8 +326,25 @@ mod tests {
         (dir, vault)
     }
 
+    /// Prova il motivo per cui il fixture inizializza i conti interni: senza di
+    /// loro il primo saldo iniziale non trova la contropartita e il registro si
+    /// ferma con «conto interno mancante». Se la guardia sparisce, questo test
+    /// e quelli che usano `new_vault` falliscono.
+    #[test]
+    fn senza_conti_interni_il_saldo_iniziale_e_rifiutato() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("senza-conti-interni.cifra");
+        let (mut vault, _recovery) = MobileVault::create(&path, "password123").unwrap();
+        let error = ledger::add_account(vault.store_mut(), "Conto corrente", 10_000).unwrap_err();
+        let text = format!("{error} {error:?}");
+        assert!(
+            text.contains("conto interno mancante"),
+            "atteso l'errore dei conti interni, ottenuto: {text}"
+        );
+    }
+
     fn buy(api: &mut Api) -> String {
-        ledger::add_account(api.store_mut(), "Conto corrente", 10_000_00).unwrap();
+        ledger::add_account(api.store_mut(), "Conto corrente", 1_000_000).unwrap();
         let cash = api
             .store()
             .accounts()
@@ -435,7 +452,7 @@ mod tests {
             None,
         )
         .unwrap();
-        assert_eq!(report.total_value.minor, 1_200_00);
-        assert_eq!(report.lines[0].unrealized_gain.minor, 200_00);
+        assert_eq!(report.total_value.minor, 120_000);
+        assert_eq!(report.lines[0].unrealized_gain.minor, 20_000);
     }
 }

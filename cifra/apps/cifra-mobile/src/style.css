@@ -1377,10 +1377,12 @@ h3 {
   left: 0;
   right: 0;
   top: 0;
-  z-index: 40;
+  z-index: 60;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: linear-gradient(180deg, rgba(12, 16, 14, 0.82), rgba(12, 16, 14, 0));
   opacity: 0;
   pointer-events: none;
   transition: opacity 140ms ease;
@@ -1392,21 +1394,46 @@ h3 {
 
 .progress i {
   display: block;
-  height: 3px;
+  height: 4px;
   width: 40%;
   border-radius: 0 3px 3px 0;
   background: linear-gradient(90deg, rgba(201, 162, 39, 0.15), var(--brand-soft), rgba(201, 162, 39, 0.15));
   animation: progress-slide 1.1s ease-in-out infinite;
 }
 
-.progress span {
-  align-self: center;
-  margin-top: 6px;
+.progress.determinate i {
+  width: 0;
+  animation: none;
+  transition: width 220ms ease;
+  background: var(--brand-soft);
+}
+
+.progress b {
+  position: absolute;
+  right: 10px;
+  top: calc(env(safe-area-inset-top, 0px) + 9px);
   font-size: 11px;
-  color: var(--ink-2);
+  font-weight: 600;
+  color: var(--ink);
   background: rgba(12, 16, 14, 0.72);
   border-radius: 999px;
-  padding: 2px 10px;
+  padding: 1px 7px;
+}
+
+.progress b:empty {
+  display: none;
+}
+
+.progress span {
+  align-self: center;
+  margin-top: 8px;
+  max-width: calc(100% - 24px);
+  text-align: center;
+  font-size: 11px;
+  color: var(--ink);
+  background: rgba(12, 16, 14, 0.78);
+  border-radius: 999px;
+  padding: 3px 12px;
 }
 
 .progress span:empty {
@@ -1722,4 +1749,12 @@ h3 {
 
 .qr-scanner .hint {
   text-align: center;
+}
+
+.qr-scanner .row {
+  gap: 8px;
+}
+
+.qr-scanner .row > button {
+  flex: 1;
 }

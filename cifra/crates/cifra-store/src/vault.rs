@@ -13,7 +13,7 @@
 //! - E6: la cancellazione elimina metadati e contenuto (ON DELETE CASCADE).
 
 use crate::{conversion_error, fmt_date, parse_date, Store, StoreError};
-use cifra_crypto::{open as aead_open, seal as aead_seal, sha256};
+use cifra_crypto::{open as aead_open, seal as aead_seal, sha256, SecretKey};
 use cifra_domain::{VaultDocument, VaultKind, VaultLinkKind};
 use rusqlite::{params, OptionalExtension};
 use uuid::Uuid;
@@ -150,8 +150,43 @@ impl Store {
         Ok(Some(plain))
     }
 
+    /// Ri-sigilla i contenuti della cassaforte da una DEK di origine alla DEK
+    /// corrente dell'archivio. Serve quando un backup arriva da un vault con
+    /// una DEK diversa: dopo il ripristino i file tornano leggibili.
+    pub fn reencrypt_vault_blobs(&mut self, source: &SecretKey) -> Result<usize, StoreError> {
+        let rows: Vec<(String, String, Vec<u8>)> = {
+            let mut stmt = self.connection().prepare(
+                "SELECT d.id, d.sha256, b.sealed FROM vault_document d \
+                 JOIN vault_blob b ON b.document_id = d.id",
+            )?;
+            let mapped = stmt.query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, Vec<u8>>(2)?))
+            })?;
+            mapped.collect::<Result<Vec<_>, _>>()?
+        };
+        if rows.is_empty() {
+            return Ok(0);
+        }
+        let mut updates = Vec::with_capacity(rows.len());
+        for (id, digest, sealed) in &rows {
+            let plain = aead_open(source, &aad(id, digest), sealed)?;
+            let resealed = aead_seal(&self.dek, &aad(id, digest), &plain)?;
+            updates.push((id.clone(), resealed));
+        }
+        let tx = self.connection_mut().transaction()?;
+        for (id, sealed) in &updates {
+            tx.execute(
+                "UPDATE vault_blob SET sealed = ?1 WHERE document_id = ?2",
+                params![sealed, id],
+            )?;
+        }
+        tx.commit()?;
+        Ok(rows.len())
+    }
+
     /// Cancella un documento e il suo contenuto; errore se non esiste.
     pub fn delete_vault_document(&mut self, id: &str) -> Result<(), StoreError> {
+
         let removed = self
             .connection()
             .execute("DELETE FROM vault_document WHERE id = ?1", params![id])?;
@@ -279,6 +314,35 @@ mod tests {
             store.save_vault_document(&document(), b""),
             Err(StoreError::InvalidFile(_))
         ));
+    }
+
+    #[test]
+    fn il_ripristino_ri_sigilla_gli_allegati_con_la_dek_del_destinatario() {
+        let dir = tempfile::tempdir().unwrap();
+        let source_path = dir.path().join("origine.cifra");
+        let source_dek = SecretKey::from_bytes([31_u8; 32]);
+        let target_dek = SecretKey::from_bytes([97_u8; 32]);
+        let doc = document();
+        {
+            let mut source = Store::create(&source_path, source_dek.clone()).unwrap();
+            source
+                .save_vault_document(&doc, b"contenuto allegato riservato")
+                .unwrap();
+            source.save().unwrap();
+            let backup = source.backup_bytes("password-backup-2026", "test").unwrap();
+            let mut target = Store::in_memory(target_dek.clone()).unwrap();
+            target
+                .restore_from_bytes(&backup, "password-backup-2026")
+                .unwrap();
+            assert_eq!(
+                target.vault_content(&doc.id.to_string()).unwrap().unwrap(),
+                b"contenuto allegato riservato"
+            );
+            assert_eq!(target.vault_documents().unwrap()[0].sha256, hex(&sha256(b"contenuto allegato riservato")));
+            drop(target);
+        }
+        let restored = Store::open(&source_path, source_dek).unwrap();
+        assert!(restored.vault_content(&doc.id.to_string()).is_ok());
     }
 
     #[test]

@@ -4,6 +4,27 @@
 //!
 //! Il portachiavi è un file affiancato `<archivio>.keys`, come nella preview
 //! desktop: contiene solo la DEK avvolta, mai la password.
+//!
+//! # Aggiornamento del portachiavi (versione 1 → 2)
+//!
+//! La versione 1 teneva il magic, la versione, il sale e i parametri KDF fuori
+//! dall'AAD: modificarli sul disco non faceva fallire l'apertura. La versione 2
+//! li mette nell'AAD (vedi `cifra_crypto::Keyring`).
+//!
+//! * **Quando avviene:** alla prima apertura con la password di un portachiavi
+//!   ancora in versione 1. Non serve un comando separato e non serve una
+//!   migrazione dell'archivio: la DEK non cambia, il file `.cifra` non viene
+//!   ri-scritto.
+//! * **Cosa viene riscritto:** solo `<archivio>.keys`, con la busta della
+//!   password ri-sigillata sull'intestazione nuova.
+//! * **Chiave di recupero:** la busta resta nella versione 1 finché l'utente non
+//!   ruota la chiave o non recupera l'archivio: la chiave sta su carta e non è
+//!   in memoria, quindi non si può ri-sigillare all'apertura. Le due buste
+//!   possono quindi avere versioni diverse nello stesso file.
+//! * **Se l'aggiornamento fallisce:** si scrive un file temporaneo e si rinomina
+//!   (atomico). Un errore di scrittura lascia il portachiavi vecchio valido e
+//!   l'apertura restituisce errore; nessun dato dell'archivio viene toccato.
+//!   Un'interruzione dopo la rinomina lascia il portachiavi nuovo completo.
 
 use crate::capture::{CapturePublic, CaptureSecret};
 use crate::error::MobileError;
@@ -86,7 +107,13 @@ impl MobileVault {
         let text = String::from_utf8(raw)
             .map_err(|_| MobileError::InvalidFormat("portachiavi illeggibile"))?;
         let keyring = Keyring::from_json(&text)?;
-        let dek = keyring.unlock_password(password)?;
+        let (dek, upgraded) = keyring.unlock_password_upgrading(password)?;
+        if let Some(upgraded) = upgraded {
+            // Aggiornamento in place, prima di restituire l'archivio: se la
+            // scrittura fallisce l'apertura si ferma e il file vecchio resta.
+            let json = upgraded.to_json()?;
+            write_keyring(&path, json.as_bytes())?;
+        }
         let mut store = Store::open(&path, dek)?;
         let capture = match store.meta_get(META_CAPTURE_KEY)? {
             Some(encoded) => CaptureSecret::decode(&encoded)?,

@@ -15,8 +15,17 @@ tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono.workspace = true
+cifra-crypto.workspace = true
 cifra-mobile-core = { path = "../../../crates/cifra-mobile-core" }
 tauri-plugin-biometry = "0.3.0-rc.4"
+
+[dev-dependencies]
+cifra-api.workspace = true
+cifra-domain.workspace = true
+cifra-money.workspace = true
+cifra-store.workspace = true
+tempfile.workspace = true
+uuid.workspace = true
 
 [lib]
 name = "cifra_mobile_lib"

@@ -116,6 +116,8 @@ pub fn run() {
             commands::sync_status,
             commands::sync_cancel,
             commands::sync_prepare,
+            commands::vault_documents,
+            commands::vault_document_download,
         ])
         .run(tauri::generate_context!())
         .expect("avvio di Cifra Mobile non riuscito");

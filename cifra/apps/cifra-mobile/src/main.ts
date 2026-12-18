@@ -1,6 +1,7 @@
 // Cifra Mobile: finanze personali sul telefono.
 // Nessuna logica di dominio qui: ogni scrittura passa da `api.ts` (comandi
 // Tauri, oppure mock in memoria nell'anteprima browser).
+import { listen } from "@tauri-apps/api/event";
 import jsQR from "jsqr";
 import * as api from "./api";
 import * as biometric from "./biometric";
@@ -45,6 +46,7 @@ type Screen =
   | "queue"
   | "import"
   | "transfer"
+  | "documents"
   | "widgets"
   | "scriptable"
   | "quotes";
@@ -181,6 +183,13 @@ let debtResult: api.DebtResult | null = null;
 let transferExportView: api.TransferExportView | null = null;
 let transferImportView: api.TransferImportView | null = null;
 let transferPending: api.TransferPreparedView | null = null;
+let transferScrollTarget: string | null = null;
+let documents: api.VaultDocument[] = [];
+let qrLinkText = "";
+let qrHost = "";
+let qrPort = "";
+let qrCode = "";
+let qrKey = "";
 let transferImportText = "";
 let transferFileName = "";
 let syncOfferView: api.SyncOfferView | null = null;
@@ -386,25 +395,67 @@ function textOf(cause: unknown): string {
 
 /// Barra di avanzamento per i calcoli lunghi (Monte Carlo, FIRE, backtest,
 /// performance). Il motore Rust è sincrono: la barra dice che sta lavorando.
-function progressBar(label: string | null): void {
+function progressBar(label: string | null, percent?: number): void {
   let bar = document.getElementById("progress");
   if (!bar) {
     if (label === null) return;
     const created = document.createElement("div");
     created.id = "progress";
     created.className = "progress";
-    created.innerHTML = `<i></i><span></span>`;
+    created.setAttribute("role", "progressbar");
+    created.setAttribute("aria-live", "polite");
+    created.innerHTML = `<i></i><b></b><span></span>`;
     document.body.appendChild(created);
     bar = created;
   }
+  const fill = bar.querySelector("i");
+  const value = bar.querySelector("b");
   const text = bar.querySelector("span");
   if (label === null) {
-    bar.classList.remove("on");
+    bar.classList.remove("on", "determinate");
     if (text) text.textContent = "";
-  } else {
-    bar.classList.add("on");
-    if (text) text.textContent = label;
+    if (value) value.textContent = "";
+    if (fill) fill.style.width = "";
+    return;
   }
+  bar.classList.add("on");
+  if (typeof percent === "number") {
+    const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+    bar.classList.add("determinate");
+    bar.dataset.percent = String(clamped);
+    bar.setAttribute("aria-valuemin", "0");
+    bar.setAttribute("aria-valuemax", "100");
+    bar.setAttribute("aria-valuenow", String(clamped));
+    if (fill) fill.style.width = `${clamped}%`;
+    if (value) value.textContent = `${clamped}%`;
+  } else {
+    bar.classList.remove("determinate");
+    delete bar.dataset.percent;
+    bar.removeAttribute("aria-valuenow");
+    if (fill) fill.style.width = "";
+    if (value) value.textContent = "";
+  }
+  if (text) text.textContent = label;
+}
+
+function nextPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => window.setTimeout(resolve, 30));
+  });
+}
+
+function scrollToFlash(): void {
+  requestAnimationFrame(() => {
+    const flash = document.getElementById("flash");
+    if (flash) flash.scrollIntoView({ behavior: "smooth", block: "start" });
+    else window.scrollTo(0, 0);
+  });
+}
+
+function showErrorAtTop(text: string): void {
+  message = { kind: "err", text };
+  renderView();
+  scrollToFlash();
 }
 
 async function run(task: () => Promise<void>, full = false, heavy?: string): Promise<void> {
@@ -419,10 +470,19 @@ async function run(task: () => Promise<void>, full = false, heavy?: string): Pro
     } else {
       renderView();
     }
+    if (transferScrollTarget) {
+      const selector = transferScrollTarget;
+      transferScrollTarget = null;
+      requestAnimationFrame(() => {
+        document.querySelector(selector)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
   } catch (cause) {
+    transferScrollTarget = null;
     message = { kind: "err", text: textOf(cause) };
     if (full || !status?.unlocked) render();
     else renderView();
+    scrollToFlash();
   } finally {
     if (heavy) progressBar(null);
     scrollTopNext = false;
@@ -451,6 +511,7 @@ function header(): string {
     queue: "more",
     import: "more",
     transfer: "more",
+    documents: "more",
     form: formReturn,
     invest: "portfolio",
     "invest-new": "portfolio",
@@ -503,6 +564,7 @@ function fab(): string {
   const quiet: Screen[] = [
     "form",
     "transfer",
+    "documents",
     "import",
     "queue",
     "categories",
@@ -1255,6 +1317,10 @@ function moreScreen(): string {
         <span class="grow"><strong>Trasferisci archivio</strong><span class="meta">Esporta, importa o sincronizza con il PC</span></span>
         <span class="chev">›</span>
       </button>
+      <button class="menu-row" data-act="nav" data-screen="documents">
+        <span class="grow"><strong>Documenti</strong><span class="meta">${documents.length > 0 ? `${documents.length} file in cassaforte` : "File della cassaforte, anche dal PC"}</span></span>
+        <span class="chev">›</span>
+      </button>
       ${
         isIOS || api.demoMode
           ? `<button class="menu-row" data-act="nav" data-screen="scriptable">
@@ -1325,7 +1391,7 @@ function transferScreen(): string {
   const pending = transferPending
     ? `<section class="card" id="transfer-confirm">
         <h2>Conferma importazione</h2>
-        <p class="muted">Bundle verificato e cifrato. Impronta SHA-256 <span class="fingerprint">${esc(transferPending.sha256.slice(0, 16))}…</span> · ${sizeText(transferPending.size_bytes)}</p>
+        <p class="muted">Password corretta: il backup è stato scaricato, decifrato e verificato. Impronta SHA-256 <span class="fingerprint">${esc(transferPending.sha256.slice(0, 16))}…</span> · ${sizeText(transferPending.size_bytes)}</p>
         <p class="notice">${transferPending.replaces_existing
           ? "L'archivio attuale verrà sostituito solo dopo la conferma. Cifra conserva una copia dell'archivio precedente accanto al nuovo."
           : "Verrà creato un nuovo archivio dall'importazione."}</p>
@@ -1337,21 +1403,24 @@ function transferScreen(): string {
       </section>`
     : "";
   const imported = transferImportView
-    ? `<section class="card"><h2>Archivio ripristinato</h2>
+    ? `<section class="card" id="transfer-imported" data-transfer-imported="1">
+        <h2>Archivio ripristinato</h2>
         <div class="grid2">
           <div class="metric"><span>Conti presenti</span><strong>${transferImportView.accounts}</strong></div>
+          <div class="metric"><span>Documenti in cassaforte</span><strong>${transferImportView.documents}</strong></div>
           <div class="metric"><span>Dimensione</span><strong>${sizeText(transferImportView.size_bytes)}</strong></div>
         </div>
-        <p class="hint">Apri le altre schede per vedere i movimenti importati.</p>
+        <p class="hint">Archivio sostituito. I movimenti sono nella scheda «Movimenti»; i fogli importati sono in «Altro › Documenti».</p>
+        <button data-act="nav" data-screen="documents">Apri Documenti</button>
       </section>`
     : "";
   const offer = syncOfferView
-    ? `<section class="card"><h2>Codice di pairing</h2>
+    ? `<section class="card" id="sync-offer" data-sync-offer="1"><h2>Codice di pairing</h2>
         <p class="pair-code">${esc(syncOfferView.code)}</p>
         <div class="qr-wrap">${
           // Il QR contiene gli stessi dati del codice: si inquadra con la
           // fotocamera dell'altro telefono sulla stessa rete Wi-Fi.
-          qrSvg(pairingLink(syncOfferView), 216)
+          qrSvg(pairingLink(syncOfferView), 240)
         }</div>
         <p class="muted center">Inquadra questo codice con l'altro telefono, oppure digita indirizzo <strong>${esc(syncOfferView.host)}</strong> porta <strong>${syncOfferView.port}</strong> e il codice.</p>
         <p class="hint">${esc(syncStateText())}</p>
@@ -1365,7 +1434,7 @@ function transferScreen(): string {
   return `
     <section class="card">
       <h1>Trasferisci archivio</h1>
-      <p class="muted">Porta tutto l'archivio su un altro telefono o sul PC. Il file è cifrato con la password scelta per il trasferimento; chi non la conosce non legge nulla.</p>
+      <p class="muted">Porta tutto l'archivio e i documenti su un altro telefono o sul PC. Il file è cifrato con la password dell'archivio del dispositivo che invia: chi non la conosce non legge nulla.</p>
       ${demo}
     </section>
     ${pending}
@@ -1395,35 +1464,64 @@ function transferScreen(): string {
 
     <section class="card">
       <h2>Invia con pairing</h2>
-      <p class="muted">Apri un pairing per 3 minuti: l'altro dispositivo Cifra sulla stessa rete riceve il bundle. Scegli una password (almeno 8 caratteri) e inserisci la stessa sull'altro dispositivo.</p>
-      <form data-form="sync-start">
-        <label>Password dell'archivio<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
+      <p class="muted">Apri un pairing per 3 minuti: l'altro dispositivo Cifra sulla stessa rete riceve il bundle. Inserisci la password di questo archivio: sull'altro dispositivo va inserita la stessa password.</p>
+      <form data-form="sync-start" novalidate>
+        <label>Password di questo archivio<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
         <button type="submit">Avvia pairing</button>
       </form>
     </section>
     ${offer}
 
-    <section class="card">
-      <h2>Ricevi da un altro dispositivo</h2>
-      <p class="muted">Tocca «Inquadra il QR» e punta la fotocamera sul codice mostrato dal PC o dall'altro telefono sulla stessa Wi-Fi. Oppure incolla il link o inserisci indirizzo, porta e codice a mano. Usa la stessa password scelta sul dispositivo che invia. Il bundle viene verificato e decifrato prima di toccare l'archivio; poi dovrai confermare la sostituzione.</p>
-      <form data-form="sync-pull">
+    <section class="card" id="sync-receive" data-sync-receive="1">
+      <h2>Ricevi dal PC o da un altro dispositivo</h2>
+      <p class="muted">Tocca «Inquadra il QR» e punta la fotocamera sul codice mostrato dal PC. Oppure inserisci indirizzo, porta e codice a mano. Il backup viene scaricato, verificato e decifrato prima di toccare l'archivio; poi dovrai confermare la sostituzione.</p>
+      <p class="hint"><strong>Quale password?</strong> Quella dell'archivio del PC che mostra il QR, la stessa che apri sul computer. Dopo l'importazione diventa la password dell'archivio del telefono.</p>
+      <form data-form="sync-pull" novalidate>
         <button type="button" class="ghost wide" data-act="qr-scan">Inquadra il QR con la fotocamera</button>
         <label>Link dal QR
-          <input name="link" data-qr-link placeholder="cifra://pair?host=…&port=…&code=…" autocomplete="off" />
+          <input name="link" data-qr-link value="${esc(qrLinkText)}" placeholder="cifra://pair?host=…&port=…&code=…" autocomplete="off" />
         </label>
         <p class="hint" data-qr-hint></p>
-        <input type="hidden" name="key" />
+        <input type="hidden" name="key" value="${esc(qrKey)}" />
         <div class="row stack">
-          <label>Indirizzo<input name="host" value="192.168.1.24" required /></label>
-          <label>Porta<input name="port" inputmode="numeric" value="51820" required /></label>
+          <label>Indirizzo<input name="host" value="${esc(qrHost)}" placeholder="es. 192.168.1.24" required autocomplete="off" /></label>
+          <label>Porta<input name="port" inputmode="numeric" value="${esc(qrPort)}" placeholder="es. 51820" required autocomplete="off" /></label>
         </div>
         <div class="row stack">
-          <label>Codice a 6 cifre<input name="code" inputmode="numeric" minlength="6" maxlength="6" value="482913" required /></label>
-          <label>Password del file<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
+          <label>Codice a 6 cifre<input name="code" inputmode="numeric" minlength="6" maxlength="6" value="${esc(qrCode)}" placeholder="6 cifre" required autocomplete="off" /></label>
+          <label>Password dell'archivio del PC<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
         </div>
         <button type="submit">Scarica e controlla</button>
       </form>
     </section>`;
+}
+
+async function loadDocuments(): Promise<void> {
+  documents = await api.vaultDocuments();
+}
+
+function documentsScreen(): string {
+  const rows = documents
+    .map(
+      (doc) => `<article class="event">
+        <div class="event-main">
+          <strong>${esc(doc.file_name || doc.title)}</strong>
+          <span class="meta">${esc(doc.kind_label)} · ${sizeText(doc.size_bytes)}${
+            doc.created_at ? ` · ${esc(doc.created_at)}` : ""
+          }</span>
+          <span class="fingerprint">SHA-256 ${esc(doc.sha256)}</span>
+        </div>
+        <div class="row">
+          <button class="ghost" data-act="document-download" data-id="${esc(doc.id)}">Scarica file</button>
+        </div>
+      </article>`,
+    )
+    .join("");
+  return `<section class="card">
+    <h1>Documenti</h1>
+    <p class="muted">Allegati della cassaforte, compresi i fogli importati dal PC con il pairing QR. Restano in sola lettura e si aprono solo con l'archivio sbloccato.</p>
+    ${rows || `<p class="empty">Nessun documento in cassaforte.</p>`}
+  </section>`;
 }
 
 function closeQrScanner(): void {
@@ -1442,26 +1540,48 @@ function openQrScanner(): void {
   const hint = form?.querySelector<HTMLElement>("[data-qr-hint]");
   const linkInput = form?.querySelector<HTMLInputElement>("[data-qr-link]");
   if (!form || !linkInput) return;
-  if (!navigator.mediaDevices?.getUserMedia) {
-    if (hint) hint.textContent = "Fotocamera non disponibile: incolla il link dal QR o inserisci i dati a mano.";
-    return;
-  }
+  const applyQr = (raw: string): boolean => {
+    const link = raw.trim();
+    if (!link.startsWith("cifra://pair?")) {
+      if (hint) hint.textContent = "Questo non è un QR di Cifra: usa quello mostrato dal PC.";
+      return false;
+    }
+    const parsed = parsePairingLink(link);
+    if (!parsed) {
+      if (hint) hint.textContent = "QR di Cifra non valido: riprova o inserisci i dati a mano.";
+      return false;
+    }
+    linkInput.value = link;
+    linkInput.dispatchEvent(new Event("input", { bubbles: true }));
+    if (hint) {
+      hint.textContent = `QR letto: PC ${parsed.host}:${parsed.port}, codice ${parsed.code}. Inserisci la password dell'archivio del PC e tocca «Scarica e controlla».`;
+    }
+    closeQrScanner();
+    form.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
+    return true;
+  };
   const overlay = document.createElement("div");
   overlay.className = "qr-scanner";
   overlay.innerHTML = `<div class="qr-scanner-box">
     <video playsinline muted autoplay></video>
     <canvas hidden></canvas>
-    <p class="hint" data-qr-scan-hint>Inquadra il QR mostrato dall'altro dispositivo.</p>
-    <button type="button" class="ghost" data-qr-close>Chiudi</button>
+    <p class="hint" data-qr-scan-hint>Inquadra il QR mostrato dal PC.</p>
+    <div class="row">
+      <button type="button" class="ghost" data-qr-photo-pick>Usa una foto del QR</button>
+      <button type="button" class="ghost" data-qr-close>Chiudi</button>
+    </div>
+    <input type="file" accept="image/*" capture="environment" data-qr-photo hidden />
   </div>`;
   document.body.appendChild(overlay);
   const video = overlay.querySelector("video") as HTMLVideoElement;
   const canvas = overlay.querySelector("canvas") as HTMLCanvasElement;
+  const photoInput = overlay.querySelector("input[data-qr-photo]") as HTMLInputElement;
   const scanHint = overlay.querySelector<HTMLElement>("[data-qr-scan-hint]");
   let stream: MediaStream | null = null;
   let timer: number | undefined;
   let stopped = false;
   let wrongShown = false;
+  let photoBusy = false;
   const session = {
     stop: () => {
       if (stopped) return;
@@ -1473,10 +1593,62 @@ function openQrScanner(): void {
     },
   };
   qrScanSession = session;
+  const readPhoto = (file: File): void => {
+    if (photoBusy) return;
+    photoBusy = true;
+    if (scanHint) scanHint.textContent = "Leggo il QR dalla foto…";
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, 1400 / Math.max(image.naturalWidth, image.naturalHeight));
+      const width = Math.max(1, Math.round(image.naturalWidth * scale));
+      const height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      photoBusy = false;
+      if (!context) {
+        if (scanHint) scanHint.textContent = "Foto non leggibile: riprova o inserisci i dati a mano.";
+        return;
+      }
+      context.drawImage(image, 0, 0, width, height);
+      const frame = context.getImageData(0, 0, width, height);
+      const decoded = jsQR(frame.data, width, height, { inversionAttempts: "attemptBoth" });
+      if (!decoded) {
+        if (scanHint) scanHint.textContent = "QR non riconosciuto nella foto: avvicinati al codice e riprova.";
+        return;
+      }
+      if (!applyQr(decoded.data) && scanHint) {
+        scanHint.textContent = "La foto non contiene il QR di Cifra del PC: inquadralo meglio.";
+      }
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      photoBusy = false;
+      if (scanHint) scanHint.textContent = "Foto non leggibile: riprova o inserisci i dati a mano.";
+    };
+    image.src = url;
+  };
+  photoInput.addEventListener("change", () => {
+    const file = photoInput.files?.[0];
+    if (file) readPhoto(file);
+  });
   overlay.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
+    if (target.closest("[data-qr-photo-pick]")) {
+      photoInput.click();
+      return;
+    }
     if (target.closest("[data-qr-close]") || target === overlay) session.stop();
   });
+  if (!navigator.mediaDevices?.getUserMedia) {
+    if (scanHint) {
+      scanHint.textContent =
+        "Fotocamera in diretta non disponibile: tocca «Usa una foto del QR» e fotografa il codice sul PC.";
+    }
+    return;
+  }
   void navigator.mediaDevices
     .getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })
     .then((media) => {
@@ -1490,7 +1662,7 @@ function openQrScanner(): void {
       const context = canvas.getContext("2d", { willReadFrequently: true });
       timer = window.setInterval(() => {
         if (stopped || !context || video.readyState < 2 || video.videoWidth === 0) return;
-        const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+        const scale = Math.min(1, 1024 / Math.max(video.videoWidth, video.videoHeight));
         const width = Math.max(1, Math.round(video.videoWidth * scale));
         const height = Math.max(1, Math.round(video.videoHeight * scale));
         if (canvas.width !== width || canvas.height !== height) {
@@ -1499,12 +1671,12 @@ function openQrScanner(): void {
         }
         context.drawImage(video, 0, 0, width, height);
         const frame = context.getImageData(0, 0, width, height);
-        const decoded = jsQR(frame.data, width, height, { inversionAttempts: "dontInvert" });
+        const decoded = jsQR(frame.data, width, height, { inversionAttempts: "attemptBoth" });
         if (!decoded) return;
         const link = decoded.data.trim();
         if (!link.startsWith("cifra://pair?")) {
           if (scanHint && !wrongShown) {
-            scanHint.textContent = "Questo non è un QR di Cifra: usa quello mostrato dall'altro dispositivo.";
+            scanHint.textContent = "Questo non è un QR di Cifra: usa quello mostrato dal PC.";
             wrongShown = true;
           }
           return;
@@ -1514,38 +1686,39 @@ function openQrScanner(): void {
           if (scanHint) scanHint.textContent = "QR di Cifra non valido: riprova o inserisci i dati a mano.";
           return;
         }
-        linkInput.value = link;
-        linkInput.dispatchEvent(new Event("input", { bubbles: true }));
-        session.stop();
-        if (hint) {
-          hint.textContent =
-            "QR letto: inserisci la stessa password del dispositivo che invia e tocca «Scarica e controlla».";
-        }
-        form.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
-      }, 180);
+        applyQr(link);
+      }, 150);
     })
     .catch(() => {
       if (scanHint) {
         scanHint.textContent =
-          "Fotocamera non disponibile o permesso negato: incolla il link dal QR oppure inserisci indirizzo, porta e codice.";
+          "Fotocamera in diretta non disponibile o permesso negato: tocca «Usa una foto del QR» e fotografa il codice sul PC.";
       }
     });
 }
 
-function downloadTransfer(): void {
-  if (!transferExportView) return;
-  const binary = atob(transferExportView.data_base64);
+function downloadBase64(fileName: string, mime: string, dataBase64: string): void {
+  const binary = atob(dataBase64);
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-  const blob = new Blob([bytes], { type: "application/octet-stream" });
+  const blob = new Blob([bytes], { type: mime || "application/octet-stream" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = transferExportView.file_name;
+  anchor.download = fileName;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function downloadTransfer(): void {
+  if (!transferExportView) return;
+  downloadBase64(
+    transferExportView.file_name,
+    "application/octet-stream",
+    transferExportView.data_base64,
+  );
 }
 
 function queueScreen(): string {
@@ -3626,6 +3799,8 @@ function screenBody(): string {
       return importScreen();
     case "transfer":
       return transferScreen();
+    case "documents":
+      return documentsScreen();
     case "widgets":
       return widgetsScreen();
     case "scriptable":
@@ -3664,7 +3839,7 @@ function render(): void {
       </main>
       ${fab()}
       ${navBar()}
-      <div id="progress" class="progress" aria-hidden="true"><i></i><span></span></div>
+      <div id="progress" class="progress" role="status" aria-live="polite"><i></i><b></b><span></span></div>
     </div>`;
 }
 
@@ -3700,6 +3875,12 @@ function go(next: Screen): void {
       await loadPortfolio();
       message = null;
     }, false, "Carico il portafoglio…");
+  }
+  if (next === "documents") {
+    void run(async () => {
+      await loadDocuments();
+      message = null;
+    }, false, "Carico i documenti…");
   }
   if (next === "widgets") {
     void run(async () => {
@@ -3851,6 +4032,13 @@ app.addEventListener("click", (event) => {
       transferPending = null;
       transferImportView = null;
       transferExportView = null;
+      transferScrollTarget = null;
+      documents = [];
+      qrLinkText = "";
+      qrHost = "";
+      qrPort = "";
+      qrCode = "";
+      qrKey = "";
       syncOfferView = null;
       syncStatusView = null;
       window.clearInterval(syncTimer);
@@ -3897,6 +4085,17 @@ app.addEventListener("click", (event) => {
     return;
   }
 
+  if (act === "document-download") {
+    const id = target.dataset.id ?? "";
+    if (!id) return;
+    void run(async () => {
+      const file = await api.vaultDocumentDownload(id);
+      downloadBase64(file.file_name, file.mime, file.data_base64);
+      succeed(`File pronto: ${file.file_name}`);
+    }, false, "Preparo il documento…");
+    return;
+  }
+
   if (act === "qr-scan") {
     openQrScanner();
     return;
@@ -3906,12 +4105,22 @@ app.addEventListener("click", (event) => {
     const pendingImport = transferPending;
     if (!pendingImport) return;
     void run(async () => {
-      transferImportView = await api.transferConfirm(pendingImport.token);
+      progressBar("Sostituisco l'archivio sul telefono…", 88);
+      await nextPaint();
+      try {
+        transferImportView = await api.transferConfirm(pendingImport.token);
+      } catch (cause) {
+        throw new Error(`Importazione non riuscita: ${textOf(cause)}`);
+      }
       transferPending = null;
       transferExportView = null;
+      documents = [];
       await loadMonth();
-      succeed("Archivio sostituito con il contenuto del bundle verificato.");
-    }, false, "Sostituisco l'archivio…");
+      transferScrollTarget = "#transfer-imported";
+      succeed(
+        `Archivio ripristinato: ${transferImportView.accounts} conti e ${transferImportView.documents} documenti in cassaforte.`,
+      );
+    }, false, "Importo l'archivio…");
     return;
   }
 
@@ -4701,9 +4910,21 @@ app.addEventListener("submit", (event) => {
 
   if (kind === "sync-start") {
     const password = String(data.get("password") ?? "");
+    if (password.length < 8) {
+      showErrorAtTop("Inserisci la password dell'archivio (almeno 8 caratteri).");
+      return;
+    }
     setSubmitting(form, "Apertura…");
     void run(async () => {
-      syncOfferView = await api.syncStart(password);
+      progressBar("Verifico la password dell'archivio…", 15);
+      await nextPaint();
+      progressBar("Creo il backup cifrato e apro la porta Wi-Fi…", 45);
+      await nextPaint();
+      try {
+        syncOfferView = await api.syncStart(password);
+      } catch (cause) {
+        throw new Error(`QR non creato: ${textOf(cause)}`);
+      }
       syncStatusView = null;
       window.clearInterval(syncTimer);
       syncTimer = window.setInterval(() => {
@@ -4716,8 +4937,9 @@ app.addEventListener("submit", (event) => {
           })
           .catch(() => window.clearInterval(syncTimer));
       }, 2000);
-      succeed("Pairing aperto: mostra il codice all'altro dispositivo.");
-    }, false, "Apro il pairing…");
+      transferScrollTarget = "#sync-offer";
+      succeed("QR pronto: inquadralo dall'app Cifra sul telefono. In attesa del collegamento…");
+    }, false, "Creo il QR di trasferimento…");
     return;
   }
 
@@ -4727,26 +4949,67 @@ app.addEventListener("submit", (event) => {
     const linkText = String(data.get("link") ?? "").trim();
     const parsed = linkText === "" ? null : parsePairingLink(linkText);
     if (linkText !== "" && !parsed) {
-      message = { kind: "err", text: "Link QR non valido: incolla il link completo cifra://pair?host=…&port=…&code=…" };
-      renderView();
+      showErrorAtTop("Link QR non valido: incolla il link completo cifra://pair?host=…&port=…&code=…");
       return;
     }
     const host = parsed ? parsed.host : String(data.get("host") ?? "").trim();
     const port = parsed ? parsed.port : Math.round(parseAmount(String(data.get("port") ?? "")));
     const code = parsed ? parsed.code : String(data.get("code") ?? "").trim();
     const keyText = parsed ? parsed.key : String(data.get("key") ?? "").trim();
+    qrLinkText = linkText;
+    qrHost = host;
+    qrPort = String(port);
+    qrCode = code;
+    qrKey = keyText;
+    if (!host) {
+      showErrorAtTop("Inquadra il QR del PC oppure inserisci l'indirizzo del PC.");
+      return;
+    }
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      showErrorAtTop("Porta di pairing non valida: rileggi il QR del PC.");
+      return;
+    }
+    if (!/^\d{6}$/.test(code)) {
+      showErrorAtTop("Il codice di pairing deve avere 6 cifre: rileggi il QR del PC.");
+      return;
+    }
+    if (keyText !== "" && !/^[0-9a-f]{32}$/i.test(keyText)) {
+      showErrorAtTop("Chiave di sessione non valida: rileggi il QR del PC.");
+      return;
+    }
+    if (password.length < 8) {
+      showErrorAtTop("Inserisci la password dell'archivio del PC (almeno 8 caratteri).");
+      return;
+    }
     setSubmitting(form, "Download…");
     void run(async () => {
-      transferPending = await api.syncPrepare(
-        host,
-        port,
-        code,
-        keyText === "" ? null : keyText,
-        password,
-      );
+      progressBar(`Connessione al PC ${host}:${port}…`, 10);
+      await nextPaint();
+      progressBar("Scarico il backup cifrato dal PC…", 35);
+      await nextPaint();
+      try {
+        transferPending = await api.syncPrepare(
+          host,
+          port,
+          code,
+          keyText === "" ? null : keyText,
+          password,
+        );
+      } catch (cause) {
+        const detail = textOf(cause);
+        const passwordIssue = /password|credenzial|decifr|autentic/i.test(detail);
+        throw new Error(
+          `Trasferimento non riuscito: ${detail}${
+            passwordIssue
+              ? " Controlla la password dell'archivio del PC. Il QR è già stato usato: premi di nuovo «Mostra il QR» sul PC e rileggilo."
+              : " Verifica che PC e telefono siano sulla stessa Wi-Fi e riapri il pairing sul PC."
+          }`,
+        );
+      }
       transferImportView = null;
       transferExportView = null;
-      succeed("Bundle ricevuto e verificato: conferma la sostituzione.");
+      transferScrollTarget = "#transfer-confirm";
+      succeed("Password corretta: backup scaricato e verificato. Conferma la sostituzione.");
     }, false, "Scarico e verifico l'archivio…");
     return;
   }
@@ -5143,10 +5406,15 @@ app.addEventListener("input", (event) => {
   if (target.matches("[data-qr-link]")) {
     // Copia indirizzo, porta, codice e chiave di sessione nel modulo senza
     // ridisegnare la pagina. Un link non valido non riempie nulla.
+    qrLinkText = target.value;
     const form = target.closest("form");
     const hint = form?.querySelector<HTMLElement>("[data-qr-hint]");
     const link = target.value.trim();
     if (link === "") {
+      qrHost = "";
+      qrPort = "";
+      qrCode = "";
+      qrKey = "";
       if (hint) hint.textContent = "";
       return;
     }
@@ -5155,6 +5423,10 @@ app.addEventListener("input", (event) => {
       if (hint) hint.textContent = "Link QR non valido: controlla di aver copiato tutto il link.";
       return;
     }
+    qrHost = parsed.host;
+    qrPort = String(parsed.port);
+    qrCode = parsed.code;
+    qrKey = parsed.key;
     const host = form?.querySelector<HTMLInputElement>('input[name="host"]');
     const port = form?.querySelector<HTMLInputElement>('input[name="port"]');
     const code = form?.querySelector<HTMLInputElement>('input[name="code"]');
@@ -5165,10 +5437,17 @@ app.addEventListener("input", (event) => {
     if (key) key.value = parsed.key;
     if (hint) {
       hint.textContent = parsed.key
-        ? "Link QR letto: chiave di sessione inclusa."
-        : "Link QR letto: codice a 6 cifre.";
+        ? "Link QR letto: chiave di sessione inclusa. Inserisci la password dell'archivio del PC."
+        : "Link QR letto: codice a 6 cifre. Inserisci la password dell'archivio del PC.";
     }
     return;
+  }
+
+  if (target.form?.dataset.form === "sync-pull") {
+    const name = target.getAttribute("name");
+    if (name === "host") qrHost = target.value;
+    else if (name === "port") qrPort = target.value;
+    else if (name === "code") qrCode = target.value;
   }
 
   if (target.matches("[data-import-text]")) {
@@ -5199,6 +5478,13 @@ async function finishUnlock(password: string): Promise<void> {
   await loadPortfolio();
   loading = false;
   scheduleWidgetRefresh();
+}
+
+if (!api.demoMode) {
+  void listen<{ percent: number; label: string }>("sync-progress", (event) => {
+    if (!busy) return;
+    progressBar(event.payload.label, event.payload.percent);
+  }).catch(() => undefined);
 }
 
 void (async () => {
@@ -5419,28 +5705,26 @@ function scriptableScreen(): string {
         <h2>Script da copiare</h2>
         <p class="muted">Ogni copione è completo: URL e token sono già dentro. In Scriptable crea un nuovo script e incollalo.</p>
         <button class="menu-row" data-scriptable-act="copy-script" data-file="liquidita">
-          <span class="grow"><strong>Liquidità</strong><span class="meta">Widget piccolo 2×2: totale e tre conti</span></span>
+          <span class="grow"><strong>Liquidità</strong><span class="meta">2×2 o 2×4: totale di tutti i conti e conti preferiti</span></span>
           <span class="chev">Copia</span>
         </button>
         <button class="menu-row" data-scriptable-act="copy-script" data-file="portafoglio">
-          <span class="grow"><strong>Portafoglio</strong><span class="meta">Widget medio, grande o intero: valore e composizione</span></span>
+          <span class="grow"><strong>Portafoglio</strong><span class="meta">2×4, grande o intero: valore, composizione, andamento e prezzi Yahoo</span></span>
           <span class="chev">Copia</span>
         </button>
         <button class="menu-row" data-scriptable-act="copy-script" data-file="patrimonio">
           <span class="grow"><strong>Patrimonio</strong><span class="meta">Liquidità più portafoglio in un solo numero</span></span>
           <span class="chev">Copia</span>
         </button>
+        <p class="hint">Parametro del widget (facoltativo): «tema=auto» oppure chiaro, scuro, vetro; per Liquidità anche «conti=Nome 1, Nome 2». Esempio: «tema=vetro; conti=Conto corrente, Risparmio».</p>
         <p class="hint">Poi: Home > tieni premuto > + > Scriptable > scegli lo script e la dimensione.</p>
       </section>
-      ${
-        scriptableView?.level === "saldi" || scriptableView?.level === "completo"
-          ? `<section class="card">
-        <h2>Conti nel widget</h2>
-        <p class="muted">Fino a quattro conti. Se non scegli, mostro i tre più capienti. Il totale somma sempre tutti i conti.</p>
+      <section class="card">
+        <h2>Conti preferiti nei widget</h2>
+        <p class="muted">Fino a quattro conti, usati da Liquidità e Patrimonio. Se non scegli, mostro i tre più capienti. Il totale somma sempre tutti i conti, anche quelli non selezionati.</p>
+        ${scriptableView?.level === "totali" ? `<p class="hint">Con «Solo totali» i nomi dei conti non escono dall'app. La scelta resta salvata e vale appena passi a «Conti e saldi» o «Completo».</p>` : ""}
         ${scriptableAccountRows()}
       </section>`
-          : ""
-      }`
     : `<section class="card">
         <h2>Collegamento</h2>
         <p class="muted">${esc(status)}</p>
@@ -5461,7 +5745,7 @@ function scriptableScreen(): string {
     <section class="card">
       <h2>Prima di iniziare</h2>
       <p class="muted">Installa Scriptable dall'App Store. Il token vale come una password: non incollarlo in chat o siti. «Nuovo token» scollega subito gli script vecchi.</p>
-      <p class="hint">iOS sospende le app in secondo piano: il widget mostra i dati quando Cifra è aperta, altrimenti l'ultima risposta salvata con l'ora.</p>
+      <p class="hint">iOS sospende le app in secondo piano: il widget mostra i dati quando Cifra è aperta, altrimenti l'ultima risposta salvata con l'ora. Il widget Portafoglio chiede i prezzi a Yahoo Finance: esce solo il ticker, mai quantità o saldi; se Yahoo non risponde usa l'ultima quotazione in cache e poi il valore dell'archivio.</p>
     </section>`;
 }
 
@@ -5507,7 +5791,7 @@ app.addEventListener("click", (event) => {
     const level = target.dataset.level ?? "off";
     void run(async () => {
       scriptableView = await api.scriptableSetLevel(level);
-      if (scriptableView.level === "saldi" || scriptableView.level === "completo") {
+      if (scriptableView.enabled) {
         await loadWidgets();
       }
       succeed(

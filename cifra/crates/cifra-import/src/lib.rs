@@ -35,6 +35,48 @@ pub enum ImportError {
     Money(#[from] cifra_money::MoneyError),
     #[error("importo non valido: {0}")]
     Amount(String),
+    /// Un limite di sicurezza del parser è stato superato. Il messaggio è
+    /// scritto per l'utente: dice quale limite e quanto è grande il file.
+    #[error("{0}")]
+    Limit(String),
+}
+
+/// Dimensione massima del testo importato (32 MiB). Si controlla **prima** di
+/// interpretare il contenuto, così un file enorme viene rifiutato senza
+/// costruire righe, record o alberi in memoria.
+pub const MAX_IMPORT_BYTES: usize = 32 * 1024 * 1024;
+/// Righe o movimenti massimi accettati da un file.
+pub const MAX_IMPORT_ROWS: usize = 200_000;
+/// Colonne massime di una riga CSV.
+pub const MAX_IMPORT_COLUMNS: usize = 1_024;
+/// Annidamento massimo accettato in un XML (CAMT.053). Un file reale arriva a
+/// una decina di livelli; oltre questo valore il file è ostile o rotto.
+pub const MAX_XML_DEPTH: usize = 64;
+/// Elementi XML massimi accettati in tutto il documento.
+pub const MAX_XML_ELEMENTS: usize = 500_000;
+/// Byte massimi di un singolo elemento logico (voce CAMT, record OFX).
+pub const MAX_RECORD_BYTES: usize = 1024 * 1024;
+
+fn mi_b(value: usize) -> usize {
+    value / (1024 * 1024)
+}
+
+/// Controlla la dimensione del testo prima di qualsiasi interpretazione.
+pub fn check_import_text(text: &str) -> Result<(), ImportError> {
+    if text.len() > MAX_IMPORT_BYTES {
+        return Err(ImportError::Limit(format!(
+            "file troppo grande: {} MiB, il massimo per un import è {} MiB",
+            mi_b(text.len()),
+            mi_b(MAX_IMPORT_BYTES)
+        )));
+    }
+    Ok(())
+}
+
+fn too_many_rows(count: usize) -> ImportError {
+    ImportError::Limit(format!(
+        "file troppo lungo: {count} righe, il massimo per un import è {MAX_IMPORT_ROWS}"
+    ))
 }
 
 /// Transazione normalizzata, prima della conferma.
@@ -315,9 +357,22 @@ pub struct StructuredOutcome {
 }
 
 /// Legge le righe di dati del CSV, senza interpretarle.
-pub fn read_csv(text: &str, profile: &BankProfile) -> CsvDocument {
+///
+/// Rifiuta un file oltre [`MAX_IMPORT_BYTES`], una riga oltre
+/// [`MAX_IMPORT_COLUMNS`] colonne e un file oltre [`MAX_IMPORT_ROWS`] righe: i
+/// limiti si applicano mentre si legge, non dopo.
+pub fn read_csv(text: &str, profile: &BankProfile) -> Result<CsvDocument, ImportError> {
+    check_import_text(text)?;
     let all = parse_csv(text, profile.delimiter);
     let width = all.iter().map(Vec::len).max().unwrap_or(0);
+    if width > MAX_IMPORT_COLUMNS {
+        return Err(ImportError::Limit(format!(
+            "riga troppo larga: {width} colonne, il massimo è {MAX_IMPORT_COLUMNS}. Controlla il separatore."
+        )));
+    }
+    if all.len() > MAX_IMPORT_ROWS {
+        return Err(too_many_rows(all.len()));
+    }
     let header = if profile.has_header {
         all.get(profile.skip_rows).cloned().unwrap_or_default()
     } else {
@@ -332,11 +387,11 @@ pub fn read_csv(text: &str, profile: &BankProfile) -> CsvDocument {
         .filter(|row| row.iter().any(|cell| !cell.trim().is_empty()))
         .filter(|row| !profile.has_header || row.as_slice() != header.as_slice())
         .collect();
-    CsvDocument {
+    Ok(CsvDocument {
         header,
         rows,
         width,
-    }
+    })
 }
 
 /// Controlla che la mappatura non punti fuori dal file: un errore qui è
@@ -406,7 +461,7 @@ pub fn import_csv_lenient(
     currency: Currency,
     account: &str,
 ) -> Result<CsvOutcome, ImportError> {
-    let document = read_csv(text, profile);
+    let document = read_csv(text, profile)?;
     validate_profile(profile, document.width)?;
     if document.rows.is_empty() {
         return Err(ImportError::Empty);
@@ -575,6 +630,7 @@ pub fn import_ofx_lenient(
     account: &str,
     invert_sign: bool,
 ) -> Result<StructuredOutcome, ImportError> {
+    check_import_text(text)?;
     if !text.contains("<STMTTRN>") {
         return Err(ImportError::UnknownFormat("manca STMTTRN".into()));
     }
@@ -589,6 +645,16 @@ pub fn import_ofx_lenient(
         .enumerate()
     {
         total_rows += 1;
+        if total_rows > MAX_IMPORT_ROWS {
+            return Err(too_many_rows(total_rows));
+        }
+        if raw.len() > MAX_RECORD_BYTES {
+            return Err(ImportError::Limit(format!(
+                "record OFX troppo grande: {} MiB, il massimo è {} MiB",
+                mi_b(raw.len()),
+                mi_b(MAX_RECORD_BYTES)
+            )));
+        }
         let row = index + 1;
         match parse_ofx_record(raw, currency, account, invert_sign, row) {
             Ok(transaction) => transactions.push(transaction),
@@ -685,6 +751,7 @@ pub fn import_qif_lenient(
     day_first: bool,
     invert_sign: bool,
 ) -> Result<StructuredOutcome, ImportError> {
+    check_import_text(text)?;
     let mut records: Vec<Vec<&str>> = Vec::new();
     let mut current: Vec<&str> = Vec::new();
     for line in text.lines() {
@@ -695,6 +762,9 @@ pub fn import_qif_lenient(
         if line.starts_with('^') {
             if current.iter().any(|line| !line.trim().is_empty()) {
                 records.push(std::mem::take(&mut current));
+                if records.len() > MAX_IMPORT_ROWS {
+                    return Err(too_many_rows(records.len()));
+                }
             }
         } else {
             current.push(line);
@@ -864,6 +934,7 @@ pub fn import_camt053(
     use quick_xml::events::Event;
     use quick_xml::Reader;
 
+    check_import_text(text)?;
     let mut reader = Reader::from_str(text);
     reader.config_mut().trim_text(true);
     let mut out = Vec::new();
@@ -871,10 +942,27 @@ pub fn import_camt053(
     let mut entry = String::new();
     let mut in_entry = false;
     let mut depth = 0_u32;
+    // Contatori di sicurezza: si aggiornano mentre si legge il documento.
+    // Un XML con milioni di elementi o annidato a migliaia di livelli viene
+    // fermato subito, senza costruire l'albero né consumare memoria.
+    let mut elements = 0_usize;
+    let mut total_depth = 0_usize;
 
     loop {
         match reader.read_event() {
             Ok(Event::Start(element)) => {
+                elements += 1;
+                if elements > MAX_XML_ELEMENTS {
+                    return Err(ImportError::Limit(format!(
+                        "XML troppo grande: oltre {MAX_XML_ELEMENTS} elementi"
+                    )));
+                }
+                total_depth += 1;
+                if total_depth > MAX_XML_DEPTH {
+                    return Err(ImportError::Limit(format!(
+                        "XML troppo annidato: oltre {MAX_XML_DEPTH} livelli"
+                    )));
+                }
                 let name = String::from_utf8_lossy(element.name().as_ref()).to_string();
                 if name == "Ntry" {
                     in_entry = true;
@@ -883,6 +971,12 @@ pub fn import_camt053(
                 } else if in_entry {
                     depth += 1;
                     entry.push_str(&format!("<{name}>"));
+                    if entry.len() > MAX_RECORD_BYTES {
+                        return Err(ImportError::Limit(format!(
+                            "voce CAMT.053 troppo grande: il massimo è {} MiB",
+                            mi_b(MAX_RECORD_BYTES)
+                        )));
+                    }
                 }
             }
             Ok(Event::Text(value)) => {
@@ -892,12 +986,22 @@ pub fn import_camt053(
                         .map_err(|error| ImportError::Xml(error.to_string()))?;
                     buffer.push_str(&text);
                     entry.push_str(&text);
+                    if entry.len() > MAX_RECORD_BYTES {
+                        return Err(ImportError::Limit(format!(
+                            "voce CAMT.053 troppo grande: il massimo è {} MiB",
+                            mi_b(MAX_RECORD_BYTES)
+                        )));
+                    }
                 }
             }
             Ok(Event::End(element)) => {
+                total_depth = total_depth.saturating_sub(1);
                 let name = String::from_utf8_lossy(element.name().as_ref()).to_string();
                 if name == "Ntry" && in_entry {
                     in_entry = false;
+                    if out.len() >= MAX_IMPORT_ROWS {
+                        return Err(too_many_rows(out.len() + 1));
+                    }
                     out.push(parse_camt_entry(&entry, currency, account, out.len() + 1)?);
                 } else if in_entry {
                     depth = depth.saturating_sub(1);

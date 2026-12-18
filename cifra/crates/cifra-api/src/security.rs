@@ -8,9 +8,28 @@
 use crate::{ApiError, PasswordChangeRequest, RecoveryKeyDto, RecoveryUnlockRequest};
 use cifra_crypto::{CryptoError, Keyring, RecoveryKey};
 use std::path::{Path, PathBuf};
+use zeroize::Zeroizing;
+
+/// Il portachiavi non è leggibile dagli altri utenti del dispositivo: su Unix
+/// nasce a 0600. Su Windows eredita i permessi della cartella del profilo
+/// (`%LOCALAPPDATA%\Cifra`); le ACL esplicite non sono ancora impostate.
+#[cfg(unix)]
+fn restrict_permissions(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+}
+
+#[cfg(not(unix))]
+fn restrict_permissions(_path: &Path) {}
 
 /// Password minima accettata dal prodotto.
-pub const PASSWORD_MIN_LENGTH: usize = 8;
+pub const PASSWORD_MIN_LENGTH: usize = crate::password::MIN_CHARS;
+
+/// Dimensione massima accettata per `keys.json`. Un portachiavi vero sta in
+/// pochi kilobyte (sale, parametri e due buste in esadecimale); un file molto
+/// più grande è manomesso o non è un portachiavi. Il limite evita di leggere in
+/// memoria un file arbitrario prima ancora di capire che cos'è.
+const MAX_KEYRING_BYTES: u64 = 64 * 1024;
 
 /// Servizio sul file `keys.json` accanto all'archivio cifrato.
 #[derive(Debug, Clone)]
@@ -30,6 +49,12 @@ impl SecurityVault {
     }
 
     fn load(&self) -> Result<Keyring, ApiError> {
+        let size = std::fs::metadata(&self.path)
+            .map_err(|_| ApiError::NotFound("portachiavi dell'archivio non trovato".into()))?
+            .len();
+        if size > MAX_KEYRING_BYTES {
+            return Err(ApiError::Crypto("portachiavi troppo grande".into()));
+        }
         let text = std::fs::read_to_string(&self.path)
             .map_err(|_| ApiError::NotFound("portachiavi dell'archivio non trovato".into()))?;
         Keyring::from_json(&text).map_err(|_| ApiError::Crypto("portachiavi illeggibile".into()))
@@ -41,6 +66,7 @@ impl SecurityVault {
             .map_err(|error| ApiError::Crypto(error.to_string()))?;
         let tmp = self.path.with_extension("json.tmp");
         std::fs::write(&tmp, json).map_err(|error| ApiError::Crypto(error.to_string()))?;
+        restrict_permissions(&tmp);
         std::fs::rename(&tmp, &self.path).map_err(|error| {
             let _ = std::fs::remove_file(&tmp);
             ApiError::Crypto(format!("salvataggio del portachiavi non riuscito: {error}"))
@@ -79,8 +105,10 @@ impl SecurityVault {
     }
 
     pub fn verify_password(&self, password: &str) -> Result<bool, ApiError> {
+        // Copia azzerata: la password del chiamante resta sua, questa no.
+        let password = Zeroizing::new(password.to_string());
         let keyring = self.load()?;
-        match keyring.unlock_password(password) {
+        match keyring.unlock_password(password.as_str()) {
             Ok(_) => Ok(true),
             Err(CryptoError::WrongCredentials) => Ok(false),
             Err(error) => Err(Self::crypto_error(error)),
@@ -88,27 +116,30 @@ impl SecurityVault {
     }
 
     pub fn change_password(&self, request: &PasswordChangeRequest) -> Result<(), ApiError> {
-        if request.new_password.len() < PASSWORD_MIN_LENGTH {
-            return Err(ApiError::Invalid(format!(
-                "la nuova password deve avere almeno {PASSWORD_MIN_LENGTH} caratteri"
-            )));
-        }
-        if request.current_password == request.new_password {
+        // Copie azzerate alla caduta: nessuna password in chiaro resta in questo
+        // modulo dopo il ritorno, anche se una verifica fallisce.
+        let current = Zeroizing::new(request.current_password.clone());
+        let new = Zeroizing::new(request.new_password.clone());
+        // Il controllo autorevole sulla forza vive nel core: la UI mostra la
+        // stessa stima, ma non può aggirare questo punto.
+        crate::password::check(new.as_str()).map_err(ApiError::Invalid)?;
+        if current.as_str() == new.as_str() {
             return Err(ApiError::Invalid(
                 "la nuova password deve essere diversa da quella attuale".into(),
             ));
         }
         let mut keyring = self.load()?;
         keyring
-            .change_password(&request.current_password, &request.new_password)
+            .change_password(current.as_str(), new.as_str())
             .map_err(Self::crypto_error)?;
         self.save(&keyring)
     }
 
     pub fn rotate_recovery(&self, current_password: &str) -> Result<RecoveryKeyDto, ApiError> {
+        let current_password = Zeroizing::new(current_password.to_string());
         let mut keyring = self.load()?;
         let recovery = keyring
-            .rotate_recovery(current_password)
+            .rotate_recovery(current_password.as_str())
             .map_err(Self::crypto_error)?;
         self.save(&keyring)?;
         Ok(RecoveryKeyDto {
@@ -119,15 +150,15 @@ impl SecurityVault {
     /// Consuma la chiave di recupero e imposta una nuova password. La chiave
     /// usata viene sostituita: il secondo tentativo con la stessa fallisce.
     pub fn recover(&self, request: &RecoveryUnlockRequest) -> Result<RecoveryKeyDto, ApiError> {
-        let key = RecoveryKey::parse(&request.recovery_key).map_err(Self::recovery_error)?;
-        if request.new_password.len() < PASSWORD_MIN_LENGTH {
-            return Err(ApiError::Invalid(format!(
-                "la nuova password deve avere almeno {PASSWORD_MIN_LENGTH} caratteri"
-            )));
-        }
+        // La chiave di recupero è un segreto quanto la password: viaggia in
+        // copie azzerate e non resta nel modulo dopo il ritorno.
+        let recovery_text = Zeroizing::new(request.recovery_key.clone());
+        let new_password = Zeroizing::new(request.new_password.clone());
+        let key = RecoveryKey::parse(recovery_text.as_str()).map_err(Self::recovery_error)?;
+        crate::password::check(new_password.as_str()).map_err(ApiError::Invalid)?;
         let mut keyring = self.load()?;
         let (_, next) = keyring
-            .recover_with_new_password(&key, &request.new_password)
+            .recover_with_new_password(&key, new_password.as_str())
             .map_err(Self::recovery_error)?;
         self.save(&keyring)?;
         Ok(RecoveryKeyDto {
@@ -151,6 +182,15 @@ mod tests {
             Keyring::create(OLD, "2026-12-03T10:00:00Z", Argon2Params::for_tests()).unwrap();
         std::fs::write(&path, keyring.to_json().unwrap()).unwrap();
         (SecurityVault::new(path), recovery, dir)
+    }
+
+    #[test]
+    fn un_portachiavi_enorme_viene_rifiutato_prima_di_leggerlo() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("keys.json");
+        std::fs::write(&path, vec![b'0'; (MAX_KEYRING_BYTES + 1) as usize]).unwrap();
+        let vault = SecurityVault::new(&path);
+        assert!(matches!(vault.verify_password(OLD), Err(ApiError::Crypto(_))));
     }
 
     #[test]
@@ -193,6 +233,35 @@ mod tests {
             .unwrap();
         assert!(!vault.verify_password(OLD).unwrap());
         assert!(vault.verify_password(NEW).unwrap());
+    }
+
+    #[test]
+    fn il_percorso_di_sicurezza_azzera_i_buffer_sensibili() {
+        let (vault, recovery, _dir) = vault();
+        let before = cifra_crypto::wiped_buffers();
+        vault
+            .change_password(&PasswordChangeRequest {
+                current_password: OLD.into(),
+                new_password: NEW.into(),
+            })
+            .unwrap();
+        assert!(
+            cifra_crypto::wiped_buffers() > before,
+            "il cambio password non azzera i buffer intermedi"
+        );
+
+        let before = cifra_crypto::wiped_buffers();
+        vault
+            .recover(&RecoveryUnlockRequest {
+                recovery_key: recovery.to_human_string(),
+                new_password: "terza-password-2026".into(),
+            })
+            .unwrap();
+        assert!(
+            cifra_crypto::wiped_buffers() > before,
+            "il recupero non azzera i buffer intermedi"
+        );
+        assert!(vault.verify_password("terza-password-2026").unwrap());
     }
 
     #[test]

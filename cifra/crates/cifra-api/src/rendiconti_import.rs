@@ -748,13 +748,95 @@ fn format_date(date: NaiveDate) -> String {
     date.format("%d/%m/%Y").to_string()
 }
 
-fn parse_workbook(content_base64: &str) -> Result<ParsedRendiconti, ApiError> {
-    let bytes = base64_decode(content_base64)?;
-    if bytes.len() > 64 * 1024 * 1024 {
-        return Err(ApiError::Invalid(
-            "foglio di calcolo troppo grande: massimo 64 MiB".into(),
-        ));
+/// Dimensione massima dichiarata dal contenuto decompresso di un `.xlsx`:
+/// 256 MiB. Un foglio di calcolo reale sta molto sotto; un archivio che
+/// dichiara di più è una bomba di decompressione.
+const MAX_ZIP_UNCOMPRESSED_BYTES: u64 = 256 * 1024 * 1024;
+
+/// Controlla il catalogo ZIP **prima** di passare il file al lettore di fogli,
+/// così una bomba di decompressione viene rifiutata senza espandere nulla.
+///
+/// Se il catalogo non è leggibile si lascia decidere al lettore: questo
+/// controllo serve a fermare un contenuto dichiarato enorme, non a validare
+/// l'archivio.
+fn check_zip_bomb(bytes: &[u8]) -> Result<(), ApiError> {
+    const EOCD_SIG: u32 = 0x0605_4b50;
+    const ENTRY_SIG: u32 = 0x0201_4b50;
+    let read_u32 = |at: usize| -> Option<u32> {
+        bytes
+            .get(at..at + 4)
+            .map(|slice| u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]))
+    };
+    let read_u16 = |at: usize| -> Option<u16> {
+        bytes
+            .get(at..at + 2)
+            .map(|slice| u16::from_le_bytes([slice[0], slice[1]]))
+    };
+    // L'indice finale (EOCD) sta in fondo, dopo il catalogo centrale.
+    let window = bytes.len().saturating_sub(22 + 65_535);
+    let mut eocd = None;
+    let mut at = bytes.len();
+    while at > window {
+        at -= 1;
+        if read_u32(at) == Some(EOCD_SIG) {
+            eocd = Some(at);
+            break;
+        }
     }
+    let Some(eocd) = eocd else {
+        return Ok(());
+    };
+    let (Some(entries), Some(directory_offset)) = (read_u16(eocd + 10), read_u32(eocd + 16)) else {
+        return Ok(());
+    };
+    let mut cursor = directory_offset as usize;
+    let mut total: u64 = 0;
+    for _ in 0..entries {
+        if read_u32(cursor) != Some(ENTRY_SIG) {
+            return Ok(());
+        }
+        let (Some(compressed), Some(uncompressed)) =
+            (read_u32(cursor + 20), read_u32(cursor + 24))
+        else {
+            return Ok(());
+        };
+        if compressed == u32::MAX || uncompressed == u32::MAX {
+            // Zip64: la dimensione vera è in un campo aggiuntivo. Per un foglio
+            // di calcolo non serve: si rifiuta invece di indovinare.
+            return Err(zip_bomb_error());
+        }
+        total = total.saturating_add(u64::from(uncompressed));
+        if total > MAX_ZIP_UNCOMPRESSED_BYTES {
+            return Err(zip_bomb_error());
+        }
+        let name = read_u16(cursor + 28).unwrap_or(0) as usize;
+        let extra = read_u16(cursor + 30).unwrap_or(0) as usize;
+        let comment = read_u16(cursor + 32).unwrap_or(0) as usize;
+        let Some(next) = cursor.checked_add(46 + name + extra + comment) else {
+            return Ok(());
+        };
+        cursor = next;
+    }
+    Ok(())
+}
+
+fn zip_bomb_error() -> ApiError {
+    ApiError::Invalid(format!(
+        "foglio di calcolo troppo grande una volta decompresso: dichiara più di {} MiB. Salva il foglio senza formattazione e riprova.",
+        MAX_ZIP_UNCOMPRESSED_BYTES / (1024 * 1024)
+    ))
+}
+
+fn parse_workbook(content_base64: &str) -> Result<ParsedRendiconti, ApiError> {
+    super::check_import_encoded(content_base64, "foglio di calcolo")?;
+    let bytes = base64_decode(content_base64)?;
+    if bytes.len() > super::MAX_IMPORT_FILE_BYTES {
+        return Err(ApiError::Invalid(format!(
+            "foglio di calcolo troppo grande: massimo {} MiB",
+            super::MAX_IMPORT_FILE_BYTES / (1024 * 1024)
+        )));
+    }
+    check_zip_bomb(&bytes)?;
     let mut workbook = open_workbook_auto_from_rs(Cursor::new(bytes))
         .map_err(|error| ApiError::Invalid(format!("foglio di calcolo non leggibile: {error}")))?;
     let names = workbook.sheet_names();
@@ -986,8 +1068,44 @@ mod tests {
         assert!(pair_transfers(&rows).is_empty());
     }
 
+    /// Un archivio che dichiara 400 MiB di contenuto decompresso deve essere
+    /// rifiutato prima dell'apertura: è la forma di una bomba di decompressione.
+    #[test]
+    fn un_archivio_che_dichiara_troppo_contenuto_e_rifiutato() {
+        let mut file = Vec::new();
+        file.extend_from_slice(&0x0201_4b50_u32.to_le_bytes());
+        file.extend_from_slice(&[0_u8; 16]);
+        file.extend_from_slice(&100_u32.to_le_bytes()); // compresso
+        file.extend_from_slice(&(400_u32 * 1024 * 1024).to_le_bytes()); // dichiarato
+        file.extend_from_slice(&[0_u8; 18]); // nome, extra, commento
+        let directory_size = file.len() as u32;
+        file.extend_from_slice(&0x0605_4b50_u32.to_le_bytes());
+        file.extend_from_slice(&[0_u8; 6]);
+        file.extend_from_slice(&1_u16.to_le_bytes());
+        file.extend_from_slice(&1_u16.to_le_bytes());
+        file.extend_from_slice(&directory_size.to_le_bytes());
+        file.extend_from_slice(&0_u32.to_le_bytes());
+        file.extend_from_slice(&0_u16.to_le_bytes());
+        let error = super::check_zip_bomb(&file).unwrap_err();
+        assert!(error.to_string().contains("decompresso"), "{error}");
+    }
+
+    /// Un archivio senza indice non fa scattare il controllo: decide il lettore
+    /// di fogli, che restituisce comunque un errore leggibile.
+    #[test]
+    fn un_file_senza_indice_zip_non_viene_bocciato_dal_controllo() {
+        assert!(super::check_zip_bomb(b"non un archivio zip").is_ok());
+        assert!(super::check_zip_bomb(&[]).is_ok());
+    }
+
     /// Prova sui tre rendiconti reali forniti dall'utente. Il percorso non
     /// vive nel repository e il test è quindi opt-in.
+    ///
+    /// I totali attesi non vengono dal motore: sono la somma delle colonne
+    /// «IMPORTO» del foglio `contabilità`, calcolata a parte con
+    /// `apps/cifra-desktop/scripts/controllo-rendiconti.py` (openpyxl, script
+    /// indipendente). Se i due numeri divergono, l'import ha perso o spostato
+    /// righe.
     #[test]
     #[ignore = "richiede CIFRA_RENDICONTI_DIR"]
     fn imports_external_workbooks_end_to_end() {
@@ -999,11 +1117,20 @@ mod tests {
             Currency::EUR,
         );
         let mut expected = 0;
-        for file in [
+        // (anno, entrate, uscite, netto) in centesimi, dal foglio di calcolo.
+        let checks: [(i32, i64, i64, i64); 3] = [
+            (2024, 1_501_272, 1_454_879, 46_393),
+            (2025, 432_577, 401_552, 31_025),
+            (2026, 423_297, 482_673, -59_376),
+        ];
+        for (file, (year, income, expenses, net)) in [
             "gestione denaro 2024.xlsx",
             "gestione denaro 2025.xlsx",
             "gestione denaro 2026.xlsx",
-        ] {
+        ]
+        .into_iter()
+        .zip(checks)
+        {
             let bytes = std::fs::read(format!("{dir}/{file}")).unwrap();
             let content = super::super::base64_encode(&bytes);
             let preview = api.preview_rendiconti_import(file, &content).unwrap();
@@ -1017,6 +1144,27 @@ mod tests {
                     .unwrap()
                     .new_count
                     == 0
+            );
+            let start = NaiveDate::from_ymd_opt(year, 1, 1).unwrap();
+            let end = NaiveDate::from_ymd_opt(year, 12, 31).unwrap();
+            let statement = api
+                .report(Period::new(start, end).unwrap())
+                .unwrap()
+                .statement;
+            // I giroconti che non trovano la seconda gamba restano movimenti
+            // normali: qui si confronta il reddito esterno, come fa lo script.
+            let external = |rows: &[super::super::CategoryDto]| -> i64 {
+                rows.iter()
+                    .filter(|row| !row.name.eq_ignore_ascii_case("giroconto"))
+                    .map(|row| row.total.minor)
+                    .sum()
+            };
+            assert_eq!(external(&statement.income), income, "entrate {year}");
+            assert_eq!(external(&statement.expenses), expenses, "uscite {year}");
+            assert_eq!(
+                external(&statement.income) - external(&statement.expenses),
+                net,
+                "netto {year}"
             );
         }
         assert_eq!(expected, 1098);

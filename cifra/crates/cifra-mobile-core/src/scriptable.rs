@@ -27,7 +27,9 @@
 use crate::widget;
 use crate::MobileVault;
 use chrono::NaiveDate;
-use cifra_api::Api;
+use cifra_api::{Api, PortfolioRegisterRequest};
+use cifra_domain::{AccountId, SecurityId};
+use cifra_store::EntryFilter;
 use serde::Serialize;
 use std::collections::VecDeque;
 use std::io::{Read, Write};
@@ -161,12 +163,25 @@ pub fn save_port(api: &Api, port: u16) -> Result<(), String> {
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct ExposureAccount {
     pub name: String,
+    pub balance_minor: i64,
     pub balance_text: String,
+    /// Numero di scritture che toccano il conto.
+    pub transaction_count: u64,
+    /// Vero se il conto è tra i preferiti per i widget.
+    pub selected: bool,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct ExposureHolding {
     pub name: String,
+    /// Simbolo Yahoo Finance, se lo strumento ne ha uno.
+    pub ticker: Option<String>,
+    /// Quantità posseduta, decimale grezzo del motore.
+    pub quantity: String,
+    /// Prezzo usato dall'archivio, decimale grezzo.
+    pub price: String,
+    pub currency: String,
+    pub value_minor: i64,
     pub value_text: String,
     /// Peso sul totale, da 0 a 1.
     pub weight: String,
@@ -184,6 +199,8 @@ pub struct Liquidity {
     pub total_text: String,
     /// `null` ai livelli che non espongono i singoli conti.
     pub accounts: Option<Vec<ExposureAccount>>,
+    /// Nomi dei conti preferiti, nell'ordine scelto. `null` se i conti non escono.
+    pub preferred: Option<Vec<String>>,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -210,31 +227,107 @@ pub struct Payload {
 }
 
 /// Riduce lo snapshot del widget a ciò che il livello permette.
-pub fn payload(snapshot: &widget::WidgetSnapshot, value: Level) -> Payload {
+///
+/// L'elenco conti resta completo (con numero di transazioni e conto preferito)
+/// ai livelli che espongono i saldi; totale liquidità e preferiti sono sempre
+/// calcolati su tutti i conti, non solo su quelli mostrati.
+pub fn payload(
+    api: &Api,
+    snapshot: &widget::WidgetSnapshot,
+    value: Level,
+) -> Result<Payload, String> {
+    let all_accounts = if value.exposes_accounts() {
+        widget::accounts(api)?
+    } else {
+        Vec::new()
+    };
     let accounts = if value.exposes_accounts() {
+        let mut rows: Vec<ExposureAccount> = all_accounts
+            .iter()
+            .map(|account| {
+                let transaction_count = uuid::Uuid::parse_str(&account.id)
+                    .ok()
+                    .and_then(|uuid| {
+                        api.store()
+                            .count_entries(&EntryFilter {
+                                account_id: Some(AccountId::from_uuid(uuid)),
+                                ..EntryFilter::default()
+                            })
+                            .ok()
+                    })
+                    .unwrap_or(0);
+                ExposureAccount {
+                    name: account.name.clone(),
+                    balance_minor: account.balance_minor,
+                    balance_text: account.balance_text.clone(),
+                    transaction_count,
+                    selected: snapshot.selected.iter().any(|id| id == &account.id),
+                }
+            })
+            .collect();
+        // I più capienti per primi: è il ripiego dei widget senza scelta.
+        rows.sort_by(|a, b| {
+            b.balance_minor
+                .cmp(&a.balance_minor)
+                .then_with(|| a.name.cmp(&b.name))
+        });
+        Some(rows)
+    } else {
+        None
+    };
+    let preferred = if value.exposes_accounts() {
         Some(
             snapshot
-                .accounts
+                .selected
                 .iter()
-                .map(|account| ExposureAccount {
-                    name: account.name.clone(),
-                    balance_text: account.balance_text.clone(),
+                .filter_map(|id| {
+                    all_accounts
+                        .iter()
+                        .find(|account| &account.id == id)
+                        .map(|account| account.name.clone())
                 })
                 .collect(),
         )
     } else {
         None
     };
+
     let holdings = if value.exposes_holdings() {
+        let report = api
+            .portfolio_register(&PortfolioRegisterRequest {
+                as_of: snapshot.as_of.clone(),
+                account_id: None,
+                kind: None,
+                currency: None,
+            })
+            .map_err(|error| error.to_string())?;
         Some(
-            snapshot
-                .portfolio
-                .holdings
+            report
+                .lines
                 .iter()
-                .map(|holding| ExposureHolding {
-                    name: holding.name.clone(),
-                    value_text: widget::money_text(holding.value_minor),
-                    weight: holding.weight.clone(),
+                .take(6)
+                .map(|line| {
+                    let ticker = uuid::Uuid::parse_str(&line.security_id)
+                        .ok()
+                        .and_then(|uuid| {
+                            api.store()
+                                .security(SecurityId::from_uuid(uuid))
+                                .ok()
+                                .flatten()
+                        })
+                        .and_then(|security| security.ticker)
+                        .map(|text| text.trim().to_uppercase())
+                        .filter(|text| !text.is_empty());
+                    ExposureHolding {
+                        name: line.name.clone(),
+                        ticker,
+                        quantity: line.quantity.clone(),
+                        price: line.price.clone(),
+                        currency: line.currency.clone(),
+                        value_minor: line.market_value.minor,
+                        value_text: widget::money_text(line.market_value.minor),
+                        weight: line.weight.clone(),
+                    }
                 })
                 .collect(),
         )
@@ -256,7 +349,7 @@ pub fn payload(snapshot: &widget::WidgetSnapshot, value: Level) -> Payload {
     } else {
         None
     };
-    Payload {
+    Ok(Payload {
         version: PAYLOAD_VERSION,
         level: value.as_str(),
         generated_at: chrono::Utc::now().to_rfc3339(),
@@ -266,6 +359,7 @@ pub fn payload(snapshot: &widget::WidgetSnapshot, value: Level) -> Payload {
             total_minor: snapshot.liquidity_total_minor,
             total_text: snapshot.liquidity_total_text.clone(),
             accounts,
+            preferred,
         },
         portfolio: Portfolio {
             value_minor: snapshot.portfolio.value_minor,
@@ -277,7 +371,7 @@ pub fn payload(snapshot: &widget::WidgetSnapshot, value: Level) -> Payload {
             series,
             empty: snapshot.portfolio.empty,
         },
-    }
+    })
 }
 
 /* ---------- server ---------- */
@@ -424,7 +518,9 @@ fn read_request(stream: &mut TcpStream) -> Result<Request, String> {
     let mut raw = Vec::with_capacity(1024);
     let mut buffer = [0u8; 512];
     loop {
-        let read = stream.read(&mut buffer).map_err(|error| error.to_string())?;
+        let read = stream
+            .read(&mut buffer)
+            .map_err(|error| error.to_string())?;
         if read == 0 {
             break;
         }
@@ -505,7 +601,7 @@ fn handle(
         );
     }
 
-    let (level, snapshot) = {
+    let (level, document) = {
         let slot = vault.lock().map_err(|_| "stato bloccato")?;
         let Some(vault) = slot.as_ref() else {
             return respond(&mut stream, 403, &error_json("archivio chiuso"), false);
@@ -518,19 +614,27 @@ fn handle(
         if !token_matches(&token, bearer(&request.authorization)) {
             return respond(&mut stream, 401, &error_json("token non valido"), false);
         }
-        let today = today();
-        let snapshot = widget::snapshot(vault.api(), today).map_err(|error| error.to_string())?;
-        (level, snapshot)
+        if request.path == "/scriptable/v1/ping" {
+            (level, None)
+        } else {
+            let today = today();
+            let snapshot = match widget::snapshot(vault.api(), today) {
+                Ok(snapshot) => snapshot,
+                Err(error) => return respond(&mut stream, 500, &error_json(&error), true),
+            };
+            match payload(vault.api(), &snapshot, level) {
+                Ok(document) => (level, Some(document)),
+                Err(error) => return respond(&mut stream, 500, &error_json(&error), true),
+            }
+        }
     };
 
-    let body = if request.path == "/scriptable/v1/ping" {
-        format!(
+    let body = match document {
+        None => format!(
             "{{\"ok\":true,\"version\":{PAYLOAD_VERSION},\"level\":\"{}\"}}",
             level.as_str()
-        )
-    } else {
-        let payload = payload(&snapshot, level);
-        serde_json::to_string(&payload).map_err(|error| error.to_string())?
+        ),
+        Some(document) => serde_json::to_string(&document).map_err(|error| error.to_string())?,
     };
     stats.record();
     respond(&mut stream, 200, &body, true)
@@ -553,6 +657,7 @@ fn respond(stream: &mut TcpStream, status: u16, body: &str, json: bool) -> Resul
         404 => "Not Found",
         405 => "Method Not Allowed",
         429 => "Too Many Requests",
+        500 => "Internal Server Error",
         _ => "Error",
     };
     let content_type = if json {
@@ -593,17 +698,25 @@ mod tests {
         let as_of = NaiveDate::from_ymd_opt(2026, 3, 1).unwrap();
         let snapshot = widget::snapshot(vault.api(), as_of).unwrap();
 
-        let totals = payload(&snapshot, Level::Totals);
+        let totals = payload(vault.api(), &snapshot, Level::Totals).unwrap();
         assert_eq!(totals.liquidity.total_minor, 1_300_000);
         assert!(totals.liquidity.accounts.is_none());
+        assert!(totals.liquidity.preferred.is_none());
         assert!(totals.portfolio.holdings.is_none());
         assert!(totals.portfolio.series.is_none());
 
-        let balances = payload(&snapshot, Level::Balances);
-        assert_eq!(balances.liquidity.accounts.as_ref().unwrap().len(), 2);
+        let balances = payload(vault.api(), &snapshot, Level::Balances).unwrap();
+        let accounts = balances.liquidity.accounts.as_ref().unwrap();
+        // Due conti creati più «Contanti», il conto predefinito dell'archivio.
+        assert_eq!(accounts.len(), 3);
+        assert!(accounts
+            .iter()
+            .filter(|account| account.name != "Contanti")
+            .all(|account| account.transaction_count >= 1));
+        assert!(balances.liquidity.preferred.is_some());
         assert!(balances.portfolio.holdings.is_none());
 
-        let full = payload(&snapshot, Level::Full);
+        let full = payload(vault.api(), &snapshot, Level::Full).unwrap();
         assert!(full.portfolio.holdings.is_some());
         assert!(full.portfolio.series.is_some());
 
@@ -611,6 +724,118 @@ mod tests {
         let json = serde_json::to_string(&full).unwrap();
         assert!(!json.contains("id\""));
         assert!(!json.contains("cost_minor"));
+    }
+
+    #[test]
+    fn il_payload_espone_ticker_quantita_conti_e_preferiti() {
+        let (_dir, mut vault) = new_vault();
+        let as_of = NaiveDate::from_ymd_opt(2026, 3, 1).unwrap();
+        let accounts = widget::accounts(vault.api()).unwrap();
+        let main = accounts
+            .iter()
+            .find(|account| account.name == "Conto principale")
+            .unwrap()
+            .id
+            .clone();
+        let category = vault.store().categories().unwrap()[0].id.to_string();
+        crate::ledger::add_transaction(
+            vault.store_mut(),
+            &crate::ledger::TransactionInput {
+                date: as_of.to_string(),
+                amount_minor: 1_500,
+                account_id: main.clone(),
+                category_id: Some(category),
+                merchant: Some("Spesa".to_string()),
+                memo: None,
+                kind: "expense".to_string(),
+                transfer_account_id: None,
+            },
+        )
+        .unwrap();
+
+        // Una posizione con ticker e quantità, come la crea il registro.
+        let cash = main.clone();
+        let security = crate::investments::security_add(
+            vault.api_mut(),
+            "ETF test",
+            "etf",
+            "EUR",
+            Some("tst"),
+            None,
+            Some("Azioni"),
+        )
+        .unwrap();
+        let holding = crate::investments::security_account_add(vault.api_mut(), "Titoli").unwrap();
+        crate::investments::operation_add(
+            vault.api_mut(),
+            &cifra_api::SecurityOperationInput {
+                kind: cifra_api::SecurityOperationKind::Buy,
+                date: "2026-02-10".into(),
+                security_id: Some(security),
+                destination_security_id: None,
+                account_id: holding,
+                cash_account_id: Some(cash),
+                destination_account_id: None,
+                quantity: Some("5".into()),
+                destination_quantity: None,
+                unit_price: Some("100".into()),
+                fees_minor: Some(0),
+                amount_minor: None,
+                category_id: None,
+                method: None,
+                ratio: None,
+                memo: "test".into(),
+            },
+        )
+        .unwrap();
+
+        let saving = accounts
+            .iter()
+            .find(|account| account.name == "Conto risparmio")
+            .unwrap()
+            .id
+            .clone();
+        widget::selection_set(vault.api(), &[saving]).unwrap();
+        let snapshot = widget::snapshot(vault.api(), as_of).unwrap();
+        let full = payload(vault.api(), &snapshot, Level::Full).unwrap();
+
+        let rows = full.liquidity.accounts.as_ref().unwrap();
+        // Tutti i conti (incluso «Contanti»), non solo i preferiti.
+        assert_eq!(rows.len(), 3);
+        assert!(rows.iter().any(|row| row.name == "Contanti"));
+        let selected: Vec<&str> = rows
+            .iter()
+            .filter(|row| row.selected)
+            .map(|row| row.name.as_str())
+            .collect();
+        assert_eq!(selected, vec!["Conto risparmio"]);
+        assert_eq!(
+            full.liquidity.preferred,
+            Some(vec!["Conto risparmio".to_string()])
+        );
+        let main_row = rows
+            .iter()
+            .find(|row| row.name == "Conto principale")
+            .unwrap();
+        assert!(main_row.transaction_count >= 2);
+        assert_eq!(full.liquidity.total_minor, snapshot.liquidity_total_minor);
+
+        let holdings = full.portfolio.holdings.as_ref().unwrap();
+        assert_eq!(holdings.len(), 1);
+        assert_eq!(holdings[0].name, "ETF test");
+        assert_eq!(holdings[0].ticker.as_deref(), Some("TST"));
+        assert_eq!(holdings[0].quantity, "5");
+        assert_eq!(holdings[0].price, "100");
+        assert_eq!(holdings[0].currency, "EUR");
+
+        // Serve da JSON reale per provare gli script Scriptable.
+        let json = serde_json::to_string(&full).unwrap();
+        assert!(json.contains("\"ticker\":\"TST\""));
+        assert!(json.contains("\"quantity\":\"5\""));
+        assert!(json.contains("\"preferred\":[\"Conto risparmio\"]"));
+        assert!(json.contains("\"transaction_count\":"));
+        assert!(!json.contains("security_id"));
+        println!("SCRIPTABLE_JSON={json}");
     }
 
     #[test]
@@ -678,11 +903,7 @@ mod tests {
             .nth(1)
             .and_then(|value| value.parse().ok())
             .unwrap_or(0);
-        let body = raw
-            .split("\r\n\r\n")
-            .nth(1)
-            .unwrap_or_default()
-            .to_string();
+        let body = raw.split("\r\n\r\n").nth(1).unwrap_or_default().to_string();
         Ok((status, body))
     }
 
@@ -718,10 +939,7 @@ mod tests {
             let mut slot = shared.lock().unwrap();
             set_level(slot.as_mut().unwrap().api(), Level::Off).unwrap();
         }
-        assert_eq!(
-            call(port, "/scriptable/v1/snapshot", Some(&token)).0,
-            403
-        );
+        assert_eq!(call(port, "/scriptable/v1/snapshot", Some(&token)).0, 403);
         assert_eq!(server.stats().requests(), 2);
     }
 

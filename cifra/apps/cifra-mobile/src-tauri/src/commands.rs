@@ -10,18 +10,6 @@ use cifra_mobile_core::analytics::{
     self, BondLadderInput, BondLadderResult, FireInput, FireResult, MonteCarloInput,
     MonteCarloResult, MortgageInput, MortgageResult,
 };
-use cifra_mobile_core::planning::{
-    self, DecumulationInput, DecumulationResult, DisposalInput, DisposalResult, GrowthInput,
-    GrowthResult, LifeLineInput, LifeLineResult, PensionInput, PensionResult, ScenarioInput,
-    ScenarioResult, TaxInput, TaxResult,
-};
-use cifra_mobile_core::portfolio::{
-    self, BacktestInput, BacktestResult, CoverageInput, CoverageResult, CreditsInput,
-    CreditsResult, CurrencyInputDto, CurrencyResult, DebtInputDto, DebtResult, DtiInput,
-    DtiResult, MifidInput, MifidResult, PayoffInput, PayoffResultDto, PortfolioInput,
-    PortfolioResult, PropertyInput, PropertyResult, RentBuyInput, RentBuyResult, ReturnsInput,
-    ReturnsResult, SalaryInput, SalaryResult, VehicleInput, VehicleResult,
-};
 use cifra_mobile_core::investments::{
     self, AllocationReportDto, AnnualTaxDto, LotsRegisterDto, PerformanceReportDto,
     PortfolioRegisterDto, RealizedDto, RebalanceDto, SecurityOperationInput, SecurityOperationsDto,
@@ -31,6 +19,18 @@ use cifra_mobile_core::ledger::{
     self, AccountView, BudgetView, CategoryView, MonthView, SummaryView, TransactionInput,
     TransactionView, TrendPoint,
 };
+use cifra_mobile_core::planning::{
+    self, DecumulationInput, DecumulationResult, DisposalInput, DisposalResult, GrowthInput,
+    GrowthResult, LifeLineInput, LifeLineResult, PensionInput, PensionResult, ScenarioInput,
+    ScenarioResult, TaxInput, TaxResult,
+};
+use cifra_mobile_core::portfolio::{
+    self, BacktestInput, BacktestResult, CoverageInput, CoverageResult, CreditsInput,
+    CreditsResult, CurrencyInputDto, CurrencyResult, DebtInputDto, DebtResult, DtiInput, DtiResult,
+    MifidInput, MifidResult, PayoffInput, PayoffResultDto, PortfolioInput, PortfolioResult,
+    PropertyInput, PropertyResult, RentBuyInput, RentBuyResult, ReturnsInput, ReturnsResult,
+    SalaryInput, SalaryResult, VehicleInput, VehicleResult,
+};
 use cifra_mobile_core::quotes;
 use cifra_mobile_core::scriptable::{self, ScriptableServer};
 use cifra_mobile_core::transfer::{self, PairingServer};
@@ -39,7 +39,7 @@ use cifra_mobile_core::{CaptureEvent, CaptureSource, EventState, MobileVault};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use tauri::State;
+use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Stato dell'app: percorsi e vault aperto (o `None` se chiuso).
 pub struct AppState {
@@ -69,11 +69,11 @@ impl AppState {
         }
     }
 
-    fn vault_file(&self) -> PathBuf {
+    pub fn vault_file(&self) -> PathBuf {
         self.base.join("cifra.cifra")
     }
 
-    fn keys_file(&self) -> PathBuf {
+    pub fn keys_file(&self) -> PathBuf {
         let mut name = self.vault_file().into_os_string();
         name.push(".keys");
         PathBuf::from(name)
@@ -81,7 +81,7 @@ impl AppState {
 }
 
 fn with_vault<T>(
-    state: &State<'_, AppState>,
+    state: &AppState,
     read: impl FnOnce(&MobileVault) -> Result<T, String>,
 ) -> Result<T, String> {
     let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
@@ -90,7 +90,7 @@ fn with_vault<T>(
 }
 
 fn with_vault_mut<T>(
-    state: &State<'_, AppState>,
+    state: &AppState,
     write: impl FnOnce(&mut MobileVault) -> Result<T, String>,
 ) -> Result<T, String> {
     let mut slot = state.vault.lock().map_err(|_| "stato bloccato")?;
@@ -105,7 +105,7 @@ fn with_vault_mut<T>(
 
 /// Riscrive lo snapshot dei widget con i dati appena salvati. Non restituisce
 /// errori: un widget vecchio non deve far fallire un movimento.
-fn refresh_widgets(state: &State<'_, AppState>, vault: &MobileVault) {
+fn refresh_widgets(state: &AppState, vault: &MobileVault) {
     let dir = widget::base_dir(&state.base);
     let today = chrono::Local::now().date_naive();
     let _ = widget::write_in(&dir, vault.api(), today);
@@ -475,8 +475,14 @@ pub fn ledger_transactions(
     let from = date(&from)?;
     let to = date(&to)?;
     with_vault(&state, |vault| {
-        ledger::transactions(vault.store(), from, to, search.as_deref(), account_id.as_deref())
-            .map_err(|error| error.to_string())
+        ledger::transactions(
+            vault.store(),
+            from,
+            to,
+            search.as_deref(),
+            account_id.as_deref(),
+        )
+        .map_err(|error| error.to_string())
     })
 }
 
@@ -496,8 +502,7 @@ pub fn ledger_transaction_import(
     inputs: Vec<TransactionInput>,
 ) -> Result<usize, String> {
     with_vault_mut(&state, |vault| {
-        ledger::import_transactions(vault.store_mut(), &inputs)
-            .map_err(|error| error.to_string())
+        ledger::import_transactions(vault.store_mut(), &inputs).map_err(|error| error.to_string())
     })
 }
 
@@ -541,7 +546,10 @@ pub fn ledger_trend(state: State<'_, AppState>, months: u32) -> Result<Vec<Trend
 }
 
 #[tauri::command]
-pub fn ledger_budgets(state: State<'_, AppState>, month: String) -> Result<Vec<BudgetView>, String> {
+pub fn ledger_budgets(
+    state: State<'_, AppState>,
+    month: String,
+) -> Result<Vec<BudgetView>, String> {
     with_vault(&state, |vault| {
         ledger::budgets_for_month(vault.store(), &month).map_err(|error| error.to_string())
     })
@@ -724,12 +732,7 @@ pub fn investments_overview(
 ) -> Result<PortfolioRegisterDto, String> {
     let as_of = investments::parse_date(&as_of)?;
     with_vault(&state, |vault| {
-        investments::overview(
-            vault.api(),
-            as_of,
-            account_id.as_deref(),
-            kind.as_deref(),
-        )
+        investments::overview(vault.api(), as_of, account_id.as_deref(), kind.as_deref())
     })
 }
 
@@ -744,7 +747,13 @@ pub fn investments_operations(
     let from = investments::parse_date(&from)?;
     let to = investments::parse_date(&to)?;
     with_vault(&state, |vault| {
-        investments::operations(vault.api(), from, to, kind.as_deref(), security_id.as_deref())
+        investments::operations(
+            vault.api(),
+            from,
+            to,
+            kind.as_deref(),
+            security_id.as_deref(),
+        )
     })
 }
 
@@ -939,16 +948,14 @@ pub struct ScriptableView {
 
 /// Avvia, ferma o lascia com'è il server Scriptable secondo il consenso
 /// salvato. Il server ascolta solo su 127.0.0.1: resta sul telefono.
-fn ensure_scriptable(state: &State<'_, AppState>) -> Result<(), String> {
+fn ensure_scriptable(state: &AppState) -> Result<(), String> {
     let (level, preferred) = {
         let mut slot = state.vault.lock().map_err(|_| "stato bloccato")?;
         match slot.as_mut() {
             None => (scriptable::Level::Off, scriptable::DEFAULT_PORT),
             Some(vault) => {
                 let level = scriptable::level(vault.api());
-                if level != scriptable::Level::Off
-                    && scriptable::token(vault.api()).is_empty()
-                {
+                if level != scriptable::Level::Off && scriptable::token(vault.api()).is_empty() {
                     // Archivio vecchio o primo avvio: il token nasce qui.
                     scriptable::ensure_token(vault.api())?;
                     vault.save().map_err(|error| error.to_string())?;
@@ -981,7 +988,7 @@ fn ensure_scriptable(state: &State<'_, AppState>) -> Result<(), String> {
     Ok(())
 }
 
-fn scriptable_view(state: &State<'_, AppState>) -> Result<ScriptableView, String> {
+fn scriptable_view(state: &AppState) -> Result<ScriptableView, String> {
     let (level, token) = with_vault(state, |vault| {
         Ok((
             scriptable::level(vault.api()),
@@ -1064,7 +1071,9 @@ pub fn quotes_consent_set(
     as_of: String,
 ) -> Result<bool, String> {
     let date = investments::parse_date(&as_of)?;
-    with_vault(&state, |vault| quotes::set_consent(vault.api(), allowed, date))
+    with_vault(&state, |vault| {
+        quotes::set_consent(vault.api(), allowed, date)
+    })
 }
 
 /// Scarica i prezzi (solo con consenso) e riscrive lo snapshot dei widget.
@@ -1098,7 +1107,24 @@ pub struct TransferImportView {
     pub sha256: String,
     pub size_bytes: usize,
     pub accounts: usize,
+    pub documents: usize,
     pub restored: bool,
+}
+
+#[derive(Clone, Serialize)]
+struct SyncProgress {
+    percent: u8,
+    label: String,
+}
+
+fn emit_sync_progress(app: &AppHandle, percent: u8, label: &str) {
+    let _ = app.emit(
+        "sync-progress",
+        SyncProgress {
+            percent,
+            label: label.to_string(),
+        },
+    );
 }
 
 #[derive(Debug, Serialize)]
@@ -1127,6 +1153,129 @@ pub struct SyncStatusView {
     pub error: Option<String>,
 }
 
+#[derive(Debug, Serialize)]
+pub struct VaultDocumentView {
+    pub id: String,
+    pub title: String,
+    pub kind: String,
+    pub kind_label: String,
+    pub note: String,
+    pub file_name: String,
+    pub mime: String,
+    pub size_bytes: u64,
+    pub sha256: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct VaultDocumentDownloadView {
+    pub id: String,
+    pub file_name: String,
+    pub mime: String,
+    pub size_bytes: usize,
+    pub sha256: String,
+    pub data_base64: String,
+}
+
+const MAX_DOCUMENT_BYTES: u64 = 64 * 1024 * 1024;
+
+impl AppState {
+    /// Scarica e verifica il bundle dal pairing, tenendolo in memoria fino
+    /// alla conferma esplicita. Non scrive nulla se password o pacchetto non
+    /// sono validi.
+    pub fn prepare_sync_download(
+        &self,
+        host: &str,
+        port: u16,
+        code: Option<&str>,
+        key: Option<&str>,
+        password: &str,
+    ) -> Result<TransferPreparedView, String> {
+        let prepared = transfer::prepare_download(host, port, code, key, password)
+            .map_err(|error| error.to_string())?;
+        stage_import(self, prepared)
+    }
+
+    /// Conferma l'importazione in attesa e sostituisce l'archivio locale.
+    pub fn confirm_pending_import(&self, token: &str) -> Result<TransferImportView, String> {
+        let pending = {
+            let mut slot = self
+                .pending_import
+                .lock()
+                .map_err(|_| "stato bloccato")?;
+            let Some(pending) = slot.take() else {
+                return Err("nessun file in attesa di conferma".into());
+            };
+            if pending.token() != token {
+                *slot = Some(pending);
+                return Err("conferma non valida: ricomincia l'importazione".into());
+            }
+            pending
+        };
+        install_prepared(self, pending)
+    }
+
+    /// Documenti della cassaforte, leggibili solo con l'archivio aperto.
+    pub fn documents(&self) -> Result<Vec<VaultDocumentView>, String> {
+        with_vault(self, |vault| {
+            let rows = vault
+                .store()
+                .vault_documents()
+                .map_err(|error| error.to_string())?;
+            Ok(rows
+                .into_iter()
+                .map(|doc| VaultDocumentView {
+                    id: doc.id.to_string(),
+                    title: doc.title,
+                    kind: doc.kind.key().to_string(),
+                    kind_label: doc.kind.label_it().to_string(),
+                    note: doc.note,
+                    file_name: doc.file_name,
+                    mime: doc.mime,
+                    size_bytes: doc.size_bytes,
+                    sha256: doc.sha256,
+                    created_at: doc.created_at.to_string(),
+                })
+                .collect())
+        })
+    }
+
+    /// Contenuto in chiaro di un documento, con controllo di dimensione e
+    /// impronta rispetto ai metadati della cassaforte.
+    pub fn document_download(&self, id: &str) -> Result<VaultDocumentDownloadView, String> {
+        with_vault(self, |vault| {
+            let doc = vault
+                .store()
+                .vault_documents()
+                .map_err(|error| error.to_string())?
+                .into_iter()
+                .find(|doc| doc.id.to_string() == id)
+                .ok_or_else(|| "documento non trovato".to_string())?;
+            if doc.size_bytes > MAX_DOCUMENT_BYTES {
+                return Err("documento troppo grande per il download sul telefono".into());
+            }
+            let content = vault
+                .store()
+                .vault_content(id)
+                .map_err(|error| error.to_string())?
+                .ok_or_else(|| "contenuto del documento assente".to_string())?;
+            if content.len() as u64 != doc.size_bytes
+                || hex(&cifra_crypto::sha256(&content)) != doc.sha256
+            {
+                return Err("allegato non integro: impronta o dimensione diversa".into());
+            }
+            Ok(VaultDocumentDownloadView {
+                id: doc.id.to_string(),
+                file_name: doc.file_name,
+                mime: doc.mime,
+                size_bytes: content.len(),
+                sha256: doc.sha256,
+                data_base64: transfer::to_base64(&content),
+            })
+        })
+    }
+}
+
 /// Esporta l'archivio intero in un bundle cifrato con la password dello
 /// stesso archivio. Il webview riceve il file in base64 e un'impronta.
 #[tauri::command]
@@ -1150,7 +1299,7 @@ pub fn transfer_export(
 }
 
 fn stage_import(
-    state: &State<'_, AppState>,
+    state: &AppState,
     prepared: transfer::PreparedImport,
 ) -> Result<TransferPreparedView, String> {
     let preview = prepared.preview();
@@ -1175,31 +1324,42 @@ pub fn transfer_prepare(
     password: String,
 ) -> Result<TransferPreparedView, String> {
     let bytes = transfer::from_base64(&data_base64).map_err(|error| error.to_string())?;
-    let prepared = transfer::prepare_import(&bytes, &password).map_err(|error| error.to_string())?;
+    let prepared =
+        transfer::prepare_import(&bytes, &password).map_err(|error| error.to_string())?;
     stage_import(&state, prepared)
 }
 
 /// Scarica dal pairing in rete locale, verifica integrità e cifratura e tiene
 /// il bundle in attesa di conferma. Se la rete o il codice non vanno, non
-/// modifica né l'archivio né i file.
+/// modifica né l'archivio né i file. Gira fuori dal thread dell'interfaccia e
+/// manda aggiornamenti di avanzamento al webview.
 #[tauri::command]
-pub fn sync_prepare(
-    state: State<'_, AppState>,
+pub async fn sync_prepare(
+    app: AppHandle,
     host: String,
     port: u16,
     code: Option<String>,
     key: Option<String>,
     password: String,
 ) -> Result<TransferPreparedView, String> {
-    let prepared = transfer::prepare_download(
-        &host,
-        port,
-        code.as_deref(),
-        key.as_deref(),
-        &password,
-    )
-    .map_err(|error| error.to_string())?;
-    stage_import(&state, prepared)
+    tauri::async_runtime::spawn_blocking(move || {
+        emit_sync_progress(&app, 10, "Connessione al PC…");
+        let bundle = transfer::download_bundle_with_key(
+            &host,
+            port,
+            code.as_deref(),
+            key.as_deref(),
+        )
+        .map_err(|error| error.to_string())?;
+        emit_sync_progress(&app, 55, "Backup scaricato: verifico impronta e password dell'archivio…");
+        let prepared =
+            transfer::prepare_import(&bundle, &password).map_err(|error| error.to_string())?;
+        emit_sync_progress(&app, 85, "Bundle verificato e decifrato: pronto per la conferma.");
+        let state = app.state::<AppState>();
+        stage_import(&state, prepared)
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 /// Annulla un'importazione in attesa: nessun file viene toccato.
@@ -1218,26 +1378,23 @@ pub fn transfer_cancel(state: State<'_, AppState>, token: String) -> Result<(), 
 
 /// Sostituisce l'archivio solo dopo la conferma esplicita dell'utente.
 #[tauri::command]
-pub fn transfer_confirm(
-    state: State<'_, AppState>,
+pub async fn transfer_confirm(
+    app: AppHandle,
     token: String,
 ) -> Result<TransferImportView, String> {
-    let pending = {
-        let mut slot = state.pending_import.lock().map_err(|_| "stato bloccato")?;
-        let Some(pending) = slot.take() else {
-            return Err("nessun file in attesa di conferma".into());
-        };
-        if pending.token() != token {
-            *slot = Some(pending);
-            return Err("conferma non valida: ricomincia l'importazione".into());
-        }
-        pending
-    };
-    install_prepared(&state, pending)
+    tauri::async_runtime::spawn_blocking(move || {
+        emit_sync_progress(&app, 88, "Sostituisco l'archivio sul telefono…");
+        let state = app.state::<AppState>();
+        let result = state.confirm_pending_import(&token)?;
+        emit_sync_progress(&app, 100, "Archivio ripristinato.");
+        Ok(result)
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 fn install_prepared(
-    state: &State<'_, AppState>,
+    state: &AppState,
     prepared: transfer::PreparedImport,
 ) -> Result<TransferImportView, String> {
     let db = state.vault_file();
@@ -1271,6 +1428,11 @@ fn install_prepared(
     let accounts = ledger::accounts(vault.store())
         .map_err(|error| error.to_string())?
         .len();
+    let documents = vault
+        .store()
+        .vault_documents()
+        .map_err(|error| error.to_string())?
+        .len();
     *state.vault.lock().map_err(|_| "stato bloccato")? = Some(vault);
     ensure_scriptable(state)?;
     {
@@ -1283,16 +1445,14 @@ fn install_prepared(
         sha256: preview.sha256,
         size_bytes: preview.size_bytes,
         accounts,
+        documents,
         restored: true,
     })
 }
 
 /// Prepara il bundle e apre il pairing in rete locale per 3 minuti.
 #[tauri::command]
-pub fn sync_start(
-    state: State<'_, AppState>,
-    password: String,
-) -> Result<SyncOfferView, String> {
+pub fn sync_start(state: State<'_, AppState>, password: String) -> Result<SyncOfferView, String> {
     {
         let slot = state.vault.lock().map_err(|_| "stato bloccato")?;
         slot.as_ref().ok_or("vault chiuso")?;
@@ -1326,6 +1486,21 @@ pub fn sync_status(state: State<'_, AppState>) -> Result<SyncStatusView, String>
 pub fn sync_cancel(state: State<'_, AppState>) -> Result<(), String> {
     *state.sync.lock().map_err(|_| "stato bloccato")? = None;
     Ok(())
+}
+
+/// Documenti nella cassaforte dell'archivio aperto.
+#[tauri::command]
+pub fn vault_documents(state: State<'_, AppState>) -> Result<Vec<VaultDocumentView>, String> {
+    state.documents()
+}
+
+/// Scarica un documento della cassaforte: il webview non vede mai la DEK.
+#[tauri::command]
+pub fn vault_document_download(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<VaultDocumentDownloadView, String> {
+    state.document_download(&id)
 }
 
 fn hex(bytes: &[u8]) -> String {

@@ -1563,6 +1563,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         sha256: "4f".repeat(32),
         size_bytes: 512,
         accounts: 1,
+        documents: 1,
         restored: true,
       } as T;
     }
@@ -1601,6 +1602,37 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         db_bytes: 400,
         keys_bytes: 112,
         replaces_existing: true,
+      } as T;
+    }
+
+    case "vault_documents":
+      return [
+        {
+          id: "doc-demo",
+          title: "gestione denaro 2026",
+          kind: "other",
+          kind_label: "Altro",
+          note: "Anteprima",
+          file_name: "gestione denaro 2026.xlsx",
+          mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          size_bytes: 42,
+          sha256: "ab".repeat(32),
+          created_at: "2026-12-15",
+        },
+      ] as T;
+
+    case "vault_document_download": {
+      if (String(arg(args, "id") ?? "") !== "doc-demo") throw new Error("documento non trovato");
+      const bytes = new TextEncoder().encode("foglio demo di sola lettura");
+      let latin = "";
+      for (const byte of bytes) latin += String.fromCharCode(byte);
+      return {
+        id: "doc-demo",
+        file_name: "gestione denaro 2026.xlsx",
+        mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        size_bytes: bytes.length,
+        sha256: "ab".repeat(32),
+        data_base64: btoa(latin),
       } as T;
     }
 

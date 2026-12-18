@@ -17,13 +17,14 @@ use cifra_api::{
     CreateCustomerRequest, CreditsRequest, CurrencyReportRequest, DebtsRequest, DeclarationRequest,
     DecumulationRequest, DeductibleRequest, DemoBundle, DocumentsRequest, EnvelopeDeleteRequest,
     EnvelopeSaveRequest, EnvelopesRequest, EvolutionRequest, ExpensesRequest,
-    FireMonteCarloRequest, FlowEntriesRequest, FlowsRequest, FxRateInputDto, HistoryActionDto,
-    ImportMappingDto, IncomeOverviewRequest, InsightSettingsDto, InsightSilenceRequest,
-    InsightsRequest, InvoicePayDto, LedgerSelectionRequest, LifeEventDeleteRequest,
-    LifeEventSaveRequest, LifeLineRequest, LotsRequest, MifidAdequacyRequest, MifidBankHistoryDto,
-    MifidReportRequest, MonteCarloRequest, MortgageSimulatorRequest, NetworkConsentRequest,
-    NetworkRequest, NewAccountDto, NewInvoiceDto, NewTransaction, PassiveIncomeRequest,
-    PasswordChangeRequest, PayeeMergeRequest, PayeesRequest, PensionRequest, PerformanceRequest,
+    FireMonteCarloRequest, FlowEntriesRequest, FlowsRequest, DtiRequest, FxRateInputDto, GrowthRequest, PayoffRequest, RentBuyRequest, SalaryRequest,
+    HistoryActionDto, ImportMappingDto, IncomeOverviewRequest, InsightSettingsDto,
+    InsightSilenceRequest, InsightsRequest, InvoicePayDto, LedgerSelectionRequest,
+    LifeEventDeleteRequest, LifeEventSaveRequest, LifeLineRequest, LotsRequest,
+    MifidAdequacyRequest, MifidBankHistoryDto, MifidReportRequest, MonteCarloRequest,
+    MortgageSimulatorRequest, NetworkConsentRequest, NetworkRequest, NewAccountDto, NewInvoiceDto,
+    NewTransaction, PassiveIncomeRequest, PassphraseRequest, PasswordChangeRequest,
+    PasswordStrengthRequest, PayeeMergeRequest, PayeesRequest, PensionRequest, PerformanceRequest,
     PolicyDeleteRequest, PolicySaveRequest, PortfolioRegisterRequest, PriceImportRequest,
     PriceInputDto, PrivacyModeRequest, ProfileHistoryRequest, ProfileRequest,
     PropertyAnalysisRequest, PropertyConfigDto, PropertyPortfolioRequest, RealizedRequest,
@@ -38,7 +39,7 @@ use cifra_api::{
     VaultSaveRequest, VehiclesRequest, VerifyPasswordRequest, YahooPriceImportRequest,
     YahooSeriesRequest,
 };
-use cifra_crypto::{Argon2Params, Keyring};
+use cifra_crypto::{wipe_string, Argon2Params, Keyring};
 use cifra_money::Currency;
 use serde::Deserialize;
 use serde_json::json;
@@ -147,6 +148,12 @@ fn today() -> chrono::NaiveDate {
         .unwrap_or_else(|| chrono::Utc::now().date_naive())
 }
 
+/// La preview e2e fissa anche l'ora dell'ultimo sblocco: senza, ogni avvio del
+/// server cambiava la riga "Ultimo sblocco" e gli scatti visivi non tornavano.
+fn unlock_stamp() -> String {
+    format!("{}T09:41:00Z", today())
+}
+
 /// La matrice visiva e2e usa un secondo server con archivio proprio, così le
 /// schermate non vedono le scritture del resto della suite.
 fn dev_port() -> u16 {
@@ -185,7 +192,8 @@ fn open_api() -> Result<Api, String> {
             Api::open(&vault_path, dek, Currency::EUR).map_err(|error| error.to_string())?;
         api.set_yahoo_cache_dir(dir.join("yahoo-cache"));
         // Come il guscio: aprire l'archivio registra l'ora dell'ultimo sblocco.
-        api.note_unlock().map_err(|error| error.to_string())?;
+        api.note_unlock_at(&unlock_stamp())
+            .map_err(|error| error.to_string())?;
         Ok(api)
     } else {
         if vault_path.exists() {
@@ -211,7 +219,8 @@ fn open_api() -> Result<Api, String> {
         )
         .map_err(|error| error.to_string())?;
         api.set_yahoo_cache_dir(dir.join("yahoo-cache"));
-        api.note_unlock().map_err(|error| error.to_string())?;
+        api.note_unlock_at(&unlock_stamp())
+            .map_err(|error| error.to_string())?;
         Ok(api)
     }
 }
@@ -1484,6 +1493,22 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 Err(error) => respond_error(&mut stream, error),
             }
         }
+        ("GET", "/api/data/state") => {
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.data_state() {
+                Ok(state) => respond_json(&mut stream, 200, &state),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
         ("POST", "/api/security/privacy") => {
             let request: PrivacyModeRequest = match serde_json::from_slice(&body) {
                 Ok(request) => request,
@@ -1555,7 +1580,7 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
             }
         }
         ("POST", "/api/security/password") => {
-            let request: PasswordChangeRequest = match serde_json::from_slice(&body) {
+            let mut request: PasswordChangeRequest = match serde_json::from_slice(&body) {
                 Ok(request) => request,
                 Err(error) => {
                     return respond(
@@ -1569,7 +1594,10 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 }
             };
             let vault = SecurityVault::new(dev_dir().join("keys.json"));
-            if let Err(error) = vault.change_password(&request) {
+            let outcome = vault.change_password(&request);
+            wipe_string(&mut request.current_password);
+            wipe_string(&mut request.new_password);
+            if let Err(error) = outcome {
                 return respond_error(&mut stream, error);
             }
             let guard = match api.lock() {
@@ -1588,7 +1616,7 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
             }
         }
         ("POST", "/api/security/recovery/rotate") => {
-            let request: CurrentPasswordRequest = match serde_json::from_slice(&body) {
+            let mut request: CurrentPasswordRequest = match serde_json::from_slice(&body) {
                 Ok(request) => request,
                 Err(error) => {
                     return respond(
@@ -1602,13 +1630,15 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 }
             };
             let vault = SecurityVault::new(dev_dir().join("keys.json"));
-            match vault.rotate_recovery(&request.current_password) {
+            let outcome = vault.rotate_recovery(&request.current_password);
+            wipe_string(&mut request.current_password);
+            match outcome {
                 Ok(key) => respond_json(&mut stream, 200, &key),
                 Err(error) => respond_error(&mut stream, error),
             }
         }
         ("POST", "/api/security/recover") => {
-            let request: RecoveryUnlockRequest = match serde_json::from_slice(&body) {
+            let mut request: RecoveryUnlockRequest = match serde_json::from_slice(&body) {
                 Ok(request) => request,
                 Err(error) => {
                     return respond(
@@ -1622,13 +1652,51 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 }
             };
             let vault = SecurityVault::new(dev_dir().join("keys.json"));
-            match vault.recover(&request) {
+            let outcome = vault.recover(&request);
+            wipe_string(&mut request.recovery_key);
+            wipe_string(&mut request.new_password);
+            match outcome {
                 Ok(key) => respond_json(&mut stream, 200, &key),
                 Err(error) => respond_error(&mut stream, error),
             }
         }
+        ("POST", "/api/security/strength") => {
+            let request: PasswordStrengthRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            respond_json(&mut stream, 200, &cifra_api::password_strength(&request))
+        }
+        ("POST", "/api/security/passphrase") => {
+            let request: PassphraseRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            match cifra_api::passphrase_generate(&request) {
+                Ok(phrase) => respond_json(&mut stream, 200, &phrase),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
         ("POST", "/api/security/verify") => {
-            let request: VerifyPasswordRequest = match serde_json::from_slice(&body) {
+            let mut request: VerifyPasswordRequest = match serde_json::from_slice(&body) {
                 Ok(request) => request,
                 Err(error) => {
                     return respond(
@@ -1642,7 +1710,9 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 }
             };
             let vault = SecurityVault::new(dev_dir().join("keys.json"));
-            match vault.verify_password(&request.password) {
+            let outcome = vault.verify_password(&request.password);
+            wipe_string(&mut request.password);
+            match outcome {
                 Ok(true) => respond_json(&mut stream, 200, &json!({"ok": true})),
                 Ok(false) => respond_error(
                     &mut stream,
@@ -2998,6 +3068,151 @@ fn handle(mut stream: TcpStream, api: Arc<Mutex<Api>>) -> std::io::Result<()> {
                 }
             };
             match guard.deductible_clear(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/plan/growth") => {
+            let request: GrowthRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.growth(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/plan/salary") => {
+            let request: SalaryRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.salary(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/plan/dti") => {
+            let request: DtiRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.dti(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/plan/rentbuy") => {
+            let request: RentBuyRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.rentbuy(&request) {
+                Ok(report) => respond_json(&mut stream, 200, &report),
+                Err(error) => respond_error(&mut stream, error),
+            }
+        }
+        ("POST", "/api/plan/payoff") => {
+            let request: PayoffRequest = match serde_json::from_slice(&body) {
+                Ok(request) => request,
+                Err(error) => {
+                    return respond(
+                        &mut stream,
+                        400,
+                        error_body(
+                            "malformed_request",
+                            format!("richiesta non valida: {error}"),
+                        ),
+                    )
+                }
+            };
+            let guard = match api.lock() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return respond(
+                        &mut stream,
+                        500,
+                        error_body("state_corrupt", "stato corrotto"),
+                    )
+                }
+            };
+            match guard.payoff(&request) {
                 Ok(report) => respond_json(&mut stream, 200, &report),
                 Err(error) => respond_error(&mut stream, error),
             }

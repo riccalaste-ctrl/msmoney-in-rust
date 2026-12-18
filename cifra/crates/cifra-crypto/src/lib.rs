@@ -38,6 +38,10 @@ pub const SALT_LEN: usize = 16;
 pub enum CryptoError {
     #[error("parametri Argon2id non validi")]
     InvalidParams,
+    #[error("parametri Argon2id fuori dai limiti dichiarati: rifiutati prima della derivazione")]
+    ParamsOutOfLimits,
+    #[error("portachiavi non riconosciuto: magic assente o errato")]
+    NotAKeyring,
     #[error("password o chiave di recupero errata")]
     WrongCredentials,
     #[error("dati cifrati corrotti o manomessi")]
@@ -81,6 +85,25 @@ impl Default for Argon2Params {
     }
 }
 
+/// Limiti accettati sui parametri Argon2id **letti da un file** (`keys.json`,
+/// `.cifrabak`, pacchetto di trasferimento).
+///
+/// Senza limiti superiori un file manomesso può chiedere gigabyte di memoria o
+/// milioni di passate: la derivazione blocca l'app o la fa terminare per memoria
+/// esaurita. Questi valori coprono con margine i parametri di prodotto
+/// (98 MiB, 3 passate) e i parametri dei test (8 MiB, 1 passata).
+pub const ARGON2_MEMORY_MIN_KIB: u32 = 8;
+/// 256 MiB. Il prodotto usa 96 MiB: il doppio e mezzo basta per un archivio
+/// creato da una build futura più severa, e resta un tetto che un telefono
+/// accetta senza terminare per memoria esaurita.
+pub const ARGON2_MEMORY_MAX_KIB: u32 = 262_144;
+pub const ARGON2_ITERATIONS_MIN: u32 = 1;
+/// 32 passate: con il tetto di memoria il caso peggiore resta di pochi secondi,
+/// non di minuti.
+pub const ARGON2_ITERATIONS_MAX: u32 = 32;
+pub const ARGON2_PARALLELISM_MIN: u32 = 1;
+pub const ARGON2_PARALLELISM_MAX: u32 = 16;
+
 impl Argon2Params {
     /// Parametri ridotti per i test (la sicurezza non è in scala ridotta: è un
     /// test di *meccanismo*, non di resistenza al brute force).
@@ -92,8 +115,15 @@ impl Argon2Params {
         }
     }
 
+    /// Vero se i parametri stanno nei limiti di sicurezza dichiarati.
+    pub fn within_limits(self) -> bool {
+        (ARGON2_MEMORY_MIN_KIB..=ARGON2_MEMORY_MAX_KIB).contains(&self.memory_kib)
+            && (ARGON2_ITERATIONS_MIN..=ARGON2_ITERATIONS_MAX).contains(&self.iterations)
+            && (ARGON2_PARALLELISM_MIN..=ARGON2_PARALLELISM_MAX).contains(&self.parallelism)
+    }
+
     fn to_argon2(self) -> Result<Params, CryptoError> {
-        if self.memory_kib < 8 || self.iterations == 0 || self.parallelism == 0 {
+        if !self.within_limits() {
             return Err(CryptoError::InvalidParams);
         }
         Params::new(
@@ -104,6 +134,82 @@ impl Argon2Params {
         )
         .map_err(|_| CryptoError::InvalidParams)
     }
+}
+
+/// Buffer che contiene dati sensibili: immagine SQLite in chiaro, busta
+/// sigillata, materiale di chiave. Azzera i byte quando esce di scope, così la
+/// memoria non resta leggibile dopo l'uso.
+///
+/// Limite dichiarato: l'azzeramento vale per questo buffer. Copie fatte da
+/// `Vec::clone`, dai log o dal sistema operativo (swap, crash dump) non sono
+/// sotto il nostro controllo.
+pub struct SensitiveBytes(Vec<u8>);
+
+impl SensitiveBytes {
+    pub fn new(bytes: Vec<u8>) -> Self {
+        Self(bytes)
+    }
+
+    pub fn from_slice(bytes: &[u8]) -> Self {
+        Self(bytes.to_vec())
+    }
+
+    pub fn as_slice(&self) -> &[u8] {
+        &self.0
+    }
+
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+impl std::ops::Deref for SensitiveBytes {
+    type Target = [u8];
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl Drop for SensitiveBytes {
+    fn drop(&mut self) {
+        wipe(&mut self.0);
+    }
+}
+
+impl fmt::Debug for SensitiveBytes {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "SensitiveBytes({} byte, redatti)", self.0.len())
+    }
+}
+
+/// Numero di buffer sensibili azzerati da questo processo. Serve ai test e
+/// alle verifiche: non contiene dati e non è un segreto.
+static WIPED_BUFFERS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Quanti buffer sensibili sono stati azzerati finora (dall'avvio del processo).
+pub fn wiped_buffers() -> usize {
+    WIPED_BUFFERS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Azzera i byte di un buffer e lo svuota. La capacità non si riduce, quindi il
+/// blocco di memoria resta dell'allocatore ma non contiene più i dati.
+pub fn wipe(bytes: &mut Vec<u8>) {
+    for byte in bytes.iter_mut() {
+        *byte = 0;
+    }
+    bytes.zeroize();
+    WIPED_BUFFERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Azzera una password o una chiave testuale in un `String` già esistente.
+pub fn wipe_string(text: &mut String) {
+    let mut bytes = std::mem::take(text).into_bytes();
+    wipe(&mut bytes);
 }
 
 /// Chiave segreta a 256 bit, azzerata quando esce di scope.
@@ -232,9 +338,18 @@ pub fn open(key: &SecretKey, aad: &[u8], sealed: &[u8]) -> Result<Vec<u8>, Crypt
 /// la DEK in chiaro.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WrappedKey {
+    /// Versione dell'intestazione che questa busta autentica: 1 = storica
+    /// (sale e parametri fuori dall'AAD), 2 = intestazione dentro l'AAD.
+    #[serde(default = "legacy_wrapped_header")]
+    pub header_version: u8,
     pub salt_hex: String,
     pub params: Argon2Params,
     pub sealed_hex: String,
+}
+
+/// Le buste scritte prima della versione 2 non hanno il campo: valgono 1.
+fn legacy_wrapped_header() -> u8 {
+    KEYRING_VERSION_LEGACY
 }
 
 impl WrappedKey {
@@ -243,15 +358,20 @@ impl WrappedKey {
         dek: &SecretKey,
         salt: [u8; SALT_LEN],
         params: Argon2Params,
+        slot: KeySlot,
     ) -> Result<Self, CryptoError> {
+        // Magic, versione, sale e parametri KDF stanno nell'AAD: cambiarli sul
+        // disco cambia l'AAD e la busta non si apre più.
+        let aad = dek_aad(KEYRING_MAGIC, KEYRING_VERSION, slot, &salt, params);
         Ok(Self {
+            header_version: KEYRING_VERSION,
             salt_hex: to_hex(&salt),
             params,
-            sealed_hex: to_hex(&seal(&kek, b"cifra-dek-v1", dek.expose())?),
+            sealed_hex: to_hex(&seal(&kek, &aad, dek.expose())?),
         })
     }
 
-    /// Avvolge la DEK con una password testuale.
+    /// Avvolge la DEK con una password testuale (busta della password).
     fn wrap_password(
         password: &str,
         dek: &SecretKey,
@@ -259,10 +379,10 @@ impl WrappedKey {
     ) -> Result<Self, CryptoError> {
         let salt = random_bytes::<SALT_LEN>()?;
         let kek = derive_kek(password, &salt, params)?;
-        Self::finish(kek, dek, salt, params)
+        Self::finish(kek, dek, salt, params, KeySlot::Password)
     }
 
-    /// Avvolge la DEK con materiale binario (chiave di recupero).
+    /// Avvolge la DEK con materiale binario (busta della chiave di recupero).
     fn wrap_key(
         material: &SecretKey,
         dek: &SecretKey,
@@ -270,28 +390,66 @@ impl WrappedKey {
     ) -> Result<Self, CryptoError> {
         let salt = random_bytes::<SALT_LEN>()?;
         let kek = derive_kek_bytes(material.expose(), &salt, params)?;
-        Self::finish(kek, dek, salt, params)
+        Self::finish(kek, dek, salt, params, KeySlot::Recovery)
     }
 
+    /// Apre la busta. L'AAD è ricostruito **dai valori letti dal file**: se uno
+    /// di essi è stato cambiato sul disco, l'apertura fallisce. I parametri KDF
+    /// sono validati prima di chiamare Argon2id, così un file ostile non può
+    /// imporre memoria o passate fuori misura.
     fn unwrap_with(
         &self,
+        magic: &str,
+        version: u8,
+        slot: KeySlot,
         derive: impl FnOnce(&[u8], Argon2Params) -> Result<SecretKey, CryptoError>,
     ) -> Result<SecretKey, CryptoError> {
+        if self.header_version == 0 || self.header_version > KEYRING_VERSION {
+            return Err(CryptoError::UnsupportedVersion(self.header_version));
+        }
+        if !self.params.within_limits() {
+            return Err(CryptoError::ParamsOutOfLimits);
+        }
         let salt = fixed_hex::<SALT_LEN>(&self.salt_hex)?;
+        let aad = if self.header_version == KEYRING_VERSION {
+            dek_aad(magic, version, slot, &salt, self.params)
+        } else {
+            DEK_AAD_LEGACY.to_vec()
+        };
         let kek = derive(&salt, self.params)?;
-        let sealed = from_hex(&self.sealed_hex)?;
-        let dek =
-            open(&kek, b"cifra-dek-v1", &sealed).map_err(|_| CryptoError::WrongCredentials)?;
-        let bytes: [u8; KEY_LEN] = dek.try_into().map_err(|_| CryptoError::Corrupt)?;
+        // La busta decifrata e il buffer letto dall'esadecimale contengono la
+        // DEK in chiaro: escono di scope azzerati.
+        let sealed = SensitiveBytes::new(from_hex(&self.sealed_hex)?);
+        let dek = SensitiveBytes::new(
+            open(&kek, &aad, sealed.as_slice()).map_err(|_| CryptoError::WrongCredentials)?,
+        );
+        let bytes: [u8; KEY_LEN] = dek
+            .as_slice()
+            .try_into()
+            .map_err(|_| CryptoError::Corrupt)?;
         Ok(SecretKey(bytes))
     }
 
-    fn unwrap_password(&self, password: &str) -> Result<SecretKey, CryptoError> {
-        self.unwrap_with(|salt, params| derive_kek(password, salt, params))
+    fn unwrap_password(
+        &self,
+        magic: &str,
+        version: u8,
+        password: &str,
+    ) -> Result<SecretKey, CryptoError> {
+        self.unwrap_with(magic, version, KeySlot::Password, |salt, params| {
+            derive_kek(password, salt, params)
+        })
     }
 
-    fn unwrap_material(&self, material: &SecretKey) -> Result<SecretKey, CryptoError> {
-        self.unwrap_with(|salt, params| derive_kek_bytes(material.expose(), salt, params))
+    fn unwrap_material(
+        &self,
+        magic: &str,
+        version: u8,
+        material: &SecretKey,
+    ) -> Result<SecretKey, CryptoError> {
+        self.unwrap_with(magic, version, KeySlot::Recovery, |salt, params| {
+            derive_kek_bytes(material.expose(), salt, params)
+        })
     }
 }
 
@@ -319,7 +477,10 @@ impl RecoveryKey {
         &self.0
     }
 
-    /// Formato: 7 gruppi di 5 caratteri + checksum, es. `XXXXX-XXXXX-…`.
+    /// Formato: 34 byte (32 di chiave + 2 di checksum SHA-256) in Base32
+    /// Crockford, 55 caratteri in 11 gruppi di 5, es. `XXXXX-XXXXX-…`.
+    /// È anche il formato del kit stampabile: si legge a occhio e `parse`
+    /// ignora maiuscole, spazi e trattini.
     pub fn to_human_string(&self) -> String {
         let mut payload = self.0.to_vec();
         let checksum = Sha256::digest(self.0);
@@ -413,14 +574,67 @@ fn base32_decode(text: &str) -> Result<Vec<u8>, CryptoError> {
 /// Portachiavi da salvare in `keys.json` accanto all'archivio cifrato.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Keyring {
+    /// Magic del file: assente nei portachiavi della versione 1.
+    #[serde(default)]
+    pub magic: String,
     pub version: u8,
     pub created_at: String,
     pub password: WrappedKey,
     pub recovery: WrappedKey,
 }
 
-/// Versione corrente del formato del portachiavi.
-pub const KEYRING_VERSION: u8 = 1;
+/// Magic del portachiavi: entra nell'AAD delle buste della versione 2.
+pub const KEYRING_MAGIC: &str = "CIFRAKEY";
+/// Versione corrente del portachiavi: intestazione (magic, versione, sale,
+/// parametri KDF) autenticata dentro l'AAD delle buste.
+pub const KEYRING_VERSION: u8 = 2;
+/// Prima versione del portachiavi: sale e parametri in chiaro, fuori dall'AAD.
+pub const KEYRING_VERSION_LEGACY: u8 = 1;
+/// AAD storico delle buste della versione 1: una costante, nessun dato del file.
+pub const DEK_AAD_LEGACY: &[u8] = b"cifra-dek-v1";
+/// Dominio delle buste della versione 2.
+const DEK_AAD_DOMAIN: &[u8] = b"cifra-dek-v2";
+
+/// Busta a cui appartiene un AAD: impedisce di scambiare la busta della
+/// password con quella della chiave di recupero.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeySlot {
+    Password,
+    Recovery,
+}
+
+impl KeySlot {
+    fn code(self) -> u8 {
+        match self {
+            Self::Password => 1,
+            Self::Recovery => 2,
+        }
+    }
+}
+
+/// AAD della versione 2: contiene ogni valore dell'intestazione che sta nel file.
+/// Lunghezze esplicite per magic e sale: due valori diversi non possono dare lo
+/// stesso AAD concatenandosi in modo diverso.
+fn dek_aad(
+    magic: &str,
+    version: u8,
+    slot: KeySlot,
+    salt: &[u8],
+    params: Argon2Params,
+) -> Vec<u8> {
+    let mut aad = Vec::with_capacity(48 + magic.len() + salt.len());
+    aad.extend_from_slice(DEK_AAD_DOMAIN);
+    aad.push(version);
+    aad.push(slot.code());
+    aad.extend_from_slice(&(magic.len() as u16).to_le_bytes());
+    aad.extend_from_slice(magic.as_bytes());
+    aad.extend_from_slice(&(salt.len() as u16).to_le_bytes());
+    aad.extend_from_slice(salt);
+    aad.extend_from_slice(&params.memory_kib.to_le_bytes());
+    aad.extend_from_slice(&params.iterations.to_le_bytes());
+    aad.extend_from_slice(&params.parallelism.to_le_bytes());
+    aad
+}
 
 impl Keyring {
     /// Crea un archivio nuovo: DEK casuale, portachiavi e chiave di recupero.
@@ -438,6 +652,7 @@ impl Keyring {
         let dek = SecretKey::generate()?;
         let recovery = RecoveryKey::generate()?;
         let keyring = Self {
+            magic: KEYRING_MAGIC.to_string(),
             version: KEYRING_VERSION,
             created_at: created_at.to_string(),
             password: WrappedKey::wrap_password(password, &dek, params)?,
@@ -448,12 +663,50 @@ impl Keyring {
 
     /// Sblocca con la password.
     pub fn unlock_password(&self, password: &str) -> Result<SecretKey, CryptoError> {
-        self.password.unwrap_password(password)
+        self.password
+            .unwrap_password(&self.magic, self.version, password)
     }
 
     /// Sblocca con la chiave di recupero.
     pub fn unlock_recovery(&self, key: &RecoveryKey) -> Result<SecretKey, CryptoError> {
-        self.recovery.unwrap_material(&key.as_secret())
+        self.recovery
+            .unwrap_material(&self.magic, self.version, &key.as_secret())
+    }
+
+    /// Porta magic e versione del file alla versione corrente. Va chiamato prima
+    /// di ri-avvolgere una busta, così la nuova busta autentica l'intestazione
+    /// nuova e non quella vecchia.
+    fn promote_header(&mut self) {
+        self.magic = KEYRING_MAGIC.to_string();
+        self.version = KEYRING_VERSION;
+    }
+
+    /// Vero se il file va aggiornato alla versione corrente.
+    ///
+    /// La busta della chiave di recupero non si può ri-sigillare all'apertura
+    /// (la chiave sta su carta, non in memoria): resta nella versione vecchia
+    /// finché l'utente non ruota la chiave o non recupera l'archivio.
+    pub fn needs_upgrade(&self) -> bool {
+        self.version != KEYRING_VERSION
+            || self.magic != KEYRING_MAGIC
+            || self.password.header_version != KEYRING_VERSION
+    }
+
+    /// Sblocca con la password e, se il file è in una versione precedente,
+    /// restituisce anche il portachiavi aggiornato da scrivere al posto di
+    /// quello vecchio. La DEK non cambia: l'archivio non viene ri-cifrato.
+    pub fn unlock_password_upgrading(
+        &self,
+        password: &str,
+    ) -> Result<(SecretKey, Option<Self>), CryptoError> {
+        let dek = self.unlock_password(password)?;
+        if !self.needs_upgrade() {
+            return Ok((dek, None));
+        }
+        let mut upgraded = self.clone();
+        upgraded.promote_header();
+        upgraded.password = WrappedKey::wrap_password(password, &dek, self.password.params)?;
+        Ok((dek, Some(upgraded)))
     }
 
     /// Cambia password senza ri-cifrare l'archivio: verifica la vecchia password,
@@ -464,6 +717,7 @@ impl Keyring {
         }
         let dek = self.unlock_password(old)?;
         let params = self.password.params;
+        self.promote_header();
         self.password = WrappedKey::wrap_password(new, &dek, params)?;
         Ok(())
     }
@@ -482,9 +736,11 @@ impl Keyring {
         }
         let dek = self.unlock_recovery(recovery)?;
         let next_recovery = RecoveryKey::generate()?;
-        let password = WrappedKey::wrap_password(new_password, &dek, self.password.params)?;
-        let recovery_wrapped =
-            WrappedKey::wrap_key(&next_recovery.as_secret(), &dek, self.recovery.params)?;
+        let password_params = self.password.params;
+        let recovery_params = self.recovery.params;
+        self.promote_header();
+        let password = WrappedKey::wrap_password(new_password, &dek, password_params)?;
+        let recovery_wrapped = WrappedKey::wrap_key(&next_recovery.as_secret(), &dek, recovery_params)?;
         self.password = password;
         self.recovery = recovery_wrapped;
         Ok((dek, next_recovery))
@@ -495,6 +751,7 @@ impl Keyring {
         let dek = self.unlock_password(password)?;
         let recovery = RecoveryKey::generate()?;
         let params = self.recovery.params;
+        self.promote_header();
         self.recovery = WrappedKey::wrap_key(&recovery.as_secret(), &dek, params)?;
         Ok(recovery)
     }
@@ -503,10 +760,30 @@ impl Keyring {
         serde_json::to_string_pretty(self).map_err(|_| CryptoError::Serialization)
     }
 
+    /// Legge un portachiavi. Accetta la versione precedente (1) e quella
+    /// corrente (2); rifiuta le altre. I parametri KDF sono controllati qui,
+    /// prima che qualcuno possa eseguire Argon2id.
     pub fn from_json(text: &str) -> Result<Self, CryptoError> {
-        let keyring: Self = serde_json::from_str(text).map_err(|_| CryptoError::Serialization)?;
-        if keyring.version != KEYRING_VERSION {
+        let mut keyring: Self =
+            serde_json::from_str(text).map_err(|_| CryptoError::Serialization)?;
+        if keyring.version == 0 || keyring.version > KEYRING_VERSION {
             return Err(CryptoError::UnsupportedVersion(keyring.version));
+        }
+        if keyring.version == KEYRING_VERSION {
+            if keyring.magic != KEYRING_MAGIC {
+                return Err(CryptoError::NotAKeyring);
+            }
+        } else {
+            // La versione 1 non aveva il magic: non c'è niente da confrontare.
+            keyring.magic = String::new();
+        }
+        for wrapped in [&keyring.password, &keyring.recovery] {
+            if wrapped.header_version == 0 || wrapped.header_version > KEYRING_VERSION {
+                return Err(CryptoError::UnsupportedVersion(wrapped.header_version));
+            }
+            if !wrapped.params.within_limits() {
+                return Err(CryptoError::ParamsOutOfLimits);
+            }
         }
         Ok(keyring)
     }
@@ -587,7 +864,11 @@ pub fn open_backup(sealed: &[u8], password: &str) -> Result<Vec<u8>, CryptoError
     aad.extend_from_slice(header_json);
 
     let kek = kek_from_password(password, &salt, header.params)?;
-    open(&kek, &aad, &sealed[header_end..]).map_err(|_| CryptoError::WrongCredentials)
+    // L'immagine del database esce già in un buffer che si azzera da sé: il
+    // chiamante la consuma e la lascia cadere, senza copie durevoli.
+    let image =
+        open(&kek, &aad, &sealed[header_end..]).map_err(|_| CryptoError::WrongCredentials)?;
+    Ok(image)
 }
 
 /// Impronta SHA-256 di un contenuto: usata per verificare che un restore sia
@@ -615,6 +896,258 @@ mod tests {
         assert!(params.memory_kib >= 65_536, "memoria sotto i 64 MiB");
         assert!(params.iterations >= 3, "meno di 3 passate");
         assert_eq!(params.parallelism, 1);
+    }
+
+    /// Un portachiavi o un backup manomesso non deve poter chiedere memoria o
+    /// tempo illimitati: i parametri fuori dai limiti dichiarati vengono
+    /// rifiutati prima di toccare Argon2id.
+    #[test]
+    fn parametri_argon2_fuori_limite_sono_rifiutati() {
+        let salt = [3_u8; SALT_LEN];
+        let fuori_limite = [
+            Argon2Params {
+                memory_kib: 4_194_304,
+                iterations: 3,
+                parallelism: 1,
+            },
+            Argon2Params {
+                memory_kib: 98_304,
+                iterations: 100_000,
+                parallelism: 1,
+            },
+            Argon2Params {
+                memory_kib: 98_304,
+                iterations: 3,
+                parallelism: 1_024,
+            },
+            Argon2Params {
+                memory_kib: 0,
+                iterations: 3,
+                parallelism: 1,
+            },
+            Argon2Params {
+                memory_kib: 98_304,
+                iterations: 0,
+                parallelism: 1,
+            },
+        ];
+        for params in fuori_limite {
+            assert!(!params.within_limits(), "parametri accettati: {params:?}");
+            assert_eq!(
+                derive_kek(PASSWORD, &salt, params).unwrap_err(),
+                CryptoError::InvalidParams
+            );
+        }
+        assert!(Argon2Params::default().within_limits());
+        assert!(Argon2Params::for_tests().within_limits());
+    }
+
+    /// Portachiavi della versione 1: sale e parametri fuori dall'AAD, AAD
+    /// costante `cifra-dek-v1`. Serve a provare la compatibilità.
+    fn v1_fixture(password: &str) -> (String, [u8; KEY_LEN]) {
+        let salt = [5_u8; SALT_LEN];
+        let dek = SecretKey::generate().unwrap();
+        let kek = derive_kek(password, &salt, params()).unwrap();
+        let password_sealed = to_hex(&seal(&kek, DEK_AAD_LEGACY, dek.expose()).unwrap());
+        let recovery_sealed =
+            to_hex(&seal(&kek, DEK_AAD_LEGACY, &[9_u8; KEY_LEN]).unwrap());
+        let p = params();
+        let json = serde_json::json!({
+            "version": 1,
+            "created_at": "2026-12-02T10:00:00Z",
+            "password": {
+                "salt_hex": to_hex(&salt),
+                "params": {"memory_kib": p.memory_kib, "iterations": p.iterations, "parallelism": p.parallelism},
+                "sealed_hex": password_sealed,
+            },
+            "recovery": {
+                "salt_hex": to_hex(&salt),
+                "params": {"memory_kib": p.memory_kib, "iterations": p.iterations, "parallelism": p.parallelism},
+                "sealed_hex": recovery_sealed,
+            },
+        });
+        (json.to_string(), *dek.expose())
+    }
+
+    /// Il portachiavi nuovo autentica l'intestazione: magic, versione, sale e
+    /// parametri KDF stanno nell'AAD. Un byte cambiato nel file non apre più.
+    #[test]
+    fn intestazione_manomessa_non_apre_il_portachiavi() {
+        let (keyring, dek, _) =
+            Keyring::create(PASSWORD, "2026-12-02T10:00:00Z", params()).unwrap();
+        assert!(!keyring.needs_upgrade(), "il file nuovo non va aggiornato");
+        assert_eq!(keyring.magic, KEYRING_MAGIC);
+        assert_eq!(keyring.version, KEYRING_VERSION);
+
+        let mut magic = keyring.clone();
+        magic.magic = "ALTROKEY".to_string();
+        assert_eq!(
+            magic.unlock_password(PASSWORD).unwrap_err(),
+            CryptoError::WrongCredentials,
+            "un magic diverso non deve aprire"
+        );
+
+        let mut version = keyring.clone();
+        version.version = KEYRING_VERSION_LEGACY;
+        assert_eq!(
+            version.unlock_password(PASSWORD).unwrap_err(),
+            CryptoError::WrongCredentials,
+            "una versione diversa non deve aprire"
+        );
+
+        let mut salt = keyring.clone();
+        salt.password.salt_hex = to_hex(&[6_u8; SALT_LEN]);
+        assert_eq!(
+            salt.unlock_password(PASSWORD).unwrap_err(),
+            CryptoError::WrongCredentials,
+            "un sale diverso non deve aprire"
+        );
+
+        let mut kdf = keyring.clone();
+        kdf.password.params.memory_kib += 1;
+        assert_eq!(
+            kdf.unlock_password(PASSWORD).unwrap_err(),
+            CryptoError::WrongCredentials,
+            "parametri diversi non devono aprire"
+        );
+
+        let mut iteration = keyring.clone();
+        iteration.password.params.iterations += 1;
+        assert_eq!(
+            iteration.unlock_password(PASSWORD).unwrap_err(),
+            CryptoError::WrongCredentials,
+            "passate diverse non devono aprire"
+        );
+
+        // Il file intatto apre: il rifiuto di sopra non è un falso negativo.
+        assert_eq!(keyring.unlock_password(PASSWORD).unwrap().expose(), dek.expose());
+    }
+
+    /// Un portachiavi con parametri assurdi viene rifiutato alla lettura, prima
+    /// di eseguire Argon2id: nessuna attesa lunga, nessuna allocazione enorme.
+    #[test]
+    fn parametri_assurdi_nel_file_sono_rifiutati_prima_della_kdf() {
+        let (json, _) = v1_fixture(PASSWORD);
+        let assurdi = json.replace("\"memory_kib\":8192", "\"memory_kib\":4194304");
+        assert_ne!(assurdi, json, "fixture senza il campo atteso");
+        let started = std::time::Instant::now();
+        assert_eq!(
+            Keyring::from_json(&assurdi).unwrap_err(),
+            CryptoError::ParamsOutOfLimits
+        );
+        let mils = started.elapsed().as_millis();
+        assert!(mils < 500, "rifiuto lento: {mils} ms");
+
+        let passate = json.replace("\"iterations\":1", "\"iterations\":1000000");
+        assert_ne!(passate, json);
+        assert_eq!(
+            Keyring::from_json(&passate).unwrap_err(),
+            CryptoError::ParamsOutOfLimits
+        );
+    }
+
+    /// Il file nuovo e quello vecchio si distinguono dal magic: un file nuovo
+    /// senza magic viene rifiutato, uno vecchio senza magic viene letto.
+    #[test]
+    fn il_magic_distingue_le_due_versioni() {
+        let (keyring, _, _) =
+            Keyring::create(PASSWORD, "2026-12-02T10:00:00Z", params()).unwrap();
+        let json = keyring.to_json().unwrap();
+        let senza_magic = json.replace(&format!("\"magic\": \"{KEYRING_MAGIC}\","), "");
+        assert_ne!(senza_magic, json, "il JSON non contiene il magic");
+        assert_eq!(
+            Keyring::from_json(&senza_magic).unwrap_err(),
+            CryptoError::NotAKeyring
+        );
+
+        let (legacy, dek) = v1_fixture(PASSWORD);
+        let letto = Keyring::from_json(&legacy).unwrap();
+        assert_eq!(letto.version, KEYRING_VERSION_LEGACY);
+        assert_eq!(letto.unlock_password(PASSWORD).unwrap().expose(), &dek);
+    }
+
+    /// Un portachiavi della versione 1 si apre, si aggiorna in place e resta
+    /// leggibile: la DEK non cambia, quindi l'archivio non va ri-cifrato.
+    #[test]
+    fn un_portachiavi_v1_si_apre_e_si_aggiorna_senza_cambiare_la_dek() {
+        let (legacy, dek) = v1_fixture(PASSWORD);
+        let keyring = Keyring::from_json(&legacy).unwrap();
+        assert!(keyring.needs_upgrade(), "il file vecchio va aggiornato");
+
+        let (unlocked, upgraded) = keyring.unlock_password_upgrading(PASSWORD).unwrap();
+        assert_eq!(unlocked.expose(), &dek);
+        let upgraded = upgraded.expect("aggiornamento atteso");
+        assert_eq!(upgraded.version, KEYRING_VERSION);
+        assert_eq!(upgraded.magic, KEYRING_MAGIC);
+        assert_eq!(upgraded.password.header_version, KEYRING_VERSION);
+        assert_eq!(
+            upgraded.recovery.header_version, KEYRING_VERSION_LEGACY,
+            "la busta di recupero resta vecchia finché non si ruota"
+        );
+        assert!(!upgraded.needs_upgrade(), "aggiornato due volte di fila");
+
+        // Il file scritto si rilegge e apre la stessa DEK, con la busta nuova.
+        let reloaded = Keyring::from_json(&upgraded.to_json().unwrap()).unwrap();
+        assert_eq!(reloaded.unlock_password(PASSWORD).unwrap().expose(), &dek);
+        let mut vecchia_aad = reloaded.password.clone();
+        vecchia_aad.header_version = KEYRING_VERSION_LEGACY;
+        assert_eq!(
+            vecchia_aad.unwrap_with(KEYRING_MAGIC, KEYRING_VERSION, KeySlot::Password, |salt, params| {
+                derive_kek(PASSWORD, salt, params)
+            }).unwrap_err(),
+            CryptoError::WrongCredentials,
+            "la busta aggiornata non deve aprirsi con l'AAD vecchio"
+        );
+    }
+
+    #[test]
+    fn wipe_lascia_zeri_e_cancella_il_contenuto() {
+        let mut buffer = vec![9_u8; 64];
+        let before = wiped_buffers();
+        wipe(&mut buffer);
+        assert!(buffer.is_empty(), "il buffer non è stato svuotato");
+        assert_eq!(
+            wiped_buffers(),
+            before + 1,
+            "l'azzeramento non è stato contato"
+        );
+    }
+
+    #[test]
+    fn wipe_string_cancella_la_password() {
+        let mut text = String::from("password-segreta-2026");
+        let before = wiped_buffers();
+        wipe_string(&mut text);
+        assert!(text.is_empty(), "la stringa non è stata svuotata");
+        assert_eq!(wiped_buffers(), before + 1);
+    }
+
+    #[test]
+    fn sensitive_bytes_si_azzerano_alla_caduta() {
+        let before = wiped_buffers();
+        {
+            let secret = SensitiveBytes::from_slice(&[7_u8; KEY_LEN]);
+            assert_eq!(secret.len(), KEY_LEN);
+            assert_eq!(secret.as_slice()[0], 7);
+        }
+        assert!(
+            wiped_buffers() > before,
+            "il buffer sensibile non è stato azzerato alla caduta"
+        );
+    }
+
+    #[test]
+    fn unlock_azzera_i_buffer_intermedi() {
+        let (keyring, dek, _) =
+            Keyring::create(PASSWORD, "2026-12-02T10:00:00Z", params()).unwrap();
+        let before = wiped_buffers();
+        let unlocked = keyring.unlock_password(PASSWORD).unwrap();
+        assert_eq!(unlocked.expose(), dek.expose());
+        assert!(
+            wiped_buffers() >= before + 2,
+            "la decifratura non azzera la busta e la DEK: {} azzeramenti",
+            wiped_buffers() - before
+        );
     }
 
     #[test]
@@ -760,5 +1293,22 @@ mod tests {
         let data: Vec<u8> = (0..34_u8).collect();
         let encoded = base32_encode(&data);
         assert_eq!(base32_decode(&encoded).unwrap(), data);
+    }
+
+    /// Il kit che si stampa ha una forma fissa: 55 caratteri in 11 gruppi da 5,
+    /// alfabeto Crockford (niente I, L, O, U) e ritorno identico alla chiave.
+    /// Se cambia, cambia un contratto per l'utente che ricopia a mano.
+    #[test]
+    fn il_kit_stampabile_ha_undici_gruppi_da_cinque() {
+        let key = RecoveryKey::generate().unwrap();
+        let text = key.to_human_string();
+        let groups: Vec<&str> = text.split('-').collect();
+        assert_eq!(groups.len(), 11, "gruppi: {text}");
+        assert!(groups.iter().all(|group| group.len() == 5), "gruppo corto in {text}");
+        assert!(
+            !text.contains(['I', 'L', 'O', 'U']),
+            "lettera ambigua nel kit: {text}"
+        );
+        assert_eq!(RecoveryKey::parse(&text).unwrap().expose(), key.expose());
     }
 }

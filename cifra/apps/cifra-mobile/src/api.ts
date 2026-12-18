@@ -1166,6 +1166,7 @@ export interface TransferImportView {
   sha256: string;
   size_bytes: number;
   accounts: number;
+  documents: number;
   restored: boolean;
 }
 
@@ -1231,6 +1232,38 @@ export function syncPrepare(
   password: string,
 ): Promise<TransferPreparedView> {
   return invoke<TransferPreparedView>("sync_prepare", { host, port, code, key, password });
+}
+
+/* ---------- documenti della cassaforte ---------- */
+
+export interface VaultDocument {
+  id: string;
+  title: string;
+  kind: string;
+  kind_label: string;
+  note: string;
+  file_name: string;
+  mime: string;
+  size_bytes: number;
+  sha256: string;
+  created_at: string;
+}
+
+export interface VaultDocumentDownload {
+  id: string;
+  file_name: string;
+  mime: string;
+  size_bytes: number;
+  sha256: string;
+  data_base64: string;
+}
+
+export function vaultDocuments(): Promise<VaultDocument[]> {
+  return invoke<VaultDocument[]>("vault_documents");
+}
+
+export function vaultDocumentDownload(id: string): Promise<VaultDocumentDownload> {
+  return invoke<VaultDocumentDownload>("vault_document_download", { id });
 }
 
 /* ---------- investimenti (registro, allocazione, fiscalità) ---------- */

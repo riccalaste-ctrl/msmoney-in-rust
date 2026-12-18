@@ -61,7 +61,9 @@ pub use schema::SCHEMA_VERSION;
 pub use transfer::ExportJob;
 
 use chrono::Utc;
-use cifra_crypto::{open as aead_open, seal as aead_seal, sha256, CryptoError, SecretKey};
+use cifra_crypto::{
+    open as aead_open, seal as aead_seal, sha256, CryptoError, SecretKey, SensitiveBytes,
+};
 use cifra_domain::DomainError;
 use rusqlite::{params, Connection, OptionalExtension};
 use std::fs;
@@ -73,10 +75,55 @@ use uuid::Uuid;
 const VAULT_MAGIC: &[u8; 8] = b"CIFRADB1";
 /// Magic del file archivio in chiaro (modalità senza password).
 const PLAIN_MAGIC: &[u8; 8] = b"CIFRAPL1";
-/// Versione del contenitore.
-const VAULT_VERSION: u8 = 1;
-/// AAD del sigillo dell'immagine SQLite.
+/// Magic del payload `.cifrabak` che porta immagine SQLite e DEK del vault di
+/// origine: serve a ri-sigillare gli allegati della cassaforte sul destinatario.
+const BACKUP_PAYLOAD_MAGIC: &[u8; 8] = b"CIFRAVK2";
+/// Intestazione SQLite in chiaro.
+const SQLITE_MAGIC: &[u8; 16] = b"SQLite format 3\0";
+/// Lunghezza della DEK nel payload del backup.
+const DEK_LEN: usize = 32;
+/// Versione del contenitore scritta oggi.
+///
+/// La versione 2 **autentica l'intestazione**: magic e versione entrano
+/// nell'AAD del sigillo, quindi cambiarli invalida il tag. La versione 1
+/// teneva l'intestazione fuori dall'AAD e resta leggibile per gli archivi già
+/// esistenti; non viene più scritta.
+const VAULT_VERSION: u8 = 2;
+/// Prima versione del contenitore, ancora letta per compatibilità.
+const VAULT_VERSION_LEGACY: u8 = 1;
+/// AAD del sigillo dell'immagine SQLite, versione 1 (intestazione esclusa).
 const DB_AAD: &[u8] = b"cifra-db-v1";
+/// AAD del sigillo dell'immagine SQLite, versione 2 (intestazione inclusa).
+const DB_AAD_V2: &[u8] = b"cifra-db-v2";
+
+/// AAD del contenitore sigillato.
+///
+/// Dalla versione 2 comprende magic e versione: sostituire l'intestazione di un
+/// archivio cifrato con quella di un altro file non produce più un'apertura
+/// valida. La versione 1 usa la costante storica e resta decifrabile.
+///
+/// # Politica di aggiornamento del contenitore
+///
+/// * **Quando:** `Store::open` di un file cifrato con versione 1 riscrive subito
+///   il file in versione 2. Non c'è un comando separato e la DEK non cambia.
+/// * **Come:** `save` sigilla con l'AAD v2 e scrive un temporaneo, poi rinomina
+///   (atomico).
+/// * **Se fallisce a metà:** il file temporaneo viene rimosso, il file v1 resta
+///   leggibile e l'apertura restituisce errore. Nessuna scrittura parziale sul
+///   file buono.
+/// * **Dopo la rinomina:** il file è completo, perché la rinomina è atomica; un
+///   processo interrotto subito dopo lascia un archivio v2 valido.
+fn vault_aad(version: u8) -> Vec<u8> {
+    if version >= 2 {
+        let mut aad = Vec::with_capacity(DB_AAD_V2.len() + 9);
+        aad.extend_from_slice(DB_AAD_V2);
+        aad.extend_from_slice(VAULT_MAGIC);
+        aad.push(version);
+        aad
+    } else {
+        DB_AAD.to_vec()
+    }
+}
 
 /// Errori dello strato di persistenza.
 #[derive(Debug, Error)]
@@ -103,6 +150,50 @@ pub enum StoreError {
     Conflict(String),
     #[error("entità non trovata: {0}")]
     MissingEntity(String),
+}
+
+/// Payload in chiaro del backup: immagine SQLite più la DEK del vault che lo
+/// ha prodotto. Il payload viaggia dentro `seal_backup` (cifrato con la
+/// password del backup): la DEK serve solo a chi apre il backup per ri-sigillare
+/// gli allegati della cassaforte con la DEK del nuovo archivio.
+pub fn encode_backup_payload(image: &[u8], dek: &SecretKey) -> Vec<u8> {
+    let mut payload = Vec::with_capacity(12 + image.len() + DEK_LEN);
+    payload.extend_from_slice(BACKUP_PAYLOAD_MAGIC);
+    payload.extend_from_slice(&(image.len() as u32).to_le_bytes());
+    payload.extend_from_slice(image);
+    payload.extend_from_slice(dek.expose());
+    payload
+}
+
+/// Legge il payload di un `.cifrabak`: immagine SQLite e, se presente, la DEK
+/// del vault di origine. Accetta anche il formato storico (sola immagine).
+pub fn decode_backup_payload(payload: &[u8]) -> Result<(Vec<u8>, Option<SecretKey>), StoreError> {
+    if payload.starts_with(BACKUP_PAYLOAD_MAGIC) {
+        if payload.len() < 12 + DEK_LEN {
+            return Err(StoreError::InvalidFile("payload del backup troncato".into()));
+        }
+        let image_len = u32::from_le_bytes([payload[8], payload[9], payload[10], payload[11]]) as usize;
+        let image_end = 12usize
+            .checked_add(image_len)
+            .ok_or_else(|| StoreError::InvalidFile("payload del backup non valido".into()))?;
+        let key_end = image_end
+            .checked_add(DEK_LEN)
+            .ok_or_else(|| StoreError::InvalidFile("payload del backup non valido".into()))?;
+        if payload.len() != key_end || image_len < SQLITE_MAGIC.len() {
+            return Err(StoreError::InvalidFile("payload del backup non valido".into()));
+        }
+        let image = &payload[12..image_end];
+        if &image[..SQLITE_MAGIC.len()] != SQLITE_MAGIC {
+            return Err(StoreError::InvalidFile("payload del backup non valido".into()));
+        }
+        let mut key = [0_u8; DEK_LEN];
+        key.copy_from_slice(&payload[image_end..key_end]);
+        Ok((image.to_vec(), Some(SecretKey::from_bytes(key))))
+    } else if payload.len() >= SQLITE_MAGIC.len() && &payload[..SQLITE_MAGIC.len()] == SQLITE_MAGIC {
+        Ok((payload.to_vec(), None))
+    } else {
+        Err(StoreError::InvalidFile("payload del backup non valido".into()))
+    }
 }
 
 /// Hybrid logical clock: monotona anche se l'orologio di sistema torna indietro.
@@ -192,37 +283,61 @@ impl Store {
         dek: Option<SecretKey>,
     ) -> Result<Self, StoreError> {
         let path = path.as_ref().to_path_buf();
-        let raw = fs::read(&path).map_err(|_| StoreError::NotFound(path.display().to_string()))?;
+        // `raw` è il file letto e `image` è il database in chiaro: due buffer che
+        // non devono restare in memoria dopo l'apertura.
+        let raw = SensitiveBytes::new(
+            fs::read(&path).map_err(|_| StoreError::NotFound(path.display().to_string()))?,
+        );
         if raw.len() < 9 {
             return Err(StoreError::InvalidFile(
                 "intestazione non riconosciuta".into(),
             ));
         }
-        if raw[8] != VAULT_VERSION {
+        let magic = &raw[..8];
+        let version = raw[8];
+        if magic != VAULT_MAGIC && magic != PLAIN_MAGIC {
+            return Err(StoreError::InvalidFile(
+                "intestazione non riconosciuta".into(),
+            ));
+        }
+        if version != VAULT_VERSION && version != VAULT_VERSION_LEGACY {
             return Err(StoreError::InvalidFile(format!(
-                "versione del contenitore {} non supportata",
-                raw[8]
+                "versione del contenitore {version} non supportata"
             )));
         }
         let store_dek = dek
             .clone()
             .unwrap_or_else(|| SecretKey::from_bytes([0_u8; 32]));
-        let (image, encrypted) = if &raw[..8] == PLAIN_MAGIC {
-            (raw[9..].to_vec(), false)
-        } else if &raw[..8] == VAULT_MAGIC {
+        let (image, encrypted) = if magic == PLAIN_MAGIC {
+            // Un archivio in chiaro non si apre "per caso" con una chiave: chi
+            // ha la chiave deve passare dalla modalità cifrata. Senza questo
+            // controllo un file sostituito con uno in chiaro aprirebbe una
+            // sessione cifrata e la prima `save` riscriverebbe tutto leggibile.
+            if dek.is_some() {
+                return Err(StoreError::InvalidFile(
+                    "l'archivio è senza cifratura: va aperto senza password".into(),
+                ));
+            }
+            (SensitiveBytes::from_slice(&raw[9..]), false)
+        } else {
             let key = dek
                 .as_ref()
                 .ok_or(StoreError::Crypto(CryptoError::WrongCredentials))?;
-            let image = aead_open(key, DB_AAD, &raw[9..])
+            let image = aead_open(key, &vault_aad(version), &raw[9..])
                 .map_err(|_| StoreError::Crypto(CryptoError::WrongCredentials))?;
-            (image, true)
-        } else {
-            return Err(StoreError::InvalidFile(
-                "intestazione non riconosciuta".into(),
-            ));
+            (SensitiveBytes::new(image), true)
         };
-        let mut store = Self::from_image(store_dek, &image, encrypted)?;
+        let mut store = Self::from_image(store_dek, image.as_slice(), encrypted)?;
         store.path = Some(path);
+        if encrypted && version == VAULT_VERSION_LEGACY {
+            // Aggiornamento in place del contenitore: si riscrive subito il file
+            // in versione 2, così l'intestazione autenticata non dipende dal
+            // prossimo salvataggio dell'utente. `save` scrive un file
+            // temporaneo e lo rinomina: un errore lascia intatto il file v1 e
+            // l'apertura restituisce errore, un'interruzione dopo la rinomina
+            // lascia il file nuovo completo.
+            store.save()?;
+        }
         Ok(store)
     }
 
@@ -362,13 +477,13 @@ impl Store {
     /// Sigilla e scrive l'archivio (atomico: temporaneo + rinomina).
     #[allow(clippy::needless_pass_by_ref_mut)]
     pub fn save(&mut self) -> Result<(), StoreError> {
-        let image = self.image()?;
+        let image = SensitiveBytes::new(self.image()?);
         let Some(path) = self.path.clone() else {
             return Ok(());
         };
         let mut payload = Vec::new();
         if self.encrypted {
-            let sealed = aead_seal(&self.dek, DB_AAD, &image)?;
+            let sealed = aead_seal(&self.dek, &vault_aad(VAULT_VERSION), image.as_slice())?;
             payload.reserve(9 + sealed.len());
             payload.extend_from_slice(VAULT_MAGIC);
             payload.push(VAULT_VERSION);
@@ -377,22 +492,32 @@ impl Store {
             payload.reserve(9 + image.len());
             payload.extend_from_slice(PLAIN_MAGIC);
             payload.push(VAULT_VERSION);
-            payload.extend_from_slice(&image);
+            payload.extend_from_slice(image.as_slice());
         }
-        write_atomic(&path, &payload)
+        // Anche nel caso in chiaro il payload contiene il database leggibile:
+        // esce di scope azzerato, come l'immagine.
+        let payload = SensitiveBytes::new(payload);
+        write_atomic(&path, payload.as_slice())
     }
 
     /// Impronta dell'immagine: serve a verificare un restore identico.
     pub fn image_hash(&self) -> Result<[u8; 32], StoreError> {
-        Ok(sha256(&self.image()?))
+        let image = SensitiveBytes::new(self.image()?);
+        Ok(sha256(image.as_slice()))
+    }
+
+    /// Payload in chiaro del backup: immagine SQLite e DEK corrente.
+    pub fn backup_payload(&self) -> Result<Vec<u8>, StoreError> {
+        let image = SensitiveBytes::new(self.image()?);
+        Ok(encode_backup_payload(image.as_slice(), &self.dek))
     }
 
     /// Backup cifrato `.cifrabak` (contenitore versionato, ADR 0002).
     pub fn backup_bytes(&self, password: &str, app_version: &str) -> Result<Vec<u8>, StoreError> {
-        let image = self.image()?;
+        let payload = SensitiveBytes::new(self.backup_payload()?);
         let created_at = Utc::now().to_rfc3339();
         Ok(cifra_crypto::seal_backup(
-            &image,
+            payload.as_slice(),
             password,
             app_version,
             &created_at,
@@ -418,8 +543,15 @@ impl Store {
     /// valido lasciano dati e file esistenti esattamente com'erano. Solo dopo
     /// la validazione l'archivio viene sostituito e salvato in modo atomico.
     pub fn restore_from_bytes(&mut self, sealed: &[u8], password: &str) -> Result<(), StoreError> {
-        let image = cifra_crypto::open_backup(sealed, password)?;
-        let mut staged = Self::from_image(self.dek.clone(), &image, self.encrypted)?;
+        let payload = SensitiveBytes::new(cifra_crypto::open_backup(sealed, password)?);
+        let (image, source_dek) = decode_backup_payload(payload.as_slice())?;
+        let image = SensitiveBytes::new(image);
+        let mut staged = Self::from_image(self.dek.clone(), image.as_slice(), self.encrypted)?;
+        if let Some(source_dek) = source_dek {
+            if source_dek.expose() != self.dek.expose() {
+                staged.reencrypt_vault_blobs(&source_dek)?;
+            }
+        }
         staged.path = self.path.clone();
         staged.hlc = self.hlc.clone();
         if staged.path.is_some() {
@@ -570,10 +702,26 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
     }
     let temporary = path.with_extension(format!("cifra-tmp-{}", Uuid::now_v7().simple()));
     fs::write(&temporary, bytes)?;
+    restrict_permissions(&temporary)?;
     if let Err(error) = replace_file(&temporary, path) {
         let _ = fs::remove_file(&temporary);
         return Err(StoreError::Io(error));
     }
+    Ok(())
+}
+
+/// Il file dell'archivio contiene tutti i dati finanziari: su Unix nasce
+/// leggibile solo dal proprietario (0600). Su Windows i permessi derivano dalla
+/// cartella dell'utente (`%LOCALAPPDATA%\Cifra`), già chiusa agli altri account
+/// del PC; renderla esplicita richiederebbe le ACL, non ancora fatte.
+#[cfg(unix)]
+fn restrict_permissions(path: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(path, fs::Permissions::from_mode(0o600))
+}
+
+#[cfg(not(unix))]
+fn restrict_permissions(_path: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
@@ -735,6 +883,99 @@ mod tests {
             })
             .unwrap();
         assert_eq!(count, SCHEMA_VERSION);
+    }
+
+    /// Un archivio fermo alla v4, senza le tabelle degli investimenti estese,
+    /// si apre, si migra sul posto e conserva ogni riga già presente.
+    #[test]
+    fn archivio_vecchio_riceve_le_tabelle_investimenti_senza_perdere_righe() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("vecchio.cifra");
+        let security_id = Uuid::now_v7();
+        let account_id = Uuid::now_v7();
+        {
+            let conn = Connection::open_in_memory().unwrap();
+            conn.execute_batch(
+                "CREATE TABLE schema_migration (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);",
+            )
+            .unwrap();
+            for (version, sql) in schema::MIGRATIONS.iter().take(4) {
+                conn.execute_batch(sql).unwrap();
+                conn.execute(
+                    "INSERT INTO schema_migration (version, applied_at) VALUES (?1, '2025-01-01T00:00:00Z')",
+                    params![version],
+                )
+                .unwrap();
+            }
+            conn.execute(
+                "INSERT INTO account (id, kind, name, currency, opened_on) VALUES (?1, 'security_holding', 'Titoli', 'EUR', '2025-01-02')",
+                params![account_id.to_string()],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO security (id, isin, ticker, name, kind, currency) VALUES (?1, 'IE00B4L5Y983', 'SWDA', 'ETF vecchio', 'etf', 'EUR')",
+                params![security_id.to_string()],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO lot (id, security_id, account_id, qty_open, unit_cost, cost_currency, acquired_on) VALUES (?1, ?2, ?3, '10', '100', 'EUR', '2025-03-01')",
+                params![
+                    Uuid::now_v7().to_string(),
+                    security_id.to_string(),
+                    account_id.to_string()
+                ],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO price (security_id, on_date, value, currency, source) VALUES (?1, '2025-06-02', '115', 'EUR', 'manuale')",
+                params![security_id.to_string()],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO allocation_target (id, label, weight) VALUES (?1, 'Azioni', '0.7')",
+                params![Uuid::now_v7().to_string()],
+            )
+            .unwrap();
+            let image = conn.serialize(rusqlite::MAIN_DB).unwrap();
+            let mut file = Vec::with_capacity(9 + image.len());
+            file.extend_from_slice(PLAIN_MAGIC);
+            file.push(VAULT_VERSION);
+            file.extend_from_slice(&image);
+            fs::write(&path, file).unwrap();
+        }
+
+        let mut store = Store::open_plaintext(&path).unwrap();
+        let version: u32 = store
+            .conn
+            .query_row("SELECT MAX(version) FROM schema_migration", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION);
+
+        // Le righe vecchie restano: strumento, lotto, prezzo, target.
+        assert_eq!(store.securities().unwrap().len(), 1);
+        assert_eq!(store.lots(None).unwrap().len(), 1);
+        assert_eq!(store.allocation_targets().unwrap().len(), 1);
+        let prices: i64 = store
+            .conn
+            .query_row("SELECT COUNT(*) FROM price", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(prices, 1, "il prezzo è sparito con la migrazione");
+
+        // Le tabelle e le colonne nuove esistono e accettano scritture.
+        store
+            .conn
+            .execute("UPDATE security SET asset_class = 'Azioni'", [])
+            .unwrap();
+        let exposures: i64 = store
+            .conn
+            .query_row("SELECT COUNT(*) FROM security_exposure", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(exposures, 0);
+        store.save().unwrap();
     }
 
     #[test]
@@ -1395,6 +1636,115 @@ mod tests {
         let store = Store::open(&path, dek).unwrap();
         let accounts = store.accounts().unwrap();
         assert_eq!(accounts.len(), 2);
+    }
+
+    #[test]
+    fn vault_preesistente_si_apre_ancora_dopo_l_hardening() {
+        // Il file è costruito a mano con il formato v1 (magic, versione, corpo
+        // sigillato con la DEK e l'AAD del database): è ciò che esisteva prima
+        // dell'hardening, non un file scritto da `save`.
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("preesistente.cifra");
+        let dek = SecretKey::from_bytes([11_u8; 32]);
+
+        let mut source = Store::in_memory(dek.clone()).unwrap();
+        bank_and_salary(&mut source);
+        let image = source.image().unwrap();
+        let sealed = aead_seal(&dek, DB_AAD, &image).unwrap();
+        let mut file = Vec::new();
+        file.extend_from_slice(VAULT_MAGIC);
+        file.push(VAULT_VERSION_LEGACY);
+        file.extend_from_slice(&sealed);
+        fs::write(&path, &file).unwrap();
+
+        let store = Store::open(&path, dek).unwrap();
+        assert!(store.is_encrypted());
+        assert_eq!(store.accounts().unwrap().len(), 2);
+        assert!(store.image_hash().is_ok());
+    }
+
+    #[test]
+    fn il_contenitore_scritto_oggi_autentica_l_intestazione() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("intestazione.cifra");
+        let dek = SecretKey::from_bytes([21_u8; 32]);
+        {
+            let mut store = Store::create(&path, dek.clone()).unwrap();
+            bank_and_salary(&mut store);
+            store.save().unwrap();
+        }
+        let raw = fs::read(&path).unwrap();
+        assert_eq!(raw[8], VAULT_VERSION, "il file nuovo deve essere v2");
+        // La versione è dentro l'AAD: abbassarla a 1 cambia l'AAD e il tag non
+        // torna più, quindi il file viene rifiutato invece di essere aperto.
+        let mut downgraded = raw.clone();
+        downgraded[8] = VAULT_VERSION_LEGACY;
+        fs::write(&path, &downgraded).unwrap();
+        assert!(matches!(
+            Store::open(&path, dek.clone()),
+            Err(StoreError::Crypto(CryptoError::WrongCredentials))
+        ));
+        // Magic diverso: file estraneo, rifiutato prima della crittografia.
+        let mut foreign = raw.clone();
+        foreign[..8].copy_from_slice(b"ALTRODB1");
+        fs::write(&path, &foreign).unwrap();
+        assert!(matches!(
+            Store::open(&path, dek.clone()),
+            Err(StoreError::InvalidFile(_))
+        ));
+        // Versione futura: rifiutata, nessun tentativo di interpretazione.
+        let mut future = raw.clone();
+        future[8] = 9;
+        fs::write(&path, &future).unwrap();
+        assert!(matches!(
+            Store::open(&path, dek),
+            Err(StoreError::InvalidFile(_))
+        ));
+    }
+
+    /// Un file in chiaro al posto del vault non deve aprire una sessione
+    /// cifrata: la prima `save` riscriverebbe tutto leggibile e la cifratura
+    /// sparirebbe senza avviso. La modalità in chiaro si apre solo con
+    /// `open_plaintext`, che la UI chiama dopo aver visto la magic `CIFRAPL1`.
+    #[test]
+    fn un_archivio_in_chiaro_non_si_apre_con_la_chiave() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("sostituito.cifra");
+        {
+            let mut store = Store::create_plaintext(&path).unwrap();
+            bank_and_salary(&mut store);
+            store.save().unwrap();
+        }
+        assert!(Store::is_plaintext(&path));
+        assert!(matches!(
+            Store::open(&path, SecretKey::from_bytes([31_u8; 32])),
+            Err(StoreError::InvalidFile(_))
+        ));
+        assert!(Store::open_plaintext(&path).is_ok());
+    }
+
+    #[test]
+    fn apertura_e_salvataggio_azzerano_i_buffer_sensibili() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("azzera.cifra");
+        let dek = SecretKey::from_bytes([13_u8; 32]);
+        {
+            let mut store = Store::create(&path, dek.clone()).unwrap();
+            bank_and_salary(&mut store);
+            store.save().unwrap();
+        }
+
+        let before = cifra_crypto::wiped_buffers();
+        {
+            let mut store = Store::open(&path, dek).unwrap();
+            assert_eq!(store.accounts().unwrap().len(), 2);
+            store.save().unwrap();
+        }
+        let wiped = cifra_crypto::wiped_buffers() - before;
+        assert!(
+            wiped >= 4,
+            "il percorso di apertura e salvataggio ha azzerato solo {wiped} buffer"
+        );
     }
 
     #[test]

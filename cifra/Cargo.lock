@@ -695,12 +695,19 @@ name = "cifra-mobile"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "cifra-api",
+ "cifra-crypto",
+ "cifra-domain",
  "cifra-mobile-core",
+ "cifra-money",
+ "cifra-store",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-biometry",
+ "tempfile",
+ "uuid",
 ]
 
 [[package]]

@@ -151,8 +151,9 @@ fn import_parsers_never_panic_on_deterministic_fuzz() {
             let _ = detect_format("fuzz.xml", &input);
 
             let profile = fuzz_profile(&mut state);
-            let document = read_csv(&input, &profile);
-            let _ = validate_profile(&profile, document.width);
+            if let Ok(document) = read_csv(&input, &profile) {
+                let _ = validate_profile(&profile, document.width);
+            }
             let _ = import_csv(&input, &profile, Currency::EUR, "conto-fuzz");
             let _ = import_csv_lenient(&input, &profile, Currency::EUR, "conto-fuzz");
 

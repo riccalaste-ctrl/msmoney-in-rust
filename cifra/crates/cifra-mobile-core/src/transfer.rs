@@ -8,9 +8,12 @@
 //! # Formato del bundle
 //!
 //! ```text
-//! payload = immagine SQLite in chiaro ("SQLite format 3\0" ...)
+//! payload = "CIFRAVK2" + lunghezza + immagine SQLite in chiaro + DEK del vault
 //! bundle  = seal_backup(payload, password)
 //! ```
+//!
+//! La DEK del vault serve solo a chi apre il bundle (con la password) per
+//! ri-sigillare gli allegati della cassaforte con la DEK del nuovo archivio.
 //!
 //! È lo stesso `CIFRABAK` che produce il desktop con `export_backup`: un solo
 //! formato per PC, Android e iOS. Il telefono, quando importa l'immagine,
@@ -50,7 +53,7 @@
 //! al massimo 5 tentativi errati.
 
 use crate::error::MobileError;
-use cifra_crypto::{open_backup, seal_backup, sha256, Argon2Params, Keyring};
+use cifra_crypto::{open_backup, seal_backup, sha256, Argon2Params, Keyring, SecretKey};
 use std::fs;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream, ToSocketAddrs, UdpSocket};
@@ -205,7 +208,9 @@ impl PairingServer {
         Self::start_with_bundle(bundle, bind)
     }
 
-    fn start_with_bundle(bundle: Vec<u8>, bind: Option<&str>) -> Result<Self, MobileError> {
+    /// Avvia il pairing servendo un bundle già sigillato (usato dai test e
+    /// dal flusso che prepara il bundle con il motore desktop).
+    pub fn start_with_bundle(bundle: Vec<u8>, bind: Option<&str>) -> Result<Self, MobileError> {
         Self::start_with_bundle_ttl(bundle, bind, PAIRING_TTL)
     }
 
@@ -368,10 +373,10 @@ fn export_with(
     // Nel bundle entra la sola immagine SQLite, come nel backup del desktop:
     // così il file si apre da PC, Android e iOS con la stessa password.
     let store = cifra_store::Store::open(db_path.as_ref(), dek)?;
-    let image = Zeroizing::new(store.image()?);
+    let payload = Zeroizing::new(store.backup_payload()?);
     drop(store);
     let sealed = seal_backup(
-        image.as_slice(),
+        payload.as_slice(),
         password,
         env!("CARGO_PKG_VERSION"),
         &chrono::Utc::now().to_rfc3339(),
@@ -386,7 +391,11 @@ const SQLITE_MAGIC: &[u8; 16] = b"SQLite format 3\0";
 /// Trasforma l'immagine SQLite ricevuta (backup del desktop o di un telefono)
 /// in un archivio mobile cifrato nuovo, con la stessa password. Restituisce i
 /// byte del file `.cifre`/`.cifra` e del portachiavi, pronti per la conferma.
-fn prepare_from_image(image: &[u8], password: &str) -> Result<(Vec<u8>, Vec<u8>), MobileError> {
+fn prepare_from_image(
+    image: &[u8],
+    source_dek: Option<&SecretKey>,
+    password: &str,
+) -> Result<(Vec<u8>, Vec<u8>), MobileError> {
     if image.len() < 100 || !image.starts_with(SQLITE_MAGIC) {
         return Err(MobileError::Tampered);
     }
@@ -402,6 +411,11 @@ fn prepare_from_image(image: &[u8], password: &str) -> Result<(Vec<u8>, Vec<u8>)
     let result = (|| -> Result<Vec<u8>, MobileError> {
         let mut store = cifra_store::Store::create(&path, dek)?;
         store.load_image(image)?;
+        // Gli allegati del vault di origine sono sigillati con la sua DEK:
+        // qui si ri-sigillano con la DEK del nuovo archivio del telefono.
+        if let Some(source_dek) = source_dek {
+            store.reencrypt_vault_blobs(source_dek)?;
+        }
         store.save()?;
         Ok(fs::read(&path)?)
     })();
@@ -440,9 +454,12 @@ pub fn prepare_import(bundle: &[u8], password: &str) -> Result<PreparedImport, M
         // un file coerente è importabile e riapribile subito.
         keyring.unlock_password(password)?;
         (db, keys)
-    } else if payload.starts_with(SQLITE_MAGIC) {
+    } else if payload.starts_with(SQLITE_MAGIC)
+        || payload.starts_with(b"CIFRAVK2")
+    {
         // Backup del desktop (o di un telefono aggiornato): stessa password.
-        prepare_from_image(payload.as_slice(), password)?
+        let (image, source_dek) = cifra_store::decode_backup_payload(payload.as_slice())?;
+        prepare_from_image(&image, source_dek.as_ref(), password)?
     } else {
         return Err(MobileError::Tampered);
     };
@@ -1395,7 +1412,9 @@ mod tests {
         )
         .unwrap();
         let payload = open_backup(&bundle, PASSWORD).unwrap();
-        assert!(payload.starts_with(SQLITE_MAGIC), "payload non SQLite");
+        let (image, source_dek) = cifra_store::decode_backup_payload(&payload).unwrap();
+        assert!(image.starts_with(SQLITE_MAGIC), "payload non SQLite");
+        assert!(source_dek.is_some(), "payload senza DEK del vault");
 
         let target_dir = TempDir::new().unwrap();
         let path = target_dir.path().join("archivio.cifra");
@@ -1434,6 +1453,63 @@ mod tests {
         let keys = target_dir.path().join("cifra.cifra.keys");
         import_bundle(&db, &keys, &legacy, PASSWORD).unwrap();
         assert!(account_names(&db, PASSWORD).contains(&"Conto vecchio".to_string()));
+    }
+
+    #[test]
+    fn gli_allegati_della_cassaforte_sopravvivono_al_trasferimento_dal_desktop() {
+        use cifra_domain::{VaultDocument, VaultKind, VaultLinkKind};
+
+        let source = fixture(PASSWORD, "Conto dal PC", 42_000);
+        let allegato = b"contenuto identico del foglio di calcolo";
+        let doc = VaultDocument {
+            id: uuid::Uuid::now_v7(),
+            title: "Gestione denaro 2026".into(),
+            kind: VaultKind::Other,
+            link_kind: VaultLinkKind::None,
+            link_ref: String::new(),
+            issued_on: None,
+            expires_on: None,
+            note: "copia di sola lettura".into(),
+            file_name: "gestione denaro 2026.xlsx".into(),
+            mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".into(),
+            size_bytes: 0,
+            sha256: String::new(),
+            created_at: chrono::NaiveDate::from_ymd_opt(2026, 12, 16).unwrap(),
+        };
+        {
+            let mut vault = MobileVault::open(&source.db, PASSWORD).unwrap();
+            vault.store_mut().save_vault_document(&doc, allegato).unwrap();
+            vault.save().unwrap();
+        }
+        let bundle = export_with(
+            &source.db,
+            &source.keys,
+            PASSWORD,
+            Argon2Params::for_tests(),
+        )
+        .unwrap();
+
+        let target_dir = TempDir::new().unwrap();
+        let db = target_dir.path().join("cifra.cifra");
+        let keys = target_dir.path().join("cifra.cifra.keys");
+        import_bundle(&db, &keys, &bundle, PASSWORD).unwrap();
+        let imported = MobileVault::open(&db, PASSWORD).unwrap();
+        let docs = imported.store().vault_documents().unwrap();
+        assert_eq!(docs.len(), 1);
+        assert_eq!(docs[0].file_name, "gestione denaro 2026.xlsx");
+        assert_eq!(docs[0].sha256, to_hex(&sha256(allegato)));
+        assert_eq!(
+            imported.store().vault_content(&doc.id.to_string()).unwrap().unwrap(),
+            allegato
+        );
+
+        // Password errata: nessun file nasce e l'archivio resta intatto.
+        let wrong_dir = TempDir::new().unwrap();
+        let wrong_db = wrong_dir.path().join("cifra.cifra");
+        let wrong_keys = wrong_dir.path().join("cifra.cifra.keys");
+        assert!(import_bundle(&wrong_db, &wrong_keys, &bundle, "password-sbagliata").is_err());
+        assert!(!wrong_db.exists());
+        assert!(!wrong_keys.exists());
     }
 
     #[test]

@@ -509,7 +509,7 @@ fn summary_from(
             })
         })
         .collect();
-    rows.sort_by(|a, b| b.total_minor.cmp(&a.total_minor));
+    rows.sort_by_key(|row| std::cmp::Reverse(row.total_minor));
     SummaryView {
         income_minor: income,
         expense_minor: expense,
@@ -794,7 +794,7 @@ fn build_entry(
     if input.amount_minor <= 0 {
         return Err(invalid("importo non valido: deve essere maggiore di zero"));
     }
-    if input.amount_minor > 100_000_000_00 {
+    if input.amount_minor > 10_000_000_000 {
         return Err(invalid("importo troppo grande"));
     }
     let date = parse_date(&input.date)?;
