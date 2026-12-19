@@ -1354,7 +1354,7 @@ pub async fn sync_prepare(
         emit_sync_progress(&app, 55, "Backup scaricato: verifico impronta e password dell'archivio…");
         let prepared =
             transfer::prepare_import(&bundle, &password).map_err(|error| error.to_string())?;
-        emit_sync_progress(&app, 85, "Bundle verificato e decifrato: pronto per la conferma.");
+        emit_sync_progress(&app, 85, "Bundle verificato e decifrato: applico l'archivio…");
         let state = app.state::<AppState>();
         stage_import(&state, prepared)
     })

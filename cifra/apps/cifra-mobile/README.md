@@ -258,8 +258,8 @@ il job `ipa-non-firmata` produce l'IPA da firmare con Sideloadly, il job
 - Il bundle in rete locale viaggia cifrato con la password dell'archivio
   (Argon2id + XChaCha20-Poly1305). Il ricevente verifica dimensione e impronta
   SHA-256 dichiarate dal mittente, decifra e controlla portachiavi in memoria,
-  poi aspetta la conferma esplicita «Conferma e sostituisci»: fino a quel
-  momento nessun file cambia. L'archivio precedente resta come copia
+  poi applica subito l'archivio ricevuto e lo apre nel Portafoglio. Se il
+  controllo non passa, nessun file cambia. L'archivio precedente resta come copia
   `.pre-import` accanto al nuovo. Codice errato, chiave errata, pacchetto
   manomesso, timeout o rete non raggiungibile danno un messaggio chiaro e
   lasciano l'archivio com'è. Il pairing vale 3 minuti, consegna una volta sola

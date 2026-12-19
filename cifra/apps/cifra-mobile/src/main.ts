@@ -311,10 +311,17 @@ function shiftMonth(value: string, delta: number): string {
 
 function monthLabel(value: string): string {
   const [year, monthNumber] = value.split("-").map(Number);
-  return new Date(year, monthNumber - 1, 1).toLocaleDateString("it-IT", {
+  const label = new Date(year, monthNumber - 1, 1).toLocaleDateString("it-IT", {
     month: "long",
     year: "numeric",
   });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+function dateNumeric(value: string): string {
+  const date = new Date(`${value}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 function dayLabel(value: string): string {
@@ -556,24 +563,6 @@ function navBar(): string {
       )
       .join("")}
   </nav>`;
-}
-
-function fab(): string {
-  if (!status?.unlocked) return "";
-  // Il ＋ serve solo dove si registrano movimenti: altrove copre i contenuti.
-  const quiet: Screen[] = [
-    "form",
-    "transfer",
-    "documents",
-    "import",
-    "queue",
-    "categories",
-    "invest",
-    "invest-new",
-    "invest-op",
-  ];
-  if (quiet.includes(screen)) return "";
-  return `<button class="fab" data-act="new" aria-label="Nuovo movimento">＋</button>`;
 }
 
 /* ---------- accesso ---------- */
@@ -844,6 +833,7 @@ function registerScreen(): string {
         <span class="pos">+${fmt(summary.income_minor)}</span>
         <span class="neg">−${fmt(summary.expense_minor)}</span>
       </div>
+      <button class="wide" data-act="new">＋ Nuovo movimento</button>
     </section>
     <div id="register-body">${registerBody()}</div>`;
 }
@@ -1453,7 +1443,7 @@ function transferScreen(): string {
       <h2>Importa</h2>
       <p class="muted">Scegli un file <code>.cifrabak</code> o incolla il testo Base64. Prima del controllo non viene modificato nulla; se password o file non sono validi l'archivio attuale resta com'è. Dopo il controllo dovrai confermare la sostituzione.</p>
       <form data-form="transfer-import">
-        <label>File<input type="file" accept=".cifrabak,.bak,application/octet-stream" data-transfer-file /></label>
+        <label class="file-btn">Scegli file .cifrabak<input type="file" accept=".cifrabak,.bak,application/octet-stream" data-transfer-file hidden /></label>
         ${transferFileName ? `<p class="hint">Letto: ${esc(transferFileName)}</p>` : ""}
         <label>Oppure testo Base64<textarea name="bundle" rows="3" data-transfer-text>${esc(transferImportText)}</textarea></label>
         <label>Password del file<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
@@ -1474,7 +1464,7 @@ function transferScreen(): string {
 
     <section class="card" id="sync-receive" data-sync-receive="1">
       <h2>Ricevi dal PC o da un altro dispositivo</h2>
-      <p class="muted">Tocca «Inquadra il QR» e punta la fotocamera sul codice mostrato dal PC. Oppure inserisci indirizzo, porta e codice a mano. Il backup viene scaricato, verificato e decifrato prima di toccare l'archivio; poi dovrai confermare la sostituzione.</p>
+      <p class="muted">Tocca «Inquadra il QR» e punta la fotocamera sul codice mostrato dal PC. Oppure inserisci indirizzo, porta e codice a mano. Il backup viene scaricato, verificato e applicato automaticamente. Se il file non è valido l'archivio attuale resta com'è.</p>
       <p class="hint"><strong>Quale password?</strong> Quella dell'archivio del PC che mostra il QR, la stessa che apri sul computer. Dopo l'importazione diventa la password dell'archivio del telefono.</p>
       <form data-form="sync-pull" novalidate>
         <button type="button" class="ghost wide" data-act="qr-scan">Inquadra il QR con la fotocamera</button>
@@ -1507,7 +1497,7 @@ function documentsScreen(): string {
         <div class="event-main">
           <strong>${esc(doc.file_name || doc.title)}</strong>
           <span class="meta">${esc(doc.kind_label)} · ${sizeText(doc.size_bytes)}${
-            doc.created_at ? ` · ${esc(doc.created_at)}` : ""
+            doc.created_at ? ` · ${esc(dateNumeric(doc.created_at.slice(0, 10)))}` : ""
           }</span>
           <span class="fingerprint">SHA-256 ${esc(doc.sha256)}</span>
         </div>
@@ -2225,7 +2215,7 @@ function bondResultView(result: api.BondLadderResult): string {
               .map(
                 (row) => `<tr>
                   <td>${esc(row.name)}</td>
-                  <td>${esc(row.maturity)}</td>
+                  <td>${esc(dateNumeric(row.maturity))}</td>
                   <td>${fmt(row.nominal_minor)}</td>
                   <td>${fmt(row.market_value_minor)}</td>
                   <td class="${row.pnl_minor < 0 ? "neg" : "pos"}">${row.pnl_minor < 0 ? "−" : "+"}${fmt(row.pnl_minor)}</td>
@@ -3218,12 +3208,12 @@ async function loadPortfolio(): Promise<void> {
 
 function portfolioPositionRow(line: api.PortfolioLineDto): string {
   const gain = line.unrealized_gain.minor;
-  return `<article class="pos">
-    <div class="pos-head">
+  return `<article class="holding">
+    <div class="holding-head">
       <strong>${esc(line.name)}</strong>
-      <span class="pos-value">${moneyText(line.market_value)}</span>
+      <span class="holding-value">${moneyText(line.market_value)}</span>
     </div>
-    <div class="pos-meta">
+    <div class="holding-meta">
       <span>${esc(line.kind_label)} · ${line.quantity} × ${line.price} ${esc(line.currency)}</span>
       <span class="${gain < 0 ? "neg" : "pos"}">${gain < 0 ? "−" : "+"}${moneyText(
         line.unrealized_gain,
@@ -3271,7 +3261,7 @@ function portfolioScreen(): string {
     </section>
 
     <section class="card">
-      <div class="title-row"><h2>Posizioni</h2><span class="meta">${investedOn}</span></div>
+      <div class="title-row"><h2>Posizioni</h2><span class="meta">${dateNumeric(investedOn)}</span></div>
       ${positions}
       ${
         empty
@@ -3338,14 +3328,14 @@ function opsPanel(): string {
         }</span>
         <span class="tx-main">
           <strong>${esc(row.security_name)}</strong>
-          <span class="meta">${esc(row.kind_label)} · ${esc(row.on)}${row.quantity ? ` · ${row.quantity} × ${row.unit_price ?? "—"}` : ""}</span>
+          <span class="meta">${esc(row.kind_label)} · ${esc(dateNumeric(row.on))}${row.quantity ? ` · ${row.quantity} × ${row.unit_price ?? "—"}` : ""}</span>
         </span>
         <span class="tx-amount">${moneyText(row.amount)}</span>
       </button>`,
     )
     .join("");
   return `<section class="card">
-      <div class="title-row"><h2>Registro</h2><span class="meta">${investOps.from} → ${investOps.to}</span></div>
+      <div class="title-row"><h2>Registro</h2><span class="meta">${dateNumeric(investOps.from)} → ${dateNumeric(investOps.to)}</span></div>
       <div class="grid2">
         <div class="metric"><span>Acquisti</span><strong>${moneyText(investOps.purchase_total)}</strong></div>
         <div class="metric"><span>Vendite</span><strong>${moneyText(investOps.sale_total)}</strong></div>
@@ -3449,7 +3439,7 @@ function performancePanel(): string {
   const attribution = report.attribution;
   const months = report.periods
     .map(
-      (period) => `<tr><td>${esc(period.end.slice(0, 7))}</td><td>${
+      (period) => `<tr><td>${esc(monthLabel(period.end.slice(0, 7)))}</td><td>${
         period.twr ?? "—"
       }</td><td>${period.benchmark_return ?? "—"}</td></tr>`,
     )
@@ -3481,13 +3471,13 @@ function realizedPanel(): string {
   if (!report) return `<p class="loading">Calcolo delle plusvalenze…</p>`;
   const rows = report.realizations
     .map(
-      (line) => `<tr><td>${esc(line.date)}</td><td>${esc(line.name)}</td><td>${esc(
+      (line) => `<tr><td>${esc(dateNumeric(line.date))}</td><td>${esc(line.name)}</td><td>${esc(
         line.quantity,
-      )}</td><td>${moneyText(line.proceeds)}</td><td>${moneyText(line.gain)}</td></tr>`,
+      )}</td><td>${moneyText(line.proceeds)}</td><td>${moneyText(line.gain)}</td></tr>`, 
     )
     .join("");
   return `<section class="card">
-      <div class="title-row"><h2>Anno ${report.year}</h2><span class="meta">${esc(report.as_of)}</span></div>
+      <div class="title-row"><h2>Anno ${report.year}</h2><span class="meta">${esc(dateNumeric(report.as_of))}</span></div>
       <div class="grid2">
         <div class="metric"><span>Plusvalenze</span><strong>${moneyText(report.realized_gains)}</strong></div>
         <div class="metric"><span>Minusvalenze</span><strong>${moneyText(report.realized_losses)}</strong></div>
@@ -3518,7 +3508,7 @@ function taxPanel(): string {
   const report = investTax;
   if (!report) return `<p class="loading">Calcolo del report fiscale…</p>`;
   return `<section class="card">
-      <div class="title-row"><h2>Anno ${report.year}</h2><span class="meta">${esc(report.as_of)}</span></div>
+      <div class="title-row"><h2>Anno ${report.year}</h2><span class="meta">${esc(dateNumeric(report.as_of))}</span></div>
       <div class="grid2">
         <div class="metric"><span>Plusvalenze</span><strong>${moneyText(report.realized_gains)}</strong></div>
         <div class="metric"><span>Minusvalenze</span><strong>${moneyText(report.realized_losses)}</strong></div>
@@ -3569,7 +3559,7 @@ function investLotsPanel(): string {
   if (!report) return `<p class="loading">Calcolo dei lotti…</p>`;
   const rows = report.rows
     .map(
-      (row) => `<tr><td>${esc(row.security_name)}</td><td>${esc(row.acquired_on)}</td><td>${esc(
+      (row) => `<tr><td>${esc(row.security_name)}</td><td>${esc(dateNumeric(row.acquired_on))}</td><td>${esc(
         row.quantity_open,
       )}</td><td>${moneyText(row.cost)}</td><td>${moneyText(row.unrealized_gain)}</td><td>${esc(
         row.status,
@@ -3837,7 +3827,6 @@ function render(): void {
         <div id="flash">${messageHtml()}</div>
         <div id="view">${screenBody()}</div>
       </main>
-      ${fab()}
       ${navBar()}
       <div id="progress" class="progress" role="status" aria-live="polite"><i></i><b></b><span></span></div>
     </div>`;
@@ -5006,11 +4995,35 @@ app.addEventListener("submit", (event) => {
           }`,
         );
       }
-      transferImportView = null;
+      progressBar("Applico l'archivio ricevuto…", 88);
+      await nextPaint();
+      const pending = transferPending;
+      if (!pending) throw new Error("Trasferimento non riuscito: nessun backup in attesa.");
+      try {
+        transferImportView = await api.transferConfirm(pending.token);
+      } catch (cause) {
+        throw new Error(`Importazione non riuscita: ${textOf(cause)}`);
+      }
+      transferPending = null;
       transferExportView = null;
-      transferScrollTarget = "#transfer-confirm";
-      succeed("Password corretta: backup scaricato e verificato. Conferma la sostituzione.");
-    }, false, "Scarico e verifico l'archivio…");
+      documents = [];
+      accountFilter = "";
+      search = "";
+      searchResults = [];
+      transferScrollTarget = null;
+      progressBar("Aggiorno i dati…", 96);
+      await nextPaint();
+      status = await api.vaultStatus();
+      await loadMonth();
+      await loadPortfolio();
+      screen = "portfolio";
+      message = {
+        kind: "ok",
+        text: `Archivio ricevuto e aperto: ${transferImportView.accounts} conti e ${transferImportView.documents} documenti. I documenti sono in «Altro › Documenti».`,
+      };
+      render();
+      window.scrollTo(0, 0);
+    }, false, "Scarico e applico l'archivio…");
     return;
   }
 

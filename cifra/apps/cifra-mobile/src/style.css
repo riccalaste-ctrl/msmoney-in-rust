@@ -941,7 +941,7 @@ textarea::placeholder {
   align-items: center;
   justify-content: center;
   background: var(--panel-2);
-  border: 1px dashed var(--line);
+  border: 1px dashed color-mix(in srgb, var(--ink-2) 55%, transparent);
   border-radius: 12px;
   color: var(--ink);
   padding: 12px;
@@ -1023,22 +1023,6 @@ textarea::placeholder {
 
 .tab.add {
   color: #191b0c;
-}
-
-.fab {
-  position: fixed;
-  right: 18px;
-  bottom: calc(78px + env(safe-area-inset-bottom));
-  z-index: 11;
-  width: 56px;
-  height: 56px;
-  min-height: 0;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 /* ---------- analisi ---------- */
@@ -1236,13 +1220,6 @@ h3 {
 
 .ios .tab.on .tab-mark {
   text-shadow: 0 0 14px rgba(228, 198, 98, 0.45);
-}
-
-.ios .fab {
-  background: rgba(201, 162, 39, 0.9);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.28);
 }
 
 .ios .segment,
@@ -1487,7 +1464,7 @@ h3 {
   gap: 10px;
 }
 
-.pos {
+.holding {
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 10px 12px;
@@ -1497,25 +1474,25 @@ h3 {
   gap: 6px;
 }
 
-.pos-head {
+.holding-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
 }
 
-.pos-head strong {
+.holding-head strong {
   font-size: 14px;
   overflow-wrap: anywhere;
 }
 
-.pos-value {
+.holding-value {
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.pos-meta {
+.holding-meta {
   display: flex;
   justify-content: space-between;
   gap: 10px;
